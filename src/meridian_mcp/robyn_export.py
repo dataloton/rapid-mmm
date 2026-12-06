@@ -10,7 +10,7 @@ standard library, so config parsing and the export step are testable
 without R. R 4.x with Robyn (CRAN, 3.12 or later) and the Python package
 nevergrad, reachable from R's reticulate, are needed only to fit.
 
-What the export means, briefly (see README):
+What the export means, briefly (see docs/engines.md):
 
 - Response curves come from Robyn's own response function
   (``robyn_response``) for the selected model, at the usual spend
@@ -642,7 +642,7 @@ def load_saved(model_dir: str | Path) -> tuple[dict, dict, dict]:
 def main_fit(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(
         description="Fit a Robyn MMM (R, via Rscript) from a CSV and export it for rapid-mmm.")
-    p.add_argument("--config", required=True, help="JSON fit config (see README)")
+    p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
     p.add_argument("--model-dir", help="where to keep Robyn's output "
                                        "(default: OUT/robyn_model)")
     p.add_argument("--rscript", help="path to Rscript (default: RSCRIPT, PATH, R's folder)")

@@ -16,7 +16,7 @@ PyMC.
 
 Written against PyMC-Marketing 1.5 (pymc_marketing.mmm.MMM). On Windows
 without a C compiler PyMC falls back to slow pure-Python mode; use Colab or
-Linux for real fits. See README, "Fit and export with PyMC-Marketing".
+Linux for real fits. See docs/engines.md, "Fit and export with PyMC-Marketing".
 """
 
 from __future__ import annotations
@@ -618,7 +618,7 @@ def main_export(argv: list[str] | None = None) -> None:
 def main_fit(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(
         description="Fit a PyMC-Marketing MMM from a CSV and export it for rapid-mmm.")
-    p.add_argument("--config", required=True, help="JSON fit config (see README)")
+    p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
     _common_args(p)
     args = p.parse_args(argv)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))

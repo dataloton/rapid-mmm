@@ -138,7 +138,7 @@ out of memory; its last 9 datasets then ran alone.
   Reproducibility), and with no explanation in the code all 50 were rerun
   from scratch. Colab ran 6 seeds as a cross-environment check.
 
-**Results** (full tables in the README). Over 50 datasets every
+**Results** (full tables in [validation.md](validation.md#coverage-study)). Over 50 datasets every
 parameter's 95% Clopper-Pearson interval for coverage contains the
 nominal 90%. Grouped: channel ROI 144 of 150 (96%, 91.5% to 98.5%),
 creatives 270 of 303 (89%, 85.0% to 92.4%), attribute effects 142 of 150

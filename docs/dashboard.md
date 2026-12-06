@@ -1,0 +1,110 @@
+# Dashboard
+
+The static dashboard, its tabs and how to build it. Back to the
+[README](../README.md).
+
+## Overview
+
+**Live: [dataloton.github.io/rapid-mmm](https://dataloton.github.io/rapid-mmm/)**
+(the synthetic sample models).
+
+[![The Channels tab: ROI and marginal ROI for each channel with 90% intervals (for Robyn, the range across its models), one row per model](images/dashboard-channels.png)](https://dataloton.github.io/rapid-mmm/)
+
+`rapid-mmm-dashboard` turns the same exports the server reads into one
+self-contained HTML page, for people who'd rather look than ask. Tabs:
+
+- **Overview:** each model's engine, period, health verdict, total spend,
+  incremental outcome and ROI with intervals.
+- **Channels:** ROI and marginal ROI as forest plots (estimate and 90%
+  interval, or Robyn's range across models, one row per model), where the
+  outcome comes from (baseline, channels, synergy), and which channels were
+  calibrated with a lift test.
+- **Response curves:** each channel's smooth curve with its band (90% from the
+  posterior draws, or Robyn's range across models) and today's spend marked;
+  a curve that isn't concave is flagged on its card.
+- **Scenario planner:** a slider per channel; the change in outcome, its
+  interval and P(gain) (for Robyn, how many models show a gain) update as you
+  move them.
+- **Optimiser:** the best split of today's budget with each channel limited
+  to ±10%, ±20% or ±30%, or with no limit, with the plan that's best on
+  average and the cautious one (best 10th percentile) side by side. Tight
+  limits often bind, and then the two plans are the same (as for Meridian and
+  Robyn at ±10-30%), so the tab opens on "No limit" when that's where they
+  differ. For Meridian with no limit, the cautious plan moves about $7.6k
+  back into TV, giving up $450 of expected gain to raise the 10th-percentile
+  gain from $16.0k to $19.1k. Each plan shows spend per channel, expected
+  gain and interval, P(gain) and the 10th-percentile gain.
+- **Model comparison:** the `compare_models` verdicts (with pairwise verdicts
+  and the outlier when there are three or more models), ranking, budget
+  conflicts and summary.
+- **Other evidence** (only when a benchmark or MTA is loaded): the held-out
+  weeks' actual outcome against each MMM's prediction and the no-media
+  forecast with its 90% band (the outcome-only ARIMA dotted), with each
+  model's MAPE, R² and verdict; and the MTA cross-check as bars of MTA ROAS ÷
+  MMM ROI per channel and method on a log scale around 1, with MTA's caveats
+  above it and TV marked "not measurable by MTA".
+- **Creative effectiveness** (hb models with creatives): each creative's
+  effect per unit of spend against its channel's average creative, as a
+  forest plot with a reference line at 1, flagged creatives drawn hollow;
+  and the attribute effects (format, length, message).
+- **Model health:** verdicts, warnings, checks, fit metrics and what media
+  adds.
+
+The live page holds both samples, with a **Dataset** switcher in the header:
+"Sample business A: 3 engines" (the default) and "Sample business B: hb
+with geo and creatives" (`?data=b`). For a geo-level model a **Geo** picker
+appears beside it: choosing a geo (`?geo=north`) shows that geo's own ROI,
+curves, scenario planner and optimiser; the comparison and benchmark stay
+national and their tabs are hidden at geo level. An estimated synergy gets
+its own card on the Channels tab: its lift, interval, P(synergy > 0) and
+whether it was estimated or supplied.
+
+Build it for your own exports:
+
+```bash
+pip install -e .
+rapid-mmm-dashboard --models data/private/models.json --out site
+# or one export folder, or name=folder pairs:
+rapid-mmm-dashboard --models "meridian=exports/q2_meridian,pymc=exports/q2_pymc"
+# or several datasets on one page, with a switcher (ID, label, models):
+rapid-mmm-dashboard --out site \
+  --dataset a "Sample business A: 3 engines" data \
+  --dataset b "Sample business B: hb with geo and creatives" data/hb/models.json
+```
+
+Then open `site/index.html`, or host the folder anywhere static. With no
+`--models` it uses the same lookup as the server (`MMM_MODELS`,
+`MMM_DATA_DIR`, then the samples). `--title` sets the page title.
+Model and channel names are shown with their usual spelling (`pymc` as PyMC,
+`tv` as TV, `paid_social` as Paid social); the data in the page keeps the
+names from your exports.
+
+How it stays honest:
+
+- **One source of numbers.** Every figure is the output of the same
+  `results.py` and `compare.py` calls the MCP tools make, embedded in the page
+  as JSON. A test checks the embedded JSON equals the tools' answers.
+- **The planner's maths is ported once.** Moving a slider runs a JavaScript
+  port of `run_scenario` (curve interpolation, synergy, per-draw totals and
+  quantiles) in [`dashboard_assets/mmm.js`](../src/meridian_mcp/dashboard_assets/mmm.js).
+  A parity test runs it under Node on 240 budgets across the sample models,
+  each read three ways (smooth curves, straight-line curves, and draws as
+  model-selection spread), and on the hb sample nationally and in one geo
+  (estimated synergy with its own lift on each draw), plus 1,500 interpolation cases on random concave,
+  S-shaped and edge-case curves, and checks every number against Python to
+  within 1e-9. CI requires Node, so
+  this test can't be skipped there.
+- **No data leaves the page.** The only outside request is Chart.js 4.6.2
+  from jsDelivr, pinned by version and integrity hash; a Content Security
+  Policy blocks everything else. Without it (offline, say) the charts are hidden
+  and the numbers are still in the tables.
+- **Readable by everyone.** Light and dark themes (following the system, with
+  a toggle), the Okabe-Ito colour-blind-safe palette, models told apart by
+  marker shape and label as well as colour, verdicts as text with a symbol,
+  a table behind every chart, a one-line takeaway above each, keyboard
+  navigable tabs, and a single-column layout on phones.
+
+The live page is rebuilt from `data/` and deployed to GitHub Pages by
+[`.github/workflows/pages.yml`](../.github/workflows/pages.yml) on every push to
+`main`. `site/` is git-ignored. Don't publish a dashboard of real results to a
+public site: the data is embedded in the page.

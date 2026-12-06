@@ -986,7 +986,7 @@ def _export(model_dir, args) -> Path:
 def main_fit(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Fit rapid-mmm's hierarchical Bayesian MMM (hb) "
                                             "in PyMC and export it.")
-    p.add_argument("--config", required=True, help="JSON fit config (see README)")
+    p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
     p.add_argument("--model-dir", help="where to keep the posterior (default: OUT/hb_model)")
     _common(p)
     args = p.parse_args(argv)

@@ -1,0 +1,535 @@
+# Engines: fitting and exporting models
+
+How a model gets from weekly data to the files the server reads, for each
+of the four engines. Back to the [README](../README.md).
+
+## How it works
+
+- **Fit offline, serve instantly.** Fitting an MMM takes minutes to
+  hours and needs TensorFlow, PyMC or R. That happens once, in
+  [`meridian_export.py`](../src/meridian_mcp/meridian_export.py),
+  [`pymc_export.py`](../src/meridian_mcp/pymc_export.py) or
+  [`robyn_export.py`](../src/meridian_mcp/robyn_export.py), wherever the library
+  runs (a laptop, a GPU box or Colab). The server only reads the exported
+  files, so it starts instantly, has a single dependency (the MCP SDK) and
+  works with any MMM that can produce the same files.
+- **Several models, one set of answers.** All three exporters write the same
+  files, so the server can load models side by side and `compare_models` can
+  show where they agree, and with three, which one is the odd one out. Where
+  careful models disagree is exactly where an experiment is worth running.
+- **Uncertainty all the way through.** The export keeps a sample of draws as
+  one response curve per draw. Every answer (ROI, contribution, a scenario, an
+  optimised plan) is computed on each draw, so it comes with an interval and,
+  for scenarios, how often the change is positive. For Meridian and
+  PyMC-Marketing the draws come from the posterior. Robyn has no posterior:
+  its draws are the Pareto-optimal models it kept, so its intervals are the
+  range across those models and its probabilities are counts ("12 of 15
+  models"), labelled as model-selection spread everywhere they appear.
+- **Smooth curves.** Between exported points, curves are drawn with monotone
+  cubic (PCHIP) interpolation, so returns fall off smoothly instead of in
+  straight-line steps, and the optimiser no longer parks spend on curve points.
+  See [Smooth response curves](tools.md#smooth-response-curves).
+- **Synergies, estimated or supplied.** Meridian, PyMC-Marketing and Robyn
+  are additive by design, so they don't estimate how channels interact. If
+  you have that evidence from somewhere else (a geo experiment, another
+  model), add an `interactions.csv` and every scenario and the optimiser take
+  it into account. The hb engine estimates synergy for pairs you declare,
+  with its uncertainty carried draw by draw (see
+  [the hb engine](#fit-with-rapid-mmms-own-hierarchical-bayesian-engine-hb)).
+- **[`results.py`](../src/meridian_mcp/results.py)** holds all the logic and has
+  no MCP dependency, so it is tested on its own.
+  **[`server.py`](../src/meridian_mcp/server.py)** is a thin layer that registers
+  each function as an MCP tool, using the official
+  [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk).
+
+## Using your own model
+
+The server reads a folder of files. [`data/meridian_sample/`](../data/meridian_sample) has a complete
+example of each.
+
+| File | Required | Contents |
+| --- | --- | --- |
+| `model_info.json` | yes | `model_name`, `outcome`, `currency`, `period`, `total_outcome`, `baseline_outcome`; optional `ci_level`, `interpolation` (`"pchip"`, the default, or `"linear"`), `uncertainty_kind` (`"posterior"`, the default, or `"model_selection"`), `health` (fit diagnostics) and `calibration` (lift tests per channel) |
+| `channel_summary.csv` | yes | `channel,spend,incremental_outcome,roi,mroi`, one row per channel |
+| `response_curves.csv` | for scenarios | `channel,spend,incremental_outcome`, several spend levels per channel |
+| `response_curve_draws.csv` | for intervals | `channel,draw,spend,incremental_outcome`, one curve per posterior draw |
+| `interactions.csv` | no | `channel_a,channel_b,lift[,source]`: extra outcome the pair produces together at current spend; `source` is `estimated` (by the model) or `input` (the default) |
+| `interaction_draws.csv` | no | `channel_a,channel_b,draw,lift`: the lift on each posterior draw (hb), so its uncertainty enters scenarios, the optimiser and P(gain) |
+| `creative_summary.csv`, `creative_attributes_effects.csv` | no | Creative effectiveness and attribute effects (hb) |
+
+Any CSV may have a `geo` column: rows with an empty geo are national, the
+rest load as one sub-model per geo (the tools' `geo` argument).
+`model_info.json` may also carry `data_fingerprint` (`{"sha256", "file"}`, a
+hash of the input CSV with line endings normalised), which every exporter
+and the ARIMA benchmark now write.
+
+**How synergy scales.** `lift` is the extra outcome at current spend. At other
+spend levels it is multiplied by the share of each channel's current response
+that is kept:
+
+```
+synergy = lift × (f_a(spend_a) / f_a(current_a)) × (f_b(spend_b) / f_b(current_b))
+```
+
+So it saturates along with the channels and falls to zero if either channel is
+switched off. Make sure `baseline_outcome` excludes the lift, so that baseline,
+channels and synergy add up to `total_outcome`.
+
+Keep real results in `data/private/`, which is git-ignored.
+
+### Several models
+
+Put a `models.json` next to the export folders, mapping a name to each folder
+(relative to the file). The first model is the default for every tool:
+
+```json
+{ "meridian": "meridian_sample", "pymc": "pymc_sample", "robyn": "robyn_sample",
+  "arima": "arima_sample", "mta": "mta_sample" }
+```
+
+Each folder's `model_info.json` says what it is: an MMM (no `kind`, or
+`"kind": "mmm"`), a no-media benchmark (`"kind": "benchmark"`) or MTA
+(`"kind": "mta"`). Evidence folders can go anywhere in the list; the first
+MMM is still the default.
+
+The server looks for models in this order:
+
+1. `MMM_MODELS`: a path to a `models.json`, or inline name=folder pairs, such
+   as `meridian=C:\results\meridian,pymc=C:\results\pymc`.
+2. `MMM_DATA_DIR`: one export folder (one model, as before), or a folder with
+   a `models.json`.
+3. The bundled samples in [`data/`](../data/models.json).
+
+A setup with one model works exactly as before: tools take no `model`
+argument and answers have no `"model"` field.
+
+**Same data, or no comparison.** When the models record a data fingerprint
+and the hashes differ, `compare_models` refuses to compare them, naming each
+model's file and hash: models fitted on different data can't agree or
+disagree in any meaningful sense. Exports from before v0.8 (such as sample
+business A's) have no fingerprint and are compared as before; mixed with
+models that have one, they're compared with a warning that the same data
+can't be confirmed. The benchmark's "what media adds"
+applies the same rule and reports "not comparable" for different data.
+
+### Fit and export with Meridian
+
+The exporter is an optional extra, because Meridian brings TensorFlow with it:
+
+```powershell
+pip install -e ".[meridian]"
+```
+
+**Fit from a CSV and export in one step.** Describe your data in a JSON config;
+[`examples/fit_config.example.json`](../examples/fit_config.example.json) shows
+the shape. Column mappings are passed straight to Meridian's
+`CsvDataLoader`, `model_spec` to `ModelSpec` and `sampling` to the prior and
+posterior samplers.
+
+```powershell
+rapid-mmm-fit --config fit_config.json --out results --currency CAD
+```
+
+This fits the model, writes the export to `results/` and saves the fitted
+model next to it. The export includes the fit diagnostics behind
+`get_model_health`. A full fit with the default sampling settings is slow on
+a CPU; Colab with a GPU is the easy option.
+
+**Hold out weeks** to see how the model predicts data it wasn't fitted on.
+Add a `holdout` block with date ranges, or a random share of geo-weeks:
+
+```jsonc
+"holdout": { "dates": [["2026-05-04", "2026-06-29"]] }
+// or
+"holdout": { "random_ratio": 0.1, "seed": 0 }
+```
+
+This becomes Meridian's `HoldoutSpec`, and the health block then reports
+train and test R², MAPE and wMAPE separately.
+
+**Calibrate with experiments.** If you ran a lift test (a geo experiment or a
+conversion lift study), add it to a `calibration` list:
+
+```json
+"calibration": [{
+  "channel": "search", "roi": 3.3, "standard_error": 0.45,
+  "start_date": "2026-03-02", "end_date": "2026-04-12", "total_spend": 40000
+}]
+```
+
+`roi` is the incremental outcome per unit of spend the test measured, and
+`total_spend` what the channel spent during the test. `kpi_type` defaults to
+`"revenue"`. The tests go to Meridian's `CalibrationBuilder`, which turns them
+into ROI priors for those channels (several tests per channel are combined),
+and the fit uses `media_prior_type: "roi"` unless `model_spec` says otherwise.
+The export records each test, which is how `get_channel_roi` can say a channel
+was calibrated with an experiment. Models exported with `rapid-mmm-export`
+also record calibration when their ROI priors were built this way.
+
+**Export a model you already fitted**, for example in a notebook:
+
+```powershell
+rapid-mmm-export --model model.binpb --out results --draws 200
+```
+
+`--model` takes a file saved with Meridian's `save_meridian` (`.binpb`,
+`.txtpb`) or the older `save_mmm` pickle. Add `--interactions lift.csv` to
+include synergy evidence; the exporter subtracts it from baseline so totals
+still add up. `--multipliers` sets the spend levels for the curves (default
+0.25× to 3× current spend).
+
+The exporter builds response curves the same way Meridian does: it scales
+each channel's historical media by a multiplier across all geos and weeks and
+reads the incremental outcome for every posterior draw. Its ROI and mROI
+match Meridian's own `Analyzer.roi()` and `Analyzer.marginal_roi()` means.
+[`tests/test_meridian_fit.py`](../tests/test_meridian_fit.py) checks that, along
+with the holdout and calibration path, on a small real fit (Meridian 2.2.2,
+about two minutes on a Colab CPU):
+
+| Channel | ROI (export) | ROI (Meridian) | mROI (export) | mROI (Meridian) |
+| --- | --- | --- | --- | --- |
+| tv | 0.6231 | 0.6231 | 0.2956 | 0.2956 |
+| search | 2.3737 | 2.3737 | 1.2253 | 1.2253 |
+| social | 1.4422 | 1.4422 | 0.7241 | 0.7241 |
+
+That fit is deliberately tiny (2 chains of 60 draws), and `get_model_health`
+says so: verdict "Not reliable", because the chains haven't converged (R-hat
+2.84) and the holdout R² is −29.96. Its real health block is kept in
+[`tests/fixtures/`](../tests/fixtures/meridian_2_2_2_health.json) so the normal
+test suite checks the verdict against Meridian's actual output format. The
+test is skipped unless Meridian is installed:
+
+```powershell
+pip install -e ".[meridian,dev]"
+pytest -m meridian
+```
+
+### Fit and export with PyMC-Marketing
+
+The second exporter writes the same files from a
+[PyMC-Marketing](https://github.com/pymc-labs/pymc-marketing) MMM (written
+against version 1.5):
+
+```powershell
+pip install -e ".[pymc]"
+rapid-mmm-fit-pymc --config pymc_config.json --out results\pymc --currency CAD
+rapid-mmm-export-pymc --model results\pymc\pymc_model.nc --out results\pymc
+```
+
+[`examples/pymc_config.example.json`](../examples/pymc_config.example.json) reads
+the same CSV as the Meridian example. PyMC-Marketing models spend directly, so
+`channel_columns` maps each spend column to a channel name and there's no
+impressions mapping. `model_spec` picks the adstock (`geometric`, `delayed`,
+`weibull_pdf`, `weibull_cdf`) with its `l_max`, the saturation (`logistic`,
+`hill`, `michaelis_menten`, `tanh`), and any other `MMM` argument such as
+`yearly_seasonality`. `sampling` goes to `MMM.fit`.
+
+**Holdout.** Use the same `holdout` block as the Meridian config, so that
+`compare_models` can put the two models' holdout fit side by side. A
+time-series model can only predict weeks after the ones it learned from, so
+for PyMC the holdout has to be one date range running to the end of the data.
+The model is then fitted twice: once without the held-out weeks, to score
+them, and once on every week, which is the model exported. That way its ROI
+covers the same period as the Meridian model.
+
+**Calibrate with lift tests.** PyMC-Marketing fits lift tests as extra
+observations of the response curve rather than as an ROI prior, so a test is
+described by the spend change it made:
+
+```json
+"calibration": [{
+  "channel": "search", "geo": "east",
+  "x": 4000, "delta_x": 1000, "delta_y": 3300, "sigma": 450,
+  "start_date": "2026-03-02", "end_date": "2026-04-12"
+}]
+```
+
+`x` is the channel's spend per week before the test, `delta_x` the change in
+weekly spend the test made, and `delta_y` (with standard deviation `sigma`)
+the change in the outcome it caused. `geo` is required when the model has a
+geo column. You can give `roi` and `standard_error` instead of `delta_y` and
+`sigma`, but `x` and `delta_x` are still required, and you get a warning: on a
+saturating curve the lift from adding `delta_x` depends on where `x` sits, so
+an ROI measured from zero spend overstates the lift at a high `x`. The
+export records the tests, and `get_channel_roi` notes that they were fitted as
+observations.
+
+The exporter builds response curves the same way as the Meridian one, with
+PyMC-Marketing's own counterfactual tool
+(`mmm.incrementality.compute_incremental_contribution`, carryover included).
+[`tests/test_pymc_fit.py`](../tests/test_pymc_fit.py) runs a tiny real fit (two
+geos, an 8-week holdout and a lift test) and checks the export against
+PyMC-Marketing's own `contribution_over_spend` and
+`marginal_contribution_over_spend`, weighted by each geo's spend
+(PyMC-Marketing 1.5.0, about 100 seconds on a laptop CPU):
+
+| Channel | ROI (export) | ROI (PyMC-Marketing) | mROI (export) | mROI (PyMC-Marketing) |
+| --- | --- | --- | --- | --- |
+| tv | 6.7227 | 6.7227 | 4.0399 | 4.0399 |
+| search | 19.0027 | 19.0027 | 5.1022 | 5.1022 |
+| social | 15.1314 | 15.1314 | 12.3070 | 12.3070 |
+
+The ROI values themselves are meaningless (60 draws per chain on toy data);
+the point is that the export agrees with the library. That fit's
+`get_model_health` verdict was "Usable with caution", because of 6 divergent
+transitions in 120 draws. It's skipped unless PyMC-Marketing is installed:
+
+```powershell
+pip install -e ".[pymc,dev]"
+pytest -m pymc
+```
+
+On Windows without a C compiler PyMC runs in slow pure-Python mode. That's
+fine for this test, but use Colab or Linux for real fits.
+
+### Fit and export with Robyn
+
+The third exporter runs Meta's [Robyn](https://github.com/facebookexperimental/Robyn)
+through R, using the stable CRAN package rather than the beta Python port.
+R is an optional dependency: the server never needs it.
+
+1. Install R 4.x, then Robyn in R: `install.packages("Robyn")` (this also
+   brings prophet and rstan; on Windows they come as prebuilt binaries).
+2. Install nevergrad, which Robyn's optimiser calls through reticulate:
+   `pip install -e ".[robyn]"` in the Python you'll pass as `--python`.
+
+```powershell
+rapid-mmm-fit-robyn --config robyn_config.json --out results\robyn --python .venv-robyn\Scripts\python.exe
+rapid-mmm-export-robyn --model results\robyn\robyn_model --out results\robyn
+```
+
+`Rscript` is found on PATH, through `RSCRIPT`, `--rscript` or in R's usual
+Windows folder; if it, Robyn or nevergrad is missing, you get an error that
+says which and how to install it. Before fitting, the R script checks the
+installed Robyn's version and that every function it calls has the arguments
+it passes, so a changed API fails clearly rather than halfway through.
+
+[`examples/robyn_config.example.json`](../examples/robyn_config.example.json)
+reads the same CSV as the other examples. The config has the same shape as the PyMC one (`csv_path`, `date_column`,
+`target_column`, `channel_columns`, `control_columns`, `holdout`,
+`calibration`). Robyn models one national series, so a `geo_column` is summed
+by date, with a note in the export. `model_spec` takes Robyn's options:
+`adstock` (`geometric`, `weibull_cdf`, `weibull_pdf`), `hyperparameters`
+ranges per spend column (or `"*"` for all; sensible defaults otherwise),
+`iterations` (default 2000), `trials` (5), `prophet_vars`, `prophet_country`,
+`pareto_fronts`, `cores`, `seed` and `select_model`.
+
+What goes into the export:
+
+- **Response curves** from Robyn's own response function (`robyn_response`)
+  for the selected model, at the same spend multipliers as the other
+  exporters, spread over the window's weeks like the historical spend.
+- **The selected model** is the one named in `select_model`, or the cluster
+  representative with the lowest Robyn `error_score`.
+- **Draws** are the curves of every Pareto-optimal model in the selected
+  model's cluster, labelled model-selection spread, not a posterior (see
+  [Tools](tools.md)).
+- **Health** from Robyn's diagnostics: whether each Nevergrad objective
+  converged, holdout fit, DECOMP.RSSD, how many models the range rests on,
+  and how close the model came to each lift test (MAPE.LIFT).
+- **Holdout** on the same date window as the other engines. Robyn holds out
+  the end of the series, so the window has to end on the last date, and
+  `train_size` is set so that exactly those weeks are held out. Robyn uses
+  the first half of them as validation when choosing models and the second
+  half as test, so the export reports only the test half as the holdout.
+  Even that is not a clean holdout: Robyn fits its Prophet terms and sets
+  its ridge penalty range from every week's outcome. The check says so and
+  is never PASS.
+- **Lift tests** go into Robyn's `calibration_input`, in the PyMC shape
+  (`delta_x`, `delta_y`, `sigma` or `roi`, `standard_error`, dates). Robyn
+  compares a test with the channel's whole effect in the window, so the lift
+  passed is the test's incremental ROI times the channel's spend there, with
+  a warning when the test moved only part of that spend; confidence comes
+  from `delta_y / sigma`. Robyn uses calibration as a third objective when
+  choosing models, and the export records it that way.
+
+[`tests/test_robyn_fit.py`](../tests/test_robyn_fit.py) runs a tiny real fit
+(two geos summed, an 8-week holdout, one lift test, 300 iterations × 2
+trials) through `Rscript`; with Robyn 3.12.1 on R 4.6.2 it took 74 seconds
+in Robyn and about two minutes in all. The export at today's spend equals
+Robyn's own `robyn_response`, and is within a few percent of Robyn's
+decomposition, which sums week by week where the response function uses the
+window's average spend:
+
+| Channel | Export | `robyn_response` | Robyn decomposition | Gap | ROI | mROI |
+| --- | --- | --- | --- | --- | --- | --- |
+| tv | 1,518,149 | 1,518,149 | 1,505,348 | +0.9% | 2.00 | 1.23 |
+| search | 834,862 | 834,862 | 817,020 | +2.2% | 2.12 | 2.55 |
+| social | 440,162 | 440,162 | 433,108 | +1.6% | 1.63 | 2.90 |
+
+The export also records the decomposition, so the gap is visible. Like the
+other tiny fits, the model itself is poor, and its health says so: Robyn
+reports that none of its objectives converged in 300 iterations (REVIEW),
+holdout R² is −0.23 (FAIL), and the selected cluster holds only 2 models
+(REVIEW). Search and social have mROI above ROI because the fitted Hill
+curves are S-shaped at today's spend, and `curve_shape` flags them. The lift
+test was matched within 3%. Run it with:
+
+```powershell
+pip install -e ".[robyn,dev]"
+pytest -m robyn
+```
+
+It's skipped when R, Robyn or nevergrad can't be found; set `ROBYN_PYTHON` to
+the Python with nevergrad. Without R, `tests/test_robyn_export.py` checks the
+config parsing and builds an export from that run's saved output.
+
+### Fit with rapid-mmm's own hierarchical Bayesian engine (hb)
+
+The fourth engine is a model written directly in PyMC
+([`hb_export.py`](../src/meridian_mcp/hb_export.py)), for what the other three
+leave out: geo-level curves, synergies estimated from the data, and creative
+effectiveness.
+
+```powershell
+pip install -e ".[hb]"
+rapid-mmm-fit-hb --config data\hb\hb_config.json --out results\hb --currency USD
+rapid-mmm-export-hb --model results\hb\hb_model --out results\hb --draws 200
+```
+
+**The model.** Per geo and week, with the outcome scaled by each geo's mean
+and spend by each geo-channel's mean:
+
+```
+y[g,t] = intercept[g] + trend[g]·t + seasonality(t) + controls[g,t]·c
+         + Σ_c beta[g,c] · s_c(adstock(effective spend))
+         + Σ declared pairs gamma[a,b] · s_a · s_b  +  noise[g]
+```
+
+- **Geo effects pooled.** `beta[g,c] = beta_c · exp(geo_sd_c · z[g,c])`:
+  each geo's effect is partially pooled around the channel's national effect,
+  so a small geo borrows strength from the others. Intercepts and trends are
+  per geo, the noise level too.
+- **Adstock then saturation.** Normalised geometric adstock over `l_max`
+  weeks, then logistic (or Hill) saturation, per channel.
+- **Creatives nested in channels.** With spend per creative, a channel's
+  effective spend is `Σ_k w_k · spend_k`, with
+  `w_k = exp(δ_k)` normalised so the channel's spend-weighted average is 1,
+  and `δ_k = attributes_k · θ + residual_k`. So a creative's effect is its
+  channel's effect times `w_k`, and `θ` gives each attribute's effect
+  (15s vs 30s, promo vs brand), learnt within channels. Creatives with less
+  than 2% of their channel's spend, fewer than 8 active weeks, or spend that
+  moves with a sibling's (correlation above 0.95) are flagged: they get no
+  residual, so their effect is what their attributes predict.
+- **Synergy only where declared.** `gamma · s_a · s_b` for the pairs in
+  `interactions`, with a Normal(0, 0.1) prior centred on zero, so the data
+  has to pull it away from zero. Never searched for.
+- **Holdout and lift tests.** Held-out weeks stay in the series (so carryover
+  is right) but out of the likelihood. Lift tests (the PyMC-Marketing format,
+  with `geo`) add a likelihood term on the model's lift.
+
+**The config** has the same shape as the other engines' (`csv_path`,
+`date_column`, `target_column`, `channel_columns`, `control_columns`,
+`holdout`, `calibration`, `sampling`, `analysis_period`), plus:
+
+```json
+"geo_column": "region",
+"creatives": {
+  "spend_columns": { "tv_brand_30s_spend": ["tv", "tv_brand_30s"], "...": "..." },
+  "attributes_csv": "creatives.csv"
+},
+"interactions": [["tv", "search"]],
+"model_spec": { "l_max": 4, "saturation": "logistic", "yearly_seasonality": 2 }
+```
+
+`creatives.csv` has a `creative` column and one column per attribute. Paths
+are relative to the config file. See
+[`data/hb/hb_config.json`](../data/hb/hb_config.json).
+
+**The export** has the usual national files (so an hb model joins
+`compare_models` and the benchmark like any other), plus a `geo` column on
+the summary, curves, draws and interactions; `interactions.csv` with
+`source: estimated` and `interaction_draws.csv`; `creative_summary.csv` and
+`creative_attributes_effects.csv`; `data_fingerprint`; and health with
+R-hat, divergences, minimum bulk ESS (below 400 is a review, below 100 a
+failure), holdout fit and holdout predictions. The export checks the
+server's synergy scaling (the formula above) against the model's own
+synergy term at other spend levels and records the worst gap in the notes
+(1.1% on the sample).
+
+## Holdout predictions
+
+All three exporters now also write `holdout_predictions.csv` (`date,
+actual, predicted`, national, the held-out weeks only) when the model was
+fitted with a date holdout. For PyMC-Marketing and Robyn, its R², MAPE and
+wMAPE are exactly the holdout `test` metrics in `model_info.json` (a test
+recomputes them from every such file in `data/` and from a real Robyn run).
+The no-media benchmark and the dashboard's evidence chart use it.
+
+Robyn chooses among its models using the first half of the held-out weeks
+(its validation split), so a Robyn export reports only the second half (its
+test split) as the holdout: `holdout_window` is those weeks and
+`configured_holdout` the full window. Against the benchmark, the benchmark
+is rescored on the same weeks. Robyn's and Meridian's holdouts are also
+labelled not clean (`holdout_leak`); see [Holdout leakage](validation.md#holdout-leakage).
+
+All three are verified against real fits: `pytest -m pymc`, `pytest -m robyn`
+and `pytest -m meridian` (Meridian 2.2.2) check each exporter's file. The
+Meridian version comes from `Analyzer.expected_vs_actual_data` (the `Test`
+set); its holdout error is within 10% of the figure Meridian's
+`predictive_accuracy` reports, which it computes separately.
+
+## Project layout
+
+```
+data/
+  models.json                 the three sample models (Meridian first, the default) and the evidence
+  meridian_sample/            synthetic Meridian-format export
+  pymc_sample/                synthetic PyMC-Marketing-format export
+  robyn_sample/               synthetic Robyn-format export (15 models, not a posterior)
+  arima_sample/               synthetic no-media benchmark (ARIMAX and ARIMA forecasts)
+  mta_sample/                 MTA imported from the synthetic paths below
+  mta_paths_sample.csv        synthetic journeys (with mta_spend_sample.csv, mta_mapping_sample.json)
+  hb/                         sample business B: simulated geo x week x creative data (weekly.csv,
+                              creatives.csv, truth.json, hb_config.json), its hb fit (hb_sample/),
+                              ARIMA benchmark (arima_hb/) and models.json
+docs/images/                 dashboard screenshots
+examples/
+  fit_config.example.json     Meridian fit config
+  pymc_config.example.json    PyMC-Marketing fit config
+  robyn_config.example.json   Robyn fit config
+  hb_recovery.ipynb           hb coverage study over 50 simulated datasets (Colab or local)
+scripts/
+  generate_synthetic_data.py  sample business A
+  generate_hb_data.py         sample business B and the recovery datasets (seeds fixed)
+  hb_coverage.py              the coverage study the notebook runs
+src/meridian_mcp/
+  results.py                  loading, intervals, scenarios, optimiser, health
+  models.py                   finding and loading one or several models
+  compare.py                  compare_models
+  evidence.py                 benchmark and MTA evidence: what media adds, MTA cross-check
+  dashboard.py                rapid-mmm-dashboard: static dashboard builder
+  dashboard_assets/           page template, CSS, app and scenario maths (mmm.js)
+  server.py                   MCP tool definitions
+  export_common.py            config parsing and file writer shared by exporters
+  meridian_export.py          fit Meridian and export (optional extra)
+  pymc_export.py              fit PyMC-Marketing and export (optional extra)
+  robyn_export.py             fit Robyn via Rscript and export (needs R)
+  robyn/rapid_mmm_robyn.R     the R side: fit, select, response curves, diagnostics
+  hb_export.py                rapid-mmm-fit-hb / -export-hb: hierarchical Bayesian engine in PyMC
+  arima_benchmark.py          rapid-mmm-benchmark-arima: no-media (S)ARIMA(X) benchmark
+  mta.py                      rapid-mmm-import-mta: last-click, linear, Markov, Shapley
+tests/
+  test_results.py             logic, intervals, synergy, optimiser, tools
+  test_curves_and_objectives.py  PCHIP, curve-shape flags, optimiser objectives
+  test_health.py              health verdicts, calibration notes, import hygiene
+  test_models.py              loading several models, backward compatibility
+  test_compare.py             agreement rules, ranking, directions, warnings
+  test_dashboard.py           dashboard build, same numbers as the tools, no requests
+  test_dashboard_parity.py    mmm.js vs results.py under Node
+  js/run_scenarios.js         Node runner for the parity test
+  test_export.py              Meridian exporter round trip and config parsing
+  test_pymc_export.py         PyMC-Marketing config parsing and calibration notes
+  test_meridian_fit.py        tiny real Meridian fit (pytest -m meridian)
+  test_pymc_fit.py            tiny real PyMC-Marketing fit (pytest -m pymc)
+  test_robyn_export.py        Robyn config parsing and export from a saved run
+  test_robyn_fit.py           tiny real Robyn fit through Rscript (pytest -m robyn)
+  test_hb.py                  hb config, creative flags, geo / creative / synergy loading,
+                              data-fingerprint guard (no PyMC needed)
+  test_hb_fit.py              hb parameter recovery on simulated data (pytest -m hb)
+  test_evidence.py            attribution by hand, mapping, benchmark export, what media
+                              adds, evidence kept out of verdicts, holdout metrics vs files
+                              (and a real ARIMA fit: pytest -m arima)
+  fit_data.py                 synthetic weekly data shared by the real-fit tests
+  fixtures/                   output of real Meridian 2.2.2 and Robyn 3.12.1 fits
+```

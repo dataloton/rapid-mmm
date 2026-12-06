@@ -1,7 +1,7 @@
 """Load marketing mix model (MMM) output files and answer questions about them.
 
 This module has no MCP dependency, so it can be tested on its own. It reads a
-folder of output files exported from a fitted model (see README):
+folder of output files exported from a fitted model (see docs/engines.md):
 
 Required
 - model_info.json            model metadata and total / baseline outcome

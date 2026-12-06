@@ -16,7 +16,7 @@ Besides ROI and response curves, the export carries fit diagnostics (from
 Meridian's ModelReviewer and predictive accuracy, including holdout metrics)
 and records which channels were calibrated with lift tests.
 
-See README, "Fit and export with Meridian".
+See docs/engines.md, "Fit and export with Meridian".
 """
 
 from __future__ import annotations
@@ -552,7 +552,7 @@ def main_export(argv: list[str] | None = None) -> None:
 
 def main_fit(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Fit Meridian from a CSV and export for rapid-mmm.")
-    p.add_argument("--config", required=True, help="JSON fit config (see README)")
+    p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
     _common_args(p)
     args = p.parse_args(argv)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))

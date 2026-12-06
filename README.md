@@ -1297,8 +1297,57 @@ case, far cleaner than sample B (19%) or real data.
 **Coverage study.** [`examples/hb_recovery.ipynb`](examples/hb_recovery.ipynb)
 fits 50 datasets (seeds 1000 to 1049, fixed in advance, same 2% noise) and
 reports per parameter how often the 90% interval covers the truth, with a
-95% Clopper-Pearson interval on that share. It runs on Colab; its results
-are added here when the run finishes.
+95% Clopper-Pearson interval on that share. All 50 were fitted on an
+8-core laptop (about 4 minutes each; PyMC 6.4.0 without a C compiler); max
+R-hat 1.009, divergences in 13 of 50 fits (53 in all, at most 33 in one).
+
+| Parameter | Covered | Coverage | 95% interval |
+| --- | --- | --- | --- |
+| ROI search | 48 of 50 | 96% | 86.3% to 99.5% |
+| ROI social | 47 of 50 | 94% | 83.5% to 98.7% |
+| ROI tv | 49 of 50 | 98% | 89.4% to 99.9% |
+| Synergy TV x search | 48 of 50 | 96% | 86.3% to 99.5% |
+| social_video_15s | 44 of 50 | 88% | 75.7% to 95.5% |
+| social_video_6s | 45 of 50 | 90% | 78.2% to 96.7% |
+| social_static_a | 47 of 50 | 94% | 83.5% to 98.7% |
+| social_static_b (flagged in 47, scored in 3) | 3 of 3 | 100% | 29.2% to 100.0% |
+| tv_brand_30s | 43 of 50 | 86% | 73.3% to 94.2% |
+| tv_brand_15s | 46 of 50 | 92% | 80.8% to 97.8% |
+| tv_promo_30s | 42 of 50 | 84% | 70.9% to 92.8% |
+| static vs video | 47 of 50 | 94% | 83.5% to 98.7% |
+| 15s vs 30s | 47 of 50 | 94% | 83.5% to 98.7% |
+| promo vs brand | 48 of 50 | 96% | 86.3% to 99.5% |
+
+Every parameter's coverage interval contains 90%, so none shows
+miscalibration. Grouped, treating each interval as independent (they
+aren't quite: parameters in one dataset share its fit):
+
+| Group | Covered | Coverage | 95% interval |
+| --- | --- | --- | --- |
+| Channel ROI | 144 of 150 | 96% | 91.5% to 98.5% |
+| Creatives | 270 of 303 | 89% | 85.0% to 92.4% |
+| Attribute effects | 142 of 150 | 95% | 89.8% to 97.7% |
+| Synergy | 48 of 50 | 96% | 86.3% to 99.5% |
+
+The creative intervals are about right; the ROI intervals look slightly
+conservative (wider than they need to be); the synergy interval covered
+48 of 50, so the recovery test's miss on seed 11 is consistent with the
+one-in-ten misses a 90% interval allows. The flagged creative (under 2% of its channel's spend)
+is reported but not scored, since the model doesn't estimate it on its
+own; it was flagged in 47 datasets.
+
+Read this as a best case: the noise is about 2% of a geo's weekly outcome.
+At sample B's 19% the intervals are much wider (see its table above).
+
+**Reruns vary.** Fitting the same seed again on this laptop doesn't always
+give identical draws (four chains in parallel processes, unpinned BLAS
+threads), and Colab's free runtime gives different draws again. On 6 seeds
+fitted in both places, interval ends differed by a median of 5% of the
+interval's width (at most 15%), each seed covered the same number of
+truths in both, and two individual calls swapped. The coverage figures
+are meaningful at the level of the table, not of any single interval.
+Details, and how to make reruns reproducible, in
+[`docs/LEARNINGS.md`](docs/LEARNINGS.md).
 
 ### Holdout predictions
 
@@ -1500,7 +1549,7 @@ examples/
   fit_config.example.json     Meridian fit config
   pymc_config.example.json    PyMC-Marketing fit config
   robyn_config.example.json   Robyn fit config
-  hb_recovery.ipynb           Colab: hb coverage study over 50 (or 20) simulated datasets
+  hb_recovery.ipynb           hb coverage study over 50 simulated datasets (Colab or local)
 scripts/
   generate_synthetic_data.py  sample business A
   generate_hb_data.py         sample business B and the recovery datasets (seeds fixed)

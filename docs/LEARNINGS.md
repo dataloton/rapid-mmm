@@ -54,10 +54,17 @@ could see it, so mutate the way real leaks happen: through a statistic.
 
 ## Reproducibility
 
-- **PyMC (hb)**: a fixed seed gives bit-identical draws within a process.
-  Once, a two-core pytest run differed by 0.13% and the difference never
-  came back; the leakage test runs on one core so it can demand an exact
-  match.
+- **PyMC (hb)**: a fixed seed gives bit-identical draws within one
+  process on one core, so the leakage test runs with `cores=1` and
+  demands an exact match. With 4 chains in parallel processes it is
+  *not* reliably reproducible on this laptop: seed 1000 came out
+  identical three times in a row, but seed 1002 differed between two
+  runs on the same code on the same day, and every seed rerun from the
+  first local coverage run differed from it. The differences are Monte
+  Carlo sized (interval ends move by up to 14% of the interval's width;
+  R-hat and divergence counts change) and occasionally flip whether an
+  interval covers the truth. No code changed: `hb_export.py` and
+  `hb_coverage.py` were untouched between the runs.
 - **PyMC-Marketing**: the exporter's holdout predictions came from an
   unseeded posterior-predictive draw, so two identical fits gave slightly
   different holdout figures. Fixed (code): they use the config's seed.
@@ -92,19 +99,65 @@ could see it, so mutate the way real leaks happen: through a statistic.
 
 ## Running the coverage study
 
-- On this laptop (8 GB, no C compiler, so PyMC runs in pure Python) one
-  dataset takes about 4 minutes with two fits running side by side, and
-  two fits of 4 chains is the most memory allows: a third process caused
-  "LLVM ERROR: out of memory" and killed the study.
-- The first 8 datasets were run with the leaky scaling and were set
-  aside. The rerun on the fixed code reached 26 of 50 datasets when it
-  was stopped and **moved to Colab for run time, before any coverage
-  figure had been computed** (no interval had been compared with the
-  truth). The 26 local results are kept in `scratch/coverage_local/`
-  (git-ignored), to compare with Colab's results for the same seeds.
-- Same seeds (`COLAB_SEEDS`, 1000 to 1049) and settings on Colab; the
-  notebook keeps its results in Google Drive and resumes after a
-  disconnect.
+**Environment of the final local run** (`scratch/coverage_local/final/`):
+Windows 10, Python 3.12.10, 8 logical CPUs, 8 GB RAM; PyMC 6.4.0,
+pytensor 3.3.8, arviz 1.3.0, numpy 2.5.5, scipy 1.18.1. pytensor has no C
+compiler (`cxx` empty), so the model runs in pure Python; OpenMP off.
+Two OpenBLAS builds are loaded, numpy's 0.3.34 and scipy's 0.3.31.dev,
+each defaulting to 8 threads; `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`,
+`MKL_NUM_THREADS`, `NUMBA_NUM_THREADS` and `PYTENSOR_FLAGS` were all unset.
+Two fits ran in parallel (2 shards x 4 chain processes = 8 processes,
+each able to start 2 x 8 BLAS threads, on 8 cores), until one shard ran
+out of memory; its last 9 datasets then ran alone.
+
+- **Pin threads next time.** Heavy thread oversubscription with
+  multithreaded BLAS is the likely cause of the run-to-run differences
+  above (summation order changes the last digits, and the sampler
+  amplifies them), though not proven: some runs under the same load
+  did reproduce. For future studies set `OMP_NUM_THREADS=1` and
+  `OPENBLAS_NUM_THREADS=1` before Python starts, and check that a rerun
+  of one seed matches exactly before trusting reruns to.
+- **One fit per process.** A shard process grows with every fit (555 MB
+  after about 17 fits, 891 MB after 25), and with two shards running
+  that ended in a `MemoryError` at the 17th fit of one shard. Starting a
+  fresh process per dataset (the script resumes from its JSON-lines
+  file) avoids it. Earlier, a third concurrent process caused "LLVM
+  ERROR: out of memory" and killed the study.
+- **Speed.** About 4 minutes per dataset here (median 220 s with two
+  fits side by side, 219 s alone, so running two at once roughly halved
+  the wall time at no cost per fit). Colab's free CPU runtime took about 22 minutes per
+  dataset (2 cores for 4 chains), so 50 datasets would have taken about
+  20 hours there.
+- **History of this study.** The first 8 datasets ran with the leaky
+  scaling and were set aside. The rerun on the fixed code reached 26 of 50
+  and was **moved to Colab for run time, before any coverage figure had
+  been computed** (no interval had been compared with the truth); my
+  progress report then said 4 of 50, which was a stale count. Colab
+  turned out about 6 times slower, so the study came back to this
+  laptop. Seeds rerun here no longer matched those 26 (see
+  Reproducibility), and with no explanation in the code all 50 were rerun
+  from scratch. Colab ran 6 seeds as a cross-environment check.
+
+**Results** (full tables in the README). Over 50 datasets every
+parameter's 95% Clopper-Pearson interval for coverage contains the
+nominal 90%. Grouped: channel ROI 144 of 150 (96%, 91.5% to 98.5%),
+creatives 270 of 303 (89%, 85.0% to 92.4%), attribute effects 142 of 150
+(95%, 89.8% to 97.7%), synergy 48 of 50 (96%, 86.3% to 99.5%). So the
+creative intervals are about right, the ROI intervals slightly
+conservative, and the synergy miss in the recovery test (seed 11) is
+within what a 90% interval allows. Fits were healthy: max R-hat 1.009;
+13 of 50 fits had divergences, 53 in all, at most 33 in one fit. All of
+this is at 2% noise, a best case.
+
+**Colab against local, same 6 seeds (1000–1005).** No seed matched
+exactly. Interval ends moved by a median 5% of the interval's width
+(90th percentile 10%, max 15%). Each seed covered the same number of
+parameters in both places (11, 13, 13, 13, 12, 12 of 13), but two calls
+swapped on seed 1005: social_video_6s covered only locally, promo vs
+brand only on Colab. Colab's seed 1003 had 42 divergences where the
+local fit had none. Lesson: treat a single interval's covered/missed
+call as noisy near the boundary; the study's totals are what to read,
+and they would not change by more than a dataset or two on a rerun.
 
 ## Working on Windows
 

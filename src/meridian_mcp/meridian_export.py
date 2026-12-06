@@ -59,6 +59,16 @@ _CHANNEL_FLAGS = {
                       "variable, so a missing confounder could bias its ROI",
 }
 _METRICS = {"R_Squared": "r_squared", "MAPE": "mape", "wMAPE": "wmape"}
+# Meridian's holdout masks only the likelihood: the KPI's scaling (mean and
+# standard deviation over every geo and week, KpiTransformer) and the
+# total-KPI prior inputs include the held-out weeks. Confirmed on Meridian
+# 2.2.2 by perturbing only held-out revenue; tests/test_meridian_fit.py keeps
+# a strict xfail that fails once Meridian stops leaking. A clean alternative
+# (a second fit on the training weeks only, forecasting forward) is future work.
+HOLDOUT_LEAK = ("Not a clean holdout: Meridian's KPI scaling includes the held-out weeks "
+                "(its holdout masks only the likelihood), so the held-out fit is "
+                "somewhat optimistic.")
+
 _EVAL_SETS = {"All Data": "all", "Train": "train", "Test": "test"}
 
 
@@ -299,6 +309,7 @@ def extract_health(mmm) -> dict:
         window = holdout_window_from_model(mmm)
         if window:
             health["holdout_window"] = window
+            health["holdout_leak"] = HOLDOUT_LEAK
     except Exception as e:
         notes.append(f"Holdout window unavailable: {e}")
     use_kpi = mmm.input_data.revenue_per_kpi is None
@@ -398,6 +409,17 @@ def fit(config: dict):
     ``n_adapt``, ``n_burnin``, ``n_keep``, ``seed``), ``holdout`` (see
     parse_holdout) and ``calibration`` (lift tests; see parse_calibration).
     """
+    mmm = build_model(config)
+    s = {"n_prior": 500, "n_chains": 4, "n_adapt": 500, "n_burnin": 500,
+         "n_keep": 1000, "seed": 0, **config.get("sampling", {})}
+    mmm.sample_prior(s["n_prior"], seed=s["seed"])
+    mmm.sample_posterior(n_chains=s["n_chains"], n_adapt=s["n_adapt"],
+                         n_burnin=s["n_burnin"], n_keep=s["n_keep"], seed=s["seed"])
+    return mmm
+
+
+def build_model(config: dict):
+    """The Meridian model a fit config describes, before any sampling."""
     from meridian.data import load
     from meridian.model import model, spec
 
@@ -420,13 +442,7 @@ def fit(config: dict):
     if tests:
         spec_kwargs["prior"] = _calibrated_prior(data, tests, spec_kwargs)
         spec_kwargs.setdefault("media_prior_type", "roi")
-    mmm = model.Meridian(input_data=data, model_spec=spec.ModelSpec(**spec_kwargs))
-    s = {"n_prior": 500, "n_chains": 4, "n_adapt": 500, "n_burnin": 500,
-         "n_keep": 1000, "seed": 0, **config.get("sampling", {})}
-    mmm.sample_prior(s["n_prior"], seed=s["seed"])
-    mmm.sample_posterior(n_chains=s["n_chains"], n_adapt=s["n_adapt"],
-                         n_burnin=s["n_burnin"], n_keep=s["n_keep"], seed=s["seed"])
-    return mmm
+    return model.Meridian(input_data=data, model_spec=spec.ModelSpec(**spec_kwargs))
 
 
 def _holdout_spec(holdout: dict):

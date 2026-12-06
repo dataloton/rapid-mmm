@@ -22,7 +22,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .export_common import fingerprints_differ
+from .export_common import fingerprints_differ, fit_stats
 
 KINDS = ("mmm", "benchmark", "mta")
 
@@ -159,14 +159,28 @@ def media_adds(name: str, mmm, bench: Benchmark) -> dict:
                    text=f"{name} has no date holdout window, so it can't be set against "
                         "the no-media forecast.")
         return out
+    primary_fit = bench.primary["fit"]["test"]
+    secondary_fit = ((bench.secondary or {}).get("fit") or {}).get("test")
     if window != bench.holdout_window:
-        out.update(comparable=False, verdict="not comparable",
-                   text=f"{name} held out different weeks from the benchmark "
-                        f"({_window(window)} vs {_window(bench.holdout_window)}), so their "
-                        "holdout errors aren't comparable.")
-        return out
+        # A model that reports only part of the benchmark's window (Robyn's
+        # test half) is compared on those weeks, the benchmark rescored there.
+        rows = [r for r in bench.forecast
+                if any(a <= r["date"] <= b for a, b in window["dates"])]
+        if not rows or not _inside(window, bench.holdout_window):
+            out.update(comparable=False, verdict="not comparable",
+                       text=f"{name} held out different weeks from the benchmark "
+                            f"({_window(window)} vs {_window(bench.holdout_window)}), so "
+                            "their holdout errors aren't comparable.")
+            return out
+        actual = [r["actual"] for r in rows]
+        primary_fit = fit_stats(actual, [r["forecast"] for r in rows])
+        if secondary_fit and "forecast_arima" in rows[0]:
+            secondary_fit = fit_stats(actual, [r["forecast_arima"] for r in rows])
+        out["weeks_compared"] = (f"{name} reports {len(rows)} of the benchmark's held-out "
+                                 f"weeks ({_window(window)}); the benchmark is scored on "
+                                 "those weeks too.")
     test = _test_fit(mmm.health)
-    b = bench.primary["fit"]["test"]
+    b = primary_fit
     if not test or test.get("mape") is None or not b.get("mape"):
         out.update(comparable=False, verdict="not comparable",
                    text=f"{name} exported no holdout MAPE to compare.")
@@ -193,15 +207,26 @@ def media_adds(name: str, mmm, bench: Benchmark) -> dict:
         out["text"] = (f"{name} predicts held-out weeks {-gain:.0%} less accurately than "
                        f"{against} ({nums}). Its media effects are not helping it "
                        "predict: don't rely on its channel results until that's explained.")
-    if bench.secondary and (bench.secondary.get("fit") or {}).get("test", {}).get("mape"):
-        s = bench.secondary["fit"]["test"]
+    if secondary_fit and secondary_fit.get("mape"):
+        s = secondary_fit
         out["outcome_only"] = {"label": bench.secondary["label"], "mape": s["mape"],
                                "r_squared": s.get("r_squared"),
                                "mape_improvement": 1 - test["mape"] / s["mape"]}
     out["note"] = ("The MMM saw the held-out weeks' actual spend and controls; the "
                    "benchmark saw the same controls but no media. Beating it is "
                    "necessary, not sufficient, evidence that the media effects are right.")
+    leak = mmm.health.get("holdout_leak")
+    if leak:
+        out["holdout_clean"] = False
+        out["holdout_caveat"] = (f"{leak} The benchmark's holdout is clean (it is fitted "
+                                 f"on the training weeks only), so this comparison "
+                                 f"slightly favours {name}.")
     return out
+
+
+def _inside(inner: dict, outer: dict) -> bool:
+    """Every date range of ``inner`` lies within one of ``outer``'s."""
+    return all(any(c <= a and b <= d for c, d in outer["dates"]) for a, b in inner["dates"])
 
 
 def health_with_benchmarks(name: str, mmm, benchmarks: dict) -> dict:

@@ -118,3 +118,29 @@ def test_holdout_predictions_match_the_holdout_metrics(fitted):
     want = export["model_info"]["health"]["fit"]["national"]["test"]
     for k in ("r_squared", "mape", "wmape"):
         assert got[k] == pytest.approx(want[k], rel=1e-6), k
+
+
+def test_no_holdout_leakage(tmp_path):
+    """Changing the held-out weeks' outcomes must not change the predictions
+    for them: the holdout model is fitted on the training weeks only, and
+    PyMC-Marketing takes its scales from the data it is fitted on. Same seed,
+    one core, seeded predictions: the two must match, not just be close."""
+    import json as _json
+
+    from fit_data import perturb_holdout
+
+    preds = []
+    for name, perturb in (("a", False), ("b", True)):
+        folder = tmp_path / name
+        folder.mkdir()
+        start = write_weekly_csv(folder / "weekly.csv")
+        config = config_for(folder / "weekly.csv", start)
+        if perturb:
+            assert perturb_holdout(folder / "weekly.csv", config["holdout"]["dates"][0][0]) == 16
+        hold = _json.loads(px.fit(config).idata.attrs[px.ATTR_HOLDOUT])
+        preds.append(hold["predictions"])
+    a, b = preds
+    assert [r["date"] for r in a] == [r["date"] for r in b]
+    assert all(rb["actual"] > ra["actual"] for ra, rb in zip(a, b))   # the change took
+    for ra, rb in zip(a, b):
+        assert rb["predicted"] == pytest.approx(ra["predicted"], rel=1e-9), ra["date"]

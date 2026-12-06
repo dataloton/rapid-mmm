@@ -10,9 +10,17 @@
   "interpolation": "pchip",
   "health": {
     "source": "synthetic (format of rapid-mmm's Robyn checks)",
-    "status": "PASS",
-    "summary": "Passed all checks.",
+    "status": "REVIEW",
+    "summary": "Passed with reviews: review the flagged checks.",
     "holdout_window": {
+      "dates": [
+        [
+          "2026-06-01",
+          "2026-06-29"
+        ]
+      ]
+    },
+    "configured_holdout": {
       "dates": [
         [
           "2026-05-04",
@@ -20,6 +28,7 @@
         ]
       ]
     },
+    "holdout_leak": "Not a clean holdout: Robyn fits its Prophet trend, season and holiday terms, and sets its ridge penalty range, using the outcome of every week, held-out weeks included, so the held-out fit is somewhat optimistic.",
     "fit": {
       "national": {
         "all": {
@@ -33,9 +42,9 @@
           "wmape": 0.051
         },
         "test": {
-          "r_squared": 0.8726887637315239,
-          "mape": 0.08300000418374835,
-          "wmape": 0.07907692048467095
+          "r_squared": 0.853053072997192,
+          "mape": 0.08993287329802566,
+          "wmape": 0.0811340515691033
         }
       }
     },
@@ -47,8 +56,8 @@
       },
       {
         "name": "Goodness of fit",
-        "status": "PASS",
-        "message": "Holdout R\u00b2 0.87, MAPE 8.3% on the held-out weeks; NRMSE train 0.071."
+        "status": "REVIEW",
+        "message": "Holdout R\u00b2 0.85, MAPE 9.0% on the 5 test weeks (2026-06-01 to 2026-06-29); NRMSE train 0.071. Robyn chose models on the first half of the configured holdout (validation), so only the second half is reported. Not a clean holdout: Robyn fits its Prophet trend, season and holiday terms, and sets its ridge penalty range, using the outcome of every week, held-out weeks included, so the held-out fit is somewhat optimistic."
       },
       {
         "name": "Decomposition (DECOMP.RSSD)",

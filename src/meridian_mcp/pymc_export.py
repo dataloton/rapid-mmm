@@ -541,9 +541,13 @@ def fit(config: dict):
         train_df, test_df = df[~test_mask], df[test_mask]
         m = fitted(train_df)
         sets = {}
-        pred_tr = _predict(m, train_df.drop(columns=[target]))
+        # Seeded, so the holdout predictions are reproducible (and the leakage
+        # test can compare two fits exactly).
+        seed = (config.get("sampling") or {}).get("seed", 0)
+        pred_tr = _predict(m, train_df.drop(columns=[target]), random_seed=seed)
         sets["train"] = _stats_by_level(_observed(train_df, m, pred_tr), pred_tr, dims)
-        pred_te = _predict(m, test_df.drop(columns=[target]), include_last_observations=True)
+        pred_te = _predict(m, test_df.drop(columns=[target]), include_last_observations=True,
+                           random_seed=seed)
         sets["test"] = _stats_by_level(_observed(test_df, m, pred_te), pred_te, dims)
         fit_by_level: dict = defaultdict(dict)
         for split, levels in sets.items():

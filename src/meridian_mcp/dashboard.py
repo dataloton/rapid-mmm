@@ -212,7 +212,8 @@ def evidence_payload(ms: ModelSet, labels: dict) -> dict | None:
         models = {}
         for m, r in ms.models.items():
             a = media_adds(m, r, b)
-            models[m] = {**a, "text": relabel(a["text"], labels),
+            models[m] = {**a, **{k: relabel(a[k], labels) for k in
+                                 ("text", "weeks_compared", "holdout_caveat") if k in a},
                          "predictions": list(r.holdout_predictions)}
         ok = [m for m, a in models.items() if a.get("verdict") == "better"]
         weak = [m for m, a in models.items() if a.get("comparable") and m not in ok]

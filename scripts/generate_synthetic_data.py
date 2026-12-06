@@ -44,6 +44,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from meridian_mcp import arima_benchmark, mta  # noqa: E402
+from meridian_mcp import meridian_export, robyn_export  # noqa: E402  (stdlib at import)
 from meridian_mcp.export_common import fit_stats  # noqa: E402
 from meridian_mcp.results import interpolate  # noqa: E402  (PCHIP, as the server reads)
 
@@ -61,6 +62,10 @@ WEEKS = [f"2026-{m:02d}-{d:02d}" for m, d in (
     (3, 16), (3, 23), (3, 30), (4, 6), (4, 13), (4, 20), (4, 27), (5, 4), (5, 11),
     (5, 18), (5, 25), (6, 1), (6, 8), (6, 15), (6, 22), (6, 29))]
 N_TRAIN = WEEKS.index(HOLDOUT_WINDOW["dates"][0][0])
+# Robyn reports only its test split (the second half of the holdout) as the
+# holdout, because it chooses models on the first half: where that starts.
+_, ROBYN_TEST_START = robyn_export.robyn_split(len(WEEKS), N_TRAIN / len(WEEKS))
+ROBYN_TEST_WINDOW = {"dates": [[WEEKS[ROBYN_TEST_START], WEEKS[-1]]]}
 
 # ------------------------------------------------------------ model one
 
@@ -94,6 +99,7 @@ MERIDIAN = {
         "max_r_hat": 1.04,
         "max_r_hat_parameter": "beta_m",
         "holdout_window": HOLDOUT_WINDOW,
+        "holdout_leak": meridian_export.HOLDOUT_LEAK,
         "fit": {"national": {
             "all": {"r_squared": 0.91, "mape": 0.061, "wmape": 0.058},
             "train": {"r_squared": 0.93, "mape": 0.055, "wmape": 0.052},
@@ -196,9 +202,11 @@ ROBYN = {
     # Made-up diagnostics in the format robyn_export.extract_health() writes.
     "health": {
         "source": "synthetic (format of rapid-mmm's Robyn checks)",
-        "status": "PASS",
-        "summary": "Passed all checks.",
-        "holdout_window": HOLDOUT_WINDOW,
+        "status": "REVIEW",
+        "summary": "Passed with reviews: review the flagged checks.",
+        "holdout_window": ROBYN_TEST_WINDOW,
+        "configured_holdout": HOLDOUT_WINDOW,
+        "holdout_leak": robyn_export.HOLDOUT_LEAK,
         "fit": {"national": {
             "all": {"r_squared": 0.92, "mape": 0.058, "wmape": 0.055},
             "train": {"r_squared": 0.93, "mape": 0.054, "wmape": 0.051},
@@ -208,8 +216,8 @@ ROBYN = {
         "checks": [
             {"name": "Convergence", "status": "PASS",
              "message": "Robyn's Nevergrad search converged on every objective."},
-            {"name": "Goodness of fit", "status": "PASS",
-             "message": "Holdout R² 0.87, MAPE 8.3% on the held-out weeks; NRMSE train 0.071."},
+            # message: filled in from holdout_predictions.csv when written
+            {"name": "Goodness of fit", "status": "REVIEW", "message": ""},
             {"name": "Decomposition (DECOMP.RSSD)", "status": "PASS",
              "message": "DECOMP.RSSD 0.12: effect shares stay close to spend shares."},
             {"name": "Model-selection spread", "status": "PASS",
@@ -247,8 +255,18 @@ def write_model(m: dict) -> Path:
     curves = m["curves"]
 
     hold = holdout_predictions(m["seed"], m["health"]["fit"]["national"]["test"]["mape"])
-    m["health"]["fit"]["national"]["test"] = fit_stats(
-        [r["actual"] for r in hold], [r["predicted"] for r in hold])
+    window = m["health"]["holdout_window"]["dates"][0]
+    hold = [r for r in hold if window[0] <= r["date"] <= window[1]]
+    test = fit_stats([r["actual"] for r in hold], [r["predicted"] for r in hold])
+    m["health"]["fit"]["national"]["test"] = test
+    if "configured_holdout" in m["health"]:   # Robyn: the message from the numbers
+        good = next(c for c in m["health"]["checks"] if c["name"] == "Goodness of fit")
+        good["message"] = (
+            f"Holdout R² {test['r_squared']:.2f}, MAPE {test['mape']:.1%} on the "
+            f"{len(hold)} test weeks ({window[0]} to {window[1]}); NRMSE train 0.071. "
+            "Robyn chose models on the first half of the configured holdout "
+            "(validation), so only the second half is reported. "
+            + robyn_export.HOLDOUT_LEAK)
     f, w = _writer(out / "holdout_predictions.csv")
     with f:
         w.writerow(["date", "actual", "predicted"])

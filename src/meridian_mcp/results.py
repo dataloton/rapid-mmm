@@ -750,6 +750,8 @@ class MMMResults:
             "fit": fit,
             "holdout": bool(test),
             "holdout_window": h.get("holdout_window"),
+            **({"holdout_clean": False, "holdout_caveat": h["holdout_leak"]}
+               if h.get("holdout_leak") else {}),
             "channel_warnings": h.get("channel_warnings", {}),
             "calibrated_channels": sorted(self.calibration),
             "checks": checks,

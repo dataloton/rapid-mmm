@@ -113,7 +113,9 @@ def test_embedded_numbers_match_the_tools(site, server):
         adds = untag(server.get_model_health(model=m))["what_media_adds"]
         row = ev["benchmarks"][0]["models"][m]
         assert row["mape_improvement"] == pytest.approx(adds["mape_improvement"])
-        assert row["verdict"] == adds["verdict"] == "better"
+        # Robyn is compared on its test weeks only: about the same there.
+        want = "about the same" if m == "robyn" else "better"
+        assert row["verdict"] == adds["verdict"] == want, m
 
 
 def test_curve_bands_come_from_the_draws(site):

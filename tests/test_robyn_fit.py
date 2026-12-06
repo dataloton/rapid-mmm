@@ -111,3 +111,26 @@ def test_curves_rise_with_spend(fitted):
     for ch in CHANNELS:
         ys = [p["incremental_outcome"] for p in export["response_curves"] if p["channel"] == ch]
         assert ys == sorted(ys), ch
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "Robyn's holdout leaks: Prophet's trend and holiday terms and the ridge penalty "
+    "range use every week's outcome, and model choice uses the validation weeks. "
+    "If this starts passing, Robyn stopped leaking: drop HOLDOUT_LEAK."))
+def test_no_holdout_leakage(fitted, tmp_path):
+    """Changing the held-out weeks' outcomes should not change the predictions
+    for Robyn's test weeks. Robyn is deterministic for a seed (two fits of the
+    same data matched exactly when this test was written), so any difference
+    is the holdout reaching the fit."""
+    from fit_data import perturb_holdout
+
+    raw_a, _, extras, _, _ = fitted
+    start = write_weekly_csv(tmp_path / "weekly.csv")
+    config = config_for(tmp_path / "weekly.csv", start)
+    config["model_spec"] = {"iterations": 300, "trials": 2, "seed": 1,
+                            "prophet_vars": ["trend", "holiday"]}
+    assert perturb_holdout(tmp_path / "weekly.csv", config["holdout"]["dates"][0][0]) == 16
+    raw_b, _, _ = rx.fit(config, tmp_path / "model", python=_python())
+    _, val_end = rx.robyn_split(WEEKS, extras["holdout"]["train_size"])
+    a, b = raw_a["fitted"]["predicted"][val_end:], raw_b["fitted"]["predicted"][val_end:]
+    assert b == pytest.approx(a, rel=1e-9)

@@ -194,9 +194,27 @@ def test_export_health_from_robyns_diagnostics(saved):
     assert "validation" in checks["Goodness of fit"]["message"]
     assert checks["Model-selection spread"]["status"] == "REVIEW"   # only 2 models
     assert "Calibration" in checks and "Decomposition (DECOMP.RSSD)" in checks
-    assert h["holdout_window"] == {"dates": [["2025-11-10", "2025-12-29"]]}
-    assert {"all", "train", "test"} <= set(h["fit"]["national"])
+    # Only Robyn's test half counts as the holdout, and it is labelled not clean.
+    assert h["configured_holdout"] == {"dates": [["2025-11-10", "2025-12-29"]]}
+    assert h["holdout_window"] == {"dates": [["2025-12-08", "2025-12-29"]]}
+    assert {"all", "train", "validation", "test"} <= set(h["fit"]["national"])
+    assert h["holdout_leak"] == rx.HOLDOUT_LEAK
+    assert "Not a clean holdout" in checks["Goodness of fit"]["message"]
+    assert checks["Goodness of fit"]["status"] in {"REVIEW", "FAIL"}
     assert h["robyn"]["select_model"] == raw["select_model"]
+
+
+def test_robyn_split_matches_robyns_own_nrmse(saved):
+    """The validation/test cut reproduces Robyn's nrmse_val and nrmse_test."""
+    import math
+    raw, _, extras = saved
+    f = raw["fitted"]
+    tr, va = rx.robyn_split(len(f["ds"]), extras["holdout"]["train_size"])
+    assert (tr, va) == (44, 48)
+    for a, b, key in ((tr, va, "nrmse_val"), (va, len(f["ds"]), "nrmse_test")):
+        y, p = f["actual"][a:b], f["predicted"][a:b]
+        nrmse = math.sqrt(sum((u - v) ** 2 for u, v in zip(y, p)) / len(y)) / (max(y) - min(y))
+        assert nrmse == pytest.approx(raw["metrics"][key], rel=1e-9)
 
 
 def test_export_calibration_record(saved, tmp_path):

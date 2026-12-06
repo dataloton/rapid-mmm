@@ -51,3 +51,21 @@ def config_for(csv_path, start):
                          "delta_y": 2400, "sigma": 300,
                          "start_date": "2025-06-02", "end_date": "2025-07-13"}],
     }
+
+
+def perturb_holdout(csv_path, start, date_col="week", target="revenue"):
+    """Change the outcome of every row dated on or after ``start`` (the held-out
+    weeks) to revenue * 1.5 + 25,000, for the leakage tests: a model that
+    keeps the holdout out of its fit predicts those weeks the same way."""
+    with open(csv_path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    n = 0
+    for r in rows:
+        if r[date_col] >= start:
+            r[target] = str(round(float(r[target]) * 1.5 + 25_000, 2))
+            n += 1
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    return n

@@ -23,7 +23,7 @@ from meridian_mcp.evidence import (NOT_MEASURABLE, Benchmark, MTAEvidence, media
 from meridian_mcp.export_common import fit_stats
 from meridian_mcp.models import ModelSet
 
-from fit_data import WEEKS, config_for, write_weekly_csv
+from fit_data import WEEKS, config_for, perturb_holdout, write_weekly_csv
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -307,7 +307,10 @@ def test_not_beating_the_benchmark_warns_and_downgrades(ms):
     assert h["verdict"] == "Usable with caution"
     assert h["what_media_adds"]["verdict"] == "worse"
     assert any("less accurately" in w for w in h["warnings"])
-    c = compare_models({"pymc": r, "robyn": ms.models["robyn"]}, evidence={"b": _bench(0.05)})
+    # Meridian, not Robyn: Robyn reports only its test weeks, which this
+    # stand-in benchmark (no weekly forecast rows) can't be rescored on.
+    c = compare_models({"pymc": r, "meridian": ms.models["meridian"]},
+                       evidence={"b": _bench(0.05)})
     assert any("pymc predicts held-out weeks" in w for w in c["warnings"])
     assert "do not beat" in c["summary"]
 
@@ -318,11 +321,20 @@ def test_different_holdout_is_not_comparable(ms):
     assert a["comparable"] is False and a["verdict"] == "not comparable"
 
 
-def test_sample_models_beat_the_benchmark(ms):
+# Robyn is compared on its test weeks only (the second half of the holdout),
+# where the benchmark happens to do well: about the same, honestly.
+SAMPLE_VERDICTS = {"meridian": "better", "pymc": "better", "robyn": "about the same"}
+
+
+def test_sample_models_against_the_benchmark(ms):
     for m in ms.names:
         a = ms.model_health(m)["what_media_adds"]
-        assert a["verdict"] == "better" and a["outcome_only"]["mape_improvement"] > \
-            a["mape_improvement"]
+        assert a["verdict"] == SAMPLE_VERDICTS[m], m
+        assert a["outcome_only"]["mape_improvement"] > a["mape_improvement"]
+    robyn = ms.model_health("robyn")["what_media_adds"]
+    assert "5 of the benchmark's held-out weeks" in robyn["weeks_compared"]
+    assert robyn["holdout_clean"] is False and "favours robyn" in robyn["holdout_caveat"]
+    assert "holdout_clean" not in ms.model_health("pymc")["what_media_adds"]
 
 
 # ------------------------------------------------- evidence stays out of verdicts
@@ -457,6 +469,26 @@ def test_real_arima_benchmark_fit(config, tmp_path, capsys):
     # The price control helps: the ARIMAX forecasts the holdout better.
     assert b.primary["fit"]["test"]["mape"] < b.secondary["fit"]["test"]["mape"]
     _check_forecast_metrics(tmp_path / "b")
+
+
+@pytest.mark.arima
+def test_arima_benchmark_has_no_holdout_leakage(config):
+    """Changing the held-out weeks' outcomes must not change the forecast of
+    them: the order search and the fit see the training weeks only. The fit
+    is deterministic, so the forecasts must match exactly."""
+    pytest.importorskip("statsmodels")
+    before = ab.read_series(config)
+    start = before["window"]["dates"][0][0]
+    assert perturb_holdout(config["csv_path"], start) == 8 * 2   # 8 weeks x 2 geos
+    after = ab.read_series(config)
+    n = before["n_train"]
+    assert after["y"][:n] == before["y"][:n]
+    assert all(b > a for a, b in zip(before["y"][n:], after["y"][n:]))  # the change took
+    for use_exog in (True, False):
+        a, b = ab.fit_forecast(before, use_exog), ab.fit_forecast(after, use_exog)
+        assert (a["order"], a["seasonal_order"]) == (b["order"], b["seasonal_order"])
+        for k in ("forecast", "lower", "upper", "train_fitted"):
+            assert b[k] == pytest.approx(a[k], rel=1e-9), (use_exog, k)
 
 
 # ------------------------------------------- holdout metrics match their files

@@ -23,6 +23,7 @@
         ]
       ]
     },
+    "holdout_leak": "Not a clean holdout: Meridian's KPI scaling includes the held-out weeks (its holdout masks only the likelihood), so the held-out fit is somewhat optimistic.",
     "fit": {
       "national": {
         "all": {

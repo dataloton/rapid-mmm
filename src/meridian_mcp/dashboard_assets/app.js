@@ -965,9 +965,12 @@
       if (!c.fit[split]) return;
       MODELS.forEach(function (m) {
         var f = c.fit[split][m];
-        if (f) fitRows.push([split + " · " + ML(m), num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
+        var flag = c.fit.caveats && c.fit.caveats[m] ? " (not clean)" : "";
+        if (f) fitRows.push([split + " · " + ML(m) + flag, num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
       });
     });
+    var fitCaveats = c.fit.caveats ? Object.keys(c.fit.caveats).map(function (m) {
+      return h("li", null, h("strong", { text: ML(m) + ": " }), c.fit.caveats[m]); }) : [];
     append(panel, [
       h("h2", { text: "Model comparison" }),
       h("p", { class: "lede", text: c.basis }),
@@ -994,7 +997,9 @@
       fitRows.length ? card("Fit on the same holdout window",
         h("p", { class: "note", text: c.fit.holdout_window && c.fit.holdout_window.dates
           ? "Holdout: " + c.fit.holdout_window.dates.map(function (d) { return d.join(" to "); }).join(", ") : "" }),
-        table(["Split · model", "R²", "MAPE", "wMAPE"], fitRows, [1, 2, 3])) : null
+        table(["Split · model", "R²", "MAPE", "wMAPE"], fitRows, [1, 2, 3]),
+        fitCaveats.length ? h("div", { class: "note warn" }, h("strong", { text: "Not a clean holdout: " }),
+          h("ul", { class: "plain" }, fitCaveats)) : null) : null
     ]);
   }
 
@@ -1032,7 +1037,9 @@
       var a = b.models[m];
       rows.push([ML(m), a.mmm ? pct(a.mmm.mape, 1) : "n/a", a.mmm ? num(a.mmm.r_squared) : "n/a",
         a.comparable ? mediaBadge(a.verdict) : badge("neutral", "?", "not comparable"),
-        a.comparable ? signedPct(a.mape_improvement) : "", a.text]);
+        a.comparable ? signedPct(a.mape_improvement) : "",
+        [a.text, a.weeks_compared ? " " + a.weeks_compared : "",
+         a.holdout_caveat ? " " + a.holdout_caveat : ""].join("")]);
     });
     var t = b.primary.fit.test;
     rows.push([b.primary.label, pct(t.mape, 1), num(t.r_squared), "benchmark", "", "Same controls as the MMMs, no media."]);
@@ -1040,11 +1047,11 @@
       var s2 = b.secondary.fit.test;
       rows.push([b.secondary.label, pct(s2.mape, 1), num(s2.r_squared), "context", "", "The outcome's own history only."]);
     }
-    var fcRows = b.forecast.map(function (r, k) {
+    var fcRows = b.forecast.map(function (r) {
       var row = [r.date, money(r.actual, cur)];
       MODELS.forEach(function (m) {
-        var p = (b.models[m].predictions || [])[k];
-        row.push(p && p.date === r.date ? money(p.predicted, cur) : "—");
+        var p = (b.models[m].predictions || []).filter(function (x) { return x.date === r.date; })[0];
+        row.push(p ? money(p.predicted, cur) : "—");
       });
       row.push(money(r.forecast, cur), money(r.lower, cur) + " to " + money(r.upper, cur));
       return row;
@@ -1198,7 +1205,8 @@
               h("dd", { text: num(hh.max_r_hat) + (hh.max_r_hat_parameter ? " (" + hh.max_r_hat_parameter + ")" : "") + " — below 1.2 is converged" })] : null,
             hh.health_score !== undefined && hh.health_score !== null ? [h("dt", { text: "Health score" }), h("dd", { text: String(hh.health_score) })] : null,
             [h("dt", { text: "Holdout" }), h("dd", { text: hh.holdout_window && hh.holdout_window.dates
-              ? hh.holdout_window.dates.map(function (d) { return d.join(" to "); }).join(", ") : (hh.holdout ? "yes" : "none") })]),
+              ? hh.holdout_window.dates.map(function (d) { return d.join(" to "); }).join(", ") +
+                (hh.holdout_caveat ? ". " + hh.holdout_caveat : "") : (hh.holdout ? "yes" : "none") })]),
           hh.checks && hh.checks.length ? h("div", { style: "margin-top:12px" },
             table(["Check", "Status", "Message"], hh.checks.map(function (c) {
               return [c.name, statusBadge(c.status), c.message || ""]; }))) : null,

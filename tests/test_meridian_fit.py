@@ -60,12 +60,12 @@ def fitted(tmp_path_factory):
     return run_tiny_fit(tmp_path_factory.mktemp("fit"))
 
 
-def run_tiny_fit(tmp):
-    """Fit, export and write to tmp/export. Returns (mmm, export, out_dir)."""
+def tiny_config(tmp):
+    """Write the data to tmp/weekly.csv and return the tiny fit's config."""
     start = _write_weekly_csv(tmp / "weekly.csv")
     holdout_from = start + datetime.timedelta(weeks=WEEKS - 8)
     holdout_to = start + datetime.timedelta(weeks=WEEKS - 1)
-    config = {
+    return {
         "csv_path": str(tmp / "weekly.csv"),
         "kpi_type": "revenue",
         "coord_to_columns": {
@@ -85,6 +85,11 @@ def run_tiny_fit(tmp):
             "start_date": "2025-06-02", "end_date": "2025-07-13", "total_spend": 50_000,
         }],
     }
+
+
+def run_tiny_fit(tmp):
+    """Fit, export and write to tmp/export. Returns (mmm, export, out_dir)."""
+    config = tiny_config(tmp)
     mmm = mx.fit(config)
     export = mx.extract(mmm, n_draws=40, currency="USD", model_name="tiny-test-fit",
                         calibration_tests=mx.parse_calibration(config["calibration"]))
@@ -107,6 +112,7 @@ def test_health_is_exported_with_holdout(fitted):
     assert health["max_r_hat"] > 0
     assert {"all", "train", "test"} <= set(health["fit"]["national"])
     assert health["holdout_window"]["dates"][0][1] == "2025-12-29"
+    assert health["holdout_leak"] == mx.HOLDOUT_LEAK   # labelled not clean
     assert export["model_info"]["engine"].startswith("Google Meridian")
     h = MMMResults.load(out).model_health()
     assert h["verdict"] in {"Healthy", "Usable with caution", "Not reliable"}
@@ -160,3 +166,29 @@ def test_holdout_predictions(fitted):
     got = fit_stats([float(r["actual"]) for r in rows], [float(r["predicted"]) for r in rows])
     want = export["model_info"]["health"]["fit"]["national"]["test"]
     assert got["mape"] == pytest.approx(want["mape"], rel=0.1), (got, want)
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "Meridian's holdout leaks: its KPI scaling (KpiTransformer mean and stdev over "
+    "every geo and week) includes the held-out weeks; the holdout masks only the "
+    "likelihood. If this starts passing, Meridian stopped leaking: drop HOLDOUT_LEAK."))
+def test_kpi_scaling_ignores_the_holdout(tmp_path):
+    """Changing only the held-out weeks' revenue should leave the KPI scaling
+    alone. Deterministic: the model is built, not sampled (Meridian's sampling
+    with a fixed seed isn't reproducible on CPU, so a refit-and-compare test
+    can't be used)."""
+    from fit_data import perturb_holdout
+
+    stats = []
+    for name, perturb in (("a", False), ("b", True)):
+        (tmp_path / name).mkdir()
+        config = tiny_config(tmp_path / name)
+        if perturb:
+            start = config["holdout"]["dates"][0][0]
+            assert perturb_holdout(tmp_path / name / "weekly.csv", start) == 16
+        mmm = mx.build_model(config)
+        kt = getattr(mmm, "kpi_transformer", None) or mmm.model_context.kpi_transformer
+        stats.append((float(kt.population_scaled_mean), float(kt.population_scaled_stdev)))
+    (mean_a, sd_a), (mean_b, sd_b) = stats
+    assert mean_b == pytest.approx(mean_a, rel=1e-9)
+    assert sd_b == pytest.approx(sd_a, rel=1e-9)

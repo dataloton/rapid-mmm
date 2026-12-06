@@ -68,7 +68,14 @@ DEFAULT_HYPERPARAMETERS = {
 DECOMP_RSSD_REVIEW = 0.3
 LIFT_MAPE_REVIEW = 0.3
 MIN_CLUSTER_MODELS = 5
-HOLDOUT_MAPE_REVIEW = 0.20
+# Robyn's holdout is not clean, whatever the window: Prophet's trend, season
+# and holiday terms are fitted to the outcome over every week (prophet_decomp),
+# and the ridge penalty's range comes from every week's outcome (robyn_mmm,
+# lambda_seq). Both are inside Robyn; tests/test_robyn_fit.py keeps a strict
+# xfail that fails once Robyn stops leaking.
+HOLDOUT_LEAK = ("Not a clean holdout: Robyn fits its Prophet trend, season and holiday "
+                "terms, and sets its ridge penalty range, using the outcome of every week, "
+                "held-out weeks included, so the held-out fit is somewhat optimistic.")
 
 ROI_ONLY_WARNING = (
     "{where} ({channel}) gives an ROI instead of delta_y and sigma, so delta_y = roi x "
@@ -391,6 +398,27 @@ def _converged(messages: list[str]) -> tuple[list[str], list[str]]:
     return ok, bad
 
 
+def robyn_split(n: int, train_size: float) -> tuple[int, int]:
+    """Where Robyn cuts n weeks into train, validation and test for a
+    train_size share: (end of train, end of validation), as row counts. The
+    same floating-point steps as robyn_mmm() (R's type-7 quantile, then
+    floor), so the cut lands on the same week."""
+    index = 1 + (n - 1) * train_size
+    lo = math.floor(index)
+    h = index - lo
+    q = lo if h == 0 else (1 - h) * lo + h * (lo + 1)
+    train_end = math.floor(q)
+    return train_end, train_end + math.floor((1 - train_size) / 2 * n)
+
+
+def test_window(raw: dict, holdout: dict) -> dict:
+    """The held-out weeks Robyn did not use to choose models: the second
+    half of the configured holdout (Robyn's test split)."""
+    ds = [str(d)[:10] for d in raw["fitted"]["ds"]]
+    _, val_end = robyn_split(len(ds), holdout["train_size"])
+    return {"dates": [[ds[val_end], ds[-1]]]}
+
+
 def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
     """Robyn's diagnostics in the shape results.model_health reads."""
     fitted = raw["fitted"]
@@ -399,12 +427,14 @@ def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
     fit = {"all": fit_stats(y, yhat)}
     window = None
     if holdout:
-        start = holdout["dates"][0][0]
-        tr = [i for i, d in enumerate(ds) if d < start]
-        te = [i for i, d in enumerate(ds) if d >= start]
-        fit["train"] = fit_stats([y[i] for i in tr], [yhat[i] for i in tr])
-        fit["test"] = fit_stats([y[i] for i in te], [yhat[i] for i in te])
-        window = {"dates": holdout["dates"]}
+        # Robyn uses the first half of the held-out weeks (validation) to
+        # choose models, so only the second half (test) is reported as the
+        # holdout. Even those weeks are not clean: see HOLDOUT_LEAK.
+        train_end, val_end = robyn_split(len(ds), holdout["train_size"])
+        fit["train"] = fit_stats(y[:train_end], yhat[:train_end])
+        fit["validation"] = fit_stats(y[train_end:val_end], yhat[train_end:val_end])
+        fit["test"] = fit_stats(y[val_end:], yhat[val_end:])
+        window = {"dates": [[ds[val_end], ds[-1]]]}
     m = raw.get("metrics") or {}
     ok, bad = _converged(list(raw.get("convergence") or []))
     n_models = len(raw["cluster"]["models"])
@@ -416,14 +446,14 @@ def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
                     "Robyn's Nevergrad search converged on every objective.")}]
     test = fit.get("test")
     if test and test.get("r_squared") is not None:
-        st = ("FAIL" if test["r_squared"] < 0 else
-              "REVIEW" if (test.get("mape") or 0) > HOLDOUT_MAPE_REVIEW else "PASS")
-        msg = (f"Holdout R² {test['r_squared']:.2f}, MAPE {test['mape']:.1%} on the held-out "
-               f"weeks; NRMSE train {m.get('nrmse_train', float('nan')):.3f}. Robyn splits "
-               "the held-out weeks into validation (first half, which its NRMSE objective "
-               "uses to choose models) and test (second half): both count here, so the "
-               "figure is a little optimistic; Robyn's own test-only R² is "
-               f"{m.get('rsq_test', float('nan')):.2f}.")
+        # Never PASS: the holdout is not clean (HOLDOUT_LEAK).
+        st = "FAIL" if test["r_squared"] < 0 else "REVIEW"
+        msg = (f"Holdout R² {test['r_squared']:.2f}, MAPE {test['mape']:.1%} on the "
+               f"{len(y) - val_end} test weeks ({window['dates'][0][0]} to "
+               f"{window['dates'][0][1]}); NRMSE train {m.get('nrmse_train', float('nan')):.3f}. "
+               "Robyn chose models on the first half of the configured holdout "
+               "(validation), so only the second half is reported. "
+               + HOLDOUT_LEAK)
     else:
         st = "PASS"
         msg = (f"In-sample R² {fit['all']['r_squared']:.2f}; no holdout window, so fit "
@@ -469,6 +499,8 @@ def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
         "checks": checks,
         "fit": {"national": fit},
         "holdout_window": window,
+        **({"configured_holdout": {"dates": holdout["dates"]},
+            "holdout_leak": HOLDOUT_LEAK} if holdout else {}),
         "robyn": {"select_model": raw["select_model"], "cluster_models": n_models,
                   "convergence": list(raw.get("convergence") or []),
                   **{k: _num(v) for k, v in m.items()}},
@@ -549,7 +581,7 @@ def extract(raw: dict, job: dict, extras: dict, currency: str = "",
     if holdout:
         f = raw["fitted"]
         out["holdout_predictions"] = holdout_rows(f["ds"], f["actual"], f["predicted"],
-                                                  {"dates": holdout["dates"]})
+                                                  test_window(raw, holdout))
     return out
 
 

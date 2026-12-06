@@ -148,10 +148,17 @@ def test_summary_names_tv_and_explains_knock_on(result):
 
 def test_basis_and_no_warnings_for_matched_samples(result):
     assert "synergy" in result["basis"] and "left out" in result["basis"]
-    # The only warning: Robyn's interval is a range across models.
-    assert len(result["warnings"]) == 1
+    # Two warnings: Robyn's interval is a range across models, and Meridian's
+    # and Robyn's holdouts are not clean (it leaks inside those engines).
+    assert len(result["warnings"]) == 2
     assert "robyn's interval is the range" in result["warnings"][0]
     assert "not a posterior" in result["warnings"][0]
+    assert result["warnings"][1] == ("The holdout fit of meridian and robyn is not clean (see "
+                                     "the fit caveats), so it looks slightly better against "
+                                     "pymc than it is.")
+    assert set(result["fit"]["caveats"]) == {"meridian", "robyn"}
+    assert "2026-06-01 to 2026-06-29" in result["fit"]["caveats"]["robyn"]  # test half
+    # Robyn reports only part of the window, but held out the same one.
     assert result["fit"]["holdout_window"] == {"dates": [["2026-05-04", "2026-06-29"]]}
     assert set(result["fit"]["test"]) == {"meridian", "pymc", "robyn"}
     kinds = {m["model"]: m["uncertainty_kind"] for m in result["models"]}
@@ -165,7 +172,9 @@ def test_two_models_keep_two_model_wording(samples):
     out = compare_models(two, max_change_pct=0.3)
     assert "disagree on tv's ROI" in out["summary"]
     assert "both models' calibration" in out["summary"]
-    assert out["warnings"] == []
+    # The only warning: Meridian's holdout is not clean.
+    assert out["warnings"] == ["The holdout fit of meridian is not clean (see the fit "
+                               "caveats), so it looks slightly better against pymc than it is."]
     assert all("pairwise" not in c for c in out["channels"])
 
 

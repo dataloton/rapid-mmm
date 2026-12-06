@@ -205,8 +205,11 @@ def _channel_row(r: MMMResults, ch: str) -> dict:
 
 
 def _fit_comparison(models: dict[str, MMMResults]) -> tuple[dict, list[str]]:
-    """Holdout metrics side by side, only when every model held out the same window."""
-    windows = {m: r.health.get("holdout_window") for m, r in models.items()}
+    """Holdout metrics side by side, only when every model held out the same
+    window. A model that reports part of its configured window (Robyn's test
+    half) counts as holding out the configured one, with a caveat."""
+    windows = {m: r.health.get("configured_holdout") or r.health.get("holdout_window")
+               for m, r in models.items()}
     out: dict = {"holdout_window": None, "test": {}, "train": {}}
     warnings = []
     if any(w is None for w in windows.values()):
@@ -226,6 +229,22 @@ def _fit_comparison(models: dict[str, MMMResults]) -> tuple[dict, list[str]]:
             for split in ("test", "train"):
                 if level and split in fit[level]:
                     out[split][m] = fit[level][split]
+        caveats = {}
+        for m, r in models.items():
+            h, why = r.health, []
+            if h.get("configured_holdout") and h.get("holdout_window") != h["configured_holdout"]:
+                why.append(f"Its holdout figures cover only {_window_text(h['holdout_window'])}.")
+            if h.get("holdout_leak"):
+                why.append(h["holdout_leak"])
+            if why:
+                caveats[m] = " ".join(why)
+        if caveats:
+            out["caveats"] = caveats
+            clean = [m for m in models if m not in caveats]
+            if clean:
+                warnings.append(f"The holdout fit of {_join(sorted(caveats))} is not clean (see "
+                                f"the fit caveats), so it looks slightly better against "
+                                f"{_join(clean)} than it is.")
     return out, warnings
 
 

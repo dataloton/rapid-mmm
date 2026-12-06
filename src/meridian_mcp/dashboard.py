@@ -33,7 +33,21 @@ CHART_JS_URL = f"https://cdn.jsdelivr.net/npm/chart.js@{CHART_JS_VERSION}/dist/c
 # SHA-256 of that file, as published by jsDelivr's package API.
 CHART_JS_SRI = "sha256-PyiPTyaILCa1iTH7WGqbTzA3C13jjWncAFsL0FsI4RM="
 
-OPTIMIZER_LIMITS = (0.1, 0.2, 0.3)
+# Per-channel limits the Optimiser tab offers; None is "No limit".
+OPTIMIZER_LIMITS = (0.1, 0.2, 0.3, None)
+NO_LIMIT = "none"
+
+
+def limit_key(p: float | None) -> str:
+    return NO_LIMIT if p is None else f"{p:.1f}"
+
+
+def limit_value(key: str) -> float | None:
+    return None if key == NO_LIMIT else float(key)
+
+
+def limit_text(key: str) -> str:
+    return "With no limit per channel" if key == NO_LIMIT else         f"Within ±{float(key):.0%} per channel"
 
 # How names that are usually written in lower case in exports are shown.
 KNOWN_LABELS = {
@@ -158,13 +172,30 @@ def model_payload(r: MMMResults) -> dict:
         "health": r.model_health(),
         # Per limit, the mean plan and (with draws) the cautious one, which
         # maximises the 10th percentile of total outcome across draws.
-        "optimizer": {f"{p:.1f}": {obj: r.optimize_budget(max_change_pct=p, objective=obj)
+        "optimizer": {limit_key(p): {obj: r.optimize_budget(max_change_pct=p, objective=obj)
                                    for obj in (OBJECTIVES if r.n_draws else ("mean",))}
                       for p in OPTIMIZER_LIMITS},
         "band": band_label(r),
         "curves": curve_bands(r),
         "scenario": scenario_inputs(r),
     }
+
+
+def plans_differ(plans: dict) -> bool:
+    """Whether the cautious plan moves money differently from the mean one
+    (by more than 0.5% of the budget on any channel)."""
+    if "p10" not in plans:
+        return False
+    budget = plans["mean"]["total_scenario_spend"] or 1
+    return any(abs(a["scenario_spend"] - b["scenario_spend"]) > 0.005 * budget
+               for a, b in zip(plans["mean"]["channels"], plans["p10"]["channels"]))
+
+
+def default_limit(optimizer: dict) -> str:
+    """The limit the Optimiser tab opens on: "No limit" when that's where the
+    cautious plan differs from the mean one (with ±10-30% limits the bounds
+    often bind and the two coincide), otherwise ±20%."""
+    return NO_LIMIT if plans_differ(optimizer[NO_LIMIT]) else "0.2"
 
 
 def build_payload(ms: ModelSet) -> dict:
@@ -180,8 +211,9 @@ def build_payload(ms: ModelSet) -> dict:
         "models": ms.describe(),
         "per_model": per_model,
         "compare": comparison,
-        "optimizer_limits": [f"{p:.1f}" for p in OPTIMIZER_LIMITS],
+        "optimizer_limits": [limit_key(p) for p in OPTIMIZER_LIMITS],
     }
+    payload["default_optimizer_limit"] = default_limit(per_model[ms.default]["optimizer"])
     channels = sorted({c for r in ms.models.values() for c in r.channels})
     payload["labels"] = {"models": {m: label(m) for m in ms.names},
                          "channels": {c: label(c) for c in channels}}
@@ -295,7 +327,7 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             moves = sorted(o["channels"], key=lambda x: x["scenario_spend"] - x["current_spend"])
             cut, add = moves[0], moves[-1]
             delta = cut["current_spend"] - cut["scenario_spend"]
-            line = (f"Within ±{float(key):.0%} per channel, {L(m)} would move about "
+            line = (f"{limit_text(key)}, {L(m)} would move about "
                     f"{money(delta, cur)} out of {L(cut['channel'])} and most into "
                     f"{L(add['channel'])}, for an expected "
                     f"{'gain' if o['total_change'] >= 0 else 'change'} of "
@@ -304,8 +336,7 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             line += f" ({g})." if g else "."
             c = plans.get("p10")
             if c:
-                same = all(abs(a["scenario_spend"] - b["scenario_spend"]) < 0.005 * o["total_scenario_spend"]
-                           for a, b in zip(o["channels"], c["channels"]))
+                same = not plans_differ(plans)
                 if same:
                     line += " The cautious plan is the same."
                 else:

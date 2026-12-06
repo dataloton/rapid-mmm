@@ -135,9 +135,15 @@ def test_summary_names_tv_and_explains_knock_on(result):
     assert "meridian and robyn agree on tv; pymc is the outlier" in s
     assert "Before moving budget on tv, run a lift test" in s
     assert "every model's calibration" in s
-    # social's conflicting advice is a side effect of tv, not a reason to test it.
-    assert "follows from tv" in s
+    # social's and search's conflicting advice is a side effect of tv, told
+    # once, not a reason to test them.
+    assert "Search and social conflicts follow from tv (meridian would increase them" in s
+    assert s.count("follow") == 1
+    assert "conflicts on search" not in s and "conflicts on social" not in s
     assert "budget on social" not in s
+    # Robyn's spread reads as a range across models, not an interval.
+    assert "robyn 1.30, range 0.76–1.91 across 15 models" in s
+    assert "meridian 1.20 (0.77 to 1.83)" in s
 
 
 def test_basis_and_no_warnings_for_matched_samples(result):

@@ -198,6 +198,8 @@ def _channel_row(r: MMMResults, ch: str) -> dict:
     cal = roi.get("calibration")
     if cal and cal.get("calibrated"):
         row["calibrated"] = True
+    if r.model_selection and "roi_ci" in row:
+        row["range_across_models"] = r.n_draws
     return row
 
 
@@ -312,9 +314,14 @@ def compare_models(models: dict[str, MMMResults],
 
 
 def _fmt_roi(row: dict) -> str:
+    """'1.20 (0.77 to 1.83)' for a posterior interval; '1.30, range 0.76–1.91
+    across 15 models' for model-selection spread, so it never reads as one."""
     s = f"{row['roi']:.2f}"
-    if row.get("roi_ci"):
-        s += f" ({row['roi_ci'][0]:.2f} to {row['roi_ci'][1]:.2f})"
+    ci = row.get("roi_ci")
+    if ci and row.get("range_across_models"):
+        s += f", range {ci[0]:.2f}–{ci[1]:.2f} across {row['range_across_models']} models"
+    elif ci:
+        s += f" ({ci[0]:.2f} to {ci[1]:.2f})"
     return s
 
 
@@ -345,17 +352,31 @@ def _summary(models, channels, rank, opt) -> str:
     for r in opt["channels"]:
         if r["verdict"] != "conflict":
             continue
-        moves = ", ".join(f"{m} would {d} it" for m, d in r["directions"].items())
-        line = f"Their budget advice conflicts on {r['channel']}: {moves}."
         verdict = next(c["verdict"] for c in channels if c["channel"] == r["channel"])
         if verdict == "agree" and unsettled:
             # Same ROI, opposite advice: with a fixed total budget, money moved
             # into a channel the models disagree on has to come from somewhere.
-            knock_on.append(r["channel"])
-            line += (f" They rate {r['channel']} alike, so this follows from "
-                     f"{_join(sorted(unsettled))}: with the same total budget, moving "
-                     "money there means taking it from elsewhere.")
-        parts.append(line)
+            # These are told together, in one sentence, after the real ones.
+            knock_on.append(r)
+            continue
+        moves = ", ".join(f"{m} would {d} it" for m, d in r["directions"].items())
+        parts.append(f"Their budget advice conflicts on {r['channel']}: {moves}.")
+    if knock_on:
+        chans = [r["channel"] for r in knock_on]
+        one = len(chans) == 1
+        same = all(r["directions"] == knock_on[0]["directions"] for r in knock_on)
+        moves = ""
+        if same:
+            word = "it" if one else "them"
+            moves = " (" + ", ".join(f"{m} would {d} {word}"
+                                     for m, d in knock_on[0]["directions"].items()) + ")"
+        parts.append(f"{_join(chans)[0].upper()}{_join(chans)[1:]} "
+                     f"{'conflict follows' if one else 'conflicts follow'} from "
+                     f"{_join(sorted(unsettled))}{moves}: the models rate "
+                     f"{'it' if one else 'them'} alike, but with the same total budget, "
+                     f"moving money into or out of {_join(sorted(unsettled))} means taking "
+                     f"it from or giving it to the other channels.")
+        knock_on = chans
     parts.append("Both rank channels by ROI in the same order." if rank["same_order"]
                  and len(names) == 2 else
                  "They rank channels by ROI in the same order." if rank["same_order"] else

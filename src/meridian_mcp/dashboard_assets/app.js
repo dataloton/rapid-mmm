@@ -698,17 +698,19 @@
 
   // ------------------------------------------------------------ Optimiser
 
-  var optModel = DATA.default_model, optLimit = DATA.optimizer_limits[1] || DATA.optimizer_limits[0];
+  var optModel = DATA.default_model,
+    optLimit = DATA.default_optimizer_limit || DATA.optimizer_limits[1] || DATA.optimizer_limits[0];
+  function limitLabel(k) { return k === "none" ? "No limit" : "±" + Math.round(Number(k) * 100) + "%"; }
   function renderOptimiser(panel) {
     append(panel, [
       h("h2", { text: "Optimiser" }),
-      h("p", { class: "lede", text: "The split of today's total budget that the model predicts does best, with each channel allowed to move by at most the chosen limit." }),
+      h("p", { class: "lede", text: "The split of today's total budget that the model predicts does best, with each channel allowed to move by at most the chosen limit, or with no limit (spend still never goes past the end of a channel's curve). Tight limits often bind, and then the best-on-average and cautious plans are the same." }),
       h("div", { class: "controls" },
         MODELS.length > 1 ? modelSelect("opt-model", function (m) { optModel = m; drawOptimiser(); }, optModel) : null,
         h("span", { class: "controls", style: "margin:0" }, h("span", { id: "limit-label", text: "Limit per channel", style: "color:var(--muted);font-size:.9rem" }),
           h("div", { class: "seg", role: "group", "aria-labelledby": "limit-label" }, DATA.optimizer_limits.map(function (k) {
             return h("button", { type: "button", "data-limit": k, "aria-pressed": k === optLimit ? "true" : "false",
-              text: "±" + Math.round(Number(k) * 100) + "%",
+              text: limitLabel(k),
               onclick: function () {
                 optLimit = k;
                 document.querySelectorAll("[data-limit]").forEach(function (b) {

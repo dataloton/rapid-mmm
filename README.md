@@ -411,7 +411,8 @@ percentile loss into a gain, by moving less money into TV, the channel the
 model is least sure about. The floor goes further. Every result names the
 objective it used in `optimizer.objective` and reports all three scores, so
 plans can be compared. The Meridian sample at ±30% gives the same plan under
-every objective, because its moves are already pinned at the limits.
+every objective, because its moves are already pinned at the limits;
+without a limit its plans differ (see [Dashboard](#dashboard)).
 
 ### `get_channel_contribution` and `get_model_summary`
 
@@ -474,7 +475,7 @@ overall ROI 2.05 with a 90% interval of 1.72 to 2.48), the health verdict
     "test": { "meridian": { "r_squared": 0.84, "mape": 0.087 }, "pymc": { "r_squared": 0.86, "mape": 0.079 },
               "robyn": { "r_squared": 0.85, "mape": 0.083 } }
   },
-  "summary": "The models agree on search and social. meridian and robyn agree on tv; pymc is the outlier (meridian 1.20 (0.77 to 1.83); pymc 2.80 (2.29 to 3.47); robyn 1.30 (0.76 to 1.91)). Their budget advice conflicts on search: [...] They rate search alike, so this follows from tv: with the same total budget, moving money there means taking it from elsewhere. [...] Before moving budget on tv, run a lift test there (for example a geo holdout) and add the result to every model's calibration, then compare again."
+  "summary": "The models agree on search and social. meridian and robyn agree on tv; pymc is the outlier (meridian 1.20 (0.77 to 1.83); pymc 2.80 (2.29 to 3.47); robyn 1.30, range 0.76–1.91 across 15 models). Their budget advice conflicts on tv: meridian would decrease it, pymc would increase it, robyn would decrease it. Search and social conflicts follow from tv (meridian would increase them, pymc would decrease them, robyn would increase them): the models rate them alike, but with the same total budget, moving money into or out of tv means taking it from or giving it to the other channels. They rank channels differently (meridian: search > social > tv; pymc: search > tv > social; robyn: search > social > tv). Before moving budget on tv, run a lift test there (for example a geo holdout) and add the result to every model's calibration, then compare again."
 }
 ```
 
@@ -513,8 +514,12 @@ A few rules keep the comparison fair:
   models whose health verdict is "Not reliable" or "Unknown".
 - **Knock-on conflicts.** With the same total budget, if one model moves money
   into a channel it has to take it from another. When the models rate that
-  other channel alike, as with social here, the summary says the conflict
-  follows from the real disagreement and doesn't suggest testing it.
+  other channel alike, as with search and social here, the summary says in
+  one sentence that those conflicts follow from the real disagreement and
+  doesn't suggest testing them.
+- **Ranges read as ranges.** A Robyn model's ROI appears in the summary as
+  "1.30, range 0.76–1.91 across 15 models", never in the brackets used for
+  credible intervals.
 
 ## Dashboard
 
@@ -539,8 +544,13 @@ self-contained HTML page, for people who'd rather look than ask. Tabs:
   interval and P(gain) (for Robyn, how many models show a gain) update as you
   move them.
 - **Optimiser:** the best split of today's budget with each channel limited
-  to ±10%, ±20% or ±30%, with the plan that's best on average and the
-  cautious one (best 10th percentile) side by side: spend per channel, expected
+  to ±10%, ±20% or ±30%, or with no limit, with the plan that's best on
+  average and the cautious one (best 10th percentile) side by side. Tight
+  limits often bind, and then the two plans are the same (as for Meridian and
+  Robyn at ±10-30%), so the tab opens on "No limit" when that's where they
+  differ. For Meridian with no limit, the cautious plan moves about $7.6k
+  back into TV, giving up $450 of expected gain to raise the 10th-percentile
+  gain from $16.0k to $19.1k. Each plan shows spend per channel, expected
   gain and interval, P(gain) and the 10th-percentile gain.
 - **Model comparison:** the `compare_models` verdicts (with pairwise verdicts
   and the outlier when there are three or more models), ranking, budget

@@ -55,7 +55,7 @@ def test_builds_on_the_samples(site):
     assert [m["model"] for m in data["models"]] == ["meridian", "pymc", "robyn"]
     assert data["default_model"] == "meridian"
     assert data["compare"] is not None
-    assert data["optimizer_limits"] == ["0.1", "0.2", "0.3"]
+    assert data["optimizer_limits"] == ["0.1", "0.2", "0.3", "none"]
 
 
 def test_builds_one_model_folder_without_comparison(tmp_path):
@@ -96,7 +96,8 @@ def test_embedded_numbers_match_the_tools(site, server):
             # The mean plan and the cautious one, side by side.
             assert set(pm["optimizer"][key]) == {"mean", "p10"}
             for obj, plan in pm["optimizer"][key].items():
-                tool = untag(server.optimize_budget(max_change_pct=float(key), objective=obj,
+                tool = untag(server.optimize_budget(max_change_pct=dashboard.limit_value(key),
+                                                    objective=obj,
                                                     model=m))
                 assert same(plan, tool)
                 assert plan["optimizer"]["objective"] == obj
@@ -178,7 +179,7 @@ def test_takeaways(site):
     for m in ("meridian", "pymc", "robyn"):
         for key in ("overview", "contribution", "curves", "health"):
             assert t[key][m].endswith("."), (key, m)
-        assert set(t["optimizer"][m]) == {"0.1", "0.2", "0.3"}
+        assert set(t["optimizer"][m]) == {"0.1", "0.2", "0.3", "none"}
     assert t["compare"] == ("The models agree on Search and Social, disagree on TV and "
                             "give opposite budget advice on Search, Social and TV.")
     assert t["mroi"].endswith("TV in Meridian; TV in Robyn.")
@@ -236,3 +237,27 @@ def test_every_tab_is_in_the_app():
 ])
 def test_money(value, currency, text):
     assert money(value, currency) == text
+
+
+# ------------------------------------------------- v0.6.1: the No-limit plans
+
+def test_no_limit_plans_and_default(site):
+    data = embedded(site)
+    pm = data["per_model"]
+    # With ±10-30% the bounds bind and the two plans coincide for Meridian;
+    # with no limit they differ, so the tab opens there.
+    assert not dashboard.plans_differ(pm["meridian"]["optimizer"]["0.2"])
+    assert dashboard.plans_differ(pm["meridian"]["optimizer"]["none"])
+    assert data["default_optimizer_limit"] == "none"
+    plan = pm["meridian"]["optimizer"]["none"]["mean"]
+    assert plan["optimizer"]["bounds"]["tv"][1] == pytest.approx(400_000)  # the curve's end
+    assert data["takeaways"]["optimizer"]["meridian"]["none"].startswith(
+        "With no limit per channel, Meridian")
+    assert "The cautious plan gives up" in data["takeaways"]["optimizer"]["meridian"]["none"]
+
+
+def test_default_limit_falls_back_to_20_percent():
+    same = {"mean": {"total_scenario_spend": 100, "channels": [{"scenario_spend": 50}]},
+            "p10": {"total_scenario_spend": 100, "channels": [{"scenario_spend": 50.1}]}}
+    assert dashboard.default_limit({"none": same}) == "0.2"
+    assert dashboard.default_limit({"none": {"mean": same["mean"]}}) == "0.2"  # no draws

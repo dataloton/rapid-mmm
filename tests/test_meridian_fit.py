@@ -138,3 +138,25 @@ def test_exported_roi_matches_meridian_analyzer(fitted):
     for j, ch in enumerate(channels):
         assert rows[ch]["roi"] == pytest.approx(roi[j], rel=1e-3), ch
         assert rows[ch]["mroi"] == pytest.approx(mroi[j], rel=1e-3), ch
+
+
+def test_holdout_predictions(fitted):
+    """holdout_predictions.csv (from Analyzer.expected_vs_actual_data, the Test
+    set): the 8 held-out weeks, national actual equal to the data, and holdout
+    error close to the exported metrics (Meridian's predictive_accuracy
+    computes those itself, so they may differ slightly)."""
+    from meridian_mcp.export_common import fit_stats
+
+    _, export, out = fitted
+    with (out / "holdout_predictions.csv").open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 8 and rows[-1]["date"] == "2025-12-29"
+    with (out.parent / "weekly.csv").open(newline="", encoding="utf-8") as f:
+        raw = list(csv.DictReader(f))
+    for r in rows:
+        assert float(r["actual"]) == pytest.approx(
+            sum(float(x["revenue"]) for x in raw if x["week"] == r["date"]), rel=1e-4)
+        assert float(r["predicted"]) > 0
+    got = fit_stats([float(r["actual"]) for r in rows], [float(r["predicted"]) for r in rows])
+    want = export["model_info"]["health"]["fit"]["national"]["test"]
+    assert got["mape"] == pytest.approx(want["mape"], rel=0.1), (got, want)

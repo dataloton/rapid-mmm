@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
+from .evidence import health_with_benchmarks, media_adds, mta_crosscheck, mta_short
 from .results import MMMResults
 
 # Intervals "overlap substantially" when the overlap covers at least this
@@ -236,7 +237,11 @@ def _window_text(w) -> str:
 
 def compare_models(models: dict[str, MMMResults],
                    max_change_pct: float | None = None, objective: str = "mean",
-                   min_prob_gain: float | None = None) -> dict:
+                   min_prob_gain: float | None = None,
+                   evidence: dict | None = None) -> dict:
+    """See server.compare_models. ``evidence`` (name -> Benchmark or
+    MTAEvidence) adds "what media adds" and MTA cross-check sections; it never
+    enters the verdicts, ranking or optimiser."""
     if len(models) < 2:
         raise ValueError("compare_models needs at least two models; "
                          f"loaded: {', '.join(models) or 'none'}")
@@ -268,8 +273,12 @@ def compare_models(models: dict[str, MMMResults],
                             + ", ".join(f"{m}: {v:,.0f}" for m, v in spends.items())
                             + "); check they were fitted on the same data.")
 
+    evidence = evidence or {}
+    benchmarks = {n: e for n, e in evidence.items() if e.kind == "benchmark"}
+    mta = {n: e for n, e in evidence.items() if e.kind == "mta"}
+    health = {m: health_with_benchmarks(m, r, benchmarks) for m, r in models.items()}
     for m, r in models.items():
-        verdict = r.model_health()["verdict"]
+        verdict = health[m]["verdict"]
         if verdict in ("Not reliable", "Unknown"):
             warnings.append(f"Model {m}'s health is {verdict!r}; treat its side of the "
                             "comparison with care (see get_model_health).")
@@ -293,9 +302,40 @@ def compare_models(models: dict[str, MMMResults],
     rank = ranking(models, common)
     opt = optimizer_directions(models, common, max_change_pct, objective, min_prob_gain)
 
+    extra, extra_text = {}, []
+    if benchmarks:
+        bench = {}
+        for b, bm in benchmarks.items():
+            rows = {m: media_adds(m, r, bm) for m, r in models.items()}
+            bench[b] = {"forecast": bm.primary["label"], "models": rows}
+            for m, a in rows.items():
+                if a.get("comparable") and a["verdict"] != "better":
+                    warnings.append(a["text"])
+            ok = [m for m, a in rows.items() if a.get("verdict") == "better"]
+            if ok:
+                extra_text.append(
+                    f"Against {b}'s no-media forecast, {_join(ok)} "
+                    f"{'predicts' if len(ok) == 1 else 'predict'} held-out weeks better ("
+                    + ", ".join(f"{m} {rows[m]['mape_improvement']:.0%}" for m in ok)
+                    + " lower MAPE)")
+            weak = [m for m, a in rows.items() if a.get("comparable") and m not in ok]
+            if weak:
+                extra_text.append(f"{_join(weak)} {'does' if len(weak) == 1 else 'do'} "
+                                  f"not beat {b}'s no-media forecast")
+        extra["benchmark"] = bench
+    if mta:
+        extra["mta"] = {n: mta_crosscheck(e, models, name=n) for n, e in mta.items()}
+        for n, x in extra["mta"].items():
+            extra_text.append(mta_short(x))
+
+    summary = _summary(models, channels, rank, opt)
+    if extra_text:
+        summary += (" Other evidence, not part of the verdicts: "
+                    + "; ".join(extra_text) + ".")
+
     return {
         "models": [{"model": m, "engine": r.engine or None, "period": r.period,
-                    "currency": r.currency, "health_verdict": r.model_health()["verdict"],
+                    "currency": r.currency, "health_verdict": health[m]["verdict"],
                     "uncertainty_kind": r.uncertainty_kind,
                     "posterior_draws": 0 if r.model_selection else r.n_draws,
                     **({"pareto_models": r.n_draws} if r.model_selection else {}),
@@ -309,7 +349,8 @@ def compare_models(models: dict[str, MMMResults],
         "ranking": rank,
         "optimizer": opt,
         "fit": fit,
-        "summary": _summary(models, channels, rank, opt),
+        **extra,
+        "summary": summary,
     }
 
 

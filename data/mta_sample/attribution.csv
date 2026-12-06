@@ -1,0 +1,9 @@
+channel,method,attributed_conversions,attributed_revenue,spend
+search,last_click,3745.0,711550.0,100000.0
+social,last_click,45.0,8550.0,80000.0
+search,linear,3199.6333,607930.3333,100000.0
+social,linear,378.55,71924.5,80000.0
+search,markov,2859.1373,543236.095,100000.0
+social,markov,581.091,110407.2916,80000.0
+search,shapley,3577.1023,679649.4389,100000.0
+social,shapley,160.4333,30482.3353,80000.0

@@ -1,13 +1,18 @@
-"""The real Robyn fit takes about two minutes in R, so it runs only when
-asked for with ``pytest -m robyn``, even where R is installed."""
+"""Slow real fits run only when asked for by marker, even where their
+engine is installed: ``pytest -m robyn`` (about two minutes in R) and
+``pytest -m arima`` (statsmodels)."""
 
 import pytest
 
+OPT_IN = ("robyn", "arima")
+
 
 def pytest_collection_modifyitems(config, items):
-    if "robyn" in (config.getoption("-m") or ""):
-        return
-    skip = pytest.mark.skip(reason="real Robyn fit; run with pytest -m robyn")
-    for item in items:
-        if "robyn" in item.keywords and item.get_closest_marker("robyn"):
-            item.add_marker(skip)
+    selected = config.getoption("-m") or ""
+    for marker in OPT_IN:
+        if marker in selected:
+            continue
+        skip = pytest.mark.skip(reason=f"real {marker} fit; run with pytest -m {marker}")
+        for item in items:
+            if item.get_closest_marker(marker):
+                item.add_marker(skip)

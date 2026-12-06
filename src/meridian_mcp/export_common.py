@@ -54,6 +54,38 @@ def parse_holdout(cfg: dict | None) -> dict | None:
     raise ValueError("holdout needs 'dates' or 'random_ratio'")
 
 
+def fit_stats(y, yhat) -> dict:
+    """R², MAPE and wMAPE of ``yhat`` against ``y``, in plain Python: the
+    same definitions every exporter and the benchmark use, so holdout
+    metrics can be recomputed from holdout_predictions.csv."""
+    y, yhat = [float(v) for v in y], [float(v) for v in yhat]
+    n = len(y)
+    if not n:
+        return {"r_squared": None, "mape": None, "wmape": None}
+    mean = sum(y) / n
+    sst = sum((v - mean) ** 2 for v in y)
+    sse = sum((a - b) ** 2 for a, b in zip(y, yhat))
+    nz = [(a, b) for a, b in zip(y, yhat) if a != 0]
+    abs_y = sum(abs(v) for v in y)
+    return {"r_squared": _num(1 - sse / sst) if sst else None,
+            "mape": _num(sum(abs((a - b) / a) for a, b in nz) / len(nz)) if nz else None,
+            "wmape": _num(sum(abs(a - b) for a, b in zip(y, yhat)) / abs_y) if abs_y else None}
+
+
+def holdout_rows(dates, actual, predicted, window: dict | None) -> list[dict]:
+    """``holdout_predictions.csv`` rows: the national actual and predicted
+    outcome for each date inside the holdout window's date ranges."""
+    if not window or "dates" not in window:
+        return []
+    ranges = window["dates"]
+    rows = []
+    for d, a, p in zip(dates, actual, predicted):
+        d = str(d)[:10]
+        if any(lo <= d <= hi for lo, hi in ranges):
+            rows.append({"date": d, "actual": float(a), "predicted": float(p)})
+    return rows
+
+
 def _num(v) -> float | None:
     """Plain float for JSON, with NaN/inf as None."""
     try:
@@ -77,6 +109,11 @@ def write_export(export: dict, out_dir: str | Path,
     _write_rows(out / "response_curves.csv",
                 ["channel", "spend", "incremental_outcome"],
                 export["response_curves"])
+    if export.get("holdout_predictions"):
+        # The national forecast for each held-out week, so holdout fit can be
+        # recomputed, charted and set against a no-media benchmark.
+        _write_rows(out / "holdout_predictions.csv", ["date", "actual", "predicted"],
+                    export["holdout_predictions"])
     if export.get("response_curve_draws"):
         _write_rows(out / "response_curve_draws.csv",
                     ["channel", "draw", "spend", "incremental_outcome"],

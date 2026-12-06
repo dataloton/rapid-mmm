@@ -31,6 +31,7 @@ from .export_common import (  # noqa: F401  (re-exported for existing imports)
     MROI_MULTIPLIER,
     _num,
     _parse_date,
+    holdout_rows,
     parse_holdout,
     write_export,
 )
@@ -207,14 +208,33 @@ def extract(
             },
             "calibration": calibration,
     }
+    preds = None
     if include_health:
-        model_info["health"] = extract_health(mmm)
-    return {
+        health = extract_health(mmm)
+        preds = health.pop("holdout_predictions", None)
+        model_info["health"] = health
+    out = {
         "model_info": model_info,
         "channel_summary": summary,
         "response_curves": curves,
         "response_curve_draws": draws,
     }
+    if preds:
+        out["holdout_predictions"] = preds
+    return out
+
+
+def _holdout_predictions(an, window: dict | None, use_kpi: bool) -> list[dict]:
+    """National expected vs actual outcome in the held-out weeks, from
+    Analyzer.expected_vs_actual_data (posterior mean of the Test set). Only
+    for a date holdout: a random holdout has no national weekly series."""
+    if not window or "dates" not in window:
+        return []
+    ds = an.expected_vs_actual_data(aggregate_geos=True, use_kpi=use_kpi,
+                                    split_by_holdout_id=True)
+    times = [str(t)[:10] for t in ds["time"].values]
+    expected = ds["expected"].sel(metric="mean", evaluation_set="Test").values
+    return holdout_rows(times, ds["actual"].values, expected, window)
 
 
 def _fit_metrics(ds) -> dict:
@@ -292,6 +312,12 @@ def extract_health(mmm) -> dict:
         health["fit"] = _fit_metrics(an.predictive_accuracy(use_kpi=use_kpi))
     except Exception as e:
         notes.append(f"Fit metrics unavailable: {e}")
+    try:
+        preds = _holdout_predictions(an, health.get("holdout_window"), use_kpi)
+        if preds:
+            health["holdout_predictions"] = preds
+    except Exception as e:
+        notes.append(f"Holdout predictions unavailable: {e}")
 
     try:
         rhat = {k: np.asarray(v, dtype=float) for k, v in an.get_rhat().items()}

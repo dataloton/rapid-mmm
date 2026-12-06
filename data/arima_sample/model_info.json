@@ -1,0 +1,87 @@
+{
+  "kind": "benchmark",
+  "model_name": "sample-arima-benchmark",
+  "engine": "synthetic (rapid-mmm-benchmark-arima format)",
+  "outcome": "revenue",
+  "currency": "USD",
+  "period": "2026-01-05/2026-06-29",
+  "training_weeks": 17,
+  "holdout_window": {
+    "dates": [
+      [
+        "2026-05-04",
+        "2026-06-29"
+      ]
+    ]
+  },
+  "interval_level": 0.9,
+  "primary": {
+    "label": "ARIMAX(1, 0, 1) on price_index, promo, no media",
+    "exog": [
+      "price_index",
+      "promo"
+    ],
+    "order": [
+      1,
+      0,
+      1
+    ],
+    "seasonal_order": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "aic": 362.418,
+    "n_fits": 9,
+    "n_failed": 0,
+    "fit": {
+      "train": {
+        "r_squared": 0.753807884745457,
+        "mape": 0.09499999999999999,
+        "wmape": 0.09576111897558591
+      },
+      "test": {
+        "r_squared": 0.34237362396708093,
+        "mape": 0.14000000499695428,
+        "wmape": 0.133245385941084
+      }
+    }
+  },
+  "secondary": {
+    "label": "ARIMA(1, 1, 0), outcome only",
+    "exog": [],
+    "order": [
+      1,
+      1,
+      0
+    ],
+    "seasonal_order": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "aic": 371.905,
+    "n_fits": 9,
+    "n_failed": 0,
+    "fit": {
+      "train": {
+        "r_squared": 0.5418153758567532,
+        "mape": 0.12,
+        "wmape": 0.12015052813204362
+      },
+      "test": {
+        "r_squared": -0.5415552268337585,
+        "mape": 0.20999999956221357,
+        "wmape": 0.23021114981456423
+      }
+    }
+  },
+  "notes": {
+    "what": "A no-media forecast benchmark, not an MMM: it has no channels and is never part of the models' agreement verdicts.",
+    "search": "d (0 or 1) by a KPSS test; p and q in 0..2 by AIC; with two full years of training weeks, a seasonal AR/MA term at lag 52 by AIC.",
+    "exog": "The ARIMAX sees the held-out weeks' actual control values, as the MMMs do; it never sees media spend.",
+    "data": "Non-seasonal: 17 training weeks is less than two full years (104), too few to estimate yearly seasonality. Synthetic, for demonstration only."
+  }
+}

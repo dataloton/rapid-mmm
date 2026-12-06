@@ -216,6 +216,7 @@ def test_server_tools_registered():
         "list_channels",
         "get_model_summary",
         "get_channel_roi",
+        "get_mta_crosscheck",
         "get_channel_contribution",
         "run_budget_scenario",
         "optimize_budget",

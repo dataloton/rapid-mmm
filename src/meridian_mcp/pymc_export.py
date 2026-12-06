@@ -32,6 +32,7 @@ from .export_common import (
     MROI_MULTIPLIER,
     _num,
     _parse_date,
+    holdout_rows,
     parse_holdout,
     write_export,
 )
@@ -304,9 +305,13 @@ def extract(
         },
         "calibration": calibration,
     }
+    preds = None
     if include_health:
-        model_info["health"] = extract_health(mmm)
-    return {"model_info": model_info, "channel_summary": summary,
+        health = extract_health(mmm)
+        preds = health.pop("holdout_predictions", None)
+        model_info["health"] = health
+    return {**({"holdout_predictions": preds} if preds else {}),
+            "model_info": model_info, "channel_summary": summary,
             "response_curves": curves, "response_curve_draws": draws}
 
 
@@ -380,6 +385,8 @@ def extract_health(mmm) -> dict:
     if stored:
         hold = json.loads(stored)
         health["holdout_window"] = hold["window"]
+        if hold.get("predictions"):
+            health["holdout_predictions"] = hold["predictions"]
         for level, sets in hold["fit"].items():
             fit.setdefault(level, {}).update(sets)
     if fit:
@@ -541,7 +548,12 @@ def fit(config: dict):
         for split, levels in sets.items():
             for level, stats in levels.items():
                 fit_by_level[level][split] = stats
-        hold = {"window": holdout, "fit": dict(fit_by_level),
+        obs_te = _observed(test_df, m, pred_te)
+        nat_obs = obs_te.sum(dims) if dims else obs_te
+        nat_pred = pred_te.sum(dims) if dims else pred_te
+        predictions = holdout_rows([str(t)[:10] for t in nat_pred["date"].values],
+                                   nat_obs.values, nat_pred.values, holdout)
+        hold = {"window": holdout, "fit": dict(fit_by_level), "predictions": predictions,
                 "note": "train/test from a fit without the held-out weeks; 'all' "
                         "from the exported fit on every week"}
 

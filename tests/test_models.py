@@ -68,7 +68,8 @@ def test_unknown_model_and_missing_folder(tmp_path):
 
 def test_describe():
     rows = ModelSet.from_env({}).describe()
-    assert [r["default"] for r in rows] == [True, False, False]
+    assert [r["default"] for r in rows] == [True, False, False, False, False]
+    assert [r["kind"] for r in rows] == ["mmm", "mmm", "mmm", "benchmark", "mta"]
     assert rows[1]["health_verdict"] == "Healthy"
     assert rows[0]["calibrated_channels"] == ["search"]
 
@@ -82,7 +83,8 @@ def test_tools_default_to_first_model_and_accept_model():
     assert roi["model"] == "meridian" and roi["roi"] == 3.5
     assert server.get_channel_roi("tv", model="pymc")["roi"] == 2.8
     assert server.optimize_budget(max_change_pct=0.3, model="pymc")["model"] == "pymc"
-    assert [m["model"] for m in server.list_models()] == ["meridian", "pymc", "robyn"]
+    assert [m["model"] for m in server.list_models()] == ["meridian", "pymc", "robyn",
+                                                         "arima", "mta"]
     robyn_tv = server.get_channel_roi("tv", model="robyn")
     assert robyn_tv["models_with_roi_above_1"]["text"] == "12 of 15 models"
     assert "probability_roi_above_1" not in robyn_tv

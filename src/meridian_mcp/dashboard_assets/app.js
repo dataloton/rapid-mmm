@@ -198,7 +198,7 @@
   }
 
   // A dashed vertical line at x = value (break-even for ROI).
-  function refLine(value, text) {
+  function refLine(value, text, atBottom) {
     return {
       id: "ref-" + value,
       afterDatasetsDraw: function (chart) {
@@ -209,7 +209,7 @@
         ctx.strokeStyle = css("--muted"); ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
         ctx.setLineDash([]); ctx.fillStyle = css("--muted"); ctx.font = "12px " + Chart.defaults.font.family;
-        ctx.textAlign = "left"; ctx.fillText(text, px + 4, a.top + 12);
+        ctx.textAlign = "left"; ctx.fillText(text, px + 4, atBottom ? a.bottom - 4 : a.top + 12);
         ctx.restore();
       }
     };
@@ -299,6 +299,7 @@
     { id: "scenario", title: "Scenario planner", render: renderScenario },
     { id: "optimiser", title: "Optimiser", render: renderOptimiser },
     { id: "compare", title: "Model comparison", render: renderCompare, when: function () { return !!DATA.compare; } },
+    { id: "evidence", title: "Other evidence", render: renderEvidence, when: function () { return !!DATA.evidence; } },
     { id: "health", title: "Model health", render: renderHealth }
   ].filter(function (t) { return !t.when || t.when(); });
 
@@ -855,6 +856,179 @@
     ]);
   }
 
+  // ------------------------------------------------------------ Other evidence
+  // A no-media forecast benchmark and an MTA cross-check: evidence beside the
+  // MMMs, never part of the comparison's verdicts.
+
+  function methodLabel(m) {
+    return m.replace(/_/g, " ").replace(/^markov\b/, "Markov").replace(/^shapley\b/, "Shapley")
+      .replace(/^last click/, "Last click").replace(/^linear/, "Linear");
+  }
+  function mediaBadge(v) {
+    if (v === "better") return badge("good", "✓", "beats it");
+    if (v === "about the same") return badge("warn", "!", "about the same");
+    if (v === "worse") return badge("bad", "✕", "worse");
+    return badge("neutral", "?", v || "n/a");
+  }
+  function renderEvidence(panel) {
+    var ev = DATA.evidence;
+    append(panel, [
+      h("h2", { text: "Other evidence" }),
+      h("p", { class: "lede", text: "Evidence beside the MMMs, never part of the comparison's verdicts. " +
+        "A no-media forecast is a benchmark: an MMM should predict held-out weeks better than it, or its media effects aren't helping. " +
+        "Multi-touch attribution (MTA) is a digital cross-check: correlational, and blind to offline media. " +
+        "Experiments (lift tests) remain the ground truth." }),
+      ev.benchmarks.map(benchmarkCard),
+      ev.mta.map(mtaCard)
+    ]);
+    ev.benchmarks.forEach(function (b, i) { makeChart("chart-bench-" + i, function () { return benchConfig(b); }); });
+    ev.mta.forEach(function (x, i) { makeChart("chart-mta-" + i, function () { return mtaConfig(x); }); });
+  }
+  function benchmarkCard(b, i) {
+    var cur = b.currency, rows = [];
+    MODELS.forEach(function (m) {
+      var a = b.models[m];
+      rows.push([ML(m), a.mmm ? pct(a.mmm.mape, 1) : "n/a", a.mmm ? num(a.mmm.r_squared) : "n/a",
+        a.comparable ? mediaBadge(a.verdict) : badge("neutral", "?", "not comparable"),
+        a.comparable ? signedPct(a.mape_improvement) : "", a.text]);
+    });
+    var t = b.primary.fit.test;
+    rows.push([b.primary.label, pct(t.mape, 1), num(t.r_squared), "benchmark", "", "Same controls as the MMMs, no media."]);
+    if (b.secondary) {
+      var s2 = b.secondary.fit.test;
+      rows.push([b.secondary.label, pct(s2.mape, 1), num(s2.r_squared), "context", "", "The outcome's own history only."]);
+    }
+    var fcRows = b.forecast.map(function (r, k) {
+      var row = [r.date, money(r.actual, cur)];
+      MODELS.forEach(function (m) {
+        var p = (b.models[m].predictions || [])[k];
+        row.push(p && p.date === r.date ? money(p.predicted, cur) : "—");
+      });
+      row.push(money(r.forecast, cur), money(r.lower, cur) + " to " + money(r.upper, cur));
+      return row;
+    });
+    var win = b.holdout_window.dates.map(function (d) { return d.join(" to "); }).join(", ");
+    return card("What media adds (" + b.forecast.length + " held-out weeks, " + win + ")",
+      takeaway(b.takeaway),
+      chartBox("chart-bench-" + i, "Held-out weeks: actual outcome, each model's prediction and the no-media forecast with its " +
+        pct(b.interval_level) + " interval. " + b.takeaway),
+      table(["Forecast", "Holdout MAPE", "Holdout R²", "Against no media", "MAPE change", "Reading"], rows, [1, 2, 4]),
+      dataTable(["Week", "Actual"].concat(MODELS.map(ML)).concat(["No-media forecast", pct(b.interval_level) + " interval"]),
+        fcRows, MODELS.map(function (_, k) { return k + 1; }).concat([MODELS.length + 2, MODELS.length + 3])),
+      h("p", { class: "note", text: "The MMMs saw the held-out weeks' actual spend and controls; the no-media forecast saw the same controls but no media" +
+        (b.secondary ? " (the dotted line is the outcome's own history alone)" : "") +
+        ". Beating it is necessary, not sufficient, evidence that the media effects are right. Benchmark: " +
+        b.name + " (" + b.engine + ")." +
+        (b.notes && b.notes.data ? " " + b.notes.data : "") }));
+  }
+  function benchConfig(b) {
+    var cur = b.currency, labels = b.forecast.map(function (r) { return r.date; });
+    var grey = css("--muted"), datasets = [
+      { label: "lower", data: b.forecast.map(function (r) { return r.lower; }), borderWidth: 0, pointRadius: 0, fill: false },
+      { label: "No-media " + pct(b.interval_level) + " interval", data: b.forecast.map(function (r) { return r.upper; }),
+        borderWidth: 0, pointRadius: 0, fill: "-1", backgroundColor: grey + "33", pointStyle: "rect" },
+      { label: "No-media forecast", data: b.forecast.map(function (r) { return r.forecast; }), borderColor: grey,
+        backgroundColor: grey, borderDash: [6, 4], borderWidth: 2, pointRadius: 0, pointStyle: "line" }
+    ];
+    if (b.secondary) datasets.push({ label: "Outcome-only ARIMA", data: b.forecast.map(function (r) { return r.forecast_arima; }),
+      borderColor: grey, backgroundColor: grey, borderDash: [2, 3], borderWidth: 1.5, pointRadius: 0, pointStyle: "line" });
+    MODELS.forEach(function (m, mi) {
+      var by = {};
+      (b.models[m].predictions || []).forEach(function (p) { by[p.date] = p.predicted; });
+      if (!Object.keys(by).length) return;
+      datasets.push({ label: ML(m), data: labels.map(function (d) { return by[d] === undefined ? null : by[d]; }),
+        borderColor: modelColour(mi), backgroundColor: modelColour(mi), borderWidth: 1.5,
+        pointStyle: MODEL_SHAPES[mi % 4], pointRadius: 5 });
+    });
+    datasets.push({ label: "Actual", data: b.forecast.map(function (r) { return r.actual; }), borderColor: css("--text"),
+      backgroundColor: css("--text"), borderWidth: 3, pointRadius: 3, pointStyle: "circle" });
+    return {
+      type: "line",
+      data: { labels: labels, datasets: datasets },
+      options: {
+        interaction: { mode: "index", intersect: false },
+        scales: { y: { ticks: { callback: function (v) { return money(v, cur); }, maxTicksLimit: 6 } },
+                  x: { grid: { display: false } } },
+        plugins: {
+          legend: { position: "bottom", labels: { boxWidth: 12, usePointStyle: true,
+            filter: function (it) { return it.text !== "lower"; } } },
+          tooltip: { filter: function (it) { return it.dataset.label !== "lower" && it.dataset.label.indexOf("interval") < 0; },
+            callbacks: { label: function (it) { return it.dataset.label + ": " + money(it.parsed.y, cur); } } }
+        }
+      }
+    };
+  }
+  function mtaCard(x, i) {
+    var c = x.crosscheck, rows = [], n = 0;
+    c.channels.forEach(function (r) {
+      if (!r.measurable) {
+        rows.push([CL(r.channel), "—", "—", "—"].concat(MODELS.map(function () { return "not measurable by MTA"; })));
+        return;
+      }
+      c.methods.forEach(function (meth) {
+        var a = r.mta[meth];
+        if (!a) return;
+        n++;
+        rows.push([CL(r.channel), methodLabel(meth), money(a.spend, x.currency), num(a.roas)].concat(MODELS.map(function (m) {
+          var q = (r.ratio[meth] || {})[m];
+          return q === undefined || q === null ? "—" : num(q) + "× · " + r.reading[meth][m];
+        })));
+      });
+    });
+    var dark = c.channels.filter(function (r) { return !r.measurable; }).map(function (r) { return CL(r.channel); });
+    return card("MTA cross-check" + (x.period ? " (" + x.period.replace("/", " to ") + ")" : ""),
+      h("div", { class: "note warn" }, h("strong", { text: "Read MTA with care: " }),
+        h("ul", { class: "plain" }, c.caveats.map(function (t) { return h("li", { text: t }); }))),
+      takeaway(c.summary_label),
+      c.warnings_label.length ? h("ul", { class: "plain note" }, c.warnings_label.map(function (w) { return h("li", { text: w }); })) : null,
+      modelLegend(),
+      chartBox("chart-mta-" + i, "MTA ROAS divided by each model's ROI, per channel and attribution method, on a log scale; 1 means they agree. " +
+        c.summary_label, n > 8 ? "tall" : null),
+      dark.length ? h("p", { class: "note", text: dark.join(", ") + (dark.length === 1 ? " is" : " are") +
+        " not measurable by MTA: no tracked touchpoints, as is usual for offline media. That is not evidence of zero effect; the MMMs and lift tests are the evidence there." }) : null,
+      table(["Channel", "Method", "Spend", "MTA ROAS"].concat(MODELS.map(function (m) { return "MTA ÷ " + ML(m) + " ROI"; })), rows, [2, 3]),
+      h("p", { class: "note", text: c.note }));
+  }
+  function mtaConfig(x) {
+    var c = x.crosscheck, labels = [], sets = MODELS.map(function () { return []; });
+    c.channels.forEach(function (r) {
+      if (!r.measurable) {
+        labels.push(CL(r.channel) + " — not measurable by MTA");
+        sets.forEach(function (d) { d.push(null); });
+        return;
+      }
+      c.methods.forEach(function (meth) {
+        if (!r.mta[meth]) return;
+        labels.push(CL(r.channel) + " · " + methodLabel(meth));
+        MODELS.forEach(function (m, mi) {
+          var q = (r.ratio[meth] || {})[m];
+          sets[mi].push(q === undefined || q === null ? null : [1, q]);
+        });
+      });
+    });
+    return {
+      type: "bar",
+      data: { labels: labels, datasets: MODELS.map(function (m, mi) {
+        return { label: ML(m), data: sets[mi], backgroundColor: modelColour(mi) + "cc", borderColor: modelColour(mi),
+          borderWidth: 1, borderSkipped: false, pointStyle: MODEL_SHAPES[mi % 4] };
+      }) },
+      options: {
+        indexAxis: "y",
+        scales: {
+          x: { type: "logarithmic", min: 0.02, max: 5, title: { display: true, text: "MTA ROAS ÷ MMM ROI (log scale)" },
+               ticks: { callback: function (v) { return [0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5].indexOf(v) >= 0 ? v + "×" : ""; } } },
+          y: { grid: { display: false } }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { filter: function (it) { return it.raw !== null; },
+            callbacks: { label: function (it) { return it.dataset.label + ": MTA is " + num(it.raw[1]) + "× its ROI"; } } }
+        }
+      },
+      plugins: [refLine(1, "1× = MTA and MMM agree", true)]
+    };
+  }
+
   // ------------------------------------------------------------ Health
 
   function renderHealth(panel) {
@@ -869,8 +1043,11 @@
             if (f) fitRows.push([level + " · " + split, num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
           });
         });
+        var adds = DATA.evidence ? DATA.evidence.benchmarks.map(function (b) { return b.models[m]; })
+          .filter(function (a) { return a && a.comparable; }) : [];
         return card(ML(m), takeaway(TK.health[m]),
           h("p", null, verdictBadge(hh.verdict), " ", hh.explanation),
+          adds.map(function (a) { return h("p", null, mediaBadge(a.verdict), " ", a.text); }),
           hh.warnings.length ? h("div", null, h("strong", { text: "Warnings" }),
             h("ul", { class: "plain" }, hh.warnings.map(function (w) { return h("li", { text: w }); }))) : null,
           h("dl", { class: "meta" },

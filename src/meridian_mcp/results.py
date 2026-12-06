@@ -272,6 +272,9 @@ class MMMResults:
     # "model_selection" (Robyn: one curve per Pareto-optimal model), where
     # intervals are the range across models and probabilities are counts.
     uncertainty_kind: str = "posterior"
+    # National holdout weeks: ({"date", "actual", "predicted"}, ...), from
+    # holdout_predictions.csv when the exporter wrote one.
+    holdout_predictions: tuple = ()
 
     # ------------------------------------------------------------------ load
 
@@ -364,6 +367,10 @@ class MMMResults:
             engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
             interpolation=method,
             uncertainty_kind=kind,
+            holdout_predictions=tuple(
+                {"date": r["date"], "actual": float(r["actual"]),
+                 "predicted": float(r["predicted"])}
+                for r in _read_csv(data_dir / "holdout_predictions.csv")),
         )
 
     # --------------------------------------------------------------- helpers

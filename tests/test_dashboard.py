@@ -84,7 +84,9 @@ def test_models_json_file_and_pairs(tmp_path):
 
 def test_embedded_numbers_match_the_tools(site, server):
     data = embedded(site)
-    assert same(data["models"], server.list_models())
+    listed = server.list_models()
+    assert same(data["models"], [r for r in listed if r["kind"] == "mmm"])
+    assert [r["model"] for r in listed if r["kind"] != "mmm"] == ["arima", "mta"]
     for m in server.get_models().names:
         pm = data["per_model"][m]
         assert same(pm["summary"], untag(server.get_model_summary(model=m)))
@@ -102,6 +104,16 @@ def test_embedded_numbers_match_the_tools(site, server):
                 assert same(plan, tool)
                 assert plan["optimizer"]["objective"] == obj
     assert same(data["compare"], server.compare_models())
+    # The evidence tab shows the tools' own figures.
+    ev = data["evidence"]
+    mta = server.get_mta_crosscheck()
+    assert same({k: v for k, v in ev["mta"][0]["crosscheck"].items()
+                 if not k.endswith("_label")}, mta)
+    for m in server.get_models().names:
+        adds = untag(server.get_model_health(model=m))["what_media_adds"]
+        row = ev["benchmarks"][0]["models"][m]
+        assert row["mape_improvement"] == pytest.approx(adds["mape_improvement"])
+        assert row["verdict"] == adds["verdict"] == "better"
 
 
 def test_curve_bands_come_from_the_draws(site):

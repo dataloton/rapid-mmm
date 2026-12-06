@@ -1,0 +1,405 @@
+"""Evidence that isn't an MMM: a no-media forecast benchmark and multi-touch
+attribution (MTA). Standard library only, like results.py.
+
+Neither is ever part of compare_models' agreement verdicts, ranking or
+optimiser: they answer different questions.
+
+- A **benchmark** (``"kind": "benchmark"``, written by
+  rapid-mmm-benchmark-arima) forecasts the holdout weeks without media.
+  Its primary forecast is an ARIMAX using the same controls as the MMMs; a
+  pure ARIMA on the outcome alone is kept as a secondary line. Setting each
+  MMM's holdout error against it says what media adds to prediction.
+- **MTA** (``"kind": "mta"``, written by rapid-mmm-import-mta) credits
+  digital conversions to channels by path. It is correlational, over-credits
+  lower-funnel channels and can't see offline media, so it is a cross-check
+  on the MMMs' ROI, not a rival estimate.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+
+KINDS = ("mmm", "benchmark", "mta")
+
+# "What media adds": an MMM within this share of the benchmark's MAPE is
+# "about the same"; better by more is "better".
+SAME_BAND = 0.05
+# MTA ROAS / MMM ROI readings.
+MTA_MORE = 1.5
+MTA_LESS = 1 / 1.5
+
+MTA_CAVEATS = (
+    "MTA is correlational: it credits the touchpoints on converting paths, not "
+    "the conversions a channel caused, so it can't separate a channel's effect "
+    "from who it reaches.",
+    "MTA over-credits lower-funnel channels such as search, which sit close to "
+    "the conversion, and under-credits upper-funnel ones that start the journey.",
+    "MTA can't see offline media (TV, radio, out of home) or untracked "
+    "touchpoints, so those channels are not measurable by MTA, which is not the "
+    "same as having no effect.",
+)
+NOT_MEASURABLE = "not measurable by MTA"
+
+
+def folder_kind(folder: str | Path) -> str:
+    info = json.loads((Path(folder) / "model_info.json").read_text(encoding="utf-8"))
+    kind = info.get("kind", "mmm")
+    if kind not in KINDS:
+        raise ValueError(f"{folder}/model_info.json kind must be one of {KINDS}, got {kind!r}")
+    return kind
+
+
+def _read_csv(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _f(v) -> float | None:
+    return None if v in (None, "") else float(v)
+
+
+def _join(names) -> str:
+    names = list(names)
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+# ----------------------------------------------------------- benchmark
+
+@dataclass(frozen=True)
+class Benchmark:
+    kind = "benchmark"
+    model_name: str
+    engine: str
+    outcome: str
+    currency: str
+    holdout_window: dict
+    # The primary forecast: {"label", "exog", "order", "seasonal_order", "aic",
+    # "fit": {"train": {...}, "test": {...}}}; the secondary likewise or None.
+    primary: dict
+    secondary: dict | None
+    # One row per held-out date: date, actual, forecast, lower, upper and,
+    # with a secondary forecast, forecast_arima, lower_arima, upper_arima.
+    forecast: tuple = ()
+    interval_level: float = 0.9
+    notes: dict = field(default_factory=dict)
+
+    @classmethod
+    def load(cls, folder: str | Path) -> "Benchmark":
+        folder = Path(folder)
+        info = json.loads((folder / "model_info.json").read_text(encoding="utf-8"))
+        rows = []
+        for r in _read_csv(folder / "holdout_forecast.csv"):
+            rows.append({k: (r[k] if k == "date" else _f(r[k])) for k in r})
+        if not rows:
+            raise FileNotFoundError(f"{folder} has no holdout_forecast.csv")
+        return cls(model_name=info.get("model_name", "benchmark"),
+                   engine=info.get("engine", ""), outcome=info.get("outcome", "revenue"),
+                   currency=info.get("currency", ""),
+                   holdout_window=info["holdout_window"], primary=info["primary"],
+                   secondary=info.get("secondary"), forecast=tuple(rows),
+                   interval_level=float(info.get("interval_level", 0.9)),
+                   notes=info.get("notes") or {})
+
+    def describe(self) -> dict:
+        return {"kind": "benchmark", "model_name": self.model_name,
+                "engine": self.engine or None, "outcome": self.outcome,
+                "currency": self.currency, "holdout_window": self.holdout_window,
+                "forecast": self.primary["label"],
+                "note": "A no-media forecast: a benchmark for the MMMs' holdout fit, "
+                        "not an MMM. It has no channels."}
+
+    def summary(self) -> dict:
+        out = {**self.describe(), "primary": self.primary, "interval_level": self.interval_level}
+        if self.secondary:
+            out["secondary"] = self.secondary
+        if self.notes:
+            out["notes"] = self.notes
+        return out
+
+
+def _test_fit(health: dict) -> dict | None:
+    fit = health.get("fit") or {}
+    level = "national" if "national" in fit else next(iter(fit), None)
+    return (fit.get(level) or {}).get("test") if level else None
+
+
+def media_adds(name: str, mmm, bench: Benchmark) -> dict:
+    """An MMM's holdout error against the benchmark's no-media forecasts.
+
+    The gap to the primary forecast (same controls, no media) is what media
+    adds; the pure ARIMA line is shown for context. Comparable only when both
+    held out the same window.
+    """
+    out: dict = {"benchmark": bench.model_name, "against": bench.primary["label"]}
+    window = mmm.health.get("holdout_window")
+    if not window or "dates" not in window:
+        out.update(comparable=False, verdict="not comparable",
+                   text=f"{name} has no date holdout window, so it can't be set against "
+                        "the no-media forecast.")
+        return out
+    if window != bench.holdout_window:
+        out.update(comparable=False, verdict="not comparable",
+                   text=f"{name} held out different weeks from the benchmark "
+                        f"({_window(window)} vs {_window(bench.holdout_window)}), so their "
+                        "holdout errors aren't comparable.")
+        return out
+    test = _test_fit(mmm.health)
+    b = bench.primary["fit"]["test"]
+    if not test or test.get("mape") is None or not b.get("mape"):
+        out.update(comparable=False, verdict="not comparable",
+                   text=f"{name} exported no holdout MAPE to compare.")
+        return out
+    gain = 1 - test["mape"] / b["mape"]
+    out.update(comparable=True, holdout_window=window,
+               mmm={"mape": test["mape"], "r_squared": test.get("r_squared")},
+               no_media={"mape": b["mape"], "r_squared": b.get("r_squared")},
+               mape_improvement=gain)
+    against = ("a forecast using the same controls but no media"
+               if bench.primary.get("exog") else "a forecast with no media")
+    nums = f"holdout MAPE {test['mape']:.1%} vs {b['mape']:.1%}"
+    if gain >= SAME_BAND:
+        out["verdict"] = "better"
+        out["text"] = (f"{name} predicts held-out weeks {gain:.0%} more accurately than "
+                       f"{against} ({nums}).")
+    elif gain > -SAME_BAND:
+        out["verdict"] = "about the same"
+        out["text"] = (f"{name} predicts held-out weeks no more accurately than {against} "
+                       f"({nums}): its media effects add little to the fit. Treat its "
+                       "channel results with caution.")
+    else:
+        out["verdict"] = "worse"
+        out["text"] = (f"{name} predicts held-out weeks {-gain:.0%} less accurately than "
+                       f"{against} ({nums}). Its media effects are not helping it "
+                       "predict: don't rely on its channel results until that's explained.")
+    if bench.secondary and (bench.secondary.get("fit") or {}).get("test", {}).get("mape"):
+        s = bench.secondary["fit"]["test"]
+        out["outcome_only"] = {"label": bench.secondary["label"], "mape": s["mape"],
+                               "r_squared": s.get("r_squared"),
+                               "mape_improvement": 1 - test["mape"] / s["mape"]}
+    out["note"] = ("The MMM saw the held-out weeks' actual spend and controls; the "
+                   "benchmark saw the same controls but no media. Beating it is "
+                   "necessary, not sufficient, evidence that the media effects are right.")
+    return out
+
+
+def health_with_benchmarks(name: str, mmm, benchmarks: dict) -> dict:
+    """``mmm.model_health()`` plus "what media adds" against each benchmark.
+
+    An MMM that doesn't beat the no-media forecast gets a warning, and a
+    "Healthy" verdict drops to "Usable with caution".
+    """
+    out = mmm.model_health()
+    if not benchmarks:
+        return out
+    adds = [media_adds(name, mmm, b) for b in benchmarks.values()]
+    out["what_media_adds"] = adds if len(adds) > 1 else adds[0]
+    weak = [a for a in adds if a.get("comparable") and a["verdict"] != "better"]
+    if weak:
+        out["warnings"] = list(out.get("warnings") or []) + [a["text"] for a in weak]
+        if out["verdict"] == "Healthy":
+            out["verdict"] = "Usable with caution"
+            out["explanation"] = ("The model passed its own checks but doesn't beat a "
+                                  "no-media forecast on held-out weeks; see the warnings.")
+    return out
+
+
+def _window(w) -> str:
+    if isinstance(w, dict) and w.get("dates"):
+        return ", ".join(f"{a} to {b}" for a, b in w["dates"])
+    return str(w)
+
+
+# ----------------------------------------------------------------- MTA
+
+@dataclass(frozen=True)
+class MTAEvidence:
+    kind = "mta"
+    model_name: str
+    source: str
+    period: str
+    currency: str
+    methods: tuple
+    # MMM channel -> {method: {"attributed_conversions", "attributed_revenue", "spend"}}
+    channels: dict
+    mapping: dict = field(default_factory=dict)
+    not_in_mmm: tuple = ()
+    warnings: tuple = ()
+    notes: dict = field(default_factory=dict)
+
+    @classmethod
+    def load(cls, folder: str | Path) -> "MTAEvidence":
+        folder = Path(folder)
+        info = json.loads((folder / "model_info.json").read_text(encoding="utf-8"))
+        channels: dict = {}
+        methods: list[str] = []
+        for r in _read_csv(folder / "attribution.csv"):
+            if r["method"] not in methods:
+                methods.append(r["method"])
+            channels.setdefault(r["channel"], {})[r["method"]] = {
+                "attributed_conversions": _f(r["attributed_conversions"]) or 0.0,
+                "attributed_revenue": _f(r["attributed_revenue"]) or 0.0,
+                "spend": _f(r["spend"]) or 0.0}
+        if not channels:
+            raise FileNotFoundError(f"{folder} has no attribution.csv")
+        return cls(model_name=info.get("model_name", "mta"), source=info.get("source", ""),
+                   period=info.get("period", ""), currency=info.get("currency", ""),
+                   methods=tuple(info.get("methods") or methods), channels=channels,
+                   mapping=info.get("mapping") or {},
+                   not_in_mmm=tuple(info.get("not_in_mmm") or ()),
+                   warnings=tuple(info.get("warnings") or ()), notes=info.get("notes") or {})
+
+    def describe(self) -> dict:
+        return {"kind": "mta", "model_name": self.model_name, "source": self.source,
+                "period": self.period, "currency": self.currency,
+                "methods": list(self.methods), "channels": sorted(self.channels),
+                "note": "Multi-touch attribution: digital cross-check evidence, not an "
+                        "MMM. Never part of the models' agreement verdicts."}
+
+
+def _reading(ratio: float | None) -> str:
+    if ratio is None:
+        return "n/a"
+    if ratio > MTA_MORE:
+        return "MTA credits more"
+    if ratio < MTA_LESS:
+        return "MTA credits less"
+    return "similar"
+
+
+def mta_crosscheck(mta: MTAEvidence, mmms: dict, method: str | None = None,
+                   name: str = "mta") -> dict:
+    """Per MMM channel: MTA ROAS by method, each MMM's ROI, and their ratio.
+
+    MMM channels with no MTA data are listed as not measurable by MTA, never
+    as zero. When an MMM's outcome isn't revenue, MTA conversions per unit of
+    spend are compared instead.
+    """
+    methods = list(mta.methods)
+    if method is not None:
+        if method not in methods:
+            raise ValueError(f"MTA method {method!r} isn't in {name}; it has "
+                             f"{', '.join(methods)}")
+        methods = [method]
+    warnings = list(mta.warnings)
+    for m, r in mmms.items():
+        if mta.period and r.period and mta.period != r.period:
+            warnings.append(f"The MTA data covers {mta.period} but {m} covers {r.period}; "
+                            "ratios compare different periods.")
+        if mta.currency and r.currency and mta.currency != r.currency:
+            warnings.append(f"The MTA data is in {mta.currency} but {m} is in {r.currency}.")
+    if mta.not_in_mmm:
+        warnings.append(f"MTA channels not mapped to any MMM channel, left out: "
+                        f"{', '.join(mta.not_in_mmm)}.")
+    mmm_channels = sorted({c for r in mmms.values() for c in r.channels})
+    rows = []
+    for ch in sorted(set(mmm_channels) | set(mta.channels)):
+        mmm = {m: {"roi": r.channels[ch].roi,
+                   **({"roi_ci": r.channel_roi(ch).get("roi_ci")}
+                      if r.n_draws else {})}
+               for m, r in mmms.items() if ch in r.channels}
+        if ch not in mta.channels:
+            rows.append({"channel": ch, "measurable": False, "mmm": mmm,
+                         "note": f"{NOT_MEASURABLE}: no tracked touchpoints, as is usual "
+                                 "for offline media. This is not evidence of zero effect."})
+            continue
+        by = mta.channels[ch]
+        mta_rows, ratio, reading = {}, {}, {}
+        for meth in methods:
+            a = by.get(meth)
+            if not a:
+                continue
+            spend = a["spend"]
+            mta_rows[meth] = {
+                "spend": spend,
+                "attributed_revenue": a["attributed_revenue"],
+                "attributed_conversions": a["attributed_conversions"],
+                "roas": a["attributed_revenue"] / spend if spend else None,
+                "conversions_per_spend": a["attributed_conversions"] / spend if spend else None}
+            ratio[meth], reading[meth] = {}, {}
+            for m, r in mmms.items():
+                if ch not in r.channels or not r.channels[ch].roi:
+                    continue
+                key = "roas" if r.outcome == "revenue" else "conversions_per_spend"
+                v = mta_rows[meth][key]
+                q = v / r.channels[ch].roi if v is not None else None
+                ratio[meth][m] = q
+                reading[meth][m] = _reading(q)
+        row = {"channel": ch, "measurable": True, "mta": mta_rows, "mmm": mmm,
+               "ratio": ratio, "reading": reading}
+        if ch not in mmm_channels:
+            row["note"] = "In the MTA data but in none of the MMMs."
+        rows.append(row)
+    return {
+        "evidence": name,
+        "source": mta.source,
+        "period": mta.period,
+        "methods": methods,
+        "caveats": list(MTA_CAVEATS),
+        "warnings": warnings,
+        "channels": rows,
+        "summary": _mta_summary(rows, methods),
+        "note": ("Ratio = MTA ROAS / MMM ROI (for an MMM whose outcome isn't revenue, MTA "
+                 f"conversions per unit of spend / MMM ROI). Above {MTA_MORE:.1f}: MTA "
+                 f"credits more; below {MTA_LESS:.2f}: MTA credits less. Cross-check "
+                 "evidence only: never part of the models' agreement verdicts."),
+    }
+
+
+def _channel_spans(rows, methods) -> list[tuple[str, float, float, str]]:
+    """(channel, lowest ratio, highest ratio, word) per measurable channel.
+    The word reads the span as a whole: all within the similar band
+    "roughly agrees"; otherwise all below 1 "credits less", all above 1
+    "credits more", and anything straddling 1 "is mixed"."""
+    out = []
+    for r in rows:
+        if not r["measurable"]:
+            continue
+        qs = [q for meth in methods for q in (r["ratio"].get(meth) or {}).values()
+              if q is not None]
+        if not qs:
+            continue
+        lo, hi = min(qs), max(qs)
+        word = ("roughly agrees" if lo >= MTA_LESS and hi <= MTA_MORE
+                else "credits less" if hi < 1 else "credits more" if lo > 1 else "is mixed")
+        out.append((r["channel"], lo, hi, word))
+    return out
+
+
+def _span(lo, hi) -> str:
+    return f"{lo:.1f}×" if abs(hi - lo) < 0.05 else f"{lo:.1f}–{hi:.1f}×"
+
+
+def _mta_summary(rows, methods) -> str:
+    parts = [f"for {ch}, MTA ROAS is {_span(lo, hi)} the MMMs' ROI across methods "
+             f"(MTA {word})" for ch, lo, hi, word in _channel_spans(rows, methods)]
+    dark = [r["channel"] for r in rows if not r["measurable"]]
+    text = ("Compared with the MMMs, " + "; ".join(parts) + "." if parts
+            else "No channel has both MTA and MMM figures.")
+    if dark:
+        text += f" {_join(dark)} {'is' if len(dark) == 1 else 'are'} {NOT_MEASURABLE}."
+    text += (" MTA is correlational and over-credits lower-funnel channels, so read "
+             "this as a cross-check, not a verdict.")
+    return text
+
+
+def mta_short(crosscheck: dict) -> str:
+    """One clause for compare_models' summary, e.g. "MTA credits search more
+    (1.5–2.1× the MMMs' ROI across methods) and social less (0.1–0.7×); tv is
+    not measurable by MTA"."""
+    spans = _channel_spans(crosscheck["channels"], crosscheck["methods"])
+    bits = []
+    for i, (ch, lo, hi, word) in enumerate(spans):
+        span = _span(lo, hi) + (" the MMMs' ROI" if i == 0 else "")
+        bits.append(f"credits {ch} {word.split()[1]} ({span})" if word.startswith("credits")
+                    else f"{word} on {ch} ({span})")
+    text = "MTA " + _join(bits) if bits else ""
+    dark = [r["channel"] for r in crosscheck["channels"] if not r["measurable"]]
+    if dark:
+        text += (("; " if text else "") + f"{_join(dark)} "
+                 f"{'is' if len(dark) == 1 else 'are'} {NOT_MEASURABLE}")
+    return text

@@ -129,13 +129,16 @@ def test_calibration_unknown_channel_rejected(tmp_path):
 # ------------------------------------------------------------------- server
 
 HEAVY = ("numpy", "pandas", "meridian", "tensorflow", "jax", "pymc", "pymc_marketing",
-         "pytensor", "arviz", "rpy2", "nevergrad", "meridian_mcp.robyn_export")
+         "pytensor", "arviz", "rpy2", "nevergrad", "statsmodels", "scipy",
+         "meridian_mcp.robyn_export", "meridian_mcp.arima_benchmark")
 
 
-def test_server_imports_no_numpy_meridian_pymc_or_r():
-    """The server loads every sample (Robyn's included), compares them and
-    optimises with each objective without numpy, PyMC, Meridian or R."""
+def test_server_imports_no_numpy_meridian_pymc_statsmodels_or_r():
+    """The server loads every sample (Robyn's, the ARIMA benchmark and MTA
+    included), compares them, cross-checks MTA and optimises with each
+    objective without numpy, statsmodels, PyMC, Meridian or R."""
     code = ("import sys, meridian_mcp.server as s; s.get_models(); s.compare_models(); "
+            "s.get_model_health(); s.get_mta_crosscheck(); "
             "s.optimize_budget(objective='p10', min_prob_gain=0.8, model='robyn'); "
             f"print([m for m in {HEAVY!r} if m in sys.modules])")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
@@ -146,6 +149,14 @@ def test_server_imports_no_numpy_meridian_pymc_or_r():
 def test_robyn_exporter_needs_no_numpy_or_r_to_import():
     code = ("import sys, meridian_mcp.robyn_export; "
             "print([m for m in ('numpy', 'pandas', 'rpy2', 'nevergrad') if m in sys.modules])")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         check=True).stdout.strip()
+    assert out == "[]"
+
+
+def test_evidence_modules_import_without_numpy_or_statsmodels():
+    code = ("import sys, meridian_mcp.arima_benchmark, meridian_mcp.mta, meridian_mcp.evidence; "
+            "print([m for m in ('numpy', 'pandas', 'statsmodels', 'scipy') if m in sys.modules])")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          check=True).stdout.strip()
     assert out == "[]"

@@ -12,8 +12,10 @@ Where models come from, first match wins:
 
     {"meridian": "meridian_sample", "pymc": "pymc_sample"}
 
-Order matters: the first model is the default for every tool, so a setup
-with one model behaves exactly as before.
+Order matters: the first MMM is the default for every tool, so a setup
+with one model behaves exactly as before. Folders of kind "benchmark"
+(rapid-mmm-benchmark-arima) or "mta" (rapid-mmm-import-mta) can be listed
+too: they load as evidence, never as models.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
+from .evidence import Benchmark, MTAEvidence, folder_kind, health_with_benchmarks
 from .results import MMMResults
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -78,22 +81,34 @@ def _single_name(folder: Path) -> str:
 
 
 class ModelSet:
-    """Named model exports; the first is the default."""
+    """Named model exports; the first MMM is the default.
 
-    def __init__(self, models: dict[str, MMMResults]):
+    Folders whose model_info.json says ``"kind": "benchmark"`` or
+    ``"kind": "mta"`` are evidence, not MMMs: they are listed, but channel
+    tools, agreement verdicts, ranking and the optimiser never use them.
+    """
+
+    def __init__(self, models: dict[str, MMMResults], evidence: dict | None = None):
         if not models:
-            raise ValueError("no models loaded")
+            raise ValueError("no MMMs loaded (benchmark and MTA folders are evidence, "
+                             "not models)")
         self.models = dict(models)
+        self.evidence = dict(evidence or {})
 
     @classmethod
     def load(cls, folders: dict[str, Path]) -> "ModelSet":
-        models = {}
+        models, evidence = {}, {}
         for name, folder in folders.items():
             try:
-                models[name] = MMMResults.load(folder)
+                kind = folder_kind(folder)
+                if kind == "mmm":
+                    models[name] = MMMResults.load(folder)
+                else:
+                    evidence[name] = (Benchmark if kind == "benchmark"
+                                      else MTAEvidence).load(folder)
             except FileNotFoundError as e:
                 raise FileNotFoundError(f"model {name!r}: {e}") from None
-        return cls(models)
+        return cls(models, evidence)
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> "ModelSet":
@@ -107,20 +122,46 @@ class ModelSet:
     def default(self) -> str:
         return self.names[0]
 
+    @property
+    def benchmarks(self) -> dict[str, Benchmark]:
+        return {n: e for n, e in self.evidence.items() if e.kind == "benchmark"}
+
+    @property
+    def mta(self) -> dict[str, MTAEvidence]:
+        return {n: e for n, e in self.evidence.items() if e.kind == "mta"}
+
     def get(self, name: str | None = None) -> MMMResults:
         if name is None:
             return self.models[self.default]
+        if name in self.evidence:
+            e = self.evidence[name]
+            what = ("a no-media forecast benchmark" if e.kind == "benchmark"
+                    else "multi-touch attribution evidence")
+            tool = ("get_model_health or compare_models" if e.kind == "benchmark"
+                    else "get_mta_crosscheck")
+            raise ValueError(f"{name!r} is {what}, not an MMM, so it has no channel "
+                             f"results; see {tool}. MMMs: {', '.join(self.names)}")
         try:
             return self.models[name]
         except KeyError:
             raise KeyError(f"Unknown model {name!r}. Loaded models: "
                            f"{', '.join(self.names)}") from None
 
+    def model_health(self, name: str | None = None) -> dict:
+        """The model's health, plus "what media adds" against each benchmark.
+
+        An MMM that doesn't beat the no-media forecast gets a warning, and a
+        "Healthy" verdict drops to "Usable with caution".
+        """
+        r = self.get(name)
+        return health_with_benchmarks(name or self.default, r, self.benchmarks)
+
     def describe(self) -> list[dict]:
         out = []
         for i, (name, r) in enumerate(self.models.items()):
             row = {
                 "model": name,
+                "kind": "mmm",
                 "default": i == 0,
                 "model_name": r.model_name,
                 "engine": r.engine or None,
@@ -128,7 +169,7 @@ class ModelSet:
                 "currency": r.currency,
                 "period": r.period,
                 "channels": r.list_channels(),
-                "health_verdict": r.model_health()["verdict"],
+                "health_verdict": self.model_health(name)["verdict"],
                 "posterior_draws": 0 if r.model_selection else r.n_draws,
                 "uncertainty_kind": r.uncertainty_kind,
             }
@@ -137,4 +178,6 @@ class ModelSet:
             if r.calibration_recorded:
                 row["calibrated_channels"] = sorted(r.calibration)
             out.append(row)
+        for name, e in self.evidence.items():
+            out.append({"model": name, "default": False, **e.describe()})
         return out

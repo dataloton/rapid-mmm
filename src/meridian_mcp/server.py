@@ -4,8 +4,10 @@ Run with:  meridian-mcp   (stdio transport)
 
 Models are found via MMM_MODELS (a models.json path, or name=folder pairs),
 else MMM_DATA_DIR (one export folder, or a folder with models.json), else the
-bundled samples. Every tool takes an optional `model`; the first model is the
-default, so a single-model setup works exactly as before.
+bundled samples. Every tool takes an optional `model`; the first MMM is the
+default, so a single-model setup works exactly as before. Benchmark and MTA
+folders load as evidence (get_model_health, compare_models,
+get_mta_crosscheck), never as models.
 """
 
 from __future__ import annotations
@@ -40,8 +42,12 @@ def _tag(result: dict, model: str | None) -> dict:
 
 @mcp.tool()
 def list_models() -> list[dict]:
-    """The models loaded (name, engine, period, channels, health verdict).
-    The first is the default for every tool that takes `model`."""
+    """The models loaded (name, kind, engine, period, channels, health
+    verdict). kind is "mmm" for a marketing mix model; "benchmark" (a
+    no-media forecast) and "mta" (multi-touch attribution) are evidence:
+    listed, but not usable with channel, scenario or optimiser tools and
+    never part of compare_models' verdicts. The first MMM is the default for
+    every tool that takes `model`."""
     return get_models().describe()
 
 
@@ -79,8 +85,12 @@ def get_model_health(model: str | None = None) -> dict:
     the diagnostics behind it: quality checks, max R-hat (chain convergence),
     in-sample and holdout R², MAPE and wMAPE, per-channel warnings and which
     channels were calibrated with experiments.
+    When a no-media benchmark is loaded (rapid-mmm-benchmark-arima), adds
+    what_media_adds: the model's holdout MAPE and R² against a forecast using
+    the same controls but no media, with a plain verdict; a model that
+    doesn't beat it is warned about and can't be "Healthy".
     Check this before relying on ROI or budget answers."""
-    return _tag(get_results(model).model_health(), model)
+    return _tag(get_models().model_health(model), model)
 
 
 @mcp.tool()
@@ -164,13 +174,44 @@ def compare_models(models: list[str] | None = None,
     when one model disagrees with all the others, names it as the outlier.
     A Robyn model's intervals are the range across its Pareto-optimal models
     (model-selection spread, not a posterior); a warning says so.
-    `models` defaults to all loaded models; `max_change_pct`, `objective` and
+    When evidence is loaded, adds sections that never enter the verdicts:
+    `benchmark` (each model's holdout MAPE against a no-media forecast, "what
+    media adds") and `mta` (the MTA cross-check, as get_mta_crosscheck).
+    `models` defaults to all loaded MMMs; `max_change_pct`, `objective` and
     `min_prob_gain` are passed to each model's optimiser.
     """
     ms = get_models()
     names = models or ms.names
     return _compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct,
-                    objective=objective, min_prob_gain=min_prob_gain)
+                    objective=objective, min_prob_gain=min_prob_gain,
+                    evidence=ms.evidence)
+
+
+@mcp.tool()
+def get_mta_crosscheck(method: str | None = None, evidence: str | None = None,
+                       models: list[str] | None = None) -> dict:
+    """Multi-touch attribution (MTA) as a cross-check on the MMMs' ROI.
+
+    Per channel: MTA ROAS by attribution method (last-click, linear, Markov
+    removal effect, Shapley), each MMM's ROI, and the ratio MTA ROAS / MMM
+    ROI ("MTA credits more" above 1.5, "MTA credits less" below 0.67). States
+    the caveats: MTA is correlational, over-credits lower-funnel channels and
+    can't see offline media, so channels without tracked touchpoints (e.g.
+    TV) are "not measurable by MTA", never zero. Evidence only: never part of
+    the models' agreement verdicts. `method` picks one attribution method;
+    `evidence` picks the MTA folder when several are loaded; `models`
+    defaults to all MMMs.
+    """
+    ms = get_models()
+    if not ms.mta:
+        raise ValueError("No MTA evidence is loaded. Import it with rapid-mmm-import-mta "
+                         "and list its folder in models.json.")
+    name = evidence or next(iter(ms.mta))
+    if name not in ms.mta:
+        raise ValueError(f"{name!r} isn't MTA evidence; loaded: {', '.join(ms.mta)}")
+    from .evidence import mta_crosscheck
+    return mta_crosscheck(ms.mta[name], {n: ms.get(n) for n in (models or ms.names)},
+                          method=method, name=name)
 
 
 def main() -> None:

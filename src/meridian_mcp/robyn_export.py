@@ -44,6 +44,8 @@ from .export_common import (
     MROI_MULTIPLIER,
     _num,
     _parse_date,
+    fit_stats,
+    holdout_rows,
     parse_holdout,
     write_export,
 )
@@ -382,21 +384,6 @@ def run_robyn(job: dict, rscript: str | None = None, timeout: float | None = Non
 
 # ------------------------------------------------------- export (no R)
 
-def fit_stats(y: list[float], yhat: list[float]) -> dict:
-    """R², MAPE and wMAPE, like pymc_export.fit_stats but without numpy."""
-    n = len(y)
-    if not n:
-        return {"r_squared": None, "mape": None, "wmape": None}
-    mean = sum(y) / n
-    sst = sum((v - mean) ** 2 for v in y)
-    sse = sum((a - b) ** 2 for a, b in zip(y, yhat))
-    nz = [(a, b) for a, b in zip(y, yhat) if a != 0]
-    abs_y = sum(abs(v) for v in y)
-    return {"r_squared": _num(1 - sse / sst) if sst else None,
-            "mape": _num(sum(abs((a - b) / a) for a, b in nz) / len(nz)) if nz else None,
-            "wmape": _num(sum(abs(a - b) for a, b in zip(y, yhat)) / abs_y) if abs_y else None}
-
-
 def _converged(messages: list[str]) -> tuple[list[str], list[str]]:
     ok = [m for m in messages if " converged" in m and "NOT converged" not in m]
     bad = [m for m in messages if "NOT converged" in m]
@@ -555,8 +542,14 @@ def extract(raw: dict, job: dict, extras: dict, currency: str = "",
     if extras.get("tests"):
         info["calibration"] = calibration_record(extras["tests"],
                                                  extras.get("calibration_notes"), model_lift)
-    return {"model_info": info, "channel_summary": summary, "response_curves": curves,
-            "response_curve_draws": draws}
+    out = {"model_info": info, "channel_summary": summary, "response_curves": curves,
+           "response_curve_draws": draws}
+    holdout = extras.get("holdout")
+    if holdout:
+        f = raw["fitted"]
+        out["holdout_predictions"] = holdout_rows(f["ds"], f["actual"], f["predicted"],
+                                                  {"dates": holdout["dates"]})
+    return out
 
 
 # --------------------------------------------------------------------- CLI

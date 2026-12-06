@@ -23,6 +23,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from .compare import compare_models
+from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
 from .results import OBJECTIVES, MMMResults, quantile
 
@@ -164,12 +165,12 @@ def scenario_inputs(r: MMMResults) -> dict:
     }
 
 
-def model_payload(r: MMMResults) -> dict:
+def model_payload(r: MMMResults, health: dict | None = None) -> dict:
     return {
         "summary": r.summary(),
         "roi": {n: r.channel_roi(n) for n in r.list_channels()},
         "contribution": r.channel_contribution(),
-        "health": r.model_health(),
+        "health": health or r.model_health(),
         # Per limit, the mean plan and (with draws) the cautious one, which
         # maximises the 10th percentile of total outcome across draws.
         "optimizer": {limit_key(p): {obj: r.optimize_budget(max_change_pct=p, objective=obj)
@@ -198,9 +199,51 @@ def default_limit(optimizer: dict) -> str:
     return NO_LIMIT if plans_differ(optimizer[NO_LIMIT]) else "0.2"
 
 
+def evidence_payload(ms: ModelSet, labels: dict) -> dict | None:
+    """The "Other evidence" tab: each benchmark's holdout forecast against
+    every MMM's holdout predictions, and each MTA cross-check. Never part of
+    the comparison's verdicts."""
+    if not ms.evidence:
+        return None
+    out: dict = {"benchmarks": [], "mta": []}
+    for name, b in ms.benchmarks.items():
+        models = {}
+        for m, r in ms.models.items():
+            a = media_adds(m, r, b)
+            models[m] = {**a, "text": relabel(a["text"], labels),
+                         "predictions": list(r.holdout_predictions)}
+        ok = [m for m, a in models.items() if a.get("verdict") == "better"]
+        weak = [m for m, a in models.items() if a.get("comparable") and m not in ok]
+        lab = [labels["models"].get(m, m) for m in ok]
+        if ok and not weak:
+            line = (("Every model predicts" if len(ok) > 2 else "Both models predict"
+                     if len(ok) == 2 else f"{lab[0]} predicts")
+                    + " the held-out weeks better than a forecast using the same controls "
+                      "but no media: " + ", ".join(
+                        f"{labels['models'].get(m, m)} {_pct(models[m]['mape_improvement'])}"
+                        for m in ok) + " lower MAPE.")
+        elif weak:
+            line = (f"{_join([labels['models'].get(m, m) for m in weak])} "
+                    f"{'does' if len(weak) == 1 else 'do'} not beat a forecast using the same "
+                    "controls but no media: treat their channel results with caution.")
+        else:
+            line = "No model held out the same weeks as the benchmark, so they can't be compared."
+        out["benchmarks"].append({"name": name, **b.summary(), "forecast": list(b.forecast),
+                                  "models": models, "takeaway": line})
+    for name, e in ms.mta.items():
+        x = mta_crosscheck(e, ms.models, name=name)
+        x["summary_label"] = relabel(x["summary"], labels)
+        x["warnings_label"] = [relabel(w, labels) for w in x["warnings"]]
+        out["mta"].append({"name": name, **e.describe(), "crosscheck": x,
+                           "thresholds": {"more": MTA_MORE, "less": MTA_LESS}})
+    return out
+
+
 def build_payload(ms: ModelSet) -> dict:
-    per_model = {name: model_payload(r) for name, r in ms.models.items()}
-    comparison = compare_models(ms.models) if len(ms.names) > 1 else None
+    per_model = {name: model_payload(r, ms.model_health(name))
+                 for name, r in ms.models.items()}
+    comparison = (compare_models(ms.models, evidence=ms.evidence)
+                  if len(ms.names) > 1 else None)
     try:
         pkg = version("meridian-mcp")
     except PackageNotFoundError:  # pragma: no cover
@@ -208,7 +251,7 @@ def build_payload(ms: ModelSet) -> dict:
     payload = {
         "generator": f"rapid-mmm {pkg}",
         "default_model": ms.default,
-        "models": ms.describe(),
+        "models": [row for row in ms.describe() if row["kind"] == "mmm"],
         "per_model": per_model,
         "compare": comparison,
         "optimizer_limits": [limit_key(p) for p in OPTIMIZER_LIMITS],
@@ -217,6 +260,7 @@ def build_payload(ms: ModelSet) -> dict:
     channels = sorted({c for r in ms.models.values() for c in r.channels})
     payload["labels"] = {"models": {m: label(m) for m in ms.names},
                          "channels": {c: label(c) for c in channels}}
+    payload["evidence"] = evidence_payload(ms, payload["labels"])
     if comparison:
         payload["compare_summary"] = relabel(comparison["summary"], payload["labels"])
         payload["compare_warnings"] = [relabel(w, payload["labels"])

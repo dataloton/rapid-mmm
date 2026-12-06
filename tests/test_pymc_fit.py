@@ -96,3 +96,25 @@ def test_curves_rise_with_spend(fitted):
     for ch in CHANNELS:
         ys = [p["incremental_outcome"] for p in export["response_curves"] if p["channel"] == ch]
         assert ys == sorted(ys), ch
+
+
+def test_holdout_predictions_match_the_holdout_metrics(fitted):
+    """holdout_predictions.csv: the 8 held-out weeks, national actual equal to
+    the data, and R², MAPE and wMAPE recomputed from it equal to the export's."""
+    import csv as _csv
+
+    from meridian_mcp.export_common import fit_stats
+
+    _, export, out = fitted
+    with (out / "holdout_predictions.csv").open(newline="", encoding="utf-8") as f:
+        rows = list(_csv.DictReader(f))
+    assert [r["date"] for r in rows][-1] == "2025-12-29" and len(rows) == 8
+    with (out.parent / "weekly.csv").open(newline="", encoding="utf-8") as f:
+        raw = list(_csv.DictReader(f))
+    for r in rows:
+        assert float(r["actual"]) == pytest.approx(
+            sum(float(x["revenue"]) for x in raw if x["week"] == r["date"]), rel=1e-6)
+    got = fit_stats([float(r["actual"]) for r in rows], [float(r["predicted"]) for r in rows])
+    want = export["model_info"]["health"]["fit"]["national"]["test"]
+    for k in ("r_squared", "mape", "wmape"):
+        assert got[k] == pytest.approx(want[k], rel=1e-6), k

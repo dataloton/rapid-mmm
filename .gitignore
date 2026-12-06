@@ -48,3 +48,7 @@ htmlcov/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Real MMM results (keep only the sample in git)
+data/*.json
+!data/sample_results.json

@@ -1,0 +1,47 @@
+{
+  "model_name": "sample-meridian-mmm",
+  "outcome": "revenue",
+  "currency": "USD",
+  "period": "2026-01-01/2026-06-30",
+  "channels": [
+    {
+      "name": "search",
+      "spend": 100000,
+      "incremental_outcome": 350000,
+      "roi": 3.5,
+      "mroi": 1.8,
+      "response_curve": [
+        {"spend": 50000, "incremental_outcome": 220000},
+        {"spend": 100000, "incremental_outcome": 350000},
+        {"spend": 150000, "incremental_outcome": 430000},
+        {"spend": 200000, "incremental_outcome": 470000}
+      ]
+    },
+    {
+      "name": "social",
+      "spend": 80000,
+      "incremental_outcome": 160000,
+      "roi": 2.0,
+      "mroi": 1.2,
+      "response_curve": [
+        {"spend": 40000, "incremental_outcome": 95000},
+        {"spend": 80000, "incremental_outcome": 160000},
+        {"spend": 120000, "incremental_outcome": 205000},
+        {"spend": 160000, "incremental_outcome": 230000}
+      ]
+    },
+    {
+      "name": "tv",
+      "spend": 200000,
+      "incremental_outcome": 240000,
+      "roi": 1.2,
+      "mroi": 0.6,
+      "response_curve": [
+        {"spend": 100000, "incremental_outcome": 150000},
+        {"spend": 200000, "incremental_outcome": 240000},
+        {"spend": 300000, "incremental_outcome": 290000},
+        {"spend": 400000, "incremental_outcome": 315000}
+      ]
+    }
+  ]
+}

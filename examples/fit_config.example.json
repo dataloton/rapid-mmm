@@ -1,0 +1,34 @@
+{
+  "csv_path": "weekly_data.csv",
+  "kpi_type": "revenue",
+  "coord_to_columns": {
+    "time": "week",
+    "geo": "region",
+    "kpi": "revenue",
+    "population": "population",
+    "controls": ["price_index", "promo_flag"],
+    "media": ["tv_impressions", "search_clicks", "social_impressions"],
+    "media_spend": ["tv_spend", "search_spend", "social_spend"]
+  },
+  "media_to_channel": {
+    "tv_impressions": "tv",
+    "search_clicks": "search",
+    "social_impressions": "social"
+  },
+  "media_spend_to_channel": {
+    "tv_spend": "tv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "model_spec": {
+    "max_lag": 8
+  },
+  "sampling": {
+    "n_prior": 500,
+    "n_chains": 4,
+    "n_adapt": 500,
+    "n_burnin": 500,
+    "n_keep": 1000,
+    "seed": 0
+  }
+}

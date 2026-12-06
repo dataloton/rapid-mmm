@@ -51,3 +51,8 @@ Thumbs.db
 
 # Real MMM results: keep them out of git
 data/private/
+
+# Fitted models and exports of real data
+results/
+*.pkl
+*.binpb

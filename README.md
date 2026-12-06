@@ -1,4 +1,4 @@
-# datalton: talk to your marketing mix model
+# rapid-mmm: talk to your marketing mix model
 
 An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant
 answer questions about a marketing mix model (MMM), such as one fitted with
@@ -17,7 +17,7 @@ But the answers usually live in a notebook or a slide deck that only the
 analyst who built the model can query. Everyone else has to file a request and
 wait.
 
-datalton puts the model's outputs behind a small set of tools that any MCP
+rapid-mmm puts the model's outputs behind a small set of tools that any MCP
 client (Claude Desktop, Claude Code and others) can call. A marketer can ask
 *"what if we move $50k from TV to search?"* in plain language. The assistant
 calls `run_budget_scenario`, and the answer comes from the model's response
@@ -53,8 +53,8 @@ flowchart LR
 Requires Python 3.12+.
 
 ```powershell
-git clone https://github.com/dataloton/datalton.git
-cd datalton
+git clone https://github.com/dataloton/rapid-mmm.git
+cd rapid-mmm
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
@@ -72,7 +72,7 @@ normally don't run it yourself; your MCP client starts it.
 **Claude Code:**
 
 ```powershell
-claude mcp add mmm -- C:\path\to\datalton\.venv\Scripts\meridian-mcp.exe
+claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\meridian-mcp.exe
 ```
 
 **Claude Desktop**, in `claude_desktop_config.json`:
@@ -81,7 +81,7 @@ claude mcp add mmm -- C:\path\to\datalton\.venv\Scripts\meridian-mcp.exe
 {
   "mcpServers": {
     "mmm": {
-      "command": "C:\\path\\to\\datalton\\.venv\\Scripts\\meridian-mcp.exe"
+      "command": "C:\\path\\to\\rapid-mmm\\.venv\\Scripts\\meridian-mcp.exe"
     }
   }
 }

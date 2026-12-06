@@ -1,5 +1,9 @@
 # rapid-mmm: talk to your marketing mix model
 
+[![tests](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml/badge.svg)](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 An [MCP](https://modelcontextprotocol.io) server that lets an AI assistant
 answer questions about a marketing mix model (MMM), such as one fitted with
 Google's [Meridian](https://github.com/google/meridian), using the model's own
@@ -22,6 +26,39 @@ client (Claude Desktop, Claude Code and others) can call. A marketer can ask
 *"what if we move $50k from TV to search?"* in plain language. The assistant
 calls `run_budget_scenario`, and the answer comes from the model's response
 curves rather than from the assistant's guesswork.
+
+## Example conversation
+
+Here is the kind of exchange the server makes possible, run against the
+synthetic data in this repo. Every number comes from a tool call, not from the
+assistant's own estimate.
+
+> **You:** We have an extra $50k for next half. Where should it go?
+>
+> **Assistant:** *calls `get_model_summary`, then `run_budget_scenario` three
+> times, once per channel*
+>
+> Search. Adding the $50k to each channel in turn gives:
+>
+> | Extra $50k goes to | Added revenue | Return per extra $ |
+> | --- | --- | --- |
+> | Search | +$80,000 | $1.60 |
+> | Social | +$51,250 | $1.03 |
+> | TV | +$25,000 | $0.50 |
+>
+> Search still has room before it saturates (marginal ROI 1.8), while TV is
+> already past the point where the next dollar pays back (marginal ROI 0.6).
+> Search's curve flattens past about $150k, so a second $50k there would be
+> worth much less. These are point estimates from the model's response
+> curves, without credible intervals.
+>
+> **You:** And if we also took $50k out of TV?
+>
+> **Assistant:** *calls `run_budget_scenario` with TV at $150k and search at
+> $150k*
+>
+> At the original $380k total, moving $50k from TV to search adds about $35k
+> of revenue: search gains $80k and TV loses $45k.
 
 ## How it works
 

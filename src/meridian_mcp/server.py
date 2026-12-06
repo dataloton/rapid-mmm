@@ -5,7 +5,9 @@ Run with:  meridian-mcp   (stdio transport)
 Models are found via MMM_MODELS (a models.json path, or name=folder pairs),
 else MMM_DATA_DIR (one export folder, or a folder with models.json), else the
 bundled samples. Every tool takes an optional `model`; the first MMM is the
-default, so a single-model setup works exactly as before. Benchmark and MTA
+default, so a single-model setup works exactly as before. Tools that answer
+about spend take an optional `geo` for a geo-level model (the hb engine): the
+answer is that geo's own curves, spend and synergy. Benchmark and MTA
 folders load as evidence (get_model_health, compare_models,
 get_mta_crosscheck), never as models.
 """
@@ -28,13 +30,16 @@ def get_models() -> ModelSet:
     return ModelSet.from_env()
 
 
-def get_results(model: str | None = None) -> MMMResults:
-    return get_models().get(model)
+def get_results(model: str | None = None, geo: str | None = None) -> MMMResults:
+    return get_models().get(model).for_geo(geo)
 
 
-def _tag(result: dict, model: str | None) -> dict:
-    """Name the model in answers when more than one is loaded."""
+def _tag(result: dict, model: str | None, geo: str | None = None) -> dict:
+    """Name the model in answers when more than one is loaded, and the geo
+    when the answer is for one."""
     models = get_models()
+    if geo:
+        result = {"geo": geo, **result}
     if len(models.names) > 1:
         return {"model": model or models.default, **result}
     return result
@@ -58,24 +63,29 @@ def list_channels(model: str | None = None) -> list[str]:
 
 
 @mcp.tool()
-def get_model_summary(model: str | None = None) -> dict:
+def get_model_summary(model: str | None = None, geo: str | None = None) -> dict:
     """Totals and per-channel spend, incremental outcome, ROI and mROI,
     with credible intervals when posterior draws are available. For a Robyn
     model the intervals are the range across its Pareto-optimal models
-    (model-selection spread, not a posterior), and the result says so."""
-    return _tag(get_results(model).summary(), model)
+    (model-selection spread, not a posterior), and the result says so.
+    Synergies list each pair's lift, whether the model estimated it or it
+    was supplied ("source"), and for an estimated one its interval and
+    P(synergy > 0). A geo-level model lists its `geos`; pass `geo` for one."""
+    return _tag(get_results(model, geo).summary(), model, geo)
 
 
 @mcp.tool()
-def get_channel_roi(channel: str, model: str | None = None) -> dict:
+def get_channel_roi(channel: str, model: str | None = None, geo: str | None = None) -> dict:
     """Spend, incremental outcome, ROI and marginal ROI for one channel, with
     credible intervals and P(ROI > 1) when posterior draws are available.
     For a Robyn model these become the range across its Pareto-optimal models
     and "k of N models" with ROI above 1 (model-selection spread, not a
     posterior). Says whether the channel's ROI was calibrated with a lift
-    test, lists any warnings the model's checks raised about the channel, and
-    flags a response curve that isn't concave (curve_shape)."""
-    return _tag(get_results(model).channel_roi(channel), model)
+    test, lists any warnings the model's checks raised about the channel,
+    flags a response curve that isn't concave (curve_shape) and lists the
+    channel's synergies with their intervals. `geo`: that geo's ROI, for a
+    geo-level model."""
+    return _tag(get_results(model, geo).channel_roi(channel), model, geo)
 
 
 @mcp.tool()
@@ -94,16 +104,35 @@ def get_model_health(model: str | None = None) -> dict:
 
 
 @mcp.tool()
-def get_channel_contribution(channel: str | None = None, model: str | None = None) -> dict:
+def get_channel_contribution(channel: str | None = None, model: str | None = None,
+                             geo: str | None = None) -> dict:
     """Share of total outcome driven by each channel, and by baseline.
 
-    Pass `channel` for one channel; leave it out for all channels.
+    Pass `channel` for one channel; leave it out for all channels. `geo`:
+    shares within that geo, for a geo-level model.
     """
-    return _tag(get_results(model).channel_contribution(channel), model)
+    return _tag(get_results(model, geo).channel_contribution(channel), model, geo)
 
 
 @mcp.tool()
-def run_budget_scenario(budget: dict[str, float], model: str | None = None) -> dict:
+def get_creative_effectiveness(channel: str | None = None, model: str | None = None) -> dict:
+    """How each creative performs against its channel (hb engine only).
+
+    Per creative: spend, incremental outcome, ROI and relative_effect, its
+    effect per unit of spend against the channel's spend-weighted average
+    (1 = average), with an interval, P(above the channel average) and a
+    plain reading. Creatives with too little spend, too few active weeks or
+    spend that moves with a sibling's are flagged: their effect is what
+    their attributes predict, not estimated on its own. Also the attribute
+    effects (e.g. 15s vs 30s), compared within channels. `channel` limits
+    the answer to one channel's creatives.
+    """
+    return _tag(get_results(model).creative_effectiveness(channel), model)
+
+
+@mcp.tool()
+def run_budget_scenario(budget: dict[str, float], model: str | None = None,
+                        geo: str | None = None) -> dict:
     """Predict incremental outcome for a new spend per channel.
 
     `budget` maps channel name to spend for the period; channels left out keep
@@ -111,9 +140,11 @@ def run_budget_scenario(budget: dict[str, float], model: str | None = None) -> d
     including channel interactions. When the model exported posterior draws,
     each change has a credible interval and the result includes the
     probability that the total change is positive. For a Robyn model these
-    are the range across its models and "k of N models" with a gain.
+    are the range across its models and "k of N models" with a gain. An
+    estimated synergy's own uncertainty is carried draw by draw. `geo`:
+    budget and answer for that geo alone, for a geo-level model.
     """
-    return _tag(get_results(model).run_scenario(budget), model)
+    return _tag(get_results(model, geo).run_scenario(budget), model, geo)
 
 
 @mcp.tool()
@@ -125,6 +156,7 @@ def optimize_budget(
     objective: str = "mean",
     min_prob_gain: float | None = None,
     model: str | None = None,
+    geo: str | None = None,
 ) -> dict:
     """Find the spend per channel that maximises predicted incremental outcome.
 
@@ -143,16 +175,17 @@ def optimize_budget(
 
     Returns the plan in the same shape as run_budget_scenario, plus an
     `optimizer` block naming the objective used, its value, the plan's mean
-    gain, p10 and P(gain), and the bounds.
+    gain, p10 and P(gain), and the bounds. `geo`: optimise that geo's
+    budget alone, for a geo-level model.
     """
-    return _tag(get_results(model).optimize_budget(
+    return _tag(get_results(model, geo).optimize_budget(
         total_budget=total_budget,
         min_spend=min_spend,
         max_spend=max_spend,
         max_change_pct=max_change_pct,
         objective=objective,
         min_prob_gain=min_prob_gain,
-    ), model)
+    ), model, geo)
 
 
 @mcp.tool()
@@ -174,6 +207,9 @@ def compare_models(models: list[str] | None = None,
     when one model disagrees with all the others, names it as the outlier.
     A Robyn model's intervals are the range across its Pareto-optimal models
     (model-selection spread, not a posterior); a warning says so.
+    Refuses models whose recorded data fingerprints differ: models fitted on
+    different data can't be compared. Geo-level models are compared
+    nationally.
     When evidence is loaded, adds sections that never enter the verdicts:
     `benchmark` (each model's holdout MAPE against a no-media forecast, "what
     media adds") and `mta` (the MTA cross-check, as get_mta_crosscheck).

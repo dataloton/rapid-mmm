@@ -22,6 +22,8 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .export_common import fingerprints_differ
+
 KINDS = ("mmm", "benchmark", "mta")
 
 # "What media adds": an MMM within this share of the benchmark's MAPE is
@@ -87,6 +89,7 @@ class Benchmark:
     forecast: tuple = ()
     interval_level: float = 0.9
     notes: dict = field(default_factory=dict)
+    data_fingerprint: dict | None = None
 
     @classmethod
     def load(cls, folder: str | Path) -> "Benchmark":
@@ -103,7 +106,8 @@ class Benchmark:
                    holdout_window=info["holdout_window"], primary=info["primary"],
                    secondary=info.get("secondary"), forecast=tuple(rows),
                    interval_level=float(info.get("interval_level", 0.9)),
-                   notes=info.get("notes") or {})
+                   notes=info.get("notes") or {},
+                   data_fingerprint=info.get("data_fingerprint"))
 
     def describe(self) -> dict:
         return {"kind": "benchmark", "model_name": self.model_name,
@@ -122,6 +126,13 @@ class Benchmark:
         return out
 
 
+def _fp(fp: dict | None) -> str:
+    """A fingerprint in a message: the file name and the hash's first 12 characters."""
+    if not fp:
+        return "no fingerprint"
+    return f"{fp.get('file') or 'data'} {fp['sha256'][:12]}"
+
+
 def _test_fit(health: dict) -> dict | None:
     fit = health.get("fit") or {}
     level = "national" if "national" in fit else next(iter(fit), None)
@@ -136,6 +147,12 @@ def media_adds(name: str, mmm, bench: Benchmark) -> dict:
     held out the same window.
     """
     out: dict = {"benchmark": bench.model_name, "against": bench.primary["label"]}
+    if fingerprints_differ(mmm.data_fingerprint, bench.data_fingerprint):
+        out.update(comparable=False, verdict="not comparable",
+                   text=f"{name} and the benchmark were fitted on different data "
+                        f"({_fp(mmm.data_fingerprint)} vs {_fp(bench.data_fingerprint)}), "
+                        "so their holdout errors aren't comparable.")
+        return out
     window = mmm.health.get("holdout_window")
     if not window or "dates" not in window:
         out.update(comparable=False, verdict="not comparable",

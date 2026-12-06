@@ -4,11 +4,27 @@
 (function () {
   "use strict";
 
-  var DATA = JSON.parse(document.getElementById("mmm-data").textContent);
+  var RAW = JSON.parse(document.getElementById("mmm-data").textContent);
+  var QS = new URLSearchParams(location.search);
+  // Several datasets on one page: ?data=<id> picks one (default the first).
+  var DATASETS = RAW.datasets || null;
+  var DSET = DATASETS ? (DATASETS.filter(function (d) { return d.id === QS.get("data"); })[0] || DATASETS[0]) : null;
+  var DATA = DSET ? DSET.payload : RAW;
+  // A geo-level model: ?geo=<geo> shows that geo's curves, spend and synergy.
+  var GEOS = DATA.geos || [];
+  var GEO = GEOS.indexOf(QS.get("geo")) >= 0 ? QS.get("geo") : null;
+  var NATIONAL_PM = DATA.per_model;
+  if (GEO) {
+    var gp = DATA.geo_payloads[GEO];
+    DATA = Object.assign({}, DATA, {
+      models: DATA.models.filter(function (m) { return gp.models.indexOf(m.model) >= 0; }),
+      per_model: gp.per_model, takeaways: gp.takeaways, compare: null, evidence: null });
+  }
   var HAS_CHART = typeof window.Chart !== "undefined";
   var MODELS = DATA.models.map(function (m) { return m.model; });
   var PM = DATA.per_model;
   var TK = DATA.takeaways;
+  var CREATIVE_MODELS = MODELS.filter(function (m) { return NATIONAL_PM[m] && NATIONAL_PM[m].creatives; });
   // Display names (pymc -> PyMC, tv -> TV); the data keeps the export's names.
   function ML(m) { return (DATA.labels.models || {})[m] || m; }
   function CL(c) { return (DATA.labels.channels || {})[c] || c; }
@@ -298,6 +314,7 @@
     { id: "curves", title: "Response curves", render: renderCurves },
     { id: "scenario", title: "Scenario planner", render: renderScenario },
     { id: "optimiser", title: "Optimiser", render: renderOptimiser },
+    { id: "creatives", title: "Creative effectiveness", render: renderCreatives, when: function () { return CREATIVE_MODELS.length > 0; } },
     { id: "compare", title: "Model comparison", render: renderCompare, when: function () { return !!DATA.compare; } },
     { id: "evidence", title: "Other evidence", render: renderEvidence, when: function () { return !!DATA.evidence; } },
     { id: "health", title: "Model health", render: renderHealth }
@@ -344,6 +361,91 @@
     if (push && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
   }
 
+  // ------------------------------------------------------------ Creatives
+
+  function renderCreatives(panel) {
+    append(panel, [
+      h("h2", { text: "Creative effectiveness" }),
+      h("p", { class: "lede", text: "Each creative's effect per unit of spend against its channel's average creative " +
+        "(1 = the channel's spend-weighted average). Points are estimates, bars are " + bandNote() + "." +
+        (GEO ? " Creative effects are estimated nationally; they are the same in every geo." : "") })
+    ]);
+    CREATIVE_MODELS.forEach(function (m, mi) {
+      var ce = NATIONAL_PM[m].creatives, cur = ce.currency;
+      var rows = ce.creatives.map(function (r) {
+        return [r.creative, CL(r.channel), money(r.spend, cur), num(r.roi), num(r.relative_effect),
+          range([r.relative_effect_low, r.relative_effect_high], num), pct(r.probability_above_channel), r.reading];
+      });
+      var better = ce.creatives.filter(function (r) { return !r.flags && r.relative_effect_low > 1; }).map(function (r) { return r.creative; });
+      var worse = ce.creatives.filter(function (r) { return !r.flags && r.relative_effect_high < 1; }).map(function (r) { return r.creative; });
+      var line = (better.length ? better.join(", ") + (better.length > 1 ? " beat" : " beats") + " its channel's average creative" : "No creative clearly beats its channel's average") +
+        (worse.length ? "; " + worse.join(", ") + (worse.length > 1 ? " fall" : " falls") + " short of it" : "") + ".";
+      if (ce.flagged) line += " " + ce.flagged.join(", ") + (ce.flagged.length > 1 ? " are" : " is") +
+        " flagged: too little spend or variation to estimate on " + (ce.flagged.length > 1 ? "their" : "its") + " own.";
+      var id = "chart-creative-" + mi;
+      append(panel, card((CREATIVE_MODELS.length > 1 ? ML(m) + ": " : "") + "Creatives against their channel",
+        takeaway(line),
+        chartBox(id, "Relative effect of each creative. " + line, ce.creatives.length > 6 ? "tall" : null),
+        dataTable(["Creative", "Channel", "Spend", "ROI", "Relative effect", "Interval", "P(above channel average)", "Reading"],
+          rows, [2, 3, 4, 5, 6]),
+        h("p", { class: "note", text: ce.how_to_read })));
+      makeChart(id, function () {
+        return creativeConfig(ce.creatives.map(function (r) {
+          return { label: r.creative + " (" + CL(r.channel) + ")", value: r.relative_effect,
+            ci: [r.relative_effect_low, r.relative_effect_high], colour: channelColour(r.channel), hollow: !!r.flags };
+        }), "Effect per unit of spend vs the channel's average creative", "channel average (1.0)");
+      });
+      if (ce.attributes.length) {
+        var aid = "chart-attr-" + mi;
+        var arows = ce.attributes.map(function (a) {
+          return [a.attribute, a.label, num(a.effect), range([a.effect_low, a.effect_high], num), pct(a.probability_above_1)];
+        });
+        var clear = ce.attributes.filter(function (a) { return a.effect_low > 1 || a.effect_high < 1; });
+        var aline = clear.length ? clear.map(function (a) {
+          return a.label + " " + (a.effect > 1 ? "lifts" : "cuts") + " effectiveness by about " + pct(Math.abs(a.effect - 1));
+        }).join("; ") + "." : "No attribute's effect is clearly different from its reference level.";
+        append(panel, card("What creative attributes do", takeaway(aline),
+          chartBox(aid, "Attribute effects. " + aline, "short"),
+          dataTable(["Attribute", "Level vs reference", "Effect", "Interval", "P(effect > 1)"], arows, [2, 3, 4]),
+          h("p", { class: "note", text: "An attribute effect multiplies effectiveness against the reference level, compared within channels." })));
+        makeChart(aid, function () {
+          return creativeConfig(ce.attributes.map(function (a) {
+            return { label: a.label, value: a.effect, ci: [a.effect_low, a.effect_high], colour: css("--accent") || "#0072B2", hollow: false };
+          }), "Effect against the reference level", "no effect (1.0)");
+        });
+      }
+    });
+  }
+
+  function creativeConfig(items, axis, refText) {
+    return {
+      type: "bar",
+      data: {
+        labels: items.map(function (i) { return i.label; }),
+        datasets: [
+          { type: "line", label: "estimate", data: items.map(function (i) { return i.value; }), showLine: false,
+            pointStyle: "circle", pointRadius: 6, pointHoverRadius: 7,
+            pointBackgroundColor: items.map(function (i) { return i.hollow ? css("--panel") : i.colour; }),
+            pointBorderColor: items.map(function (i) { return i.colour; }), pointBorderWidth: 2, order: 0 },
+          { type: "bar", label: "interval", data: items.map(function (i) { return i.ci; }),
+            backgroundColor: items.map(function (i) { return i.colour + "55"; }), borderColor: items.map(function (i) { return i.colour; }),
+            borderWidth: 1, barThickness: 6, borderSkipped: false, order: 1 }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        plugins: {
+          legend: { display: false },
+          tooltip: { filter: function (it) { return it.datasetIndex === 0; },
+            callbacks: { label: function (it) { var i = items[it.dataIndex];
+              return num(i.value) + " (interval " + range(i.ci, num) + ")" + (i.hollow ? ", flagged" : ""); } } }
+        },
+        scales: { x: { title: { display: true, text: axis } }, y: { grid: { display: false } } }
+      },
+      plugins: [refLine(1, refText)]
+    };
+  }
+
   // ------------------------------------------------------------ Overview
 
   function renderOverview(panel) {
@@ -369,11 +471,23 @@
               s.total_incremental_outcome_ci && range(s.total_incremental_outcome_ci, function (v) { return money(v, cur); })),
             kpi("ROI", num(s.total_roi),
               s.total_roi_ci && range(s.total_roi_ci, num))),
-          s.interaction_outcome ? h("p", { class: "note", text: "Includes " + money(s.interaction_outcome, cur) +
-            " of synergy between channels (from interactions.csv)." }) : null);
+          s.interaction_outcome ? h("p", { class: "note", text: synergyNote(s.interactions, cur) }) : null);
       }))
     ]);
   }
+  function synergyNote(list, cur) {
+    return list.map(function (x) {
+      var t = pairLabel(x.channels) + ": " + money(x.lift, cur);
+      if (x.source === "estimated") {
+        t += " (estimated by the model" + (x.lift_ci ? ", interval " + range(x.lift_ci, function (v) { return money(v, cur); }) : "") +
+          (x.probability_synergy_positive !== undefined ? "; P(synergy > 0) " + pct(x.probability_synergy_positive) : "") + ")";
+      } else {
+        t += " (supplied in interactions.csv, not estimated by the model)";
+      }
+      return t;
+    }).join(". ") + ". Included in the incremental outcome above.";
+  }
+
   function kpi(label, value, ci, plain) {
     return h("div", { class: "kpi" }, h("div", { class: "label", text: label }), h("div", { class: "value", text: value }),
       ci ? h("div", { class: "ci", text: plain ? ci : "interval " + ci }) : null);
@@ -400,12 +514,38 @@
         dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1) or models"], rows, [1, 2, 3, 4, 5])),
       card("Marginal return", takeaway(TK.mroi), modelLegend(),
         chartBox("chart-mroi", "Marginal ROI per channel and model: " + TK.mroi, rows.length > 6 ? "tall" : null)),
+      synergyCard(),
       contributionCard(),
       calibrationCard()
     ]);
     makeChart("chart-roi", function () { return forestConfig("roi", "roi_ci", "break-even (1.0)"); });
     makeChart("chart-mroi", function () { return forestConfig("mroi", "mroi_ci", "break-even (1.0)"); });
     makeChart("chart-contrib", contributionConfig);
+  }
+
+  function synergyCard() {
+    var rows = [], lines = [];
+    MODELS.forEach(function (m) {
+      var s = PM[m].summary, cur = s.currency;
+      (s.interactions || []).forEach(function (x) {
+        var p = x.probability_synergy_positive;
+        rows.push([(MODELS.length > 1 ? ML(m) + ": " : "") + x.channels.map(CL).join(" × "), money(x.lift, cur),
+          x.lift_ci ? range(x.lift_ci, function (v) { return money(v, cur); }) : "",
+          p === undefined ? "n/a" : pct(p), x.source === "estimated" ? "estimated by the model" : "supplied (interactions.csv)"]);
+        var pre = (MODELS.length > 1 ? ML(m) + ": " : "") + x.channels.map(CL).join(" and ");
+        if (x.source !== "estimated") lines.push(pre + " add " + money(x.lift, cur) + " together, a figure supplied with the model, not estimated by it.");
+        else if (x.lift_ci && x.lift_ci[0] > 0) lines.push(pre + " add " + money(x.lift, cur) + " together, and the interval is above zero.");
+        else lines.push(pre + " add an estimated " + money(x.lift, cur) + " together, but the interval (" +
+          range(x.lift_ci, function (v) { return money(v, cur); }) + ") includes zero: P(synergy > 0) is " + pct(p) +
+          ", so don't plan on it.");
+      });
+    });
+    if (!rows.length) return null;
+    return card("Synergy between channels",
+      lines.map(function (t) { return takeaway(t); }),
+      table(["Pair", "Extra outcome at current spend", "Interval", "P(synergy > 0)", "Source"], rows, [1, 2, 3]),
+      h("p", { class: "note", text: "Synergy is only estimated for the pairs declared in the fit config, with a prior centred on zero. " +
+        "Its uncertainty is carried draw by draw into the scenario planner and optimiser." }));
   }
 
   function contributionCard() {
@@ -419,7 +559,9 @@
           range(x.share_of_total_ci, function (v) { return pct(v, 1); })]);
       });
       c.interactions.forEach(function (x) {
-        rows.push([prefix + pairLabel(x.channels), money(x.incremental_outcome, cur), pct(x.share_of_total, 1), ""]);
+        var tot = c.total_outcome;
+        rows.push([prefix + pairLabel(x.channels), money(x.incremental_outcome, cur), pct(x.share_of_total, 1),
+          x.incremental_outcome_ci && tot ? range(x.incremental_outcome_ci, function (v) { return pct(v / tot, 1); }) : ""]);
       });
     });
     var lines = MODELS.map(function (m) { return TK.contribution[m]; });
@@ -1091,9 +1233,35 @@
   applyTheme();
   applyChartDefaults();
   document.getElementById("nochart").hidden = HAS_CHART;
-  document.getElementById("subtitle").textContent = MODELS.length > 1
-    ? MODELS.length + " models: " + MODELS.map(ML).join(", ") : "Model: " + ML(MODELS[0]);
+  document.getElementById("subtitle").textContent = (MODELS.length > 1
+    ? MODELS.length + " models: " + MODELS.map(ML).join(", ") : "Model: " + ML(MODELS[0])) +
+    (GEO ? " · geo: " + GEO : GEOS.length ? " · national" : "");
+  setupControls();
   document.getElementById("footer").textContent = "Built with " + DATA.generator +
     " from the same results code as the MCP tools. Charts: Chart.js. No data leaves this page.";
   setupTabs();
+
+  // Dataset and geo pickers: each reloads the page with ?data= / ?geo=, keeping the tab.
+  function setupControls() {
+    var box = document.getElementById("controls");
+    if (!box) return;
+    function go(data, geo) {
+      var q = new URLSearchParams();
+      if (data) q.set("data", data);
+      if (geo) q.set("geo", geo);
+      var qs = q.toString();
+      location.href = location.pathname + (qs ? "?" + qs : "") + location.hash;
+    }
+    if (DATASETS && DATASETS.length > 1) {
+      append(box, h("label", { class: "ctl" }, "Dataset ",
+        h("select", { id: "dataset-select", onchange: function (e) { go(e.target.value, null); } },
+          DATASETS.map(function (d) { return h("option", { value: d.id, selected: d === DSET, text: d.label }); }))));
+    }
+    if (GEOS.length) {
+      append(box, h("label", { class: "ctl" }, "Geo ",
+        h("select", { id: "geo-select", onchange: function (e) { go(DSET && DSET.id, e.target.value); } },
+          [h("option", { value: "", selected: !GEO, text: "National (all geos)" })].concat(
+            GEOS.map(function (g) { return h("option", { value: g, selected: g === GEO, text: g }); })))));
+    }
+  }
 })();

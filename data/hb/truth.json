@@ -1,0 +1,52 @@
+{
+  "seed": 2026,
+  "synergy_gamma": 0.06,
+  "noise_sd": 0.25,
+  "roi": {
+    "search": 3.351752716901375,
+    "social": 1.927479536019814,
+    "tv": 1.2747321375693603
+  },
+  "synergy_lift": {
+    "tv x search": 235317.19796724457
+  },
+  "creative_effects": {
+    "social_video_15s": 0.9957488693956802,
+    "social_video_6s": 1.3362352904385189,
+    "social_static_a": 0.7164499827675974,
+    "social_static_b": 0.7871669583779569,
+    "tv_brand_30s": 0.9528761231551233,
+    "tv_brand_15s": 1.2498597476520188,
+    "tv_promo_30s": 0.8260503520056202
+  },
+  "attribute_effects": {
+    "length=15s": 1.25,
+    "message=promo": 0.8,
+    "format=static": 0.7
+  },
+  "params": {
+    "alpha": {
+      "search": 0.2,
+      "social": 0.4,
+      "tv": 0.6
+    },
+    "lam": {
+      "search": 1.2,
+      "social": 1.0,
+      "tv": 0.8
+    },
+    "beta": {
+      "search": 0.25,
+      "social": 0.12,
+      "tv": 0.16
+    },
+    "geo_sd": {
+      "search": 0.15,
+      "social": 0.2,
+      "tv": 0.2
+    }
+  },
+  "flagged_creatives": [
+    "social_static_b"
+  ]
+}

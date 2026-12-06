@@ -1,0 +1,4 @@
+attribute,level,reference,effect,effect_low,effect_high,probability_above_1
+format,static,video,0.9719,0.5768,1.4613,0.4
+length,15s,30s,0.9425,0.5586,1.3493,0.42
+message,promo,brand,1.0644,0.6596,1.655,0.47

@@ -20,7 +20,7 @@ import pytest
 
 from meridian_mcp.dashboard import scenario_inputs
 from meridian_mcp.models import ModelSet
-from meridian_mcp.results import interpolate, quantile
+from meridian_mcp.results import MMMResults, interpolate, quantile
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER = ROOT / "tests" / "js" / "run_scenarios.js"
@@ -102,6 +102,12 @@ def curves(rng) -> list:
 def results(node, tmp_path_factory):
     ms = ModelSet.from_env({"MMM_DATA_DIR": str(ROOT / "data")})
     models = variants(ms)
+    # Sample business B: an estimated synergy with its own per-draw lift,
+    # nationally and in one geo.
+    hb = MMMResults.load(ROOT / "data" / "hb" / "hb_sample")
+    assert hb.interactions[0].lift_draws
+    models["hb"] = hb
+    models["hb-geo"] = hb.for_geo("north")
     rng = random.Random(42)
     cases = [{"model": m, "budget": b} for m, r in models.items() for b in budgets(r, rng)]
     interp = []

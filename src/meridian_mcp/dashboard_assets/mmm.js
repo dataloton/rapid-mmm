@@ -107,6 +107,16 @@
     return s[lo] + (s[hi] - s[lo]) * (pos - lo);
   }
 
+  // results._change: scenario minus current, item by item, so an unchanged
+  // budget gives exactly 0.
+  function change(cur, nw) {
+    var t = 0;
+    Object.keys(cur[0]).forEach(function (k) { t += nw[0][k] - cur[0][k]; });
+    var u = 0;
+    Object.keys(cur[1]).forEach(function (k) { u += nw[1][k] - cur[1][k]; });
+    return t + u;
+  }
+
   function sum(xs) {
     var t = 0;
     for (var i = 0; i < xs.length; i++) t += xs[i];
@@ -125,7 +135,8 @@
       ? Math.min.apply(null, this.names.map(function (n) { return inputs.channels[n].draws.length; }))
       : 0;
     this.interactions = inputs.interactions.map(function (i) {
-      return { a: i.channel_a, b: i.channel_b, lift: i.lift, name: i.channel_a + " x " + i.channel_b };
+      return { a: i.channel_a, b: i.channel_b, lift: i.lift, liftDraws: i.lift_draws || [],
+               name: i.channel_a + " x " + i.channel_b };
     });
     this.sorted = this.names.slice().sort();
     this.ciLevel = inputs.ci_level;
@@ -157,7 +168,9 @@
       if (!current || isNaN(current)) return 0;
       ratio *= this.predict(name, spend[name], draw) / current;
     }
-    return inter.lift * ratio;
+    // Interaction.lift_at: the draw's own lift when the model estimated it.
+    var lift = draw !== null && inter.liftDraws.length ? inter.liftDraws[draw] : inter.lift;
+    return lift * ratio;
   };
 
   // MMMResults._evaluate: [per channel, per interaction].
@@ -244,16 +257,13 @@
       total_scenario_spend: newSpend,
       total_current_incremental_outcome: curOut,
       total_scenario_incremental_outcome: newOut,
-      total_change: newOut - curOut,
+      total_change: change(cur, nw),
       scenario_roi: newSpend ? newOut / newSpend : null,
       channels: rows
     };
     if (interRows.length) out.interactions = interRows;
     if (this.nDraws) {
-      var changes = dCur.map(function (c, k) {
-        var n = dNew[k];
-        return sum(values(n[0])) + sum(values(n[1])) - sum(values(c[0])) - sum(values(c[1]));
-      });
+      var changes = dCur.map(function (c, k) { return change(c, dNew[k]); });
       out.total_change_ci = this.ci(changes);
       var sh = this.share(changes.map(function (v) { return v > 0; }));
       Object.keys(sh).forEach(function (key) { out[key] = sh[key]; });

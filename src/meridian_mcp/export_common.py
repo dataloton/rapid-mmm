@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import datetime
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -86,6 +87,28 @@ def holdout_rows(dates, actual, predicted, window: dict | None) -> list[dict]:
     return rows
 
 
+def data_fingerprint(path: str | Path) -> dict:
+    """A hash of the input data file, line endings normalised, so exports
+    and benchmarks can tell whether they were fitted on the same data."""
+    p = Path(path)
+    raw = p.read_bytes().replace(bytes((13, 10)), bytes((10,)))
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "file": p.name}
+
+
+def stamp_fingerprint(out_dir: str | Path, csv_path: str | Path) -> None:
+    """Record the input data's fingerprint in an export's model_info.json."""
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    info["data_fingerprint"] = data_fingerprint(csv_path)
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+
+
+def fingerprints_differ(a: dict | None, b: dict | None) -> bool:
+    """True only when both fingerprints are known and differ."""
+    return bool(a and b and a.get("sha256") and b.get("sha256")
+                and a["sha256"] != b["sha256"])
+
+
 def _num(v) -> float | None:
     """Plain float for JSON, with NaN/inf as None."""
     try:
@@ -98,7 +121,12 @@ def _num(v) -> float | None:
 
 def write_export(export: dict, out_dir: str | Path,
                  interactions: str | Path | None = None) -> Path:
-    """Write the files the MCP server reads into ``out_dir``."""
+    """Write the files the MCP server reads into ``out_dir``.
+
+    Rows may carry a ``geo``: a geo-level model writes its national rows
+    (no geo) and one set per geo in the same files, with a ``geo`` column
+    that is empty on the national rows.
+    """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     (out / "model_info.json").write_text(
@@ -118,14 +146,38 @@ def write_export(export: dict, out_dir: str | Path,
         _write_rows(out / "response_curve_draws.csv",
                     ["channel", "draw", "spend", "incremental_outcome"],
                     export["response_curve_draws"])
-    if interactions:
+    if export.get("interactions"):
+        # Estimated by the model (hb): the baseline already excludes them.
+        _write_rows(out / "interactions.csv", ["channel_a", "channel_b", "lift", "source"],
+                    export["interactions"])
+        if export.get("interaction_draws"):
+            _write_rows(out / "interaction_draws.csv",
+                        ["channel_a", "channel_b", "draw", "lift"], export["interaction_draws"])
+    elif interactions:
         # Meridian and PyMC-Marketing are additive and don't estimate
         # interactions; a lift file from elsewhere (an experiment, another
         # model) is copied in.
-        (out / "interactions.csv").write_text(
-            Path(interactions).read_text(encoding="utf-8"), encoding="utf-8")
+        _copy_interactions(Path(interactions), out / "interactions.csv")
         _adjust_baseline_for_interactions(out)
+    if export.get("creative_summary"):
+        _write_rows(out / "creative_summary.csv", [
+            "creative", "channel", "spend", "incremental_outcome", "roi", "relative_effect",
+            "relative_effect_low", "relative_effect_high", "probability_above_channel",
+            "estimated_from", "flags"], export["creative_summary"])
+    if export.get("creative_attribute_effects"):
+        _write_rows(out / "creative_attributes_effects.csv", [
+            "attribute", "level", "reference", "effect", "effect_low", "effect_high",
+            "probability_above_1"], export["creative_attribute_effects"])
     return out
+
+
+def _copy_interactions(src: Path, dest: Path) -> None:
+    """Copy a supplied interactions file, marking each row's source as input."""
+    with src.open(newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        r["source"] = r.get("source") or "input"
+    _write_rows(dest, ["channel_a", "channel_b", "lift", "source"], rows)
 
 
 def _adjust_baseline_for_interactions(out: Path) -> None:
@@ -140,13 +192,21 @@ def _adjust_baseline_for_interactions(out: Path) -> None:
     info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
 
 
+OPTIONAL = {"geo", "source", "flags", "estimated_from"}
+
+
 def _write_rows(path: Path, header: list[str], rows: list[dict]) -> None:
+    if any(r.get("geo") for r in rows):
+        header = [*header, "geo"]
     with path.open("w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(header)
         for r in rows:
-            w.writerow([_fmt(r[h]) for h in header])
+            w.writerow([_fmt(r.get(h, "")) if h in OPTIONAL else _fmt(r[h])
+                        for h in header])
 
 
 def _fmt(v):
+    if v is None:
+        return ""
     return round(v, 4) if isinstance(v, float) else v

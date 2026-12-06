@@ -34,6 +34,7 @@ from .export_common import (
     _parse_date,
     holdout_rows,
     parse_holdout,
+    stamp_fingerprint,
     write_export,
 )
 
@@ -619,6 +620,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     mmm = fit(config)
     _export(mmm, args)
+    stamp_fingerprint(args.out, config["csv_path"])
     print(f"Saved fitted model to {save_model(mmm, args.out)}")
 
 

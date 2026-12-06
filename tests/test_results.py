@@ -214,6 +214,7 @@ def test_server_tools_registered():
     names = {t.name for t in asyncio.run(server.mcp.list_tools())}
     assert names == {
         "list_channels",
+        "get_creative_effectiveness",
         "get_model_summary",
         "get_channel_roi",
         "get_mta_crosscheck",

@@ -33,6 +33,7 @@ from .export_common import (  # noqa: F401  (re-exported for existing imports)
     _parse_date,
     holdout_rows,
     parse_holdout,
+    stamp_fingerprint,
     write_export,
 )
 
@@ -541,6 +542,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     mmm = fit(config)
     _export(mmm, args, calibration_tests=parse_calibration(config.get("calibration")))
+    stamp_fingerprint(args.out, config["csv_path"])
     print(f"Saved fitted model to {save_model(mmm, args.out)}")
 
 

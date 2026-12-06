@@ -177,6 +177,13 @@ class ModelSet:
                 row["pareto_models"] = r.n_draws
             if r.calibration_recorded:
                 row["calibrated_channels"] = sorted(r.calibration)
+            if r.geos:
+                row["geos"] = r.list_geos()
+            if r.creatives:
+                row["creatives"] = len(r.creatives)
+            if r.interactions:
+                row["synergies"] = [{"channels": [i.channel_a, i.channel_b],
+                                     "source": i.source} for i in r.interactions]
             out.append(row)
         for name, e in self.evidence.items():
             out.append({"model": name, "default": False, **e.describe()})

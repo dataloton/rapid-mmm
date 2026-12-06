@@ -1,0 +1,176 @@
+{
+  "model_name": "hb-mmm",
+  "engine": "rapid-mmm hb (PyMC 6.4.0)",
+  "outcome": "revenue",
+  "currency": "USD",
+  "period": "2026-01-05/2026-06-29",
+  "total_outcome": 31059480.92,
+  "baseline_outcome": 25149378.035960957,
+  "ci_level": 0.9,
+  "uncertainty_kind": "posterior",
+  "interpolation": "pchip",
+  "data_fingerprint": {
+    "sha256": "158005376cf2c5e9193d8b5ec6bf3ab2fabe165c0e50af23b7d34628d87b15c5",
+    "file": "weekly.csv"
+  },
+  "geos": {
+    "central": {
+      "total_outcome": 3117645.14,
+      "baseline_outcome": 2546217.845194088
+    },
+    "coast": {
+      "total_outcome": 5617484.9799999995,
+      "baseline_outcome": 4513162.6560633825
+    },
+    "east": {
+      "total_outcome": 3532178.09,
+      "baseline_outcome": 2701708.614224117
+    },
+    "metro": {
+      "total_outcome": 2598906.13,
+      "baseline_outcome": 2166044.816876734
+    },
+    "mountain": {
+      "total_outcome": 6436338.540000001,
+      "baseline_outcome": 5312738.891738985
+    },
+    "north": {
+      "total_outcome": 2290510.4600000004,
+      "baseline_outcome": 1866104.437659047
+    },
+    "south": {
+      "total_outcome": 4430019.07,
+      "baseline_outcome": 3561883.522218131
+    },
+    "west": {
+      "total_outcome": 3036398.5100000002,
+      "baseline_outcome": 2481517.251986472
+    }
+  },
+  "synergies": [
+    {
+      "channels": [
+        "tv",
+        "search"
+      ],
+      "lift": -100162.15072380779,
+      "lift_ci": [
+        -908532.6504008409,
+        571403.4231879715
+      ],
+      "probability_positive": 0.48575
+    }
+  ],
+  "synergy_approximation_error": 0.011170779359578418,
+  "notes": {
+    "source": "rapid-mmm hb: hierarchical Bayesian MMM in PyMC",
+    "posterior_draws_total": 4000,
+    "posterior_draws_exported": 100,
+    "curve_spend_multipliers": [
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.0,
+      2.5,
+      3.0
+    ],
+    "geo_pooling": "Geo effect sizes are partially pooled around each channel's national effect; geo curves are each geo's own.",
+    "synergy": "Synergies are estimated only for the declared pairs, with a prior centred on zero. Away from current spend the server scales each synergy by the two channels' responses; against the model's own synergy term that is off by at most 1.1% over the curve multipliers checked."
+  },
+  "health": {
+    "source": "rapid-mmm hb (PyMC 6.4.0)",
+    "max_r_hat": 1.0045052291997731,
+    "max_r_hat_parameter": "geo_z",
+    "divergences": 19,
+    "draws": 4000,
+    "min_ess_bulk": 1048.4136867723648,
+    "min_ess_parameter": "intercept",
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.6276302575506676,
+          "mape": 0.05769748970282784,
+          "wmape": 0.05710670693025106
+        },
+        "train": {
+          "r_squared": 0.6414324340843451,
+          "mape": 0.0577257360267955,
+          "wmape": 0.057144416258123686
+        },
+        "test": {
+          "r_squared": 0.11444996610348745,
+          "mape": 0.0573585338152159,
+          "wmape": 0.056644442180366614
+        }
+      },
+      "geo": {
+        "all": {
+          "r_squared": 0.745758570658285,
+          "mape": 0.1845215266768898,
+          "wmape": 0.16102341440986553
+        },
+        "train": {
+          "r_squared": 0.7452155498638441,
+          "mape": 0.18591530785649688,
+          "wmape": 0.1618210775385233
+        },
+        "test": {
+          "r_squared": 0.7529960062093817,
+          "mape": 0.16779615252160512,
+          "wmape": 0.15124515615221246
+        }
+      }
+    },
+    "holdout_window": {
+      "dates": [
+        [
+          "2026-05-11",
+          "2026-06-29"
+        ]
+      ]
+    },
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "PASS",
+        "channels": [],
+        "message": "Max R-hat is 1.00 (geo_z)."
+      },
+      {
+        "name": "Effective sample size",
+        "status": "PASS",
+        "channels": [],
+        "message": "Minimum bulk ESS is 1048 (intercept)."
+      },
+      {
+        "name": "Divergences",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "19 divergent transitions (0.5% of draws): the sampler struggled, so raise target_accept or simplify the model."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "channels": [],
+        "message": "Holdout R\u00b2 0.11, MAPE 5.7%."
+      }
+    ],
+    "status": "REVIEW",
+    "channel_warnings": {},
+    "summary": "Passed with reviews: look at the flagged checks.",
+    "creative_flags": {
+      "social_static_b": [
+        "only 0.2% of social spend (below 2%)"
+      ]
+    }
+  },
+  "calibration": {
+    "method": "Lift tests as an extra likelihood term in the hb model",
+    "kind": "likelihood",
+    "channels": {}
+  }
+}

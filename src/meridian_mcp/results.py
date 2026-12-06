@@ -12,9 +12,18 @@ Optional
 - response_curve_draws.csv   (channel, draw, spend, incremental_outcome): one
                              response curve per posterior draw. When present,
                              every answer carries a credible interval.
-- interactions.csv           (channel_a, channel_b, lift): extra outcome two
-                             channels produce together at current spend, on
-                             top of their separate contributions.
+- interactions.csv           (channel_a, channel_b, lift[, source]): extra
+                             outcome two channels produce together at current
+                             spend, on top of their separate contributions;
+                             source is "estimated" (by the model) or "input".
+- interaction_draws.csv      (channel_a, channel_b, draw, lift): the lift on
+                             each posterior draw, so synergy uncertainty flows
+                             into scenarios, the optimiser and P(gain).
+- creative_summary.csv,      creative effectiveness (hb engine), see
+  creative_attributes_effects.csv   creative_effectiveness.
+
+A ``geo`` column, where present, splits rows by geo: rows with an empty geo
+are national and the rest load as one sub-model per geo (``for_geo``).
 
 Between curve points the curves are monotone cubic (PCHIP) by default, or
 linear when model_info.json says ``"interpolation": "linear"``.
@@ -237,10 +246,17 @@ class Interaction:
     channel_a: str
     channel_b: str
     lift: float
+    # "estimated" by the model, or "input" (supplied from elsewhere).
+    source: str = "input"
+    # The lift on each posterior draw, when the model estimated it.
+    lift_draws: tuple[float, ...] = ()
 
     @property
     def name(self) -> str:
         return f"{self.channel_a} x {self.channel_b}"
+
+    def lift_at(self, draw: int | None) -> float:
+        return self.lift if draw is None or not self.lift_draws else self.lift_draws[draw]
 
 
 @dataclass(frozen=True)
@@ -275,6 +291,13 @@ class MMMResults:
     # National holdout weeks: ({"date", "actual", "predicted"}, ...), from
     # holdout_predictions.csv when the exporter wrote one.
     holdout_predictions: tuple = ()
+    # Hash of the data the model was fitted on ({"sha256", "file"}), if exported.
+    data_fingerprint: dict | None = None
+    # Geo-level sub-models, keyed by geo (see for_geo).
+    geos: dict = field(default_factory=dict, compare=False)
+    # Creative effectiveness rows (creative_summary.csv) and attribute effects.
+    creatives: tuple = ()
+    creative_attributes: tuple = ()
 
     # ------------------------------------------------------------------ load
 
@@ -291,8 +314,56 @@ class MMMResults:
             raise ValueError(f"model_info.json uncertainty_kind must be one of "
                              f"{UNCERTAINTY_KINDS}, got {kind!r}")
 
+        tables = {name: _read_csv(data_dir / f"{name}.csv", required=name == "channel_summary")
+                  for name in ("channel_summary", "response_curves", "response_curve_draws",
+                               "interactions", "interaction_draws", "creative_summary",
+                               "creative_attributes_effects")}
+        geo_names = sorted({r.get("geo") or "" for r in tables["channel_summary"]} - {""})
+        base = dict(
+            model_name=info.get("model_name", "mmm"),
+            outcome=info.get("outcome", "revenue"),
+            currency=info.get("currency", ""),
+            period=info.get("period", ""),
+            ci_level=float(info.get("ci_level", 0.9)),
+            notes=info.get("notes", {}),
+            health=info.get("health") or {},
+            calibration_recorded="calibration" in info,
+            calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
+            engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
+            interpolation=method,
+            uncertainty_kind=kind,
+            data_fingerprint=info.get("data_fingerprint"),
+        )
+        geo_info = info.get("geos") or {}
+        geos = {}
+        for g in geo_names:
+            gi = geo_info.get(g, {})
+            geos[g] = cls._build(tables, g, {**base, "model_name": f"{base['model_name']} ({g})"},
+                                 gi.get("total_outcome"), gi.get("baseline_outcome"), {})
+        national = cls._build(tables, "", base, info.get("total_outcome"),
+                              info.get("baseline_outcome"),
+                              (info.get("calibration") or {}).get("channels", {}))
+        return replace(
+            national, geos=geos,
+            holdout_predictions=tuple(
+                {"date": r["date"], "actual": float(r["actual"]),
+                 "predicted": float(r["predicted"])}
+                for r in _read_csv(data_dir / "holdout_predictions.csv")),
+            creatives=tuple(_creative_row(r) for r in tables["creative_summary"]),
+            creative_attributes=tuple(_attribute_row(r)
+                                      for r in tables["creative_attributes_effects"]))
+
+    @classmethod
+    def _build(cls, tables: dict, geo: str, base: dict, total, baseline,
+               calibration: dict) -> "MMMResults":
+        """One (national or geo) results object from the rows for ``geo``."""
+        def rows(name):
+            return [r for r in tables[name] if (r.get("geo") or "") == geo]
+        method = base["interpolation"]
+        where = f" for geo {geo!r}" if geo else ""
+
         curves: dict[str, list[tuple[float, float]]] = defaultdict(list)
-        for row in _read_csv(data_dir / "response_curves.csv"):
+        for row in rows("response_curves"):
             curves[row["channel"]].append(
                 (float(row["spend"]), float(row["incremental_outcome"]))
             )
@@ -300,13 +371,13 @@ class MMMResults:
         draw_curves: dict[str, dict[int, list[tuple[float, float]]]] = defaultdict(
             lambda: defaultdict(list)
         )
-        for row in _read_csv(data_dir / "response_curve_draws.csv"):
+        for row in rows("response_curve_draws"):
             draw_curves[row["channel"]][int(row["draw"])].append(
                 (float(row["spend"]), float(row["incremental_outcome"]))
             )
 
         channels: dict[str, Channel] = {}
-        for row in _read_csv(data_dir / "channel_summary.csv", required=True):
+        for row in rows("channel_summary"):
             name = row["channel"]
             mroi = row.get("mroi")
             by_draw = draw_curves.get(name, {})
@@ -324,53 +395,48 @@ class MMMResults:
                 channel = _with_mean_curve(channel)
             channels[name] = channel
 
+        n_draws = 0
         if draw_curves:
             counts = {n: len(c.draws) for n, c in channels.items()}
             if len(set(counts.values())) > 1:
                 raise ValueError(
                     "response_curve_draws.csv must have the same number of draws "
-                    f"for every channel, got {counts}")
+                    f"for every channel{where}, got {counts}")
+            n_draws = min(counts.values(), default=0)
 
+        lift_draws: dict[tuple[str, str], dict[int, float]] = defaultdict(dict)
+        for row in rows("interaction_draws"):
+            lift_draws[(row["channel_a"], row["channel_b"])][int(row["draw"])] = float(row["lift"])
         interactions = []
-        for row in _read_csv(data_dir / "interactions.csv"):
+        for row in rows("interactions"):
             a, b = row["channel_a"], row["channel_b"]
             for ch in (a, b):
                 if ch not in channels:
                     raise ValueError(f"interactions.csv names unknown channel {ch!r}")
-            interactions.append(Interaction(a, b, float(row["lift"])))
+            by_draw = lift_draws.get((a, b), {})
+            if by_draw and sorted(by_draw) != list(range(n_draws)):
+                raise ValueError(
+                    f"interaction_draws.csv has {len(by_draw)} draws for {a} x {b}{where}; "
+                    f"the curves have {n_draws}")
+            interactions.append(Interaction(
+                a, b, float(row["lift"]), source=row.get("source") or "input",
+                lift_draws=tuple(by_draw[d] for d in sorted(by_draw))))
 
-        calibration = (info.get("calibration") or {}).get("channels", {})
         for ch in calibration:
             if ch not in channels:
                 raise ValueError(f"model_info.json calibration names unknown channel {ch!r}")
 
         media_total = sum(c.incremental_outcome for c in channels.values())
         synergy_total = sum(i.lift for i in interactions)
-        total = float(info.get("total_outcome", media_total + synergy_total))
+        total = float(total if total is not None else media_total + synergy_total)
         return cls(
-            model_name=info.get("model_name", "mmm"),
-            outcome=info.get("outcome", "revenue"),
-            currency=info.get("currency", ""),
-            period=info.get("period", ""),
+            **base,
             total_outcome=total,
             baseline_outcome=float(
-                info.get("baseline_outcome", total - media_total - synergy_total)
-            ),
+                baseline if baseline is not None else total - media_total - synergy_total),
             channels=channels,
             interactions=tuple(interactions),
-            ci_level=float(info.get("ci_level", 0.9)),
-            notes=info.get("notes", {}),
-            health=info.get("health") or {},
             calibration=calibration,
-            calibration_recorded="calibration" in info,
-            calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
-            engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
-            interpolation=method,
-            uncertainty_kind=kind,
-            holdout_predictions=tuple(
-                {"date": r["date"], "actual": float(r["actual"]),
-                 "predicted": float(r["predicted"])}
-                for r in _read_csv(data_dir / "holdout_predictions.csv")),
         )
 
     # --------------------------------------------------------------- helpers
@@ -384,7 +450,24 @@ class MMMResults:
 
     def without_interactions(self) -> "MMMResults":
         """The same model with synergy left out: channel curves only."""
-        return replace(self, interactions=())
+        return replace(self, interactions=(), geos={
+            g: r.without_interactions() for g, r in self.geos.items()})
+
+    def list_geos(self) -> list[str]:
+        return sorted(self.geos)
+
+    def for_geo(self, geo: str | None) -> "MMMResults":
+        """The geo's own model (its curves, spend and synergy), or the
+        national one when ``geo`` is None or empty."""
+        if not geo:
+            return self
+        if not self.geos:
+            raise ValueError(f"{self.model_name} has no geo-level results; leave geo out")
+        try:
+            return self.geos[geo]
+        except KeyError:
+            raise KeyError(f"Unknown geo {geo!r}. Known geos: "
+                           f"{', '.join(self.list_geos())}") from None
 
     @property
     def n_draws(self) -> int:
@@ -415,7 +498,8 @@ class MMMResults:
         k, n = sum(flags), len(flags)
         if self.model_selection:
             names = {"change_positive": "models_with_gain",
-                     "roi_above_1": "models_with_roi_above_1"}
+                     "roi_above_1": "models_with_roi_above_1",
+                     "synergy_positive": "models_with_positive_synergy"}
             return {names[key]: {"count": k, "of": n, "text": f"{k} of {n} models"}}
         return {f"probability_{key}": k / n}
 
@@ -444,7 +528,7 @@ class MMMResults:
             if not current or math.isnan(current):
                 return 0.0
             ratio *= c.predict(spend[name], draw) / current
-        return inter.lift * ratio
+        return inter.lift_at(draw) * ratio
 
     def _evaluate(self, spend: dict[str, float], draw: int | None = None
                   ) -> tuple[dict[str, float], dict[str, float]]:
@@ -464,6 +548,19 @@ class MMMResults:
 
     def list_channels(self) -> list[str]:
         return sorted(self.channels)
+
+    def synergy(self, inter: Interaction) -> dict:
+        """One synergy at current spend, with its interval and P(> 0) when
+        the model estimated it per draw."""
+        out = {"channels": [inter.channel_a, inter.channel_b], "lift": inter.lift,
+               "source": inter.source}
+        if inter.lift_draws:
+            out["lift_ci"] = self._ci(list(inter.lift_draws))
+            out.update(self._share([v > 0 for v in inter.lift_draws], "synergy_positive"))
+        if inter.source == "input":
+            out["note"] = ("Supplied with the model (an experiment or another model), not "
+                           "estimated by it.")
+        return out
 
     def channel_roi(self, name: str) -> dict:
         c = self._channel(name)
@@ -495,6 +592,14 @@ class MMMResults:
         shape = self.curve_shape(c.name)
         if shape:
             out["curve_shape"] = shape
+        syn = [i for i in self.interactions if c.name in (i.channel_a, i.channel_b)]
+        if syn:
+            out["synergies"] = [
+                {"with": i.channel_b if i.channel_a == c.name else i.channel_a,
+                 **self.synergy(i)} for i in syn]
+            out["synergy_note"] = (
+                "ROI above is the channel's own effect. Synergy is the extra outcome it "
+                "produces together with the other channel, counted once for the pair.")
         return out
 
     def curve_shape(self, name: str) -> dict | None:
@@ -689,7 +794,9 @@ class MMMResults:
             "interactions": [
                 {"channels": [i.channel_a, i.channel_b],
                  "incremental_outcome": i.lift,
-                 "share_of_total": share(i.lift)}
+                 "share_of_total": share(i.lift),
+                 **({"incremental_outcome_ci": self._ci(list(i.lift_draws))}
+                    if i.lift_draws else {})}
                 for i in self.interactions
             ],
             **self._uncertainty(),
@@ -712,11 +819,12 @@ class MMMResults:
             "interaction_outcome": synergy,
             "total_roi": total_inc / total_spend if total_spend else None,
             "channels": [self.channel_roi(n) for n in self.list_channels()],
-            "interactions": [
-                {"channels": [i.channel_a, i.channel_b], "lift": i.lift}
-                for i in self.interactions
-            ],
+            "interactions": [self.synergy(i) for i in self.interactions],
         }
+        if self.geos:
+            out["geos"] = self.list_geos()
+        if self.creatives:
+            out["creatives"] = len(self.creatives)
         if self.n_draws and total_spend:
             cur = self._current_spend()
             totals = [self._total(cur, d) for d in range(self.n_draws)]
@@ -791,16 +899,14 @@ class MMMResults:
             "total_scenario_spend": new_spend,
             "total_current_incremental_outcome": cur_out,
             "total_scenario_incremental_outcome": new_out,
-            "total_change": new_out - cur_out,
+            "total_change": _change((cur_ch, cur_int), (new_ch, new_int)),
             "scenario_roi": new_out / new_spend if new_spend else None,
             "channels": rows,
         }
         if inter_rows:
             out["interactions"] = inter_rows
         if self.n_draws:
-            changes = [sum(n[0].values()) + sum(n[1].values())
-                       - sum(c[0].values()) - sum(c[1].values())
-                       for c, n in zip(d_cur, d_new)]
+            changes = [_change(c, n) for c, n in zip(d_cur, d_new)]
             out["total_change_ci"] = self._ci(changes)
             out.update(self._share([v > 0 for v in changes], "change_positive"))
         out.update(self._uncertainty())
@@ -963,6 +1069,49 @@ class MMMResults:
             value = best_value
         return plan
 
+    def creative_effectiveness(self, channel: str | None = None) -> dict:
+        """How each creative performs against its channel, and which creative
+        attributes help, from the hb engine's creative_summary.csv."""
+        if not self.creatives:
+            return {"available": False,
+                    "note": "This model has no creative-level results; the hb engine "
+                            "estimates them when the fit config has a creatives section."}
+        if channel is not None:
+            self._channel(channel)
+        rows = [dict(r) for r in self.creatives if channel is None or r["channel"] == channel]
+        if channel is not None and not rows:
+            return {"available": False, "channel": channel,
+                    "note": f"{channel} has no creative-level spend in this model."}
+        for r in rows:
+            lo, hi = r.get("relative_effect_low"), r.get("relative_effect_high")
+            if r.get("flags"):
+                r["reading"] = ("Not estimated on its own (" + r["flags"] + "): its effect "
+                                "is what its attributes predict.")
+            elif lo is not None and lo > 1:
+                r["reading"] = "More effective than its channel's average creative."
+            elif hi is not None and hi < 1:
+                r["reading"] = "Less effective than its channel's average creative."
+            else:
+                r["reading"] = "Can't be told apart from its channel's average creative."
+        rows.sort(key=lambda r: (r["channel"], -(r.get("relative_effect") or 0)))
+        out = {
+            "available": True,
+            "channel": channel,
+            "currency": self.currency,
+            "period": self.period,
+            "creatives": rows,
+            "attributes": [dict(a) for a in self.creative_attributes],
+            "how_to_read": (
+                "relative_effect is a creative's effect per unit of spend against its "
+                "channel's spend-weighted average (1 = average; 1.2 = 20% more effective). "
+                "Attribute effects compare a level with the reference level, within "
+                "channels. Intervals are " + f"{self.ci_level:.0%} credible intervals."),
+        }
+        flagged = [r["creative"] for r in rows if r.get("flags")]
+        if flagged:
+            out["flagged"] = flagged
+        return out
+
     def _draw_totals(self, plan: dict[str, float], memo: dict) -> list[float]:
         """Total outcome (channels + synergy) on every draw, with per-channel
         curve values memoised by (channel, spend)."""
@@ -985,7 +1134,7 @@ class MMMResults:
                         ratio = 0.0
                         break
                     ratio *= per[n][d] / cur[n][d]
-                t += i.lift * ratio
+                t += i.lift_at(d) * ratio
             totals.append(t)
         return totals
 
@@ -1060,6 +1209,35 @@ class MMMResults:
             out["p10_note"] = (f"10th percentile across {self.n_draws} models "
                                "(model-selection spread, not a posterior)")
         return out
+
+
+def _change(cur: tuple[dict, dict], new: tuple[dict, dict]) -> float:
+    """Scenario minus current, summed item by item, so an unchanged budget
+    gives exactly 0 (a difference of totals leaves rounding noise, which
+    would count as a gain or loss on some draws)."""
+    return (sum(new[0][k] - cur[0][k] for k in cur[0])
+            + sum(new[1][k] - cur[1][k] for k in cur[1]))
+
+
+def _opt_float(v) -> float | None:
+    return float(v) if v not in (None, "") else None
+
+
+def _creative_row(r: dict) -> dict:
+    out = {"creative": r["creative"], "channel": r["channel"],
+           "estimated_from": r.get("estimated_from") or "", "flags": r.get("flags") or ""}
+    for k in ("spend", "incremental_outcome", "roi", "relative_effect", "relative_effect_low",
+              "relative_effect_high", "probability_above_channel"):
+        out[k] = _opt_float(r.get(k))
+    return out
+
+
+def _attribute_row(r: dict) -> dict:
+    out = {"attribute": r["attribute"], "level": r["level"], "reference": r["reference"],
+           "label": f"{r['level']} vs {r['reference']}"}
+    for k in ("effect", "effect_low", "effect_high", "probability_above_1"):
+        out[k] = _opt_float(r.get(k))
+    return out
 
 
 def _read_csv(path: Path, required: bool = False) -> list[dict]:

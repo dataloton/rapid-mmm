@@ -29,7 +29,10 @@ jobs:
       - name: Install
         run: python -m pip install -e .
       - name: Build the dashboard
-        run: rapid-mmm-dashboard --models data --out site
+        run: >-
+          rapid-mmm-dashboard --out site
+          --dataset a "Sample business A: 3 engines" data
+          --dataset b "Sample business B: hb with geo and creatives" data/hb/models.json
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

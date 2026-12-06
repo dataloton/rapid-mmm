@@ -1,0 +1,90 @@
+{
+  "kind": "benchmark",
+  "model_name": "arima-benchmark",
+  "engine": "statsmodels 0.15.0 SARIMAX",
+  "outcome": "revenue",
+  "currency": "USD",
+  "period": "2024-07-08/2026-06-29",
+  "training_weeks": 96,
+  "holdout_window": {
+    "dates": [
+      [
+        "2026-05-11",
+        "2026-06-29"
+      ]
+    ]
+  },
+  "interval_level": 0.9,
+  "primary": {
+    "label": "ARIMAX(1, 0, 1) on price_index, no media",
+    "exog": [
+      "price_index"
+    ],
+    "order": [
+      1,
+      0,
+      1
+    ],
+    "seasonal_order": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "aic": 2524.204,
+    "n_fits": 9,
+    "n_failed": 0,
+    "fit": {
+      "train": {
+        "r_squared": 0.43938348544267447,
+        "mape": 0.0737162825741795,
+        "wmape": 0.07270917376603432
+      },
+      "test": {
+        "r_squared": -0.5541625069727258,
+        "mape": 0.07251343005594808,
+        "wmape": 0.0747331299612113
+      }
+    }
+  },
+  "secondary": {
+    "label": "ARIMA(2, 0, 2), outcome only",
+    "exog": [],
+    "order": [
+      2,
+      0,
+      2
+    ],
+    "seasonal_order": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "aic": 2516.064,
+    "n_fits": 9,
+    "n_failed": 0,
+    "fit": {
+      "train": {
+        "r_squared": 0.49770275587735535,
+        "mape": 0.07113061975022734,
+        "wmape": 0.06999597317712143
+      },
+      "test": {
+        "r_squared": -0.32168779620480703,
+        "mape": 0.07269369462914646,
+        "wmape": 0.07381551305916083
+      }
+    }
+  },
+  "notes": {
+    "what": "A no-media forecast benchmark, not an MMM: it has no channels and is never part of the models' agreement verdicts.",
+    "search": "d (0 or 1) by a KPSS test; p and q in 0..2 by AIC; with two full years of training weeks, a seasonal AR/MA term at lag 52 by AIC.",
+    "exog": "The ARIMAX sees the held-out weeks' actual control values, as the MMMs do; it never sees media spend.",
+    "data": "The 8 geos in 'region' were summed (outcome) and averaged (controls) into one national series. Non-seasonal: 96 training weeks is less than two full years (104), too few to estimate yearly seasonality."
+  },
+  "data_fingerprint": {
+    "sha256": "158005376cf2c5e9193d8b5ec6bf3ab2fabe165c0e50af23b7d34628d87b15c5",
+    "file": "weekly.csv"
+  }
+}

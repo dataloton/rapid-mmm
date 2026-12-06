@@ -29,6 +29,9 @@ body { margin: 0; background: var(--bg); color: var(--text);
 .top-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; }
 h1 { font-size: 1.3rem; margin: 0; }
 .sub { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+.controls .ctl { font-size: .9rem; color: var(--muted); }
+.controls select { margin-left: 4px; }
 .theme-btn { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
   border-radius: 8px; padding: 6px 10px; cursor: pointer; white-space: nowrap; }
 

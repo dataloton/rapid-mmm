@@ -37,7 +37,7 @@ import warnings as _warnings
 from collections import defaultdict
 from pathlib import Path
 
-from .export_common import _parse_date, fit_stats, parse_holdout
+from .export_common import _parse_date, data_fingerprint, fit_stats, parse_holdout
 
 SEASON = 52
 MIN_SEASONAL_WEEKS = 2 * SEASON
@@ -286,8 +286,10 @@ def run(config: dict, model_name: str = "arima-benchmark", outcome: str = "reven
         primary, secondary = fit_forecast(series, use_exog=False), None
         series["notes"].append("The config has no controls, so the primary forecast is a "
                                "pure ARIMA on the outcome alone.")
-    return build_export(series, primary, secondary, f"statsmodels {version} SARIMAX",
-                        model_name, outcome, currency)
+    export = build_export(series, primary, secondary, f"statsmodels {version} SARIMAX",
+                          model_name, outcome, currency)
+    export["model_info"]["data_fingerprint"] = data_fingerprint(config["csv_path"])
+    return export
 
 
 def main(argv: list[str] | None = None) -> None:

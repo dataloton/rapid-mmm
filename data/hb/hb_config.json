@@ -1,0 +1,75 @@
+{
+  "csv_path": "weekly.csv",
+  "date_column": "week",
+  "target_column": "revenue",
+  "geo_column": "region",
+  "channel_columns": {
+    "search_spend": "search"
+  },
+  "control_columns": [
+    "price_index"
+  ],
+  "creatives": {
+    "spend_columns": {
+      "social_video_15s_spend": [
+        "social",
+        "social_video_15s"
+      ],
+      "social_video_6s_spend": [
+        "social",
+        "social_video_6s"
+      ],
+      "social_static_a_spend": [
+        "social",
+        "social_static_a"
+      ],
+      "social_static_b_spend": [
+        "social",
+        "social_static_b"
+      ],
+      "tv_brand_30s_spend": [
+        "tv",
+        "tv_brand_30s"
+      ],
+      "tv_brand_15s_spend": [
+        "tv",
+        "tv_brand_15s"
+      ],
+      "tv_promo_30s_spend": [
+        "tv",
+        "tv_promo_30s"
+      ]
+    },
+    "attributes_csv": "creatives.csv"
+  },
+  "interactions": [
+    [
+      "tv",
+      "search"
+    ]
+  ],
+  "model_spec": {
+    "l_max": 4,
+    "saturation": "logistic",
+    "yearly_seasonality": 2
+  },
+  "analysis_period": [
+    "2026-01-05",
+    "2026-06-29"
+  ],
+  "sampling": {
+    "chains": 4,
+    "draws": 1000,
+    "tune": 1000,
+    "target_accept": 0.95,
+    "seed": 1
+  },
+  "holdout": {
+    "dates": [
+      [
+        "2026-05-11",
+        "2026-06-29"
+      ]
+    ]
+  }
+}

@@ -130,7 +130,7 @@ def test_calibration_unknown_channel_rejected(tmp_path):
 
 HEAVY = ("numpy", "pandas", "meridian", "tensorflow", "jax", "pymc", "pymc_marketing",
          "pytensor", "arviz", "rpy2", "nevergrad", "statsmodels", "scipy",
-         "meridian_mcp.robyn_export", "meridian_mcp.arima_benchmark")
+         "meridian_mcp.robyn_export", "meridian_mcp.arima_benchmark", "meridian_mcp.hb_export")
 
 
 def test_server_imports_no_numpy_meridian_pymc_statsmodels_or_r():

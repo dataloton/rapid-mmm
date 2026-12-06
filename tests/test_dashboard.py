@@ -238,7 +238,7 @@ def test_footer_credit(site):
 def test_every_tab_is_in_the_app():
     app = (Path(dashboard.ASSETS) / "app.js").read_text(encoding="utf-8")
     for title in ("Overview", "Channels", "Response curves", "Scenario planner", "Optimiser",
-                  "Model comparison", "Model health"):
+                  "Model comparison", "Model health", "Creative effectiveness"):
         assert f'title: "{title}"' in app, title
 
 
@@ -273,3 +273,59 @@ def test_default_limit_falls_back_to_20_percent():
             "p10": {"total_scenario_spend": 100, "channels": [{"scenario_spend": 50.1}]}}
     assert dashboard.default_limit({"none": same}) == "0.2"
     assert dashboard.default_limit({"none": {"mean": same["mean"]}}) == "0.2"  # no draws
+
+
+# ------------------------------------------------------- datasets, geos, creatives
+
+@pytest.fixture(scope="module")
+def two_datasets(tmp_path_factory):
+    out = tmp_path_factory.mktemp("two")
+    main(["--out", str(out), "--dataset", "a", "Sample business A: 3 engines", str(DATA),
+          "--dataset", "b", "Sample business B: hb with geo and creatives",
+          str(DATA / "hb" / "models.json")])
+    return embedded(out / "index.html")
+
+
+def test_page_with_a_dataset_switcher(two_datasets):
+    ds = two_datasets["datasets"]
+    assert [(d["id"], d["label"]) for d in ds] == [
+        ("a", "Sample business A: 3 engines"),
+        ("b", "Sample business B: hb with geo and creatives")]
+    a, b = ds[0]["payload"], ds[1]["payload"]
+    assert [m["model"] for m in a["models"]] == ["meridian", "pymc", "robyn"]
+    assert [m["model"] for m in b["models"]] == ["hb"]
+    assert "geos" not in a and b["geos"][0] == "central"
+    app = (Path(dashboard.ASSETS) / "app.js").read_text(encoding="utf-8")
+    assert 'QS.get("data")' in app and 'QS.get("geo")' in app
+
+
+def test_geo_payload_is_the_geo_model(two_datasets):
+    from meridian_mcp.results import MMMResults
+
+    b = two_datasets["datasets"][1]["payload"]
+    north = MMMResults.load(DATA / "hb" / "hb_sample").for_geo("north")
+    g = b["geo_payloads"]["north"]
+    assert g["models"] == ["hb"] and g["compare"] is None
+    assert same(g["per_model"]["hb"]["roi"]["tv"], north.channel_roi("tv"))
+    assert g["per_model"]["hb"]["scenario"]["interactions"][0]["lift_draws"] == list(
+        north.interactions[0].lift_draws)
+
+
+def test_creatives_and_synergy_are_embedded(two_datasets):
+    from meridian_mcp.results import MMMResults
+
+    hb = MMMResults.load(DATA / "hb" / "hb_sample")
+    pm = two_datasets["datasets"][1]["payload"]["per_model"]["hb"]
+    assert same(pm["creatives"], hb.creative_effectiveness())
+    assert pm["summary"]["interactions"][0]["lift_ci"] == hb.synergy(hb.interactions[0])["lift_ci"]
+    assert "creatives" not in two_datasets["datasets"][0]["payload"]["per_model"]["meridian"]
+
+
+def test_dataset_ids_must_be_unique(tmp_path):
+    with pytest.raises(ValueError, match="unique"):
+        build(None, tmp_path, datasets=[("a", "A", str(DATA)), ("a", "B", str(DATA))])
+
+
+def test_models_and_dataset_are_exclusive(tmp_path):
+    with pytest.raises(SystemExit):
+        main(["--models", str(DATA), "--dataset", "a", "A", str(DATA), "--out", str(tmp_path)])

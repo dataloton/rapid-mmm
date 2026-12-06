@@ -47,6 +47,7 @@ from .export_common import (
     fit_stats,
     holdout_rows,
     parse_holdout,
+    stamp_fingerprint,
     write_export,
 )
 
@@ -622,6 +623,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     raw, job, extras = fit(config, model_dir, tuple(args.multipliers), args.outcome,
                            args.rscript, args.python)
     _write(raw, job, extras, args)
+    stamp_fingerprint(args.out, config["csv_path"])
     print(f"Saved Robyn output to {model_dir}")
 
 

@@ -1,0 +1,8 @@
+creative,channel,spend,incremental_outcome,roi,relative_effect,relative_effect_low,relative_effect_high,probability_above_channel,estimated_from,flags
+social_video_15s,social,284452.46,398607.8885,1.4013,0.9964,0.7917,1.1842,0.51,own spend and attributes,
+social_video_6s,social,227919.31,329450.335,1.4455,1.0442,0.7886,1.3594,0.6,own spend and attributes,
+social_static_a,social,234266.58,287920.8352,1.229,0.9661,0.6654,1.2902,0.4,own spend and attributes,
+social_static_b,social,189.02,248.3851,1.3141,0.9583,0.6554,1.2779,0.39,attributes only,only 0.2% of social spend (below 2%)
+tv_brand_30s,tv,276726.22,375589.4951,1.3573,1.0632,0.7909,1.441,0.56,own spend and attributes,
+tv_brand_15s,tv,341777.7,394095.302,1.1531,0.8955,0.5796,1.2503,0.3,own spend and attributes,
+tv_promo_30s,tv,538404.85,684371.5133,1.2711,1.042,0.7236,1.4148,0.57,own spend and attributes,

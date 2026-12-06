@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
-from .evidence import health_with_benchmarks, media_adds, mta_crosscheck, mta_short
+from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short
 from .results import MMMResults
 
 # Intervals "overlap substantially" when the overlap covers at least this
@@ -247,6 +247,19 @@ def compare_models(models: dict[str, MMMResults],
                          f"loaded: {', '.join(models) or 'none'}")
     names = list(models)
     warnings: list[str] = []
+
+    prints = {m: r.data_fingerprint for m, r in models.items()}
+    known = {m: fp for m, fp in prints.items() if fp and fp.get("sha256")}
+    if len({fp["sha256"] for fp in known.values()}) > 1:
+        raise ValueError(
+            "These models were fitted on different data, so comparing them would mislead: "
+            + "; ".join(f"{m}: {_fp(fp)}" for m, fp in known.items())
+            + ". Compare models fitted on the same data file.")
+    if known and len(known) < len(prints):
+        missing = [m for m in names if m not in known]
+        warnings.append(f"{_join(missing)} recorded no data fingerprint, so it can't be "
+                        "confirmed they were fitted on the same data as "
+                        f"{_join(list(known))}.")
 
     for attr, label in (("period", "periods"), ("currency", "currencies"),
                         ("outcome", "outcomes")):

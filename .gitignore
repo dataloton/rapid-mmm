@@ -62,3 +62,7 @@ results/
 
 # Dashboard build output (deployed by .github/workflows/pages.yml)
 site/
+
+# The hb sample fit's posterior (large; re-export with rapid-mmm-export-hb)
+data/hb/hb_model/
+scratch/

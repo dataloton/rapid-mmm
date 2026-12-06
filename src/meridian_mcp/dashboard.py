@@ -53,7 +53,7 @@ def limit_text(key: str) -> str:
 # How names that are usually written in lower case in exports are shown.
 KNOWN_LABELS = {
     "meridian": "Meridian", "pymc": "PyMC", "pymc-marketing": "PyMC-Marketing",
-    "robyn": "Robyn", "tv": "TV", "ctv": "CTV", "ooh": "OOH", "dooh": "DOOH",
+    "robyn": "Robyn", "hb": "hb (hierarchical Bayes)", "tv": "TV", "ctv": "CTV", "ooh": "OOH", "dooh": "DOOH",
     "seo": "SEO", "sem": "SEM", "ppc": "PPC", "crm": "CRM", "sms": "SMS",
 }
 CURVE_POINTS = 41
@@ -161,7 +161,8 @@ def scenario_inputs(r: MMMResults) -> dict:
             for n, c in r.channels.items()
         },
         "interactions": [{"channel_a": i.channel_a, "channel_b": i.channel_b,
-                          "lift": i.lift} for i in r.interactions],
+                          "lift": i.lift, "lift_draws": list(i.lift_draws[: r.n_draws])}
+                         for i in r.interactions],
     }
 
 
@@ -179,6 +180,7 @@ def model_payload(r: MMMResults, health: dict | None = None) -> dict:
         "band": band_label(r),
         "curves": curve_bands(r),
         "scenario": scenario_inputs(r),
+        **({"creatives": r.creative_effectiveness()} if r.creatives else {}),
     }
 
 
@@ -266,7 +268,23 @@ def build_payload(ms: ModelSet) -> dict:
         payload["compare_warnings"] = [relabel(w, payload["labels"])
                                        for w in comparison["warnings"]]
     payload["takeaways"] = takeaways(ms, payload)
+    geos = sorted({g for r in ms.models.values() for g in r.geos})
+    if geos:
+        payload["geos"] = geos
+        payload["geo_payloads"] = {g: geo_payload(ms, g, payload["labels"]) for g in geos}
     return payload
+
+
+def geo_payload(ms: ModelSet, geo: str, labels: dict) -> dict:
+    """The per-model sections and takeaways for one geo, for the page's geo
+    selector: each geo-level model's own curves, spend and synergy there.
+    Models without that geo are left out; the comparison stays national."""
+    sub = ModelSet({m: r.for_geo(geo) for m, r in ms.models.items() if geo in r.geos})
+    out = {"models": list(sub.models), "labels": labels, "compare": None,
+           "per_model": {m: model_payload(r, ms.model_health(m))
+                         for m, r in sub.models.items()}}
+    out["takeaways"] = takeaways(sub, out)
+    return out
 
 
 def relabel(text: str, labels: dict) -> str:
@@ -482,9 +500,20 @@ def load_models(source: str | None) -> ModelSet:
     return ModelSet.load(parse_models_spec(source))
 
 
-def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashboard") -> Path:
-    ms = load_models(source)
-    payload = _clean(build_payload(ms))
+def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashboard",
+          datasets: list[tuple[str, str, str]] | None = None) -> Path:
+    """Write the page. ``datasets``: (id, label, source) triples for one page
+    with a dataset switcher (the page opens ``?data=<id>``, default the
+    first); otherwise ``source`` alone, as before."""
+    if datasets:
+        ids = [d[0] for d in datasets]
+        if len(set(ids)) != len(ids):
+            raise ValueError(f"dataset ids must be unique, got {ids}")
+        payload = {"datasets": [
+            {"id": i, "label": lab, "payload": _clean(build_payload(load_models(src)))}
+            for i, lab, src in datasets]}
+    else:
+        payload = _clean(build_payload(load_models(source)))
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     page = out / "index.html"
@@ -500,8 +529,14 @@ def main(argv: list[str] | None = None) -> None:
                                     "MMM_DATA_DIR / the bundled samples)")
     p.add_argument("--out", default="site", help="output folder (default: site)")
     p.add_argument("--title", default="Rapid MMM dashboard")
+    p.add_argument("--dataset", nargs=3, action="append", metavar=("ID", "LABEL", "MODELS"),
+                   help="add a dataset to a page with a dataset switcher (repeat for each); "
+                        "MODELS as for --models. The page opens ?data=ID, default the first")
     args = p.parse_args(argv)
-    page = build(args.models, args.out, args.title)
+    if args.dataset and args.models:
+        p.error("use --models or --dataset, not both")
+    page = build(args.models, args.out, args.title,
+                 [tuple(d) for d in args.dataset] if args.dataset else None)
     print(f"Wrote {page}")
 
 

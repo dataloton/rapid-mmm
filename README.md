@@ -1084,16 +1084,16 @@ config parsing and builds an export from that run's saved output.
 
 All three exporters now also write `holdout_predictions.csv` (`date,
 actual, predicted`, national, the held-out weeks only) when the model was
-fitted with a date holdout. Its R², MAPE and wMAPE are exactly the holdout
-`test` metrics in `model_info.json` (a test recomputes them from every such
-file). The no-media benchmark and the dashboard's evidence chart use it.
+fitted with a date holdout. For PyMC-Marketing and Robyn, its R², MAPE and
+wMAPE are exactly the holdout `test` metrics in `model_info.json` (a test
+recomputes them from every such file in `data/` and from a real Robyn run).
+The no-media benchmark and the dashboard's evidence chart use it.
 
-> **Meridian: not yet run against Meridian.** The Meridian exporter's
-> `holdout_predictions.csv` (from `Analyzer.expected_vs_actual_data`, the
-> `Test` set) was written against Meridian 2.2.2's source but hasn't been
-> run with Meridian installed yet. The PyMC-Marketing and Robyn versions
-> have been checked against real fits. Until `pytest -m meridian` confirms
-> it, treat a Meridian export's holdout predictions as unverified.
+All three are verified against real fits: `pytest -m pymc`, `pytest -m robyn`
+and `pytest -m meridian` (Meridian 2.2.2) check each exporter's file. The
+Meridian version comes from `Analyzer.expected_vs_actual_data` (the `Test`
+set); its holdout error is within 10% of the figure Meridian's
+`predictive_accuracy` reports, which it computes separately.
 
 ### No-media benchmark (ARIMA)
 

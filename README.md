@@ -204,9 +204,11 @@ The main ones; the full list is in
 
 ## Contributing
 
-`pytest` runs the suite. The real fits need their engine's library and
-are skipped without it; run one set with `pytest -m meridian`, `-m pymc`,
-`-m robyn` (needs R), `-m hb` or `-m arima`. The
+`pytest` runs the suite. The slow real fits run only when asked for:
+`pytest -m robyn` (needs R), `-m hb` or `-m arima`; `-m meridian` and
+`-m pymc` also run in a plain `pytest` where their engine is installed.
+Lessons learned, and the rule to check them first, are in
+[LEARNINGS.md](docs/LEARNINGS.md). The
 [project layout](docs/engines.md#project-layout) says where everything is.
 
 ## License

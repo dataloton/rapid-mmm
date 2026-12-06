@@ -1,3 +1,25 @@
 # Instructions for Claude
 
 - Never change random seeds, test pass criteria, or synthetic data parameters to make a failing test or result pass without telling me first. When a fix is needed, say whether it's a code fix, a data change or a test change.
+
+## Learnings
+
+The lessons index below is loaded into every session. Details live in
+`docs/learnings/<topic>.md`.
+
+- Before debugging an error or making a design decision, check the index
+  (and the linked detail page) for an existing answer, and follow it.
+- Whenever you find a fix, workaround or root cause, or make a decision,
+  add a line to `docs/LEARNINGS.md` (date, version, the rule, a link) and
+  any explanation to the matching `docs/learnings/` page, in the same
+  commit as the change.
+- If an entry turns out wrong, don't delete it: mark it superseded (strike
+  it through, add "Superseded YYYY-MM-DD by" and link the replacement).
+- Keep the index to one line per lesson so it stays small enough to load
+  every session.
+- A Stop hook (`.claude/hooks/learnings_check.py`) blocks stopping when
+  `src/`, `tests/` or `scripts/` changed but `docs/LEARNINGS.md` didn't.
+  Add an entry, or if there is genuinely no new lesson, say "No new
+  lesson" in your final message.
+
+@docs/LEARNINGS.md

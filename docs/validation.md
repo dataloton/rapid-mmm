@@ -78,7 +78,7 @@ Prophet terms and penalty range, Meridian's KPI scaling use every week),
 so their holdout figures are labelled "not a clean holdout" wherever they
 appear, and Robyn's are reported on its test weeks only; strict xfail
 tests fail once an engine stops leaking. Details in
-[`docs/LEARNINGS.md`](LEARNINGS.md).
+[`learnings/holdout-leakage.md`](learnings/holdout-leakage.md).
 
 ## Parameter recovery
 
@@ -161,7 +161,7 @@ interval's width (at most 15%), each seed covered the same number of
 truths in both, and two individual calls swapped. The coverage figures
 are meaningful at the level of the table, not of any single interval.
 Details, and how to make reruns reproducible, in
-[`docs/LEARNINGS.md`](LEARNINGS.md).
+[`learnings/reproducibility.md`](learnings/reproducibility.md).
 
 ## Limitations
 

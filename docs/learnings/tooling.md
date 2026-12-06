@@ -1,0 +1,142 @@
+# Tooling and environment
+
+Back to the [index](../LEARNINGS.md).
+
+## MCP SDK 2.x
+
+*2026-12-05, v0.1.* MCP Python SDK 2.x renamed `FastMCP` to `MCPServer`
+(`mcp.server.mcpserver`), so the dependency is pinned to `mcp>=2.3,<3`.
+A registered tool's schema is `tool.input_schema`, not `inputSchema`.
+
+## Git identity and attribution
+
+*2026-12-05, v0.1–v0.2.* GitHub rejects a push whose commits expose a
+private email (GH007), and commits made with a non-GitHub email (such as
+`noreply@example.com`) don't count on the contribution graph: commits use
+the account's noreply address
+`365360299+dataloton@users.noreply.github.com`. Claude appeared in
+GitHub's Contributors through `Co-Authored-By` trailers; they are off via
+`"attribution": {"commit": "", "pr": ""}` in the user's
+`~/.claude/settings.json`, and commits carry no "Generated with Claude
+Code" lines either. After rewriting history, GitHub's contributor list is
+cached and can take hours to update; a new push usually triggers the
+recount.
+
+## Committed CSVs use `\n`
+
+*2026-12-05, v0.2.* Python's `csv.writer` writes `\r\n` by default.
+Committed CSVs are written with `lineterminator="\n"`, or every
+regeneration shows as a full-file diff.
+
+## Patches from a shallow clone
+
+*2026-12-05, v0.2.* `git format-patch` from a shallow clone applies
+cleanly with `git am` on the full repo.
+
+## CI actions on Node 24
+
+*2026-12-06, v0.3.* The workflows moved to `actions/checkout@v7` and
+`actions/setup-python@v7`, which run on Node 24. Probably because GitHub
+is deprecating the Node 20 runtime for actions; the reason is not
+confirmed.
+
+## Verify GitHub state from git, not web pages
+
+*2026-12-06, v0.2–v0.5.* GitHub pages fetched through caches can be hours
+stale (the Actions page showed only run #1 long after later runs). Check
+repo state with `git ls-remote` or a fresh `git clone`, and runs with the
+API or `gh`. The dashboard renders client-side, so a simple page fetcher
+sees an empty page: verify a Pages deploy in a real browser, or by the
+workflow's result and the site's HTTP status. Pages itself needed only
+Source set to GitHub Actions.
+
+## GitHub CLI isn't on PATH
+
+*2026-12-06, v0.8.* `gh` is installed and signed in, at
+`C:\Program Files\GitHub CLI\gh.exe`, but neither Git Bash nor
+PowerShell finds it by name. Call it by full path.
+
+## Meridian runs off this laptop
+
+*2026-12-06, v0.3–v0.8.* TensorFlow and JAX need AVX2, which this
+laptop's FX-9590 lacks, so real Meridian fits run elsewhere. The v0.3
+check of exported ROI against Meridian's `Analyzer` ran on Colab; in a
+Colab notebook the kernel didn't see the editable install, so write the
+script with `%%writefile` and run it with `!python`. The `pytest -m
+meridian` runs for v0.7 and v0.8 were in a Linux test environment
+(Meridian 2.2.2, TensorFlow 2.21, Python 3.12), not Colab.
+
+## PyMC without a C compiler
+
+*2026-12-06, v0.8.* There is no g++ here, so pytensor runs the model in
+pure Python (about 0.2 ms per gradient step on the hb model, after
+vectorising the shared maths). It works, slowly.
+
+## Windows
+
+*2026-12-06, v0.8.*
+
+- Scripts that sample with several cores need an
+  `if __name__ == "__main__":` guard: Windows starts worker processes by
+  re-importing the script.
+- Shell heredocs can mangle `\n` inside Python string literals; write
+  such code with a file editor, or build the character with `chr(10)`
+  (CRLF: `bytes((13, 10))`).
+- The working tree is CRLF, blobs are LF. When building patches or
+  blobs from Python, use binary I/O and normalise `\r\n` to `\n`;
+  text mode adds carriage returns.
+- Rewriting a JSON config with `json.dumps` reformats the whole file;
+  edit it as text to keep a reviewable diff.
+
+## Memory: at most two fits at once
+
+*2026-12-06, v0.8.* On this 8 GB laptop, two coverage shards (2 × 4
+chain processes) is the maximum. A third concurrent fit caused "LLVM
+ERROR: out of memory" and killed the study. A shard process also grows
+with every fit (555 MB after about 17 fits, 891 MB after 25), and with
+two shards running that ended in a `MemoryError` at the 17th fit of one
+shard. Starting a fresh process per dataset (the script resumes from its
+JSON-lines file) avoids it.
+
+## Environment of the final coverage run
+
+*2026-12-06, v0.8.* `scratch/coverage_local/final/`: Windows 10, Python
+3.12.10, 8 logical CPUs, 8 GB RAM; PyMC 6.4.0, pytensor 3.3.8, arviz
+1.3.0, numpy 2.5.5, scipy 1.18.1. pytensor has no C compiler (`cxx`
+empty), so the model runs in pure Python; OpenMP off. Two OpenBLAS builds
+are loaded, numpy's 0.3.34 and scipy's 0.3.31.dev, each defaulting to 8
+threads; `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`,
+`NUMBA_NUM_THREADS` and `PYTENSOR_FLAGS` were all unset. Two fits ran in
+parallel (2 shards x 4 chain processes = 8 processes, each able to start
+2 x 8 BLAS threads, on 8 cores), until one shard ran out of memory; its
+last 9 datasets then ran alone.
+
+## Speed: local beats Colab's free CPU
+
+*2026-12-06, v0.8.* About 4 minutes per dataset here (median 220 s with
+two fits side by side, 219 s alone, so running two at once roughly
+halved the wall time at no cost per fit). Colab's free CPU runtime took
+about 22 minutes per dataset (2 cores for 4 chains), so 50 datasets
+would have taken about 20 hours there.
+
+## History of the coverage study
+
+*2026-12-06, v0.8.* The first 8 datasets ran with the leaky
+scaling and were set aside. The rerun on the fixed code reached 26 of 50
+and was **moved to Colab for run time, before any coverage figure had
+been computed** (no interval had been compared with the truth); my
+progress report then said 4 of 50, which was a stale count. Colab
+turned out about 6 times slower, so the study came back to this
+laptop. Seeds rerun here no longer matched those 26 (see
+[reproducibility.md](reproducibility.md#pymc-hb)), and with no
+explanation in the code all 50 were rerun from scratch. Colab ran 6
+seeds as a cross-environment check.
+
+## Claude Code hooks need a new session
+
+*2026-12-06, v0.8.* Claude Code watches only the settings folders that
+existed when a session started, so a hook added in a new
+`.claude/settings.json` works from the next session on. Hook input and
+output fields were read from the installed version (2.1.335): a Stop
+hook gets `stop_hook_active` and `last_assistant_message`, and blocks
+with `{"decision": "block", "reason": ...}`.

@@ -10,7 +10,7 @@ import pytest
 
 from meridian_mcp.results import MMMResults
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "meridian_sample"
 
 
 def _load_with(tmp_path, **info_updates) -> MMMResults:
@@ -128,9 +128,10 @@ def test_calibration_unknown_channel_rejected(tmp_path):
 
 # ------------------------------------------------------------------- server
 
-def test_server_imports_no_numpy_or_meridian():
-    code = ("import sys, meridian_mcp.server; "
-            "print([m for m in ('numpy', 'meridian', 'tensorflow') if m in sys.modules])")
+def test_server_imports_no_numpy_meridian_or_pymc():
+    code = ("import sys, meridian_mcp.server; meridian_mcp.server.get_models(); "
+            "print([m for m in ('numpy', 'pandas', 'meridian', 'tensorflow', 'jax', "
+            "'pymc', 'pymc_marketing', 'pytensor', 'arviz') if m in sys.modules])")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          check=True).stdout.strip()
     assert out == "[]"
@@ -152,6 +153,7 @@ def test_real_meridian_health_block(tmp_path):
     h = _load_with(tmp_path, health=health).model_health()
     assert h["verdict"] == "Not reliable"
     assert h["holdout"] is True
+    assert h["holdout_window"] == {"dates": [["2025-11-10", "2025-12-29"]]}
     w = h["warnings"]
     # Our short R-hat and holdout warnings replace Meridian's longer
     # Convergence and Goodness of fit messages instead of repeating them,

@@ -1,6 +1,14 @@
 {
  "_comment": "Real health block from tests/test_meridian_fit.py's tiny fit (2 chains x 60 draws, 8-week holdout, search calibrated), run on Colab with Google Meridian 2.2.2. channel_warnings use the exporter's current wording.",
  "source": "Google Meridian 2.2.2",
+ "holdout_window": {
+  "dates": [
+   [
+    "2025-11-10",
+    "2025-12-29"
+   ]
+  ]
+ },
  "fit": {
   "geo": {
    "train": {

@@ -1,5 +1,6 @@
 {
   "model_name": "sample-meridian-mmm",
+  "engine": "synthetic (Google Meridian export format)",
   "outcome": "revenue",
   "currency": "USD",
   "period": "2026-01-01/2026-06-30",
@@ -13,6 +14,14 @@
     "health_score": 82.0,
     "max_r_hat": 1.04,
     "max_r_hat_parameter": "beta_m",
+    "holdout_window": {
+      "dates": [
+        [
+          "2026-05-04",
+          "2026-06-29"
+        ]
+      ]
+    },
     "fit": {
       "national": {
         "all": {

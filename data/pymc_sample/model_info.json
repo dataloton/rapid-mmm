@@ -1,0 +1,73 @@
+{
+  "model_name": "sample-pymc-mmm",
+  "engine": "synthetic (PyMC-Marketing export format)",
+  "outcome": "revenue",
+  "currency": "USD",
+  "period": "2026-01-01/2026-06-30",
+  "total_outcome": 2500000,
+  "baseline_outcome": 1432000.0,
+  "ci_level": 0.9,
+  "health": {
+    "source": "synthetic (format of rapid-mmm's PyMC-Marketing checks)",
+    "status": "PASS",
+    "summary": "All checks passed.",
+    "max_r_hat": 1.01,
+    "max_r_hat_parameter": "saturation_beta",
+    "divergences": 0,
+    "holdout_window": {
+      "dates": [
+        [
+          "2026-05-04",
+          "2026-06-29"
+        ]
+      ]
+    },
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.93,
+          "mape": 0.052,
+          "wmape": 0.05
+        },
+        "train": {
+          "r_squared": 0.94,
+          "mape": 0.049,
+          "wmape": 0.047
+        },
+        "test": {
+          "r_squared": 0.86,
+          "mape": 0.079,
+          "wmape": 0.076
+        }
+      }
+    },
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "PASS",
+        "message": "Max R-hat is 1.01 (below 1.2).",
+        "channels": []
+      },
+      {
+        "name": "Divergences",
+        "status": "PASS",
+        "message": "No divergent transitions.",
+        "channels": []
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "message": "Holdout R\u00b2 0.86, MAPE 7.9%.",
+        "channels": []
+      }
+    ],
+    "channel_warnings": {}
+  },
+  "calibration": {
+    "method": "Lift tests added with add_lift_test_measurements",
+    "channels": {}
+  },
+  "notes": {
+    "data": "synthetic, for demonstration only"
+  }
+}

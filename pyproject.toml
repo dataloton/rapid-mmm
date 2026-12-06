@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "meridian-mcp"
-version = "0.3.0"
+version = "0.4.0"
 description = "MCP server exposing marketing mix model (MMM) results as tools"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -14,15 +14,22 @@ dependencies = ["mcp>=2.3,<3"]
 dev = ["pytest>=8"]
 # Only for fitting/exporting with Google Meridian; the server never needs it.
 meridian = ["google-meridian[schema]>=2.0"]
+# Only for fitting/exporting with PyMC-Marketing; the server never needs it.
+pymc = ["pymc-marketing>=1.5,<2"]
 
 [project.scripts]
 meridian-mcp = "meridian_mcp.server:main"
 rapid-mmm-fit = "meridian_mcp.meridian_export:main_fit"
 rapid-mmm-export = "meridian_mcp.meridian_export:main_export"
+rapid-mmm-fit-pymc = "meridian_mcp.pymc_export:main_fit"
+rapid-mmm-export-pymc = "meridian_mcp.pymc_export:main_export"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/meridian_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-markers = ["meridian: needs Google Meridian installed; runs a tiny real fit (pytest -m meridian)"]
+markers = [
+    "meridian: needs Google Meridian installed; runs a tiny real fit (pytest -m meridian)",
+    "pymc: needs PyMC-Marketing installed; runs a tiny real fit (pytest -m pymc)",
+]

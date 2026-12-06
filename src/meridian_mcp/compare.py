@@ -1,0 +1,318 @@
+"""Compare two or more MMMs channel by channel.
+
+Pure Python, like results.py. Every model is compared on its channel
+response curves only: synergy from interactions.csv is left out, because it
+comes from outside the model and would otherwise make two models look
+different (or alike) for reasons the models themselves don't support.
+"""
+
+from __future__ import annotations
+
+from itertools import combinations
+
+from .results import MMMResults
+
+# Intervals "overlap substantially" when the overlap covers at least this
+# share of the narrower interval.
+OVERLAP_AGREE = 0.5
+# Without posterior draws, point ROIs agree when within this relative gap.
+POINT_AGREE = 0.25
+# An optimised spend within +/- this share of current spend counts as "hold".
+HOLD_BAND = 0.02
+# Current spend differing by more than this between models gets a warning.
+SPEND_MISMATCH = 0.05
+
+BASIS = ("Channel response curves only: synergy from interactions.csv is left "
+         "out of every model, so the models are compared like for like on what "
+         "each one estimated itself.")
+
+
+def overlap_share(a: list[float], b: list[float]) -> float:
+    """Overlap of two intervals as a share of the narrower one (0 to 1)."""
+    lo, hi = max(a[0], b[0]), min(a[1], b[1])
+    narrow = min(a[1] - a[0], b[1] - b[0])
+    if hi < lo:
+        return 0.0
+    if narrow <= 0:  # a point inside the other interval
+        return 1.0
+    return min((hi - lo) / narrow, 1.0)
+
+
+def is_inconclusive(roi: float, roi_ci: list[float] | None) -> bool:
+    """An ROI whose interval is wider than the ROI itself says little."""
+    return roi_ci is not None and (roi_ci[1] - roi_ci[0]) > roi
+
+
+def channel_verdict(rows: dict[str, dict]) -> dict:
+    """agree / disagree / inconclusive for one channel across models.
+
+    ``rows`` maps model name to that model's channel figures (``roi``,
+    optional ``roi_ci``, ``mroi_ci``, ``share_of_total_ci``).
+    """
+    vague = [m for m, r in rows.items() if is_inconclusive(r["roi"], r.get("roi_ci"))]
+    out: dict = {}
+    if all(r.get("roi_ci") for r in rows.values()):
+        pairs = list(combinations(rows, 2))
+        out["roi_overlap"] = _min_overlap(rows, pairs, "roi_ci")
+        for key, name in (("mroi_ci", "mroi_overlap"),
+                          ("share_of_total_ci", "contribution_overlap")):
+            if all(r.get(key) for r in rows.values()):
+                out[name] = _min_overlap(rows, pairs, key)
+        method = "intervals"
+    else:
+        rois = [r["roi"] for r in rows.values()]
+        gap = (max(rois) - min(rois)) / max(abs(max(rois)), 1e-12)
+        out["roi_relative_gap"] = round(gap, 4)
+        method = "point estimates"
+
+    if vague:
+        out["verdict"] = "inconclusive"
+        out["reason"] = (f"ROI is too uncertain in {_join(vague)} to compare: its "
+                         f"{'interval is' if len(vague) == 1 else 'intervals are'} "
+                         "wider than the ROI itself.")
+    elif method == "intervals":
+        agree = out["roi_overlap"] >= OVERLAP_AGREE
+        out["verdict"] = "agree" if agree else "disagree"
+        out["reason"] = (f"ROI intervals overlap by {out['roi_overlap']:.0%} of the "
+                         f"narrower one ({'at least' if agree else 'less than'} "
+                         f"{OVERLAP_AGREE:.0%}).")
+    else:
+        agree = out["roi_relative_gap"] <= POINT_AGREE
+        out["verdict"] = "agree" if agree else "disagree"
+        out["reason"] = (f"No posterior draws, so point ROIs are compared: they "
+                         f"differ by {out['roi_relative_gap']:.0%} "
+                         f"({'within' if agree else 'more than'} {POINT_AGREE:.0%}).")
+    return out
+
+
+def _min_overlap(rows, pairs, key) -> float:
+    return round(min(overlap_share(rows[a][key], rows[b][key]) for a, b in pairs), 4)
+
+
+def _join(names: list[str]) -> str:
+    names = list(names)
+    if len(names) <= 1:
+        return "".join(names)
+    return ", ".join(names[:-1]) + " and " + names[-1]
+
+
+def ranking(models: dict[str, MMMResults], channels: list[str]) -> dict:
+    by_model = {m: sorted(channels, key=lambda c: -r.channels[c].roi)
+                for m, r in models.items()}
+    swapped = []
+    names = list(models)
+    for a, b in combinations(channels, 2):
+        signs = {(models[m].channels[a].roi > models[m].channels[b].roi) for m in names}
+        if len(signs) > 1:
+            swapped.append([a, b])
+    return {"same_order": not swapped, "by_roi": by_model, "swapped_pairs": swapped}
+
+
+def direction(change_pct: float) -> str:
+    if change_pct > HOLD_BAND:
+        return "increase"
+    if change_pct < -HOLD_BAND:
+        return "decrease"
+    return "hold"
+
+
+def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
+                         max_change_pct: float | None) -> dict:
+    plans = {m: r.without_interactions().optimize_budget(max_change_pct=max_change_pct)
+             for m, r in models.items()}
+    word = "both" if len(models) == 2 else "all"
+    rows = []
+    for ch in channels:
+        dirs, changes = {}, {}
+        for m, plan in plans.items():
+            row = next(x for x in plan["channels"] if x["channel"] == ch)
+            pct = ((row["scenario_spend"] - row["current_spend"]) / row["current_spend"]
+                   if row["current_spend"] else 0.0)
+            dirs[m], changes[m] = direction(pct), round(pct, 4)
+        kinds = set(dirs.values())
+        if len(kinds) == 1:
+            verdict = f"{word} {kinds.pop()}"
+        elif kinds == {"hold", "increase"} or kinds == {"hold", "decrease"}:
+            verdict = "partly agree"
+        else:
+            verdict = "conflict"
+        rows.append({"channel": ch, "directions": dirs, "spend_change_pct": changes,
+                     "verdict": verdict})
+    return {
+        "max_change_pct": max_change_pct,
+        "total_budget": {m: p["optimizer"]["total_budget"] for m, p in plans.items()},
+        "expected_gain": {m: p["total_change"] for m, p in plans.items()},
+        "channels": rows,
+        "note": (f"Each model's optimize_budget at its own current total spend, on "
+                 f"channel curves only. A change within ±{HOLD_BAND:.0%} counts "
+                 "as hold."),
+    }
+
+
+def _channel_row(r: MMMResults, ch: str) -> dict:
+    roi = r.channel_roi(ch)
+    share = r.channel_contribution(ch)
+    row = {"roi": roi["roi"], "mroi": roi["mroi"],
+           "share_of_total": share["share_of_total"]}
+    for key in ("roi_ci", "mroi_ci"):
+        if key in roi:
+            row[key] = roi[key]
+    if "share_of_total_ci" in share:
+        row["share_of_total_ci"] = share["share_of_total_ci"]
+    cal = roi.get("calibration")
+    if cal and cal.get("calibrated"):
+        row["calibrated"] = True
+    return row
+
+
+def _fit_comparison(models: dict[str, MMMResults]) -> tuple[dict, list[str]]:
+    """Holdout metrics side by side, only when every model held out the same window."""
+    windows = {m: r.health.get("holdout_window") for m, r in models.items()}
+    out: dict = {"holdout_window": None, "test": {}, "train": {}}
+    warnings = []
+    if any(w is None for w in windows.values()):
+        missing = [m for m, w in windows.items() if w is None]
+        warnings.append(f"No holdout window recorded for {_join(missing)}, so holdout "
+                        "fit can't be compared.")
+    elif len({repr(w) for w in windows.values()}) > 1:
+        warnings.append("The models held out different windows ("
+                        + "; ".join(f"{m}: {_window_text(w)}" for m, w in windows.items())
+                        + "), so their holdout fit isn't comparable and is left out. "
+                        "Refit with the same holdout block in both configs.")
+    else:
+        out["holdout_window"] = next(iter(windows.values()))
+        for m, r in models.items():
+            fit = r.health.get("fit", {})
+            level = "national" if "national" in fit else next(iter(fit), None)
+            for split in ("test", "train"):
+                if level and split in fit[level]:
+                    out[split][m] = fit[level][split]
+    return out, warnings
+
+
+def _window_text(w) -> str:
+    if isinstance(w, dict) and w.get("dates"):
+        return ", ".join(f"{a} to {b}" for a, b in w["dates"])
+    return str(w)
+
+
+def compare_models(models: dict[str, MMMResults],
+                   max_change_pct: float | None = None) -> dict:
+    if len(models) < 2:
+        raise ValueError("compare_models needs at least two models; "
+                         f"loaded: {', '.join(models) or 'none'}")
+    names = list(models)
+    warnings: list[str] = []
+
+    for attr, label in (("period", "periods"), ("currency", "currencies"),
+                        ("outcome", "outcomes")):
+        values = {m: getattr(r, attr) for m, r in models.items()}
+        if len(set(values.values())) > 1:
+            warnings.append(f"The models cover different {label} ("
+                            + ", ".join(f"{m}: {v or 'not set'}" for m, v in values.items())
+                            + "), so their numbers aren't directly comparable.")
+
+    sets = {m: set(r.channels) for m, r in models.items()}
+    common = sorted(set.intersection(*sets.values()))
+    only = {m: sorted(s - set(common)) for m, s in sets.items() if s - set(common)}
+    if only:
+        warnings.append("Some channels are in only one model and aren't compared: "
+                        + "; ".join(f"{m}: {', '.join(c)}" for m, c in only.items()) + ".")
+    if not common:
+        raise ValueError("the models have no channels in common")
+
+    for ch in common:
+        spends = {m: models[m].channels[ch].spend for m in names}
+        lo, hi = min(spends.values()), max(spends.values())
+        if hi and (hi - lo) / hi > SPEND_MISMATCH:
+            warnings.append(f"Current {ch} spend differs between models ("
+                            + ", ".join(f"{m}: {v:,.0f}" for m, v in spends.items())
+                            + "); check they were fitted on the same data.")
+
+    for m, r in models.items():
+        verdict = r.model_health()["verdict"]
+        if verdict in ("Not reliable", "Unknown"):
+            warnings.append(f"Model {m}'s health is {verdict!r}; treat its side of the "
+                            "comparison with care (see get_model_health).")
+
+    fit, fit_warnings = _fit_comparison(models)
+    warnings += fit_warnings
+
+    channels = []
+    for ch in common:
+        rows = {m: _channel_row(models[m], ch) for m in names}
+        channels.append({"channel": ch, "models": rows, **channel_verdict(rows)})
+
+    rank = ranking(models, common)
+    opt = optimizer_directions(models, common, max_change_pct)
+
+    return {
+        "models": [{"model": m, "engine": r.engine or None, "period": r.period,
+                    "currency": r.currency, "health_verdict": r.model_health()["verdict"],
+                    "posterior_draws": r.n_draws,
+                    "calibrated_channels": sorted(r.calibration)}
+                   for m, r in models.items()],
+        "basis": BASIS,
+        "ci_level": {m: r.ci_level for m, r in models.items()},
+        "warnings": warnings,
+        "channels": channels,
+        "ranking": rank,
+        "optimizer": opt,
+        "fit": fit,
+        "summary": _summary(models, channels, rank, opt),
+    }
+
+
+def _fmt_roi(row: dict) -> str:
+    s = f"{row['roi']:.2f}"
+    if row.get("roi_ci"):
+        s += f" ({row['roi_ci'][0]:.2f} to {row['roi_ci'][1]:.2f})"
+    return s
+
+
+def _summary(models, channels, rank, opt) -> str:
+    names = list(models)
+    by = {v: [c["channel"] for c in channels if c["verdict"] == v]
+          for v in ("agree", "disagree", "inconclusive")}
+    conflicts = [r["channel"] for r in opt["channels"] if r["verdict"] == "conflict"]
+    parts = []
+    if by["agree"]:
+        parts.append(f"The models agree on {_join(by['agree'])}.")
+    for c in channels:
+        if c["verdict"] == "disagree":
+            rois = "; ".join(f"{m} {_fmt_roi(c['models'][m])}" for m in names)
+            parts.append(f"They disagree on {c['channel']}'s ROI ({rois}).")
+    if by["inconclusive"]:
+        parts.append(f"{_join(by['inconclusive'])} "
+                     f"{'is' if len(by['inconclusive']) == 1 else 'are'} too uncertain "
+                     "in at least one model to call.")
+    unsettled = set(by["disagree"]) | set(by["inconclusive"])
+    knock_on = []
+    for r in opt["channels"]:
+        if r["verdict"] != "conflict":
+            continue
+        moves = ", ".join(f"{m} would {d} it" for m, d in r["directions"].items())
+        line = f"Their budget advice conflicts on {r['channel']}: {moves}."
+        verdict = next(c["verdict"] for c in channels if c["channel"] == r["channel"])
+        if verdict == "agree" and unsettled:
+            # Same ROI, opposite advice: with a fixed total budget, money moved
+            # into a channel the models disagree on has to come from somewhere.
+            knock_on.append(r["channel"])
+            line += (f" They rate {r['channel']} alike, so this follows from "
+                     f"{_join(sorted(unsettled))}: with the same total budget, moving "
+                     "money there means taking it from elsewhere.")
+        parts.append(line)
+    parts.append("Both rank channels by ROI in the same order." if rank["same_order"]
+                 and len(names) == 2 else
+                 "They rank channels by ROI in the same order." if rank["same_order"] else
+                 "They rank channels differently ("
+                 + "; ".join(f"{m}: {' > '.join(o)}" for m, o in rank["by_roi"].items())
+                 + ").")
+    unsure = sorted(unsettled | (set(conflicts) - set(knock_on)))
+    if unsure:
+        parts.append(f"Before moving budget on {_join(unsure)}, run a lift test there "
+                     "(for example a geo holdout) and add the result to both models' "
+                     "calibration, then compare again.")
+    else:
+        parts.append("Where they agree, the answer doesn't hinge on the choice of model.")
+    return " ".join(parts)

@@ -11,7 +11,6 @@ short to be a good model; the point is that every piece runs and agrees.
 
 import csv
 import datetime
-import json
 import math
 import random
 
@@ -107,6 +106,8 @@ def test_health_is_exported_with_holdout(fitted):
     assert health["status"] in {"PASS", "REVIEW", "FAIL"}
     assert health["max_r_hat"] > 0
     assert {"all", "train", "test"} <= set(health["fit"]["national"])
+    assert health["holdout_window"]["dates"][0][1] == "2025-12-29"
+    assert export["model_info"]["engine"].startswith("Google Meridian")
     h = MMMResults.load(out).model_health()
     assert h["verdict"] in {"Healthy", "Usable with caution", "Not reliable"}
     assert h["holdout"] is True

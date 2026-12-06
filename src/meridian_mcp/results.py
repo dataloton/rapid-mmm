@@ -24,7 +24,7 @@ import json
 import math
 from bisect import bisect_left
 from collections import defaultdict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 Points = tuple[tuple[float, float], ...]
@@ -135,6 +135,11 @@ class MMMResults:
     calibration: dict = field(default_factory=dict)
     # True when the export says which channels were calibrated (even none).
     calibration_recorded: bool = False
+    # "roi_prior" (Meridian: tests shape the ROI prior) or "likelihood"
+    # (PyMC-Marketing: tests are extra observations the model must fit).
+    calibration_kind: str = "roi_prior"
+    # What fitted the model, e.g. "Google Meridian 2.2.2" or "PyMC-Marketing 1.5.0".
+    engine: str = ""
 
     # ------------------------------------------------------------------ load
 
@@ -214,9 +219,15 @@ class MMMResults:
             health=info.get("health") or {},
             calibration=calibration,
             calibration_recorded="calibration" in info,
+            calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
+            engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
         )
 
     # --------------------------------------------------------------- helpers
+
+    def without_interactions(self) -> "MMMResults":
+        """The same model with synergy left out: channel curves only."""
+        return replace(self, interactions=())
 
     @property
     def n_draws(self) -> int:
@@ -315,12 +326,18 @@ class MMMResults:
             if t.get("start_date") and t.get("end_date"):
                 p += f", {t['start_date']} to {t['end_date']}"
             parts.append(p)
+        one = len(tests) == 1
+        if self.calibration_kind == "likelihood":
+            how = (" The model was fitted with " + ("this test" if one else "these tests")
+                   + " as extra observations, which pull its response curve toward "
+                   + ("the test's" if one else "the tests'") + " result.")
+        else:
+            how = (" The model's ROI prior for this channel was built from "
+                   + ("this test." if one else "these tests."))
         return {
             "calibrated": True,
             "experiments": tests,
-            "note": "Calibrated with experiment: " + "; ".join(parts)
-                    + ". The model's ROI prior for this channel was built from "
-                    + ("this test." if len(tests) == 1 else "these tests."),
+            "note": "Calibrated with experiment: " + "; ".join(parts) + "." + how,
         }
 
     def model_health(self) -> dict:
@@ -335,7 +352,7 @@ class MMMResults:
                 "warnings": [],
             }
 
-        # Our own short warnings, keyed by the Meridian check that covers the
+        # Our own short warnings, keyed by the model check that covers the
         # same ground, so that check's longer message isn't repeated.
         own: dict[str, list[tuple[bool, str]]] = {}  # check -> [(is_fatal, msg)]
         rhat = h.get("max_r_hat")
@@ -370,7 +387,7 @@ class MMMResults:
             st = (chk.get("status") or "").upper()
             name = chk.get("name", "Check")
             if name in own:
-                # Meridian failing the check makes our warnings for it fatal.
+                # The model failing the check makes our warnings for it fatal.
                 for is_fatal, msg in own.pop(name):
                     (fatal if is_fatal or st == "FAIL" else caution).append(msg)
                 continue
@@ -393,25 +410,26 @@ class MMMResults:
                            "need a closer look before you act on them.")
         else:
             verdict = "Healthy"
-            explanation = "The model passed all of Meridian's quality checks."
+            explanation = "The model passed all of its exported quality checks."
 
         out = {
             "verdict": verdict,
             "explanation": explanation,
             "warnings": fatal + caution,
-            "meridian_status": h.get("status"),
-            "meridian_summary": h.get("summary"),
+            "status": h.get("status"),
+            "status_summary": h.get("summary"),
             "health_score": h.get("health_score"),
             "max_r_hat": rhat,
             "max_r_hat_parameter": h.get("max_r_hat_parameter"),
             "fit": fit,
             "holdout": bool(test),
+            "holdout_window": h.get("holdout_window"),
             "channel_warnings": h.get("channel_warnings", {}),
             "calibrated_channels": sorted(self.calibration),
             "checks": checks,
         }
-        if h.get("source"):
-            out["source"] = h["source"]
+        if self.engine or h.get("source"):
+            out["source"] = self.engine or h["source"]
         if h.get("notes"):
             out["notes"] = h["notes"]
         return out
@@ -463,6 +481,7 @@ class MMMResults:
         total_inc = media_inc + synergy
         out = {
             "model_name": self.model_name,
+            **({"engine": self.engine} if self.engine else {}),
             "outcome": self.outcome,
             "currency": self.currency,
             "period": self.period,

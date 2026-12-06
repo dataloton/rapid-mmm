@@ -1,4 +1,4 @@
-# rapid-mmm: talk to your marketing mix model
+# Rapid MMM: talk to your marketing mix model
 
 [![tests](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml/badge.svg)](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)

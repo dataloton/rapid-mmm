@@ -49,6 +49,5 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Real MMM results (keep only the sample in git)
-data/*.json
-!data/sample_results.json
+# Real MMM results: keep them out of git
+data/private/

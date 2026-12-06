@@ -1,0 +1,8 @@
+{
+  "model_name": "sample-meridian-mmm",
+  "outcome": "revenue",
+  "currency": "USD",
+  "period": "2026-01-01/2026-06-30",
+  "total_outcome": 2500000,
+  "baseline_outcome": 1750000
+}

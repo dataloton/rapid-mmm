@@ -1,9 +1,10 @@
-# datalton — Meridian MMM MCP server
+# datalton: MMM MCP server
 
 An [MCP](https://modelcontextprotocol.io) server that exposes the results of a
-[Meridian](https://github.com/google/meridian) marketing mix model as tools, so
-an MCP client (Claude Desktop, Claude Code, etc.) can ask about channel ROI and
-try budget scenarios.
+marketing mix model (MMM), such as one fitted with
+[Meridian](https://github.com/google/meridian), as tools. An MCP client
+(Claude Desktop, Claude Code, etc.) can then ask about channel ROI and
+contribution and try budget scenarios.
 
 ## Tools
 
@@ -12,23 +13,28 @@ try budget scenarios.
 | `list_channels` | Media channels in the model |
 | `get_model_summary` | Totals plus per-channel spend, incremental outcome, ROI, mROI |
 | `get_channel_roi(channel)` | Spend, incremental outcome, ROI and mROI for one channel |
+| `get_channel_contribution(channel?)` | Share of total outcome from each channel and from baseline |
 | `run_budget_scenario(budget)` | Predicted incremental outcome for a new spend per channel |
 
 ## Setup
 
+Requires Python 3.12+.
+
 ```powershell
-python -m venv .venv
+py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 pytest
 ```
 
-## Results file
+## Data files
 
-The server reads a JSON export of your fitted model rather than loading the
-model itself, so it starts fast and doesn't need Meridian or TensorFlow
-installed. Point it at your file with `MERIDIAN_RESULTS_PATH` (defaults to
-`data/sample_results.json`).
+The server reads MMM output files from a folder rather than loading the model
+itself, so it starts fast and doesn't need Meridian or TensorFlow installed.
+It uses `data/` by default, which holds made-up sample outputs; point it at
+your own with `MMM_DATA_DIR`.
+
+**`model_info.json`**: model metadata.
 
 ```json
 {
@@ -36,37 +42,41 @@ installed. Point it at your file with `MERIDIAN_RESULTS_PATH` (defaults to
   "outcome": "revenue",
   "currency": "USD",
   "period": "2026-01-01/2026-06-30",
-  "channels": [
-    {
-      "name": "search",
-      "spend": 100000,
-      "incremental_outcome": 350000,
-      "roi": 3.5,
-      "mroi": 1.8,
-      "response_curve": [
-        {"spend": 50000, "incremental_outcome": 220000},
-        {"spend": 100000, "incremental_outcome": 350000}
-      ]
-    }
-  ]
+  "total_outcome": 2500000,
+  "baseline_outcome": 1750000
 }
 ```
 
-Fill it from Meridian's `Analyzer` output: the summary metrics give spend,
-incremental outcome, ROI and mROI per channel, and the response curves give
-the `response_curve` points. `run_budget_scenario` interpolates linearly
-between those points; spend past the last point is treated as fully saturated,
-so export curves that cover the spend range you want to test.
+**`channel_summary.csv`**: one row per channel.
 
-Files in `data/` other than the sample are git-ignored, so real results stay
-out of the repo.
+```csv
+channel,spend,incremental_outcome,roi,mroi
+search,100000,350000,3.5,1.8
+```
+
+**`response_curves.csv`**: incremental outcome at several spend levels per
+channel, used by `run_budget_scenario`.
+
+```csv
+channel,spend,incremental_outcome
+search,50000,220000
+search,100000,350000
+```
+
+With Meridian, the summary metrics from `Analyzer` give the channel summary,
+and its response curves give the curve points. `run_budget_scenario`
+interpolates linearly between curve points; spend past the last point is
+treated as fully saturated, so export curves that cover the spend range you
+want to test.
+
+Put real results in `data/private/`, which is git-ignored.
 
 ## Use with Claude
 
 Claude Code:
 
 ```powershell
-claude mcp add meridian -e MERIDIAN_RESULTS_PATH=C:\path\to\results.json -- meridian-mcp
+claude mcp add mmm -e MMM_DATA_DIR=C:\path\to\data -- C:\path\to\datalton\.venv\Scripts\meridian-mcp.exe
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
@@ -74,9 +84,9 @@ Claude Desktop (`claude_desktop_config.json`):
 ```json
 {
   "mcpServers": {
-    "meridian": {
+    "mmm": {
       "command": "C:\path\to\datalton\.venv\Scripts\meridian-mcp.exe",
-      "env": { "MERIDIAN_RESULTS_PATH": "C:\path\to\results.json" }
+      "env": { "MMM_DATA_DIR": "C:\path\to\data" }
     }
   }
 }

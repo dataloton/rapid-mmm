@@ -1,15 +1,16 @@
+import asyncio
 from pathlib import Path
 
 import pytest
 
 from meridian_mcp.results import MMMResults
 
-SAMPLE = Path(__file__).resolve().parent.parent / "data" / "sample_results.json"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 @pytest.fixture
 def results() -> MMMResults:
-    return MMMResults.load(SAMPLE)
+    return MMMResults.load(DATA_DIR)
 
 
 def test_list_channels(results):
@@ -25,6 +26,17 @@ def test_channel_roi(results):
 def test_unknown_channel_raises(results):
     with pytest.raises(KeyError, match="Unknown channel"):
         results.channel_roi("radio")
+
+
+def test_channel_contribution_one(results):
+    c = results.channel_contribution("search")
+    assert c["share_of_total"] == pytest.approx(350000 / 2500000)
+
+
+def test_channel_contribution_all_adds_up(results):
+    c = results.channel_contribution()
+    total_share = c["baseline_share"] + sum(r["share_of_total"] for r in c["channels"])
+    assert total_share == pytest.approx(1.0)
 
 
 def test_summary_totals(results):
@@ -53,8 +65,6 @@ def test_negative_spend_rejected(results):
 
 
 def test_server_tools_registered():
-    import asyncio
-
     from meridian_mcp import server
 
     names = {t.name for t in asyncio.run(server.mcp.list_tools())}
@@ -62,6 +72,7 @@ def test_server_tools_registered():
         "list_channels",
         "get_model_summary",
         "get_channel_roi",
+        "get_channel_contribution",
         "run_budget_scenario",
     }
     assert server.get_channel_roi("search")["roi"] == 3.5

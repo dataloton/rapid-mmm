@@ -1,14 +1,19 @@
-"""Load exported Meridian MMM results and answer questions about them.
+"""Load marketing mix model (MMM) output files and answer questions about them.
 
-This module has no MCP or Meridian dependency, so it can be tested on its own.
-Results are read from a JSON file exported from a fitted Meridian model
-(see README for the schema).
+This module has no MCP dependency, so it can be tested on its own. It reads a
+folder of output files exported from a fitted model (see README):
+
+- model_info.json      model metadata and total / baseline outcome
+- channel_summary.csv  spend, incremental outcome, ROI and mROI per channel
+- response_curves.csv  (channel, spend, incremental_outcome) curve points
 """
 
 from __future__ import annotations
 
+import csv
 import json
 from bisect import bisect_left
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -32,7 +37,9 @@ class Channel:
         if spend < 0:
             raise ValueError(f"spend for {self.name} must be >= 0, got {spend}")
         points = self.response_curve
-        if not points or spend == 0:
+        if not points:
+            return self.incremental_outcome
+        if spend == 0:
             return 0.0
         spends = [p[0] for p in points]
         if spend >= spends[-1]:
@@ -51,36 +58,49 @@ class MMMResults:
     outcome: str
     currency: str
     period: str
+    total_outcome: float
+    baseline_outcome: float
     channels: dict[str, Channel]
 
     @classmethod
-    def from_dict(cls, data: dict) -> "MMMResults":
-        channels = {}
-        for c in data["channels"]:
-            curve = tuple(
-                sorted((float(p["spend"]), float(p["incremental_outcome"]))
-                       for p in c.get("response_curve", []))
-            )
-            channels[c["name"]] = Channel(
-                name=c["name"],
-                spend=float(c["spend"]),
-                incremental_outcome=float(c["incremental_outcome"]),
-                roi=float(c["roi"]),
-                mroi=float(c["mroi"]) if c.get("mroi") is not None else None,
-                response_curve=curve,
-            )
+    def load(cls, data_dir: str | Path) -> "MMMResults":
+        data_dir = Path(data_dir)
+        info = json.loads((data_dir / "model_info.json").read_text(encoding="utf-8"))
+
+        curves: dict[str, list[tuple[float, float]]] = defaultdict(list)
+        curves_path = data_dir / "response_curves.csv"
+        if curves_path.exists():
+            with curves_path.open(newline="", encoding="utf-8") as f:
+                for row in csv.DictReader(f):
+                    curves[row["channel"]].append(
+                        (float(row["spend"]), float(row["incremental_outcome"]))
+                    )
+
+        channels: dict[str, Channel] = {}
+        with (data_dir / "channel_summary.csv").open(newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                name = row["channel"]
+                mroi = row.get("mroi")
+                channels[name] = Channel(
+                    name=name,
+                    spend=float(row["spend"]),
+                    incremental_outcome=float(row["incremental_outcome"]),
+                    roi=float(row["roi"]),
+                    mroi=float(mroi) if mroi not in (None, "") else None,
+                    response_curve=tuple(sorted(curves.get(name, []))),
+                )
+
+        media_total = sum(c.incremental_outcome for c in channels.values())
+        total = float(info.get("total_outcome", media_total))
         return cls(
-            model_name=data.get("model_name", "meridian"),
-            outcome=data.get("outcome", "revenue"),
-            currency=data.get("currency", ""),
-            period=data.get("period", ""),
+            model_name=info.get("model_name", "mmm"),
+            outcome=info.get("outcome", "revenue"),
+            currency=info.get("currency", ""),
+            period=info.get("period", ""),
+            total_outcome=total,
+            baseline_outcome=float(info.get("baseline_outcome", total - media_total)),
             channels=channels,
         )
-
-    @classmethod
-    def load(cls, path: str | Path) -> "MMMResults":
-        with open(path, encoding="utf-8") as f:
-            return cls.from_dict(json.load(f))
 
     def _channel(self, name: str) -> Channel:
         try:
@@ -104,6 +124,32 @@ class MMMResults:
             "period": self.period,
         }
 
+    def channel_contribution(self, name: str | None = None) -> dict:
+        """Each channel's incremental outcome as a share of total outcome.
+
+        With ``name`` returns one channel; otherwise all channels plus baseline.
+        """
+        def row(c: Channel) -> dict:
+            return {
+                "channel": c.name,
+                "incremental_outcome": c.incremental_outcome,
+                "share_of_total": c.incremental_outcome / self.total_outcome
+                if self.total_outcome else None,
+            }
+
+        if name is not None:
+            return {**row(self._channel(name)), "outcome": self.outcome,
+                    "period": self.period}
+        return {
+            "outcome": self.outcome,
+            "period": self.period,
+            "total_outcome": self.total_outcome,
+            "baseline_outcome": self.baseline_outcome,
+            "baseline_share": self.baseline_outcome / self.total_outcome
+            if self.total_outcome else None,
+            "channels": [row(self.channels[n]) for n in self.list_channels()],
+        }
+
     def summary(self) -> dict:
         total_spend = sum(c.spend for c in self.channels.values())
         total_inc = sum(c.incremental_outcome for c in self.channels.values())
@@ -112,6 +158,7 @@ class MMMResults:
             "outcome": self.outcome,
             "currency": self.currency,
             "period": self.period,
+            "total_outcome": self.total_outcome,
             "total_spend": total_spend,
             "total_incremental_outcome": total_inc,
             "total_roi": total_inc / total_spend if total_spend else None,
@@ -129,7 +176,7 @@ class MMMResults:
         for name in self.list_channels():
             c = self.channels[name]
             new_spend = float(budget.get(name, c.spend))
-            baseline = c.predict(c.spend) if c.response_curve else c.incremental_outcome
+            baseline = c.predict(c.spend)
             predicted = c.predict(new_spend) if c.response_curve else baseline
             rows.append({
                 "channel": name,

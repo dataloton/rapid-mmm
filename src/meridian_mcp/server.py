@@ -1,27 +1,27 @@
-"""MCP server exposing Meridian MMM results as tools.
+"""MCP server exposing marketing mix model (MMM) results as tools.
 
 Run with:  meridian-mcp   (stdio transport)
-Set MERIDIAN_RESULTS_PATH to the exported results JSON.
+Set MMM_DATA_DIR to the folder of exported MMM output files.
 """
 
 from __future__ import annotations
 
 import os
 from functools import lru_cache
+from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
 from .results import MMMResults
 
-DEFAULT_RESULTS_PATH = "data/sample_results.json"
+DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 mcp = MCPServer("meridian-mmm")
 
 
 @lru_cache(maxsize=1)
 def get_results() -> MMMResults:
-    path = os.environ.get("MERIDIAN_RESULTS_PATH", DEFAULT_RESULTS_PATH)
-    return MMMResults.load(path)
+    return MMMResults.load(os.environ.get("MMM_DATA_DIR", DEFAULT_DATA_DIR))
 
 
 @mcp.tool()
@@ -40,6 +40,15 @@ def get_model_summary() -> dict:
 def get_channel_roi(channel: str) -> dict:
     """Spend, incremental outcome, ROI and marginal ROI for one channel."""
     return get_results().channel_roi(channel)
+
+
+@mcp.tool()
+def get_channel_contribution(channel: str | None = None) -> dict:
+    """Share of total outcome driven by each channel, and by baseline.
+
+    Pass `channel` for one channel; leave it out for all channels.
+    """
+    return get_results().channel_contribution(channel)
 
 
 @mcp.tool()

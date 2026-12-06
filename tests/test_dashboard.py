@@ -1,0 +1,210 @@
+"""The static dashboard: it builds, it embeds exactly what the MCP tools
+return, and it loads nothing but the pinned chart library."""
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from meridian_mcp import dashboard
+from meridian_mcp.dashboard import CHART_JS_SRI, CHART_JS_URL, build, label, main, money
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "data"
+MERIDIAN = DATA / "meridian_sample"
+
+
+def embedded(page: Path) -> dict:
+    html = page.read_text(encoding="utf-8")
+    m = re.search(r'<script type="application/json" id="mmm-data">(.*?)</script>', html, re.S)
+    assert m, "no embedded data"
+    return json.loads(m.group(1))
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory):
+    return build(str(DATA), tmp_path_factory.mktemp("site"))
+
+
+@pytest.fixture
+def server(monkeypatch):
+    from meridian_mcp import server
+    monkeypatch.delenv("MMM_MODELS", raising=False)
+    monkeypatch.delenv("MMM_DATA_DIR", raising=False)
+    server.get_models.cache_clear()
+    yield server
+    server.get_models.cache_clear()
+
+
+def untag(d: dict) -> dict:
+    """Server answers name the model when several are loaded; the page keys by it."""
+    return {k: v for k, v in d.items() if k != "model"}
+
+
+def same(a, b):
+    """Equal after the JSON round trip the page goes through."""
+    return json.loads(json.dumps(a)) == json.loads(json.dumps(b))
+
+
+# ------------------------------------------------------------------ build
+
+def test_builds_on_the_samples(site):
+    assert site.name == "index.html" and site.exists()
+    data = embedded(site)
+    assert [m["model"] for m in data["models"]] == ["meridian", "pymc"]
+    assert data["default_model"] == "meridian"
+    assert data["compare"] is not None
+    assert data["optimizer_limits"] == ["0.1", "0.2", "0.3"]
+
+
+def test_builds_one_model_folder_without_comparison(tmp_path):
+    page = build(str(MERIDIAN), tmp_path)
+    data = embedded(page)
+    assert [m["model"] for m in data["models"]] == ["sample-meridian-mmm"]
+    assert data["compare"] is None and "compare" not in data["takeaways"]
+
+
+def test_cli(tmp_path, capsys):
+    main(["--models", str(MERIDIAN), "--out", str(tmp_path / "out"), "--title", "Acme <MMM>"])
+    page = tmp_path / "out" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert "<title>Acme &lt;MMM&gt;</title>" in html
+    assert "Wrote" in capsys.readouterr().out
+
+
+def test_models_json_file_and_pairs(tmp_path):
+    a = embedded(build(str(DATA / "models.json"), tmp_path / "a"))
+    b = embedded(build(f"m={MERIDIAN},p={DATA / 'pymc_sample'}", tmp_path / "b"))
+    assert [m["model"] for m in a["models"]] == ["meridian", "pymc"]
+    assert [m["model"] for m in b["models"]] == ["m", "p"]
+
+
+# ------------------------------------------- same numbers as the MCP tools
+
+def test_embedded_numbers_match_the_tools(site, server):
+    data = embedded(site)
+    assert same(data["models"], server.list_models())
+    for m in server.get_models().names:
+        pm = data["per_model"][m]
+        assert same(pm["summary"], untag(server.get_model_summary(model=m)))
+        assert same(pm["contribution"], untag(server.get_channel_contribution(model=m)))
+        assert same(pm["health"], untag(server.get_model_health(model=m)))
+        for ch in server.list_channels(model=m):
+            assert same(pm["roi"][ch], untag(server.get_channel_roi(ch, model=m)))
+        for key in data["optimizer_limits"]:
+            tool = untag(server.optimize_budget(max_change_pct=float(key), model=m))
+            assert same(pm["optimizer"][key], tool)
+    assert same(data["compare"], server.compare_models())
+
+
+def test_curve_bands_come_from_the_draws(site):
+    from meridian_mcp.models import ModelSet
+    from meridian_mcp.results import quantile
+
+    r = ModelSet.from_env({"MMM_DATA_DIR": str(DATA)}).get("meridian")
+    band = embedded(site)["per_model"]["meridian"]["curves"]["tv"]
+    c = r.channels["tv"]
+    i = 10
+    s = band["spend"][i]
+    per_draw = [c.predict(s, d) for d in range(r.n_draws)]
+    assert band["mean"][i] == pytest.approx(c.predict(s))
+    assert band["lower"][i] == pytest.approx(quantile(per_draw, 0.05))
+    assert band["upper"][i] == pytest.approx(quantile(per_draw, 0.95))
+    assert band["spend"][-1] == c.max_curve_spend
+    assert band["lower"][i] <= band["mean"][i] <= band["upper"][i]
+
+
+# ------------------------------------------------- no requests, safe embed
+
+def test_only_request_is_the_pinned_chart_library(site):
+    html = site.read_text(encoding="utf-8")
+    credit = "https://github.com/dataloton"
+    assert set(re.findall(r"https?://[^\s\"'<>);]+", html)) == {CHART_JS_URL, credit}
+    # The credit is a link the reader can follow, never something the page loads.
+    assert html.count(credit) == 1 and f'<a href="{credit}">dataloton</a>' in html
+    assert "@4.6.2/" in CHART_JS_URL and CHART_JS_SRI.startswith("sha256-")
+    tags = re.findall(r"<script\b[^>]*\bsrc=[^>]*>", html)
+    assert tags == [f'<script src="{CHART_JS_URL}" integrity="{CHART_JS_SRI}" '
+                    'crossorigin="anonymous">']
+    assert not re.search(r"<(link|img|iframe|object|embed)\b", html)
+    assert "@import" not in html and "url(" not in html
+    scripts = "".join(re.findall(r"<script>(.*?)</script>", html, re.S))
+    for call in ("fetch(", "XMLHttpRequest", "import(", "WebSocket", "sendBeacon", "EventSource"):
+        assert call not in scripts, call
+    # The browser enforces it too.
+    csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html).group(1)
+    assert "default-src 'none'" in csp and f"script-src 'unsafe-inline' {CHART_JS_URL}" in csp
+
+
+def test_embedded_json_cannot_close_its_script_tag():
+    payload = {"x": "</script><script>alert(1)</script><!--"}
+    html = dashboard.render(payload)
+    block = re.search(r'id="mmm-data">(.*?)</script>', html, re.S).group(1)
+    assert "<" not in block
+    assert json.loads(block) == payload
+
+
+def test_nan_becomes_null(tmp_path):
+    assert dashboard._clean({"a": [float("nan"), 1.0, float("inf")]}) == {"a": [None, 1.0, None]}
+
+
+# --------------------------------------------------------- what's on show
+
+def test_takeaways(site):
+    data = embedded(site)
+    t = data["takeaways"]
+    for key in ("roi", "mroi", "scenario", "compare"):
+        assert t[key].endswith(".") and len(t[key]) > 20, key
+    for m in ("meridian", "pymc"):
+        for key in ("overview", "contribution", "curves", "health"):
+            assert t[key][m].endswith("."), (key, m)
+        assert set(t["optimizer"][m]) == {"0.1", "0.2", "0.3"}
+    assert t["compare"] == ("The models agree on Search and Social, disagree on TV and "
+                            "give opposite budget advice on Social and TV.")
+    assert t["mroi"].endswith("TV in Meridian.")
+    assert t["overview"]["pymc"].startswith("PyMC: ")
+
+
+def test_names_are_labelled_but_data_keeps_export_names(site):
+    data = embedded(site)
+    assert data["labels"] == {"models": {"meridian": "Meridian", "pymc": "PyMC"},
+                              "channels": {"search": "Search", "social": "Social", "tv": "TV"}}
+    assert list(data["per_model"]) == ["meridian", "pymc"]
+    assert set(data["per_model"]["pymc"]["roi"]) == {"search", "social", "tv"}
+    shown = data["compare_summary"]
+    assert "TV's ROI (Meridian 1.20" in shown and "PyMC 2.80" in shown
+    assert not re.search(r"(meridian|pymc|tv)", shown)
+    # Only the names changed.
+    assert re.sub(r"\s+", " ", shown.lower()) == data["compare"]["summary"].lower()
+
+
+@pytest.mark.parametrize("name, shown", [
+    ("pymc", "PyMC"), ("meridian", "Meridian"), ("tv", "TV"), ("TV", "TV"), ("ooh", "OOH"),
+    ("search", "Search"), ("paid_social", "Paid social"), ("Q2 Meridian", "Q2 Meridian"),
+    ("sample-meridian-mmm", "sample-meridian-mmm"), ("radio2", "radio2"),
+])
+def test_label(name, shown):
+    assert label(name) == shown
+
+
+def test_footer_credit(site):
+    html = site.read_text(encoding="utf-8")
+    assert re.search(r'<footer[^>]*>\s*<p class="credit">Created by '
+                     r'<a href="https://github.com/dataloton">dataloton</a></p>', html)
+
+
+def test_every_tab_is_in_the_app():
+    app = (Path(dashboard.ASSETS) / "app.js").read_text(encoding="utf-8")
+    for title in ("Overview", "Channels", "Response curves", "Scenario planner", "Optimiser",
+                  "Model comparison", "Model health"):
+        assert f'title: "{title}"' in app, title
+
+
+@pytest.mark.parametrize("value, currency, text", [
+    (1_234_567, "USD", "$1.23M"), (54_321, "USD", "$54k"), (5_432, "EUR", "€5.4k"),
+    (950, "GBP", "£950"), (-12_000, "USD", "−$12k"), (2_000, "", "2.0k"),
+    (2_000, "JPY", "2.0k JPY"), (None, "USD", "n/a"),
+])
+def test_money(value, currency, text):
+    assert money(value, currency) == text

@@ -58,3 +58,6 @@ data/private/
 results/
 *.pkl
 *.binpb
+
+# Dashboard build output (deployed by .github/workflows/pages.yml)
+site/

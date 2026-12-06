@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' __CHART_URL__; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>__TITLE__</title>
+<style>
+/*__CSS__*/
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-row">
+    <div>
+      <h1>__TITLE__</h1>
+      <p class="sub" id="subtitle"></p>
+    </div>
+    <button type="button" id="theme" class="theme-btn" aria-label="Colour theme: follow system">
+      <span aria-hidden="true" id="theme-icon">◐</span> <span id="theme-label">Auto</span>
+    </button>
+  </div>
+  <nav class="wrap tabs-wrap" aria-label="Dashboard sections">
+    <div role="tablist" id="tabs" class="tabs"></div>
+  </nav>
+</header>
+<main id="main" class="wrap">
+  <p id="nochart" class="note warn" hidden>The chart library couldn't load (offline, or blocked), so charts are hidden. Every number is still in the tables below each section.</p>
+  <div id="panels"></div>
+</main>
+<footer class="wrap foot">
+  <p class="credit">Created by <a href="https://github.com/dataloton">dataloton</a></p>
+  <p id="footer"></p>
+</footer>
+<script src="__CHART_URL__" integrity="__CHART_SRI__" crossorigin="anonymous"></script>
+<script type="application/json" id="mmm-data">__DATA__</script>
+<script>
+/*__MMM_JS__*/
+</script>
+<script>
+/*__APP_JS__*/
+</script>
+</body>
+</html>

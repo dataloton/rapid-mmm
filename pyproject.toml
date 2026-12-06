@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "meridian-mcp"
-version = "0.4.0"
+version = "0.5.0"
 description = "MCP server exposing marketing mix model (MMM) results as tools"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -23,6 +23,7 @@ rapid-mmm-fit = "meridian_mcp.meridian_export:main_fit"
 rapid-mmm-export = "meridian_mcp.meridian_export:main_export"
 rapid-mmm-fit-pymc = "meridian_mcp.pymc_export:main_fit"
 rapid-mmm-export-pymc = "meridian_mcp.pymc_export:main_export"
+rapid-mmm-dashboard = "meridian_mcp.dashboard:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/meridian_mcp"]

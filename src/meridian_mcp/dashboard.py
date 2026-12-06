@@ -1,0 +1,381 @@
+"""Build a static, self-contained dashboard from the same exports the server reads.
+
+    rapid-mmm-dashboard --models data --out site
+
+Every number on the page comes from results.py and compare.py, the same code
+behind the MCP tools, embedded as JSON. The page loads one script from
+outside, a pinned Chart.js from jsDelivr (with a subresource-integrity hash),
+and makes no other requests. The scenario planner's maths (interpolation,
+synergy, per-draw totals, quantiles) is ported to JS in
+dashboard_assets/mmm.js; tests/test_dashboard_parity.py checks that it agrees
+with results.run_scenario.
+
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+
+from .compare import compare_models
+from .models import ModelSet, model_folders, parse_models_spec, read_models_json
+from .results import MMMResults, quantile
+
+ASSETS = Path(__file__).resolve().parent / "dashboard_assets"
+
+CHART_JS_VERSION = "4.6.2"
+CHART_JS_URL = f"https://cdn.jsdelivr.net/npm/chart.js@{CHART_JS_VERSION}/dist/chart.umd.min.js"
+# SHA-256 of that file, as published by jsDelivr's package API.
+CHART_JS_SRI = "sha256-PyiPTyaILCa1iTH7WGqbTzA3C13jjWncAFsL0FsI4RM="
+
+OPTIMIZER_LIMITS = (0.1, 0.2, 0.3)
+
+# How names that are usually written in lower case in exports are shown.
+KNOWN_LABELS = {
+    "meridian": "Meridian", "pymc": "PyMC", "pymc-marketing": "PyMC-Marketing",
+    "robyn": "Robyn", "tv": "TV", "ctv": "CTV", "ooh": "OOH", "dooh": "DOOH",
+    "seo": "SEO", "sem": "SEM", "ppc": "PPC", "crm": "CRM", "sms": "SMS",
+}
+CURVE_POINTS = 41
+
+
+# --------------------------------------------------------------- formatting
+
+def label(name: str) -> str:
+    """Display name for a model or channel: known names get their usual
+    spelling (pymc -> PyMC, tv -> TV), other all-lower-case names a capital
+    first letter and spaces for underscores; anything else is left as given.
+    Only the page uses labels; the embedded data keeps the export's names."""
+    known = KNOWN_LABELS.get(name.lower())
+    if known:
+        return known
+    if name == name.lower() and name.replace("_", "").isalpha():
+        words = name.split("_")
+        return " ".join([words[0].capitalize()] + words[1:])
+    return name
+
+
+def money(v: float | None, currency: str = "") -> str:
+    """Compact money: $1.2M, $54k, $950."""
+    if v is None or (isinstance(v, float) and math.isnan(v)):
+        return "n/a"
+    sign = "−" if v < 0 else ""
+    a = abs(v)
+    sym = {"USD": "$", "CAD": "C$", "AUD": "A$", "EUR": "€", "GBP": "£"}.get(currency, "")
+    if a >= 1e6:
+        body = f"{a / 1e6:.2f}M"
+    elif a >= 1e3:
+        body = f"{a / 1e3:.1f}k" if a < 1e4 else f"{a / 1e3:.0f}k"
+    else:
+        body = f"{a:.0f}"
+    return f"{sign}{sym}{body}" if sym else f"{sign}{body}{(' ' + currency) if currency else ''}"
+
+
+def _pct(v: float | None) -> str:
+    return "n/a" if v is None else f"{v:.0%}"
+
+
+def _join(names: list[str]) -> str:
+    names = list(names)
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
+# ------------------------------------------------------------------ payload
+
+def curve_bands(r: MMMResults, points: int = CURVE_POINTS) -> dict:
+    """Each channel's response curve on a spend grid, with the credible band
+    from the posterior draws, using Channel.predict like every tool does."""
+    tail = (1 - r.ci_level) / 2
+    out = {}
+    for name in r.list_channels():
+        c = r.channels[name]
+        top = c.max_curve_spend
+        grid = [top * i / (points - 1) for i in range(points)]
+        row = {"current_spend": c.spend, "current_outcome": c.incremental_outcome,
+               "max_curve_spend": top, "spend": grid,
+               "mean": [c.predict(s) for s in grid]}
+        if r.n_draws:
+            per = [[c.predict(s, d) for d in range(r.n_draws)] for s in grid]
+            row["lower"] = [quantile(v, tail) for v in per]
+            row["upper"] = [quantile(v, 1 - tail) for v in per]
+        out[name] = row
+    return out
+
+
+def scenario_inputs(r: MMMResults) -> dict:
+    """What the JS scenario planner needs: the loaded curves and draws."""
+    return {
+        "ci_level": r.ci_level,
+        "currency": r.currency,
+        "channels": {
+            n: {"spend": c.spend,
+                "incremental_outcome": c.incremental_outcome,
+                "curve": [list(p) for p in c.response_curve],
+                "draws": [[list(p) for p in d] for d in c.draws][: r.n_draws]}
+            for n, c in r.channels.items()
+        },
+        "interactions": [{"channel_a": i.channel_a, "channel_b": i.channel_b,
+                          "lift": i.lift} for i in r.interactions],
+    }
+
+
+def model_payload(r: MMMResults) -> dict:
+    return {
+        "summary": r.summary(),
+        "roi": {n: r.channel_roi(n) for n in r.list_channels()},
+        "contribution": r.channel_contribution(),
+        "health": r.model_health(),
+        "optimizer": {f"{p:.1f}": r.optimize_budget(max_change_pct=p)
+                      for p in OPTIMIZER_LIMITS},
+        "curves": curve_bands(r),
+        "scenario": scenario_inputs(r),
+    }
+
+
+def build_payload(ms: ModelSet) -> dict:
+    per_model = {name: model_payload(r) for name, r in ms.models.items()}
+    comparison = compare_models(ms.models) if len(ms.names) > 1 else None
+    try:
+        pkg = version("meridian-mcp")
+    except PackageNotFoundError:  # pragma: no cover
+        pkg = "dev"
+    payload = {
+        "generator": f"rapid-mmm {pkg}",
+        "default_model": ms.default,
+        "models": ms.describe(),
+        "per_model": per_model,
+        "compare": comparison,
+        "optimizer_limits": [f"{p:.1f}" for p in OPTIMIZER_LIMITS],
+    }
+    channels = sorted({c for r in ms.models.values() for c in r.channels})
+    payload["labels"] = {"models": {m: label(m) for m in ms.names},
+                         "channels": {c: label(c) for c in channels}}
+    if comparison:
+        payload["compare_summary"] = relabel(comparison["summary"], payload["labels"])
+    payload["takeaways"] = takeaways(ms, payload)
+    return payload
+
+
+def relabel(text: str, labels: dict) -> str:
+    """compare_models' summary with model and channel names as labels."""
+    names = {**labels["channels"], **labels["models"]}
+    if not names:
+        return text
+    pattern = re.compile(r"(?<![\w-])(" + "|".join(
+        re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")(?![\w-])")
+    return pattern.sub(lambda m: names[m.group(1)], text)
+
+
+# ---------------------------------------------------------------- takeaways
+
+def takeaways(ms: ModelSet, payload: dict) -> dict:
+    """One plain sentence above each chart, written from the embedded numbers."""
+    pm = payload["per_model"]
+    names = ms.names
+    lab = {**payload["labels"]["channels"], **payload["labels"]["models"]}
+
+    def L(name: str) -> str:
+        return lab.get(name, name)
+
+    def J(items) -> str:
+        return _join([L(i) for i in items])
+    t: dict = {"overview": {}, "contribution": {}, "curves": {}, "optimizer": {},
+               "health": {}}
+
+    for m in names:
+        s = pm[m]["summary"]
+        cur = s["currency"]
+        line = (f"{L(m)}: {money(s['total_spend'], cur)} of media drove "
+                f"{money(s['total_incremental_outcome'], cur)} of incremental "
+                f"{s['outcome']}, {s['total_roi']:.2f} per unit of spend")
+        if s.get("total_roi_ci"):
+            lo, hi = s["total_roi_ci"]
+            line += f" ({s['ci_level']:.0%} interval {lo:.2f} to {hi:.2f})"
+        t["overview"][m] = line + "."
+
+    tops = {m: max(pm[m]["roi"].values(), key=lambda x: x["roi"])["channel"] for m in names}
+    if len(set(tops.values())) == 1:
+        top = next(iter(tops.values()))
+        roi = (f"{L(top)} has the highest ROI in "
+               + ("both models" if len(names) == 2 else "every model" if len(names) > 1
+                  else "the model"))
+    else:
+        roi = "The models disagree on the best channel: " + "; ".join(
+            f"{L(m)} says {L(c)}" for m, c in tops.items())
+    cmp = payload["compare"]
+    if cmp:
+        dis = [c["channel"] for c in cmp["channels"] if c["verdict"] == "disagree"]
+        unc = [c["channel"] for c in cmp["channels"] if c["verdict"] == "inconclusive"]
+        if dis:
+            roi += f"; they disagree on {J(dis)}"
+        if unc:
+            roi += f"; {J(unc)} {'is' if len(unc) == 1 else 'are'} too uncertain to call"
+    t["roi"] = roi + "."
+
+    below = {m: sorted(n for n, x in pm[m]["roi"].items()
+                       if x["mroi"] is not None and x["mroi"] < 1) for m in names}
+    if any(below.values()):
+        parts = [f"{J(v)} in {L(m)}" for m, v in below.items() if v]
+        t["mroi"] = ("Marginal ROI below 1 means the next unit of spend returns less than "
+                     f"it costs: {'; '.join(parts)}.")
+    else:
+        t["mroi"] = "Every channel's next unit of spend still returns more than it costs."
+
+    for m in names:
+        c = pm[m]["contribution"]
+        top = max(c["channels"], key=lambda x: x["incremental_outcome"])
+        line = ((f"In {L(m)}, baseline" if len(names) > 1 else "Baseline")
+                + f" is {_pct(c['baseline_share'])} of {c['outcome']}; "
+                f"{L(top['channel'])} is the largest media contributor at "
+                f"{_pct(top['share_of_total'])}")
+        if c["interactions"]:
+            syn = sum(i["share_of_total"] or 0 for i in c["interactions"])
+            line += f", and synergy adds {_pct(syn)}"
+        t["contribution"][m] = line + "."
+
+        rois = pm[m]["roi"]
+        ratio = {n: x["mroi"] / x["roi"] for n, x in rois.items()
+                 if x["mroi"] is not None and x["roi"]}
+        if ratio:
+            sat = min(ratio, key=ratio.get)
+            t["curves"][m] = (f"In {L(m)}, {L(sat)} is closest to saturation: its next unit of "
+                              f"spend returns {rois[sat]['mroi']:.2f}, against "
+                              f"{rois[sat]['roi']:.2f} on average.")
+
+        cur = pm[m]["summary"]["currency"]
+        t["optimizer"][m] = {}
+        for key, o in pm[m]["optimizer"].items():
+            moves = sorted(o["channels"], key=lambda x: x["scenario_spend"] - x["current_spend"])
+            cut, add = moves[0], moves[-1]
+            delta = cut["current_spend"] - cut["scenario_spend"]
+            line = (f"Within ±{float(key):.0%} per channel, {L(m)} would move about "
+                    f"{money(delta, cur)} out of {L(cut['channel'])} and most into "
+                    f"{L(add['channel'])}, for an expected "
+                    f"{'gain' if o['total_change'] >= 0 else 'change'} of "
+                    f"{money(o['total_change'], cur)}")
+            if "probability_change_positive" in o:
+                line += (f" (a gain in {o['probability_change_positive']:.0%} of "
+                         "posterior draws)")
+            t["optimizer"][m][key] = line + "."
+
+        h = pm[m]["health"]
+        n = len(h["warnings"])
+        line = f"{L(m)} is {h['verdict'].lower()}"
+        line += f" with {n} warning{'s' if n != 1 else ''}" if n else ""
+        fit = h.get("fit") or {}
+        level = "national" if "national" in fit else next(iter(fit), None)
+        test = (fit.get(level) or {}).get("test") if level else None
+        if test and test.get("r_squared") is not None and test.get("mape") is not None:
+            line += (f"; on held-out weeks R² is {test['r_squared']:.2f} and the "
+                     f"average error {test['mape']:.1%}")
+        t["health"][m] = line + "."
+
+    if cmp:
+        by = {v: [c["channel"] for c in cmp["channels"] if c["verdict"] == v]
+              for v in ("agree", "disagree", "inconclusive")}
+        parts = []
+        if by["agree"]:
+            parts.append(f"agree on {J(by['agree'])}")
+        if by["disagree"]:
+            parts.append(f"disagree on {J(by['disagree'])}")
+        if by["inconclusive"]:
+            parts.append(f"can't call {J(by['inconclusive'])} (intervals too wide)")
+        conflicts = [c["channel"] for c in cmp["optimizer"]["channels"]
+                     if c["verdict"] == "conflict"]
+        if conflicts:
+            parts.append(f"give opposite budget advice on {J(conflicts)}")
+        if not parts:
+            parts.append("have no channels in common")
+        line = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+        t["compare"] = "The models " + line + "."
+    t["scenario"] = ("Move the sliders to try a budget; the change is against current "
+                     "spend, computed on every posterior draw.")
+    return t
+
+
+# --------------------------------------------------------------------- page
+
+def render(payload: dict, title: str = "Rapid MMM dashboard") -> str:
+    template = (ASSETS / "template.html").read_text(encoding="utf-8")
+    data = json.dumps(payload, separators=(",", ":"), allow_nan=False)
+    # No "<" at all inside the <script> block, so the data can never close
+    # the tag or open a comment; "<" is the same character to JSON.
+    data = data.replace("<", "\\u003c")
+    parts = {
+        "__TITLE__": _html_escape(title),
+        "__CHART_URL__": CHART_JS_URL,
+        "__CHART_SRI__": CHART_JS_SRI,
+        "/*__CSS__*/": (ASSETS / "style.css").read_text(encoding="utf-8"),
+        "/*__MMM_JS__*/": (ASSETS / "mmm.js").read_text(encoding="utf-8"),
+        "/*__APP_JS__*/": (ASSETS / "app.js").read_text(encoding="utf-8"),
+        "__DATA__": data,
+    }
+    for key in parts:
+        if key not in template:
+            raise RuntimeError(f"template is missing {key}")
+    # One pass, so text inside the data or scripts is never re-substituted.
+    pattern = re.compile("|".join(re.escape(k) for k in parts))
+    return pattern.sub(lambda m: parts[m.group(0)], template)
+
+
+def _html_escape(s: str) -> str:
+    return (s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+            .replace('"', "&quot;"))
+
+
+def _clean(obj):
+    """NaN/inf -> None so the JSON is strict."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _clean(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_clean(v) for v in obj]
+    return obj
+
+
+def load_models(source: str | None) -> ModelSet:
+    """``source``: a folder (one export, or one with models.json), a
+    models.json file, or name=folder pairs. None: same lookup as the server."""
+    if source is None:
+        return ModelSet.from_env()
+    path = Path(source)
+    if path.is_file():
+        return ModelSet.load(read_models_json(path))
+    if path.is_dir():
+        return ModelSet.from_env({"MMM_DATA_DIR": str(path)})
+    return ModelSet.load(parse_models_spec(source))
+
+
+def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashboard") -> Path:
+    ms = load_models(source)
+    payload = _clean(build_payload(ms))
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    page = out / "index.html"
+    page.write_text(render(payload, title), encoding="utf-8")
+    return page
+
+
+def main(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(
+        description="Build a static rapid-mmm dashboard (site/index.html) from model exports.")
+    p.add_argument("--models", help="export folder, folder with models.json, a models.json "
+                                    "file, or name=folder pairs (default: MMM_MODELS / "
+                                    "MMM_DATA_DIR / the bundled samples)")
+    p.add_argument("--out", default="site", help="output folder (default: site)")
+    p.add_argument("--title", default="Rapid MMM dashboard")
+    args = p.parse_args(argv)
+    page = build(args.models, args.out, args.title)
+    print(f"Wrote {page}")
+
+
+__all__ = ["build", "build_payload", "render", "money", "label", "model_folders"]
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,874 @@
+/* Dashboard UI. Every number shown comes from the embedded JSON (written by
+ * dashboard.py from results.py / compare.py), except the scenario planner,
+ * which runs mmm.js, the parity-tested port of results.run_scenario. */
+(function () {
+  "use strict";
+
+  var DATA = JSON.parse(document.getElementById("mmm-data").textContent);
+  var HAS_CHART = typeof window.Chart !== "undefined";
+  var MODELS = DATA.models.map(function (m) { return m.model; });
+  var PM = DATA.per_model;
+  var TK = DATA.takeaways;
+  // Display names (pymc -> PyMC, tv -> TV); the data keeps the export's names.
+  function ML(m) { return (DATA.labels.models || {})[m] || m; }
+  function CL(c) { return (DATA.labels.channels || {})[c] || c; }
+  function pairLabel(chs) { return "Synergy: " + chs.map(CL).join(" × "); }
+
+  // Okabe-Ito: colour-blind-safe, and never the only cue (shapes, labels, tables).
+  var OI = { orange: "#E69F00", sky: "#56B4E9", green: "#009E73", yellow: "#F0E442",
+             blue: "#0072B2", vermillion: "#D55E00", purple: "#CC79A7" };
+  var CHANNEL_COLOURS = [OI.orange, OI.sky, OI.green, OI.purple, OI.vermillion, OI.blue, OI.yellow];
+  var MODEL_SHAPES = ["circle", "rectRot", "triangle", "rect"];
+  var MODEL_SHAPE_NAMES = ["circle", "diamond", "triangle", "square"];
+
+  function modelColour(i) {
+    var dark = document.documentElement.dataset.theme === "dark";
+    return [dark ? OI.sky : OI.blue, OI.vermillion, OI.green, OI.purple][i % 4];
+  }
+  var allChannels = [];
+  MODELS.forEach(function (m) {
+    Object.keys(PM[m].roi).forEach(function (c) { if (allChannels.indexOf(c) < 0) allChannels.push(c); });
+  });
+  allChannels.sort();
+  function channelColour(name) { return CHANNEL_COLOURS[allChannels.indexOf(name) % CHANNEL_COLOURS.length]; }
+
+  // ------------------------------------------------------------ helpers
+
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      var v = attrs[k];
+      if (v === null || v === undefined || v === false) return;
+      if (k === "text") el.textContent = v;
+      else if (k === "class") el.className = v;
+      else if (k.slice(0, 2) === "on") el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : v);
+    });
+    for (var i = 2; i < arguments.length; i++) append(el, arguments[i]);
+    return el;
+  }
+  function append(el, child) {
+    if (child === null || child === undefined || child === false) return;
+    if (Array.isArray(child)) { child.forEach(function (c) { append(el, c); }); return; }
+    el.appendChild(typeof child === "string" || typeof child === "number"
+      ? document.createTextNode(String(child)) : child);
+  }
+
+  var SYM = { USD: "$", CAD: "C$", AUD: "A$", EUR: "€", GBP: "£" };
+  // Same rules as dashboard.money in Python.
+  function money(v, cur) {
+    if (v === null || v === undefined || isNaN(v)) return "n/a";
+    var sign = v < 0 ? "−" : "", a = Math.abs(v), body;
+    if (a >= 1e6) body = (a / 1e6).toFixed(2) + "M";
+    else if (a >= 1e3) body = a < 1e4 ? (a / 1e3).toFixed(1) + "k" : (a / 1e3).toFixed(0) + "k";
+    else body = a.toFixed(0);
+    var sym = SYM[cur] || "";
+    return sym ? sign + sym + body : sign + body + (cur ? " " + cur : "");
+  }
+  function signedMoney(v, cur) { return (v > 0 ? "+" : "") + money(v, cur); }
+  function num(v, d) { return v === null || v === undefined ? "n/a" : Number(v).toFixed(d === undefined ? 2 : d); }
+  function pct(v, d) { return v === null || v === undefined ? "n/a" : (v * 100).toFixed(d || 0) + "%"; }
+  function signedPct(v) { return Math.round(v * 100) === 0 ? "0%" : (v > 0 ? "+" : "") + pct(v); }
+  function range(ci, f) { return ci ? f(ci[0]) + " to " + f(ci[1]) : ""; }
+  function ciLevel(m) { return PM[m].summary.ci_level || 0.9; }
+
+  function badge(kind, symbol, text) {
+    return h("span", { class: "badge " + kind }, h("span", { "aria-hidden": "true", text: symbol }), text);
+  }
+  function verdictBadge(v) {
+    if (v === "Healthy") return badge("good", "✓", v);
+    if (v === "Usable with caution") return badge("warn", "!", v);
+    if (v === "Not reliable") return badge("bad", "✕", v);
+    return badge("neutral", "?", v || "Unknown");
+  }
+  function agreeBadge(v) {
+    if (v === "agree") return badge("good", "✓", "agree");
+    if (v === "disagree") return badge("bad", "✕", "disagree");
+    if (v === "inconclusive") return badge("neutral", "?", "inconclusive");
+    if (v === "conflict") return badge("bad", "✕", "conflict");
+    if (v === "partly agree") return badge("warn", "~", "partly agree");
+    return badge("neutral", "•", v);
+  }
+  function statusBadge(s) {
+    s = (s || "").toUpperCase();
+    if (s === "PASS") return badge("good", "✓", "pass");
+    if (s === "REVIEW") return badge("warn", "!", "review");
+    if (s === "FAIL") return badge("bad", "✕", "fail");
+    return badge("neutral", "?", s.toLowerCase() || "n/a");
+  }
+
+  function table(head, rows, numCols) {
+    numCols = numCols || [];
+    return h("div", { class: "table-wrap" }, h("table", null,
+      h("thead", null, h("tr", null, head.map(function (t, i) {
+        return h("th", { scope: "col", class: numCols.indexOf(i) >= 0 ? "num" : null, text: t });
+      }))),
+      h("tbody", null, rows.map(function (r) {
+        return h("tr", null, r.map(function (c, i) {
+          var td = h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null,
+            class: numCols.indexOf(i) >= 0 ? "num" : null });
+          append(td, c);
+          return td;
+        }));
+      }))));
+  }
+  function dataTable(head, rows, numCols) {
+    return h("details", null, h("summary", { text: "Show the numbers as a table" }), table(head, rows, numCols));
+  }
+  function takeaway(text) { return h("p", { class: "takeaway", text: text }); }
+  function card(title) {
+    var c = h("div", { class: "card" }, title ? h("h3", { text: title }) : null);
+    for (var i = 1; i < arguments.length; i++) append(c, arguments[i]);
+    return c;
+  }
+  function modelSelect(id, onchange, value) {
+    return h("label", null, "Model ",
+      h("select", { id: id, onchange: function (e) { onchange(e.target.value); } },
+        MODELS.map(function (m) { return h("option", { value: m, selected: m === value, text: ML(m) }); })));
+  }
+  function shapeIcon(i, colour) {
+    var s = MODEL_SHAPES[i % 4], p;
+    if (s === "circle") p = '<circle cx="7" cy="7" r="5"/>';
+    else if (s === "rectRot") p = '<path d="M7 1.5 12.5 7 7 12.5 1.5 7z"/>';
+    else if (s === "triangle") p = '<path d="M7 1.5 12.8 12H1.2z"/>';
+    else p = '<rect x="2" y="2" width="10" height="10"/>';
+    var span = h("span", { "aria-hidden": "true" });
+    span.innerHTML = '<svg width="14" height="14" viewBox="0 0 14 14" fill="' + colour + '">' + p + "</svg>";
+    return span.firstChild;
+  }
+  function swatch(colour) {
+    var span = h("span", { "aria-hidden": "true" });
+    span.innerHTML = '<svg width="14" height="14"><rect width="14" height="14" rx="3" fill="' + colour + '"/></svg>';
+    return span.firstChild;
+  }
+
+  // ------------------------------------------------------------ charts
+
+  var builders = {};   // canvas id -> function that (re)builds its chart
+
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+  function chartBox(id, label, cls) {
+    return h("div", { class: "chart" + (cls ? " " + cls : "") },
+      h("canvas", { id: id, role: "img", "aria-label": label }));
+  }
+  function makeChart(id, build) {
+    builders[id] = build;
+    if (!HAS_CHART) return;
+    var canvas = document.getElementById(id);
+    if (!canvas) return;
+    var old = Chart.getChart(canvas);
+    if (old) old.destroy();
+    new Chart(canvas, build());
+  }
+  function rebuildCharts() {
+    if (!HAS_CHART) return;
+    applyChartDefaults();
+    Object.keys(builders).forEach(function (id) { makeChart(id, builders[id]); });
+  }
+  function applyChartDefaults() {
+    if (!HAS_CHART) return;
+    Chart.defaults.color = css("--muted");
+    Chart.defaults.borderColor = css("--line");
+    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    Chart.defaults.animation = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? false : { duration: 250 };
+    Chart.defaults.maintainAspectRatio = false;
+    Chart.defaults.plugins.tooltip.backgroundColor = css("--panel");
+    Chart.defaults.plugins.tooltip.titleColor = css("--text");
+    Chart.defaults.plugins.tooltip.bodyColor = css("--text");
+    Chart.defaults.plugins.tooltip.borderColor = css("--line");
+    Chart.defaults.plugins.tooltip.borderWidth = 1;
+  }
+
+  // A dashed vertical line at x = value (break-even for ROI).
+  function refLine(value, text) {
+    return {
+      id: "ref-" + value,
+      afterDatasetsDraw: function (chart) {
+        var x = chart.scales.x, a = chart.chartArea, ctx = chart.ctx;
+        if (value < x.min || value > x.max) return;
+        var px = x.getPixelForValue(value);
+        ctx.save();
+        ctx.strokeStyle = css("--muted"); ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(px, a.top); ctx.lineTo(px, a.bottom); ctx.stroke();
+        ctx.setLineDash([]); ctx.fillStyle = css("--muted"); ctx.font = "12px " + Chart.defaults.font.family;
+        ctx.textAlign = "left"; ctx.fillText(text, px + 4, a.top + 12);
+        ctx.restore();
+      }
+    };
+  }
+  // Labels inside stacked bar segments that are wide enough.
+  var segmentLabels = {
+    id: "segment-labels",
+    afterDatasetsDraw: function (chart) {
+      var ctx = chart.ctx;
+      ctx.save();
+      ctx.font = "600 12px " + Chart.defaults.font.family;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      chart.data.datasets.forEach(function (ds, di) {
+        var meta = chart.getDatasetMeta(di);
+        if (meta.hidden) return;
+        meta.data.forEach(function (bar, i) {
+          var v = ds.data[i];
+          var w = Math.abs(bar.x - bar.base);
+          var text = ds.label + " " + pct(v / 100);
+          if (!v || w < ctx.measureText(text).width + 10) return;
+          ctx.fillStyle = ds.labelColour || "#000";
+          ctx.fillText(text, (bar.x + bar.base) / 2, bar.y);
+        });
+      });
+      ctx.restore();
+    }
+  };
+
+  // Forest plot: one row per (channel, model), point + interval.
+  function forestConfig(key, ciKey, refText) {
+    var labels = [], intervals = [], points = [], colours = [], shapes = [], tips = [];
+    allChannels.forEach(function (c) {
+      MODELS.forEach(function (m, mi) {
+        var r = PM[m].roi[c];
+        if (!r || r[key] === null || r[key] === undefined) return;
+        labels.push(MODELS.length > 1 ? CL(c) + " · " + ML(m) : CL(c));
+        var ci = r[ciKey] || [r[key], r[key]];
+        intervals.push(ci);
+        points.push(r[key]);
+        colours.push(modelColour(mi));
+        shapes.push(MODEL_SHAPES[mi % 4]);
+        tips.push(num(r[key]) + (r[ciKey] ? " (" + pct(ciLevel(m)) + " interval " + range(r[ciKey], num) + ")" : ""));
+      });
+    });
+    return {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [
+          { type: "line", label: key === "roi" ? "ROI" : "mROI", data: points, showLine: false,
+            pointStyle: shapes, pointRadius: 7, pointHoverRadius: 8, pointBackgroundColor: colours,
+            pointBorderColor: css("--panel"), pointBorderWidth: 1.5, order: 0 },
+          { type: "bar", label: "interval", data: intervals, backgroundColor: colours.map(function (c) { return c + "66"; }),
+            borderColor: colours, borderWidth: 1, barThickness: 6, borderSkipped: false, order: 1 }
+        ]
+      },
+      options: {
+        indexAxis: "y",
+        plugins: {
+          legend: { display: false },
+          tooltip: { filter: function (it) { return it.datasetIndex === 0; },
+            callbacks: { label: function (it) { return (key === "roi" ? "ROI " : "mROI ") + tips[it.dataIndex]; } } }
+        },
+        scales: {
+          x: { beginAtZero: true, title: { display: true, text: key === "roi"
+            ? "Incremental outcome per unit of spend" : "Return on the next unit of spend" } },
+          y: { grid: { display: false } }
+        }
+      },
+      plugins: [refLine(1, refText)]
+    };
+  }
+
+  function modelLegend() {
+    if (MODELS.length < 2) return null;
+    return h("div", { class: "legend", "aria-hidden": "true" }, MODELS.map(function (m, i) {
+      return h("span", null, shapeIcon(i, modelColour(i)), ML(m) + " (" + MODEL_SHAPE_NAMES[i % 4] + ")");
+    }));
+  }
+
+  // ------------------------------------------------------------ tabs
+
+  var TABS = [
+    { id: "overview", title: "Overview", render: renderOverview },
+    { id: "channels", title: "Channels", render: renderChannels },
+    { id: "curves", title: "Response curves", render: renderCurves },
+    { id: "scenario", title: "Scenario planner", render: renderScenario },
+    { id: "optimiser", title: "Optimiser", render: renderOptimiser },
+    { id: "compare", title: "Model comparison", render: renderCompare, when: function () { return !!DATA.compare; } },
+    { id: "health", title: "Model health", render: renderHealth }
+  ].filter(function (t) { return !t.when || t.when(); });
+
+  function setupTabs() {
+    var list = document.getElementById("tabs"), panels = document.getElementById("panels");
+    TABS.forEach(function (t, i) {
+      var tab = h("button", { role: "tab", id: "tab-" + t.id, type: "button", "aria-controls": "panel-" + t.id,
+        "aria-selected": "false", tabindex: "-1", text: t.title,
+        onclick: function () { select(t.id, true); } });
+      tab.addEventListener("keydown", function (e) {
+        var k = e.key, j = null;
+        if (k === "ArrowRight") j = (i + 1) % TABS.length;
+        else if (k === "ArrowLeft") j = (i - 1 + TABS.length) % TABS.length;
+        else if (k === "Home") j = 0;
+        else if (k === "End") j = TABS.length - 1;
+        if (j === null) return;
+        e.preventDefault();
+        select(TABS[j].id, true);
+        document.getElementById("tab-" + TABS[j].id).focus();
+      });
+      list.appendChild(tab);
+      panels.appendChild(h("section", { role: "tabpanel", id: "panel-" + t.id, "aria-labelledby": "tab-" + t.id,
+        tabindex: "0", hidden: true }));
+    });
+    window.addEventListener("hashchange", function () { select(fromHash(), false); });
+    select(fromHash(), false);
+  }
+  function fromHash() {
+    var id = (location.hash || "").replace("#", "");
+    return TABS.some(function (t) { return t.id === id; }) ? id : TABS[0].id;
+  }
+  var rendered = {};
+  function select(id, push) {
+    TABS.forEach(function (t) {
+      var on = t.id === id;
+      var tab = document.getElementById("tab-" + t.id), panel = document.getElementById("panel-" + t.id);
+      tab.setAttribute("aria-selected", on ? "true" : "false");
+      tab.setAttribute("tabindex", on ? "0" : "-1");
+      panel.hidden = !on;
+      if (on && !rendered[t.id]) { rendered[t.id] = true; t.render(panel); }
+    });
+    if (push && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  }
+
+  // ------------------------------------------------------------ Overview
+
+  function renderOverview(panel) {
+    append(panel, [
+      h("h2", { text: "Overview" }),
+      h("p", { class: "lede", text: MODELS.length > 1
+        ? MODELS.length + " models fitted to the same business. Intervals are " + pct(ciLevel(MODELS[0])) +
+          " credible intervals from the posterior draws."
+        : "One model. Intervals are " + pct(ciLevel(MODELS[0])) + " credible intervals from the posterior draws." }),
+      h("div", { class: "grid" }, DATA.models.map(function (info) {
+        var m = info.model, s = PM[m].summary, cur = s.currency;
+        return card(ML(m) + (info.default && MODELS.length > 1 ? " (default)" : ""),
+          takeaway(TK.overview[m]),
+          h("dl", { class: "meta" },
+            h("dt", { text: "Engine" }), h("dd", { text: info.engine || "not stated" }),
+            h("dt", { text: "Period" }), h("dd", { text: (s.period || "").replace("/", " to ") }),
+            h("dt", { text: "Outcome" }), h("dd", { text: s.outcome + (cur ? " (" + cur + ")" : "") }),
+            h("dt", { text: "Health" }), h("dd", null, verdictBadge(info.health_verdict)),
+            h("dt", { text: "Draws" }), h("dd", { text: String(info.posterior_draws) })),
+          h("div", { class: "kpis" },
+            kpi("Total media spend", money(s.total_spend, cur)),
+            kpi("Incremental " + s.outcome, money(s.total_incremental_outcome, cur),
+              s.total_incremental_outcome_ci && range(s.total_incremental_outcome_ci, function (v) { return money(v, cur); })),
+            kpi("ROI", num(s.total_roi),
+              s.total_roi_ci && range(s.total_roi_ci, num))),
+          s.interaction_outcome ? h("p", { class: "note", text: "Includes " + money(s.interaction_outcome, cur) +
+            " of synergy between channels (from interactions.csv)." }) : null);
+      }))
+    ]);
+  }
+  function kpi(label, value, ci, plain) {
+    return h("div", { class: "kpi" }, h("div", { class: "label", text: label }), h("div", { class: "value", text: value }),
+      ci ? h("div", { class: "ci", text: plain ? ci : "interval " + ci }) : null);
+  }
+
+  // ------------------------------------------------------------ Channels
+
+  function renderChannels(panel) {
+    var rows = [];
+    allChannels.forEach(function (c) {
+      MODELS.forEach(function (m) {
+        var r = PM[m].roi[c];
+        if (!r) return;
+        rows.push([MODELS.length > 1 ? CL(c) + " · " + ML(m) : CL(c), num(r.roi), range(r.roi_ci, num), num(r.mroi),
+          range(r.mroi_ci, num), r.probability_roi_above_1 === undefined ? "n/a" : pct(r.probability_roi_above_1)]);
+      });
+    });
+    append(panel, [
+      h("h2", { text: "Channels" }),
+      h("p", { class: "lede", text: "ROI is the average return on each channel's spend; marginal ROI (mROI) is the return on the next unit. Points are estimates, bars are " + pct(ciLevel(MODELS[0])) + " intervals." }),
+      card("Return on investment", takeaway(TK.roi), modelLegend(),
+        chartBox("chart-roi", "ROI per channel and model: " + TK.roi, rows.length > 6 ? "tall" : null),
+        dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1)"], rows, [1, 2, 3, 4, 5])),
+      card("Marginal return", takeaway(TK.mroi), modelLegend(),
+        chartBox("chart-mroi", "Marginal ROI per channel and model: " + TK.mroi, rows.length > 6 ? "tall" : null)),
+      contributionCard(),
+      calibrationCard()
+    ]);
+    makeChart("chart-roi", function () { return forestConfig("roi", "roi_ci", "break-even (1.0)"); });
+    makeChart("chart-mroi", function () { return forestConfig("mroi", "mroi_ci", "break-even (1.0)"); });
+    makeChart("chart-contrib", contributionConfig);
+  }
+
+  function contributionCard() {
+    var rows = [];
+    MODELS.forEach(function (m) {
+      var c = PM[m].contribution, cur = PM[m].summary.currency;
+      var prefix = MODELS.length > 1 ? ML(m) + ": " : "";
+      rows.push([prefix + "Baseline", money(c.baseline_outcome, cur), pct(c.baseline_share, 1), ""]);
+      c.channels.forEach(function (x) {
+        rows.push([prefix + CL(x.channel), money(x.incremental_outcome, cur), pct(x.share_of_total, 1),
+          range(x.share_of_total_ci, function (v) { return pct(v, 1); })]);
+      });
+      c.interactions.forEach(function (x) {
+        rows.push([prefix + pairLabel(x.channels), money(x.incremental_outcome, cur), pct(x.share_of_total, 1), ""]);
+      });
+    });
+    var lines = MODELS.map(function (m) { return TK.contribution[m]; });
+    return card("Where the outcome comes from",
+      lines.map(function (t) { return takeaway(t); }),
+      chartBox("chart-contrib", "Share of total outcome by source. " + lines.join(" "), MODELS.length > 2 ? null : "short"),
+      dataTable(["Source", "Outcome", "Share of total", "Share interval"], rows, [1, 2, 3]));
+  }
+  function contributionConfig() {
+    var parts = ["baseline"].concat(allChannels).concat(["synergy"]);
+    var dark = document.documentElement.dataset.theme === "dark";
+    var datasets = parts.map(function (p) {
+      var colour = p === "baseline" ? (dark ? "#6b6b74" : "#b9b9c0") : p === "synergy" ? OI.yellow : channelColour(p);
+      return {
+        label: p === "baseline" ? "Baseline" : p === "synergy" ? "Synergy" : CL(p), backgroundColor: colour, borderColor: css("--panel"), borderWidth: 1,
+        labelColour: p === "baseline" ? css("--text") : "#000",
+        data: MODELS.map(function (m) {
+          var c = PM[m].contribution;
+          if (p === "baseline") return 100 * (c.baseline_share || 0);
+          if (p === "synergy") return 100 * c.interactions.reduce(function (t, x) { return t + (x.share_of_total || 0); }, 0);
+          var row = c.channels.filter(function (x) { return x.channel === p; })[0];
+          return row ? 100 * row.share_of_total : 0;
+        })
+      };
+    }).filter(function (d) { return d.data.some(function (v) { return v > 0; }); });
+    return {
+      type: "bar",
+      data: { labels: MODELS.map(ML), datasets: datasets },
+      options: {
+        indexAxis: "y",
+        scales: { x: { stacked: true, max: 100, ticks: { callback: function (v) { return v + "%"; } } },
+                  y: { stacked: true, grid: { display: false } } },
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 14 } },
+          tooltip: { callbacks: { label: function (it) { return it.dataset.label + ": " + it.raw.toFixed(1) + "%"; } } } }
+      },
+      plugins: [segmentLabels]
+    };
+  }
+
+  function calibrationCard() {
+    var rows = [];
+    allChannels.forEach(function (c) {
+      var row = [CL(c)];
+      MODELS.forEach(function (m) {
+        var r = PM[m].roi[c];
+        var cal = r && r.calibration;
+        if (!r) row.push("—");
+        else if (!cal) row.push(badge("neutral", "–", "not recorded"));
+        else if (cal.calibrated) {
+          var e = cal.experiments[0];
+          row.push(h("span", { title: cal.note }, badge("good", "✓", "calibrated"),
+            " lift test ROI " + num(e.experiment_roi) + (cal.experiments.length > 1 ? " (+" + (cal.experiments.length - 1) + " more)" : "")));
+        } else row.push(badge("neutral", "–", "not calibrated"));
+      });
+      rows.push(row);
+    });
+    var calibrated = MODELS.map(function (m) {
+      var cc = PM[m].health.calibrated_channels || [];
+      return ML(m) + ": " + (cc.length ? cc.map(CL).join(", ") : "none");
+    });
+    return card("Calibration with experiments",
+      takeaway("Channels calibrated with a lift test — " + calibrated.join("; ") + "."),
+      table(["Channel"].concat(MODELS.map(ML)), rows),
+      h("p", { class: "note", text: "A calibrated channel's ROI is anchored to a real experiment, so it deserves more weight than an uncalibrated one." }));
+  }
+
+  // ------------------------------------------------------------ Response curves
+
+  var curveModel = DATA.default_model;
+  function renderCurves(panel) {
+    append(panel, [
+      h("h2", { text: "Response curves" }),
+      h("p", { class: "lede", text: "Incremental outcome at each spend level. The line is the estimate, the shaded band the " +
+        pct(ciLevel(MODELS[0])) + " interval across posterior draws, and the marker today's spend." }),
+      MODELS.length > 1 ? h("div", { class: "controls" }, modelSelect("curve-model", function (m) {
+        curveModel = m; drawCurves(); }, curveModel)) : null,
+      h("div", { id: "curves" })
+    ]);
+    drawCurves();
+  }
+  function drawCurves() {
+    var box = document.getElementById("curves");
+    Object.keys(builders).forEach(function (id) {
+      if (id.indexOf("chart-curve-") !== 0) return;
+      delete builders[id];
+      var old = HAS_CHART && Chart.getChart(document.getElementById(id));
+      if (old) old.destroy();
+    });
+    box.textContent = "";
+    var m = curveModel, curves = PM[m].curves, cur = PM[m].summary.currency, outcome = PM[m].summary.outcome;
+    append(box, [
+      TK.curves[m] ? takeaway(TK.curves[m]) : null,
+      h("div", { class: "grid" }, Object.keys(curves).sort().map(function (c) {
+        var k = curves[c], r = PM[m].roi[c];
+        var line = CL(c) + ": " + money(k.current_spend, cur) + " today returns " + money(k.current_outcome, cur) +
+          "; the next unit returns " + num(r.mroi) + ".";
+        var id = "chart-curve-" + c.replace(/[^a-z0-9_-]/gi, "_");
+        var rows = k.spend.filter(function (_, i) { return i % 5 === 0 || i === k.spend.length - 1; }).map(function (s) {
+          var i = k.spend.indexOf(s);
+          return [money(s, cur), money(k.mean[i], cur), k.lower ? money(k.lower[i], cur) + " to " + money(k.upper[i], cur) : "n/a"];
+        });
+        return card(CL(c), h("p", { class: "takeaway", text: line }),
+          chartBox(id, "Response curve for " + CL(c) + " in " + ML(m) + ". " + line, "short"),
+          dataTable(["Spend", "Incremental " + outcome, "Interval"], rows, [0, 1, 2]));
+      }))
+    ]);
+    Object.keys(curves).forEach(function (c) {
+      var id = "chart-curve-" + c.replace(/[^a-z0-9_-]/gi, "_");
+      makeChart(id, function () { return curveConfig(m, c); });
+    });
+  }
+  function curveConfig(m, c) {
+    var k = PM[m].curves[c], cur = PM[m].summary.currency, colour = channelColour(c);
+    var xy = function (ys) { return k.spend.map(function (s, i) { return { x: s, y: ys[i] }; }); };
+    var datasets = [];
+    if (k.lower) {
+      datasets.push({ label: "lower", data: xy(k.lower), borderWidth: 0, pointRadius: 0, fill: false });
+      datasets.push({ label: pct(ciLevel(m)) + " interval", data: xy(k.upper), borderWidth: 0, pointRadius: 0,
+        fill: "-1", backgroundColor: colour + "40", pointStyle: "rect" });
+    }
+    datasets.push({ label: "estimate", data: xy(k.mean), borderColor: colour, backgroundColor: colour, borderWidth: 2.5,
+      pointRadius: 0, fill: false, pointStyle: "line" });
+    datasets.push({ label: "current spend", data: [{ x: k.current_spend, y: k.current_outcome }], showLine: false,
+      pointStyle: "triangle", pointRadius: 9, pointBackgroundColor: css("--text"), pointBorderColor: css("--panel") });
+    return {
+      type: "line",
+      data: { datasets: datasets },
+      options: {
+        parsing: true,
+        interaction: { mode: "nearest", intersect: false },
+        scales: {
+          x: { type: "linear", min: 0, max: k.max_curve_spend, title: { display: true, text: "Spend" },
+               ticks: { callback: function (v) { return money(v, cur); }, maxTicksLimit: 6 } },
+          y: { beginAtZero: true, ticks: { callback: function (v) { return money(v, cur); }, maxTicksLimit: 6 } }
+        },
+        plugins: {
+          legend: { display: true, position: "bottom", labels: { boxWidth: 12, usePointStyle: true,
+            filter: function (it) { return it.text !== "lower"; } } },
+          tooltip: { filter: function (it) { return it.dataset.label !== "lower"; },
+            callbacks: { title: function (its) { return "Spend " + money(its[0].parsed.x, cur); },
+              label: function (it) { return it.dataset.label + ": " + money(it.parsed.y, cur); } } }
+        }
+      }
+    };
+  }
+
+  // ------------------------------------------------------------ Scenario planner
+
+  var scenarioModel = DATA.default_model, scenarioSpend = {};
+  function renderScenario(panel) {
+    append(panel, [
+      h("h2", { text: "Scenario planner" }),
+      h("p", { class: "lede", text: TK.scenario }),
+      MODELS.length > 1 ? h("div", { class: "controls" }, modelSelect("scenario-model", function (m) {
+        scenarioModel = m; buildSliders(); }, scenarioModel)) : null,
+      h("div", { class: "grid" },
+        card("Spend per channel", h("div", { class: "sliders", id: "sliders" }),
+          h("div", { class: "controls", style: "margin-top:14px" },
+            h("button", { type: "button", class: "btn", text: "Reset to current spend",
+              onclick: function () { buildSliders(); } }))),
+        card("Result", h("div", { id: "scenario-out", "aria-live": "polite" }))),
+      card("Change by channel", h("p", { class: "takeaway", id: "scenario-take" }),
+        chartBox("chart-scenario", "Change in incremental outcome by channel for the chosen budget", "short"),
+        h("div", { id: "scenario-table" })),
+      h("p", { class: "note", text: "Interpolated from the exported response curves; spend beyond a curve's last point is treated as fully saturated. Synergy between channels is included and scales with each channel's response." })
+    ]);
+    buildSliders();
+  }
+  function buildSliders() {
+    var m = scenarioModel, inputs = PM[m].scenario, model = new MMM.Model(inputs), cur = inputs.currency;
+    var box = document.getElementById("sliders");
+    box.textContent = "";
+    scenarioSpend = model.currentSpend();
+    model.sorted.forEach(function (c) {
+      var current = inputs.channels[c].spend, top = Math.max(model.maxCurveSpend(c), current) * 1.0;
+      var id = "slider-" + c.replace(/[^a-z0-9_-]/gi, "_");
+      var val = h("div", { class: "val", id: id + "-val" });
+      var input = h("input", { type: "range", id: id, min: "0", max: String(Math.round(top)),
+        step: String(Math.max(1, Math.round(top / 200))), value: String(current),
+        "aria-describedby": id + "-val",
+        oninput: function (e) { scenarioSpend[c] = Number(e.target.value); update(); } });
+      box.appendChild(h("div", { class: "slider-row" }, h("label", { for: id, text: CL(c) }), input, val));
+    });
+    function update() {
+      var res = model.runScenario(scenarioSpend);
+      model.sorted.forEach(function (c) {
+        var id = "slider-" + c.replace(/[^a-z0-9_-]/gi, "_"), current = inputs.channels[c].spend;
+        var v = scenarioSpend[c], el = document.getElementById(id + "-val");
+        el.textContent = "";
+        append(el, [money(v, cur), h("small", { text: (current ? signedPct(v / current - 1) : "") + " vs " + money(current, cur) +
+          (v > model.maxCurveSpend(c) ? " · beyond curve" : "") })]);
+        document.getElementById(id).setAttribute("aria-valuetext", money(v, cur));
+      });
+      showScenario(res, cur, m);
+    }
+    update();
+  }
+  var lastScenario = null;
+  function showScenario(res, cur, m) {
+    lastScenario = { res: res, cur: cur, m: m };
+    var out = document.getElementById("scenario-out");
+    out.textContent = "";
+    var p = res.probability_change_positive;
+    var dSpend = res.total_scenario_spend - res.total_current_spend;
+    var changed = res.channels.some(function (r) { return r.scenario_spend !== r.current_spend; });
+    append(out, [
+      h("div", { class: "kpis" },
+        kpi("Total spend", money(res.total_scenario_spend, cur), dSpend ? signedMoney(dSpend, cur) + " vs current" : "same as current", true),
+        kpi("Change in " + PM[m].summary.outcome, signedMoney(res.total_change, cur),
+          res.total_change_ci && range(res.total_change_ci, function (v) { return signedMoney(v, cur); })),
+        kpi("P(gain)", p === undefined || !changed ? "n/a" : pct(p)),
+        kpi("Scenario ROI", num(res.scenario_roi))),
+      h("p", { class: "note", text: p === undefined ? "No posterior draws were exported, so there is no interval." :
+        "P(gain) is the share of " + PM[m].scenario.channels[Object.keys(PM[m].scenario.channels)[0]].draws.length +
+        " posterior draws in which the outcome rises." })
+    ]);
+
+    var rows = res.channels.map(function (r) {
+      return [CL(r.channel), money(r.current_spend, cur), money(r.scenario_spend, cur), signedMoney(r.change, cur),
+        r.change_ci ? range(r.change_ci, function (v) { return signedMoney(v, cur); }) : "n/a"];
+    });
+    (res.interactions || []).forEach(function (r) {
+      rows.push([pairLabel(r.channels), "", "", signedMoney(r.change, cur),
+        r.change_ci ? range(r.change_ci, function (v) { return signedMoney(v, cur); }) : "n/a"]);
+    });
+    var t = document.getElementById("scenario-table");
+    t.textContent = "";
+    t.appendChild(table(["Channel", "Current spend", "Scenario spend", "Change in outcome", "Interval"], rows, [1, 2, 3, 4]));
+    document.getElementById("scenario-take").textContent = changed
+      ? "This budget changes " + PM[m].summary.outcome + " by " + signedMoney(res.total_change, cur) +
+        (p === undefined ? "" : ", a gain in " + pct(p) + " of posterior draws") + "."
+      : "At current spend nothing changes; move a slider to try a budget.";
+    if (!HAS_CHART) return;
+    var canvas = document.getElementById("chart-scenario"), chart = Chart.getChart(canvas);
+    var cfg = scenarioConfig();
+    if (chart && chart.data.labels.join() === cfg.data.labels.join()) {
+      chart.data.datasets = cfg.data.datasets; chart.update("none");
+    } else makeChart("chart-scenario", scenarioConfig);
+    builders["chart-scenario"] = scenarioConfig;
+  }
+  function scenarioConfig() {
+    var res = lastScenario.res, cur = lastScenario.cur;
+    // Keep the axis readable at "no change": at least ±2% of today's outcome.
+    var span = 0.02 * Math.abs(res.total_current_incremental_outcome) || 1;
+    var rows = res.channels.map(function (r) { return { label: CL(r.channel), key: r.channel, change: r.change, ci: r.change_ci }; });
+    (res.interactions || []).forEach(function (r) { rows.push({ label: "Synergy", key: "synergy", change: r.change, ci: r.change_ci }); });
+    var colours = rows.map(function (r) { return r.key === "synergy" ? OI.yellow : channelColour(r.key); });
+    return {
+      type: "bar",
+      data: { labels: rows.map(function (r) { return r.label; }), datasets: [
+        { type: "line", label: "change", data: rows.map(function (r) { return r.change; }), showLine: false,
+          pointStyle: "circle", pointRadius: 6, pointBackgroundColor: colours, pointBorderColor: css("--panel"), order: 0 },
+        { type: "bar", label: "interval", data: rows.map(function (r) { return r.ci || [r.change, r.change]; }),
+          backgroundColor: colours.map(function (c) { return c + "66"; }), borderColor: colours, borderWidth: 1,
+          barThickness: 6, borderSkipped: false, order: 1 }
+      ] },
+      options: {
+        indexAxis: "y", animation: false,
+        scales: { x: { suggestedMin: -span, suggestedMax: span,
+                       ticks: { callback: function (v) { return signedMoney(v, cur); }, maxTicksLimit: 7 },
+                       title: { display: true, text: "Change in outcome" } }, y: { grid: { display: false } } },
+        plugins: { legend: { display: false },
+          tooltip: { filter: function (it) { return it.datasetIndex === 0; },
+            callbacks: { label: function (it) { var r = rows[it.dataIndex];
+              return signedMoney(r.change, cur) + (r.ci ? " (" + range(r.ci, function (v) { return signedMoney(v, cur); }) + ")" : ""); } } } }
+      },
+      plugins: [refLine(0, "no change")]
+    };
+  }
+
+  // ------------------------------------------------------------ Optimiser
+
+  var optModel = DATA.default_model, optLimit = DATA.optimizer_limits[1] || DATA.optimizer_limits[0];
+  function renderOptimiser(panel) {
+    append(panel, [
+      h("h2", { text: "Optimiser" }),
+      h("p", { class: "lede", text: "The split of today's total budget that the model predicts does best, with each channel allowed to move by at most the chosen limit." }),
+      h("div", { class: "controls" },
+        MODELS.length > 1 ? modelSelect("opt-model", function (m) { optModel = m; drawOptimiser(); }, optModel) : null,
+        h("span", { class: "controls", style: "margin:0" }, h("span", { id: "limit-label", text: "Limit per channel", style: "color:var(--muted);font-size:.9rem" }),
+          h("div", { class: "seg", role: "group", "aria-labelledby": "limit-label" }, DATA.optimizer_limits.map(function (k) {
+            return h("button", { type: "button", "data-limit": k, "aria-pressed": k === optLimit ? "true" : "false",
+              text: "±" + Math.round(Number(k) * 100) + "%",
+              onclick: function () {
+                optLimit = k;
+                document.querySelectorAll("[data-limit]").forEach(function (b) {
+                  b.setAttribute("aria-pressed", b.getAttribute("data-limit") === k ? "true" : "false"); });
+                drawOptimiser();
+              } });
+          })))),
+      h("div", { id: "optimiser" })
+    ]);
+    drawOptimiser();
+  }
+  function drawOptimiser() {
+    var m = optModel, o = PM[m].optimizer[optLimit], cur = PM[m].summary.currency, box = document.getElementById("optimiser");
+    box.textContent = "";
+    var p = o.probability_change_positive;
+    var rows = o.channels.map(function (r) {
+      return [CL(r.channel), money(r.current_spend, cur), money(r.scenario_spend, cur),
+        r.current_spend ? signedPct(r.scenario_spend / r.current_spend - 1) : "n/a",
+        signedMoney(r.change, cur), r.change_ci ? range(r.change_ci, function (v) { return signedMoney(v, cur); }) : "n/a"];
+    });
+    (o.interactions || []).forEach(function (r) {
+      rows.push([pairLabel(r.channels), "", "", "", signedMoney(r.change, cur),
+        r.change_ci ? range(r.change_ci, function (v) { return signedMoney(v, cur); }) : "n/a"]);
+    });
+    append(box, [
+      card(null, takeaway(TK.optimizer[m][optLimit]),
+        h("div", { class: "kpis" },
+          kpi("Budget", money(o.optimizer.total_budget, cur)),
+          kpi("Expected gain", signedMoney(o.total_change, cur),
+            o.total_change_ci && range(o.total_change_ci, function (v) { return signedMoney(v, cur); })),
+          kpi("P(gain)", p === undefined ? "n/a" : pct(p)),
+          kpi("ROI after", num(o.scenario_roi))),
+        o.optimizer.warning ? h("p", { class: "note warn", text: o.optimizer.warning }) : null),
+      card("Current vs recommended spend",
+        h("div", { class: "legend", "aria-hidden": "true" },
+          h("span", null, swatch(css("--muted")), "current (plain)"),
+          h("span", null, swatch(modelColour(MODELS.indexOf(m))), "recommended (outlined)")),
+        chartBox("chart-opt", "Current and recommended spend per channel. " + TK.optimizer[m][optLimit], "short"),
+        table(["Channel", "Current", "Recommended", "Change", "Outcome change", "Interval"], rows, [1, 2, 3, 4, 5]),
+        h("p", { class: "note", text: "Method: " + o.optimizer.method + ". The gain is scored on every posterior draw." }))
+    ]);
+    makeChart("chart-opt", function () { return optConfig(m); });
+  }
+  function optConfig(m) {
+    var o = PM[m].optimizer[optLimit], cur = PM[m].summary.currency, colour = modelColour(MODELS.indexOf(m));
+    return {
+      type: "bar",
+      data: { labels: o.channels.map(function (r) { return CL(r.channel); }), datasets: [
+        { label: "current", data: o.channels.map(function (r) { return r.current_spend; }),
+          backgroundColor: css("--muted") + "99", borderWidth: 0 },
+        { label: "recommended", data: o.channels.map(function (r) { return r.scenario_spend; }),
+          backgroundColor: colour + "55", borderColor: colour, borderWidth: 2 }
+      ] },
+      options: {
+        indexAxis: "y",
+        scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return money(v, cur); }, maxTicksLimit: 6 } },
+                  y: { grid: { display: false } } },
+        plugins: { legend: { display: false },
+          tooltip: { callbacks: { label: function (it) { return it.dataset.label + ": " + money(it.raw, cur); } } } }
+      }
+    };
+  }
+
+  // ------------------------------------------------------------ Comparison
+
+  function renderCompare(panel) {
+    var c = DATA.compare;
+    var chanRows = c.channels.map(function (r) {
+      var row = [CL(r.channel), agreeBadge(r.verdict)];
+      MODELS.forEach(function (m) {
+        var x = r.models[m];
+        row.push(x ? num(x.roi) + (x.roi_ci ? " (" + range(x.roi_ci, num) + ")" : "") : "—");
+      });
+      row.push(r.roi_overlap === undefined ? "n/a" : pct(r.roi_overlap));
+      row.push(r.reason);
+      return row;
+    });
+    var optRows = c.optimizer.channels.map(function (r) {
+      var row = [CL(r.channel), agreeBadge(r.verdict)];
+      MODELS.forEach(function (m) {
+        var d = r.directions[m], arrow = d === "increase" ? "▲ " : d === "decrease" ? "▼ " : "■ ";
+        row.push(arrow + d + (r.spend_change_pct && r.spend_change_pct[m] !== undefined ? " (" + signedPct(r.spend_change_pct[m]) + ")" : ""));
+      });
+      return row;
+    });
+    var rank = c.ranking;
+    var fitRows = [];
+    ["train", "test"].forEach(function (split) {
+      if (!c.fit[split]) return;
+      MODELS.forEach(function (m) {
+        var f = c.fit[split][m];
+        if (f) fitRows.push([split + " · " + ML(m), num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
+      });
+    });
+    append(panel, [
+      h("h2", { text: "Model comparison" }),
+      h("p", { class: "lede", text: c.basis }),
+      c.warnings.length ? h("div", { class: "note warn" }, h("strong", { text: "Before you compare: " }),
+        h("ul", { class: "plain" }, c.warnings.map(function (w) { return h("li", { text: w }); }))) : null,
+      card("In plain English", takeaway(TK.compare), h("p", { class: "summary-text", text: DATA.compare_summary || c.summary })),
+      card("Do the models agree on each channel?",
+        h("p", { class: "note", text: "✓ agree: ROI intervals overlap by at least half of the narrower one. ✕ disagree: they don't. ? inconclusive: a model's interval is wider than its ROI, so it can't support either call." }),
+        table(["Channel", "Verdict"].concat(MODELS.map(function (m) { return ML(m) + " ROI"; })).concat(["Overlap", "Why"]), chanRows,
+          MODELS.map(function (_, i) { return i + 2; }).concat([MODELS.length + 2]))),
+      h("div", { class: "grid" },
+        card("Ranking by ROI",
+          takeaway(rank.same_order ? "Both models rank the channels in the same order." :
+            "The models rank channels differently" + (rank.swapped_pairs.length ? ": they swap " +
+              rank.swapped_pairs.map(function (p) { return p.map(CL).join(" and "); }).join("; ") : "") + "."),
+          h("ol", { class: "plain" }, MODELS.map(function (m) {
+            return h("li", null, h("strong", { text: ML(m) + ": " }), rank.by_roi[m].map(CL).join(" > "));
+          }))),
+        card("Budget advice",
+          takeaway(optRows.some(function (r) { return r[1].textContent.indexOf("conflict") >= 0; })
+            ? "Their optimisers pull some channels in opposite directions." : "Their optimisers point the same way."),
+          table(["Channel", "Verdict"].concat(MODELS.map(ML)), optRows),
+          h("p", { class: "note", text: c.optimizer.note }))),
+      fitRows.length ? card("Fit on the same holdout window",
+        h("p", { class: "note", text: c.fit.holdout_window && c.fit.holdout_window.dates
+          ? "Holdout: " + c.fit.holdout_window.dates.map(function (d) { return d.join(" to "); }).join(", ") : "" }),
+        table(["Split · model", "R²", "MAPE", "wMAPE"], fitRows, [1, 2, 3])) : null
+    ]);
+  }
+
+  // ------------------------------------------------------------ Health
+
+  function renderHealth(panel) {
+    append(panel, [
+      h("h2", { text: "Model health" }),
+      h("p", { class: "lede", text: "Exported fit diagnostics, turned into a verdict. Check these before acting on any number." }),
+      h("div", { class: "stack" }, MODELS.map(function (m) {
+        var hh = PM[m].health, fitRows = [];
+        Object.keys(hh.fit || {}).forEach(function (level) {
+          ["all", "train", "test"].forEach(function (split) {
+            var f = hh.fit[level][split];
+            if (f) fitRows.push([level + " · " + split, num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
+          });
+        });
+        return card(ML(m), takeaway(TK.health[m]),
+          h("p", null, verdictBadge(hh.verdict), " ", hh.explanation),
+          hh.warnings.length ? h("div", null, h("strong", { text: "Warnings" }),
+            h("ul", { class: "plain" }, hh.warnings.map(function (w) { return h("li", { text: w }); }))) : null,
+          h("dl", { class: "meta" },
+            hh.source ? [h("dt", { text: "Source" }), h("dd", { text: hh.source })] : null,
+            hh.max_r_hat !== undefined && hh.max_r_hat !== null ? [h("dt", { text: "Max R-hat" }),
+              h("dd", { text: num(hh.max_r_hat) + (hh.max_r_hat_parameter ? " (" + hh.max_r_hat_parameter + ")" : "") + " — below 1.2 is converged" })] : null,
+            hh.health_score !== undefined && hh.health_score !== null ? [h("dt", { text: "Health score" }), h("dd", { text: String(hh.health_score) })] : null,
+            [h("dt", { text: "Holdout" }), h("dd", { text: hh.holdout_window && hh.holdout_window.dates
+              ? hh.holdout_window.dates.map(function (d) { return d.join(" to "); }).join(", ") : (hh.holdout ? "yes" : "none") })]),
+          hh.checks && hh.checks.length ? h("div", { style: "margin-top:12px" },
+            table(["Check", "Status", "Message"], hh.checks.map(function (c) {
+              return [c.name, statusBadge(c.status), c.message || ""]; }))) : null,
+          fitRows.length ? h("div", { style: "margin-top:12px" },
+            table(["Fit", "R²", "MAPE", "wMAPE"], fitRows, [1, 2, 3])) : null,
+          hh.notes ? h("p", { class: "note", text: [].concat(hh.notes).join(" ") }) : null);
+      }))
+    ]);
+  }
+
+  // ------------------------------------------------------------ theme + boot
+
+  var THEMES = ["auto", "light", "dark"];
+  var themePref = "auto";
+  try { themePref = localStorage.getItem("rapid-mmm-theme") || "auto"; } catch (e) { /* storage off */ }
+  var mql = window.matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme() {
+    var dark = themePref === "dark" || (themePref === "auto" && mql.matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.getElementById("theme-label").textContent = themePref[0].toUpperCase() + themePref.slice(1);
+    document.getElementById("theme-icon").textContent = themePref === "auto" ? "◐" : dark ? "☾" : "☀";
+    document.getElementById("theme").setAttribute("aria-label", "Colour theme: " +
+      (themePref === "auto" ? "follow system" : themePref) + ". Click to change.");
+  }
+  document.getElementById("theme").addEventListener("click", function () {
+    themePref = THEMES[(THEMES.indexOf(themePref) + 1) % THEMES.length];
+    try { localStorage.setItem("rapid-mmm-theme", themePref); } catch (e) { /* storage off */ }
+    applyTheme(); rebuildCharts();
+  });
+  if (mql.addEventListener) mql.addEventListener("change", function () { if (themePref === "auto") { applyTheme(); rebuildCharts(); } });
+
+  applyTheme();
+  applyChartDefaults();
+  document.getElementById("nochart").hidden = HAS_CHART;
+  document.getElementById("subtitle").textContent = MODELS.length > 1
+    ? MODELS.length + " models: " + MODELS.map(ML).join(", ") : "Model: " + ML(MODELS[0]);
+  document.getElementById("footer").textContent = "Built with " + DATA.generator +
+    " from the same results code as the MCP tools. Charts: Chart.js. No data leaves this page.";
+  setupTabs();
+})();

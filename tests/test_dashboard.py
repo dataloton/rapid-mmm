@@ -52,7 +52,7 @@ def same(a, b):
 def test_builds_on_the_samples(site):
     assert site.name == "index.html" and site.exists()
     data = embedded(site)
-    assert [m["model"] for m in data["models"]] == ["meridian", "pymc"]
+    assert [m["model"] for m in data["models"]] == ["meridian", "pymc", "robyn"]
     assert data["default_model"] == "meridian"
     assert data["compare"] is not None
     assert data["optimizer_limits"] == ["0.1", "0.2", "0.3"]
@@ -76,7 +76,7 @@ def test_cli(tmp_path, capsys):
 def test_models_json_file_and_pairs(tmp_path):
     a = embedded(build(str(DATA / "models.json"), tmp_path / "a"))
     b = embedded(build(f"m={MERIDIAN},p={DATA / 'pymc_sample'}", tmp_path / "b"))
-    assert [m["model"] for m in a["models"]] == ["meridian", "pymc"]
+    assert [m["model"] for m in a["models"]] == ["meridian", "pymc", "robyn"]
     assert [m["model"] for m in b["models"]] == ["m", "p"]
 
 
@@ -93,8 +93,13 @@ def test_embedded_numbers_match_the_tools(site, server):
         for ch in server.list_channels(model=m):
             assert same(pm["roi"][ch], untag(server.get_channel_roi(ch, model=m)))
         for key in data["optimizer_limits"]:
-            tool = untag(server.optimize_budget(max_change_pct=float(key), model=m))
-            assert same(pm["optimizer"][key], tool)
+            # The mean plan and the cautious one, side by side.
+            assert set(pm["optimizer"][key]) == {"mean", "p10"}
+            for obj, plan in pm["optimizer"][key].items():
+                tool = untag(server.optimize_budget(max_change_pct=float(key), objective=obj,
+                                                    model=m))
+                assert same(plan, tool)
+                assert plan["optimizer"]["objective"] == obj
     assert same(data["compare"], server.compare_models())
 
 
@@ -113,6 +118,20 @@ def test_curve_bands_come_from_the_draws(site):
     assert band["upper"][i] == pytest.approx(quantile(per_draw, 0.95))
     assert band["spend"][-1] == c.max_curve_spend
     assert band["lower"][i] <= band["mean"][i] <= band["upper"][i]
+    assert embedded(site)["per_model"]["meridian"]["band"] == "90% credible interval"
+
+
+def test_robyn_band_is_the_range_across_models(site):
+    from meridian_mcp.models import ModelSet
+
+    r = ModelSet.from_env({"MMM_DATA_DIR": str(DATA)}).get("robyn")
+    pm = embedded(site)["per_model"]["robyn"]
+    band, c = pm["curves"]["tv"], r.channels["tv"]
+    s = band["spend"][10]
+    per_model = [c.predict(s, d) for d in range(r.n_draws)]
+    assert band["lower"][10] == pytest.approx(min(per_model))
+    assert band["upper"][10] == pytest.approx(max(per_model))
+    assert "not a posterior" in pm["band"] and "15 models" in pm["band"]
 
 
 # ------------------------------------------------- no requests, safe embed
@@ -156,25 +175,34 @@ def test_takeaways(site):
     t = data["takeaways"]
     for key in ("roi", "mroi", "scenario", "compare"):
         assert t[key].endswith(".") and len(t[key]) > 20, key
-    for m in ("meridian", "pymc"):
+    for m in ("meridian", "pymc", "robyn"):
         for key in ("overview", "contribution", "curves", "health"):
             assert t[key][m].endswith("."), (key, m)
         assert set(t["optimizer"][m]) == {"0.1", "0.2", "0.3"}
     assert t["compare"] == ("The models agree on Search and Social, disagree on TV and "
-                            "give opposite budget advice on Social and TV.")
-    assert t["mroi"].endswith("TV in Meridian.")
+                            "give opposite budget advice on Search, Social and TV.")
+    assert t["mroi"].endswith("TV in Meridian; TV in Robyn.")
     assert t["overview"]["pymc"].startswith("PyMC: ")
+    # Robyn's spread is a range across models, never a probability.
+    assert "range 1.74 to 2.41 across 15 models" in t["overview"]["robyn"]
+    assert "of 15 models" in t["optimizer"]["robyn"]["0.2"]
+    assert "% of posterior draws" not in t["optimizer"]["robyn"]["0.2"]
+    # The cautious plan is described next to the mean one.
+    assert "The cautious plan gives up" in t["optimizer"]["pymc"]["0.2"]
+    assert "The cautious plan is the same." in t["optimizer"]["meridian"]["0.2"]
 
 
 def test_names_are_labelled_but_data_keeps_export_names(site):
     data = embedded(site)
-    assert data["labels"] == {"models": {"meridian": "Meridian", "pymc": "PyMC"},
+    assert data["labels"] == {"models": {"meridian": "Meridian", "pymc": "PyMC",
+                                         "robyn": "Robyn"},
                               "channels": {"search": "Search", "social": "Social", "tv": "TV"}}
-    assert list(data["per_model"]) == ["meridian", "pymc"]
+    assert list(data["per_model"]) == ["meridian", "pymc", "robyn"]
     assert set(data["per_model"]["pymc"]["roi"]) == {"search", "social", "tv"}
     shown = data["compare_summary"]
-    assert "TV's ROI (Meridian 1.20" in shown and "PyMC 2.80" in shown
-    assert not re.search(r"(meridian|pymc|tv)", shown)
+    assert "Meridian and Robyn agree on TV; PyMC is the outlier (Meridian 1.20" in shown
+    assert "PyMC 2.80" in shown
+    assert not re.search(r"(meridian|pymc|robyn|tv)", shown)
     # Only the names changed.
     assert re.sub(r"\s+", " ", shown.lower()) == data["compare"]["summary"].lower()
 

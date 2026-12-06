@@ -1,0 +1,105 @@
+{
+  "model_name": "sample-robyn-mmm",
+  "engine": "synthetic (Robyn export format)",
+  "outcome": "revenue",
+  "currency": "USD",
+  "period": "2026-01-01/2026-06-30",
+  "total_outcome": 2500000,
+  "baseline_outcome": 1730000.0,
+  "uncertainty_kind": "model_selection",
+  "interpolation": "pchip",
+  "health": {
+    "source": "synthetic (format of rapid-mmm's Robyn checks)",
+    "status": "PASS",
+    "summary": "Passed all checks.",
+    "holdout_window": {
+      "dates": [
+        [
+          "2026-05-04",
+          "2026-06-29"
+        ]
+      ]
+    },
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.92,
+          "mape": 0.058,
+          "wmape": 0.055
+        },
+        "train": {
+          "r_squared": 0.93,
+          "mape": 0.054,
+          "wmape": 0.051
+        },
+        "test": {
+          "r_squared": 0.85,
+          "mape": 0.083,
+          "wmape": 0.08
+        }
+      }
+    },
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "PASS",
+        "message": "Robyn's Nevergrad search converged on every objective."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "message": "Holdout R\u00b2 0.85, MAPE 8.3% on the held-out weeks; NRMSE train 0.071."
+      },
+      {
+        "name": "Decomposition (DECOMP.RSSD)",
+        "status": "PASS",
+        "message": "DECOMP.RSSD 0.12: effect shares stay close to spend shares."
+      },
+      {
+        "name": "Model-selection spread",
+        "status": "PASS",
+        "message": "15 Pareto-optimal models in the selected cluster give the range (model-selection spread, not a posterior)."
+      },
+      {
+        "name": "Calibration",
+        "status": "PASS",
+        "message": "The selected model matches the lift tests within 9%."
+      }
+    ],
+    "channel_warnings": {},
+    "robyn": {
+      "select_model": "3_141_2",
+      "cluster_models": 15,
+      "nrmse_train": 0.071,
+      "decomp.rssd": 0.12,
+      "mape": 0.09
+    }
+  },
+  "calibration": {
+    "method": "Lift tests given to Robyn's calibration_input",
+    "kind": "objective",
+    "channels": {
+      "search": [
+        {
+          "delta_x": 40000.0,
+          "delta_y": 132000.0,
+          "sigma": 18000.0,
+          "experiment_roi": 3.3,
+          "standard_error": 0.45,
+          "input": "lift",
+          "start_date": "2026-03-02",
+          "end_date": "2026-04-12",
+          "robyn": {
+            "liftAbs": 132000.0,
+            "spend": 40000.0,
+            "confidence": 0.99
+          },
+          "model_lift": 120500.0
+        }
+      ]
+    }
+  },
+  "notes": {
+    "data": "synthetic, for demonstration only"
+  }
+}

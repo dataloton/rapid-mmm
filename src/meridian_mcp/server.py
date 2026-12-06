@@ -54,7 +54,9 @@ def list_channels(model: str | None = None) -> list[str]:
 @mcp.tool()
 def get_model_summary(model: str | None = None) -> dict:
     """Totals and per-channel spend, incremental outcome, ROI and mROI,
-    with credible intervals when posterior draws are available."""
+    with credible intervals when posterior draws are available. For a Robyn
+    model the intervals are the range across its Pareto-optimal models
+    (model-selection spread, not a posterior), and the result says so."""
     return _tag(get_results(model).summary(), model)
 
 
@@ -62,8 +64,11 @@ def get_model_summary(model: str | None = None) -> dict:
 def get_channel_roi(channel: str, model: str | None = None) -> dict:
     """Spend, incremental outcome, ROI and marginal ROI for one channel, with
     credible intervals and P(ROI > 1) when posterior draws are available.
-    Says whether the channel's ROI was calibrated with a lift test, and lists
-    any warnings the model's checks raised about the channel."""
+    For a Robyn model these become the range across its Pareto-optimal models
+    and "k of N models" with ROI above 1 (model-selection spread, not a
+    posterior). Says whether the channel's ROI was calibrated with a lift
+    test, lists any warnings the model's checks raised about the channel, and
+    flags a response curve that isn't concave (curve_shape)."""
     return _tag(get_results(model).channel_roi(channel), model)
 
 
@@ -95,7 +100,8 @@ def run_budget_scenario(budget: dict[str, float], model: str | None = None) -> d
     their current spend. Returns per-channel and total changes vs. current,
     including channel interactions. When the model exported posterior draws,
     each change has a credible interval and the result includes the
-    probability that the total change is positive.
+    probability that the total change is positive. For a Robyn model these
+    are the range across its models and "k of N models" with a gain.
     """
     return _tag(get_results(model).run_scenario(budget), model)
 
@@ -106,6 +112,8 @@ def optimize_budget(
     min_spend: dict[str, float] | None = None,
     max_spend: dict[str, float] | None = None,
     max_change_pct: float | None = None,
+    objective: str = "mean",
+    min_prob_gain: float | None = None,
     model: str | None = None,
 ) -> dict:
     """Find the spend per channel that maximises predicted incremental outcome.
@@ -113,20 +121,35 @@ def optimize_budget(
     `total_budget` defaults to current total spend. `min_spend` / `max_spend`
     map channel name to a bound. `max_change_pct` limits every channel to
     +/- that fraction of its current spend (e.g. 0.3 for +/-30%). Spend is
-    never pushed past the end of a channel's response curve. Returns the plan
-    in the same shape as run_budget_scenario, plus the bounds used.
+    never pushed past the end of a channel's response curve.
+
+    `objective`: "mean" (default) maximises the expected outcome; "p10"
+    maximises the 10th percentile of total outcome across the model's draws,
+    a cautious plan that gives up some expected gain to protect the downside.
+    `min_prob_gain` (e.g. 0.8) keeps only plans that beat the current one in
+    at least that share of draws (for Robyn: of models), then applies the
+    objective among them; a warning says so if no plan meets it. Both need
+    exported draws.
+
+    Returns the plan in the same shape as run_budget_scenario, plus an
+    `optimizer` block naming the objective used, its value, the plan's mean
+    gain, p10 and P(gain), and the bounds.
     """
     return _tag(get_results(model).optimize_budget(
         total_budget=total_budget,
         min_spend=min_spend,
         max_spend=max_spend,
         max_change_pct=max_change_pct,
+        objective=objective,
+        min_prob_gain=min_prob_gain,
     ), model)
 
 
 @mcp.tool()
 def compare_models(models: list[str] | None = None,
-                   max_change_pct: float | None = None) -> dict:
+                   max_change_pct: float | None = None,
+                   objective: str = "mean",
+                   min_prob_gain: float | None = None) -> dict:
     """Compare two or more models channel by channel.
 
     For each channel: ROI, mROI and share of outcome with intervals from every
@@ -137,12 +160,17 @@ def compare_models(models: list[str] | None = None,
     the models held out the same window, warnings (different periods,
     currencies, spend) and a plain-English summary that names the channels to
     test with an experiment. Compares channel curves only, without synergy.
-    `models` defaults to all loaded models; `max_change_pct` is passed to
-    each model's optimiser.
+    With three or more models, each channel also gets pairwise verdicts and,
+    when one model disagrees with all the others, names it as the outlier.
+    A Robyn model's intervals are the range across its Pareto-optimal models
+    (model-selection spread, not a posterior); a warning says so.
+    `models` defaults to all loaded models; `max_change_pct`, `objective` and
+    `min_prob_gain` are passed to each model's optimiser.
     """
     ms = get_models()
     names = models or ms.names
-    return _compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct)
+    return _compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct,
+                    objective=objective, min_prob_gain=min_prob_gain)
 
 
 def main() -> None:

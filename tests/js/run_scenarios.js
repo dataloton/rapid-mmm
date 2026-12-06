@@ -12,7 +12,7 @@ for (const [name, inputs] of Object.entries(fixture.models)) models[name] = new 
 
 const out = {
   scenarios: fixture.cases.map((c) => models[c.model].runScenario(c.budget)),
-  interpolate: fixture.interpolate.map((c) => MMM.interpolate(c.points, c.spend)),
+  interpolate: fixture.interpolate.map((c) => MMM.interpolate(c.points, c.spend, c.method)),
   quantile: fixture.quantile.map((c) => MMM.quantile(c.values, c.q)),
 };
 process.stdout.write(JSON.stringify(out));

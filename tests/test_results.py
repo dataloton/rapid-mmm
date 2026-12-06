@@ -70,7 +70,13 @@ def test_current_budget_scenario_has_no_change(results):
 def test_scenario_interpolates_and_saturates(point_only):
     out = point_only.run_scenario({"search": 125000, "tv": 999999})
     rows = {r["channel"]: r for r in out["channels"]}
-    assert rows["search"]["scenario_incremental_outcome"] == pytest.approx(390000)
+    # Between the curve points at 100k (350k) and 150k (430k): the smooth
+    # (PCHIP) curve bulges above the straight line's 390k, as a concave
+    # curve should; drawn linearly it is exactly 390k.
+    assert 390000 < rows["search"]["scenario_incremental_outcome"] < 430000
+    linear = point_only.with_interpolation("linear").run_scenario({"search": 125000})
+    lin = {r["channel"]: r for r in linear["channels"]}
+    assert lin["search"]["scenario_incremental_outcome"] == pytest.approx(390000)
     # Beyond the last curve point the curve is held flat, with a warning.
     assert rows["tv"]["scenario_incremental_outcome"] == 315000
     assert "warning" in rows["tv"]

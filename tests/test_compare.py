@@ -86,8 +86,22 @@ def test_samples_agree_on_search_and_social_disagree_on_tv(result):
     assert verdicts == {"search": "agree", "social": "agree", "tv": "disagree"}
     tv = next(c for c in result["channels"] if c["channel"] == "tv")
     assert tv["roi_overlap"] == 0.0
-    assert set(tv["models"]) == {"meridian", "pymc"}
+    assert set(tv["models"]) == {"meridian", "pymc", "robyn"}
     assert {"roi_ci", "mroi_ci", "share_of_total_ci"} <= set(tv["models"]["pymc"])
+    # Three models: pairwise verdicts, and PyMC named as the outlier on TV.
+    assert tv["pairwise"] == {"meridian vs pymc": "disagree", "meridian vs robyn": "agree",
+                              "pymc vs robyn": "disagree"}
+    assert tv["outlier"] == "pymc"
+    search = next(c for c in result["channels"] if c["channel"] == "search")
+    assert set(search["pairwise"].values()) == {"agree"} and "outlier" not in search
+
+
+def test_outlier_needs_the_rest_to_agree():
+    rows = {"a": {"roi": 1.0, "roi_ci": [0.8, 1.2]}, "b": {"roi": 2.0, "roi_ci": [1.8, 2.2]},
+            "c": {"roi": 3.0, "roi_ci": [2.8, 3.2]}}
+    v = channel_verdict(rows)
+    assert v["verdict"] == "disagree" and "outlier" not in v
+    assert "pairwise" not in channel_verdict({k: rows[k] for k in "ab"})
 
 
 def test_ranking(result):
@@ -98,16 +112,29 @@ def test_ranking(result):
 
 def test_optimizer_directions(result):
     rows = {r["channel"]: r for r in result["optimizer"]["channels"]}
-    assert rows["tv"]["directions"] == {"meridian": "decrease", "pymc": "increase"}
+    assert rows["tv"]["directions"] == {"meridian": "decrease", "pymc": "increase",
+                                        "robyn": "decrease"}
     assert rows["tv"]["verdict"] == "conflict"
     assert result["optimizer"]["max_change_pct"] == 0.3
+    assert result["optimizer"]["objective"] == "mean"
+
+
+def test_objective_is_passed_to_every_optimiser(samples):
+    out = compare_models(samples, max_change_pct=0.2, objective="p10", min_prob_gain=0.8)
+    opt = out["optimizer"]
+    assert opt["objective"] == "p10" and opt["min_prob_gain"] == 0.8
+    for m, r in samples.items():
+        plan = r.without_interactions().optimize_budget(
+            max_change_pct=0.2, objective="p10", min_prob_gain=0.8)
+        assert opt["objective_value"][m] == pytest.approx(plan["optimizer"]["objective_value"])
 
 
 def test_summary_names_tv_and_explains_knock_on(result):
     s = result["summary"]
     assert "agree on search and social" in s
-    assert "disagree on tv's ROI" in s
+    assert "meridian and robyn agree on tv; pymc is the outlier" in s
     assert "Before moving budget on tv, run a lift test" in s
+    assert "every model's calibration" in s
     # social's conflicting advice is a side effect of tv, not a reason to test it.
     assert "follows from tv" in s
     assert "budget on social" not in s
@@ -115,9 +142,25 @@ def test_summary_names_tv_and_explains_knock_on(result):
 
 def test_basis_and_no_warnings_for_matched_samples(result):
     assert "synergy" in result["basis"] and "left out" in result["basis"]
-    assert result["warnings"] == []
+    # The only warning: Robyn's interval is a range across models.
+    assert len(result["warnings"]) == 1
+    assert "robyn's interval is the range" in result["warnings"][0]
+    assert "not a posterior" in result["warnings"][0]
     assert result["fit"]["holdout_window"] == {"dates": [["2026-05-04", "2026-06-29"]]}
-    assert set(result["fit"]["test"]) == {"meridian", "pymc"}
+    assert set(result["fit"]["test"]) == {"meridian", "pymc", "robyn"}
+    kinds = {m["model"]: m["uncertainty_kind"] for m in result["models"]}
+    assert kinds == {"meridian": "posterior", "pymc": "posterior",
+                     "robyn": "model_selection"}
+    assert result["ci_level"]["robyn"] == "range across models"
+
+
+def test_two_models_keep_two_model_wording(samples):
+    two = {m: samples[m] for m in ("meridian", "pymc")}
+    out = compare_models(two, max_change_pct=0.3)
+    assert "disagree on tv's ROI" in out["summary"]
+    assert "both models' calibration" in out["summary"]
+    assert out["warnings"] == []
+    assert all("pairwise" not in c for c in out["channels"])
 
 
 def test_synergy_is_excluded(samples):

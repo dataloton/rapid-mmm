@@ -1,0 +1,100 @@
+{
+ "min_robyn_version": "3.12.0",
+ "data_csv": "robyn_input.csv",
+ "out_json": "robyn_raw.json",
+ "model_dir": "robyn_model",
+ "write_robyn_json": true,
+ "date_var": "week",
+ "dep_var": "revenue",
+ "dep_var_type": "revenue",
+ "media": [
+  "tv_spend",
+  "search_spend",
+  "social_spend"
+ ],
+ "context_vars": [
+  "price_index"
+ ],
+ "window_start": "2025-01-06",
+ "window_end": "2025-12-29",
+ "ts_validation": true,
+ "seed": 1,
+ "multipliers": [
+  0.25,
+  0.5,
+  0.75,
+  1.0,
+  1.01,
+  1.25,
+  1.5,
+  1.75,
+  2.0,
+  2.5,
+  3.0
+ ],
+ "calibration": [
+  {
+   "channel": "search_spend",
+   "liftStartDate": "2025-06-02",
+   "liftEndDate": "2025-07-13",
+   "liftAbs": 118920.14399999999,
+   "spend": 49550.06,
+   "confidence": 1.0
+  }
+ ],
+ "python": "",
+ "adstock": "geometric",
+ "iterations": 300,
+ "trials": 2,
+ "prophet_vars": [
+  "trend",
+  "holiday"
+ ],
+ "prophet_country": "US",
+ "pareto_fronts": "auto",
+ "calibration_constraint": 0.1,
+ "cores": 1,
+ "select_model": "",
+ "hyperparameters": {
+  "tv_spend_alphas": [
+   0.5,
+   3.0
+  ],
+  "tv_spend_gammas": [
+   0.3,
+   1.0
+  ],
+  "tv_spend_thetas": [
+   0.0,
+   0.5
+  ],
+  "search_spend_alphas": [
+   0.5,
+   3.0
+  ],
+  "search_spend_gammas": [
+   0.3,
+   1.0
+  ],
+  "search_spend_thetas": [
+   0.0,
+   0.5
+  ],
+  "social_spend_alphas": [
+   0.5,
+   3.0
+  ],
+  "social_spend_gammas": [
+   0.3,
+   1.0
+  ],
+  "social_spend_thetas": [
+   0.0,
+   0.5
+  ],
+  "train_size": [
+   0.8461538461538461,
+   0.8461538461538461
+  ]
+ }
+}

@@ -15,6 +15,9 @@ Optional
 - interactions.csv           (channel_a, channel_b, lift): extra outcome two
                              channels produce together at current spend, on
                              top of their separate contributions.
+
+Between curve points the curves are monotone cubic (PCHIP) by default, or
+linear when model_info.json says ``"interpolation": "linear"``.
 """
 
 from __future__ import annotations
@@ -22,9 +25,10 @@ from __future__ import annotations
 import csv
 import json
 import math
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 from pathlib import Path
 
 Points = tuple[tuple[float, float], ...]
@@ -38,12 +42,22 @@ RHAT_FAIL = 10.0
 HOLDOUT_MAPE_CAUTION = 0.20
 
 
-def interpolate(points: Points, spend: float) -> float:
-    """Incremental outcome at ``spend`` on a piecewise-linear curve.
+INTERPOLATIONS = ("pchip", "linear")
+UNCERTAINTY_KINDS = ("posterior", "model_selection")
+OBJECTIVES = ("mean", "p10")
+
+
+def interpolate(points: Points, spend: float, method: str = "pchip") -> float:
+    """Incremental outcome at ``spend`` on a response curve.
 
     Below the first point the curve runs from (0, 0); above the last point it
-    is held flat, since the model gives no evidence there.
+    is held flat, since the model gives no evidence there. ``method`` is
+    "pchip" (monotone cubic, see ``_hermite``) or "linear".
     """
+    if method == "pchip":
+        return _pchip_value(points, spend)
+    if method != "linear":
+        raise ValueError(f"interpolation must be one of {INTERPOLATIONS}, got {method!r}")
     if spend <= 0 or not points:
         return 0.0
     spends = [p[0] for p in points]
@@ -55,6 +69,116 @@ def interpolate(points: Points, spend: float) -> float:
     if x1 == x0:
         return y1
     return y0 + (y1 - y0) * (spend - x0) / (x1 - x0)
+
+
+def _sign(v: float) -> int:
+    return -1 if v < 0 else 1
+
+
+def _edge_slope(h0: float, h1: float, d0: float, d1: float) -> float:
+    """End slope, as in SciPy's PchipInterpolator (three-point, shape-preserving)."""
+    e = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1)
+    if _sign(e) != _sign(d0):
+        return 0.0
+    if _sign(d0) != _sign(d1) and abs(e) > abs(3 * d0):
+        return 3 * d0
+    return e
+
+
+@lru_cache(maxsize=8192)
+def _hermite(points: Points) -> tuple[list[float], list[float], list[float], list[float]]:
+    """Knots and per-segment end slopes of the PCHIP curve through ``points``.
+
+    Knots are the points with (0, 0) in front (unless a point sits at 0);
+    at a repeated spend the last point wins. Slopes are Fritsch-Carlson
+    (weighted harmonic mean inside, SciPy's rule at the ends), so the curve
+    is monotone wherever the points are, never overshoots them and passes
+    through every one.
+
+    Concavity guard: plain PCHIP keeps a curve monotone but not concave, so
+    a concave set of points could still give a marginal return that rises
+    in places. On a segment where the points are concave (start slope >=
+    secant >= end slope), the excess a = start - secant and the shortfall
+    b = secant - end must be within a factor of 2 of each other for the
+    cubic to stay concave; when they aren't, the larger one is pulled in to
+    exactly twice the smaller. That only ever lowers a segment's start slope
+    or raises its end slope, so slopes still fall across each point, and it
+    leaves non-concave (S-shaped) stretches as PCHIP draws them.
+
+    Returns (xs, ys, start_slopes, end_slopes), one slope pair per segment.
+    """
+    xs: list[float] = []
+    ys: list[float] = []
+    if points and points[0][0] > 0:
+        xs.append(0.0)
+        ys.append(0.0)
+    for x, y in points:
+        if xs and x == xs[-1]:
+            ys[-1] = y
+        else:
+            xs.append(x)
+            ys.append(y)
+    n = len(xs)
+    if n < 2:
+        return xs, ys, [], []
+    h = [xs[k + 1] - xs[k] for k in range(n - 1)]
+    d = [(ys[k + 1] - ys[k]) / h[k] for k in range(n - 1)]
+    if n == 2:
+        m = [d[0], d[0]]
+    else:
+        m = [0.0] * n
+        for k in range(1, n - 1):
+            if d[k - 1] * d[k] > 0:
+                w1 = 2 * h[k] + h[k - 1]
+                w2 = h[k] + 2 * h[k - 1]
+                m[k] = (w1 + w2) / (w1 / d[k - 1] + w2 / d[k])
+        m[0] = _edge_slope(h[0], h[1], d[0], d[1])
+        m[n - 1] = _edge_slope(h[n - 2], h[n - 3], d[n - 2], d[n - 3])
+    start = [m[k] for k in range(n - 1)]
+    end = [m[k + 1] for k in range(n - 1)]
+    for k in range(n - 1):
+        a = start[k] - d[k]
+        b = d[k] - end[k]
+        if a >= 0 and b >= 0:
+            if a > 2 * b:
+                start[k] = d[k] + 2 * b
+            elif 2 * a < b:
+                end[k] = d[k] - 2 * a
+    return xs, ys, start, end
+
+
+def _pchip_value(points: Points, spend: float) -> float:
+    if spend <= 0 or not points:
+        return 0.0
+    xs, ys, start, end = _hermite(points)
+    n = len(xs)
+    if spend >= xs[n - 1]:
+        return ys[n - 1]
+    if n < 2:
+        return 0.0
+    i = bisect_right(xs, spend) - 1
+    x0 = xs[i]
+    h = xs[i + 1] - x0
+    t = (spend - x0) / h
+    u = 1 - t
+    return ((1 + 2 * t) * u * u * ys[i] + t * u * u * h * start[i]
+            + t * t * (3 - 2 * t) * ys[i + 1] + t * t * (t - 1) * h * end[i])
+
+
+# Relative tolerance when checking that a curve's slopes fall.
+CONCAVE_TOL = 1e-9
+
+
+def curve_shape(points: Points) -> dict | None:
+    """None when the points are concave (each segment's return on spend,
+    from (0, 0), is no higher than the one before); otherwise where the
+    return first rises: {"rising_from": spend, "rising_to": spend}."""
+    xs, ys, _, _ = _hermite(points)
+    slopes = [(ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]) for k in range(len(xs) - 1)]
+    for k in range(1, len(slopes)):
+        if slopes[k] > slopes[k - 1] + CONCAVE_TOL * max(abs(slopes[k - 1]), 1.0):
+            return {"rising_from": xs[k], "rising_to": xs[k + 1]}
+    return None
 
 
 def quantile(values: list[float], q: float) -> float:
@@ -78,17 +202,19 @@ class Channel:
     response_curve: Points
     # One curve per posterior draw; empty when no draws were exported.
     draws: tuple[Points, ...] = ()
+    # "pchip" (monotone cubic) or "linear" between curve points.
+    interpolation: str = "pchip"
 
     def predict(self, spend: float, draw: int | None = None) -> float:
         """Incremental outcome at a spend level (point curve, or one draw)."""
         if spend < 0:
             raise ValueError(f"spend for {self.name} must be >= 0, got {spend}")
         if draw is not None:
-            return interpolate(self.draws[draw], spend)
+            return interpolate(self.draws[draw], spend, self.interpolation)
         if not self.response_curve:
             # No curve exported: only the current point is known.
             return self.incremental_outcome if spend == self.spend else math.nan
-        return interpolate(self.response_curve, spend)
+        return interpolate(self.response_curve, spend, self.interpolation)
 
     @property
     def max_curve_spend(self) -> float:
@@ -140,6 +266,12 @@ class MMMResults:
     calibration_kind: str = "roi_prior"
     # What fitted the model, e.g. "Google Meridian 2.2.2" or "PyMC-Marketing 1.5.0".
     engine: str = ""
+    # How curves are drawn between their points: "pchip" or "linear".
+    interpolation: str = "pchip"
+    # What the draws are: "posterior" (Meridian, PyMC-Marketing), or
+    # "model_selection" (Robyn: one curve per Pareto-optimal model), where
+    # intervals are the range across models and probabilities are counts.
+    uncertainty_kind: str = "posterior"
 
     # ------------------------------------------------------------------ load
 
@@ -147,6 +279,14 @@ class MMMResults:
     def load(cls, data_dir: str | Path) -> "MMMResults":
         data_dir = Path(data_dir)
         info = json.loads((data_dir / "model_info.json").read_text(encoding="utf-8"))
+        method = info.get("interpolation", "pchip")
+        if method not in INTERPOLATIONS:
+            raise ValueError(f"model_info.json interpolation must be one of "
+                             f"{INTERPOLATIONS}, got {method!r}")
+        kind = info.get("uncertainty_kind", "posterior")
+        if kind not in UNCERTAINTY_KINDS:
+            raise ValueError(f"model_info.json uncertainty_kind must be one of "
+                             f"{UNCERTAINTY_KINDS}, got {kind!r}")
 
         curves: dict[str, list[tuple[float, float]]] = defaultdict(list)
         for row in _read_csv(data_dir / "response_curves.csv"):
@@ -175,6 +315,7 @@ class MMMResults:
                 mroi=float(mroi) if mroi not in (None, "") else None,
                 response_curve=tuple(sorted(curves.get(name, []))),
                 draws=tuple(tuple(sorted(by_draw[d])) for d in sorted(by_draw)),
+                interpolation=method,
             )
             if channel.draws and not channel.response_curve:
                 channel = _with_mean_curve(channel)
@@ -221,9 +362,18 @@ class MMMResults:
             calibration_recorded="calibration" in info,
             calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
             engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
+            interpolation=method,
+            uncertainty_kind=kind,
         )
 
     # --------------------------------------------------------------- helpers
+
+    def with_interpolation(self, method: str) -> "MMMResults":
+        """The same model drawn with another interpolation ("pchip" or "linear")."""
+        if method not in INTERPOLATIONS:
+            raise ValueError(f"interpolation must be one of {INTERPOLATIONS}, got {method!r}")
+        return replace(self, interpolation=method, channels={
+            n: replace(c, interpolation=method) for n, c in self.channels.items()})
 
     def without_interactions(self) -> "MMMResults":
         """The same model with synergy left out: channel curves only."""
@@ -240,11 +390,36 @@ class MMMResults:
             known = ", ".join(sorted(self.channels))
             raise KeyError(f"Unknown channel {name!r}. Known channels: {known}") from None
 
+    @property
+    def model_selection(self) -> bool:
+        return self.uncertainty_kind == "model_selection"
+
     def _ci(self, values: list[float]) -> list[float]:
+        """Credible interval over posterior draws; for model-selection
+        spread (a handful of models, not a posterior) the full range."""
+        if self.model_selection:
+            return [min(values), max(values)]
         tail = (1 - self.ci_level) / 2
         return [quantile(values, tail), quantile(values, 1 - tail)]
 
+    def _share(self, flags: list[bool], key: str) -> dict:
+        """P(...) over posterior draws, or "k of N models" for model-selection
+        spread. ``key`` is the probability field's suffix, e.g. "change_positive"."""
+        k, n = sum(flags), len(flags)
+        if self.model_selection:
+            names = {"change_positive": "models_with_gain",
+                     "roi_above_1": "models_with_roi_above_1"}
+            return {names[key]: {"count": k, "of": n, "text": f"{k} of {n} models"}}
+        return {f"probability_{key}": k / n}
+
     def _uncertainty(self) -> dict:
+        if self.n_draws and self.model_selection:
+            return {
+                "uncertainty_kind": "model_selection",
+                "uncertainty": f"range across {self.n_draws} Pareto-optimal models in "
+                               "the selected cluster (model-selection spread, not a "
+                               "posterior)",
+            }
         if self.n_draws:
             return {
                 "ci_level": self.ci_level,
@@ -303,13 +478,40 @@ class MMMResults:
             out["incremental_outcome_ci"] = self._ci(inc)
             out["roi_ci"] = self._ci([v / c.spend for v in inc])
             out["mroi_ci"] = self._ci(mroi)
-            out["probability_roi_above_1"] = sum(v > c.spend for v in inc) / len(inc)
+            out.update(self._share([v > c.spend for v in inc], "roi_above_1"))
         out.update(self._uncertainty())
         if self.calibration_recorded:
             out["calibration"] = self._calibration_for(c.name)
         warnings = self.health.get("channel_warnings", {}).get(c.name)
         if warnings:
             out["model_warnings"] = list(warnings)
+        shape = self.curve_shape(c.name)
+        if shape:
+            out["curve_shape"] = shape
+        return out
+
+    def curve_shape(self, name: str) -> dict | None:
+        """None when the channel's curve is concave (each extra unit of spend
+        returns no more than the one before). Otherwise a flag saying where
+        returns rise, plus how many draws aren't concave."""
+        c = self._channel(name)
+        where = curve_shape(c.response_curve) if c.response_curve else None
+        bent = sum(curve_shape(d) is not None for d in c.draws[: self.n_draws])
+        if where is None and not bent:
+            return None
+        out: dict = {"concave": where is None}
+        if where:
+            lo, hi = where["rising_from"], where["rising_to"]
+            out["rising_between"] = [lo, hi]
+            out["note"] = (f"{c.name}'s curve is not concave: the return on extra spend "
+                           f"rises between {lo:,.0f} and {hi:,.0f} (an S-shaped curve), "
+                           "so marginal ROI does not fall steadily with spend there.")
+        if bent:
+            out["draws_not_concave"] = bent
+            noun = "models" if self.model_selection else "posterior draws"
+            out.setdefault("note", f"{c.name}'s estimated curve is concave, but")
+            out["note"] += (f" {bent} of {self.n_draws} {noun} give a curve that "
+                            "is not concave.")
         return out
 
     def _calibration_for(self, name: str) -> dict:
@@ -331,6 +533,18 @@ class MMMResults:
             how = (" The model was fitted with " + ("this test" if one else "these tests")
                    + " as extra observations, which pull its response curve toward "
                    + ("the test's" if one else "the tests'") + " result.")
+        elif self.calibration_kind == "objective":
+            how = (" Robyn used " + ("this test" if one else "these tests")
+                   + " as a third objective when choosing among its models: models whose "
+                   "effect in the test window is far from the measured lift ranked lower. "
+                   "It doesn't constrain the curve directly.")
+            lifts = [t["model_lift"] for t in tests if t.get("model_lift") is not None]
+            if lifts:
+                how += (" The selected model's effect in the test window: "
+                        + ", ".join(f"{v:,.0f}" for v in lifts) + " vs measured "
+                        + ", ".join(f"{t['robyn']['liftAbs']:,.0f}" for t in tests
+                                    if t.get("model_lift") is not None and t.get("robyn"))
+                        + ".")
         else:
             how = (" The model's ROI prior for this channel was built from "
                    + ("this test." if one else "these tests."))
@@ -581,8 +795,7 @@ class MMMResults:
                        - sum(c[0].values()) - sum(c[1].values())
                        for c, n in zip(d_cur, d_new)]
             out["total_change_ci"] = self._ci(changes)
-            out["probability_change_positive"] = (
-                sum(v > 0 for v in changes) / len(changes))
+            out.update(self._share([v > 0 for v in changes], "change_positive"))
         out.update(self._uncertainty())
         out["note"] = ("Interpolated from exported response curves; spend beyond "
                        "the last curve point is treated as fully saturated.")
@@ -595,6 +808,8 @@ class MMMResults:
         max_spend: dict[str, float] | None = None,
         max_change_pct: float | None = None,
         step: float | None = None,
+        objective: str = "mean",
+        min_prob_gain: float | None = None,
     ) -> dict:
         """Find the spend split that maximises predicted incremental outcome.
 
@@ -602,13 +817,29 @@ class MMMResults:
         - ``min_spend`` / ``max_spend``: per-channel bounds.
         - ``max_change_pct``: limit each channel to +/- this fraction of its
           current spend (e.g. 0.3 for +/-30%), a common guardrail.
+        - ``objective``: "mean" maximises the outcome on the point-estimate
+          curves (the default). "p10" maximises the 10th percentile of total
+          outcome across the draws: a cautious plan that protects the bad case.
+        - ``min_prob_gain``: only accept plans that beat current spend in at
+          least this share of draws (e.g. 0.8), and maximise the objective
+          among those.
 
         Spend is never pushed past a channel's last curve point, because the
-        model has no evidence there. The search optimises the point-estimate
-        curves (plus interactions) with greedy marginal allocation followed by
-        pairwise rebalancing; the result is then scored on every posterior
-        draw so the gain comes with a credible interval.
+        model has no evidence there. "mean" without a floor uses greedy
+        marginal allocation and pairwise rebalancing on the point curves. With
+        "p10" or a floor, the search runs on the draws: it starts from the
+        better of that plan and current spend and moves money between pairs
+        of channels, with a step that shrinks from 1/50 to 1/1000 of the
+        budget. Every plan is scored on every draw.
         """
+        if objective not in OBJECTIVES:
+            raise ValueError(f"objective must be one of {OBJECTIVES}, got {objective!r}")
+        if min_prob_gain is not None and not 0 < min_prob_gain < 1:
+            raise ValueError(f"min_prob_gain must be between 0 and 1, got {min_prob_gain}")
+        draw_based = objective != "mean" or min_prob_gain is not None
+        if draw_based and not self.n_draws:
+            raise ValueError(f"objective {objective!r} and min_prob_gain need draws "
+                             "(response_curve_draws.csv); this model has none")
         min_spend = min_spend or {}
         max_spend = max_spend or {}
         for name in [*min_spend, *max_spend]:
@@ -644,10 +875,49 @@ class MMMResults:
                 f"total_budget ({total:,.0f})")
 
         step = float(step) if step else max(total / 2000, 1.0)
+        plan = self._mean_plan(names, lo, hi, total, step)
+        search = {"method": "greedy marginal allocation + pairwise rebalancing on "
+                            "point-estimate curves"}
+        if draw_based:
+            plan, search = self._draw_search(plan, names, lo, hi, total, objective,
+                                             min_prob_gain)
+
+        plan = {n: round(v, 2) for n, v in plan.items()}
+        result = self.run_scenario(plan)
+        unallocated = round(max(total - sum(plan.values()), 0.0), 2)
+        scores = self._plan_scores(plan)
+        result["optimizer"] = {
+            "objective": objective,
+            "min_prob_gain": min_prob_gain,
+            "objective_value": (scores["p10_total_outcome"] if objective == "p10"
+                                else result["total_scenario_incremental_outcome"]),
+            "scores": scores,
+            "total_budget": total,
+            "allocated": round(sum(plan.values()), 2),
+            "unallocated": unallocated,
+            "bounds": {n: [round(lo[n], 2), round(hi[n], 2)] for n in names},
+            **search,
+        }
+        if min_prob_gain is not None and scores["share_with_gain"] < min_prob_gain - 1e-12:
+            result["optimizer"]["warning"] = (
+                f"No plan found that beats current spend in at least {min_prob_gain:.0%} "
+                f"of {self._draw_noun()}; this is the closest "
+                f"({scores['share_with_gain']:.0%}).")
+        elif unallocated > step:
+            result["optimizer"]["warning"] = (
+                "Part of the budget was left unallocated: every channel reached "
+                "its upper bound or the end of its response curve.")
+        return result
+
+    def _draw_noun(self) -> str:
+        return f"{self.n_draws} models" if self.model_selection else \
+            f"{self.n_draws} posterior draws"
+
+    def _mean_plan(self, names, lo, hi, total, step) -> dict[str, float]:
+        """Greedy marginal allocation then pairwise rebalancing, on the
+        point-estimate curves (plus interactions)."""
         plan = dict(lo)
         remaining = total - sum(plan.values())
-
-        # Greedy: give each step to the channel with the best marginal return.
         value = self._total(plan)
         while remaining > 1e-9:
             best, best_gain, best_inc = None, 0.0, 0.0
@@ -684,23 +954,105 @@ class MMMResults:
             plan[a] -= amt
             plan[b] += amt
             value = best_value
+        return plan
 
-        plan = {n: round(v, 2) for n, v in plan.items()}
-        result = self.run_scenario(plan)
-        unallocated = round(max(total - sum(plan.values()), 0.0), 2)
-        result["optimizer"] = {
-            "total_budget": total,
-            "allocated": round(sum(plan.values()), 2),
-            "unallocated": unallocated,
-            "bounds": {n: [round(lo[n], 2), round(hi[n], 2)] for n in names},
-            "method": "greedy marginal allocation + pairwise rebalancing on "
-                      "point-estimate curves",
+    def _draw_totals(self, plan: dict[str, float], memo: dict) -> list[float]:
+        """Total outcome (channels + synergy) on every draw, with per-channel
+        curve values memoised by (channel, spend)."""
+        def vals(n: str, s: float) -> list[float]:
+            key = (n, s)
+            if key not in memo:
+                c = self.channels[n]
+                memo[key] = [c.predict(s, d) for d in range(self.n_draws)]
+            return memo[key]
+
+        per = {n: vals(n, plan[n]) for n in plan}
+        cur = {n: vals(n, c.spend) for n, c in self.channels.items()}
+        totals = []
+        for d in range(self.n_draws):
+            t = sum(per[n][d] for n in plan)
+            for i in self.interactions:
+                ratio = 1.0
+                for n in (i.channel_a, i.channel_b):
+                    if not cur[n][d] or math.isnan(cur[n][d]):
+                        ratio = 0.0
+                        break
+                    ratio *= per[n][d] / cur[n][d]
+                t += i.lift * ratio
+            totals.append(t)
+        return totals
+
+    def _draw_search(self, start, names, lo, hi, total, objective, floor):
+        memo: dict = {}
+        base = self._draw_totals(self._current_spend(), memo)
+        point = {"value": None}
+
+        def key(plan) -> tuple:
+            totals = self._draw_totals(plan, memo)
+            share = sum(t - b > 0 for t, b in zip(totals, base)) / len(totals)
+            goal = quantile(totals, 0.1) if objective == "p10" else self._total(plan)
+            # Reach the floor first, then maximise the objective.
+            return (min(share, floor) if floor is not None else 0.0, goal)
+
+        best_plan, best_key = None, None
+        for cand in (start, self._current_spend()):
+            cand = {n: min(max(cand[n], lo[n]), hi[n]) for n in names}
+            k = key(cand)
+            if best_key is None or k > best_key:
+                best_plan, best_key = dict(cand), k
+        plan, current_key = best_plan, best_key
+        fractions = (50, 100, 200, 500, 1000)
+        evaluations = 0
+        for frac in fractions:
+            step = total / frac
+            while True:
+                best_move, best_move_key = None, current_key
+                for a in names:
+                    for b in names:
+                        if a == b:
+                            continue
+                        amt = min(step, plan[a] - lo[a], hi[b] - plan[b])
+                        if amt <= 1e-9:
+                            continue
+                        cand = {**plan, a: plan[a] - amt, b: plan[b] + amt}
+                        k = key(cand)
+                        evaluations += 1
+                        if k > best_move_key and (k[0] > best_move_key[0]
+                                                   or k[1] > best_move_key[1] + 1e-9):
+                            best_move, best_move_key = cand, k
+                if best_move is None:
+                    break
+                plan, current_key = best_move, best_move_key
+        point["value"] = current_key
+        what = ("10th percentile of total outcome" if objective == "p10"
+                else "outcome on the point-estimate curves")
+        floor_text = (f", among plans that beat current spend in at least {floor:.0%} "
+                      f"of {self._draw_noun()}" if floor is not None else "")
+        return plan, {
+            "method": f"pairwise moves maximising the {what}{floor_text}; scored on "
+                      f"{self._draw_noun()}; step from 1/{fractions[0]} to "
+                      f"1/{fractions[-1]} of the budget",
+            "step": round(total / fractions[-1], 2),
+            "evaluations": evaluations,
         }
-        if unallocated > step:
-            result["optimizer"]["warning"] = (
-                "Part of the budget was left unallocated: every channel reached "
-                "its upper bound or the end of its response curve.")
-        return result
+
+    def _plan_scores(self, plan: dict[str, float]) -> dict:
+        """How a plan does under every objective, so plans found with
+        different objectives can be compared on the same terms."""
+        out = {"mean_gain": self._total(plan) - self._total(self._current_spend())}
+        if not self.n_draws:
+            return out
+        memo: dict = {}
+        totals = self._draw_totals(plan, memo)
+        base = self._draw_totals(self._current_spend(), memo)
+        gains = [t - b for t, b in zip(totals, base)]
+        out["p10_total_outcome"] = quantile(totals, 0.1)
+        out["p10_gain"] = quantile(gains, 0.1)
+        out["share_with_gain"] = sum(g > 0 for g in gains) / len(gains)
+        if self.model_selection:
+            out["p10_note"] = (f"10th percentile across {self.n_draws} models "
+                               "(model-selection spread, not a posterior)")
+        return out
 
 
 def _read_csv(path: Path, required: bool = False) -> list[dict]:
@@ -715,6 +1067,7 @@ def _read_csv(path: Path, required: bool = False) -> list[dict]:
 def _with_mean_curve(c: Channel) -> Channel:
     spends = sorted({s for d in c.draws for s, _ in d})
     mean = tuple(
-        (s, sum(interpolate(d, s) for d in c.draws) / len(c.draws)) for s in spends
+        (s, sum(interpolate(d, s, c.interpolation) for d in c.draws) / len(c.draws))
+        for s in spends
     )
-    return Channel(c.name, c.spend, c.incremental_outcome, c.roi, c.mroi, mean, c.draws)
+    return replace(c, response_curve=mean)

@@ -67,10 +67,28 @@
   }
   function signedMoney(v, cur) { return (v > 0 ? "+" : "") + money(v, cur); }
   function num(v, d) { return v === null || v === undefined ? "n/a" : Number(v).toFixed(d === undefined ? 2 : d); }
-  function pct(v, d) { return v === null || v === undefined ? "n/a" : (v * 100).toFixed(d || 0) + "%"; }
+  // Whole percents round half up, as dashboard._pct does in Python.
+  function pct(v, d) { return v === null || v === undefined ? "n/a" : d ? (v * 100).toFixed(d) + "%" : Math.round(v * 100) + "%"; }
   function signedPct(v) { return Math.round(v * 100) === 0 ? "0%" : (v > 0 ? "+" : "") + pct(v); }
   function range(ci, f) { return ci ? f(ci[0]) + " to " + f(ci[1]) : ""; }
   function ciLevel(m) { return PM[m].summary.ci_level || 0.9; }
+  // Robyn's draws are its Pareto-optimal models: a range and a count, not a
+  // credible interval and a probability.
+  function isRange(m) { return PM[m].summary.uncertainty_kind === "model_selection"; }
+  function nDraws(m) { var ch = PM[m].scenario.channels; return ch[Object.keys(ch)[0]].draws.length; }
+  function intervalName(m) { return isRange(m) ? "range across " + nDraws(m) + " models" : pct(ciLevel(m)) + " interval"; }
+  function gainText(o) {
+    if (o.models_with_gain) return o.models_with_gain.text;
+    return o.probability_change_positive === undefined ? "n/a" : pct(o.probability_change_positive);
+  }
+  function bandNote() {
+    var r = MODELS.filter(isRange), p = MODELS.filter(function (m) { return !isRange(m); });
+    var parts = [];
+    if (p.length) parts.push(pct(ciLevel(p[0])) + " intervals across posterior draws");
+    if (r.length) parts.push((p.length ? "for " + r.map(ML).join(", ") + ", " : "") +
+      "the range across its Pareto-optimal models (model-selection spread, not a posterior)");
+    return parts.join("; ");
+  }
 
   function badge(kind, symbol, text) {
     return h("span", { class: "badge " + kind }, h("span", { "aria-hidden": "true", text: symbol }), text);
@@ -233,7 +251,7 @@
         points.push(r[key]);
         colours.push(modelColour(mi));
         shapes.push(MODEL_SHAPES[mi % 4]);
-        tips.push(num(r[key]) + (r[ciKey] ? " (" + pct(ciLevel(m)) + " interval " + range(r[ciKey], num) + ")" : ""));
+        tips.push(num(r[key]) + (r[ciKey] ? " (" + intervalName(m) + " " + range(r[ciKey], num) + ")" : ""));
       });
     });
     return {
@@ -330,10 +348,8 @@
   function renderOverview(panel) {
     append(panel, [
       h("h2", { text: "Overview" }),
-      h("p", { class: "lede", text: MODELS.length > 1
-        ? MODELS.length + " models fitted to the same business. Intervals are " + pct(ciLevel(MODELS[0])) +
-          " credible intervals from the posterior draws."
-        : "One model. Intervals are " + pct(ciLevel(MODELS[0])) + " credible intervals from the posterior draws." }),
+      h("p", { class: "lede", text: (MODELS.length > 1 ? MODELS.length + " models fitted to the same business. "
+        : "One model. ") + "Intervals are " + bandNote() + "." }),
       h("div", { class: "grid" }, DATA.models.map(function (info) {
         var m = info.model, s = PM[m].summary, cur = s.currency;
         return card(ML(m) + (info.default && MODELS.length > 1 ? " (default)" : ""),
@@ -343,7 +359,9 @@
             h("dt", { text: "Period" }), h("dd", { text: (s.period || "").replace("/", " to ") }),
             h("dt", { text: "Outcome" }), h("dd", { text: s.outcome + (cur ? " (" + cur + ")" : "") }),
             h("dt", { text: "Health" }), h("dd", null, verdictBadge(info.health_verdict)),
-            h("dt", { text: "Draws" }), h("dd", { text: String(info.posterior_draws) })),
+            h("dt", { text: isRange(m) ? "Models" : "Draws" }), h("dd", { text: isRange(m)
+              ? info.pareto_models + " Pareto-optimal (model-selection spread, not a posterior)"
+              : String(info.posterior_draws) })),
           h("div", { class: "kpis" },
             kpi("Total media spend", money(s.total_spend, cur)),
             kpi("Incremental " + s.outcome, money(s.total_incremental_outcome, cur),
@@ -369,15 +387,16 @@
         var r = PM[m].roi[c];
         if (!r) return;
         rows.push([MODELS.length > 1 ? CL(c) + " · " + ML(m) : CL(c), num(r.roi), range(r.roi_ci, num), num(r.mroi),
-          range(r.mroi_ci, num), r.probability_roi_above_1 === undefined ? "n/a" : pct(r.probability_roi_above_1)]);
+          range(r.mroi_ci, num), r.models_with_roi_above_1 ? r.models_with_roi_above_1.text
+            : r.probability_roi_above_1 === undefined ? "n/a" : pct(r.probability_roi_above_1)]);
       });
     });
     append(panel, [
       h("h2", { text: "Channels" }),
-      h("p", { class: "lede", text: "ROI is the average return on each channel's spend; marginal ROI (mROI) is the return on the next unit. Points are estimates, bars are " + pct(ciLevel(MODELS[0])) + " intervals." }),
+      h("p", { class: "lede", text: "ROI is the average return on each channel's spend; marginal ROI (mROI) is the return on the next unit. Points are estimates, bars are " + bandNote() + "." }),
       card("Return on investment", takeaway(TK.roi), modelLegend(),
         chartBox("chart-roi", "ROI per channel and model: " + TK.roi, rows.length > 6 ? "tall" : null),
-        dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1)"], rows, [1, 2, 3, 4, 5])),
+        dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1) or models"], rows, [1, 2, 3, 4, 5])),
       card("Marginal return", takeaway(TK.mroi), modelLegend(),
         chartBox("chart-mroi", "Marginal ROI per channel and model: " + TK.mroi, rows.length > 6 ? "tall" : null)),
       contributionCard(),
@@ -472,8 +491,8 @@
   function renderCurves(panel) {
     append(panel, [
       h("h2", { text: "Response curves" }),
-      h("p", { class: "lede", text: "Incremental outcome at each spend level. The line is the estimate, the shaded band the " +
-        pct(ciLevel(MODELS[0])) + " interval across posterior draws, and the marker today's spend." }),
+      h("p", { class: "lede", text: "Incremental outcome at each spend level, drawn as a smooth monotone curve through the exported points. The line is the estimate, the shaded band " +
+        bandNote() + ", and the marker today's spend." }),
       MODELS.length > 1 ? h("div", { class: "controls" }, modelSelect("curve-model", function (m) {
         curveModel = m; drawCurves(); }, curveModel)) : null,
       h("div", { id: "curves" })
@@ -501,7 +520,12 @@
           var i = k.spend.indexOf(s);
           return [money(s, cur), money(k.mean[i], cur), k.lower ? money(k.lower[i], cur) + " to " + money(k.upper[i], cur) : "n/a"];
         });
+        var shape = r.curve_shape;
         return card(CL(c), h("p", { class: "takeaway", text: line }),
+          // Loud when the estimate itself is S-shaped; a quiet note when
+          // only some draws are.
+          shape ? h("p", { class: shape.concave ? "note" : "note warn", text: (shape.concave ? "" : "⚠ ") +
+            (shape.note.indexOf(c) === 0 ? CL(c) + shape.note.slice(c.length) : shape.note) }) : null,
           chartBox(id, "Response curve for " + CL(c) + " in " + ML(m) + ". " + line, "short"),
           dataTable(["Spend", "Incremental " + outcome, "Interval"], rows, [0, 1, 2]));
       }))
@@ -517,7 +541,7 @@
     var datasets = [];
     if (k.lower) {
       datasets.push({ label: "lower", data: xy(k.lower), borderWidth: 0, pointRadius: 0, fill: false });
-      datasets.push({ label: pct(ciLevel(m)) + " interval", data: xy(k.upper), borderWidth: 0, pointRadius: 0,
+      datasets.push({ label: intervalName(m), data: xy(k.upper), borderWidth: 0, pointRadius: 0,
         fill: "-1", backgroundColor: colour + "40", pointStyle: "rect" });
     }
     datasets.push({ label: "estimate", data: xy(k.mean), borderColor: colour, backgroundColor: colour, borderWidth: 2.5,
@@ -610,11 +634,12 @@
         kpi("Total spend", money(res.total_scenario_spend, cur), dSpend ? signedMoney(dSpend, cur) + " vs current" : "same as current", true),
         kpi("Change in " + PM[m].summary.outcome, signedMoney(res.total_change, cur),
           res.total_change_ci && range(res.total_change_ci, function (v) { return signedMoney(v, cur); })),
-        kpi("P(gain)", p === undefined || !changed ? "n/a" : pct(p)),
+        kpi(isRange(m) ? "Models with a gain" : "P(gain)", !changed ? "n/a" : gainText(res)),
         kpi("Scenario ROI", num(res.scenario_roi))),
-      h("p", { class: "note", text: p === undefined ? "No posterior draws were exported, so there is no interval." :
-        "P(gain) is the share of " + PM[m].scenario.channels[Object.keys(PM[m].scenario.channels)[0]].draws.length +
-        " posterior draws in which the outcome rises." })
+      h("p", { class: "note", text: isRange(m)
+        ? "The interval is the range across " + nDraws(m) + " Pareto-optimal Robyn models, and the count is how many of them show a gain: model-selection spread, not a posterior."
+        : p === undefined ? "No posterior draws were exported, so there is no interval." :
+        "P(gain) is the share of " + nDraws(m) + " posterior draws in which the outcome rises." })
     ]);
 
     var rows = res.channels.map(function (r) {
@@ -630,7 +655,8 @@
     t.appendChild(table(["Channel", "Current spend", "Scenario spend", "Change in outcome", "Interval"], rows, [1, 2, 3, 4]));
     document.getElementById("scenario-take").textContent = changed
       ? "This budget changes " + PM[m].summary.outcome + " by " + signedMoney(res.total_change, cur) +
-        (p === undefined ? "" : ", a gain in " + pct(p) + " of posterior draws") + "."
+        (res.models_with_gain ? ", a gain in " + res.models_with_gain.text :
+         p === undefined ? "" : ", a gain in " + pct(p) + " of posterior draws") + "."
       : "At current spend nothing changes; move a slider to try a budget.";
     if (!HAS_CHART) return;
     var canvas = document.getElementById("chart-scenario"), chart = Chart.getChart(canvas);
@@ -694,10 +720,9 @@
     ]);
     drawOptimiser();
   }
-  function drawOptimiser() {
-    var m = optModel, o = PM[m].optimizer[optLimit], cur = PM[m].summary.currency, box = document.getElementById("optimiser");
-    box.textContent = "";
-    var p = o.probability_change_positive;
+  var PLAN_NAMES = { mean: "Best on average", p10: "Cautious (best 10th percentile)" };
+  function planCard(m, key, o) {
+    var cur = PM[m].summary.currency, sc = o.optimizer.scores || {};
     var rows = o.channels.map(function (r) {
       return [CL(r.channel), money(r.current_spend, cur), money(r.scenario_spend, cur),
         r.current_spend ? signedPct(r.scenario_spend / r.current_spend - 1) : "n/a",
@@ -707,41 +732,58 @@
       rows.push([pairLabel(r.channels), "", "", "", signedMoney(r.change, cur),
         r.change_ci ? range(r.change_ci, function (v) { return signedMoney(v, cur); }) : "n/a"]);
     });
+    return card(PLAN_NAMES[key],
+      h("p", { class: "note", text: key === "mean"
+        ? "Maximises the expected outcome."
+        : "Maximises the outcome in a bad case: the 10th percentile across " + (isRange(m) ? nDraws(m) + " models" : "posterior draws") +
+          ". Gives up some expected gain to protect the downside." }),
+      h("div", { class: "kpis" },
+        kpi("Expected gain", signedMoney(o.total_change, cur),
+          o.total_change_ci && range(o.total_change_ci, function (v) { return signedMoney(v, cur); })),
+        kpi(isRange(m) ? "Models with a gain" : "P(gain)", gainText(o)),
+        kpi("10th-percentile gain", sc.p10_gain === undefined ? "n/a" : signedMoney(sc.p10_gain, cur)),
+        kpi("ROI after", num(o.scenario_roi))),
+      o.optimizer.warning ? h("p", { class: "note warn", text: o.optimizer.warning }) : null,
+      dataTable(["Channel", "Current", "Recommended", "Change", "Outcome change", "Interval"], rows, [1, 2, 3, 4, 5]),
+      h("p", { class: "note", text: "Method: " + o.optimizer.method + "." }));
+  }
+  function drawOptimiser() {
+    var m = optModel, plans = PM[m].optimizer[optLimit], box = document.getElementById("optimiser");
+    box.textContent = "";
+    var keys = Object.keys(PLAN_NAMES).filter(function (k) { return plans[k]; });
     append(box, [
       card(null, takeaway(TK.optimizer[m][optLimit]),
-        h("div", { class: "kpis" },
-          kpi("Budget", money(o.optimizer.total_budget, cur)),
-          kpi("Expected gain", signedMoney(o.total_change, cur),
-            o.total_change_ci && range(o.total_change_ci, function (v) { return signedMoney(v, cur); })),
-          kpi("P(gain)", p === undefined ? "n/a" : pct(p)),
-          kpi("ROI after", num(o.scenario_roi))),
-        o.optimizer.warning ? h("p", { class: "note warn", text: o.optimizer.warning }) : null),
+        h("div", { class: "kpis" }, kpi("Budget", money(plans.mean.optimizer.total_budget, cur(m))))),
       card("Current vs recommended spend",
         h("div", { class: "legend", "aria-hidden": "true" },
-          h("span", null, swatch(css("--muted")), "current (plain)"),
-          h("span", null, swatch(modelColour(MODELS.indexOf(m))), "recommended (outlined)")),
-        chartBox("chart-opt", "Current and recommended spend per channel. " + TK.optimizer[m][optLimit], "short"),
-        table(["Channel", "Current", "Recommended", "Change", "Outcome change", "Interval"], rows, [1, 2, 3, 4, 5]),
-        h("p", { class: "note", text: "Method: " + o.optimizer.method + ". The gain is scored on every posterior draw." }))
+          h("span", null, swatch(css("--muted")), "current"),
+          h("span", null, swatch(modelColour(MODELS.indexOf(m))), "best on average"),
+          keys.length > 1 ? h("span", null, swatch(OI.orange), "cautious") : null),
+        chartBox("chart-opt", "Current, best-on-average and cautious spend per channel. " + TK.optimizer[m][optLimit], "short")),
+      h("div", { class: "grid" }, keys.map(function (k) { return planCard(m, k, plans[k]); })),
+      keys.length < 2 ? h("p", { class: "note", text: "No draws were exported, so only the plan that is best on average is shown." }) : null
     ]);
     makeChart("chart-opt", function () { return optConfig(m); });
   }
+  function cur(m) { return PM[m].summary.currency; }
   function optConfig(m) {
-    var o = PM[m].optimizer[optLimit], cur = PM[m].summary.currency, colour = modelColour(MODELS.indexOf(m));
+    var plans = PM[m].optimizer[optLimit], o = plans.mean, c = cur(m), colour = modelColour(MODELS.indexOf(m));
+    var datasets = [
+      { label: "current", data: o.channels.map(function (r) { return r.current_spend; }),
+        backgroundColor: css("--muted") + "99", borderWidth: 0 },
+      { label: "best on average", data: o.channels.map(function (r) { return r.scenario_spend; }),
+        backgroundColor: colour + "55", borderColor: colour, borderWidth: 2 }];
+    if (plans.p10) datasets.push({ label: "cautious", data: plans.p10.channels.map(function (r) { return r.scenario_spend; }),
+      backgroundColor: OI.orange + "33", borderColor: OI.orange, borderWidth: 2, borderDash: [4, 3] });
     return {
       type: "bar",
-      data: { labels: o.channels.map(function (r) { return CL(r.channel); }), datasets: [
-        { label: "current", data: o.channels.map(function (r) { return r.current_spend; }),
-          backgroundColor: css("--muted") + "99", borderWidth: 0 },
-        { label: "recommended", data: o.channels.map(function (r) { return r.scenario_spend; }),
-          backgroundColor: colour + "55", borderColor: colour, borderWidth: 2 }
-      ] },
+      data: { labels: o.channels.map(function (r) { return CL(r.channel); }), datasets: datasets },
       options: {
         indexAxis: "y",
-        scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return money(v, cur); }, maxTicksLimit: 6 } },
+        scales: { x: { beginAtZero: true, ticks: { callback: function (v) { return money(v, c); }, maxTicksLimit: 6 } },
                   y: { grid: { display: false } } },
         plugins: { legend: { display: false },
-          tooltip: { callbacks: { label: function (it) { return it.dataset.label + ": " + money(it.raw, cur); } } } }
+          tooltip: { callbacks: { label: function (it) { return it.dataset.label + ": " + money(it.raw, c); } } } }
       }
     };
   }
@@ -757,7 +799,11 @@
         row.push(x ? num(x.roi) + (x.roi_ci ? " (" + range(x.roi_ci, num) + ")" : "") : "—");
       });
       row.push(r.roi_overlap === undefined ? "n/a" : pct(r.roi_overlap));
-      row.push(r.reason);
+      var why = r.reason;
+      if (r.pairwise) why += " Pairs: " + Object.keys(r.pairwise).map(function (k) {
+        return k.split(" vs ").map(ML).join(" vs ") + " " + r.pairwise[k]; }).join("; ") + "." +
+        (r.outlier ? " " + ML(r.outlier) + " is the outlier." : "");
+      row.push(why);
       return row;
     });
     var optRows = c.optimizer.channels.map(function (r) {
@@ -781,7 +827,7 @@
       h("h2", { text: "Model comparison" }),
       h("p", { class: "lede", text: c.basis }),
       c.warnings.length ? h("div", { class: "note warn" }, h("strong", { text: "Before you compare: " }),
-        h("ul", { class: "plain" }, c.warnings.map(function (w) { return h("li", { text: w }); }))) : null,
+        h("ul", { class: "plain" }, (DATA.compare_warnings || c.warnings).map(function (w) { return h("li", { text: w }); }))) : null,
       card("In plain English", takeaway(TK.compare), h("p", { class: "summary-text", text: DATA.compare_summary || c.summary })),
       card("Do the models agree on each channel?",
         h("p", { class: "note", text: "✓ agree: ROI intervals overlap by at least half of the narrower one. ✕ disagree: they don't. ? inconclusive: a model's interval is wider than its ROI, so it can't support either call." }),
@@ -789,7 +835,7 @@
           MODELS.map(function (_, i) { return i + 2; }).concat([MODELS.length + 2]))),
       h("div", { class: "grid" },
         card("Ranking by ROI",
-          takeaway(rank.same_order ? "Both models rank the channels in the same order." :
+          takeaway(rank.same_order ? (MODELS.length > 2 ? "Every model ranks" : "Both models rank") + " the channels in the same order." :
             "The models rank channels differently" + (rank.swapped_pairs.length ? ": they swap " +
               rank.swapped_pairs.map(function (p) { return p.map(CL).join(" and "); }).join("; ") : "") + "."),
           h("ol", { class: "plain" }, MODELS.map(function (m) {

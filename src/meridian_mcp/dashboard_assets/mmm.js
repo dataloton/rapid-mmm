@@ -1,12 +1,87 @@
 /* Scenario maths for the dashboard, a line-for-line port of results.py:
- * interpolate, quantile, MMMResults._synergy, _evaluate and run_scenario.
+ * interpolate (PCHIP with its concavity guard, and linear), quantile,
+ * MMMResults._ci, _share, _synergy, _evaluate and run_scenario.
  * tests/test_dashboard_parity.py runs this file under Node and checks it
  * against the Python on the same exports. Change both together. */
 (function (root) {
   "use strict";
 
+  function sign(v) { return v < 0 ? -1 : 1; }
+
+  // results._edge_slope
+  function edgeSlope(h0, h1, d0, d1) {
+    var e = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1);
+    if (sign(e) !== sign(d0)) return 0;
+    if (sign(d0) !== sign(d1) && Math.abs(e) > Math.abs(3 * d0)) return 3 * d0;
+    return e;
+  }
+
+  // results._hermite: knots and guarded per-segment end slopes, cached per curve.
+  var cache = typeof WeakMap !== "undefined" ? new WeakMap() : null;
+  function hermite(points) {
+    if (cache && cache.has(points)) return cache.get(points);
+    var xs = [], ys = [], k;
+    if (points.length && points[0][0] > 0) { xs.push(0); ys.push(0); }
+    for (k = 0; k < points.length; k++) {
+      var x = points[k][0], y = points[k][1];
+      if (xs.length && x === xs[xs.length - 1]) ys[ys.length - 1] = y;
+      else { xs.push(x); ys.push(y); }
+    }
+    var n = xs.length, out;
+    if (n < 2) {
+      out = [xs, ys, [], []];
+    } else {
+      var h = [], d = [], m;
+      for (k = 0; k < n - 1; k++) { h.push(xs[k + 1] - xs[k]); d.push((ys[k + 1] - ys[k]) / h[k]); }
+      if (n === 2) m = [d[0], d[0]];
+      else {
+        m = [];
+        for (k = 0; k < n; k++) m.push(0);
+        for (k = 1; k < n - 1; k++) {
+          if (d[k - 1] * d[k] > 0) {
+            var w1 = 2 * h[k] + h[k - 1], w2 = h[k] + 2 * h[k - 1];
+            m[k] = (w1 + w2) / (w1 / d[k - 1] + w2 / d[k]);
+          }
+        }
+        m[0] = edgeSlope(h[0], h[1], d[0], d[1]);
+        m[n - 1] = edgeSlope(h[n - 2], h[n - 3], d[n - 2], d[n - 3]);
+      }
+      var start = [], end = [];
+      for (k = 0; k < n - 1; k++) { start.push(m[k]); end.push(m[k + 1]); }
+      for (k = 0; k < n - 1; k++) {
+        var a = start[k] - d[k], b = d[k] - end[k];
+        if (a >= 0 && b >= 0) {
+          if (a > 2 * b) start[k] = d[k] + 2 * b;
+          else if (2 * a < b) end[k] = d[k] - 2 * a;
+        }
+      }
+      out = [xs, ys, start, end];
+    }
+    if (cache) cache.set(points, out);
+    return out;
+  }
+
+  function pchipValue(points, spend) {
+    if (spend <= 0 || !points.length) return 0;
+    var hm = hermite(points), xs = hm[0], ys = hm[1], start = hm[2], end = hm[3], n = xs.length;
+    if (spend >= xs[n - 1]) return ys[n - 1];
+    if (n < 2) return 0;
+    // bisect_right(xs, spend) - 1
+    var lo = 0, hi = n;
+    while (lo < hi) {
+      var mid = (lo + hi) >> 1;
+      if (spend < xs[mid]) hi = mid; else lo = mid + 1;
+    }
+    var i = lo - 1;
+    var x0 = xs[i], hh = xs[i + 1] - x0, t = (spend - x0) / hh, u = 1 - t;
+    return ((1 + 2 * t) * u * u * ys[i] + t * u * u * hh * start[i]
+            + t * t * (3 - 2 * t) * ys[i + 1] + t * t * (t - 1) * hh * end[i]);
+  }
+
   // results.interpolate: (0, 0) below the first point, flat above the last.
-  function interpolate(points, spend) {
+  function interpolate(points, spend, method) {
+    if (method === undefined || method === "pchip") return pchipValue(points, spend);
+    if (method !== "linear") throw new Error("interpolation must be pchip or linear, got " + method);
     if (spend <= 0 || !points.length) return 0;
     var n = points.length;
     if (spend >= points[n - 1][0]) return points[n - 1][1];
@@ -54,15 +129,17 @@
     });
     this.sorted = this.names.slice().sort();
     this.ciLevel = inputs.ci_level;
+    this.method = inputs.interpolation || "pchip";
+    this.modelSelection = inputs.uncertainty_kind === "model_selection";
   }
 
   // Channel.predict on the point curve (draw === null) or one draw.
   Model.prototype.predict = function (name, spend, draw) {
     var c = this.inputs.channels[name];
     if (spend < 0) throw new Error("spend for " + name + " must be >= 0, got " + spend);
-    if (draw !== null) return interpolate(c.draws[draw], spend);
+    if (draw !== null) return interpolate(c.draws[draw], spend, this.method);
     if (!c.curve.length) return spend === c.spend ? c.incremental_outcome : NaN;
-    return interpolate(c.curve, spend);
+    return interpolate(c.curve, spend, this.method);
   };
 
   Model.prototype.maxCurveSpend = function (name) {
@@ -91,9 +168,18 @@
     return [perChannel, perInter];
   };
 
+  // MMMResults._ci: credible interval, or the full range for model-selection spread.
   Model.prototype.ci = function (vals) {
+    if (this.modelSelection) return [Math.min.apply(null, vals), Math.max.apply(null, vals)];
     var tail = (1 - this.ciLevel) / 2;
     return [quantile(vals, tail), quantile(vals, 1 - tail)];
+  };
+
+  // MMMResults._share for "change_positive".
+  Model.prototype.share = function (flags) {
+    var k = flags.filter(function (f) { return f; }).length, n = flags.length;
+    if (this.modelSelection) return { models_with_gain: { count: k, of: n, text: k + " of " + n + " models" } };
+    return { probability_change_positive: k / n };
   };
 
   Model.prototype.currentSpend = function () {
@@ -169,8 +255,8 @@
         return sum(values(n[0])) + sum(values(n[1])) - sum(values(c[0])) - sum(values(c[1]));
       });
       out.total_change_ci = this.ci(changes);
-      out.probability_change_positive =
-        changes.filter(function (v) { return v > 0; }).length / changes.length;
+      var sh = this.share(changes.map(function (v) { return v > 0; }));
+      Object.keys(sh).forEach(function (key) { out[key] = sh[key]; });
     }
     return out;
   };

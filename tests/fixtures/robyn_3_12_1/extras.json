@@ -1,0 +1,41 @@
+{
+ "holdout": {
+  "dates": [
+   [
+    "2025-11-10",
+    "2025-12-29"
+   ]
+  ],
+  "train_size": 0.8461538461538461,
+  "n_holdout": 8
+ },
+ "tests": [
+  {
+   "channel": "search",
+   "delta_x": 1000.0,
+   "delta_y": 2400.0,
+   "sigma": 300.0,
+   "experiment_roi": 2.4,
+   "standard_error": 0.3,
+   "input": "lift",
+   "start_date": "2025-06-02",
+   "end_date": "2025-07-13",
+   "robyn": {
+    "liftAbs": 118920.14399999999,
+    "spend": 49550.06,
+    "confidence": 1.0
+   },
+   "geo": "east"
+  }
+ ],
+ "calibration_notes": [
+  "calibration[0] (search): Robyn compares a lift test with the channel's whole effect in the test window, and search spent 49,550 there, but the test moved 1,000. The lift given to Robyn is the test's incremental ROI (2.40) x 49,550 = 118,920. On a saturating curve that overstates the effect when the test moved only part of the spend.",
+  "calibration[0] (search) was run in geo 'east', but Robyn models the national total, so its incremental ROI is applied to national spend in the test window."
+ ],
+ "channel_names": {
+  "tv_spend": "tv",
+  "search_spend": "search",
+  "social_spend": "social"
+ },
+ "geo_note": "Robyn models one national series: the 2 geos in 'region' were summed (spend and outcome) and averaged (controls) by date."
+}

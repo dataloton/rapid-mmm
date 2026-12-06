@@ -82,7 +82,31 @@ def channel_verdict(rows: dict[str, dict]) -> dict:
         out["reason"] = (f"No posterior draws, so point ROIs are compared: they "
                          f"differ by {out['roi_relative_gap']:.0%} "
                          f"({'within' if agree else 'more than'} {POINT_AGREE:.0%}).")
+    if len(rows) > 2:
+        pairs = {}
+        for a, b in combinations(rows, 2):
+            v = channel_verdict({a: rows[a], b: rows[b]})["verdict"]
+            pairs[f"{a} vs {b}"] = v
+        out["pairwise"] = pairs
+        if out["verdict"] == "disagree":
+            odd = _outlier(list(rows), pairs)
+            if odd:
+                out["outlier"] = odd
     return out
+
+
+def _outlier(names: list[str], pairs: dict[str, str]) -> str | None:
+    """The one model that disagrees with every other, while the others all
+    agree with each other; None if there isn't exactly one."""
+    def verdict(a, b):
+        return pairs.get(f"{a} vs {b}") or pairs.get(f"{b} vs {a}")
+    found = []
+    for m in names:
+        rest = [n for n in names if n != m]
+        if (all(verdict(m, n) == "disagree" for n in rest)
+                and all(verdict(a, b) == "agree" for a, b in combinations(rest, 2))):
+            found.append(m)
+    return found[0] if len(found) == 1 else None
 
 
 def _min_overlap(rows, pairs, key) -> float:
@@ -117,8 +141,11 @@ def direction(change_pct: float) -> str:
 
 
 def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
-                         max_change_pct: float | None) -> dict:
-    plans = {m: r.without_interactions().optimize_budget(max_change_pct=max_change_pct)
+                         max_change_pct: float | None, objective: str = "mean",
+                         min_prob_gain: float | None = None) -> dict:
+    plans = {m: r.without_interactions().optimize_budget(
+                 max_change_pct=max_change_pct, objective=objective,
+                 min_prob_gain=min_prob_gain)
              for m, r in models.items()}
     word = "both" if len(models) == 2 else "all"
     rows = []
@@ -138,14 +165,23 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
             verdict = "conflict"
         rows.append({"channel": ch, "directions": dirs, "spend_change_pct": changes,
                      "verdict": verdict})
+    floor_missed = [m for m, p in plans.items() if p["optimizer"].get("warning")]
+    out_note = (f"Each model's optimize_budget (objective {objective!r}"
+                + (f", P(gain) floor {min_prob_gain:.0%}" if min_prob_gain is not None else "")
+                + f") at its own current total spend, on channel curves only. A change "
+                f"within ±{HOLD_BAND:.0%} counts as hold.")
+    if floor_missed:
+        out_note += (f" No plan met the P(gain) floor for {_join(floor_missed)}; "
+                     "see each model's optimize_budget warning.")
     return {
         "max_change_pct": max_change_pct,
+        "objective": objective,
+        "min_prob_gain": min_prob_gain,
+        "objective_value": {m: p["optimizer"]["objective_value"] for m, p in plans.items()},
         "total_budget": {m: p["optimizer"]["total_budget"] for m, p in plans.items()},
         "expected_gain": {m: p["total_change"] for m, p in plans.items()},
         "channels": rows,
-        "note": (f"Each model's optimize_budget at its own current total spend, on "
-                 f"channel curves only. A change within ±{HOLD_BAND:.0%} counts "
-                 "as hold."),
+        "note": out_note,
     }
 
 
@@ -197,7 +233,8 @@ def _window_text(w) -> str:
 
 
 def compare_models(models: dict[str, MMMResults],
-                   max_change_pct: float | None = None) -> dict:
+                   max_change_pct: float | None = None, objective: str = "mean",
+                   min_prob_gain: float | None = None) -> dict:
     if len(models) < 2:
         raise ValueError("compare_models needs at least two models; "
                          f"loaded: {', '.join(models) or 'none'}")
@@ -235,6 +272,14 @@ def compare_models(models: dict[str, MMMResults],
             warnings.append(f"Model {m}'s health is {verdict!r}; treat its side of the "
                             "comparison with care (see get_model_health).")
 
+    spread = [m for m, r in models.items() if r.model_selection]
+    if spread:
+        warnings.append(
+            f"{_join(spread)}'s {'interval is' if len(spread) == 1 else 'intervals are'} "
+            "the range across the Pareto-optimal models Robyn kept (model-selection "
+            "spread, not a posterior), so overlap with a posterior interval compares "
+            "different kinds of uncertainty. Read it as a rough guide.")
+
     fit, fit_warnings = _fit_comparison(models)
     warnings += fit_warnings
 
@@ -244,16 +289,19 @@ def compare_models(models: dict[str, MMMResults],
         channels.append({"channel": ch, "models": rows, **channel_verdict(rows)})
 
     rank = ranking(models, common)
-    opt = optimizer_directions(models, common, max_change_pct)
+    opt = optimizer_directions(models, common, max_change_pct, objective, min_prob_gain)
 
     return {
         "models": [{"model": m, "engine": r.engine or None, "period": r.period,
                     "currency": r.currency, "health_verdict": r.model_health()["verdict"],
-                    "posterior_draws": r.n_draws,
+                    "uncertainty_kind": r.uncertainty_kind,
+                    "posterior_draws": 0 if r.model_selection else r.n_draws,
+                    **({"pareto_models": r.n_draws} if r.model_selection else {}),
                     "calibrated_channels": sorted(r.calibration)}
                    for m, r in models.items()],
         "basis": BASIS,
-        "ci_level": {m: r.ci_level for m, r in models.items()},
+        "ci_level": {m: ("range across models" if r.model_selection else r.ci_level)
+                     for m, r in models.items()},
         "warnings": warnings,
         "channels": channels,
         "ranking": rank,
@@ -281,7 +329,13 @@ def _summary(models, channels, rank, opt) -> str:
     for c in channels:
         if c["verdict"] == "disagree":
             rois = "; ".join(f"{m} {_fmt_roi(c['models'][m])}" for m in names)
-            parts.append(f"They disagree on {c['channel']}'s ROI ({rois}).")
+            odd = c.get("outlier")
+            if odd:
+                rest = [m for m in names if m != odd]
+                parts.append(f"{_join(rest)} agree on {c['channel']}; {odd} is the "
+                             f"outlier ({rois}).")
+            else:
+                parts.append(f"They disagree on {c['channel']}'s ROI ({rois}).")
     if by["inconclusive"]:
         parts.append(f"{_join(by['inconclusive'])} "
                      f"{'is' if len(by['inconclusive']) == 1 else 'are'} too uncertain "
@@ -311,8 +365,9 @@ def _summary(models, channels, rank, opt) -> str:
     unsure = sorted(unsettled | (set(conflicts) - set(knock_on)))
     if unsure:
         parts.append(f"Before moving budget on {_join(unsure)}, run a lift test there "
-                     "(for example a geo holdout) and add the result to both models' "
-                     "calibration, then compare again.")
+                     "(for example a geo holdout) and add the result to "
+                     + ("both models'" if len(names) == 2 else "every model's")
+                     + " calibration, then compare again.")
     else:
         parts.append("Where they agree, the answer doesn't hinge on the choice of model.")
     return " ".join(parts)

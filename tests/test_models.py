@@ -16,10 +16,12 @@ PYMC = DATA / "pymc_sample"
 
 def test_bundled_samples_load_in_order():
     ms = ModelSet.from_env({})
-    assert ms.names == ["meridian", "pymc"]
+    assert ms.names == ["meridian", "pymc", "robyn"]
     assert ms.default == "meridian"
     assert ms.get().model_name == "sample-meridian-mmm"
     assert ms.get("pymc").model_name == "sample-pymc-mmm"
+    assert ms.get("robyn").model_name == "sample-robyn-mmm"
+    assert ms.get("robyn").uncertainty_kind == "model_selection"
 
 
 def test_single_export_folder_still_works():
@@ -56,8 +58,8 @@ def test_bad_mmm_models(bad):
 
 def test_unknown_model_and_missing_folder(tmp_path):
     ms = ModelSet.from_env({})
-    with pytest.raises(KeyError, match="Loaded models: meridian, pymc"):
-        ms.get("robyn")
+    with pytest.raises(KeyError, match="Loaded models: meridian, pymc, robyn"):
+        ms.get("lightweight")
     with pytest.raises(FileNotFoundError, match="model 'gone'"):
         ModelSet.from_env({"MMM_MODELS": f"gone={tmp_path / 'nope'}"})
     with pytest.raises(FileNotFoundError, match="neither"):
@@ -66,7 +68,7 @@ def test_unknown_model_and_missing_folder(tmp_path):
 
 def test_describe():
     rows = ModelSet.from_env({}).describe()
-    assert [r["default"] for r in rows] == [True, False]
+    assert [r["default"] for r in rows] == [True, False, False]
     assert rows[1]["health_verdict"] == "Healthy"
     assert rows[0]["calibrated_channels"] == ["search"]
 
@@ -80,9 +82,13 @@ def test_tools_default_to_first_model_and_accept_model():
     assert roi["model"] == "meridian" and roi["roi"] == 3.5
     assert server.get_channel_roi("tv", model="pymc")["roi"] == 2.8
     assert server.optimize_budget(max_change_pct=0.3, model="pymc")["model"] == "pymc"
-    assert [m["model"] for m in server.list_models()] == ["meridian", "pymc"]
+    assert [m["model"] for m in server.list_models()] == ["meridian", "pymc", "robyn"]
+    robyn_tv = server.get_channel_roi("tv", model="robyn")
+    assert robyn_tv["models_with_roi_above_1"]["text"] == "12 of 15 models"
+    assert "probability_roi_above_1" not in robyn_tv
+    assert "not a posterior" in robyn_tv["uncertainty"]
     with pytest.raises(KeyError):
-        server.get_model_health(model="robyn")
+        server.get_model_health(model="lightweight")
 
 
 def test_single_model_answers_have_no_model_field(monkeypatch):

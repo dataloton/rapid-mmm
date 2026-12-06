@@ -7,6 +7,7 @@
   "total_outcome": 2500000,
   "baseline_outcome": 1432000.0,
   "ci_level": 0.9,
+  "interpolation": "pchip",
   "health": {
     "source": "synthetic (format of rapid-mmm's PyMC-Marketing checks)",
     "status": "PASS",

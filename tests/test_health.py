@@ -128,10 +128,24 @@ def test_calibration_unknown_channel_rejected(tmp_path):
 
 # ------------------------------------------------------------------- server
 
-def test_server_imports_no_numpy_meridian_or_pymc():
-    code = ("import sys, meridian_mcp.server; meridian_mcp.server.get_models(); "
-            "print([m for m in ('numpy', 'pandas', 'meridian', 'tensorflow', 'jax', "
-            "'pymc', 'pymc_marketing', 'pytensor', 'arviz') if m in sys.modules])")
+HEAVY = ("numpy", "pandas", "meridian", "tensorflow", "jax", "pymc", "pymc_marketing",
+         "pytensor", "arviz", "rpy2", "nevergrad", "meridian_mcp.robyn_export")
+
+
+def test_server_imports_no_numpy_meridian_pymc_or_r():
+    """The server loads every sample (Robyn's included), compares them and
+    optimises with each objective without numpy, PyMC, Meridian or R."""
+    code = ("import sys, meridian_mcp.server as s; s.get_models(); s.compare_models(); "
+            "s.optimize_budget(objective='p10', min_prob_gain=0.8, model='robyn'); "
+            f"print([m for m in {HEAVY!r} if m in sys.modules])")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         check=True).stdout.strip()
+    assert out == "[]"
+
+
+def test_robyn_exporter_needs_no_numpy_or_r_to_import():
+    code = ("import sys, meridian_mcp.robyn_export; "
+            "print([m for m in ('numpy', 'pandas', 'rpy2', 'nevergrad') if m in sys.modules])")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          check=True).stdout.strip()
     assert out == "[]"

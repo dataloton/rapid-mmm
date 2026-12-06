@@ -19,6 +19,7 @@ pip-wheel-metadata/
 .venv/
 .venv-meridian/
 .venv-pymc/
+.venv-robyn/
 venv/
 env/
 ENV/

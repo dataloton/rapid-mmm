@@ -14,6 +14,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from dataclasses import replace
+
 import pytest
 
 from meridian_mcp.dashboard import scenario_inputs
@@ -63,26 +65,67 @@ def budgets(r, rng):
     return cases
 
 
+def variants(ms) -> dict:
+    """Every sample model as exported (PCHIP), drawn linearly, and with its
+    draws read as model-selection spread."""
+    out = {}
+    for m in ms.names:
+        r = ms.get(m)
+        out[m] = r
+        out[f"{m}-linear"] = r.with_interpolation("linear")
+        if r.uncertainty_kind == "posterior":
+            out[f"{m}-models"] = replace(r, uncertainty_kind="model_selection")
+    return out
+
+
+def curves(rng) -> list:
+    """Concave, S-shaped, flat, two-point and repeated-spend curves."""
+    out = []
+    for _ in range(40):
+        n = rng.randint(2, 9)
+        xs = sorted({round(rng.uniform(1, 1000), 3) for _ in range(n)})
+        slopes = [rng.uniform(0, 5) for _ in xs]
+        if rng.random() < 0.6:
+            slopes.sort(reverse=True)            # concave
+        y, px, pts = 0.0, 0.0, []
+        for x, s in zip(xs, slopes):
+            y += s * (x - px)
+            px = x
+            pts.append([x, y])
+        out.append(pts)
+    out += [[[100, 0], [200, 0]], [[50, 10]], [[0, 0], [10, 5], [20, 6]],
+            [[10, 5], [10, 7], [20, 9]], []]
+    return out
+
+
 @pytest.fixture(scope="module")
 def results(node, tmp_path_factory):
     ms = ModelSet.from_env({"MMM_DATA_DIR": str(ROOT / "data")})
+    models = variants(ms)
     rng = random.Random(42)
-    cases = [{"model": m, "budget": b} for m in ms.names for b in budgets(ms.get(m), rng)]
+    cases = [{"model": m, "budget": b} for m, r in models.items() for b in budgets(r, rng)]
+    interp = []
     c = ms.get("meridian").channels["tv"]
-    interp = [{"points": [list(p) for p in c.response_curve], "spend": s}
-              for s in [-1, 0, 1e-9, 1, 1234.5, c.spend, c.max_curve_spend, 1e9]
-              + [p[0] for p in c.response_curve]]
-    interp += [{"points": [], "spend": 10}, {"points": [[10, 5], [10, 7], [20, 9]], "spend": 10}]
+    tv = [list(p) for p in c.response_curve]
+    for method in ("pchip", "linear"):
+        interp += [{"points": tv, "spend": s, "method": method}
+                   for s in [-1, 0, 1e-9, 1, 1234.5, c.spend, c.max_curve_spend, 1e9]
+                   + [p[0] for p in c.response_curve]]
+        for pts in curves(rng):
+            top = pts[-1][0] if pts else 10
+            interp += [{"points": pts, "spend": rng.uniform(-1, top * 1.2), "method": method}
+                       for _ in range(15)]
+            interp += [{"points": pts, "spend": p[0], "method": method} for p in pts]
     quant = [{"values": [rng.gauss(0, 1) for _ in range(n)], "q": q}
              for n in (1, 2, 7, 200) for q in (0, 0.05, 0.5, 0.95, 1)]
-    fixture = {"models": {m: scenario_inputs(ms.get(m)) for m in ms.names},
+    fixture = {"models": {m: scenario_inputs(r) for m, r in models.items()},
                "cases": cases, "interpolate": interp, "quantile": quant}
     path = tmp_path_factory.mktemp("parity") / "fixture.json"
     path.write_text(json.dumps(fixture), encoding="utf-8")
     proc = subprocess.run([node, str(RUNNER), str(path)], capture_output=True, text=True,
                           timeout=120)
     assert proc.returncode == 0, proc.stderr
-    return ms, fixture, json.loads(proc.stdout)
+    return models, fixture, json.loads(proc.stdout)
 
 
 def close(a, b, where):
@@ -107,13 +150,15 @@ def compare(py, js, where=""):
 
 
 def test_scenarios_match_python(results):
-    ms, fixture, out = results
-    assert len(out["scenarios"]) == len(fixture["cases"]) > 50
+    models, fixture, out = results
+    assert len(out["scenarios"]) == len(fixture["cases"]) >= 180
     for case, js in zip(fixture["cases"], out["scenarios"]):
-        py = ms.get(case["model"]).run_scenario(case["budget"])
+        py = models[case["model"]].run_scenario(case["budget"])
         compare(py, js, f"{case['model']} {case['budget']}")
         # The planner shows these; make sure JS really returned them.
-        for key in ("total_change", "total_change_ci", "probability_change_positive",
+        gain = ("models_with_gain" if models[case["model"]].model_selection
+                else "probability_change_positive")
+        for key in ("total_change", "total_change_ci", gain,
                     "scenario_roi", "total_scenario_spend", "channels"):
             assert key in js, key
         assert ("interactions" in js) == ("interactions" in py)
@@ -125,6 +170,6 @@ def test_interpolate_and_quantile_match_python(results):
     _, fixture, out = results
     for case, js in zip(fixture["interpolate"], out["interpolate"]):
         pts = tuple(tuple(p) for p in case["points"])
-        close(interpolate(pts, case["spend"]), js, case)
+        close(interpolate(pts, case["spend"], case["method"]), js, case)
     for case, js in zip(fixture["quantile"], out["quantile"]):
         close(quantile(case["values"], case["q"]), js, case["q"])

@@ -5,14 +5,16 @@ Every number here is made up for demonstration. The script is deterministic
 
     python scripts/generate_synthetic_data.py
 
-It writes two models of the same (made-up) business, as if fitted with two
-different tools, plus data/models.json listing them:
+It writes three models of the same (made-up) business, as if fitted with
+three different tools, plus data/models.json listing them:
 
 - data/meridian_sample/   in the format rapid-mmm-export writes for Meridian
 - data/pymc_sample/       in the format rapid-mmm-export-pymc writes
+- data/robyn_sample/      in the format rapid-mmm-export-robyn writes
 
-They roughly agree on search and social and disagree on TV, so
-compare_models has something to show.
+All three roughly agree on search and social. On TV, Meridian and Robyn
+see a channel close to saturation and PyMC one far from it, so
+compare_models has a three-way story: two engines against one.
 """
 
 from __future__ import annotations
@@ -21,7 +23,11 @@ import csv
 import json
 import math
 import random
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from meridian_mcp.results import interpolate  # noqa: E402  (PCHIP, as the server reads)
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 N_DRAWS = 200
@@ -139,18 +145,65 @@ PYMC = {
 }
 
 
-def interpolate(points, spend):
-    if spend <= 0:
-        return 0.0
-    if spend >= points[-1][0]:
-        return points[-1][1]
-    prev = (0.0, 0.0)
-    for x, y in points:
-        if spend <= x:
-            x0, y0 = prev
-            return y0 + (y - y0) * (spend - x0) / (x - x0)
-        prev = (x, y)
-    raise AssertionError
+# ---------------------------------------------------------- model three
+
+ROBYN = {
+    "folder": "robyn_sample",
+    "seed": 23,
+    "model_name": "sample-robyn-mmm",
+    "engine": "synthetic (Robyn export format)",
+    # Agrees with both on search and social; sides with Meridian on TV.
+    "curves": {
+        "search": [(50_000, 225_000), (100_000, 355_000), (150_000, 440_000),
+                   (200_000, 480_000)],
+        "social": [(40_000, 90_000), (80_000, 155_000), (120_000, 198_000),
+                   (160_000, 222_000)],
+        "tv": [(100_000, 170_000), (200_000, 260_000), (300_000, 305_000),
+               (400_000, 325_000)],
+    },
+    "spread": {"search": (0.08, 0.04), "social": (0.15, 0.06), "tv": (0.18, 0.10)},
+    "n_draws": 15,
+    "uncertainty_kind": "model_selection",
+    "interactions": [],
+    # Made-up diagnostics in the format robyn_export.extract_health() writes.
+    "health": {
+        "source": "synthetic (format of rapid-mmm's Robyn checks)",
+        "status": "PASS",
+        "summary": "Passed all checks.",
+        "holdout_window": HOLDOUT_WINDOW,
+        "fit": {"national": {
+            "all": {"r_squared": 0.92, "mape": 0.058, "wmape": 0.055},
+            "train": {"r_squared": 0.93, "mape": 0.054, "wmape": 0.051},
+            "test": {"r_squared": 0.85, "mape": 0.083, "wmape": 0.08},
+        }},
+        "checks": [
+            {"name": "Convergence", "status": "PASS",
+             "message": "Robyn's Nevergrad search converged on every objective."},
+            {"name": "Goodness of fit", "status": "PASS",
+             "message": "Holdout R² 0.85, MAPE 8.3% on the held-out weeks; NRMSE train 0.071."},
+            {"name": "Decomposition (DECOMP.RSSD)", "status": "PASS",
+             "message": "DECOMP.RSSD 0.12: effect shares stay close to spend shares."},
+            {"name": "Model-selection spread", "status": "PASS",
+             "message": "15 Pareto-optimal models in the selected cluster give the range "
+                        "(model-selection spread, not a posterior)."},
+            {"name": "Calibration", "status": "PASS",
+             "message": "The selected model matches the lift tests within 9%."},
+        ],
+        "channel_warnings": {},
+        "robyn": {"select_model": "3_141_2", "cluster_models": 15, "nrmse_train": 0.071,
+                  "decomp.rssd": 0.12, "mape": 0.09},
+    },
+    "calibration": {
+        "method": "Lift tests given to Robyn's calibration_input",
+        "kind": "objective",
+        "channels": {"search": [{
+            "delta_x": 40_000.0, "delta_y": 132_000.0, "sigma": 18_000.0,
+            "experiment_roi": 3.3, "standard_error": 0.45, "input": "lift",
+            "start_date": "2026-03-02", "end_date": "2026-04-12",
+            "robyn": {"liftAbs": 132_000.0, "spend": 40_000.0, "confidence": 0.99},
+            "model_lift": 120_500.0}]},
+    },
+}
 
 
 def _writer(path: Path):
@@ -164,7 +217,7 @@ def write_model(m: dict) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     curves = m["curves"]
 
-    media_total = sum(interpolate(curves[c], CURRENT_SPEND[c]) for c in curves)
+    media_total = sum(interpolate(tuple(curves[c]), CURRENT_SPEND[c]) for c in curves)
     synergy_total = sum(lift for *_, lift in m["interactions"])
     (out / "model_info.json").write_text(json.dumps({
         "model_name": m["model_name"],
@@ -174,7 +227,9 @@ def write_model(m: dict) -> Path:
         "period": PERIOD,
         "total_outcome": TOTAL_REVENUE,
         "baseline_outcome": TOTAL_REVENUE - media_total - synergy_total,
-        "ci_level": 0.9,
+        **({"ci_level": 0.9} if m.get("uncertainty_kind", "posterior") == "posterior"
+           else {"uncertainty_kind": m["uncertainty_kind"]}),
+        "interpolation": "pchip",
         "health": m["health"],
         "calibration": m["calibration"],
         "notes": {"data": "synthetic, for demonstration only"},
@@ -185,8 +240,8 @@ def write_model(m: dict) -> Path:
         w.writerow(["channel", "spend", "incremental_outcome", "roi", "mroi"])
         for c, pts in curves.items():
             s = CURRENT_SPEND[c]
-            inc = interpolate(pts, s)
-            mroi = (interpolate(pts, s * 1.01) - inc) / (s * 0.01)
+            inc = interpolate(tuple(pts), s)
+            mroi = (interpolate(tuple(pts), s * 1.01) - inc) / (s * 0.01)
             w.writerow([c, s, round(inc), round(inc / s, 4), round(mroi, 4)])
 
     f, w = _writer(out / "response_curves.csv")
@@ -202,7 +257,7 @@ def write_model(m: dict) -> Path:
         for c, pts in curves.items():
             sigma, tau = m["spread"][c]
             cur = CURRENT_SPEND[c]
-            for d in range(N_DRAWS):
+            for d in range(m.get("n_draws", N_DRAWS)):
                 level = math.exp(rng.gauss(-sigma**2 / 2, sigma))  # mean 1
                 shape = rng.gauss(0, tau)
                 for s, y in pts:
@@ -221,10 +276,11 @@ def write_model(m: dict) -> Path:
 
 
 def main() -> None:
-    for m in (MERIDIAN, PYMC):
+    for m in (MERIDIAN, PYMC, ROBYN):
         print(f"Wrote {write_model(m)}")
     (DATA / "models.json").write_text(json.dumps(
-        {"meridian": MERIDIAN["folder"], "pymc": PYMC["folder"]}, indent=2) + "\n",
+        {"meridian": MERIDIAN["folder"], "pymc": PYMC["folder"],
+         "robyn": ROBYN["folder"]}, indent=2) + "\n",
         encoding="utf-8")
     print(f"Wrote {DATA / 'models.json'}")
 

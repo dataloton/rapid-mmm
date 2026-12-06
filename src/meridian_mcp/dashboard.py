@@ -24,7 +24,7 @@ from pathlib import Path
 
 from .compare import compare_models
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
-from .results import MMMResults, quantile
+from .results import OBJECTIVES, MMMResults, quantile
 
 ASSETS = Path(__file__).resolve().parent / "dashboard_assets"
 
@@ -77,7 +77,8 @@ def money(v: float | None, currency: str = "") -> str:
 
 
 def _pct(v: float | None) -> str:
-    return "n/a" if v is None else f"{v:.0%}"
+    # Half up, like the page's JS (Math.round), so text and numbers agree.
+    return "n/a" if v is None else f"{math.floor(v * 100 + 0.5)}%"
 
 
 def _join(names: list[str]) -> str:
@@ -101,10 +102,33 @@ def curve_bands(r: MMMResults, points: int = CURVE_POINTS) -> dict:
                "mean": [c.predict(s) for s in grid]}
         if r.n_draws:
             per = [[c.predict(s, d) for d in range(r.n_draws)] for s in grid]
-            row["lower"] = [quantile(v, tail) for v in per]
-            row["upper"] = [quantile(v, 1 - tail) for v in per]
+            if r.model_selection:   # the range across models, not a quantile
+                row["lower"] = [min(v) for v in per]
+                row["upper"] = [max(v) for v in per]
+            else:
+                row["lower"] = [quantile(v, tail) for v in per]
+                row["upper"] = [quantile(v, 1 - tail) for v in per]
         out[name] = row
     return out
+
+
+def band_label(r: MMMResults) -> str | None:
+    """How the page names a model's interval."""
+    if not r.n_draws:
+        return None
+    if r.model_selection:
+        return f"range across {r.n_draws} models (model-selection spread, not a posterior)"
+    return f"{r.ci_level:.0%} credible interval"
+
+
+def gain_text(o: dict) -> str | None:
+    """'a gain in 88% of posterior draws' or 'a gain in 12 of 15 models'."""
+    if "models_with_gain" in o:
+        k = o["models_with_gain"]
+        return f"a gain in {k['count']} of {k['of']} models"
+    if "probability_change_positive" in o:
+        return f"a gain in {_pct(o['probability_change_positive'])} of posterior draws"
+    return None
 
 
 def scenario_inputs(r: MMMResults) -> dict:
@@ -112,6 +136,8 @@ def scenario_inputs(r: MMMResults) -> dict:
     return {
         "ci_level": r.ci_level,
         "currency": r.currency,
+        "interpolation": r.interpolation,
+        "uncertainty_kind": r.uncertainty_kind,
         "channels": {
             n: {"spend": c.spend,
                 "incremental_outcome": c.incremental_outcome,
@@ -130,8 +156,12 @@ def model_payload(r: MMMResults) -> dict:
         "roi": {n: r.channel_roi(n) for n in r.list_channels()},
         "contribution": r.channel_contribution(),
         "health": r.model_health(),
-        "optimizer": {f"{p:.1f}": r.optimize_budget(max_change_pct=p)
+        # Per limit, the mean plan and (with draws) the cautious one, which
+        # maximises the 10th percentile of total outcome across draws.
+        "optimizer": {f"{p:.1f}": {obj: r.optimize_budget(max_change_pct=p, objective=obj)
+                                   for obj in (OBJECTIVES if r.n_draws else ("mean",))}
                       for p in OPTIMIZER_LIMITS},
+        "band": band_label(r),
         "curves": curve_bands(r),
         "scenario": scenario_inputs(r),
     }
@@ -157,6 +187,8 @@ def build_payload(ms: ModelSet) -> dict:
                          "channels": {c: label(c) for c in channels}}
     if comparison:
         payload["compare_summary"] = relabel(comparison["summary"], payload["labels"])
+        payload["compare_warnings"] = [relabel(w, payload["labels"])
+                                       for w in comparison["warnings"]]
     payload["takeaways"] = takeaways(ms, payload)
     return payload
 
@@ -195,7 +227,9 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
                 f"{s['outcome']}, {s['total_roi']:.2f} per unit of spend")
         if s.get("total_roi_ci"):
             lo, hi = s["total_roi_ci"]
-            line += f" ({s['ci_level']:.0%} interval {lo:.2f} to {hi:.2f})"
+            line += (f" (range {lo:.2f} to {hi:.2f} across {ms.get(m).n_draws} models)"
+                     if ms.get(m).model_selection else
+                     f" ({s['ci_level']:.0%} interval {lo:.2f} to {hi:.2f})")
         t["overview"][m] = line + "."
 
     tops = {m: max(pm[m]["roi"].values(), key=lambda x: x["roi"])["channel"] for m in names}
@@ -246,10 +280,18 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             t["curves"][m] = (f"In {L(m)}, {L(sat)} is closest to saturation: its next unit of "
                               f"spend returns {rois[sat]['mroi']:.2f}, against "
                               f"{rois[sat]['roi']:.2f} on average.")
+        bent = [n for n, x in rois.items() if x.get("curve_shape")
+                and not x["curve_shape"]["concave"]]
+        if bent:
+            t["curves"][m] = (t["curves"].get(m, "") + f" {J(bent)}'s curve "
+                              + ("is" if len(bent) == 1 else "are")
+                              + " S-shaped: returns on extra spend rise before they fall, "
+                              "so marginal ROI isn't lowest at the top.").strip()
 
         cur = pm[m]["summary"]["currency"]
         t["optimizer"][m] = {}
-        for key, o in pm[m]["optimizer"].items():
+        for key, plans in pm[m]["optimizer"].items():
+            o = plans["mean"]
             moves = sorted(o["channels"], key=lambda x: x["scenario_spend"] - x["current_spend"])
             cut, add = moves[0], moves[-1]
             delta = cut["current_spend"] - cut["scenario_spend"]
@@ -258,10 +300,21 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
                     f"{L(add['channel'])}, for an expected "
                     f"{'gain' if o['total_change'] >= 0 else 'change'} of "
                     f"{money(o['total_change'], cur)}")
-            if "probability_change_positive" in o:
-                line += (f" (a gain in {o['probability_change_positive']:.0%} of "
-                         "posterior draws)")
-            t["optimizer"][m][key] = line + "."
+            g = gain_text(o)
+            line += f" ({g})." if g else "."
+            c = plans.get("p10")
+            if c:
+                same = all(abs(a["scenario_spend"] - b["scenario_spend"]) < 0.005 * o["total_scenario_spend"]
+                           for a, b in zip(o["channels"], c["channels"]))
+                if same:
+                    line += " The cautious plan is the same."
+                else:
+                    line += (f" The cautious plan gives up "
+                             f"{money(o['total_change'] - c['total_change'], cur)} of expected "
+                             f"gain to raise the 10th-percentile outcome by "
+                             f"{money(c['optimizer']['scores']['p10_total_outcome'] - o['optimizer']['scores']['p10_total_outcome'], cur)}"
+                             + (f" ({gain_text(c)})." if gain_text(c) else "."))
+            t["optimizer"][m][key] = line
 
         h = pm[m]["health"]
         n = len(h["warnings"])
@@ -294,7 +347,9 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
         line = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
         t["compare"] = "The models " + line + "."
     t["scenario"] = ("Move the sliders to try a budget; the change is against current "
-                     "spend, computed on every posterior draw.")
+                     "spend, computed on every posterior draw"
+                     + (" (for Robyn, on each of its Pareto-optimal models)"
+                        if any(ms.get(m).model_selection for m in names) else "") + ".")
     return t
 
 

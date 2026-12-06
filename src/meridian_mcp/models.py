@@ -129,8 +129,11 @@ class ModelSet:
                 "period": r.period,
                 "channels": r.list_channels(),
                 "health_verdict": r.model_health()["verdict"],
-                "posterior_draws": r.n_draws,
+                "posterior_draws": 0 if r.model_selection else r.n_draws,
+                "uncertainty_kind": r.uncertainty_kind,
             }
+            if r.model_selection:
+                row["pareto_models"] = r.n_draws
             if r.calibration_recorded:
                 row["calibrated_channels"] = sorted(r.calibration)
             out.append(row)

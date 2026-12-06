@@ -1,0 +1,227 @@
+"""The Robyn exporter without R: config parsing, the job file, and the export
+built from what rapid_mmm_robyn.R wrote in a real Robyn 3.12.1 run (saved in
+tests/fixtures/robyn_3_12_1, paths removed)."""
+
+import csv
+import json
+import math
+from pathlib import Path
+
+import pytest
+
+from meridian_mcp import robyn_export as rx
+from meridian_mcp.export_common import write_export
+from meridian_mcp.results import MMMResults
+
+from fit_data import CHANNELS, WEEKS, config_for, write_weekly_csv
+
+FIXTURE = Path(__file__).resolve().parent / "fixtures" / "robyn_3_12_1"
+
+
+@pytest.fixture
+def config(tmp_path):
+    start = write_weekly_csv(tmp_path / "weekly.csv")
+    return config_for(tmp_path / "weekly.csv", start)
+
+
+# ------------------------------------------------------------- config
+
+def test_spec_defaults_and_overrides():
+    spec = rx.parse_robyn_spec(None, ["tv_spend", "search_spend"])
+    assert spec["adstock"] == "geometric" and spec["iterations"] == 2000 and spec["trials"] == 5
+    assert spec["hyperparameters"]["tv_spend_alphas"] == [0.5, 3.0]
+    assert spec["hyperparameters"]["search_spend_thetas"] == [0.0, 0.5]
+    spec = rx.parse_robyn_spec({"hyperparameters": {"*": {"thetas": [0.1, 0.3]},
+                                                    "tv_spend": {"thetas": [0.3, 0.8]}}},
+                               ["tv_spend", "search_spend"])
+    assert spec["hyperparameters"]["tv_spend_thetas"] == [0.3, 0.8]
+    assert spec["hyperparameters"]["search_spend_thetas"] == [0.1, 0.3]
+    w = rx.parse_robyn_spec({"adstock": "weibull_cdf"}, ["tv_spend"])
+    assert {"tv_spend_shapes", "tv_spend_scales"} <= set(w["hyperparameters"])
+
+
+@pytest.mark.parametrize("bad", [
+    {"adstock": "delayed"},
+    {"hyperparameters": {"radio": {"alphas": [1, 2]}}},
+    {"hyperparameters": {"tv_spend": {"alphas": [3, 1]}}},
+    {"hyperparameters": {"tv_spend": {"shapes": [1, 2]}}},   # not a geometric parameter
+    {"iterations": 0},
+    {"pareto_fronts": "many"},
+])
+def test_spec_rejects_bad_input(bad):
+    with pytest.raises(ValueError):
+        rx.parse_robyn_spec(bad, ["tv_spend"])
+
+
+def test_holdout_must_be_the_tail():
+    dates = [f"2025-{m:02d}-01" for m in range(1, 13)]
+    h = rx.parse_robyn_holdout({"dates": [["2025-10-01", "2025-12-01"]]}, dates)
+    assert h["train_size"] == pytest.approx(9 / 12) and h["n_holdout"] == 3
+    assert rx.parse_robyn_holdout(None, dates) is None
+    with pytest.raises(ValueError, match="last date"):
+        rx.parse_robyn_holdout({"dates": [["2025-05-01", "2025-06-01"]]}, dates)
+    with pytest.raises(ValueError, match="single date"):
+        rx.parse_robyn_holdout({"dates": [["2025-10-01", "2025-10-01"],
+                                          ["2025-12-01", "2025-12-01"]]}, dates)
+    with pytest.raises(ValueError, match="half"):
+        rx.parse_robyn_holdout({"dates": [["2025-03-01", "2025-12-01"]]}, dates)
+
+
+def test_national_rows_sum_geos(config):
+    rows, notes = rx.read_national(config)
+    assert len(rows) == WEEKS
+    with open(config["csv_path"], newline="", encoding="utf-8") as f:
+        raw = list(csv.DictReader(f))
+    first = [r for r in raw if r["week"] == rows[0]["week"]]
+    assert rows[0]["tv_spend"] == pytest.approx(sum(float(r["tv_spend"]) for r in first))
+    assert rows[0]["price_index"] == pytest.approx(
+        sum(float(r["price_index"]) for r in first) / len(first))
+    assert "2 geos" in notes[0]
+
+
+def test_calibration_maps_to_robyns_lift(config):
+    rows, _ = rx.read_national(config)
+    column_of = {v: k for k, v in config["channel_columns"].items()}
+    tests, notes = rx.parse_robyn_calibration(config["calibration"], rows, "week", column_of)
+    t = tests[0]
+    window = sum(r["search_spend"] for r in rows if "2025-06-02" <= r["week"] <= "2025-07-13")
+    assert t["experiment_roi"] == pytest.approx(2.4)
+    assert t["robyn"]["spend"] == pytest.approx(window)
+    assert t["robyn"]["liftAbs"] == pytest.approx(2.4 * window)
+    # delta_y / sigma = 8: near certain, but capped below 1.
+    assert t["robyn"]["confidence"] == 0.9999
+    # The test moved 1,000, not the window's spend, and ran in one geo: both said.
+    assert any("overstates" in n for n in notes) and any("geo 'east'" in n for n in notes)
+    one = dict(config["calibration"][0], sigma=2400 / 1.6448536, geo=None)
+    conf = rx.parse_robyn_calibration([one], rows, "week", column_of)[0][0]["robyn"]["confidence"]
+    assert conf == pytest.approx(0.9, abs=1e-4)
+
+
+@pytest.mark.parametrize("change, match", [
+    ({"channel": "radio"}, "radio"),
+    ({"delta_x": 0}, "delta_x"),
+    ({"sigma": -1}, "positive"),
+    ({"roi": 2.0}, "not both"),
+    ({"start_date": "2030-01-01", "end_date": "2030-02-01"}, "no spend"),
+    ({"confidence": 1.2}, "confidence"),
+])
+def test_calibration_rejects_bad_input(config, change, match):
+    rows, _ = rx.read_national(config)
+    column_of = {v: k for k, v in config["channel_columns"].items()}
+    with pytest.raises(ValueError, match=match):
+        rx.parse_robyn_calibration([{**config["calibration"][0], **change}], rows, "week",
+                                   column_of)
+
+
+def test_job_file(config, tmp_path):
+    rows, _ = rx.read_national(config)
+    job, extras = rx.build_job(config, rows, tmp_path, (0.5, 1.0, 2.0), "revenue")
+    assert job["media"] == ["tv_spend", "search_spend", "social_spend"]
+    assert job["context_vars"] == ["price_index"]
+    assert job["dep_var_type"] == "revenue"
+    assert job["ts_validation"] is True
+    assert job["hyperparameters"]["train_size"] == [44 / 52, 44 / 52]
+    assert job["multipliers"] == [0.5, 1.0, 1.01, 2.0]   # 1.01 for mROI
+    assert job["calibration"][0]["channel"] == "search_spend"
+    assert job["window_start"] == rows[0]["week"] and job["window_end"] == rows[-1]["week"]
+    json.dumps(job)  # it is written as JSON for R
+
+
+# ------------------------------------------------------ R not available
+
+def test_missing_rscript_is_a_clear_error(monkeypatch):
+    monkeypatch.setenv("RSCRIPT", "")
+    monkeypatch.setattr(rx.shutil, "which", lambda _: None)
+    monkeypatch.setattr(rx.glob, "glob", lambda _: [])
+    with pytest.raises(rx.RobynNotAvailable, match="install.packages\\('Robyn'\\)"):
+        rx.find_rscript()
+
+
+def test_r_errors_become_clear_errors(monkeypatch, tmp_path):
+    class Done:
+        returncode, stdout = 3, ""
+        stderr = "RAPID_MMM_ERROR: the R package 'Robyn' is not installed.\n"
+    monkeypatch.setattr(rx, "find_rscript", lambda _=None: "Rscript")
+    monkeypatch.setattr(rx.subprocess, "run", lambda *a, **k: Done())
+    job = {"model_dir": str(tmp_path), "out_json": str(tmp_path / "x.json")}
+    with pytest.raises(rx.RobynNotAvailable, match="not installed"):
+        rx.run_robyn(job)
+    Done.returncode, Done.stderr = 1, "Error in robyn_run: something broke\n"
+    with pytest.raises(RuntimeError, match="something broke"):
+        rx.run_robyn(job)
+
+
+def test_the_r_script_checks_robyns_api():
+    script = rx.R_SCRIPT.read_text(encoding="utf-8")
+    assert "formals(" in script and "compareVersion" in script
+    assert rx.R_SCRIPT.parent.name == "robyn"
+
+
+# ----------------------------------------- export from a real Robyn run
+
+@pytest.fixture(scope="module")
+def saved():
+    return rx.load_saved(FIXTURE)
+
+
+def test_export_round_trip(saved, tmp_path):
+    raw, job, extras = saved
+    export = rx.extract(raw, job, extras, currency="USD", model_name="robyn-fixture")
+    out = write_export(export, tmp_path / "export")
+    r = MMMResults.load(out)
+    assert r.list_channels() == sorted(CHANNELS)
+    assert r.engine == "Robyn 3.12.1 (R 4.6.2)"
+    assert r.uncertainty_kind == "model_selection" and r.interpolation == "pchip"
+    assert r.n_draws == len(raw["cluster"]["models"])
+    assert r.period == "2025-01-06/2025-12-29"
+    # Robyn's own response function at current spend, over the window's weeks.
+    for col, name in extras["channel_names"].items():
+        assert r.channels[name].incremental_outcome == pytest.approx(
+            raw["robyn_total_at_current"][col] * raw["window"]["n"])
+        assert r.channels[name].spend == pytest.approx(raw["spend"][col])
+    info = json.loads((out / "model_info.json").read_text(encoding="utf-8"))
+    assert "decomposition" in info["notes"]["response_function"].lower()
+    assert "ci_level" not in info
+
+
+def test_export_health_from_robyns_diagnostics(saved):
+    raw, job, extras = saved
+    h = rx.extract(raw, job, extras)["model_info"]["health"]
+    checks = {c["name"]: c for c in h["checks"]}
+    # 300 iterations is far too few: Robyn says it didn't converge.
+    assert checks["Convergence"]["status"] == "REVIEW"
+    assert "NOT converged" in checks["Convergence"]["message"]
+    assert "validation" in checks["Goodness of fit"]["message"]
+    assert checks["Model-selection spread"]["status"] == "REVIEW"   # only 2 models
+    assert "Calibration" in checks and "Decomposition (DECOMP.RSSD)" in checks
+    assert h["holdout_window"] == {"dates": [["2025-11-10", "2025-12-29"]]}
+    assert {"all", "train", "test"} <= set(h["fit"]["national"])
+    assert h["robyn"]["select_model"] == raw["select_model"]
+
+
+def test_export_calibration_record(saved, tmp_path):
+    raw, job, extras = saved
+    out = write_export(rx.extract(raw, job, extras), tmp_path / "e")
+    r = MMMResults.load(out)
+    cal = r.channel_roi("search")["calibration"]
+    assert cal["calibrated"] is True and "third objective" in cal["note"]
+    assert cal["experiments"][0]["model_lift"] == pytest.approx(
+        raw["calibration"][0]["decompAbsScaled"])
+    assert r.channel_roi("tv")["calibration"]["calibrated"] is False
+
+
+def test_fit_stats_without_numpy():
+    s = rx.fit_stats([1.0, 2.0, 3.0, 4.0], [1.1, 1.9, 3.2, 3.8])
+    assert s["r_squared"] == pytest.approx(1 - 0.1 / 5)
+    assert s["mape"] == pytest.approx((0.1 + 0.05 + 0.2 / 3 + 0.05) / 4)
+    assert s["wmape"] == pytest.approx(0.6 / 10)
+    assert math.isfinite(s["r_squared"])
+
+
+def test_export_cli_from_saved_model(tmp_path, capsys):
+    rx.main_export(["--model", str(FIXTURE), "--out", str(tmp_path / "out"),
+                    "--currency", "USD"])
+    assert (tmp_path / "out" / "response_curve_draws.csv").exists()
+    assert "Wrote" in capsys.readouterr().out
+    with pytest.raises(FileNotFoundError, match="rapid-mmm-fit-robyn"):
+        rx.load_saved(tmp_path)

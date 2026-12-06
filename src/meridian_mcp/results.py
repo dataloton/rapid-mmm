@@ -32,6 +32,11 @@ Points = tuple[tuple[float, float], ...]
 # Relative spend increase used for marginal ROI, matching Meridian's 1% default.
 MROI_STEP = 0.01
 
+# Model-health thresholds. R-hat limits match Meridian's ConvergenceConfig.
+RHAT_OK = 1.2
+RHAT_FAIL = 10.0
+HOLDOUT_MAPE_CAUTION = 0.20
+
 
 def interpolate(points: Points, spend: float) -> float:
     """Incremental outcome at ``spend`` on a piecewise-linear curve.
@@ -124,6 +129,12 @@ class MMMResults:
     interactions: tuple[Interaction, ...] = ()
     ci_level: float = 0.9
     notes: dict = field(default_factory=dict)
+    # Fit diagnostics exported from the model (see model_health).
+    health: dict = field(default_factory=dict)
+    # Lift tests used to calibrate ROI priors, keyed by channel.
+    calibration: dict = field(default_factory=dict)
+    # True when the export says which channels were calibrated (even none).
+    calibration_recorded: bool = False
 
     # ------------------------------------------------------------------ load
 
@@ -179,6 +190,11 @@ class MMMResults:
                     raise ValueError(f"interactions.csv names unknown channel {ch!r}")
             interactions.append(Interaction(a, b, float(row["lift"])))
 
+        calibration = (info.get("calibration") or {}).get("channels", {})
+        for ch in calibration:
+            if ch not in channels:
+                raise ValueError(f"model_info.json calibration names unknown channel {ch!r}")
+
         media_total = sum(c.incremental_outcome for c in channels.values())
         synergy_total = sum(i.lift for i in interactions)
         total = float(info.get("total_outcome", media_total + synergy_total))
@@ -195,6 +211,9 @@ class MMMResults:
             interactions=tuple(interactions),
             ci_level=float(info.get("ci_level", 0.9)),
             notes=info.get("notes", {}),
+            health=info.get("health") or {},
+            calibration=calibration,
+            calibration_recorded="calibration" in info,
         )
 
     # --------------------------------------------------------------- helpers
@@ -275,6 +294,126 @@ class MMMResults:
             out["mroi_ci"] = self._ci(mroi)
             out["probability_roi_above_1"] = sum(v > c.spend for v in inc) / len(inc)
         out.update(self._uncertainty())
+        if self.calibration_recorded:
+            out["calibration"] = self._calibration_for(c.name)
+        warnings = self.health.get("channel_warnings", {}).get(c.name)
+        if warnings:
+            out["model_warnings"] = list(warnings)
+        return out
+
+    def _calibration_for(self, name: str) -> dict:
+        tests = self.calibration.get(name)
+        if not tests:
+            return {"calibrated": False,
+                    "note": "Not calibrated: this channel's ROI comes from the model alone."}
+        tests = tests if isinstance(tests, list) else [tests]
+        parts = []
+        for t in tests:
+            p = f"lift test ROI {t['experiment_roi']:.2f}"
+            if t.get("standard_error") is not None:
+                p += f" (SE {t['standard_error']:.2f})"
+            if t.get("start_date") and t.get("end_date"):
+                p += f", {t['start_date']} to {t['end_date']}"
+            parts.append(p)
+        return {
+            "calibrated": True,
+            "experiments": tests,
+            "note": "Calibrated with experiment: " + "; ".join(parts)
+                    + ". The model's ROI prior for this channel was built from "
+                    + ("this test." if len(tests) == 1 else "these tests."),
+        }
+
+    def model_health(self) -> dict:
+        """Fit diagnostics with a plain-English verdict and warnings."""
+        h = self.health
+        if not h:
+            return {
+                "verdict": "Unknown",
+                "explanation": "No diagnostics were exported with this model, so "
+                               "its fit can't be checked. Re-export with "
+                               "rapid-mmm-export to include them.",
+                "warnings": [],
+            }
+
+        # Our own short warnings, keyed by the Meridian check that covers the
+        # same ground, so that check's longer message isn't repeated.
+        own: dict[str, list[tuple[bool, str]]] = {}  # check -> [(is_fatal, msg)]
+        rhat = h.get("max_r_hat")
+        if rhat is not None:
+            if rhat > RHAT_FAIL:
+                own.setdefault("Convergence", []).append((True, (
+                    f"Chains did not converge: max R-hat is {rhat:.2f} (should be "
+                    f"below {RHAT_OK}). Results are unreliable; run more MCMC "
+                    "samples or simplify the model.")))
+            elif rhat > RHAT_OK:
+                own.setdefault("Convergence", []).append((False, (
+                    f"Chains are not fully converged: max R-hat is {rhat:.2f} "
+                    f"(should be below {RHAT_OK}); run more MCMC samples.")))
+
+        fit = h.get("fit", {})
+        level = "national" if "national" in fit else next(iter(fit), None)
+        test = (fit.get(level) or {}).get("test") if level else None
+        if test:
+            if test.get("r_squared") is not None and test["r_squared"] < 0:
+                own.setdefault("Goodness of fit", []).append((True, (
+                    f"Holdout R² is {test['r_squared']:.2f}: the model predicts "
+                    "held-out weeks worse than their average.")))
+            if test.get("mape") is not None and test["mape"] > HOLDOUT_MAPE_CAUTION:
+                own.setdefault("Goodness of fit", []).append((False, (
+                    f"Holdout error is high: MAPE {test['mape']:.0%} on weeks the "
+                    f"model didn't see (above {HOLDOUT_MAPE_CAUTION:.0%}).")))
+
+        fatal, caution = [], []
+        status = (h.get("status") or "").upper()
+        checks = h.get("checks", [])
+        for chk in checks:
+            st = (chk.get("status") or "").upper()
+            name = chk.get("name", "Check")
+            if name in own:
+                # Meridian failing the check makes our warnings for it fatal.
+                for is_fatal, msg in own.pop(name):
+                    (fatal if is_fatal or st == "FAIL" else caution).append(msg)
+                continue
+            msg = f"{name}: {chk.get('message') or st.lower()}"
+            if st == "FAIL":
+                fatal.append(msg)
+            elif st == "REVIEW":
+                caution.append(msg)
+        for items in own.values():
+            for is_fatal, msg in items:
+                (fatal if is_fatal else caution).append(msg)
+
+        if status == "FAIL" or fatal:
+            verdict = "Not reliable"
+            explanation = ("The model failed at least one critical check. Don't base "
+                           "budget decisions on it until the issues below are fixed.")
+        elif status == "REVIEW" or caution:
+            verdict = "Usable with caution"
+            explanation = ("The model passed the critical checks, but some results "
+                           "need a closer look before you act on them.")
+        else:
+            verdict = "Healthy"
+            explanation = "The model passed all of Meridian's quality checks."
+
+        out = {
+            "verdict": verdict,
+            "explanation": explanation,
+            "warnings": fatal + caution,
+            "meridian_status": h.get("status"),
+            "meridian_summary": h.get("summary"),
+            "health_score": h.get("health_score"),
+            "max_r_hat": rhat,
+            "max_r_hat_parameter": h.get("max_r_hat_parameter"),
+            "fit": fit,
+            "holdout": bool(test),
+            "channel_warnings": h.get("channel_warnings", {}),
+            "calibrated_channels": sorted(self.calibration),
+            "checks": checks,
+        }
+        if h.get("source"):
+            out["source"] = h["source"]
+        if h.get("notes"):
+            out["notes"] = h["notes"]
         return out
 
     def channel_contribution(self, name: str | None = None) -> dict:
@@ -345,6 +484,10 @@ class MMMResults:
             out["total_roi_ci"] = [v / total_spend for v in self._ci(totals)]
         if self.notes:
             out["notes"] = self.notes
+        if self.health:
+            out["model_health"] = self.model_health()["verdict"]
+        if self.calibration_recorded:
+            out["calibrated_channels"] = sorted(self.calibration)
         out.update(self._uncertainty())
         return out
 

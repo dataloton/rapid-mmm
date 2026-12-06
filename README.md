@@ -11,7 +11,8 @@ numbers: ROI with credible intervals, what-if scenarios, channel synergies and
 budget optimisation.
 
 > **The data in this repo is synthetic.** The channels, spend, ROI, posterior
-> draws and synergy in `data/` are made-up numbers for demonstration, generated
+> draws, synergy, fit diagnostics and lift test in `data/` are made-up numbers
+> for demonstration, generated
 > by [`scripts/generate_synthetic_data.py`](scripts/generate_synthetic_data.py).
 > They do not come from a real model or a real business.
 
@@ -143,8 +144,9 @@ entry in the Desktop config.
 | Tool | Returns |
 | --- | --- |
 | `list_channels()` | The media channels in the model |
-| `get_model_summary()` | Totals, synergy and per-channel spend, incremental outcome, ROI and mROI, with intervals |
-| `get_channel_roi(channel)` | ROI and marginal ROI for one channel, with intervals and P(ROI > 1) |
+| `get_model_health()` | How far to trust the model: a plain-English verdict, warnings, R-hat, in-sample and holdout fit, Meridian's review checks |
+| `get_model_summary()` | Totals, synergy, the health verdict and per-channel spend, incremental outcome, ROI and mROI, with intervals |
+| `get_channel_roi(channel)` | ROI and marginal ROI for one channel, with intervals, P(ROI > 1), whether a lift test calibrated it and any model warnings |
 | `get_channel_contribution(channel?)` | Share of total outcome from each channel, each synergy and baseline |
 | `run_budget_scenario(budget)` | Predicted change for a new spend per channel, with interval and P(gain) |
 | `optimize_budget(total_budget?, min_spend?, max_spend?, max_change_pct?)` | The spend split that maximises predicted outcome within your constraints |
@@ -154,6 +156,54 @@ credible interval by default (`ci_level` in `model_info.json`). Without draws,
 the same tools return point estimates and say so in an `uncertainty` field.
 
 The examples below are real outputs from the synthetic data, rounded.
+
+### `get_model_health`
+
+*"Can we trust this model?"*
+
+```jsonc
+// call
+{}
+
+// result (checks and per-set fit shortened)
+{
+  "verdict": "Usable with caution",
+  "explanation": "The model passed the critical checks, but some results need a closer look before you act on them.",
+  "warnings": [
+    "High variance: TV's ROI posterior is wide; consider an experiment to narrow it."
+  ],
+  "meridian_status": "REVIEW",
+  "health_score": 82.0,
+  "max_r_hat": 1.04,
+  "fit": { "national": {
+    "train": { "r_squared": 0.93, "mape": 0.055, "wmape": 0.052 },
+    "test":  { "r_squared": 0.84, "mape": 0.087, "wmape": 0.083 }
+  } },
+  "holdout": true,
+  "channel_warnings": { "tv": ["High variance: its ROI is very uncertain."] },
+  "calibrated_channels": ["search"],
+  "checks": [
+    { "name": "Convergence", "status": "PASS", "message": "The model has converged.", "channels": [] },
+    { "name": "High variance", "status": "REVIEW", "message": "TV's ROI posterior is wide; ...", "channels": ["tv"] }
+  ]
+}
+```
+
+The verdict combines three things the exporter reads from Meridian:
+
+| Verdict | When |
+| --- | --- |
+| **Not reliable** | Meridian's review fails, R-hat is above 10 (the chains never converged), or the holdout R² is below 0 (worse than predicting the average) |
+| **Usable with caution** | Meridian flags a check for review, R-hat is above 1.2, or the holdout MAPE is above 20% |
+| **Healthy** | None of the above |
+| **Unknown** | The export has no diagnostics (for example, hand-made files) |
+
+The checks come from Meridian's `ModelReviewer` (convergence, baseline,
+posterior predictive check, goodness of fit and per-channel ROI checks) and
+the fit metrics from `Analyzer.predictive_accuracy()`. When the model was fitted
+with a holdout, the fit is split into `train` and `test`, and the test numbers
+are the ones that show whether the model predicts weeks it hasn't seen.
+Channels a check flags also carry the warning in `get_channel_roi`.
 
 ### `get_channel_roi`
 
@@ -176,7 +226,12 @@ The examples below are real outputs from the synthetic data, rounded.
   "probability_roi_above_1": 0.67,
   "ci_level": 0.9,
   "currency": "USD",
-  "period": "2026-01-01/2026-06-30"
+  "period": "2026-01-01/2026-06-30",
+  "calibration": {
+    "calibrated": false,
+    "note": "Not calibrated: this channel's ROI comes from the model alone."
+  },
+  "model_warnings": ["High variance: its ROI is very uncertain."]
 }
 ```
 
@@ -184,7 +239,24 @@ The point estimate says TV returns $1.20 per dollar, but the interval runs
 from $0.63 to $2.12 and there's a one-in-three chance it doesn't pay back at
 all. `mroi` (marginal ROI) is the return on the *next* dollar, which is what
 matters for budget decisions: at $0.50, TV is past the point where more spend
-pays back.
+pays back. Meridian's review flags the same thing in `model_warnings`.
+
+Search, by contrast, was calibrated with a lift test, so its answer says so:
+
+```jsonc
+// get_channel_roi({ "channel": "search" }), calibration field
+"calibration": {
+  "calibrated": true,
+  "experiments": [{ "experiment_roi": 3.3, "standard_error": 0.45,
+                    "start_date": "2026-03-02", "end_date": "2026-04-12",
+                    "total_spend": 40000.0, "kpi_type": "revenue" }],
+  "note": "Calibrated with experiment: lift test ROI 3.30 (SE 0.45), 2026-03-02 to 2026-04-12. The model's ROI prior for this channel was built from this test."
+}
+```
+
+The model's search ROI (3.5, interval 2.88 to 4.13) sits close to the test's
+3.3, which is what you'd hope to see: the prior came from the experiment and
+the data didn't pull far away from it.
 
 ### `run_budget_scenario`
 
@@ -255,7 +327,8 @@ an interval) and the TV × search synergy ($30k, 1.2%). Pass
 `{ "channel": "tv" }` for a single channel.
 
 `get_model_summary()` returns totals (spend $380k, incremental revenue $780k,
-overall ROI 2.05 with a 90% interval of 1.67 to 2.64) and the
+overall ROI 2.05 with a 90% interval of 1.67 to 2.64), the health verdict
+(`"model_health": "Usable with caution"`), the calibrated channels and the
 `get_channel_roi` figures for every channel in one call.
 
 ## Using your own model
@@ -265,7 +338,7 @@ example of each.
 
 | File | Required | Contents |
 | --- | --- | --- |
-| `model_info.json` | yes | `model_name`, `outcome`, `currency`, `period`, `total_outcome`, `baseline_outcome`, optional `ci_level` |
+| `model_info.json` | yes | `model_name`, `outcome`, `currency`, `period`, `total_outcome`, `baseline_outcome`; optional `ci_level`, `health` (fit diagnostics) and `calibration` (lift tests per channel) |
 | `channel_summary.csv` | yes | `channel,spend,incremental_outcome,roi,mroi`, one row per channel |
 | `response_curves.csv` | for scenarios | `channel,spend,incremental_outcome`, several spend levels per channel |
 | `response_curve_draws.csv` | for intervals | `channel,draw,spend,incremental_outcome`, one curve per posterior draw |
@@ -304,7 +377,39 @@ rapid-mmm-fit --config fit_config.json --out results --currency CAD
 ```
 
 This fits the model, writes the export to `results/` and saves the fitted
-model next to it. A full fit with the default sampling settings is slow on a
+model next to it. The export includes the fit diagnostics behind
+`get_model_health`.
+
+**Hold out weeks** to see how the model predicts data it wasn't fitted on.
+Add a `holdout` block with date ranges, or a random share of geo-weeks:
+
+```jsonc
+"holdout": { "dates": [["2026-05-04", "2026-06-29"]] }
+// or
+"holdout": { "random_ratio": 0.1, "seed": 0 }
+```
+
+This becomes Meridian's `HoldoutSpec`, and the health block then reports
+train and test R², MAPE and wMAPE separately.
+
+**Calibrate with experiments.** If you ran a lift test (a geo experiment or a
+conversion lift study), add it to a `calibration` list:
+
+```json
+"calibration": [{
+  "channel": "search", "roi": 3.3, "standard_error": 0.45,
+  "start_date": "2026-03-02", "end_date": "2026-04-12", "total_spend": 40000
+}]
+```
+
+`roi` is the incremental outcome per unit of spend the test measured, and
+`total_spend` what the channel spent during the test. `kpi_type` defaults to
+`"revenue"`. The tests go to Meridian's `CalibrationBuilder`, which turns them
+into ROI priors for those channels (several tests per channel are combined),
+and the fit uses `media_prior_type: "roi"` unless `model_spec` says otherwise.
+The export records each test, which is how `get_channel_roi` can say a channel
+was calibrated with an experiment. Models exported with `rapid-mmm-export`
+also record calibration when their ROI priors were built this way. A full fit with the default sampling settings is slow on a
 CPU; Colab with a GPU is the easy option.
 
 **Export a model you already fitted**, for example in a notebook:
@@ -323,6 +428,27 @@ The exporter builds response curves the same way Meridian does: it scales
 each channel's historical media by a multiplier across all geos and weeks and
 reads the incremental outcome for every posterior draw. Its ROI and mROI
 match Meridian's own `Analyzer.roi()` and `Analyzer.marginal_roi()` means.
+[`tests/test_meridian_fit.py`](tests/test_meridian_fit.py) checks that, along
+with the holdout and calibration path, on a small real fit (Meridian 2.2.2,
+about two minutes on a Colab CPU):
+
+| Channel | ROI (export) | ROI (Meridian) | mROI (export) | mROI (Meridian) |
+| --- | --- | --- | --- | --- |
+| tv | 0.6231 | 0.6231 | 0.2956 | 0.2956 |
+| search | 2.3737 | 2.3737 | 1.2253 | 1.2253 |
+| social | 1.4422 | 1.4422 | 0.7241 | 0.7241 |
+
+That fit is deliberately tiny (2 chains of 60 draws), and `get_model_health`
+says so: verdict "Not reliable", because the chains haven't converged (R-hat
+2.84) and the holdout R² is −29.96. Its real health block is kept in
+[`tests/fixtures/`](tests/fixtures/meridian_2_2_2_health.json) so the normal
+test suite checks the verdict against Meridian's actual output format. The
+test is skipped unless Meridian is installed:
+
+```powershell
+pip install -e ".[meridian,dev]"
+pytest -m meridian
+```
 
 ## Limitations
 
@@ -339,6 +465,13 @@ match Meridian's own `Analyzer.roi()` and `Analyzer.marginal_roi()` means.
   saturated, so the server never extrapolates past what the model saw.
 - **Between exported points, curves are linear**, so optimised plans tend to
   land on curve points. Export more multipliers for a smoother curve.
+- **The health verdict is a screen, not a sign-off.** It summarises
+  Meridian's own checks and a few thresholds (R-hat 1.2 and 10, holdout MAPE
+  20%). A "Healthy" model can still be wrong if, say, an important driver is
+  missing from the data.
+- **Calibration works through priors.** A lift test shapes a channel's ROI
+  prior; the posterior can still move away from it if the data disagrees.
+  Compare the model's ROI with the test's before treating it as confirmed.
 
 ## Project layout
 
@@ -352,5 +485,8 @@ src/meridian_mcp/
   meridian_export.py          fit Meridian and export (optional extra)
 tests/
   test_results.py             logic, intervals, synergy, optimiser, tools
-  test_export.py              exporter file round trip
+  test_health.py              health verdicts, calibration notes, import hygiene
+  test_export.py              exporter round trip, holdout and calibration config
+  test_meridian_fit.py        tiny real Meridian fit (pytest -m meridian)
+  fixtures/                   health block from a real Meridian 2.2.2 fit
 ```

@@ -1,0 +1,113 @@
+{
+ "_comment": "Real health block from tests/test_meridian_fit.py's tiny fit (2 chains x 60 draws, 8-week holdout, search calibrated), run on Colab with Google Meridian 2.2.2. channel_warnings use the exporter's current wording.",
+ "source": "Google Meridian 2.2.2",
+ "fit": {
+  "geo": {
+   "train": {
+    "r_squared": 0.9808796682754017,
+    "mape": 0.019476291546591754,
+    "wmape": 0.019941459375950116
+   },
+   "test": {
+    "r_squared": -6.2934991488094845,
+    "mape": 0.29591167701185217,
+    "wmape": 0.2920441982584837
+   },
+   "all": {
+    "r_squared": 0.5645388244531063,
+    "mape": 0.06200481238740105,
+    "wmape": 0.05843174061532298
+   }
+  },
+  "national": {
+   "train": {
+    "r_squared": 0.999566666567718,
+    "mape": 0.002293479179772925,
+    "wmape": 0.0023232251271475012
+   },
+   "test": {
+    "r_squared": -29.96328343720157,
+    "mape": 0.2954868456945495,
+    "wmape": 0.29204419825848377
+   },
+   "all": {
+    "r_squared": 0.4120840024055237,
+    "mape": 0.047400150951277024,
+    "wmape": 0.043305692935323395
+   }
+  }
+ },
+ "max_r_hat": 2.8404878703657124,
+ "max_r_hat_parameter": "knot_values",
+ "status": "FAIL",
+ "summary": "Failed: Quality issues were detected in your model. Follow recommendations to address any failed checks and review results to determine if further action is needed.",
+ "health_score": 89.86452507659507,
+ "checks": [
+  {
+   "name": "Convergence",
+   "status": "FAIL",
+   "message": "The model hasn't fully converged, and the `max_r_hat` for parameter `knot_values` is 2.84. Manually inspect the parameters with high R-hat values to determine if the results are acceptable for your use case, and consider increasing MCMC iterations or investigating model misspecification.",
+   "channels": []
+  },
+  {
+   "name": "Baseline",
+   "status": "PASS",
+   "message": "The posterior probability that the baseline is negative is 0.00. We recommend visually inspecting the baseline time series in the Model Fit charts to confirm this.",
+   "channels": []
+  },
+  {
+   "name": "Posterior predictive check",
+   "status": "PASS",
+   "message": "The Bayesian posterior predictive p-value is 0.31. The observed total outcome is consistent with the model's posterior predictive distribution.",
+   "channels": []
+  },
+  {
+   "name": "Goodness of fit",
+   "status": "REVIEW",
+   "message": "R-squared = 0.4121 (All), 0.9996 (Train), -29.9633 (Test); MAPE = 0.0474 (All), 0.0023 (Train), 0.2955 (Test); wMAPE = 0.0433 (All), 0.0023 (Train), 0.2920 (Test). A negative R-squared signals a potential conflict between your priors and the data, and it warrants investigation. If this conflict is intentional (due to an informative prior), no further action is needed. If it's unintentional, we recommend relaxing your priors to be less restrictive.",
+   "channels": []
+  },
+  {
+   "name": "Prior-posterior shift",
+   "status": "REVIEW",
+   "message": "We've detected channel(s) `search` where the posterior distribution did not significantly shift from the prior. This suggests the data signal for these channels was not strong enough to update the model's beliefs. Please review these channels to see if this is expected (due to a strong priors) or problematic (due to a weak signal).",
+   "channels": [
+    "search"
+   ]
+  },
+  {
+   "name": "ROI consistency",
+   "status": "PASS",
+   "message": "The posterior distribution of the ROI is within a reasonable range, aligning with the custom priors you provided.",
+   "channels": []
+  },
+  {
+   "name": "Implausible ROI",
+   "status": "PASS",
+   "message": "All channels have plausible ROI estimates.",
+   "channels": []
+  },
+  {
+   "name": "High variance",
+   "status": "PASS",
+   "message": "All channels have acceptable ROI variance.",
+   "channels": []
+  },
+  {
+   "name": "Potential bias",
+   "status": "REVIEW",
+   "message": "We've detected channel(s) `tv` with very low correlation with all included control variables. Some channels have low correlation with all controls. These channels might have biased posterior estimates due to missing potential confounders. We recommend checking if important controls are missing or calibrating these channels using an incrementality experiment to address this.",
+   "channels": [
+    "tv"
+   ]
+  }
+ ],
+ "channel_warnings": {
+  "search": [
+   "Prior-posterior shift: the data barely moved its ROI away from the prior, so the ROI mostly reflects the prior assumption."
+  ],
+  "tv": [
+   "Potential bias: its spend has very low correlation with every control variable, so a missing confounder could bias its ROI."
+  ]
+ }
+}

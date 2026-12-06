@@ -213,6 +213,7 @@ def test_server_tools_registered():
         "get_channel_contribution",
         "run_budget_scenario",
         "optimize_budget",
+        "get_model_health",
     }
     assert server.get_channel_roi("search")["roi"] == 3.5
     assert server.optimize_budget(max_change_pct=0.3)["total_change"] > 0

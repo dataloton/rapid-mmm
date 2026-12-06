@@ -40,8 +40,21 @@ def get_model_summary() -> dict:
 @mcp.tool()
 def get_channel_roi(channel: str) -> dict:
     """Spend, incremental outcome, ROI and marginal ROI for one channel, with
-    credible intervals and P(ROI > 1) when posterior draws are available."""
+    credible intervals and P(ROI > 1) when posterior draws are available.
+    Says whether the channel's ROI was calibrated with a lift test, and lists
+    any warnings Meridian raised about the channel."""
     return get_results().channel_roi(channel)
+
+
+@mcp.tool()
+def get_model_health() -> dict:
+    """How far to trust the model: a plain-English verdict ("Healthy",
+    "Usable with caution", "Not reliable" or "Unknown") with warnings, plus
+    the diagnostics behind it: Meridian's quality checks and health score,
+    max R-hat (chain convergence), in-sample and holdout R², MAPE and wMAPE,
+    per-channel warnings and which channels were calibrated with experiments.
+    Check this before relying on ROI or budget answers."""
+    return get_results().model_health()
 
 
 @mcp.tool()

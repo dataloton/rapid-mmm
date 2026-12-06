@@ -6,6 +6,87 @@
   "total_outcome": 2500000,
   "baseline_outcome": 1720000.0,
   "ci_level": 0.9,
+  "health": {
+    "source": "synthetic (format of Google Meridian's ModelReviewer)",
+    "status": "REVIEW",
+    "summary": "Passed with reviews: review the flagged checks.",
+    "health_score": 82.0,
+    "max_r_hat": 1.04,
+    "max_r_hat_parameter": "beta_m",
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.91,
+          "mape": 0.061,
+          "wmape": 0.058
+        },
+        "train": {
+          "r_squared": 0.93,
+          "mape": 0.055,
+          "wmape": 0.052
+        },
+        "test": {
+          "r_squared": 0.84,
+          "mape": 0.087,
+          "wmape": 0.083
+        }
+      }
+    },
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "PASS",
+        "message": "The model has converged.",
+        "channels": []
+      },
+      {
+        "name": "Baseline",
+        "status": "PASS",
+        "message": "Baseline is plausible.",
+        "channels": []
+      },
+      {
+        "name": "Posterior predictive check",
+        "status": "PASS",
+        "message": "Observed outcome is consistent with the model.",
+        "channels": []
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "message": "R-squared and MAPE are reasonable.",
+        "channels": []
+      },
+      {
+        "name": "High variance",
+        "status": "REVIEW",
+        "message": "TV's ROI posterior is wide; consider an experiment to narrow it.",
+        "channels": [
+          "tv"
+        ]
+      }
+    ],
+    "channel_warnings": {
+      "tv": [
+        "High variance: its ROI is very uncertain."
+      ]
+    }
+  },
+  "calibration": {
+    "method": "Lift-test ROI priors built with Meridian's CalibrationBuilder",
+    "channels": {
+      "search": [
+        {
+          "experiment_roi": 3.3,
+          "standard_error": 0.45,
+          "start_date": "2026-03-02",
+          "end_date": "2026-04-12",
+          "total_spend": 40000.0,
+          "kpi_type": "revenue"
+        }
+      ]
+    }
+  },
   "notes": {
     "data": "synthetic, for demonstration only"
   }

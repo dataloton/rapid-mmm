@@ -1,6 +1,14 @@
-"""Round-trip test for the Meridian exporter's file writer (no Meridian needed)."""
+"""Tests for the Meridian exporter that don't need Meridian installed:
+the file writer round trip and the fit config's holdout/calibration parsing."""
 
-from meridian_mcp.meridian_export import write_export
+import pytest
+
+from meridian_mcp.meridian_export import (
+    calibration_record,
+    parse_calibration,
+    parse_holdout,
+    write_export,
+)
 from meridian_mcp.results import MMMResults
 
 
@@ -40,3 +48,73 @@ def test_interactions_reduce_baseline(tmp_path):
     total = c["baseline_share"] + sum(x["share_of_total"] for x in c["channels"]) \
         + sum(x["share_of_total"] for x in c["interactions"])
     assert abs(total - 1) < 1e-9
+
+
+def test_health_and_calibration_round_trip(tmp_path):
+    export = _export()
+    tests = parse_calibration([{"channel": "tv", "roi": 1.4, "standard_error": 0.3,
+                                "start_date": "2026-03-02", "end_date": "2026-04-12",
+                                "total_spend": 40}])
+    export["model_info"]["calibration"] = calibration_record(tests)
+    export["model_info"]["health"] = {
+        "status": "PASS", "max_r_hat": 1.02, "max_r_hat_parameter": "beta_m",
+        "fit": {"national": {"all": {"r_squared": 0.9, "mape": 0.06, "wmape": 0.05},
+                             "test": {"r_squared": 0.8, "mape": 0.09, "wmape": 0.08}}},
+        "checks": [], "channel_warnings": {}}
+    write_export(export, tmp_path)
+    r = MMMResults.load(tmp_path)
+    assert r.model_health()["verdict"] == "Healthy"
+    assert r.channel_roi("tv")["calibration"]["experiments"][0]["experiment_roi"] == 1.4
+
+
+# ------------------------------------------------------------- fit config
+
+def test_parse_holdout_dates():
+    assert parse_holdout({"dates": [["2026-05-04", "2026-06-29"]]}) == {
+        "dates": [["2026-05-04", "2026-06-29"]]}
+    assert parse_holdout(None) is None
+
+
+def test_parse_holdout_random():
+    assert parse_holdout({"random_ratio": 0.1, "seed": 3}) == {"random_ratio": 0.1, "seed": 3}
+
+
+@pytest.mark.parametrize("bad", [
+    {"dates": []},
+    {"dates": [["2026-06-01", "2026-05-01"]]},
+    {"dates": [["June", "July"]]},
+    {"random_ratio": 1.5},
+    {"random_ratio": 0.1, "dates": [["2026-05-04", "2026-06-29"]]},
+    {"weeks": 8},
+])
+def test_parse_holdout_rejects_bad_input(bad):
+    with pytest.raises(ValueError):
+        parse_holdout(bad)
+
+
+def _test(**overrides):
+    t = {"channel": "search", "roi": 3.3, "standard_error": 0.45,
+         "start_date": "2026-03-02", "end_date": "2026-04-12", "total_spend": 40000}
+    t.update(overrides)
+    return t
+
+
+def test_parse_calibration():
+    [t] = parse_calibration([_test()])
+    assert t == {"channel": "search", "experiment_roi": 3.3, "standard_error": 0.45,
+                 "start_date": "2026-03-02", "end_date": "2026-04-12",
+                 "total_spend": 40000.0, "kpi_type": "revenue"}
+    record = calibration_record([t, {**t, "experiment_roi": 2.9}])
+    assert len(record["channels"]["search"]) == 2
+
+
+@pytest.mark.parametrize("bad, match", [
+    ({"channel": "search"}, "missing"),
+    (_test(standard_error=0), "standard_error"),
+    (_test(total_spend=-5), "total_spend"),
+    (_test(end_date="2026-01-01"), "ends before"),
+    (_test(kpi_type="clicks"), "kpi_type"),
+])
+def test_parse_calibration_rejects_bad_input(bad, match):
+    with pytest.raises(ValueError, match=match):
+        parse_calibration([bad])

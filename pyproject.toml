@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "meridian-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "MCP server exposing marketing mix model (MMM) results as tools"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -25,3 +25,4 @@ packages = ["src/meridian_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["meridian: needs Google Meridian installed; runs a tiny real fit (pytest -m meridian)"]

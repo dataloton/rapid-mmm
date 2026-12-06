@@ -142,18 +142,20 @@ to load more than one, and [Engines](docs/engines.md) to fit and export a model.
 ## How it works
 
 ```mermaid
-flowchart LR
-    F["Weekly data (CSV)"] -->|rapid-mmm-fit| M["Fitted Meridian model"]
-    F -->|rapid-mmm-fit-pymc| P["Fitted PyMC-Marketing model"]
-    F -->|"rapid-mmm-fit-robyn (Rscript)"| R["Fitted Robyn model (R)"]
-    M -->|rapid-mmm-export| B["Export folder per model<br/>model_info.json<br/>channel_summary.csv<br/>response_curves.csv<br/>response_curve_draws.csv<br/>interactions.csv (optional)"]
+flowchart TB
+    F["Weekly data (CSV)"]
+    F -->|rapid-mmm-fit| M["Meridian fit"]
+    F -->|rapid-mmm-fit-pymc| P["PyMC-Marketing fit"]
+    F -->|"rapid-mmm-fit-robyn<br/>(Rscript)"| R["Robyn fit (R)"]
+    F -->|rapid-mmm-fit-hb| H["hb fit in PyMC<br/>(geos, creatives, synergy)"]
+    M -->|rapid-mmm-export| B
     P -->|rapid-mmm-export-pymc| B
     R -->|rapid-mmm-export-robyn| B
-    F -->|rapid-mmm-fit-hb| H["hb: hierarchical Bayes in PyMC<br/>(geos, creatives, synergy)"]
     H -->|rapid-mmm-export-hb| B
-    B --> C["results.py, compare.py<br/>ROI, contribution, scenarios,<br/>intervals, optimiser, comparison"]
-    C --> D["server.py<br/>MCP tools"]
-    D <-->|stdio| E["MCP client<br/>Claude Desktop / Code"]
+    B["Export folder per model<br/>model_info.json, channel_summary.csv,<br/>response_curves.csv, response_curve_draws.csv,<br/>interactions.csv (optional)"]
+    B --> C["results.py, compare.py<br/>ROI, contribution, scenarios, intervals,<br/>optimiser, comparison"]
+    C --> D["server.py: MCP tools"]
+    D <-->|stdio| E["MCP client<br/>(Claude Desktop, Claude Code)"]
 ```
 
 Fitting happens once, offline, wherever the modelling library runs; the

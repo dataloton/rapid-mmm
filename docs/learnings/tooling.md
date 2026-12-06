@@ -132,6 +132,15 @@ laptop. Seeds rerun here no longer matched those 26 (see
 explanation in the code all 50 were rerun from scratch. Colab ran 6
 seeds as a cross-environment check.
 
+## Mermaid diagrams on GitHub: lay them out top to bottom
+
+*2026-12-07, v0.8.* GitHub scales a Mermaid diagram down to the column
+width (839 px at a 1400 px window). The left-to-right architecture
+diagram was 1,999 × 454 px, so it showed at 42% and its labels were hard
+to read. Redrawn top to bottom (901 × 950 px) it shows at 93%. Prefer
+`flowchart TB` for anything with more than three or four steps in a row,
+and check the rendered page, not just the Markdown.
+
 ## Claude Code hooks need a new session
 
 *2026-12-06, v0.8.* Claude Code watches only the settings folders that

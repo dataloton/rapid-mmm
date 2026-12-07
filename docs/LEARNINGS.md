@@ -72,5 +72,5 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.8 · Windows: main guard for multi-core scripts, no `\n` in heredocs, binary I/O for patches, edit JSON configs as text. [→](learnings/tooling.md#windows)
 - 2026-12-06 · v0.8 · PyMC runs without a C compiler here, slowly; at most two fits at once on 8 GB, one fit per process. [→](learnings/tooling.md#memory-at-most-two-fits-at-once)
 - 2026-12-06 · v0.8 · Coverage study: environment, speed (local about 6× faster than Colab's free CPU) and history. [→](learnings/tooling.md#history-of-the-coverage-study)
-- 2026-12-07 · v0.8 · GitHub shrinks Mermaid to the column width: draw wide flows top to bottom (`flowchart TB`). [→](learnings/tooling.md#mermaid-diagrams-on-github-lay-them-out-top-to-bottom)
+- 2026-12-07 · v0.8 · GitHub shrinks Mermaid to the column width and wraps labels at 200 px: use `flowchart TB` with `wrappingWidth` 400, and preview in GitHub's own viewer. [→](learnings/tooling.md#mermaid-diagrams-on-github-top-to-bottom-wider-wrapping)
 - 2026-12-06 · v0.8 · A new `.claude/settings.json` hook works from the next session; read hook fields from the installed version. [→](learnings/tooling.md#claude-code-hooks-need-a-new-session)

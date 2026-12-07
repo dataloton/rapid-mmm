@@ -142,6 +142,7 @@ to load more than one, and [Engines](docs/engines.md) to fit and export a model.
 ## How it works
 
 ```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
 flowchart TB
     F["Weekly data (CSV)"]
     F -->|rapid-mmm-fit| M["Meridian fit"]

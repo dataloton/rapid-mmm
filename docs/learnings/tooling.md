@@ -132,14 +132,35 @@ laptop. Seeds rerun here no longer matched those 26 (see
 explanation in the code all 50 were rerun from scratch. Colab ran 6
 seeds as a cross-environment check.
 
-## Mermaid diagrams on GitHub: lay them out top to bottom
+## Mermaid diagrams on GitHub: top to bottom, wider wrapping
 
 *2026-12-07, v0.8.* GitHub scales a Mermaid diagram down to the column
-width (839 px at a 1400 px window). The left-to-right architecture
-diagram was 1,999 × 454 px, so it showed at 42% and its labels were hard
-to read. Redrawn top to bottom (901 × 950 px) it shows at 93%. Prefer
-`flowchart TB` for anything with more than three or four steps in a row,
-and check the rendered page, not just the Markdown.
+width (839 px at a 1400 px window), and it wraps box text at 200 px, more
+tightly than a stock Mermaid build. Measured in GitHub's own renderer
+(Mermaid 12.3.0, run locally, see below):
+
+| Architecture diagram | Size | Shown at |
+| --- | --- | --- |
+| Left to right (before v0.8 docs) | 1,855 × 576 | 45%: labels hard to read |
+| Top to bottom | 836 × 1,320 | 100%, but the lower boxes wrap almost a word per line |
+| Top to bottom, `wrappingWidth` 400 | 906 × 1,008 | 92%, each box keeps its written lines |
+
+So: use `flowchart TB` for anything with more than three or four steps
+in a row, start the diagram with
+`%%{init: {"flowchart": {"wrappingWidth": 400}}}%%`, and break long
+labels with `<br/>`.
+
+A stock Mermaid preview is not enough: Mermaid 11 locally gave
+different sizes from GitHub's (901 × 950 for the same top-to-bottom
+diagram). To preview exactly, serve a copy of GitHub's viewer page
+(`viewscreen.githubusercontent.com/markdown/mermaid`, its
+`mermaidMarkdown-*.js` and the lazy-loaded `<id>-*.js` chunks) from
+127.0.0.1 with `data-github-hostname="github.localhost"`, embed it in a
+local page, and post it `{"type": "render:cmd", "identity": <hash>,
+"body": {"cmd": "code_rendering_service:data:ready",
+"code_rendering_service:data:ready": {"data": <diagram text>,
+"width": 839}}}`. It renders once per load, so reload it for each
+diagram.
 
 ## Claude Code hooks need a new session
 

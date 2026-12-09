@@ -89,6 +89,7 @@ link to the entry that replaces it.
 - 2026-12-09 · v0.9 · The period's length comes from the export (`period_weeks`, the weeks its totals cover); never infer it from the dates' weekdays. [→](learnings/testing.md#the-periods-length-comes-from-the-export)
 - 2026-12-08 · v0.9 · Fix identification thresholds before applying them, and say what had been seen (spend-level rule: Claude's values, first < 1.5×, replaced before use by 4 levels spanning 2×; record who chose them); show the reading doesn't hinge on them. [→](learnings/testing.md#fix-identification-thresholds-before-applying-them-and-say-what-was-seen)
 - 2026-12-08 · v0.9 · A recovery criterion failing under both priors is a model limitation at that noise, unless the criterion is shown flawed. [→](learnings/testing.md#a-recovery-criterion-that-fails-under-both-priors-is-a-model-limitation)
+- 2026-12-09 · v0.9 · A commit that brings in a data file a strict xfail waits on removes the marker in that commit (read the reason first), then reruns the default suite and any output hashed from that file. [→](learnings/testing.md#a-strict-xfail-waiting-on-a-data-file-breaks-the-run-when-the-file-lands)
 - 2026-12-06 · v0.4 · Changing sample data to fit a rule is a data change; say so. [→](learnings/testing.md#changing-the-sample-data-to-fit-a-rule-is-a-data-change)
 
 ## Dashboard

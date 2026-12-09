@@ -248,6 +248,13 @@ that fail under the truth. Where the truth is known (simulated data), size
 under it too; on real data, read engine assurance as an upper bound unless
 the engines disagree in direction.
 
+*Update 2026-12-09:* the rerun with Meridian's re-export confirms this
+with two engines. Meridian expects 1.50 to 2.24 times the true lift, and
+PyMC-Marketing 1.27 to 2.22 times, so the minimum over them is above the
+truth's assurance in every cell. Adding an engine also moves the ROPE,
+which is set from the engines' expected lifts, so every column's
+assurance moves, the truth's included.
+
 ## A flag must count what the history supports
 
 *2026-12-09, v0.9.* The grid's "fewer than 6 placebo windows" flag read

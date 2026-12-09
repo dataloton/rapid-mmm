@@ -366,10 +366,6 @@ def test_causalpy_synthetic_control_runs(tmp_path):
     assert cp["ci"][0] < cp["estimate"] < cp["ci"][1]
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "Meridian's before export has no adstock (re-export pending), so with PyMC-Marketing's "
-    "adstock it is left out and there's no two-engine ranking to check; passes once "
-    "the re-export lands."))
 def test_recommend_flags_a_shared_bias_the_ranking_cant_see(panel_c):
     """Meridian and PyMC-Marketing agree on search (8.7 and 8.0 per unit of
     spend; truth 3.6), so a disagreement ranking puts its test last. Meridian

@@ -34,6 +34,18 @@ v0.9; the rest of the loop is in "Moved to v0.10" below.
 - A sizing rule that doesn't rely on one engine being right ("the most
   pessimistic engine" isn't conservative when the engines share a bias).
   An open question; nothing proposed yet.
+- Meridian's TV carryover sits below the generator's: `alpha_m` 0.52 (90%
+  0.41 to 0.62) against 0.6, so it expects more of a go-dark's effect
+  inside a short window than the truth does. Both are geometric and
+  normalised (Meridian over 9 weights, the generator over 8). The upper
+  end of the interval just covers 0.6. To look at with the calibration
+  work.
+- Consider defining the ROPE from a business threshold (e.g. breakeven
+  ROI) instead of from the engines' estimates. Today `design_experiment`
+  sets it to 20% of the median expected lift over the usable engines'
+  pooled draws, so adding an engine moves it. Meridian's re-export raised
+  business C's TV ROPE by up to 7%, which moved every cell's false
+  positive rate and assurance, the truth's included.
 
 ### Added
 
@@ -92,6 +104,10 @@ v0.9; the rest of the loop is in "Moved to v0.10" below.
 - **Speed**: an optional NumPyro sampler for hb and PyMC-Marketing that falls
   back to PyMC with a note, thread pinning, and `scripts/numpyro_timing.py`
   (warm-up, three repeats, median and min–max, machine details).
+  `data/business_c/numpyro_timing.json` is **partial**: it has hb on PyMC
+  and on NumPyro and PyMC-Marketing on PyMC, but not PyMC-Marketing on
+  NumPyro. The full rerun is on the v0.9.1 list
+  ([docs/experiments.md](docs/experiments.md#planned-for-v091)).
 - **Sample business C** (`data/business_c/`): 16 geos × 104 weeks simulated
   from known parameters for the loop demo, with true own-effect and
   switch-off ROI in `truth.json`.
@@ -195,6 +211,14 @@ v0.9; the rest of the loop is in "Moved to v0.10" below.
 
 ### Fixed
 
+- Meridian's business C "before" export now has `period_weeks` (104) and
+  its adstock draws (TV `alpha_m` 0.52, 90% 0.41 to 0.62). It was
+  re-exported from the saved model without refitting, and ROIs, curves and
+  every draw match the earlier export exactly. It records 20 divergent
+  draws out of 4,000 (0.5%). `pytest -m meridian`: 7 passed, 2 skipped,
+  1 strict xfail (the KPI-scaling leak). With Meridian's adstock in,
+  `recommend_next_measurement` ranks two engines again, so the bias-ranking
+  test that waited on this re-export passes and is no longer an xfail.
 - NumPyro chains now run in parallel: JAX gets one CPU device per chain
   before it loads (`numpyro.set_host_device_count` in the timing script).
   Earlier timings ran the chains one after another.
@@ -241,7 +265,11 @@ v0.9; the rest of the loop is in "Moved to v0.10" below.
   designs now run the spend change through each engine's exported adstock
   (see Added). On business C no TV go-dark design of 2 to 5 weeks, with a
   cool-down of 0 to 6, reaches the rule (FPR ≤ 5%, assurance ≥ 80%) under
-  PyMC-Marketing or the truth; Meridian waits for its re-export.
+  Meridian, PyMC-Marketing or the truth. The best, 5 dark weeks with no
+  cool-down, reaches 63%, 48% and 9%. Meridian joined after its
+  re-export; the grid was rerun with it, and its added expected lift
+  raises the ROPE by up to 7%, which moves the other columns slightly
+  (truth's best 9.4% → 8.6%).
 - **A short go-dark test doesn't measure switch-off ROI.** On business C 4
   dark weeks return 0.61 per unit of spend inside the window and 0.80
   eventually, against a switch-off ROI of 1.30: a short dark period only
@@ -261,12 +289,13 @@ v0.9; the rest of the loop is in "Moved to v0.10" below.
   synergy likelihood (`lift_per_week`).
 - hb's totals with a holdout cover its analysis period, holdout weeks
   included, unlike the other engines (a strict xfail; v0.9.1).
-- Four strict xfails watch known issues. The default run shows one:
-  `test_experiments` (the bias ranking, waiting on Meridian's re-export).
-  The other three are skipped by default because their markers are opt-in:
-  `test_hb_fit` (hb's holdout window, `-m hb`), `test_meridian_fit` (the
-  KPI-scaling leak, `-m meridian`) and `test_robyn_fit` (Robyn's holdout
-  leak, `-m robyn`). "1 xfailed" doesn't mean the others are fixed.
+- Three strict xfails watch known issues, all in opt-in markers, so the
+  default run shows none: `test_hb_fit` (hb's holdout window, `-m hb`),
+  `test_meridian_fit` (the KPI-scaling leak, `-m meridian`) and
+  `test_robyn_fit` (Robyn's holdout leak, `-m robyn`). "0 xfailed" in the
+  default run doesn't mean they are fixed. ~~A fourth, the bias ranking in
+  `test_experiments`, waited on Meridian's re-export.~~ *Superseded
+  2026-12-09:* it passes now (see Fixed).
 - ~~No TV go-dark design on business C reaches 80% assurance.~~ That
   finding came from the off-air weeks bug (see Fixed); the carryover issue
   above is separate.
@@ -293,9 +322,10 @@ v0.9; the rest of the loop is in "Moved to v0.10" below.
   it: the pooled fit (tune 1,500, "Usable with caution") puts search at 8.98
   and moves social, which isn't confounded, from 3.15 to 5.56 (truth 2.00).
   The first pooled fit (tune 500) didn't converge and is kept out.
-- Meridian's business C "before" arm needs a re-export off this machine to
+- ~~Meridian's business C "before" arm needs a re-export off this machine to
   gain `period_weeks` and adstock draws; until then it's left out of
-  carryover designs. (Its data-only and calibrated arms moved to v0.10.)
+  carryover designs.~~ *Superseded 2026-12-09:* re-exported (see Fixed).
+  (Its data-only and calibrated arms moved to v0.10.)
 - CausalPy's intervals looked too narrow on one simulated test; the recovery
   study will measure it.
 

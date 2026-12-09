@@ -208,9 +208,39 @@ every column shares one ROPE (the default from the engines), so the
 false positive rate is the cell's. The JSON records sha256 hashes of the
 code and exports it came from (`inputs_sha256`).
 
-Engines: **PyMC-Marketing** (adstock 0.43, 90% 0.33 to 0.51; 8 lags,
-normalised). **Meridian is left out: "no adstock in export; re-export
-pending".** Robyn is a separate scenario (point estimate).
+Engines: **Meridian** (adstock 0.52, 90% 0.41 to 0.62; 9 lags,
+normalised; from its re-export, 2026-12-09) and **PyMC-Marketing**
+(adstock 0.43, 90% 0.33 to 0.51; 8 lags, normalised). The generator's is
+0.6 over 8 lags. Robyn is a separate scenario (point estimate).
+
+| Dark | Cool-down | Windows (separate) | False positive | Meridian | PyMC-Marketing | Truth | True share captured | True lift | Meridian lift | PyMC-Marketing lift | Null sd | Separate windows: FP / Meridian / PyMC-Marketing / truth (null sd) | Flags |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 2 | 0 | 71 (36) | 0.4% | 11.9% | 11.5% | 0.5% | 57% | -2,147 | -4,809 | -4,769 | 1,311 | 0.4% / 10.8% / 10.4% / 0.8% (1,410) | — |
+| 2 | 2 | 69 (18) | 1.1% | 4.8% | 3.0% | 0.8% | 87% | -3,287 | -6,843 | -6,147 | 2,451 | 0.9% / 3.8% / 2.6% / 0.4% (2,303) | — |
+| 2 | 4 | 67 (12) | 1.7% | 2.8% | 2.0% | 1.0% | 96% | -3,644 | -7,384 | -6,387 | 3,721 | 1.4% / 2.2% / 1.6% / 1.0% (3,742) | — |
+| 2 | 6 | 65 (9) | 3.9% | 2.9% | 2.5% | 2.4% | 100% | -3,766 | -7,545 | -6,435 | 5,495 | 4.8% / 5.0% / 4.2% / 3.6% (6,484) | — |
+| 3 | 0 | 70 (24) | 0.4% | 26.7% | 21.6% | 1.1% | 67% | -4,446 | -8,567 | -8,196 | 1,835 | 1.2% / 29.0% / 24.9% / 2.2% (2,114) | — |
+| 3 | 2 | 68 (14) | 1.1% | 15.0% | 8.3% | 1.6% | 91% | -6,008 | -11,024 | -9,792 | 3,088 | 1.2% / 16.1% / 9.3% / 1.7% (3,314) | — |
+| 3 | 4 | 66 (10) | 2.7% | 8.6% | 4.9% | 2.1% | 98% | -6,457 | -11,674 | -10,067 | 4,777 | 4.9% / 9.4% / 6.0% / 3.5% (5,758) | — |
+| 3 | 6 | 64 (8) | 4.5% | 7.1% | 5.2% | 3.6% | 100% | -6,596 | -11,868 | -10,119 | 6,842 | 4.5% / 6.6% / 4.9% / 3.5% (7,286) | — |
+| 4 | 0 | 69 (18) | 0.6% | 47.7% | 35.7% | 3.6% | 76% | -7,629 | -12,751 | -11,850 | 2,451 | 0.5% / 40.2% / 28.7% / 2.9% (2,303) | — |
+| 4 | 2 | 67 (12) | 1.0% | 31.4% | 15.7% | 3.0% | 93% | -9,423 | -15,445 | -13,546 | 3,721 | 0.9% / 26.4% / 12.8% / 2.3% (3,742) | — |
+| 4 | 4 | 65 (9) | 2.7% | 18.6% | 9.2% | 3.2% | 98% | -9,928 | -16,157 | -13,837 | 5,495 | 3.8% / 22.8% / 13.1% / 5.4% (6,484) | — |
+| 4 | 6 | 63 (7) | 5.5% | 13.3% | 8.5% | 5.1% | 100% | -10,064 | -16,363 | -13,889 | 7,886 | 6.8% / 18.4% / 11.8% / 7.1% (8,633) | — |
+| 5 | 0 | 68 (14) | 0.4% | 62.9% | 47.6% | 8.6% | 81% | -11,296 | -17,172 | -15,604 | 3,088 | 0.7% / 61.8% / 46.8% / 10.1% (3,314) | — |
+| 5 | 2 | 66 (10) | 1.8% | 48.5% | 27.5% | 7.7% | 95% | -13,272 | -20,000 | -17,346 | 4,777 | 3.3% / 42.5% / 24.8% / 8.5% (5,758) | — |
+| 5 | 4 | 64 (8) | 3.2% | 32.3% | 16.2% | 6.7% | 99% | -13,794 | -20,747 | -17,642 | 6,842 | 3.1% / 29.0% / 14.6% / 6.4% (7,286) | — |
+| 5 | 6 | 62 (6) | 5.9% | 23.9% | 13.8% | 8.3% | 100% | -13,929 | -20,953 | -17,695 | 9,287 | 5.7% / 31.8% / 19.4% / 10.7% (8,646) | — |
+
+#### Superseded: PyMC-Marketing only, before Meridian's re-export (2026-12-09)
+
+*Superseded 2026-12-09 by* the table above. Meridian was left out ("no
+adstock in export; re-export pending"). Adding it changes no lift, true
+share or null sd. It does change the ROPE, which comes from the engines'
+expected lifts: it rises 0–7% (at 5 dark weeks, 3,128 to 3,292 with no
+cool-down and 3,546 to 3,789 with 6 weeks). So the false positive rates
+and every assurance, the truth's included, move a little: the truth's
+best goes from 9.4% to 8.6% (5/0).
 
 | Dark | Cool-down | Windows (separate) | False positive | PyMC-Marketing | Truth | True share captured | True lift | PyMC-Marketing lift | Null sd | Separate windows: FP / PyMC-Marketing / truth (null sd) | Flags |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -262,35 +292,39 @@ The 2026-12-08 version of this table rounded two shares up by hand (4/2 as
 
 **No practical design reaches 80%** (FPR ≤ 5% and assurance ≥ 80% under
 the most pessimistic usable engine, and under the truth). That holds
-under PyMC-Marketing and under the truth, on every window and on the
-separate windows. The best is 5 dark weeks with no cool-down: 49% under
-PyMC-Marketing and 9% under the truth. A cool-down captures nearly all
+under Meridian, PyMC-Marketing and the truth, on every window and on the
+separate windows. The best is 5 dark weeks with no cool-down: 63% under
+Meridian, 48% under PyMC-Marketing (the most pessimistic engine in every
+cell) and 9% under the truth. A cool-down captures nearly all
 the effect but lowers assurance, because the extra weeks add more
 placebo noise than lift. At 5 dark weeks, going from no cool-down to 6
 weeks:
 - the true lift grows 23% (11,296 to 13,929);
 - the spread of the simulated null effect (null sd) grows 201% (3,088 to
   9,287);
-- the true lift still rises against the ROPE (3.6 to 3.9 ROPEs), but the
+- the true lift still rises against the ROPE (3.4 to 3.7 ROPEs), but the
   noise rises faster.
 
 With six random windows the false positive rate jumped between
 neighbouring cells (dark 4: 2.1%, 2.5%, 7.4%, 12.7%); on every window it
-rises steadily with the measured length (0.7%, 1.0%, 2.8%, 5.7%).
+rises steadily with the measured length (0.6%, 1.0%, 2.7%, 5.5%).
 
 **The "most pessimistic model" rule wasn't conservative here.**
-PyMC-Marketing, the only usable engine, expects 1.27 to 2.22 times the
-true lift in every cell (its adstock keeps more of the effect inside a
-short window than the truth: 0.70 against 0.57 at 2 dark weeks), so its
-assurance is above the truth's in every cell. Robyn's scenario also
+Both usable engines expect more than the true lift in every cell:
+Meridian 1.50 to 2.24 times, PyMC-Marketing 1.27 to 2.22 times. Each
+one's adstock keeps more of the effect inside a short window than the
+truth's (at 2 dark weeks: Meridian 0.61, PyMC-Marketing 0.70, truth
+0.57). So the minimum over the two engines is still above the truth's
+assurance in every cell. Robyn's scenario also
 expects more than the truth at 2 and 3 dark weeks (1.16 to 1.56 times),
 and 0.79 to 1.00 times at 4 and 5. With one or two engines biased the
 same way, a minimum over engines doesn't bound the truth; a design passing
 the rule could still fail under the truth.
 
-**Gaps.** Meridian is left out until its re-export; the grid is rerun
+**Gaps.** ~~Meridian is left out until its re-export; the grid is rerun
 then, but that can't rescue the decision, since truth assurance is far
-below 80% in every cell. The planned spend (6,667 a week nationally) is
+below 80% in every cell.~~ *Superseded 2026-12-09:* rerun with Meridian
+(table above). As expected, the decision didn't change. The planned spend (6,667 a week nationally) is
 below every on-air week in the history (45 weeks, 7,075 to 11,217), so
 the engines' lifts at that level rest partly on their curves' prior
 shape; the truth is unaffected. Robyn's scenario (TV theta
@@ -417,6 +451,9 @@ as large as the effect.
   *Superseded 2026-12-09:* decided and moved to v0.10 (below).
 - Places that still read a curve as a sustained level over a short window
   (listed in the CHANGELOG's known issues).
+- Rerun `scripts/numpyro_timing.py` in full on Linux: the committed
+  `data/business_c/numpyro_timing.json` is partial and lacks PyMC-Marketing
+  on NumPyro.
 
 ## Planned (v0.10)
 
@@ -461,9 +498,19 @@ test.
   and the design isn't chosen to pass it.
 - **Sizing rule (open question, no proposal yet).** "The most pessimistic
   engine" isn't conservative when the engines share a bias: business C's
-  TV truth assurance is below PyMC-Marketing's in every cell. Options
-  include requiring the rule under a deliberately pessimistic effect
-  scenario, or across engines with shrinkage towards a lower bound.
+  TV truth assurance is below both Meridian's and PyMC-Marketing's in
+  every cell. Options include requiring the rule under a deliberately
+  pessimistic effect scenario, or across engines with shrinkage towards a
+  lower bound.
+- **ROPE from a business threshold (to consider).** The default ROPE is
+  20% of the median expected lift over the usable engines' pooled draws,
+  so adding an engine moves it. Meridian's re-export raised business C's
+  TV ROPE by up to 7%, moving every assurance, the truth's included.
+  Defining it from a business threshold (e.g. breakeven ROI × the spend
+  change) would keep it fixed when engines are added or refitted.
+- **Meridian's TV carryover sits below the generator's**: `alpha_m` 0.52
+  (90% 0.41 to 0.62) against 0.6, so Meridian keeps more of a short
+  go-dark's effect inside the window than the truth.
 
 ## PyFixest: CRV3 instead of the wild cluster bootstrap
 

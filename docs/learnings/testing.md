@@ -151,3 +151,16 @@ weekdays: a calendar range 2024-01-01/2024-12-30 has both ends on a Monday.
 Every exporter writes `period_weeks`, the weeks its totals cover; without
 it the period is read as a calendar range (the original formula, so sample
 A doesn't move) and a warning asks for the export to be regenerated.
+
+## A strict xfail waiting on a data file breaks the run when the file lands
+
+*2026-12-09, v0.9.* `test_recommend_flags_a_shared_bias_the_ranking_cant_see`
+was a strict xfail in the default suite, waiting for Meridian's business C
+re-export to gain adstock. The re-export was made off this laptop and
+committed with the release, and the default suite then failed with
+XPASS(strict): the expected outcome, but nothing in the commit removed
+the marker. When a commit brings in a data file that a strict xfail
+waits on, remove the marker in the same commit, after reading its reason
+(here the reason named the re-export). Then rerun the default suite on
+the committed tree. Committed outputs built from that file need the same
+rerun: the TV grid's `inputs_sha256` stopped matching the new export.

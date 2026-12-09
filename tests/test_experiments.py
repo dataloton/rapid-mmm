@@ -241,6 +241,21 @@ def test_plan_and_result_records_round_trip(models, panel_c, tmp_path):
     assert out["revision"] == 2 and out["history"][0]["record"]["source"] == "planned"
 
 
+def test_a_cooldown_plan_measures_longer_but_changes_spend_only_in_the_test_weeks(
+        models, panel_c, tmp_path):
+    d = design_experiment(models, panel_c, channel="tv", weeks=4, cooldown_weeks=6,
+                          n_sims=300, suggest=False)
+    plan = analysis.plan_record(d, exp_id="c-tv-cool")
+    assert plan["start_date"] == "2026-06-29" and plan["end_date"] == "2026-08-31"  # 10 weeks
+    assert plan["weeks"] == 4 and plan["cooldown_weeks"] == 6 and plan["measured_weeks"] == 10
+    saved = registry.register(tmp_path / "experiments", plan)
+    res = {"methods": {"pyfixest": {**_res("pyfixest", -20000, -45000, 5000), "weeks": 10}},
+           "verdict": "agree", "summary": "x"}
+    rec = analysis.build_record(saved, res, exp_id="c-tv-cool", start_date=plan["start_date"],
+                                end_date=plan["end_date"], source="simulated")
+    assert rec["weeks"] == 4 and rec["measured_weeks"] == 10
+
+
 def test_missing_library_gives_install_advice(tmp_path):
     try:
         import pyfixest  # noqa: F401
@@ -349,3 +364,433 @@ def test_causalpy_synthetic_control_runs(tmp_path):
     cp = res["methods"]["causalpy"]
     assert cp["measures"] == "lift" and cp["draws"] == 600
     assert cp["ci"][0] < cp["estimate"] < cp["ci"][1]
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "Meridian's before export has no adstock (re-export pending), so with PyMC-Marketing's "
+    "adstock it is left out and there's no two-engine ranking to check; passes once "
+    "the re-export lands."))
+def test_recommend_flags_a_shared_bias_the_ranking_cant_see(panel_c):
+    """Meridian and PyMC-Marketing agree on search (8.7 and 8.0 per unit of
+    spend; truth 3.6), so a disagreement ranking puts its test last. Meridian
+    flags search for potential confounder bias: the recommender must say the
+    ranking understates it and how well the test would catch a 50% bias."""
+    from rapid_mmm.recommend import bias_check_power, recommend_next_measurement
+    from rapid_mmm.results import MMMResults
+
+    M = {n: MMMResults.load(BUSINESS_C / f"{n}_before") for n in ("meridian", "pymc")}
+    rec = recommend_next_measurement(M, panel_c, weeks=4, n_sims=300, include_factorial=False)
+    by = {c["test"]: c for c in rec["candidates"]}
+    s = by["go-dark search"]
+    assert s["rank"] > 1 and "shared_bias_risk" in s
+    risk = s["shared_bias_risk"]
+    assert risk["flagged_by"] == ["meridian"] and risk["power_to_detect_half"] > 0.8
+    assert "go-dark search ranks" in rec["summary"] and "understates it" in rec["summary"]
+    assert "meridian flags search" in rec["summary"]
+    assert "shared_bias_risk" not in by["go-dark tv"]          # not flagged
+    assert [b["test"] for b in rec["bias_checks"]][0] == "go-dark search"
+    # The power: z = 0.5 * ROI / se against 1.645.
+    assert bias_check_power(8.0, 1.0) == pytest.approx(0.99, abs=0.01)
+    assert bias_check_power(2.0, 1.0) == pytest.approx(0.26, abs=0.01)
+    assert bias_check_power(0.0, 1.0) is None
+
+
+def test_recommend_adds_scale_up_for_unidentified_shapes_and_names_splits(models, panel_c):
+    """A model that can't identify a channel's curve shape (too few spend
+    levels) gets that channel a scale-up candidate, labelled as learning the
+    shape (not scored); wide model splits are named; nothing else changes."""
+    from dataclasses import replace
+
+    from rapid_mmm.recommend import SPLIT_RATIO, recommend_next_measurement
+
+    name = next(iter(models))
+    flagged = dict(models)
+    flagged[name] = replace(models[name], notes={**models[name].notes, "curve_shape": {
+        "tv": {"spend_levels_ok": False, "contraction_ok": True},
+        "search": {"spend_levels_ok": True, "contraction_ok": False}}})
+    kw = dict(channels=["tv", "search"], n_sims=200, include_factorial=False)
+    plain = recommend_next_measurement(models, panel_c, **kw)
+    out = recommend_next_measurement(flagged, panel_c, **kw)
+    assert sorted(c["test"] for c in plain["candidates"]) == ["go-dark search", "go-dark tv"]
+    assert sorted(c["test"] for c in out["candidates"]) == [
+        "go-dark search", "go-dark tv", "scale-up tv"]      # contraction alone: no scale-up
+    up = next(c for c in out["candidates"] if c["test"] == "scale-up tv")
+    assert up["learns_curve_shape"] and name in up["shape_note"]
+    assert "doesn't score" in up["shape_note"] and "For curve shape: scale-up tv" in out["summary"]
+    for c in out["candidates"]:
+        vals = [m for m in c["model_roi"].values() if m]
+        same = len({m > 0 for m in vals}) == 1
+        mags = [abs(m) for m in vals]
+        wide = len(vals) >= 2 and (not same or max(mags) >= SPLIT_RATIO * min(mags))
+        assert ("split_note" in c) == wide, c["model_roi"]
+    tv = next(c for c in out["candidates"] if c["test"] == "go-dark tv")
+    assert "split_note" in tv                      # sample models: 3.25 against 1.52
+    assert "split widely on tv" in out["summary"]
+
+
+@pytest.mark.parametrize("means, split", [
+    ({"a": -1.0, "b": -1.4}, False),           # go-dark losses, close
+    ({"a": -1.0, "b": -1.6}, True),            # go-dark losses, 1.6x apart
+    ({"a": 0.8, "b": 1.1}, False),             # scale-up gains, close
+    ({"a": 0.8, "b": 1.25}, True),             # scale-up gains, 1.56x apart
+    ({"a": -0.10, "b": 0.11}, True),           # opposite signs, even if close in size
+    ({"a": 2.0, "b": 2.1, "c": -0.01}, True),  # one model the other way
+    ({"a": 1.0}, False), ({"a": 1.0, "b": 0.0}, False),
+])
+def test_model_split(means, split):
+    from rapid_mmm.recommend import model_split
+
+    note = model_split("tv", means)
+    assert (note is not None) == split, note
+    if split and len({m > 0 for m in means.values() if m}) == 2:
+        assert "direction" in note
+
+
+def test_pyfixest_uses_crv3_not_the_wild_bootstrap():
+    """A change to the approved plan (wild cluster bootstrap -> CRV3; see
+    CHANGELOG and docs/experiments.md). Every PyFixest analysis, the recovery
+    study's included, goes through methods/pyfixest_did.py, which must fit
+    with CRV3 by geo and must not call the wild bootstrap."""
+    src = (ROOT / "src" / "rapid_mmm" / "methods" / "pyfixest_did.py").read_text(encoding="utf-8")
+    assert 'vcov={"CRV3": "geo"}' in src
+    assert ".wildboottest(" not in src
+
+
+class _Period:
+    def __init__(self, period, period_weeks=None):
+        self.period, self.period_weeks, self.model_name = period, period_weeks, "m"
+
+
+def test_period_weeks_uses_the_exports_own_length(caplog):
+    """A weekly export records period_weeks (the weeks its totals cover):
+    that is the length, whatever its dates' weekdays."""
+    from rapid_mmm.design import _period_weeks
+
+    warnings = []
+    assert _period_weeks(_Period("2024-07-01/2026-06-22", 104), warnings) == 104
+    assert _period_weeks(_Period("2024-01-01/2024-12-30", 52), warnings) == 52
+    assert warnings == [] and not caplog.records
+
+
+def test_period_weeks_without_the_field_reads_a_calendar_range_and_warns(caplog):
+    """Without period_weeks the dates are a calendar range, both days
+    included, even when both ends fall on the same weekday (2024-01-01 and
+    2024-12-30 are Mondays: still 365 days, not 53 weekly rows), and the
+    fallback is logged and returned as a warning."""
+    from rapid_mmm.design import _period_weeks
+
+    warnings = []
+    with caplog.at_level("WARNING", logger="rapid_mmm.design"):
+        got = _period_weeks(_Period("2024-01-01/2024-12-30"), warnings)
+    assert got == pytest.approx(365 / 7)
+    assert len(warnings) == 1 and "regenerate the export" in warnings[0]
+    assert any("inferred" in r.getMessage() for r in caplog.records)
+    _period_weeks(_Period("2024-01-01/2024-12-30"), warnings)
+    assert len(warnings) == 1                              # said once per design
+    assert _period_weeks(_Period("2026-01-05/2026-01-05")) == 1
+
+
+def test_sample_a_period_lengths_are_unchanged(models):
+    """Sample A's exports have no period_weeks, so their length is the
+    original calendar formula, (days + 1) / 7, exactly as before."""
+    import datetime
+
+    from rapid_mmm.design import _period_weeks
+
+    for name, r in models.items():
+        assert r.period_weeks is None, name
+        a, b = (datetime.date.fromisoformat(x) for x in r.period.split("/"))
+        assert _period_weeks(r, []) == pytest.approx(((b - a).days + 1) / 7), name
+
+
+def _sustained(r):
+    """The model with its adstock dropped, so designs read its curve as a
+    sustained level (the path for exports without adstock)."""
+    import dataclasses
+
+    return dataclasses.replace(r, carryover={})
+
+
+def test_go_dark_counts_only_on_air_weeks(panel_c):
+    """Business C's TV is on air 45 of 104 weeks. The test's spend saved is
+    the treated geos' average over TV's last 13 on-air weeks, and each
+    model's effect is its response per on-air week (period response / 45),
+    not per calendar week (/ 104). Sustained-level reading."""
+    from rapid_mmm.design import channel_change
+    from rapid_mmm.results import MMMResults
+
+    r = _sustained(MMMResults.load(BUSINESS_C / "pymc_before"))
+    on = panel_c.on_air_weeks("tv")
+    assert len(on) == 45 and panel_c.n_weeks == 104
+    d = design_experiment({"pymc": r}, panel_c, channel="tv", weeks=8, n_sims=200,
+                          suggest=False, seed=0)
+    treated = d["geos"]["treatment"]
+    per_on_week = panel_c.on_air_weekly_spend("tv", treated)
+    assert d["cost"]["spend_change"] == pytest.approx(-8 * sum(per_on_week.values()), abs=0.01)
+    calendar = panel_c.weekly_spend("tv", treated)           # includes off-air weeks
+    assert sum(calendar.values()) < 0.8 * sum(per_on_week.values())
+
+    share = (sum(panel_c.on_air_weekly_spend("tv", treated).values())
+             / sum(panel_c.on_air_weekly_spend("tv", panel_c.geos).values()))
+    per_calendar_week = channel_change(r, "tv", 0.0, treated, share, 8)
+    want = sum(per_calendar_week) / len(per_calendar_week) * 104 / 45
+    assert d["expected_effect"]["by_model"]["pymc"]["mean"] == pytest.approx(want, abs=0.01)
+    assert any("on air in 45 of 104 weeks" in a for a in d["assumptions"])
+    # The error's basis is stated: 6 placebo windows.
+    assert d["reliability"]["placebo_windows"] == 6
+    assert "6 placebo windows" in d["reliability"]["caveat"] and "6 placebo windows" in d["summary"]
+    # Independently of how the period's length is read: the treated share of
+    # the period response, per on-air week (45), over 8 weeks.
+    ch = r.channels["tv"]
+    resp = [ch.predict(ch.spend, k) - ch.predict(0, k) for k in range(r.n_draws)]
+    indep = -sum(resp) / len(resp) * share * 8 / 45
+    assert d["expected_effect"]["by_model"]["pymc"]["mean"] == pytest.approx(indep, abs=0.01)
+    # National curve: scaled by the treated share of on-air spend, and stated.
+    sc = d["spend"]["scaling"]["pymc"]
+    assert sc["method"] == "national curve x treated share"
+    assert sc["treated_share"] == pytest.approx(share, abs=1e-4)
+    assert any("not by revenue or population share" in a for a in d["assumptions"])
+
+    # An always-on channel is unchanged: on-air weeks are every week.
+    assert panel_c.on_air_weekly_spend("search", treated) == pytest.approx(
+        panel_c.weekly_spend("search", treated))
+
+
+def test_test_calendar_counts_planned_on_air_weeks(panel_c):
+    """With a planned calendar, only on-air test weeks count toward spend and
+    effect, and off-air weeks in the window are warned about; without one,
+    a window longer than TV's median flight (5 weeks) is warned about."""
+    from rapid_mmm.results import MMMResults
+
+    m = {"pymc": _sustained(MMMResults.load(BUSINESS_C / "pymc_before"))}
+    kw = dict(channel="tv", n_sims=200, suggest=False, seed=0)
+    full = design_experiment(m, panel_c, weeks=8, planned_on_air=[True] * 8, **kw)
+    gap = design_experiment(m, panel_c, weeks=8, planned_on_air=[True] * 5 + [False] * 3, **kw)
+    assert full["calendar"]["source"] == "planned" and full["calendar"]["on_air_weeks"] == 8
+    assert not any("off-air week" in w for w in full["warnings"])
+    assert gap["calendar"]["on_air_weeks"] == 5 and gap["calendar"]["off_air_test_weeks"] == [6, 7, 8]
+    assert any("includes 3 off-air weeks" in w and "6, 7, 8" in w for w in gap["warnings"])
+    assert gap["cost"]["spend_change"] == pytest.approx(full["cost"]["spend_change"] * 5 / 8,
+                                                        abs=0.02)
+    e_full = full["expected_effect"]["by_model"]["pymc"]["mean"]
+    e_gap = gap["expected_effect"]["by_model"]["pymc"]["mean"]
+    assert e_gap == pytest.approx(e_full * 5 / 8, abs=0.02)
+    assert "5 of the test's 8 weeks are on air" in gap["summary"]
+
+    assumed = design_experiment(m, panel_c, weeks=8, **kw)
+    assert assumed["calendar"]["source"] == "assumed"
+    assert assumed["calendar"]["history"]["median_flight_weeks"] == 5
+    assert any("No planned calendar" in w for w in assumed["warnings"])
+    short = design_experiment(m, panel_c, weeks=4, **kw)
+    assert not any("No planned calendar" in w for w in short["warnings"])
+    search = design_experiment(m, panel_c, weeks=8, **{**kw, "channel": "search"})
+    assert not any("No planned calendar" in w for w in search["warnings"])  # always on
+
+    assert "history proxy" in assumed["spend"]["source"]
+    assert "last 13 on-air weeks" in assumed["calendar"]["spend_source"]
+
+    with pytest.raises(ValueError, match="one flag per test week"):
+        design_experiment(m, panel_c, weeks=8, planned_on_air=[True] * 7, **kw)
+    with pytest.raises(ValueError, match="no on-air week"):
+        design_experiment(m, panel_c, weeks=2, planned_on_air=[False, False], **kw)
+
+
+def test_planned_flighting_overrides_the_history_proxy_and_flags_extrapolation(panel_c):
+    """planned_weekly_spend replaces the last-13-on-air-weeks proxy; spend
+    outside TV's observed weekly range (7,075 to 11,217 nationally) is
+    flagged, for a model with an exported range and one without (Robyn)."""
+    from rapid_mmm.results import MMMResults
+
+    m = {"pymc": MMMResults.load(BUSINESS_C / "pymc_before"),
+         "robyn": MMMResults.load(BUSINESS_C / "robyn_before")}
+    on = panel_c.on_air_weeks("tv")
+    hist = {g: sum(panel_c.spend["tv"][g][t] for t in on) / len(on) for g in panel_c.geos}
+    kw = dict(channel="tv", weeks=4, n_sims=200, suggest=False, seed=0)
+
+    same = design_experiment(m, panel_c, planned_weekly_spend=hist, **kw)
+    treated = same["geos"]["treatment"]
+    assert same["spend"]["source"].startswith("planned flighting")
+    assert same["spend"]["spend_level_vs_history"] == pytest.approx(1.0, abs=1e-4)
+    assert same["spend"]["extrapolation"] == {}
+    assert same["cost"]["spend_change"] == pytest.approx(-4 * sum(hist[g] for g in treated),
+                                                         abs=0.02)
+    assert same["spend"]["scaling"]["pymc"]["treated_share"] == pytest.approx(
+        sum(hist[g] for g in treated) / sum(hist.values()), abs=1e-4)
+
+    double = design_experiment(m, panel_c, planned_weekly_spend={g: 2 * v for g, v in hist.items()},
+                               **kw)
+    ex = double["spend"]["extrapolation"]
+    assert set(ex) == {"pymc", "robyn"} and all(f["direction"] == "above" for f in ex.values())
+    assert ex["pymc"]["range_from"] == "model export" and ex["robyn"]["range_from"] == "geo data"
+    assert ex["pymc"]["observed_weekly_range"] == [7075.09, 11217.42]
+    assert sum(any(w.startswith(f"{n}: the planned on-air spend is outside") for w in
+                   double["warnings"]) for n in ("pymc", "robyn")) == 2
+    # Read at twice the level, a concave curve returns less per unit of spend.
+    per = lambda d: d["expected_effect"]["by_model"]["pymc"]["mean"] / d["cost"]["spend_change"]  # noqa: E731
+    assert per(double) < per(same)
+
+    half = design_experiment(m, panel_c, planned_weekly_spend={g: v / 2 for g, v in hist.items()},
+                             **kw)
+    assert half["spend"]["extrapolation"]["pymc"]["direction"] == "below"
+
+    with pytest.raises(ValueError, match="needs every geo"):
+        design_experiment(m, panel_c, planned_weekly_spend={"g01": 100.0}, **kw)
+
+
+def test_go_dark_runs_the_change_through_each_engines_adstock(panel_c):
+    """With the adstock exported, each measured week's effect is the curve at
+    the adstocked spend minus the curve at the steady spend, draw by draw
+    with the paired adstock draw, per model week (1 / on-air share); a
+    cool-down adds the weeks after spend resumes. Checked by hand."""
+    from rapid_mmm import carryover as co
+    from rapid_mmm.design import _period_weeks, model_on_air_share
+    from rapid_mmm.results import MMMResults
+
+    r = MMMResults.load(BUSINESS_C / "pymc_before")
+    spec = r.carryover["tv"]
+    assert spec["convention"] == "pymc" and len(spec["draws"]) == r.n_draws
+    kw = dict(channel="tv", n_sims=200, suggest=False, seed=0)
+    d = design_experiment({"pymc": r}, panel_c, weeks=4, cooldown_weeks=2, **kw)
+    assert d["measured_weeks"] == 6 and d["spend"]["measured_weeks"]["cooldown"] == 2
+    treated = d["geos"]["treatment"]
+    share = d["spend"]["scaling"]["pymc"]["treated_share"]
+    s = model_on_air_share(r, "tv")
+    ch = r.channels["tv"]
+    W = _period_weeks(r)
+    hand = []
+    for k in range(r.n_draws):
+        lv = co.levels(co.lag_weights(spec, spec["draws"][k]), 0.0, 4, 2)
+        cur = ch.predict(ch.spend, k)
+        tot = sum(ch.predict(ch.spend * x, k) - cur for x in lv)
+        syn = sum(it.lift_at(k) * (ch.predict(ch.spend * x, k) / cur - 1)
+                  for x in lv for it in r.interactions if "tv" in (it.channel_a, it.channel_b))
+        hand.append((tot + syn) * share / (W * s))
+    assert d["expected_effect"]["by_model"]["pymc"]["mean"] == pytest.approx(
+        sum(hand) / len(hand), rel=1e-4)
+    assert treated and d["spend"]["carryover"]["pymc"]["adstock_share_measured"] > 0.9
+
+    # Without the cool-down less of the effect is measured; the sustained
+    # reading (every dark week at the full effect) is larger still.
+    no_cool = design_experiment({"pymc": r}, panel_c, weeks=4, **kw)
+    flat = design_experiment({"pymc": _sustained(r)}, panel_c, weeks=4, **kw)
+    e = lambda x: -x["expected_effect"]["by_model"]["pymc"]["mean"]  # noqa: E731
+    assert e(no_cool) < e(d) and e(no_cool) < e(flat)
+    assert any("own adstock" in a for a in d["assumptions"])
+
+
+def test_an_engine_without_adstock_is_left_out_not_given_zero_carryover(panel_c):
+    from rapid_mmm.results import MMMResults
+
+    r = MMMResults.load(BUSINESS_C / "pymc_before")
+    kw = dict(channel="tv", weeks=4, n_sims=200, suggest=False, seed=0)
+    d = design_experiment({"pymc": r, "flat": _sustained(r)}, panel_c, **kw)
+    assert set(d["expected_effect"]["by_model"]) == {"pymc"}
+    assert d["spend"]["left_out"] == {"flat": "no adstock in export; re-export pending"}
+    assert any(w.startswith("flat is left out of the expected effect") for w in d["warnings"])
+    none = design_experiment({"flat": _sustained(r)}, panel_c, **kw)
+    assert set(none["expected_effect"]["by_model"]) == {"flat"}
+    assert any("No model's export records the adstock" in w for w in none["warnings"])
+
+
+def test_grid_truth_matches_the_generator():
+    """The grid's truth (TV dark for some weeks, then back on) equals the
+    generator's own test lift when every test week is dark."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import business_c_tv_grid as grid
+    import generate_business_c as gen
+
+    treated = ["g01", "g05", "g09"]
+    for n in (2, 4):
+        assert grid.true_lift(n, n, treated) == pytest.approx(
+            gen.true_test_lift({"tv": treated}, n)["expected"], rel=1e-12)
+    t = grid.truth(4, 6, treated)
+    assert 0 < grid.truth(4, 0, treated)["share_captured"] < t["share_captured"] <= 1 + 1e-9
+
+
+def test_carryover_grid_reports_windows_and_each_models_assurance(panel_c):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import business_c_tv_grid as grid
+
+    from rapid_mmm.design import carryover_grid
+    from rapid_mmm.results import MMMResults
+
+    m = {"pymc": MMMResults.load(BUSINESS_C / "pymc_before")}
+    out = carryover_grid(m, panel_c, "tv", dark_weeks=(2,), cooldowns=(0, 2),
+                         planned_weekly_spend=grid.planned_spend(panel_c),
+                         truth=grid.truth, n_sims=200)
+    a, b = out["cells"]
+    assert (a["measured_weeks"], b["measured_weeks"]) == (2, 4)
+    from rapid_mmm import placebo
+    for c in (a, b):
+        m_w = c["measured_weeks"]
+        # Main: every eligible start after the training share (stride 1).
+        assert c["placebo_windows"] == len(placebo.candidate_starts(panel_c.n_weeks, m_w)) \
+            == panel_c.n_weeks - 32 - m_w + 1
+        # The honest sample size and the flag read the separate windows.
+        assert c["separate_windows"] == placebo.windows_available(panel_c.n_weeks, m_w)
+        assert c["likelihood_weight"] == pytest.approx(
+            c["separate_windows"] / c["placebo_windows"])
+        assert c["few_separate_windows"] == (c["separate_windows"] < 6)
+        assert set(c["by_model"]) == {"pymc"} and c["truth"]["assurance"] is not None
+        assert c["null_predictive_sd"] > 0 and c["median_fold_sd"] > 0
+        s = c["separate_windows_sensitivity"]
+        assert s["windows"] == c["separate_windows"]
+        assert s["false_positive_rate"] is not None and s["truth"]["lift"] == c["truth"]["lift"]
+        d = abs(c["null_predictive_sd"] - s["null_predictive_sd"]) / s["null_predictive_sd"]
+        assert c["null_sd_relative_difference"] == pytest.approx(d, abs=1e-3)
+        assert c["strategies_disagree"] == (d > 0.25)
+    # A longer measured window fits fewer non-overlapping windows.
+    assert b["separate_windows"] < a["separate_windows"]
+    assert b["truth"]["share_captured"] > a["truth"]["share_captured"]
+    assert b["by_model"]["pymc"]["adstock_share_measured"] > \
+        a["by_model"]["pymc"]["adstock_share_measured"]
+
+
+def test_windows_available_counts_non_overlapping_windows_after_the_training_share():
+    from rapid_mmm import placebo
+
+    for n_pre, length in [(104, 2), (104, 11), (40, 5), (20, 10), (10, 8)]:
+        cands = placebo.candidate_starts(n_pre, length)
+        # Brute force: greedy from the end is optimal for equal-length intervals.
+        n, last = 0, n_pre
+        for t in sorted(cands, reverse=True):
+            if t + length <= last:
+                n, last = n + 1, t
+        assert placebo.windows_available(n_pre, length) == n, (n_pre, length)
+    assert placebo.windows_available(104, 2) == 36  # weeks 32..103 hold 36 two-week windows
+    with pytest.raises(ValueError):
+        placebo.choose_folds(10, 8, n_folds=1, strategy="sequential")
+    # "all" takes every eligible start, overlapping.
+    assert placebo.choose_folds(104, 4, strategy="all") == list(range(32, 101))
+
+
+def test_overlapping_windows_are_downweighted_to_the_separate_count():
+    """k copies of n independent windows at weight 1/k give exactly the
+    posterior of the n windows, so the null model sees n windows' worth of
+    evidence, not n*k; unweighted, tau's interval is far too narrow."""
+    from rapid_mmm import placebo
+
+    means = [120.0, -340.0, 55.0, 410.0, -90.0, 260.0]
+    sds = [150.0, 170.0, 140.0, 160.0, 155.0, 165.0]
+    k = 8
+    one = placebo.null_posterior(means, sds, prior_scale=500.0)
+    many = placebo.null_posterior(means * k, sds * k, prior_scale=500.0, weight=1 / k)
+    raw = placebo.null_posterior(means * k, sds * k, prior_scale=500.0)
+    width = lambda p: p["tau"]["ci90"][1] - p["tau"]["ci90"][0]  # noqa: E731
+    assert many["tau"]["mean"] == pytest.approx(one["tau"]["mean"], rel=1e-9)
+    assert width(many) == pytest.approx(width(one), rel=1e-9)
+    assert width(raw) < 0.6 * width(one)
+    with pytest.raises(ValueError):
+        placebo.null_posterior(means, sds, weight=0)
+
+
+def test_reliability_weights_all_windows_by_the_separate_count():
+    from rapid_mmm import placebo
+
+    rel = placebo.reliability(lambda s, n: (float((s * 37) % 11 - 5), 3.0), 104, 4,
+                              [10.0], 2.0, strategy="all", n_sims=200)
+    assert rel["n_folds"] == 69 and rel["separate_windows"] == 18
+    assert rel["likelihood_weight"] == pytest.approx(18 / 69)
+    seq = placebo.reliability(lambda s, n: (float((s * 37) % 11 - 5), 3.0), 104, 4,
+                              [10.0], 2.0, strategy="sequential", n_folds=18, n_sims=200)
+    assert seq["likelihood_weight"] == 1.0 and seq["n_folds"] == 18

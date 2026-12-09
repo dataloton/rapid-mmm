@@ -52,6 +52,20 @@ def candidate_starts(n_pre: int, length: int, min_training_pct: float = MIN_TRAI
             if not any(w in bad for w in range(t, t + length))]
 
 
+def windows_available(n_pre: int, length: int, min_training_pct: float = MIN_TRAINING_PCT,
+                      exclude: Sequence[int] = ()) -> int:
+    """How many non-overlapping ``length``-week placebo windows fit in the
+    history before the test, after the training share: the most the
+    ``sequential`` strategy can use."""
+    cands = set(candidate_starts(n_pre, length, min_training_pct, exclude))
+    n, t = 0, n_pre - length
+    while cands and t >= min(cands):
+        if t in cands:
+            n += 1
+        t -= length
+    return n
+
+
 def choose_folds(n_pre: int, length: int, n_folds: int = DEFAULT_FOLDS, seed: int = 0,
                  min_training_pct: float = MIN_TRAINING_PCT, min_gap: int = 1,
                  strategy: str = "random", exclude: Sequence[int] = ()) -> list[int]:
@@ -59,10 +73,18 @@ def choose_folds(n_pre: int, length: int, n_folds: int = DEFAULT_FOLDS, seed: in
 
     ``random``: draw starts at random (seeded) from the eligible ones, at
     least ``min_gap`` candidates apart. ``sequential``: the last
-    ``n_folds`` non-overlapping windows before the test. Returns sorted
+    ``n_folds`` non-overlapping windows before the test. ``all``: every
+    eligible start, overlapping (``reliability`` downweights their
+    likelihood to the separate windows' count). Returns sorted
     start indices; raises ValueError when there aren't enough.
     """
     cands = candidate_starts(n_pre, length, min_training_pct, exclude)
+    if strategy == "all":
+        # Every eligible start, overlapping; ``n_folds`` doesn't apply.
+        if len(cands) < 2:
+            raise ValueError(f"only {len(cands)} eligible {length}-week placebo windows in "
+                             f"{n_pre} weeks of history; at least 2 are needed")
+        return list(cands)
     if strategy == "sequential":
         out, t = [], n_pre - length
         while t >= (cands[0] if cands else n_pre) and len(out) < n_folds:
@@ -98,12 +120,20 @@ def _norm_logpdf(x: float, mu: float, sd: float) -> float:
 
 
 def null_posterior(means: Sequence[float], sds: Sequence[float], prior_scale: float | None = None,
-                   grid: int = 240) -> dict:
+                   grid: int = 240, weight: float = 1.0) -> dict:
     """Exact grid posterior of (mu, tau) for the normal-normal null model.
+
+    ``weight`` multiplies every window's log-likelihood. Overlapping
+    windows aren't independent draws, so with ``n`` overlapping windows
+    standing in for ``k`` separate ones pass ``k / n``: the model then sees
+    about ``k`` windows' worth of evidence (``k`` copies of the same data
+    at weight ``1/k`` give exactly the one-copy posterior).
 
     Returns the grid (cells with normalised weights) and posterior means
     and 90% intervals for mu and tau.
     """
+    if not 0 < weight <= 1:
+        raise ValueError("weight must be in (0, 1]")
     m = [float(v) for v in means]
     s = [max(float(v), 1e-9) for v in sds]
     if len(m) != len(s) or len(m) < 2:
@@ -122,7 +152,7 @@ def null_posterior(means: Sequence[float], sds: Sequence[float], prior_scale: fl
         for tau in taus:
             lp = lp_mu + math.log(2.0) + _norm_logpdf(tau, 0.0, prior_scale)  # half-normal
             for mj, sj in zip(m, s):
-                lp += _norm_logpdf(mj, mu, math.sqrt(tau * tau + sj * sj))
+                lp += weight * _norm_logpdf(mj, mu, math.sqrt(tau * tau + sj * sj))
             row.append(lp)
         logw.append(row)
     top = max(max(r) for r in logw)
@@ -287,11 +317,14 @@ def reliability(estimator: Callable[[int, int], tuple[float, float]], n_pre: int
         folds.append({"start": t, "estimate": m, "sd": s})
     means = [f["estimate"] for f in folds]
     sds = [f["sd"] for f in folds]
-    post = null_posterior(means, sds)
+    n_sep = windows_available(n_pre, length, min_training_pct, exclude)
+    weight = min(1.0, n_sep / len(folds)) if strategy == "all" else 1.0
+    post = null_posterior(means, sds, weight=weight)
     theta = null_predictive(post, n_sims, seed)
     oc = operating_characteristics(theta, sds, expected_effect, rope, threshold, seed,
                                    center_noise=center_noise)
     return {"folds": folds, "strategy": strategy, "n_folds": len(folds),
+            "separate_windows": n_sep, "likelihood_weight": weight,
             "null_model": {"mu": post["mu"], "tau": post["tau"],
                            "prior_scale": post["prior_scale"]},
             "rope": rope, "threshold": threshold,

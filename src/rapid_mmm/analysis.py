@@ -142,13 +142,15 @@ def test_dates(after: str, weeks: int) -> tuple[str, str]:
 
 def plan_record(design: Mapping, *, exp_id: str, start_date: str | None = None,
                 outcome: str = "revenue", currency: str | None = None) -> dict:
-    """A planned test (no result yet) from design_experiment's output."""
-    start, end = test_dates(design["start_after"], design["weeks"])
+    """A planned test (no result yet) from design_experiment's output. Its
+    window is the measured weeks: the test weeks plus any cool-down."""
+    measured = int(design.get("measured_weeks") or design["weeks"])
+    start, end = test_dates(design["start_after"], measured)
     if start_date:
         import datetime
         start = start_date
         end = (datetime.date.fromisoformat(start_date)
-               + datetime.timedelta(weeks=design["weeks"] - 1)).isoformat()
+               + datetime.timedelta(weeks=measured - 1)).isoformat()
     fake = {"methods": {}, "verdict": None, "summary": ""}
     return build_record(design, fake, exp_id=exp_id, start_date=start, end_date=end,
                         outcome=outcome, currency=currency, source="planned")
@@ -174,9 +176,17 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
         if tau is not None:
             est["structural_sd"] = tau
     weeks = next(iter(res.values()))["weeks"] if res else design["weeks"]
+    cooldown = int(design.get("cooldown_weeks") or 0)
     rec = {"id": exp_id, "design_type": design["design_type"], "start_date": start_date,
            "end_date": end_date, "weeks": weeks, "geos": design["geos"],
            "spend": design["spend"], "outcome": outcome, "source": source}
+    if cooldown:
+        # ``weeks`` stays the weeks spend changed (calibration divides the
+        # spend change and the lift by it); the lift is measured over
+        # ``measured_weeks``, the cool-down included, so carryover counts.
+        rec["weeks"] = int(design["weeks"])
+        rec["cooldown_weeks"] = cooldown
+        rec["measured_weeks"] = int(weeks if res else design["weeks"] + cooldown)
     if res:
         rec["analysis"] = {"verdict": analysis["verdict"], "summary": analysis["summary"],
                            "methods": res}

@@ -25,6 +25,13 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · ROI is switch-off ROI for every engine (synergy included); compare uses each model as loaded. Changes the v0.4 curves-only compare decision. [→](learnings/engines.md#roi-means-switch-off-roi-for-every-engine)
 - 2026-12-08 · v0.9 · Contributions stay own effect plus a synergy line (add to 100%); never sum switch-off outcomes. [→](learnings/engines.md#contributions-stay-additive-switch-off-outcomes-are-never-summed)
 - 2026-12-08 · v0.9 · Meridian with a national control needs `knots` below n_time (10 on business C). [→](learnings/engines.md#meridian-with-national-controls-needs-fewer-knots)
+- 2026-12-08 · v0.9 · Meridian divergences come from `inference_data.sample_stats` (`diverging`); re-export a saved model without refitting, keeping the fit-only fields. [→](learnings/engines.md#meridian-divergences-and-re-exports)
+- 2026-12-09 · v0.9 · Export adstock in each engine's convention with draws on the curve draws' indices; Meridian max_lag → max_lag+1 weights, PyMC-Marketing l_max → l_max; settings from the saved fit. [→](learnings/engines.md#export-adstock-in-each-engines-own-convention)
+- 2026-12-09 · v0.9 · Robyn 3.12.1 lift calibration: `"total"` overstates a go-dark (counts carryover from earlier spend), `"immediate"` misses post-window carryover; Robyn stays uncalibrated by default, `"immediate"` over the dark weeks only as a lower-bound sensitivity. [→](learnings/engines.md#robyns-lift-calibration-scopes)
+- 2026-12-08 · v0.9 · At realistic noise curve shapes are weakly identified: report spend levels and contraction separately; identical flighting or 13% spend variation (search vs intercept) can't be separated. [→](learnings/engines.md#identification-at-realistic-noise)
+- 2026-12-08 · v0.9 · hb model change: half-saturation with a spend-only prior centre; geo_sd HalfNormal(0.2) kept (0.1 failed criteria fixed in advance). [→](learnings/engines.md#hb-half-saturation-and-halfnormal02-kept)
+- 2026-12-08 · v0.9 · hb exports carry `notes.model_version`; a re-exported pre-half-saturation fit is marked superseded and not used for test design. [→](learnings/engines.md#mark-exports-with-the-model-version-they-were-fitted-with)
+- 2026-12-08 · v0.9 · PyMC-Marketing geo pooling (approved config change after seeing results); per-geo scales from training weeks; unconverged fits stay out of comparisons. [→](learnings/engines.md#pymc-marketing-geo-pooling-and-per-geo-scaling)
 
 ## Experiments
 
@@ -38,7 +45,17 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · Every fit pulls matching registry tests into its own `calibration` list and stamps `calibration_experiments` in model_info; `"experiments": false` turns it off. [→](learnings/experiments.md#calibration-from-the-registry-is-automatic)
 - 2026-12-08 · v0.9 · PyMC-Marketing 1.5's ROAS calibration is a period-average Normal (a floor, not a ceiling); use go-dark ROAS, geo rows at sigma·sqrt(k). [→](learnings/experiments.md#pymc-marketings-roas-calibration-is-a-period-average)
 - 2026-12-08 · v0.9 · A 2x2 contrast is gamma·Δs_a·Δs_b in hb, so factorial results calibrate hb's synergy; engines without synergy skip them with a note. [→](learnings/experiments.md#a-factorial-test-calibrates-hbs-synergy-directly)
+- ~~2026-12-08 · v0.9 · Size a test under the smallest plausible effect; on business C no TV go-dark length reaches 80% (placebo spread ≈ the effect), so the bar stays and the user decides.~~ *Superseded 2026-12-08 by* the next line: the effect was understated by an off-air weeks bug. [→](learnings/experiments.md#size-a-test-under-the-smallest-plausible-effect-and-believe-the-placebo)
+- 2026-12-08 · v0.9 · Designs count only a flighted channel's on-air weeks (spend and response); check the effect per unit of spend equals switch-off ROI, by hand. [→](learnings/experiments.md#count-only-on-air-weeks-and-check-the-lift-by-hand)
+- 2026-12-08 · v0.9 · Agreement between models isn't evidence when they share a confounder: flagged channels get a bias check beside the disagreement ranking. [→](learnings/experiments.md#agreement-isnt-evidence-under-a-shared-confounder)
+- 2026-12-08 · v0.9 · Health is judged on sampling, not on the answer: hb's TV interval covers the truth while hb fails health. [→](learnings/experiments.md#health-is-judged-on-sampling-not-on-the-answer)
 - 2026-12-08 · v0.9 · The loop compares three arms (before, data only, calibrated) so the test weeks' data and the calibration aren't confused. [→](learnings/experiments.md#the-loop-demo-has-three-arms-not-two)
+- 2026-12-09 · v0.9 · Short go-dark tests on carryover channels capture only part of the effect: measure through a cool-down and size with the adstock. [→](learnings/experiments.md#short-go-dark-tests-capture-only-part-of-the-effect)
+- 2026-12-09 · v0.9 · A go-dark test measures the experiment (business C TV: 0.61 in window, 0.80 eventual), not switch-off ROI (1.30); calibrate against each model's prediction of the same experiment. [→](learnings/experiments.md#a-go-dark-test-measures-the-experiment-not-switch-off-roi)
+- 2026-12-09 · v0.9 · A model without usable adstock is left out of carryover designs with the reason, never given zero or sustained carryover. [→](learnings/experiments.md#leave-out-a-model-without-adstock-never-assume-its-carryover)
+- 2026-12-09 · v0.9 · The most pessimistic engine doesn't bound the truth when engines share a bias (PyMC-Marketing 1.27–2.22× the true TV lift in every cell); size under the truth too where it's known. [→](learnings/experiments.md#the-most-pessimistic-model-doesnt-bound-the-truth)
+- 2026-12-09 · v0.9 · A flag must be able to fire: count the placebo windows the history supports (`windows_available`), not the folds asked for; rerun on every window as a sensitivity. [→](learnings/experiments.md#a-flag-must-count-what-the-history-supports)
+- 2026-12-09 · v0.9 · Grid error uses every overlapping placebo window with the likelihood weighted by separate ÷ overlapping; report the separate count, its sensitivity, and flag null-sd differences > 25% (Youssef's decision). [→](learnings/experiments.md#use-every-placebo-window-weighted-to-the-separate-count)
 
 ## Holdout & leakage
 
@@ -53,6 +70,7 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.8 · Local and Colab fits of one seed differ (median 5% of interval width); read coverage totals, not single calls. [→](learnings/reproducibility.md#across-environments-local-against-colab)
 - 2026-12-06 · v0.8 · Pin `OMP_NUM_THREADS=1` and `OPENBLAS_NUM_THREADS=1` for studies, and check one seed reruns exactly. [→](learnings/reproducibility.md#pin-threads-next-time)
 - 2026-12-06 · v0.8 · Seed every posterior-predictive draw (PyMC-Marketing's holdout was unseeded). [→](learnings/reproducibility.md#pymc-marketing)
+- 2026-12-09 · v0.9 · Exporters' predictive draws were still unseeded (PyMC-Marketing's in-sample fit stats moved between re-exports); seed them from the fit's own seed. [→](learnings/reproducibility.md#seed-exporters-predictive-draws-from-the-fits-seed)
 - 2026-12-06 · v0.8 · Robyn is deterministic for a seed; Meridian isn't on CPU (`set_random_seed` is a no-op in JAX), so its checks build the model without sampling. [→](learnings/reproducibility.md#meridian)
 
 ## Testing
@@ -67,6 +85,10 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · Compute truth the way exporters compute ROI (switch-off, same weeks and geos), with a test. [→](learnings/testing.md#truth-must-be-computed-the-way-the-exporters-compute-roi)
 - 2026-12-08 · v0.9 · Never derive a published interval by hand; take it from tool output (estimated synergy varies per draw). [→](learnings/testing.md#never-derive-a-published-interval-by-hand)
 - 2026-12-08 · v0.9 · After a definition change, check each failing test against an independent calculation; keep thresholds. [→](learnings/testing.md#failing-tests-after-a-definition-change)
+- 2026-12-08 · v0.9 · One convergence standard for every engine (R-hat 1.01 / 1.05, divergences 0 / 1%, ESS 400 / 100): approved criteria decisions; hb on business C becomes "Not reliable". [→](learnings/testing.md#one-convergence-standard-for-every-engine)
+- 2026-12-09 · v0.9 · The period's length comes from the export (`period_weeks`, the weeks its totals cover); never infer it from the dates' weekdays. [→](learnings/testing.md#the-periods-length-comes-from-the-export)
+- 2026-12-08 · v0.9 · Fix identification thresholds before applying them, and say what had been seen (spend-level rule: Claude's values, first < 1.5×, replaced before use by 4 levels spanning 2×; record who chose them); show the reading doesn't hinge on them. [→](learnings/testing.md#fix-identification-thresholds-before-applying-them-and-say-what-was-seen)
+- 2026-12-08 · v0.9 · A recovery criterion failing under both priors is a model limitation at that noise, unless the criterion is shown flawed. [→](learnings/testing.md#a-recovery-criterion-that-fails-under-both-priors-is-a-model-limitation)
 - 2026-12-06 · v0.4 · Changing sample data to fit a rule is a data change; say so. [→](learnings/testing.md#changing-the-sample-data-to-fit-a-rule-is-a-data-change)
 
 ## Dashboard
@@ -77,7 +99,9 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.7–v0.8 · Relabel model and channel names in every new text field. [→](learnings/dashboard.md#relabel-every-new-text-field)
 - 2026-12-06 · v0.6.1 · Tight limits make mean and cautious plans coincide; open on "No limit" when they differ. [→](learnings/dashboard.md#tight-limits-make-plans-coincide)
 - 2026-12-06 · v0.4–v0.6.1 · With a fixed budget, merge knock-on conflicts into one sentence. [→](learnings/dashboard.md#knock-on-conflicts-are-one-conflict)
-- 2026-12-06 · v0.8 · Reload with a fresh query (`?v=2`) when checking a rebuilt page. [→](learnings/dashboard.md#the-page-is-cached)
+- 2026-12-06 · v0.8 · Reload with a fresh query (`?v=2`) when checking a rebuilt page.
+- 2026-12-08 · v0.9 · Flag extrapolation by the implied average weekly spend against the training weeks' weekly range, never period totals. [→](learnings/dashboard.md#extrapolation-compares-weekly-spend-with-weekly-spend)
+- 2026-12-08 · v0.9 · Model splits compare magnitudes (go-dark effects are negative); opposite signs always count. [→](learnings/dashboard.md#model-splits-compare-magnitudes-and-opposite-signs-always-count) [→](learnings/dashboard.md#the-page-is-cached)
 
 ## Tooling
 
@@ -85,12 +109,14 @@ link to the entry that replaces it.
 - 2026-12-05 · v0.1–v0.2 · Commit with the account's noreply email and no Claude attribution; the contributor list updates hours later. [→](learnings/tooling.md#git-identity-and-attribution)
 - ~~2026-12-06 · v0.3 · Meridian needs AVX2, so its real fits run on Colab.~~ *Superseded 2026-12-06 by* the next line: the v0.7 and v0.8 test runs weren't on Colab.
 - 2026-12-06 · v0.3–v0.8 · Meridian needs AVX2: run its real fits off this laptop (Colab for v0.3, a Linux env with Meridian 2.2.2 for `-m meridian`). [→](learnings/tooling.md#meridian-runs-off-this-laptop)
-- 2026-12-05 · v0.2 · Write committed CSVs with `lineterminator="\n"`. [→](learnings/tooling.md#committed-csvs-use-n)
+- 2026-12-05 · v0.2 · Write committed CSVs with `lineterminator="\n"`.
+- 2026-12-08 · v0.9 · `.gitattributes` forces LF for csv, json, md, py and txt, so generators never show false changes. [→](learnings/tooling.md#gitattributes-forces-lf) [→](learnings/tooling.md#committed-csvs-use-n)
 - 2026-12-05 · v0.2 · `git format-patch` from a shallow clone applies with `git am` on the full repo. [→](learnings/tooling.md#patches-from-a-shallow-clone)
 - 2026-12-06 · v0.3 · CI actions moved to Node 24 versions, probably for the Node 20 deprecation (not confirmed). [→](learnings/tooling.md#ci-actions-on-node-24)
 - 2026-12-06 · v0.2–v0.5 · Verify GitHub state with `git ls-remote` or the API, and Pages in a real browser; cached pages can be hours stale. [→](learnings/tooling.md#verify-github-state-from-git-not-web-pages)
 - 2026-12-06 · v0.8 · `gh` isn't on PATH: call `C:\Program Files\GitHub CLI\gh.exe`. [→](learnings/tooling.md#github-cli-isnt-on-path)
 - 2026-12-06 · v0.8 · Windows: main guard for multi-core scripts, no `\n` in heredocs, binary I/O for patches, edit JSON configs as text. [→](learnings/tooling.md#windows)
+- 2026-12-08 · v0.9 · Make code edits with the Edit tool, not scripted string replacements: they mangle escapes (`\\n` became a real newline three times). [→](learnings/tooling.md#edit-code-with-the-edit-tool-not-scripted-replacements)
 - 2026-12-06 · v0.8 · PyMC runs without a C compiler here, slowly; at most two fits at once on 8 GB, one fit per process. [→](learnings/tooling.md#memory-at-most-two-fits-at-once)
 - 2026-12-06 · v0.8 · Coverage study: environment, speed (local about 6× faster than Colab's free CPU) and history. [→](learnings/tooling.md#history-of-the-coverage-study)
 - 2026-12-07 · v0.8 · GitHub shrinks Mermaid to the column width and wraps labels at 200 px: use `flowchart TB` with `wrappingWidth` 400, and preview in GitHub's own viewer. [→](learnings/tooling.md#mermaid-diagrams-on-github-top-to-bottom-wider-wrapping)
@@ -101,3 +127,5 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · Warm up before timing a fit (the first PyMC fit took 90 s, the next 25 s), then repeat 3 times and report median and min–max with the machine. [→](learnings/tooling.md#warm-up-before-timing-a-fit)
 - 2026-12-08 · v0.9 · NumPyro is probed in a child process and falls back to PyMC with a note; fit commands pin threads before numpy loads. [→](learnings/tooling.md#numpyro-is-optional-and-falls-back)
 - 2026-12-08 · v0.9 · NumPyro needs one JAX host device per chain, set before JAX loads, or chains run in series. [→](learnings/tooling.md#numpyro-needs-one-host-device-per-chain)
+- 2026-12-09 · v0.9 · Release steps live in `docs/RELEASING.md` (linked from CLAUDE.md); scan for >50 MB files after staging; the user tags. [→](learnings/tooling.md#the-release-checklist-lives-in-docsreleasingmd)
+- 2026-12-09 · v0.9 · Never name a client in a committed file, even as an example; the release scan reads names from the git-ignored `.client-names.txt`. [→](learnings/tooling.md#client-names-live-only-in-a-git-ignored-file)

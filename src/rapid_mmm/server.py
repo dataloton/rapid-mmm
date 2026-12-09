@@ -299,7 +299,10 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
                       channels: list[str] | None = None, creatives: dict[str, str] | None = None,
                       weeks: int = 8, spend_change_pct: float | None = None,
                       geos: list[str] | None = None, rope: float | None = None,
-                      seed: int = 0, register_as: str | None = None) -> dict:
+                      seed: int = 0, register_as: str | None = None,
+                      planned_on_air: list[bool] | None = None,
+                      planned_weekly_spend: dict[str, float] | None = None,
+                      cooldown_weeks: int = 0) -> dict:
     """Propose a geo test and say how likely it is to give a clear answer.
 
     design: go_dark (switch `channel` off in treated geos), scale_up (raise
@@ -318,12 +321,20 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     is unlikely to be clear (longer, bigger change, more geos). Needs
     workspace.json with weekly geo data. `register_as` saves it to the
     registry as a planned test.
+
+    go_dark and scale_up also take `planned_on_air` (one flag per test week),
+    `planned_weekly_spend` ({geo: spend per on-air week}, every geo) and
+    `cooldown_weeks` (weeks after the test still measured, so carryover
+    counts). Models whose export records the adstock have the spend change
+    run through it; others are then left out, with the reason in warnings.
     """
     from . import design as _design
     out = _design.design_experiment(get_models().models, _panel(), design=design,
                                     channel=channel, channels=channels, creatives=creatives,
                                     weeks=weeks, spend_change_pct=spend_change_pct, geos=geos,
-                                    rope=rope, seed=seed)
+                                    rope=rope, seed=seed, planned_on_air=planned_on_air,
+                                    planned_weekly_spend=planned_weekly_spend,
+                                    cooldown_weeks=cooldown_weeks)
     if register_as:
         from . import analysis, registry
         rec = registry.register(registry.registry_dir(workspace=_workspace()),

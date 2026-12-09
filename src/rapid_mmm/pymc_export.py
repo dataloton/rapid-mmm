@@ -47,6 +47,7 @@ HOLDOUT_MAPE_REVIEW = 0.20
 ATTR_HOLDOUT = "rapid_mmm_holdout"
 ATTR_CALIBRATION = "rapid_mmm_calibration"
 ATTR_SAMPLER = "rapid_mmm_sampler"
+ATTR_PLAN = "rapid_mmm_plan_options"
 
 ADSTOCKS = {"geometric": "GeometricAdstock", "delayed": "DelayedAdstock",
             "weibull_pdf": "WeibullPDFAdstock", "weibull_cdf": "WeibullCDFAdstock"}
@@ -538,10 +539,93 @@ def _pooling_sd(mmm) -> str:
         return "see the fit config"
 
 
-def _build(config: dict, channels: list[str]):
+CONTROL_PRIOR_SD = 0.2     # national coefficient on standardised controls (plan point 3)
+
+
+def control_scaling(frame, controls: list[str]) -> dict:
+    """Pooled mean and sd of each control over the rows the fit sees (all
+    geos together, as hb does). Held-out rows are scaled with these."""
+    out = {}
+    for c in controls:
+        x = frame[c].astype(float)
+        sd = float(x.std(ddof=0))
+        out[c] = [float(x.mean()), sd if sd > 0 else 1.0]
+    return out
+
+
+def apply_control_scaling(frame, scaling: Mapping):
+    frame = frame.copy()
+    for c, (m, s) in scaling.items():
+        frame[c] = (frame[c].astype(float) - m) / s
+    return frame
+
+
+def add_geo_week_indicators(frame, config: dict) -> tuple:
+    """One 0/1 control per excluded or event geo-week (plan point 1):
+    PyMC-Marketing can't mask its likelihood, so an excluded geo-week gets
+    its own intercept, which takes it out of the fit just as well."""
+    from .hb_export import _geo_weeks
+
+    geo, date = config.get("geo_column"), config.get("date_column", "date")
+    weeks = _geo_weeks(config, "exclude_geo_weeks") + _geo_weeks(config, "event_geo_weeks")
+    if weeks and not geo:
+        raise ValueError("exclude_geo_weeks / event_geo_weeks need a geo_column")
+    frame, names = frame.copy(), []
+    days = frame[date].dt.strftime("%Y-%m-%d") if weeks else None
+    for g, d in weeks:
+        hit = (frame[geo].astype(str) == g) & (days == d)
+        if hit.sum() != 1:
+            raise ValueError(f"geo-week {g} {d} matches {int(hit.sum())} rows, not 1")
+        name = f"anomaly_{g}_{d.replace('-', '')}"
+        frame[name] = hit.astype(float)
+        names.append(name)
+    return frame, names
+
+
+def _panel(frame, config: dict, channels: list[str]):
+    """(spend C,G,T; target G,T; geos; dates) from a fit frame."""
+    import numpy as np
+
+    geo, date = config.get("geo_column"), config.get("date_column", "date")
+    target = config.get("target_column", "y")
+    f = frame.assign(_g=frame[geo].astype(str) if geo else "all")
+    geos, dates = sorted(f["_g"].unique()), sorted(f[date].unique())
+    wide = {c: f.pivot(index="_g", columns=date, values=c).reindex(index=geos, columns=dates)
+            for c in [*channels, target]}
+    spend = np.stack([wide[c].to_numpy(float) for c in channels])
+    return spend, wide[target].to_numpy(float), geos, dates
+
+
+def _build(config: dict, channels: list[str], frame=None):
+    from pymc_extras.prior import Prior
     from pymc_marketing import mmm as pmm
 
+    from .priors import PYMC_ALPHA_DEFAULT, adstock_prior, effect_prior_kind
+
     spec = dict(config.get("model_spec", {}))
+    effect = effect_prior_kind(spec)
+    spec.pop("effect_prior", None)
+    ad_prior = spec.pop("adstock_prior", None)
+    scaling = spec.pop("control_scaling", None)
+    if scaling not in (None, "standardise"):
+        raise ValueError("model_spec.control_scaling must be 'standardise'")
+    model_config = {}
+    ls = spec.pop("intercept_lengthscale", None)
+    if ls is not None:
+        # R23 c2: the time-varying intercept's HSGP lengthscale prior, in weeks
+        # (the time index steps one week per date), set to move on hb's and
+        # Meridian's knot spacing rather than PyMC-Marketing's default
+        # InverseGamma(mu 5, sigma 10), 90% about 1-14 weeks.
+        if not spec.get("time_varying_intercept"):
+            raise ValueError("model_spec.intercept_lengthscale needs time_varying_intercept: true")
+        from pymc_marketing.hsgp_kwargs import HSGPKwargs
+        mu, sd = float(ls.get("mu", 0)), float(ls.get("sigma", 0))
+        if mu <= 0 or sd <= 0:
+            raise ValueError("model_spec.intercept_lengthscale needs mu and sigma > 0 (weeks)")
+        model_config["intercept_tvp_config"] = HSGPKwargs(ls_mu=mu, ls_sigma=sd)
+    if scaling and config.get("control_columns"):
+        model_config["gamma_control"] = Prior("Normal", mu=0, sigma=CONTROL_PRIOR_SD,
+                                              dims=("control",))
     adstock = ADSTOCKS.get(spec.pop("adstock", "geometric"))
     saturation = SATURATIONS.get(spec.pop("saturation", "logistic"))
     if adstock is None or saturation is None:
@@ -551,14 +635,31 @@ def _build(config: dict, channels: list[str]):
     geo = config.get("geo_column")
     pooling = spec.pop("geo_pooling", None)
     extra = {}
+    sat_cls, ad_cls = getattr(pmm, saturation), getattr(pmm, adstock)
+    alpha = None
+    if ad_prior:
+        if adstock != "GeometricAdstock":
+            raise ValueError("model_spec.adstock_prior needs geometric adstock")
+        a, b = adstock_prior(ad_prior, channels, PYMC_ALPHA_DEFAULT)
+        alpha = Prior("Beta", alpha=a, beta=b, dims="channel")
+    if effect == "roi" and (pooling is None or frame is None):
+        raise ValueError("model_spec.effect_prior roi needs geo_pooling (it is set per channel "
+                         "and pooled across geos) and the fit frame")
     if pooling is not None:
         if not geo:
             raise ValueError("model_spec.geo_pooling needs a geo_column")
-        sat_cls, ad_cls = getattr(pmm, saturation), getattr(pmm, adstock)
         extra["scaling"], priors = geo_pooling_priors(pooling, geo, sat_cls, ad_cls)
+        if alpha is not None:
+            priors["adstock"]["alpha"] = alpha
+        if effect == "roi":
+            priors["saturation"]["beta"] = roi_beta_prior(frame, config, channels, geo,
+                                                          float(pooling.get("sd", 0.2)))
         sat, ad = sat_cls(priors=priors["saturation"]), ad_cls(l_max=l_max, priors=priors["adstock"])
     else:
-        sat, ad = getattr(pmm, saturation)(), getattr(pmm, adstock)(l_max=l_max)
+        sat = sat_cls()
+        ad = ad_cls(l_max=l_max, priors={"alpha": alpha}) if alpha is not None else ad_cls(l_max=l_max)
+    if model_config:
+        extra["model_config"] = model_config
     return pmm.MMM(
         date_column=config.get("date_column", "date"),
         channel_columns=channels,
@@ -570,6 +671,61 @@ def _build(config: dict, channels: list[str]):
         **extra,
         **spec,
     )
+
+
+def roi_beta_prior(frame, config: dict, channels: list[str], geo: str, pooling_sd: float):
+    """log beta[geo, channel] ~ Normal(mu[channel], sd[channel]) with
+    mu[channel] ~ Normal(priors.pymc_effect_prior_mu, ROI sigma): the channel's
+    national ROI at its median on-air spend about LogNormal(0.2, 0.9)
+    (plan point 3). Replaces mu ~ Normal(0, 1)."""
+    from pymc_extras.prior import Prior
+
+    from .priors import ROI_PRIOR, pymc_effect_prior_mu, pymc_reference
+
+    spend, target, _, _ = _panel(frame, config, channels)
+    import numpy as np
+    mu = pymc_effect_prior_mu(pymc_reference(spend, target, None, np.ones(target.shape[1], bool)))
+    return Prior("Normal", mu=Prior("Normal", mu=mu, sigma=ROI_PRIOR[1], dims="channel"),
+                 sigma=Prior("HalfNormal", sigma=pooling_sd, dims="channel"),
+                 dims=(geo, "channel"), centered=False, transform="exp")
+
+
+def pymc_prior_check_for(frame, config: dict, channels: list[str], n: int = 1000) -> dict:
+    """The prior predictive check for a geo-pooled PyMC-Marketing config on
+    the rows it will fit (plan gate 3, R23 c3)."""
+    import numpy as np
+
+    from .priors import (PYMC_ALPHA_DEFAULT, ROI_PRIOR, adstock_prior, effect_prior_kind,
+                         pymc_effect_prior_mu, pymc_prior_check, pymc_reference)
+
+    spec = config.get("model_spec") or {}
+    pooling = spec.get("geo_pooling")
+    if pooling is None or (spec.get("adstock", "geometric") != "geometric"
+                           or spec.get("saturation", "logistic") != "logistic"):
+        raise ValueError("the prior check covers geo-pooled geometric/logistic PyMC-Marketing models")
+    spend, target, _, _ = _panel(frame, config, channels)
+    train = np.ones(target.shape[1], bool)
+    if effect_prior_kind(spec) == "roi":
+        mu, mu_sd = pymc_effect_prior_mu(pymc_reference(spend, target, None, train)), ROI_PRIOR[1]
+    else:
+        mu, mu_sd = [0.0] * len(channels), 1.0          # geo_pooling_priors' Normal(0, 1)
+    ab = adstock_prior(spec.get("adstock_prior"), channels, PYMC_ALPHA_DEFAULT)
+    return pymc_prior_check(spend, target, train, channels, mu=mu, mu_sd=mu_sd,
+                            adstock_ab=ab, l_max=int(spec.get("l_max", 8)),
+                            pooling_sd=float(pooling.get("sd", 0.2)), n=n,
+                            seed=int((config.get("sampling") or {}).get("seed", 0)))
+
+
+def pymc_prior_gate(frame, config: dict, channels: list[str]) -> dict:
+    """Run the check; a failure stops the fit before any sampling."""
+    from .priors import enforce
+
+    report = pymc_prior_check_for(frame, config, channels)
+    if config.get("prior_check_out"):
+        Path(config["prior_check_out"]).write_text(json.dumps(report, indent=1) + "\n",
+                                                   encoding="utf-8")
+    enforce(report)
+    return report
 
 
 def geo_pooling_priors(pooling: dict, geo: str, sat_cls, ad_cls):
@@ -711,6 +867,12 @@ def fit(config: dict):
     they survive mmm.save().
     """
     df, channels = _read_frame(config)
+    # Anomaly indicators (plan point 1) become controls, built in memory.
+    df, names = add_geo_week_indicators(df, config)
+    if names:
+        config = {**config, "control_columns": list(config.get("control_columns") or []) + names}
+    standardise = bool((config.get("model_spec") or {}).get("control_scaling")
+                       and config.get("control_columns"))
     date, target = config.get("date_column", "date"), config.get("target_column", "y")
     holdout = parse_pymc_holdout(config.get("holdout"))
     tests, notes = parse_pymc_calibration(config.get("calibration"))
@@ -723,8 +885,20 @@ def fit(config: dict):
     geo = config.get("geo_column")
     dims = (geo,) if geo else ()
 
+    if config.get("prior_gate"):
+        gate = pymc_prior_gate(df, config, channels)
+        warnings.warn(f"prior check: media share 90% {gate['gate']['media_share']['ci']}",
+                      stacklevel=2)
+
+    def scaled(frame, scaling):
+        return apply_control_scaling(frame, scaling) if scaling else frame
+
     def fitted(frame):
-        m = _build(config, channels)
+        # Controls are standardised with the rows this fit sees (plan point 3);
+        # held-out rows use the same numbers, so nothing leaks.
+        scaling = control_scaling(frame, config["control_columns"]) if standardise else None
+        frame = scaled(frame, scaling)
+        m = _build(config, channels, frame)
         X, y = frame.drop(columns=[target]), frame[target]
         m.build_model(X, y)
         if lift is not None:
@@ -733,6 +907,11 @@ def fit(config: dict):
             m.add_cost_per_target_calibration(X, roas, target_column="roas",
                                               target_per_cost=True)
         _sample(m, X, y, config)
+        m.idata.attrs[ATTR_PLAN] = json.dumps({
+            "control_scaling": scaling, "anomaly_controls": names,
+            "effect_prior": (config.get("model_spec") or {}).get("effect_prior", "default"),
+            "adstock_prior": (config.get("model_spec") or {}).get("adstock_prior")})
+        m._rapid_scaling = scaling
         return m
 
     hold = None
@@ -751,6 +930,7 @@ def fit(config: dict):
         # Seeded, so the holdout predictions are reproducible (and the leakage
         # test can compare two fits exactly).
         seed = (config.get("sampling") or {}).get("seed", 0)
+        train_df, test_df = scaled(train_df, m._rapid_scaling), scaled(test_df, m._rapid_scaling)
         pred_tr = _predict(m, train_df.drop(columns=[target]), random_seed=seed)
         sets["train"] = _stats_by_level(_observed(train_df, m, pred_tr), pred_tr, dims)
         pred_te = _predict(m, test_df.drop(columns=[target]), include_last_observations=True,

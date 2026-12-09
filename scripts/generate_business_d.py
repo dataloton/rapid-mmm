@@ -560,6 +560,31 @@ def roi_truth() -> dict:
     return out
 
 
+VIEWS = {"video": ("tv", "olv")}
+
+
+def view_truth() -> dict:
+    """Each combined view's true ROI over the 156 history weeks: direct is
+    the members' own terms summed (they add) over their combined spend;
+    switch-off turns every member off together, by definition. In business D
+    awareness is linear in the media inputs and brand linear in awareness,
+    so this equals the members' switch-off outcomes summed (checked in
+    tests/test_plan_changes.py); in business E, with log-scale effects, it
+    doesn't."""
+    full = simulate()
+    total = full["revenue"].sum()
+    out = {"note": "Combined views (plan change C): direct = members' own terms summed / "
+                   "combined spend; switch_off = (revenue - revenue with every member off "
+                   "together) / combined spend."}
+    for name, members in VIEWS.items():
+        sp = float(sum(full["spend"][c].sum() for c in members))
+        direct = float(sum(full["direct"][c].sum() for c in members)) / sp
+        so = float(total - simulate(off_all=members)["revenue"].sum()) / sp
+        out[name] = {"members": list(members), "spend": sp, "direct": direct,
+                     "switch_off": so, "brand_in_window": so - direct}
+    return out
+
+
 CURVE_MULTIPLIERS = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)  # export_common's
 
 
@@ -790,6 +815,8 @@ def truth(sim: dict) -> dict:
                    "brand_share_of_switch_off": (r["brand_in_window"][c] / r["switch_off"][c]
                                                  if r["switch_off"][c] else 0.0)}
                for c in CHANNELS}},
+        # Documentation only (plan change C, 2026-12-09): combined views.
+        "views": view_truth(),
         "mroi_direct": r["mroi_direct"],
         "mroi_switch_off": r["mroi_switch_off"],
         "spend_history": r["spend"],

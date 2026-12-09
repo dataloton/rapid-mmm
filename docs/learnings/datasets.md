@@ -140,3 +140,12 @@ generator from figures already there. It is documentation:
 The pre-registered P1/P2 name the switch-off ROI. Judging against the
 direct part is a criteria question, so the report shows both, labelled,
 until the reviewer decides. Brand attribution to media is v0.10.
+
+## Business D's video view: switch-off adds, because brand is linear in media
+
+*2026-12-09, v0.9.1.* The combined TV + OLV switch-off ROI equals TV's and
+OLV's switch-off outcomes summed (1.494): business D's awareness is linear
+in media inputs and brand linear in awareness, so nothing interacts. A
+test first assumed it wouldn't add; the generator showed it does. In
+business E, with log-scale effects, turning both off isn't the sum of
+the two (`tests/test_business_e.py` checks the group against its parts).

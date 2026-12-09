@@ -516,12 +516,38 @@ def build_model(config: dict):
     )
     data = loader.load()
     spec_kwargs = dict(config.get("model_spec", {}))
+    ad_prior = spec_kwargs.pop("adstock_prior", None)
     if holdout:
         spec_kwargs["holdout"] = _holdout_spec(holdout)
+    prior_kwargs = {}
     if tests:
-        spec_kwargs["prior"] = _calibrated_prior(data, tests, spec_kwargs)
+        prior_kwargs.update(_calibrated_prior(data, tests, spec_kwargs))
         spec_kwargs.setdefault("media_prior_type", "roi")
+    if ad_prior:
+        a, b = meridian_alpha_prior([str(c) for c in data.media_channel.values], ad_prior)
+        import tensorflow_probability as tfp
+        prior_kwargs["alpha_m"] = tfp.distributions.Beta(
+            concentration1=a, concentration0=b, name="alpha_m")
+    if prior_kwargs:
+        from meridian.model import prior_distribution
+        spec_kwargs["prior"] = prior_distribution.PriorDistribution(**prior_kwargs)
     return model.Meridian(input_data=data, model_spec=spec.ModelSpec(**spec_kwargs))
+
+
+MERIDIAN_ALPHA_DEFAULT = (1.0, 1.0)   # Meridian 2.2.2's alpha_m default, Uniform(0, 1)
+
+
+def meridian_alpha_prior(media_channels: list[str],
+                         adstock_prior: dict) -> tuple[list[float], list[float]]:
+    """Beta(a, b) for ``alpha_m`` in Meridian's media-channel order
+    (``input_data.media_channel``, named by the config's ``media_to_channel``
+    values), from ``model_spec.adstock_prior`` keyed by those names. alpha_m is
+    the weekly decay over max_lag + 1 normalised weights, the same parameter
+    as Robyn's theta (carryover.from_robyn_theta), so the plans' Beta priors
+    on theta apply unchanged."""
+    from .priors import adstock_prior as resolve
+
+    return tuple(resolve(adstock_prior, media_channels, MERIDIAN_ALPHA_DEFAULT))
 
 
 def _holdout_spec(holdout: dict):
@@ -535,8 +561,8 @@ def _holdout_spec(holdout: dict):
 
 
 def _calibrated_prior(data, tests: list[dict], spec_kwargs: dict):
-    """ROI priors for lift-tested channels, via Meridian's CalibrationBuilder."""
-    from meridian.model import prior_distribution
+    """ROI priors for lift-tested channels, via Meridian's CalibrationBuilder,
+    as PriorDistribution keyword arguments (merged with any adstock prior)."""
     from meridian.model.calibration import prior_builder
 
     known = {str(c) for c in data.get_all_paid_channels()}
@@ -564,9 +590,8 @@ def _calibrated_prior(data, tests: list[dict], spec_kwargs: dict):
             experiment_end_dates=[t["end_date"] for t in ts],
         )
     priors = builder.build()
-    kwargs = {k: v for k, v in (("roi_m", priors.roi_m), ("roi_rf", priors.roi_rf))
-              if v is not None}
-    return prior_distribution.PriorDistribution(**kwargs)
+    return {k: v for k, v in (("roi_m", priors.roi_m), ("roi_rf", priors.roi_rf))
+            if v is not None}
 
 
 def load_model(path: str | Path):

@@ -120,6 +120,19 @@
       "brand_share_of_switch_off": 0.3432738499155661
     }
   },
+  "views": {
+    "note": "Combined views (plan change C): direct = members' own terms summed / combined spend; switch_off = (revenue - revenue with every member off together) / combined spend.",
+    "video": {
+      "members": [
+        "tv",
+        "olv"
+      ],
+      "spend": 13799999.930000002,
+      "direct": 0.7700236546717134,
+      "switch_off": 1.4937070767978706,
+      "brand_in_window": 0.7236834221261572
+    }
+  },
   "mroi_direct": {
     "tv": 0.5082201510856426,
     "olv": 0.3629516954710849,

@@ -179,7 +179,13 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "model_spec": {"saturation": sat, "l_max": l_max, "yearly_seasonality": k,
                        "interaction_prior_sd": gsd,
                        "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", 0.2)),
-                       "saturation_prior": _saturation_prior(spec_in, sat)},
+                       "saturation_prior": _saturation_prior(spec_in, sat),
+                       "effect_prior": _effect_prior(spec_in, sat),
+                       "adstock_prior": dict(spec_in.get("adstock_prior") or {}),
+                       "baseline": _baseline(spec_in)},
+        "exclude_geo_weeks": _geo_weeks(config, "exclude_geo_weeks"),
+        "event_geo_weeks": _geo_weeks(config, "event_geo_weeks"),
+        "prior_gate": bool(config.get("prior_gate", False)),
         "analysis_period": period, "holdout": holdout,
         "calibration": tests, "calibration_notes": cal_notes, "sampling": sampling,
         "synergy_calibration": synergy_tests,
@@ -527,6 +533,7 @@ def prepare(spec: dict, panel: dict) -> dict:
     else:
         period = np.ones(T, dtype=bool)
 
+    x_ref = reference_spend(total, scale, train)
     design = attribute_design(spec, panel)
     flags = flag_creatives(spec, panel)
     creative_names = [n for n, _ in design["creatives"]]
@@ -579,10 +586,53 @@ def prepare(spec: dict, panel: dict) -> dict:
         "interaction_prior_sd": spec["model_spec"]["interaction_prior_sd"],
         "geo_pooling_sd": spec["model_spec"]["geo_pooling_sd"],
         "saturation_prior": spec["model_spec"].get("saturation_prior", "lam"),
-        "x_ref": reference_spend(total, scale, train),
+        "x_ref": x_ref,
         "calibration": spec["calibration"],
         "synergy_calibration": spec.get("synergy_calibration") or [],
+        **plan_arrays(spec, geos, dates, channels, train, x_ref, scale, ymean),
     }
+
+
+def plan_arrays(spec: dict, geos, dates, channels, train, x_ref, scale, ymean) -> dict:
+    """The arrays for the v0.9.1 plan options: the likelihood mask and event
+    indicators (anomalies), the spline baseline, the adstock and effect priors."""
+    import numpy as np
+
+    from .priors import adstock_prior, hb_effect_prior_mu
+
+    G, T = len(geos), len(dates)
+
+    def cell(geo, date, key):
+        if geo not in geos:
+            raise ValueError(f"{key} names geo {geo!r}, not in the data")
+        if date not in dates:
+            raise ValueError(f"{key} names week {date}, not in the data")
+        return geos.index(geo), dates.index(date)
+
+    # Excluded geo-weeks leave the likelihood only; they stay in the data and
+    # in every ROI sum (plan point 1).
+    obs_mask = np.broadcast_to(np.asarray(train, bool), (G, T)).copy()
+    for geo, date in spec.get("exclude_geo_weeks") or []:
+        obs_mask[cell(geo, date, "exclude_geo_weeks")] = False
+    events = spec.get("event_geo_weeks") or []
+    event_x = np.zeros((len(events), G, T))
+    for e, (geo, date) in enumerate(events):
+        event_x[(e, *cell(geo, date, "event_geo_weeks"))] = 1.0
+    ms = spec["model_spec"]
+    base = ms.get("baseline") or {"type": "linear"}
+    if base["type"] == "spline":
+        basis, knot_weeks = spline_basis(T, base["knots"])
+    else:
+        basis, knot_weeks = np.zeros((T, 0)), np.zeros(0)
+    a, b = adstock_prior(ms.get("adstock_prior"), channels, HB_ADSTOCK_DEFAULT)
+    out = {"obs_mask": obs_mask, "event_x": event_x,
+           "event_names": [f"{g} {d}" for g, d in events],
+           "baseline": base, "spline_basis": basis, "spline_knot_weeks": knot_weeks,
+           "adstock_prior": (np.array(a), np.array(b)),
+           "effect_prior": ms.get("effect_prior", "default")}
+    if out["effect_prior"] == "roi":
+        out["effect_prior_mu"] = hb_effect_prior_mu(x_ref, scale, ymean)
+    return out
 
 
 # ----------------------------------------------------------------- PyMC
@@ -619,7 +669,9 @@ def build_model(data: dict):
               "control_column": data["control_names"], "creative": data["creatives"],
               "free_creative": data["free_creatives"],
               "attribute": [f"{k}={v}" for k, v, _ in data["attr_columns"]],
-              "interaction": data["interaction_names"]}
+              "interaction": data["interaction_names"],
+              "event_geo_week": data.get("event_names", []),
+              "spline_increment": list(range(max(data.get("spline_basis", np.zeros((0, 0))).shape[1] - 1, 0)))}
     with pm.Model(coords=coords) as model:
         intercept = pm.Normal("intercept", 1.0, 0.5, dims="geo")
         trend_mu = pm.Normal("trend_mu", 0.0, 0.3)
@@ -627,13 +679,25 @@ def build_model(data: dict):
         trend = pm.Deterministic(
             "trend", trend_mu + trend_sd * pm.Normal("trend_z", 0, 1, dims="geo"), dims="geo")
         mu = intercept[:, None] + trend[:, None] * data["t"][None, :]
+        if data.get("baseline", {}).get("type") == "spline":
+            # National spline, random-walk coefficients; the first is 0 so the
+            # geo intercepts stay identified (plan point 4).
+            steps = pm.Normal("spline_step", 0, data["baseline"]["step_sd"], dims="spline_increment")
+            coef = pt.concatenate([pt.zeros(1), pt.cumsum(steps)])
+            pm.Deterministic("spline_coef", coef)
+            mu = mu + pt.dot(data["spline_basis"], coef)[None, :]
+        if len(data.get("event_names", [])):
+            event = pm.Normal("event", 0, EVENT_PRIOR_SD, dims="event_geo_week")
+            mu = mu + (event[:, None, None] * data["event_x"]).sum(axis=0)
         if data["fourier"].shape[1]:
             season = pm.Normal("season", 0, 0.2, dims="fourier")
             mu = mu + pt.dot(data["fourier"], season)[None, :]
         if data["controls"].shape[-1]:
             control = pm.Normal("control", 0, 0.2, dims="control_column")
             mu = mu + pt.dot(data["controls"], control)
-        params = {"alpha": pm.Beta("alpha", 2, 2, dims="channel")}
+        a_prior, b_prior = data.get("adstock_prior", (np.full(C, HB_ADSTOCK_DEFAULT[0]),
+                                                       np.full(C, HB_ADSTOCK_DEFAULT[1])))
+        params = {"alpha": pm.Beta("alpha", a_prior, b_prior, dims="channel")}
         half = data["saturation"] == "logistic" and data["saturation_prior"] == "half_saturation"
         if half:
             # Half-saturation parameterisation (v0.9): the curve is described by
@@ -650,8 +714,15 @@ def build_model(data: dict):
         else:
             params["kappa"] = pm.LogNormal("kappa", 0, 0.5, dims="channel")
             params["slope"] = pm.Gamma("slope", 3, 2, dims="channel")
-        if half:
+        if half and data.get("effect_prior") == "roi":
+            # ROI-scaled (plan point 3): the national ROI at reference spend is
+            # LogNormal(0.2, 0.9), Meridian's default (priors.hb_effect_prior_mu).
+            from .priors import ROI_PRIOR
+            eff_ref = pm.LogNormal("effect_at_ref", data["effect_prior_mu"], ROI_PRIOR[1],
+                                   dims="channel")
+        elif half:
             eff_ref = pm.HalfNormal("effect_at_ref", EFFECT_AT_REF_SD, dims="channel")
+        if half:
             beta_ch = pm.Deterministic(
                 "beta_channel", eff_ref / pt.tanh(params["lam"] * x_ref / 2), dims="channel")
         else:
@@ -682,8 +753,12 @@ def build_model(data: dict):
         sats, effects, syn = media_terms(pt, data, params, weights)
         mu = mu + effects.sum(axis=0) + (sum(syn) if syn else 0)
         sigma = pm.HalfNormal("sigma", 0.1, dims="geo")
-        train = np.flatnonzero(data["train"])
-        pm.Normal("obs", mu[:, train], sigma[:, None], observed=data["ys"][:, train])
+        # Training weeks, less any excluded geo-week (plan point 1).
+        mask = data.get("obs_mask")
+        if mask is None:
+            mask = np.broadcast_to(np.asarray(data["train"], bool), (G, T))
+        gi, ti = np.nonzero(mask)
+        pm.Normal("obs", mu[gi, ti], sigma[gi], observed=data["ys"][gi, ti])
         for i, test in enumerate(data["calibration"]):
             c = data["channels"].index(test["channel"])
             if len(data["geos"]) > 1 and not test.get("geo"):
@@ -721,7 +796,8 @@ def build_model(data: dict):
     return model
 
 
-POSTERIOR_VARS = ("intercept", "trend", "season", "control", "alpha", "lam", "kappa",
+POSTERIOR_VARS = ("intercept", "trend", "spline_coef", "event", "season", "control", "alpha",
+                  "lam", "kappa",
                   "x_half", "effect_at_ref",
                   "slope", "beta", "gamma", "creative_weight", "theta", "sigma",
                   "beta_channel", "geo_sd", "creative_sd")
@@ -803,9 +879,16 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
     spec = parse_hb_config(config, base_dir)
     panel = read_panel(spec)
     data = prepare(spec, panel)
+    out = Path(model_dir)
+    if spec.get("prior_gate"):
+        # Before any sampling: a failure stops the fit (plan gate 3).
+        from .priors import enforce, hb_prior_check
+        report = hb_prior_check(data, seed=int(spec["sampling"]["seed"]))
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "prior_check.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        enforce(report)
     model = build_model(data)
     arrays, diag = sample(model, spec["sampling"])
-    out = Path(model_dir)
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / "posterior.npz", **arrays)
     meta = {"engine": _engine(), "config": config,
@@ -882,6 +965,10 @@ def _draw_params(post: dict, i: int) -> dict:
 def _predict(np, data, p) -> "np.ndarray":
     """Full model mean in currency, (G,T), for one draw."""
     mu = p["intercept"][:, None] + p["trend"][:, None] * data["t"][None, :]
+    if "spline_coef" in p:
+        mu = mu + (data["spline_basis"] @ p["spline_coef"])[None, :]
+    if "event" in p:
+        mu = mu + (p["event"][:, None, None] * data["event_x"]).sum(axis=0)
     if "season" in p:
         mu = mu + (data["fourier"] @ p["season"])[None, :]
     if "control" in p:
@@ -1117,6 +1204,13 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     if diag.get("sampler_note"):
         notes["sampler"] = diag["sampler_note"]
     notes["model_version"] = model_version(post, data["saturation"])
+    plan = {"baseline": data.get("baseline", {"type": "linear"}),
+            "effect_prior": data.get("effect_prior", "default"),
+            "adstock_prior": {c: [float(data["adstock_prior"][0][i]), float(data["adstock_prior"][1][i])]
+                              for i, c in enumerate(channels)} if "adstock_prior" in data else None,
+            "excluded_geo_weeks": [list(x) for x in spec.get("exclude_geo_weeks") or []],
+            "event_geo_weeks": [list(x) for x in spec.get("event_geo_weeks") or []]}
+    notes["plan_options"] = plan
     notes["exported_draw_indices"] = [int(k) for k in keep]
     carry = hb_carryover(post, channels, data["l_max"], keep)
     geo_diff = geo_differences(data, post, ci_level)
@@ -1181,6 +1275,8 @@ def _common(p: argparse.ArgumentParser) -> None:
 # 90% from 0.32x to 3.2x the reference spend; effect at x_ref ~ HalfNormal.
 HALF_SAT_SDLOG = 0.7
 EFFECT_AT_REF_SD = 0.25
+HB_ADSTOCK_DEFAULT = (2.0, 2.0)     # alpha ~ Beta(2, 2) unless model_spec.adstock_prior
+EVENT_PRIOR_SD = 0.5                # an event geo-week's shift, scaled outcome units
 
 # A channel's curve shape is learned from the spend levels it was seen at.
 # Rules fixed 2026-12-08, before they were applied to business C or any
@@ -1277,6 +1373,81 @@ def _saturation_prior(spec_in: dict, sat: str) -> str:
     if v == "half_saturation" and sat != "logistic":
         raise ValueError("saturation_prior half_saturation needs logistic saturation")
     return v
+
+
+def _effect_prior(spec_in: dict, sat: str) -> str:
+    from .priors import effect_prior_kind
+    v = effect_prior_kind(spec_in)
+    if v == "roi" and _saturation_prior(spec_in, sat) != "half_saturation":
+        raise ValueError("effect_prior roi needs the half-saturation logistic model")
+    return v
+
+
+BASELINES = ("linear", "spline")
+
+
+def _baseline(spec_in: dict) -> dict:
+    """model_spec.baseline: {"type": "linear"} (v0.9: a linear trend per geo)
+    or {"type": "spline", "knots": 13, "step_sd": 0.05}: a national cubic
+    B-spline on ``knots`` positions over the weeks, both end weeks included
+    (as Meridian places its knots), whose coefficients follow a random walk
+    with Normal(0, step_sd) steps on the scaled outcome, plus each geo's
+    intercept and linear trend (business D plan point 4)."""
+    b = dict(spec_in.get("baseline") or {"type": "linear"})
+    kind = b.get("type", "linear")
+    if kind not in BASELINES:
+        raise ValueError(f"model_spec.baseline.type must be one of {BASELINES}")
+    if kind == "linear":
+        return {"type": "linear"}
+    knots, step = int(b.get("knots", 13)), float(b.get("step_sd", 0.05))
+    if knots < 2:
+        raise ValueError("model_spec.baseline.knots must be at least 2 (both end weeks)")
+    if step <= 0:
+        raise ValueError("model_spec.baseline.step_sd must be positive")
+    return {"type": "spline", "knots": knots, "step_sd": step}
+
+
+def _geo_weeks(config: dict, key: str) -> list[tuple[str, str]]:
+    """[[geo, date], ...] from the fit config (filled from the anomaly rule's
+    output, never from a data card)."""
+    out = []
+    for item in config.get(key) or []:
+        if not (isinstance(item, (list, tuple)) and len(item) == 2):
+            raise ValueError(f"{key} entries are [geo, date], got {item!r}")
+        out.append((str(item[0]), _parse_date(item[1], key)))
+    if len(set(out)) != len(out):
+        raise ValueError(f"{key} lists a geo-week twice")
+    return out
+
+
+def spline_basis(n_weeks: int, knots: int, degree: int = 3):
+    """(T, knots + degree - 1) cubic B-spline basis on week index 0..T-1,
+    with ``knots`` positions spaced evenly over the first and last week,
+    both included (Meridian 2.2.2 places its knots the same way), and
+    clamped ends. Rows sum to 1."""
+    import numpy as np
+
+    t = np.arange(n_weeks, dtype=float)
+    k = np.linspace(0.0, n_weeks - 1.0, knots)
+    tk = np.concatenate([[k[0]] * degree, k, [k[-1]] * degree])
+    nb = len(tk) - degree - 1
+    # Cox-de Boor; the last week belongs to the last interval.
+    B = np.zeros((n_weeks, len(tk) - 1))
+    for i in range(len(tk) - 1):
+        if tk[i] < tk[i + 1]:
+            B[:, i] = (t >= tk[i]) & (t < tk[i + 1])
+    last = max(i for i in range(len(tk) - 1) if tk[i] < tk[i + 1])
+    B[t == tk[-1], last] = 1.0
+    for d in range(1, degree + 1):
+        nxt = np.zeros((n_weeks, len(tk) - 1 - d))
+        for i in range(len(tk) - 1 - d):
+            a = (t - tk[i]) / (tk[i + d] - tk[i]) * B[:, i] if tk[i + d] > tk[i] else 0.0
+            b = ((tk[i + d + 1] - t) / (tk[i + d + 1] - tk[i + 1]) * B[:, i + 1]
+                 if tk[i + d + 1] > tk[i + 1] else 0.0)
+            nxt[:, i] = a + b
+        B = nxt
+    assert B.shape[1] == nb
+    return B, k
 
 
 def reference_spend(total, scale, train):

@@ -349,3 +349,61 @@ mixing within the chain (lag-1 autocorrelation, tree depth).
 
 hb's saved posterior has no log-probability, so compute the
 log-likelihood from the draws with the code the fit was made with.
+
+## Robyn's theta is each engine's alpha, truncated
+
+*2026-12-09, v0.9.1.* Carryover priors by channel type use Robyn's
+reference-manual theta ranges (TV 0.3–0.8, OOH / print / radio 0.1–0.4,
+digital 0–0.3). They are Robyn's documented hyperparameter search bounds,
+a rule of thumb, not empirical estimates: say so wherever they're cited.
+
+Robyn's geometric theta is the weekly decay theta^l at every lag,
+unnormalised. Meridian (`alpha_m`, max_lag + 1 weights), PyMC-Marketing
+(`alpha`, l_max weights, `normalize=True`) and hb (`alpha`, l_max weights)
+all decay geometrically and normalise, so alpha = theta: a prior on theta
+is a prior on alpha. The engine keeps only its first n lags, dropping
+theta^n of Robyn's carryover (5.5% at 0.8 with 13 lags).
+`carryover.from_robyn_theta` does the mapping; `tests/test_carryover.py`
+checks it against hb's and PyMC-Marketing's own adstock (it failed once
+with Meridian's count set to max_lag instead of max_lag + 1).
+
+## A prior predictive gate tells the priors apart
+
+*2026-12-09, v0.9.1.* Fixed before any plan refit: media's prior share of
+revenue must have a 90% interval inside 1–30%. On business D (no
+sampling, `rapid_mmm.priors`):
+
+| Prior | Media share, 90% |
+|---|---|
+| hb v0.9, HalfNormal(0.25) at reference spend | 49%–146% (fails) |
+| hb, ROI-scaled (LogNormal(0.2, 0.9) on ROI at reference) | 4%–19% (passes) |
+| PyMC-Marketing default, Normal(0, 1) on log beta, pooled | 308%–1,568% (fails) |
+| PyMC-Marketing, ROI-scaled | 4%–18% (passes) |
+
+The numpy check for PyMC-Marketing reproduces PyMC-Marketing's own prior
+(`pm.draw` of `channel_contribution` × the target scale): 5th / median /
+95th 3.83 / 8.03 / 19.66% against 3.82 / 8.15 / 18.47%; a test keeps them
+within 10–15%. The fit commands run the gate before sampling when the
+config says `prior_gate: true`, write `prior_check.json`, and never adjust
+the prior to pass.
+
+## The ROI-scaled prior is exact in hb, approximate in PyMC-Marketing
+
+*2026-12-09, v0.9.1.* hb's prior is on the effect at reference spend, so
+LogNormal(0.2 + log(x_ref · Σ scale / Σ ymean), 0.9) gives exactly
+Meridian's default ROI prior there. PyMC-Marketing's logistic saturation
+has its own lam, so the conversion uses the median of lam's Gamma(3, 1)
+prior: implied ROI medians come out 5–15% below 1.22 on business D. Report
+the implied ROI prior per channel (R23 c3) rather than claim the match.
+
+## PyMC-Marketing's time-varying intercept: the lengthscale is in weeks
+
+*2026-12-09, v0.9.1.* The HSGP time index steps one unit per date, so
+weekly data gives a lengthscale in weeks. PyMC-Marketing 1.5's default
+InverseGamma(mu 5, sigma 10) puts 90% within 1.2–13.7 weeks, finer than
+hb's and Meridian's 12.9-week knot spacing. `model_spec.intercept_lengthscale`
+passes `HSGPKwargs(ls_mu, ls_sigma)` as `intercept_tvp_config`; the plan
+uses mu 27.17, sigma 13.59 (5% at 12.9 weeks, 95% at 52). PyMC's
+InverseGamma(mu, sigma) is alpha = mu²/sigma² + 2, beta = mu(alpha − 1).
+Dimension names must not clash with PyMC-Marketing's own variable names
+(hb's `spline_increment` and `event_geo_week` were renamed for that).

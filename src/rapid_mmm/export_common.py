@@ -339,3 +339,18 @@ def _fmt(v):
     if v is None:
         return ""
     return round(v, 4) if isinstance(v, float) else v
+
+
+def anomaly_geo_weeks(anomaly_check: str | Path) -> dict[str, list[list[str]]]:
+    """The fit config's ``exclude_geo_weeks`` and ``event_geo_weeks`` from the
+    anomaly rule's output (business D plan point 1): every week of a low
+    event leaves the likelihood; every week of a high event gets its own
+    indicator. Read from the rule's output, never from a data card."""
+    rule = json.loads(Path(anomaly_check).read_text(encoding="utf-8"))
+    out: dict[str, list[list[str]]] = {"exclude_geo_weeks": [], "event_geo_weeks": []}
+    for ev in rule.get("events") or []:
+        key = {"low": "exclude_geo_weeks", "high": "event_geo_weeks"}.get(ev.get("direction"))
+        if key is None:
+            raise ValueError(f"anomaly event has no direction low/high: {ev!r}")
+        out[key] += [[w["geo"], w["date"]] for w in ev["weeks"]]
+    return out

@@ -1,0 +1,203 @@
+{
+  "environment": {
+    "meridian": "2.2.2",
+    "python": "3.12.3",
+    "platform": "Linux-6.18.44-fc-v1422-x86_64-with-glibc2.39",
+    "processor": "x86_64"
+  },
+  "before": {
+    "arm": "before",
+    "seconds": 744.8,
+    "roi": {
+      "tv": {
+        "channel": "tv",
+        "spend": 418908.34,
+        "incremental_outcome": 558094.4627,
+        "roi": 1.3323,
+        "mroi": 0.8372,
+        "roi_definition": "switch_off",
+        "currency": "USD",
+        "period": "2024-07-01/2026-06-22",
+        "incremental_outcome_ci": [
+          441705.533955,
+          706124.2660049999
+        ],
+        "roi_ci": [
+          1.0544204824258214,
+          1.6856295245995816
+        ],
+        "mroi_ci": [
+          0.6138375922618271,
+          1.1319482922615525
+        ],
+        "probability_roi_above_1": 0.97,
+        "ci_level": 0.9,
+        "uncertainty": "90% credible intervals from 200 posterior draws",
+        "calibration": {
+          "calibrated": false,
+          "note": "Not calibrated: this channel's ROI comes from the model alone."
+        }
+      },
+      "search": {
+        "channel": "search",
+        "spend": 398284.13,
+        "incremental_outcome": 3813451.4197,
+        "roi": 9.5747,
+        "mroi": 4.3769,
+        "roi_definition": "switch_off",
+        "currency": "USD",
+        "period": "2024-07-01/2026-06-22",
+        "incremental_outcome_ci": [
+          2810457.313995,
+          5112379.428249999
+        ],
+        "roi_ci": [
+          7.056413003438022,
+          12.836010885620773
+        ],
+        "mroi_ci": [
+          3.4699129562662145,
+          5.214166382654854
+        ],
+        "probability_roi_above_1": 1.0,
+        "ci_level": 0.9,
+        "uncertainty": "90% credible intervals from 200 posterior draws",
+        "calibration": {
+          "calibrated": false,
+          "note": "Not calibrated: this channel's ROI comes from the model alone."
+        },
+        "model_warnings": [
+          "Potential bias: its spend has very low correlation with every control variable, so a missing confounder could bias its ROI."
+        ]
+      },
+      "social": {
+        "channel": "social",
+        "spend": 326117.32,
+        "incremental_outcome": 693200.6829,
+        "roi": 2.1256,
+        "mroi": 0.7112,
+        "roi_definition": "switch_off",
+        "currency": "USD",
+        "period": "2024-07-01/2026-06-22",
+        "incremental_outcome_ci": [
+          123880.52106,
+          2396334.264204999
+        ],
+        "roi_ci": [
+          0.3798648935910549,
+          7.348074196749192
+        ],
+        "mroi_ci": [
+          0.14242079383431674,
+          1.8704502096514894
+        ],
+        "probability_roi_above_1": 0.78,
+        "ci_level": 0.9,
+        "uncertainty": "90% credible intervals from 200 posterior draws",
+        "calibration": {
+          "calibrated": false,
+          "note": "Not calibrated: this channel's ROI comes from the model alone."
+        },
+        "model_warnings": [
+          "Potential bias: its spend has very low correlation with every control variable, so a missing confounder could bias its ROI."
+        ]
+      }
+    },
+    "health": {
+      "source": "Google Meridian 2.2.2",
+      "fit": {
+        "geo": {
+          "all": {
+            "r_squared": 0.9735559983894986,
+            "mape": 0.07601574873949658,
+            "wmape": 0.06976031904631826
+          }
+        },
+        "national": {
+          "all": {
+            "r_squared": 0.9183174441291448,
+            "mape": 0.02612414798744024,
+            "wmape": 0.025470222809566356
+          }
+        }
+      },
+      "max_r_hat": 1.024110935439726,
+      "max_r_hat_parameter": "knot_values",
+      "status": "PASS",
+      "summary": "Passed with reviews: Review is needed.",
+      "health_score": 99.97788588326782,
+      "checks": [
+        {
+          "name": "Convergence",
+          "status": "PASS",
+          "message": "The model has likely converged, as all parameters have R-hat values < 1.2.",
+          "channels": []
+        },
+        {
+          "name": "Baseline",
+          "status": "PASS",
+          "message": "The posterior probability that the baseline is negative is 0.00. We recommend visually inspecting the baseline time series in the Model Fit charts to confirm this.",
+          "channels": []
+        },
+        {
+          "name": "Posterior predictive check",
+          "status": "PASS",
+          "message": "The Bayesian posterior predictive p-value is 1.00. The observed total outcome is consistent with the model's posterior predictive distribution.",
+          "channels": []
+        },
+        {
+          "name": "Goodness of fit",
+          "status": "PASS",
+          "message": "R-squared = 0.9183, MAPE = 0.0261, and wMAPE = 0.0255. These goodness-of-fit metrics are intended for guidance and relative comparison.",
+          "channels": []
+        },
+        {
+          "name": "Prior-posterior shift",
+          "status": "PASS",
+          "message": "The model has successfully learned from the data. This is a positive sign that your data was informative.",
+          "channels": []
+        },
+        {
+          "name": "Implausible ROI",
+          "status": "PASS",
+          "message": "All channels have plausible ROI estimates.",
+          "channels": []
+        },
+        {
+          "name": "High variance",
+          "status": "PASS",
+          "message": "All channels have acceptable ROI variance.",
+          "channels": []
+        },
+        {
+          "name": "Potential bias",
+          "status": "REVIEW",
+          "message": "We've detected channel(s) `search`, `social` with very low correlation with all included control variables. Some channels have low correlation with all controls. These channels might have biased posterior estimates due to missing potential confounders. We recommend checking if important controls are missing or calibrating these channels using an incrementality experiment to address this.",
+          "channels": [
+            "search",
+            "social"
+          ]
+        }
+      ],
+      "channel_warnings": {
+        "search": [
+          "Potential bias: its spend has very low correlation with every control variable, so a missing confounder could bias its ROI."
+        ],
+        "social": [
+          "Potential bias: its spend has very low correlation with every control variable, so a missing confounder could bias its ROI."
+        ]
+      }
+    },
+    "calibration": {
+      "method": "Read from the model's calibrated ROI priors",
+      "channels": {}
+    },
+    "calibration_experiments": {
+      "registry": null,
+      "used": [],
+      "notes": [
+        "Registry calibration is switched off in the fit config."
+      ]
+    }
+  }
+}

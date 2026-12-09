@@ -40,14 +40,16 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 
+from .health_rules import STANDARD as CONVERGENCE_STANDARD
+from .health_rules import sampler_checks
+
 Points = tuple[tuple[float, float], ...]
 
 # Relative spend increase used for marginal ROI, matching Meridian's 1% default.
 MROI_STEP = 0.01
 
-# Model-health thresholds. R-hat limits match Meridian's ConvergenceConfig.
-RHAT_OK = 1.2
-RHAT_FAIL = 10.0
+# Model-health thresholds. Sampler convergence follows health_rules (one
+# standard for every MCMC engine).
 HOLDOUT_MAPE_CAUTION = 0.20
 
 
@@ -279,6 +281,30 @@ class Interaction:
         return self.lift if draw is None or not self.lift_draws else self.lift_draws[draw]
 
 
+def extrapolation_flag(rng: dict | None, current: float, scenario: float) -> dict | None:
+    """The extrapolation rule on one spend range (export_common.spend_range
+    stats): the implied average on-air week, scenario / current times the
+    observed mean, against the observed weekly range. None when inside."""
+    if not rng or current <= 0 or abs(scenario - current) <= 1e-9 * current:
+        return None
+    implied = scenario / current * rng["mean_on_week"]
+    base = {"implied_mean_weekly_spend": round(implied, 2),
+            "observed_weekly_range": [rng["min_on_week"], rng["max_week"]]}
+    if implied > rng["max_week"] * (1 + 1e-9):
+        return {"direction": "above", **base, "note": (
+            f"An average on-air week would spend {implied:,.0f}; the highest week "
+            f"observed was {rng['max_week']:,.0f}. Above that the curve's shape comes "
+            "from the prior, not the data.")}
+    never_off = rng["weeks_on"] == rng["weeks"]
+    if (implied < rng["min_on_week"] * (1 - 1e-9)) and (implied > 0 or never_off):
+        return {"direction": "below", **base, "note": (
+            f"An average on-air week would spend {implied:,.0f}; the lowest on-air "
+            f"week observed was {rng['min_on_week']:,.0f}"
+            + ("" if implied > 0 else ", and the channel was never off") + ". Below "
+            "that the curve's shape comes from the prior, not the data.")}
+    return None
+
+
 @dataclass(frozen=True)
 class MMMResults:
     model_name: str
@@ -291,6 +317,16 @@ class MMMResults:
     interactions: tuple[Interaction, ...] = ()
     ci_level: float = 0.9
     notes: dict = field(default_factory=dict)
+    # Observed national weekly spend per channel (export_common.spend_range);
+    # empty for exports written before v0.9.
+    spend_range: dict = field(default_factory=dict)
+    # The period's length in weekly rows (export_common.stamp_spend_range);
+    # None for exports without it, whose period is read as calendar dates.
+    period_weeks: int | None = None
+    # Each channel's carryover as fitted ({"type": "geometric", "decay",
+    # "decay_ci90", "l_max", "normalised"}), for designs that ramp a spend
+    # change through it; empty when the export doesn't record it.
+    carryover: dict = field(default_factory=dict)
     # Fit diagnostics exported from the model (see model_health).
     health: dict = field(default_factory=dict)
     # Lift tests used to calibrate ROI priors, keyed by channel.
@@ -346,6 +382,9 @@ class MMMResults:
             period=info.get("period", ""),
             ci_level=float(info.get("ci_level", 0.9)),
             notes=info.get("notes", {}),
+            spend_range=info.get("spend_range") or {},
+            period_weeks=info.get("period_weeks"),
+            carryover=info.get("carryover") or {},
             health=info.get("health") or {},
             calibration_recorded="calibration" in info,
             calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
@@ -356,9 +395,12 @@ class MMMResults:
         )
         geo_info = info.get("geos") or {}
         geos = {}
+        geo_ranges = info.get("spend_range_geo") or {}
         for g in geo_names:
             gi = geo_info.get(g, {})
-            geos[g] = cls._build(tables, g, {**base, "model_name": f"{base['model_name']} ({g})"},
+            geos[g] = cls._build(tables, g, {**base, "model_name": f"{base['model_name']} ({g})",
+                                             "spend_range": geo_ranges.get(g, {}),
+                                             "notes": {**base["notes"], "geo_view": g}},
                                  gi.get("total_outcome"), gi.get("baseline_outcome"), {})
         national = cls._build(tables, "", base, info.get("total_outcome"),
                               info.get("baseline_outcome"),
@@ -653,6 +695,28 @@ class MMMResults:
         shape = self.curve_shape(c.name)
         if shape:
             out["curve_shape"] = shape
+        ident = (self.notes.get("curve_shape") or {}).get(c.name)
+        if isinstance(ident, dict) and ident.get("note"):
+            out["curve_shape_identification"] = ident
+        geo_diff = self.notes.get("geo_differences") or {}
+        gd = (geo_diff.get("channels") or {}).get(c.name)
+        if self.notes.get("geo_view") and gd and gd.get("status"):
+            g = self.notes["geo_view"]
+            lo, hi = gd["geo_sd_interval"]
+            out["regional_note"] = {
+                "none": (f"No meaningful regional differences on {c.name} (spread {lo:.2f} to "
+                         f"{hi:.2f}, all below {geo_diff.get('threshold', 0.05):.2f}): "
+                         f"{g}'s figure is essentially the national one."),
+                "indistinguishable": (
+                    f"Regional differences on {c.name} may exist but can't be distinguished "
+                    f"from this data (spread {lo:.2f} to {hi:.2f}): {g}'s figure is pooled "
+                    "toward the national one."),
+                "differ": (f"Regions differ on {c.name} (spread {lo:.2f} to {hi:.2f}); "
+                           f"{g}'s effect relative to the channel's: "
+                           + (lambda r: f"{r['relative_effect']:.2f} ({r['interval'][0]:.2f} "
+                              f"to {r['interval'][1]:.2f})." if r else "not exported.")(
+                               (gd.get("by_geo") or {}).get(g))),
+            }[gd["status"]]
         syn = [i for i in self.interactions if c.name in (i.channel_a, i.channel_b)]
         if syn:
             out["synergies"] = [
@@ -746,16 +810,6 @@ class MMMResults:
         # same ground, so that check's longer message isn't repeated.
         own: dict[str, list[tuple[bool, str]]] = {}  # check -> [(is_fatal, msg)]
         rhat = h.get("max_r_hat")
-        if rhat is not None:
-            if rhat > RHAT_FAIL:
-                own.setdefault("Convergence", []).append((True, (
-                    f"Chains did not converge: max R-hat is {rhat:.2f} (should be "
-                    f"below {RHAT_OK}). Results are unreliable; run more MCMC "
-                    "samples or simplify the model.")))
-            elif rhat > RHAT_OK:
-                own.setdefault("Convergence", []).append((False, (
-                    f"Chains are not fully converged: max R-hat is {rhat:.2f} "
-                    f"(should be below {RHAT_OK}); run more MCMC samples.")))
 
         fit = h.get("fit", {})
         level = "national" if "national" in fit else next(iter(fit), None)
@@ -771,8 +825,14 @@ class MMMResults:
                     f"model didn't see (above {HOLDOUT_MAPE_CAUTION:.0%}).")))
 
         fatal, caution = [], []
-        status = (h.get("status") or "").upper()
-        checks = h.get("checks", [])
+        # The shared convergence standard replaces whatever the engine (or an
+        # older export) judged R-hat, divergences and ESS by.
+        shared = {c["name"]: c for c in sampler_checks(h)}
+        exported = h.get("checks", [])
+        checks = [shared.pop(c.get("name"), c) for c in exported] + list(shared.values())
+        order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
+        status = max(((c.get("status") or "PASS").upper() for c in checks),
+                     key=lambda x: order.get(x, 0), default=(h.get("status") or "").upper())
         for chk in checks:
             st = (chk.get("status") or "").upper()
             name = chk.get("name", "Check")
@@ -819,6 +879,7 @@ class MMMResults:
             "channel_warnings": h.get("channel_warnings", {}),
             "calibrated_channels": sorted(self.calibration),
             "checks": checks,
+            "convergence_standard": CONVERGENCE_STANDARD,
         }
         if self.engine or h.get("source"):
             out["source"] = self.engine or h["source"]
@@ -937,6 +998,12 @@ class MMMResults:
             if scenario[name] > self.channels[name].max_curve_spend:
                 r["warning"] = ("spend is beyond the model's curve; treated as "
                                 "fully saturated")
+            ext = self._extrapolation(name, current[name], scenario[name])
+            if ext:
+                r["extrapolation"] = ext
+            shp = self._shape_caution(name, current[name], scenario[name])
+            if shp:
+                r["curve_shape"] = shp
             if self.n_draws:
                 r["change_ci"] = self._ci(
                     [n[0][name] - c[0][name] for c, n in zip(d_cur, d_new)])
@@ -978,7 +1045,51 @@ class MMMResults:
         out.update(self._uncertainty())
         out["note"] = ("Interpolated from exported response curves; spend beyond "
                        "the last curve point is treated as fully saturated.")
+        ext = [r["channel"] for r in rows if "extrapolation" in r]
+        if ext:
+            out["extrapolation_note"] = (
+                f"{', '.join(ext)}: the scenario implies an average on-air week outside the "
+                "weekly spend observed in the training weeks, so the predicted change rests "
+                "on the model's prior for the curve's shape rather than on data.")
+        shp = [r for r in rows if "curve_shape" in r]
+        if shp:
+            out["curve_shape_note"] = " ".join(
+                f"{r['channel']}: {r['curve_shape']['message']}" for r in shp)
         return out
+
+    # A move this large (either way) counts as "large" for a channel whose
+    # shape is only weakly identified (contraction signal alone).
+    LARGE_MOVE = 0.2
+
+    def _shape_caution(self, name: str, current: float, scenario: float) -> dict | None:
+        """The model's own curve-shape signals (hb's notes.curve_shape) for a
+        scenario that moves the channel. Too few spend levels: any move away
+        from current spend. Weak contraction only: moves over LARGE_MOVE."""
+        info = (self.notes.get("curve_shape") or {}).get(name)
+        if not isinstance(info, dict) or current <= 0:
+            return None
+        move = scenario / current - 1
+        if abs(move) <= 1e-9:
+            return None
+        if info.get("spend_levels_ok") is False:
+            return {"signal": "spend_levels", "status": info.get("status"),
+                    "message": ("the model can't identify this channel's curve shape from "
+                                "the data (too few spend levels): don't trust predictions at "
+                                "other spend levels; a scale-up test would help.")}
+        if info.get("contraction_ok") is False and abs(move) > self.LARGE_MOVE:
+            return {"signal": "contraction", "status": info.get("status"),
+                    "message": ("the curve shape is only weakly identified: returns near "
+                                "current spend are reliable, but a move this large relies "
+                                "partly on the model's assumptions.")}
+        return None
+
+    def _extrapolation(self, name: str, current: float, scenario: float) -> dict | None:
+        """Whether a scenario's spend for a channel implies an average on-air
+        week outside the weekly spend observed in the training weeks (this
+        model's own range: national, or the geo's for a geo model). Budget
+        scenarios scale every week of the period by scenario / current, so the
+        implied average on-air week is that ratio times the observed mean."""
+        return extrapolation_flag(self.spend_range.get(name), current, scenario)
 
     def optimize_budget(
         self,

@@ -1,0 +1,124 @@
+{
+  "model_name": "robyn-before",
+  "engine": "Robyn 3.12.1 (R 4.6.2)",
+  "outcome": "revenue",
+  "currency": "USD",
+  "period": "2024-07-01/2026-06-22",
+  "period_weeks": 104,
+  "total_outcome": 10416685.6,
+  "baseline_outcome": 9719521.426779103,
+  "interpolation": "pchip",
+  "uncertainty_kind": "model_selection",
+  "health": {
+    "source": "Robyn 3.12.1 (R 4.6.2)",
+    "status": "REVIEW",
+    "summary": "Passed with reviews: review the flagged checks.",
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "REVIEW",
+        "message": "Robyn's Nevergrad search did not settle: DECOMP.RSSD NOT converged: sd@qt.20 0.16 > 0.12 & |med@qt.20| 0.22 <= 0.32. Run more iterations."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "message": "In-sample R\u00b2 0.94; no holdout window, so fit on unseen weeks isn't checked."
+      },
+      {
+        "name": "Decomposition (DECOMP.RSSD)",
+        "status": "PASS",
+        "message": "DECOMP.RSSD 0.01: effect shares stay close to spend shares."
+      },
+      {
+        "name": "Model-selection spread",
+        "status": "PASS",
+        "message": "7 Pareto-optimal models in the selected cluster give the range (model-selection spread, not a posterior)."
+      }
+    ],
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.9439631076561872,
+          "mape": 0.02045879907220347,
+          "wmape": 0.019927933323761346
+        }
+      }
+    },
+    "holdout_window": null,
+    "robyn": {
+      "select_model": "1_1563_1",
+      "cluster_models": 7,
+      "convergence": [
+        "DECOMP.RSSD NOT converged: sd@qt.20 0.16 > 0.12 & |med@qt.20| 0.22 <= 0.32",
+        "NRMSE converged: sd@qt.20 0.02 <= 0.025 & |med@qt.20| 0.053 <= 0.17"
+      ],
+      "rsq_train": 0.940496908129765,
+      "rsq_val": null,
+      "rsq_test": null,
+      "nrmse_train": 0.0534164672572935,
+      "nrmse_val": null,
+      "nrmse_test": null,
+      "nrmse": 0.0534164672572935,
+      "decomp.rssd": 0.0130483278940447,
+      "mape": 0.0,
+      "train_size": 1.0
+    }
+  },
+  "notes": {
+    "robyn": "Selected model 1_1563_1 (lowest Robyn error_score among the cluster representatives); draws are the 7 Pareto-optimal models in its cluster. 2000 iterations x 5 trials.",
+    "response_function": "Curves come from robyn_response, which evaluates the window's average weekly spend; Robyn's decomposition sums week by week, so its totals differ. Decomposition at current spend: tv 225,120; search 223,974; social 174,770.",
+    "geo": "Robyn models one national series: the 16 geos in 'geo' were summed (spend and outcome) and averaged (controls) by date."
+  },
+  "calibration_experiments": {
+    "registry": null,
+    "used": [],
+    "notes": [
+      "Registry calibration is switched off in the fit config."
+    ]
+  },
+  "data_fingerprint": {
+    "sha256": "9646150f64c4d30bec0fb5fd738f034cc6e477c638dff469f1c547d72be2a6c4",
+    "file": "weekly.csv"
+  },
+  "carryover": {
+    "tv": {
+      "convention": "robyn",
+      "decay_function": "geometric",
+      "n_lags": null,
+      "engine_lag_setting": {
+        "lags": "all (recursive)"
+      },
+      "normalised": false,
+      "parameter": "theta",
+      "mean": 0.506053,
+      "point_estimate_only": true,
+      "source": "Robyn selected model RobynModel-1_1563_1: x_t + theta * a_(t-1)"
+    },
+    "search": {
+      "convention": "robyn",
+      "decay_function": "geometric",
+      "n_lags": null,
+      "engine_lag_setting": {
+        "lags": "all (recursive)"
+      },
+      "normalised": false,
+      "parameter": "theta",
+      "mean": 0.646493,
+      "point_estimate_only": true,
+      "source": "Robyn selected model RobynModel-1_1563_1: x_t + theta * a_(t-1)"
+    },
+    "social": {
+      "convention": "robyn",
+      "decay_function": "geometric",
+      "n_lags": null,
+      "engine_lag_setting": {
+        "lags": "all (recursive)"
+      },
+      "normalised": false,
+      "parameter": "theta",
+      "mean": 0.254992,
+      "point_estimate_only": true,
+      "source": "Robyn selected model RobynModel-1_1563_1: x_t + theta * a_(t-1)"
+    }
+  }
+}

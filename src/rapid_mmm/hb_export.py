@@ -67,8 +67,6 @@ MIN_PYMC = (5, 10)
 MIN_SPEND_SHARE = 0.02
 MIN_ACTIVE_WEEKS = 8
 MAX_SIBLING_CORR = 0.95
-ESS_REVIEW = 400
-ESS_FAIL = 100
 SYNERGY_APPROX_WARN = 0.05
 
 
@@ -179,7 +177,8 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "interactions": pairs,
         "model_spec": {"saturation": sat, "l_max": l_max, "yearly_seasonality": k,
                        "interaction_prior_sd": gsd,
-                       "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", 0.2))},
+                       "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", 0.2)),
+                       "saturation_prior": _saturation_prior(spec_in, sat)},
         "analysis_period": period, "holdout": holdout,
         "calibration": tests, "calibration_notes": cal_notes, "sampling": sampling,
         "synergy_calibration": synergy_tests,
@@ -388,6 +387,24 @@ def attribute_design(spec: dict, panel: dict) -> dict:
 # channels: PyMC without a C compiler runs the graph in Python, and a graph
 # with a node per creative and lag is many times slower.
 
+def hb_carryover(post: dict, channels, l_max: int, keep) -> dict:
+    """Each channel's adstock (``alpha``: normalised geometric over lags
+    0..l_max-1, see adstock_weights) at the exported draws, in the curve
+    draws' order (``keep`` indexes the saved posterior's draws)."""
+    import numpy as np
+
+    from .export_common import carryover_entry
+
+    if "alpha" not in post:
+        return {}
+    a = np.asarray(post["alpha"], dtype=float)[np.asarray(keep)]          # draws, C
+    return {c: carryover_entry("hb", "geometric", a[:, j], n_lags=int(l_max),
+                               engine_lag_setting={"l_max": int(l_max)}, normalised=True,
+                               parameter="alpha", source="rapid-mmm hb geometric adstock, "
+                               "lags 0..l_max-1, normalised")
+            for j, c in enumerate(channels)}
+
+
 def adstock_weights(xp, alpha, l_max: int):
     """(C, l_max) normalised geometric carryover weights."""
     w = alpha[:, None] ** xp.arange(l_max)[None, :]
@@ -555,6 +572,8 @@ def prepare(spec: dict, panel: dict) -> dict:
         "saturation": spec["model_spec"]["saturation"], "l_max": spec["model_spec"]["l_max"],
         "interaction_prior_sd": spec["model_spec"]["interaction_prior_sd"],
         "geo_pooling_sd": spec["model_spec"]["geo_pooling_sd"],
+        "saturation_prior": spec["model_spec"].get("saturation_prior", "lam"),
+        "x_ref": reference_spend(total, scale, train),
         "calibration": spec["calibration"],
         "synergy_calibration": spec.get("synergy_calibration") or [],
     }
@@ -609,12 +628,28 @@ def build_model(data: dict):
             control = pm.Normal("control", 0, 0.2, dims="control_column")
             mu = mu + pt.dot(data["controls"], control)
         params = {"alpha": pm.Beta("alpha", 2, 2, dims="channel")}
-        if data["saturation"] == "logistic":
+        half = data["saturation"] == "logistic" and data["saturation_prior"] == "half_saturation"
+        if half:
+            # Half-saturation parameterisation (v0.9): the curve is described by
+            # the spend level where it reaches half its maximum, x_half (in units
+            # of the geo's mean spend), and the effect at a reference spend level
+            # x_ref, the channel's median on-air week. The prior centres
+            # half-saturation on x_ref, computed from spend alone (training
+            # weeks, no outcome data), with sdlog HALF_SAT_SDLOG.
+            x_ref = data["x_ref"]
+            x_half = pm.LogNormal("x_half", np.log(x_ref), HALF_SAT_SDLOG, dims="channel")
+            params["lam"] = pm.Deterministic("lam", np.log(3.0) / x_half, dims="channel")
+        elif data["saturation"] == "logistic":
             params["lam"] = pm.Gamma("lam", 3, 3, dims="channel")
         else:
             params["kappa"] = pm.LogNormal("kappa", 0, 0.5, dims="channel")
             params["slope"] = pm.Gamma("slope", 3, 2, dims="channel")
-        beta_ch = pm.HalfNormal("beta_channel", 0.5, dims="channel")
+        if half:
+            eff_ref = pm.HalfNormal("effect_at_ref", EFFECT_AT_REF_SD, dims="channel")
+            beta_ch = pm.Deterministic(
+                "beta_channel", eff_ref / pt.tanh(params["lam"] * x_ref / 2), dims="channel")
+        else:
+            beta_ch = pm.HalfNormal("beta_channel", 0.5, dims="channel")
         geo_sd = pm.HalfNormal("geo_sd", data["geo_pooling_sd"], dims="channel")
         geo_z = pm.Normal("geo_z", 0, 1, dims=("geo", "channel"))
         params["beta"] = pm.Deterministic("beta", beta_ch[None, :] * pt.exp(geo_sd[None, :] * geo_z),
@@ -681,6 +716,7 @@ def build_model(data: dict):
 
 
 POSTERIOR_VARS = ("intercept", "trend", "season", "control", "alpha", "lam", "kappa",
+                  "x_half", "effect_at_ref",
                   "slope", "beta", "gamma", "creative_weight", "theta", "sigma",
                   "beta_channel", "geo_sd", "creative_sd")
 
@@ -993,14 +1029,7 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         **{k: diag[k] for k in ("sampler", "sampling_seconds") if k in diag}}
     if spec["holdout"]:
         health["holdout_window"] = {"dates": spec["holdout"]["dates"]}
-    checks = _checks(health)
-    ess = diag.get("min_ess_bulk")
-    if ess is not None:
-        st = "FAIL" if ess < ESS_FAIL else "REVIEW" if ess < ESS_REVIEW else "PASS"
-        checks.insert(1, {"name": "Effective sample size", "status": st, "channels": [],
-                          "message": f"Minimum bulk ESS is {ess:.0f} ({diag['min_ess_parameter']})"
-                          + ("." if st == "PASS" else f"; below {ESS_REVIEW}, so draw more "
-                             "samples before trusting the intervals.")})
+    checks = _checks(health)     # R-hat, divergences and ESS: health_rules
     order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
     status = max((c["status"] for c in checks), key=order.get, default="PASS")
     health.update(checks=checks, status=status, channel_warnings={}, summary={
@@ -1041,15 +1070,42 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         notes["creatives"] = " ".join(data["attr_notes"])
     if diag.get("sampler_note"):
         notes["sampler"] = diag["sampler_note"]
+    notes["model_version"] = model_version(post, data["saturation"])
+    notes["exported_draw_indices"] = [int(k) for k in keep]
+    carry = hb_carryover(post, channels, data["l_max"], keep)
+    geo_diff = geo_differences(data, post, ci_level)
+    if geo_diff:
+        notes["geo_differences"] = geo_diff
+    shape = shape_identification(data, post)
+    notes["curve_shape"] = shape
+    weak = [n for n, v in shape.items() if not v["shape_identified"]]
+    if weak:
+        for n in weak:
+            health["channel_warnings"].setdefault(n, []).append(shape[n]["note"])
+        bad = [n for n in weak if not shape[n]["spend_levels_ok"]]
+        soft = [n for n in weak if shape[n]["spend_levels_ok"]]
+        msg = []
+        if bad:
+            msg.append(f"not identifiable from this data for {', '.join(bad)} (too few spend "
+                       "levels): don't trust predictions at other spend levels; a scale-up "
+                       "test would help")
+        if soft:
+            msg.append(f"weakly identified for {', '.join(soft)}: returns near current spend "
+                       "are reliable, large moves rely partly on assumptions")
+        health["checks"].append({"name": "Curve shape", "status": "REVIEW", "channels": weak,
+                                 "message": "Curve shape " + "; ".join(msg) + "."})
+        if health["status"] == "PASS":
+            health["status"] = "REVIEW"
+            health["summary"] = "Passed with reviews: look at the flagged checks."
     model_info = {
         "model_name": model_name, "engine": meta["engine"], "outcome": outcome,
-        "currency": currency, "period": f"{dates[0]}/{dates[-1]}",
+        "currency": currency, "period": f"{dates[0]}/{dates[-1]}", "period_weeks": len(dates),
         "total_outcome": total, "baseline_outcome": total - media - syn_total,
         "ci_level": ci_level, "uncertainty_kind": "posterior", "interpolation": "pchip",
         "data_fingerprint": meta.get("data_fingerprint"),
         "geos": geo_info, "synergies": synergy_info,
         "synergy_approximation_error": approx_err if data["interactions"] else None,
-        "notes": notes, "health": health,
+        "notes": notes, "health": health, "carryover": carry,
         "calibration": calibration_record(spec["calibration"], spec["calibration_notes"]) | {
             "method": "Lift tests as an extra likelihood term in the hb model"}
         | ({"synergy": {
@@ -1075,6 +1131,200 @@ def _common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--draws", type=int, default=200, help="posterior draws to export")
 
 
+# Half-saturation prior (v0.9): x_half ~ LogNormal(log x_ref, HALF_SAT_SDLOG),
+# 90% from 0.32x to 3.2x the reference spend; effect at x_ref ~ HalfNormal.
+HALF_SAT_SDLOG = 0.7
+EFFECT_AT_REF_SD = 0.25
+
+# A channel's curve shape is learned from the spend levels it was seen at.
+# Rules fixed 2026-12-08, before they were applied to business C or any
+# other data. The user asked for the form (distinct spend levels and their
+# range; the half-saturation interval against its prior's); the values below
+# were chosen by Claude, not requested by the user. They replaced, before it
+# was ever applied, Claude's first rule from the same day: on-air spend
+# varying less than 1.5x, p90 / p10. See docs/validation.md#curve-shape. Spend is each geo's weekly spend over that geo's mean, on-air
+# training weeks only, pooled across geos.
+SHAPE_LEVEL_RATIO = 1.25      # spend levels are bins 25% wide (in log spend)
+SHAPE_LEVEL_MIN_SHARE = 0.02  # a level counts if it holds at least 2% of on-air weeks
+SHAPE_MIN_LEVELS = 4          # at least 4 distinct levels ...
+SHAPE_MIN_RANGE = 2.0         # ... spanning at least 2x (p95 / p5)
+SHAPE_MAX_WIDTH_RATIO = 0.5   # posterior 90% interval of the half-saturation point at
+                              # most half as wide as the prior's
+# lam ~ Gamma(3, rate 3): its 5% and 95% quantiles (chi-square 6 df / 6), so the
+# half-saturation point ln(3) / lam has the prior 90% interval below.
+_LAM_Q05, _LAM_Q95 = 1.6354 / 6, 12.5916 / 6
+X_HALF_PRIOR_90 = (math.log(3) / _LAM_Q95, math.log(3) / _LAM_Q05)
+# The two signals mean different things, so they are reported separately.
+SHAPE_LEVELS_NOTE = ("Curve shape not identifiable from this data: {why}. Don't trust "
+                     "predictions at other spend levels; a scale-up test (spend at a new "
+                     "level in some regions) would show the shape.")
+SHAPE_CONTRACTION_NOTE = ("Curve shape only weakly identified: {why}. Returns near current "
+                          "spend are reliable; large moves rely partly on the model's "
+                          "assumptions about the curve.")
+
+
+# Regional differences. Threshold set 2026-12-08 before the rule was applied
+# to any fit (but after sample B's geo-spread intervals had been seen in its
+# recovery check): 0.05 on the log scale, about +-5% between regions.
+GEO_SD_DISTINGUISHABLE = 0.05
+GEO_DIFF_MESSAGES = {
+    "none": "no meaningful regional differences",
+    "indistinguishable": "regional differences may exist but can't be distinguished from "
+                         "this data",
+    "differ": "regions differ",
+}
+
+
+def geo_differences(data: dict, post: dict, ci_level: float = 0.9) -> dict | None:
+    """Per channel, the interval of the geo spread (sd of the log effect across
+    geos) and one of three readings: the whole interval below the threshold:
+    "none"; it straddles the threshold: "indistinguishable"; it lies above:
+    "differ", with each geo's effect relative to the channel's. None for a
+    single geo."""
+    import numpy as np
+
+    if len(data["geos"]) < 2 or "geo_sd" not in post:
+        return None
+    tail = (1 - ci_level) / 2
+    thr = GEO_SD_DISTINGUISHABLE
+    out = {}
+    for c, name in enumerate(data["channels"]):
+        lo, hi = (float(v) for v in np.quantile(post["geo_sd"][:, c], [tail, 1 - tail]))
+        status = "none" if hi < thr else "differ" if lo >= thr else "indistinguishable"
+        row = {"geo_sd_interval": [round(lo, 4), round(hi, 4)], "status": status,
+               "distinguishable": status == "differ", "message": GEO_DIFF_MESSAGES[status]}
+        if status == "differ" and "beta" in post and "beta_channel" in post:
+            rel = np.asarray(post["beta"])[:, :, c] / np.asarray(post["beta_channel"])[:, None, c]
+            row["by_geo"] = {g: {"relative_effect": round(float(rel[:, k].mean()), 4),
+                                 "interval": [round(float(v), 4) for v in
+                                              np.quantile(rel[:, k], [tail, 1 - tail])]}
+                             for k, g in enumerate(data["geos"])}
+        out[name] = row
+    by = {st: [n for n, r in out.items() if r["status"] == st] for st in GEO_DIFF_MESSAGES}
+    note = " ".join(f"{', '.join(v)}: "
+                    f"{GEO_DIFF_MESSAGES[st]}." for st, v in by.items() if v)
+    if by["indistinguishable"] or by["none"]:
+        note += (" Per-region figures for these are pooled toward the national one, with "
+                 "wide intervals; on simulated data with about 25% noise, per-geo differences "
+                 "were weakly identified under either prior (docs/validation.md).")
+    return {"channels": out, "threshold": thr, "note": note}
+
+
+def model_version(post: dict, saturation: str) -> dict:
+    """Which hb model the posterior comes from. A logistic fit without
+    x_half is v0.8's lam parameterisation, superseded by half-saturation."""
+    if "x_half" in post:
+        return {"version": "v0.9", "parameterisation": "half_saturation", "superseded": False}
+    if saturation != "logistic":
+        return {"version": "v0.9", "parameterisation": saturation, "superseded": False}
+    return {"version": "v0.8", "parameterisation": "lam (pre-half-saturation)",
+            "superseded": True,
+            "note": ("Fitted with v0.8's saturation parameterisation (lam ~ Gamma(3, 3)), "
+                     "before half-saturation. Superseded: don't use it for experiment design; "
+                     "refit with the current model.")}
+
+
+def _saturation_prior(spec_in: dict, sat: str) -> str:
+    v = spec_in.get("saturation_prior", "half_saturation" if sat == "logistic" else "lam")
+    if v not in ("half_saturation", "lam"):
+        raise ValueError("model_spec.saturation_prior must be half_saturation or lam")
+    if v == "half_saturation" and sat != "logistic":
+        raise ValueError("saturation_prior half_saturation needs logistic saturation")
+    return v
+
+
+def reference_spend(total, scale, train):
+    """Each channel's median on-air weekly spend over its geo's mean spend,
+    training weeks only: x_ref for the half-saturation prior. Spend only."""
+    import numpy as np
+
+    x = total[:, :, np.asarray(train, bool)] / scale[:, :, None]
+    return np.array([float(np.median(x[c][x[c] > 0])) if (x[c] > 0).any() else 1.0
+                     for c in range(len(x))])
+
+
+def x_half_prior_90(data: dict, post: dict, c: int) -> tuple[float, float]:
+    """The prior 90% interval of channel c's half-saturation point."""
+    if "x_half" in post:
+        z = 1.6448536 * HALF_SAT_SDLOG
+        return (float(data["x_ref"][c] * math.exp(-z)), float(data["x_ref"][c] * math.exp(z)))
+    return X_HALF_PRIOR_90
+
+
+def spend_levels(x) -> dict:
+    """Distinct spend levels and their range for one channel's on-air relative
+    spend (any shape; zeros are off-air weeks and ignored)."""
+    import numpy as np
+
+    on = np.asarray(x, float).ravel()
+    on = on[on > 0]
+    if on.size == 0:
+        return {"levels": 0, "range": None, "weeks_on": 0}
+    bins = np.floor(np.log(on) / math.log(SHAPE_LEVEL_RATIO)).astype(int)
+    _, counts = np.unique(bins, return_counts=True)
+    levels = int((counts >= SHAPE_LEVEL_MIN_SHARE * on.size).sum())
+    rng = float(np.quantile(on, 0.95) / np.quantile(on, 0.05))
+    return {"levels": levels, "range": round(rng, 3), "weeks_on": int(on.size)}
+
+
+def half_saturation_width_ratio(lam_draws, prior_90=None) -> float:
+    """Posterior 90% interval width of the half-saturation point ln(3)/lam,
+    over the prior's (by default the Gamma(3, 3) lam prior's)."""
+    import numpy as np
+
+    pl, ph = prior_90 or X_HALF_PRIOR_90
+    xh = math.log(3) / np.asarray(lam_draws, float)
+    lo, hi = np.quantile(xh, [0.05, 0.95])
+    return float((hi - lo) / (ph - pl))
+
+
+def judge_shape(levels: dict, width_ratio: float | None) -> dict:
+    """Two separate signals. ``spend_levels``: the data show the channel at too
+    few spend levels, so its shape is not identifiable. ``contraction``: the
+    levels are there but the posterior barely narrows the half-saturation
+    point, so the shape is weakly identified. ``status`` is "identified",
+    "not identifiable" (the spend-level rule fails) or "weakly identified"
+    (only the contraction rule fails)."""
+    levels_ok = levels["levels"] >= SHAPE_MIN_LEVELS and (levels["range"] or 0) >= SHAPE_MIN_RANGE
+    contraction_ok = width_ratio is None or width_ratio <= SHAPE_MAX_WIDTH_RATIO
+    out = {"distinct_spend_levels": levels["levels"], "spend_range": levels["range"],
+           "half_saturation_width_ratio": None if width_ratio is None
+           else round(width_ratio, 3),
+           "spend_levels_ok": levels_ok, "contraction_ok": contraction_ok,
+           "shape_identified": levels_ok and contraction_ok,
+           "status": ("identified" if levels_ok and contraction_ok
+                      else "not identifiable" if not levels_ok else "weakly identified")}
+    if not levels_ok:
+        out["note"] = SHAPE_LEVELS_NOTE.format(why=(
+            f"its on-air weeks sit at {levels['levels']} distinct spend level(s) spanning "
+            f"{levels['range'] or 0:.2f}x (needs {SHAPE_MIN_LEVELS} levels spanning "
+            f"{SHAPE_MIN_RANGE:g}x)"))
+    if not contraction_ok:
+        out["contraction_note"] = SHAPE_CONTRACTION_NOTE.format(why=(
+            f"the half-saturation point's 90% interval is {width_ratio:.0%} as wide as the "
+            f"prior's (needs at most {SHAPE_MAX_WIDTH_RATIO:.0%})"))
+        if levels_ok:
+            out["note"] = out["contraction_note"]
+    return out
+
+
+def shape_identification(data: dict, post: dict) -> dict:
+    """Per channel: distinct spend levels and range (training weeks, each geo's
+    spend over its own mean), the half-saturation point's posterior
+    contraction, and whether the curve's shape is identifiable."""
+    import numpy as np
+
+    train = np.asarray(data["train"], bool)
+    lam = post.get("lam")
+    out = {}
+    for c, name in enumerate(data["channels"]):
+        x = data["total"][c][:, train] / data["scale"][c][:, None]
+        ratio = (half_saturation_width_ratio(np.asarray(lam)[:, c], x_half_prior_90(data, post, c))
+                 if lam is not None else None)
+        out[name] = judge_shape(spend_levels(x), ratio)
+    return out
+
+
 def _export(model_dir, args) -> Path:
     data, post, meta, spec = load_saved(model_dir)
     export = extract(data, post, meta, spec, n_draws=args.draws, currency=args.currency,
@@ -1082,6 +1332,8 @@ def _export(model_dir, args) -> Path:
     out = write_export(export, args.out)
     if meta.get("config", {}).get("calibration_experiments"):
         stamp(out, meta["config"]["calibration_experiments"])
+    from .export_common import stamp_spend_range
+    stamp_spend_range(out, meta["config"], meta.get("base_dir"))
     print(f"Wrote rapid-mmm export to {out}")
     return out
 
@@ -1113,7 +1365,10 @@ def main_export(argv: list[str] | None = None) -> None:
     p.add_argument("--model", required=True, help="the folder rapid-mmm-fit-hb saved")
     _common(p)
     args = p.parse_args(argv)
+    from .export_common import carry_forward, read_info
+    previous = read_info(args.out)
     _export(args.model, args)
+    carry_forward(args.out, previous)
     record_run(args.out, engine="hb", action="export")
 
 

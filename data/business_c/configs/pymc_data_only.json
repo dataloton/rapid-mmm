@@ -15,12 +15,15 @@
     "adstock": "geometric",
     "l_max": 8,
     "saturation": "logistic",
-    "yearly_seasonality": 2
+    "yearly_seasonality": 2,
+    "geo_pooling": {
+      "sd": 0.2
+    }
   },
   "sampling": {
     "chains": 4,
     "draws": 500,
-    "tune": 500,
+    "tune": 1500,
     "target_accept": 0.95,
     "seed": 1,
     "cores": 2

@@ -175,3 +175,123 @@ vary across geos, and with the default `n_knots = n_time` the time effects and
 a national control are unidentifiable ("controls do not vary across geos").
 `"knots": 10` in `model_spec` builds (checked without sampling). It's a config
 fix in all three business C Meridian configs.
+
+## Identification at realistic noise
+
+*2026-12-08, v0.9.*
+
+- **Curve shapes are usually only weakly identified.** Sample B's spend
+  varies widely (6–8 levels, 2.7–4.3×) and the half-saturation interval is
+  still 89–167% as wide as its prior. Report two signals separately: too
+  few spend levels ("don't trust predictions at other spend levels; a
+  scale-up test would help") and weak contraction alone ("returns near
+  current spend are reliable; large moves rely partly on assumptions").
+  Contraction alone can't show identification: business C's TV interval is
+  narrow (24% of the prior) at only 3 spend levels, narrowed by the prior
+  and the trade-off with the effect size.
+- **Identical flighting makes a curve unidentifiable.** Business C's TV airs
+  in the same weeks in every geo at 2.0–2.6× its mean: one level, plus zero.
+  Design a go-dark test from the return at that level (identified), and
+  value a scale-up test for the shape.
+- **Low within-geo spend variation trades off against the baseline.**
+  Business C's search varies 13% week to week within a geo; hb's per-geo
+  intercept and search coefficient correlate at −0.37. This is the worked
+  example for v0.9.1's "too little spend variation" data check.
+- **Confounding with the season splits models in opposite directions.**
+  Search tracks the season: hb 1.73 and PyMC-Marketing 7.0 against a true
+  3.60. Averaging can't fix that; flag the split (opposite signs always)
+  and rank a search test honestly.
+- **Geo data add little when every geo follows one national plan.**
+
+## hb: half-saturation, and HalfNormal(0.2) kept
+
+*2026-12-08, v0.9. A model change.* The tighter geo_sd prior
+HalfNormal(0.1) failed criteria fixed in advance: the prior predictive (5%
+for a spread like sample B's, below 10%) and recovery on sample B (the true
+spread outside the interval for social and TV). HalfNormal(0.2) stays. The
+logistic curve is now parameterised by its half-saturation point
+`x_half ~ LogNormal(log x_ref, 0.7)` and the effect at `x_ref`, the
+median on-air week from spend alone (no outcome data). It fits business C's
+holdout as before but doesn't remove the divergences: TV's shape is the
+cause, not geo pooling (a pooled variant had more: 4.8%).
+
+## PyMC-Marketing: geo pooling and per-geo scaling
+
+*2026-12-08, v0.9. A config change approved by the user, made after seeing
+results.* `model_spec.geo_pooling` draws each geo's coefficient around a
+shared channel effect (non-centred Normal with `transform="exp"`:
+pymc_extras supports non-centring only for Normal, StudentT and
+ZeroSumNormal) and scales per geo with
+`DataDerivedScaling(method="max", dims=())`. The scoring fit sees training
+weeks only, so its per-geo maxima do too; the leakage test covers both
+paths. The first pooled fit on business C didn't converge (R-hat 1.093):
+keep its numbers out of comparisons until a fit converges, and keep the
+unpooled fit as the comparison point.
+
+## Mark exports with the model version they were fitted with
+
+*2026-12-08, v0.9.* Re-exporting an old posterior with new code adds the
+new labels but not the new model: business C's hb fit, re-exported after
+the half-saturation change, is still v0.8's `lam` model. hb exports now
+carry `notes.model_version` and mark such fits superseded, and
+`design_experiment` warns when one feeds a design. Don't design tests from
+a superseded fit; refit with the current model after its recovery tests
+pass.
+
+
+## Meridian divergences and re-exports
+
+*2026-12-08, v0.9.* Meridian's export had R-hat but no divergence count,
+so the shared divergence rule couldn't apply to it. The exporter now reads
+the per-draw divergence flag from `mmm.inference_data.sample_stats`
+(`diverging`, or another NUTS name) and records `divergences` and `draws`;
+if the flag is missing it says so in the health notes.
+
+To add new fields to an export without refitting, re-export the saved
+model: `rapid-mmm-export --model <out>/model.binpb --out <out> --config
+<fit config>`. A saved model doesn't carry the fit config's calibration
+tests or the registry stamp, so the re-export keeps the calibration
+record, `calibration_experiments` and the data fingerprint from the export
+it replaces; `--config` adds the spend range, and refuses a CSV whose
+fingerprint differs from the fit's. Draws are subsampled with a fixed
+seed, so ROI, mROI and intervals come out identical;
+`tests/test_meridian_fit.py` checks this (run with `-m meridian`).
+
+## Export adstock in each engine's own convention
+
+*2026-12-09, v0.9.* Each exporter writes `carryover` per channel in its
+engine's convention, never converted to one formula. Meridian 2.2.2's
+`max_lag` gives max_lag + 1 weights (lags 0..max_lag), always normalised,
+geometric or binomial per channel (`adstock_decay_spec`); PyMC-Marketing's
+`l_max` gives l_max weights, normalised only if the saved model says so
+(its default has changed across versions); hb's l_max weights are
+normalised; Robyn's geometric theta is recursive (every lag, unnormalised)
+and a point estimate from its selected model. Settings come from the saved
+fit, and draws use the curve draws' indices (`notes.exported_draw_indices`)
+so the joint posterior is kept. Tests pin the weight count per engine and
+compare with PyMC-Marketing's and Meridian's own adstock functions.
+Re-exporting saved fits changed no ROI, interval or curve (diffed before
+replacing them).
+
+## Robyn's lift calibration scopes
+
+*2026-12-09, v0.9.* Read from Robyn 3.12.1's installed `lift_calibration`
+(deparsed from the package namespace). The lift is compared with the
+channel's decomposed contribution over the lift dates (`xDecompVec`,
+rescaled by liftDays ÷ decompDays).
+- `calibration_scope = "total"` takes the whole contribution, including
+  carryover arriving from spend before the window. A go-dark test can't
+  see that carryover, so this would overstate what the test measures.
+- `"immediate"` subtracts the pre-window carryover: Hill at the adstock
+  of all spend, minus the adstock rebuilt from in-window spend only. That
+  is closer to an in-window go-dark.
+- Neither counts the effect after the window ends.
+
+Decision (Youssef, 2026-12-09): neither scope is used by default, and
+Robyn stays an uncalibrated scenario in the v0.10 loop.
+- `"total"` overstates a go-dark test. The carryover from earlier spend
+  keeps arriving while the channel is dark, so it isn't lost.
+- `"immediate"` misses the carryover the dark weeks lose after the window.
+
+`"immediate"` over the dark weeks only may be shown as a labelled
+sensitivity, as a lower bound.

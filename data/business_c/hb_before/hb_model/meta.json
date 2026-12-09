@@ -1,0 +1,60 @@
+{
+  "engine": "rapid-mmm hb (PyMC 6.4.0)",
+  "config": {
+    "csv_path": "../weekly.csv",
+    "date_column": "date",
+    "target_column": "revenue",
+    "geo_column": "geo",
+    "channel_columns": {
+      "tv_spend": "tv",
+      "search_spend": "search",
+      "social_spend": "social"
+    },
+    "control_columns": [
+      "promo"
+    ],
+    "interactions": [
+      [
+        "tv",
+        "search"
+      ]
+    ],
+    "model_spec": {
+      "l_max": 8,
+      "saturation": "logistic",
+      "yearly_seasonality": 2
+    },
+    "sampling": {
+      "chains": 4,
+      "draws": 500,
+      "tune": 1000,
+      "target_accept": 0.95,
+      "seed": 1,
+      "cores": 2
+    },
+    "experiments": false,
+    "calibration_experiments": {
+      "registry": null,
+      "used": [],
+      "notes": [
+        "Registry calibration is switched off in the fit config."
+      ]
+    }
+  },
+  "base_dir": "C:\\Users\\Mo Salah\\Documents\\datalton\\data\\business_c\\configs",
+  "diagnostics": {
+    "max_r_hat": 1.0127471549176188,
+    "max_r_hat_parameter": "geo_z",
+    "min_ess_bulk": 237.33065874313164,
+    "min_ess_parameter": "intercept",
+    "divergences": 46,
+    "draws": 2000,
+    "sampler": "pymc",
+    "sampler_note": null,
+    "sampling_seconds": 359.1
+  },
+  "data_fingerprint": {
+    "sha256": "9646150f64c4d30bec0fb5fd738f034cc6e477c638dff469f1c547d72be2a6c4",
+    "file": "weekly.csv"
+  }
+}

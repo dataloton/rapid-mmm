@@ -92,6 +92,36 @@ class GeoPanel:
                              f"{', '.join(self.spend) or 'none'}")
         return {g: sum(self.spend[channel][g][-last:]) / min(last, self.n_weeks) for g in geos}
 
+    def on_air_weeks(self, channel: str) -> list[int]:
+        """Indices of the weeks with any spend on the channel, across geos."""
+        if channel not in self.spend:
+            raise ValueError(f"the geo data has no spend column for {channel!r}")
+        cols = self.spend[channel]
+        return [t for t in range(self.n_weeks) if any(cols[g][t] > 0 for g in self.geos)]
+
+    def flights(self, channel: str) -> list[int]:
+        """Lengths of the channel's runs of consecutive on-air weeks."""
+        on = set(self.on_air_weeks(channel))
+        runs, n = [], 0
+        for t in range(self.n_weeks):
+            if t in on:
+                n += 1
+            elif n:
+                runs.append(n)
+                n = 0
+        if n:
+            runs.append(n)
+        return runs
+
+    def on_air_weekly_spend(self, channel: str, geos: Sequence[str],
+                            last: int = 13) -> dict[str, float]:
+        """Each geo's average weekly spend over the channel's last ``last``
+        on-air weeks: for an always-on channel, the same as weekly_spend."""
+        weeks = self.on_air_weeks(channel)[-last:]
+        if not weeks:
+            return {g: 0.0 for g in geos}
+        return {g: sum(self.spend[channel][g][t] for t in weeks) / len(weeks) for g in geos}
+
 
 def geo_data_spec(workspace: Path, env: Mapping[str, str] | None = None) -> tuple[dict, Path] | None:
     env = os.environ if env is None else env

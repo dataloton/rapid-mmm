@@ -224,6 +224,15 @@ impressions mapping. `model_spec` picks the adstock (`geometric`, `delayed`,
 `hill`, `michaelis_menten`, `tanh`), and any other `MMM` argument such as
 `yearly_seasonality`. `sampling` goes to `MMM.fit`.
 
+With a `geo_column`, PyMC-Marketing's default fits every channel separately
+in every geo. `"geo_pooling": {"sd": 0.2}` in `model_spec` makes it a
+standard hierarchical geo model instead: each geo's channel coefficient is
+drawn around a shared channel-level effect (non-centred, on the log scale,
+with spread `HalfNormal(sd)`), the adstock and saturation shapes are shared
+across geos, and spend and outcome are scaled by each geo's own maximum
+over the weeks the fit sees (training weeks only with a holdout). Business
+C's configs use it ([experiments](experiments.md#pymc-marketing-geo-pooling-config-change)).
+
 **Holdout.** Use the same `holdout` block as the Meridian config, so that
 `compare_models` can put the two models' holdout fit side by side. A
 time-series model can only predict weeks after the ones it learned from, so
@@ -401,7 +410,20 @@ y[g,t] = intercept[g] + trend[g]·t + seasonality(t) + controls[g,t]·c
   so a small geo borrows strength from the others. Intercepts and trends are
   per geo, the noise level too.
 - **Adstock then saturation.** Normalised geometric adstock over `l_max`
-  weeks, then logistic (or Hill) saturation, per channel.
+  weeks, then logistic (or Hill) saturation, per channel. Since v0.9 the
+  logistic curve is parameterised by its **half-saturation spend** `x_half`
+  and the **effect at a reference spend** `x_ref`, the channel's median
+  on-air week over its geo's mean. The prior,
+  `x_half ~ LogNormal(log x_ref, 0.7)`, is centred from **spend alone**
+  (training weeks, no outcome data); `effect_at_ref ~ HalfNormal(0.25)`.
+  That separates what the data see (the return at current spend) from the
+  curve's shape away from it, which hb reports as identified or not per
+  channel ([validation](validation.md#curve-shape)).
+  `"saturation_prior": "lam"` in `model_spec` keeps v0.8's `lam ~ Gamma(3, 3)`.
+- **Regional differences.** The geo spread `geo_sd_c ~ HalfNormal(0.2)`
+  (`geo_pooling_sd`); hb reads its interval as no meaningful regional
+  differences, differences that can't be distinguished, or regions that
+  differ ([validation](validation.md#regional-differences)).
 - **Creatives nested in channels.** With spend per creative, a channel's
   effective spend is `Σ_k w_k · spend_k`, with
   `w_k = exp(δ_k)` normalised so the channel's spend-weighted average is 1,
@@ -441,8 +463,10 @@ are relative to the config file. See
 the summary, curves, draws and interactions; `interactions.csv` with
 `source: estimated` and `interaction_draws.csv`; `creative_summary.csv` and
 `creative_attributes_effects.csv`; `data_fingerprint`; and health with
-R-hat, divergences, minimum bulk ESS (below 400 is a review, below 100 a
-failure), holdout fit and holdout predictions. The export checks the
+R-hat, divergences and minimum bulk ESS (judged by the shared convergence
+standard in [validation](validation.md#convergence-one-standard-for-every-engine)),
+curve-shape and regional-difference readings, holdout fit and holdout
+predictions. The export checks the
 server's synergy scaling (the formula above) against the model's own
 synergy term at other spend levels and records the worst gap in the notes
 (1.1% on the sample).

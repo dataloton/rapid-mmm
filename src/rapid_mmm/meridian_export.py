@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import json
 from collections import defaultdict
+from collections.abc import Mapping
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
@@ -36,6 +37,11 @@ from .export_common import (  # noqa: F401  (re-exported for existing imports)
     holdout_rows,
     parse_holdout,
     stamp_fingerprint,
+    stamp_spend_range,
+    carry_forward,
+    data_fingerprint,
+    fingerprints_differ,
+    read_info,
     write_export,
 )
 
@@ -121,6 +127,41 @@ def calibration_record(tests: list[dict]) -> dict:
         by_channel[t["channel"]].append({k: v for k, v in t.items() if k != "channel"})
     return {"method": "Lift-test ROI priors built with Meridian's CalibrationBuilder",
             "channels": dict(by_channel)}
+
+
+def meridian_carryover(mmm, channels, keep) -> dict:
+    """Each paid media channel's adstock as fitted: ``alpha_m`` at the
+    exported draws (``keep`` indexes the (chain, draw)-flattened samples,
+    as the curve draws do), with the model spec's own ``max_lag`` (lags
+    0..max_lag, so max_lag + 1 weights), its decay function per channel
+    (``adstock_decay_spec``: geometric or binomial) and
+    ``hill_before_adstock``. Meridian 2.2.2 always normalises the weights.
+    RF channels (``alpha_rf``) aren't exported."""
+    import numpy as np
+
+    from .export_common import carryover_entry
+
+    post = mmm.inference_data.posterior
+    if "alpha_m" not in post:
+        return {}
+    spec = mmm.model_spec
+    max_lag = int(spec.max_lag)
+    decay = getattr(spec, "adstock_decay_spec", "geometric")
+    hill_first = bool(getattr(spec, "hill_before_adstock", False))
+    a = np.asarray(post["alpha_m"].values, dtype=float)          # chain, draw, channel
+    a = a.reshape(-1, a.shape[-1])[np.asarray(keep)]
+    media = [str(c) for c in post["alpha_m"].coords[post["alpha_m"].dims[-1]].values]
+    out = {}
+    for j, c in enumerate(media):
+        if c not in channels:
+            continue
+        fn = decay.get(c, "geometric") if isinstance(decay, Mapping) else str(decay)
+        out[c] = carryover_entry(
+            "meridian", fn, a[:, j], n_lags=max_lag + 1,
+            engine_lag_setting={"max_lag": max_lag, "hill_before_adstock": hill_first},
+            normalised=True, parameter="alpha_m",
+            source=f"Meridian {fn} adstock, lags 0..max_lag ({max_lag}), normalised")
+    return out
 
 
 # ------------------------------------------------------------------ extract
@@ -210,6 +251,7 @@ def extract(
             "outcome": "kpi" if use_kpi else "revenue",
             "currency": currency,
             "period": f"{times[0]}/{times[-1]}" if times else "",
+            "period_weeks": len(times),
             "total_outcome": total,
             "baseline_outcome": total - media,
             "ci_level": ci_level,
@@ -220,7 +262,9 @@ def extract(
                 "curve_spend_multipliers": curve_mults,
             },
             "calibration": calibration,
+            "carryover": meridian_carryover(mmm, channels, keep),
     }
+    model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
     preds = None
     if include_health:
         health = extract_health(mmm)
@@ -293,6 +337,28 @@ def holdout_window_from_model(mmm) -> dict | None:
     return {"dates": dates} if dates else None
 
 
+# Names a NUTS sampler uses for its per-draw divergence flag in sample_stats.
+DIVERGENCE_FIELDS = ("diverging", "divergences", "is_divergent", "has_divergence")
+
+
+def divergence_count(sample_stats) -> dict | None:
+    """{"divergences", "draws"} from an InferenceData sample_stats group (or
+    any mapping of name -> array with chain and draw axes), so the shared
+    divergence rule (health_rules) applies to Meridian too. None if no
+    divergence flag is recorded."""
+    import numpy as np
+
+    if sample_stats is None:
+        return None
+    names = list(getattr(sample_stats, "data_vars", None) or sample_stats.keys())
+    field = next((f for f in DIVERGENCE_FIELDS if f in names), None)
+    if field is None:
+        return None
+    flags = np.asarray(sample_stats[field])
+    return {"divergences": int(flags.astype(bool).sum()), "draws": int(flags.size),
+            "divergence_field": field}
+
+
 def extract_health(mmm) -> dict:
     """Fit diagnostics for model_info.json's ``health`` block.
 
@@ -343,6 +409,17 @@ def extract_health(mmm) -> dict:
             health["max_r_hat_parameter"] = param
     except Exception as e:
         notes.append(f"R-hat unavailable: {e}")
+
+    try:
+        stats = getattr(mmm.inference_data, "sample_stats", None)
+        found = divergence_count(stats)
+        if found:
+            health.update(found)
+        else:
+            notes.append("Divergences unavailable: the posterior's sample stats have no "
+                         "divergence flag.")
+    except Exception as e:
+        notes.append(f"Divergences unavailable: {e}")
 
     try:
         from meridian.analysis.review import reviewer
@@ -547,9 +624,25 @@ def _export(mmm, args, calibration_tests: list[dict] | None = None) -> None:
 def main_export(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Export a fitted Meridian model for rapid-mmm.")
     p.add_argument("--model", required=True, help=".binpb/.txtpb (save_meridian) or .pkl")
+    p.add_argument("--config", help="the fit config, to record the data fingerprint and the "
+                                    "training weeks' spend range")
     _common_args(p)
     args = p.parse_args(argv)
+    previous = read_info(args.out)     # re-exporting a saved model: no refit
+    config = (json.loads(Path(args.config).read_text(encoding="utf-8"))
+              if args.config else None)
+    if config and previous and fingerprints_differ(previous.get("data_fingerprint"),
+                                                   data_fingerprint(config["csv_path"])):
+        raise SystemExit(f"{config['csv_path']} isn't the data the export in {args.out} was "
+                         "fitted on (its fingerprint differs); nothing was written.")
     _export(load_model(args.model), args)
+    kept = carry_forward(args.out, previous)
+    if kept:
+        print(f"Kept from the previous export: {', '.join(kept)}")
+    if config:
+        if not (previous or {}).get("data_fingerprint"):
+            stamp_fingerprint(args.out, config["csv_path"])
+        stamp_spend_range(args.out, config)
     record_run(args.out, engine="meridian", action="export")
 
 
@@ -566,6 +659,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     _export(mmm, args, calibration_tests=parse_calibration(config.get("calibration")))
     stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
+    stamp_spend_range(args.out, config)
     print(f"Saved fitted model to {save_model(mmm, args.out)}")
     record_run(args.out, engine="meridian", config=config, action="fit")
 

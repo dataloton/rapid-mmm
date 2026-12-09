@@ -37,6 +37,7 @@ import os
 import shutil
 import subprocess
 from collections import defaultdict
+from datetime import date
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
@@ -50,6 +51,7 @@ from .export_common import (
     holdout_rows,
     parse_holdout,
     stamp_fingerprint,
+    stamp_spend_range,
     write_export,
 )
 
@@ -555,6 +557,9 @@ def extract(raw: dict, job: dict, extras: dict, currency: str = "",
         "outcome": outcome,
         "currency": currency,
         "period": f"{raw['window']['start']}/{raw['window']['end']}",
+        # Robyn's window ends are the first and last weekly rows' dates.
+        "period_weeks": (date.fromisoformat(str(raw["window"]["end"])[:10])
+                         - date.fromisoformat(str(raw["window"]["start"])[:10])).days // 7 + 1,
         "total_outcome": total,
         "baseline_outcome": total - media,
         "interpolation": "pchip",
@@ -631,6 +636,48 @@ def fit(config: dict, model_dir: str | Path, multipliers=DEFAULT_MULTIPLIERS,
     return raw, job, extras
 
 
+def robyn_carryover(model_dir: str | Path, names: dict) -> dict:
+    """Each channel's adstock from the selected model's saved output
+    (``RobynModel-*.json``: ``InputCollect.adstock`` and
+    ``ExportedModel.hyper_values["<column>_thetas"]``). Robyn has no
+    posterior, so this is one point estimate per channel, labelled as such.
+    Robyn's geometric adstock is x_t + theta * a_(t-1): every lag, not
+    normalised. Weibull adstocks are recorded by name with their shape and
+    scale, which rapid_mmm.carryover doesn't apply."""
+    from .export_common import carryover_entry
+
+    found = sorted(Path(model_dir).glob("RobynModel-*.json"))
+    if not found:
+        return {}
+    m = json.loads(found[-1].read_text(encoding="utf-8"))
+    kind = (m.get("InputCollect") or {}).get("adstock")
+    kind = kind[0] if isinstance(kind, list) else kind
+    hv = (m.get("ExportedModel") or {}).get("hyper_values") or {}
+    first = lambda v: v[0] if isinstance(v, list) else v  # noqa: E731
+    out = {}
+    for col, ch in names.items():
+        if kind == "geometric" and f"{col}_thetas" in hv:
+            out[ch] = carryover_entry(
+                "robyn", "geometric", float(first(hv[f"{col}_thetas"])), n_lags=None,
+                engine_lag_setting={"lags": "all (recursive)"}, normalised=False,
+                parameter="theta", point_only=True,
+                source=f"Robyn selected model {found[-1].stem}: x_t + theta * a_(t-1)")
+        elif kind:
+            out[ch] = {"convention": "robyn", "decay_function": str(kind),
+                       "point_estimate_only": True,
+                       "parameters": {k[len(col) + 1:]: first(v) for k, v in hv.items()
+                                      if k.startswith(f"{col}_")},
+                       "source": f"Robyn selected model {found[-1].stem}"}
+    return out
+
+
+def stamp_carryover(out_dir: str | Path, carry: dict) -> None:
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    info["carryover"] = carry
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+
+
 def load_saved(model_dir: str | Path) -> tuple[dict, dict, dict]:
     d = Path(model_dir)
     try:
@@ -660,8 +707,10 @@ def main_fit(argv: list[str] | None = None) -> None:
     raw, job, extras = fit(config, model_dir, tuple(args.multipliers), args.outcome,
                            args.rscript, args.python)
     _write(raw, job, extras, args)
+    stamp_carryover(args.out, robyn_carryover(model_dir, extras["channel_names"]))
     stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
+    stamp_spend_range(args.out, config)
     print(f"Saved Robyn output to {model_dir}")
     record_run(args.out, engine="robyn", config=config, action="fit")
 
@@ -673,7 +722,11 @@ def main_export(argv: list[str] | None = None) -> None:
     _common_args(p)
     args = p.parse_args(argv)
     raw, job, extras = load_saved(args.model)
+    from .export_common import carry_forward, read_info
+    previous = read_info(args.out)
     _write(raw, job, extras, args)
+    carry_forward(args.out, previous)
+    stamp_carryover(args.out, robyn_carryover(args.model, extras["channel_names"]))
     record_run(args.out, engine="robyn", action="export")
 
 

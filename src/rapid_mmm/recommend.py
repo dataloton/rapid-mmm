@@ -19,6 +19,14 @@ channels compare. The cost is the expected net outcome the test gives up
 (what's lost minus spend saved for go-dark, extra spend minus what it
 returns for scale-up), floored at 1% of the spend changed so a test that
 pays for itself still ranks by size; plus ``fixed_cost`` per test.
+Channels whose curve shape a model flags as not identifiable from the data
+(too few spend levels, hb's ``curve_shape`` note) also get a scale-up
+candidate. Its ranking still counts only what it settles about ROI at the
+test's spend; what it teaches about the curve's shape isn't scored, so it is
+listed with that reason rather than given a made-up value.
+Where models split widely on a channel's ROI (highest at least 1.5x the
+lowest in size), or disagree on the sign of the effect (always flagged),
+the candidate says so: averaging them wouldn't settle it, a test would.
 Standard library only.
 """
 
@@ -66,6 +74,68 @@ def preposterior(models: Mapping[str, tuple[float, float]], se_test: float) -> d
             "uncertainty_after": sum(after_sd.values()) / len(models)}
 
 
+SPLIT_RATIO = 1.5   # highest model ROI over lowest that counts as a wide split
+
+
+def model_split(channel: str, means: Mapping[str, float]) -> str | None:
+    """A note when models split widely on a channel's expected effect per unit
+    of spend changed: opposite signs always (the strongest disagreement);
+    with the same sign, when the largest magnitude is at least SPLIT_RATIO
+    times the smallest. Go-dark effects are negative (outcome lost), scale-up
+    effects positive, so magnitudes are compared, not signed values."""
+    vals = {n: m for n, m in means.items() if m}
+    if len(vals) < 2:
+        return None
+    pos = {n: m for n, m in vals.items() if m > 0}
+    neg = {n: m for n, m in vals.items() if m < 0}
+    if pos and neg:
+        return (f"The models disagree on the direction of {channel}'s effect: "
+                f"{', '.join(f'{n} {m:+.2f}' for n, m in sorted(vals.items()))} per unit of "
+                "spend changed. That is the strongest disagreement; a test would settle it.")
+    mag = {n: abs(m) for n, m in vals.items()}
+    hi, lo = max(mag, key=mag.get), min(mag, key=mag.get)
+    if mag[hi] >= SPLIT_RATIO * mag[lo]:
+        return (f"The models split widely on {channel}: {hi} puts its return at "
+                f"{mag[hi]:.2f} per unit of spend, {lo} at {mag[lo]:.2f}. Averaging them "
+                "wouldn't settle which is right; a test would.")
+    return None
+
+
+def _shape_flags(models: Mapping) -> dict[str, list[str]]:
+    """{channel: [models whose curve shape for it is not identifiable]}."""
+    out: dict[str, list[str]] = {}
+    for name, r in models.items():
+        for ch, v in ((getattr(r, "notes", None) or {}).get("curve_shape") or {}).items():
+            if isinstance(v, dict) and v.get("spend_levels_ok") is False:
+                out.setdefault(ch, []).append(name)
+    return out
+
+
+BIAS_SHARE = 0.5    # the bias a check should catch: true ROI half the models' average
+
+
+def _bias_flags(models: Mapping) -> dict[str, list[str]]:
+    """{channel: [models whose own health check flags it for potential
+    confounder bias]} (Meridian's "Potential bias" review check)."""
+    out: dict[str, list[str]] = {}
+    for name, r in models.items():
+        warns = (getattr(r, "health", None) or {}).get("channel_warnings") or {}
+        for ch, msgs in warns.items():
+            if any(str(m).startswith("Potential bias") for m in msgs):
+                out.setdefault(ch, []).append(name)
+    return out
+
+
+def bias_check_power(mean_roi: float, se_test: float, share: float = BIAS_SHARE) -> float | None:
+    """Chance a test with this noise (in ROI) shows the true ROI is below the
+    models' average when it is really ``share`` of it: a one-sided 5% test
+    of the average against the observed result, normal approximation."""
+    if not se_test or not mean_roi:
+        return None
+    z = abs(mean_roi) * (1 - share) / se_test
+    return 0.5 * (1 + math.erf((z - 1.645) / math.sqrt(2)))
+
+
 def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int = 8,
                                channels: Sequence[str] | None = None,
                                objective: str = "disagreement", fixed_cost: float = 0.0,
@@ -80,6 +150,9 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
     if skipped:
         notes.append(f"No candidates for {', '.join(skipped)}: not in every model and the geo data.")
     specs = [dict(design="go_dark", channel=c) for c in chans]
+    shape_flags = _shape_flags(models)
+    bias_flags = _bias_flags(models)
+    specs += [dict(design="scale_up", channel=c) for c in chans if c in shape_flags]
     if include_factorial:
         pairs = sorted({tuple(sorted((i.channel_a, i.channel_b)))
                         for r in models.values() for i in r.interactions})
@@ -106,6 +179,7 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             for n in additive:
                 mods[n] = (0.0, 0.0)
         pp = preposterior(mods, se_test)
+        means = {n: m for n, (m, _) in mods.items()}
         net = d["cost"].get("net")
         cost = max(-(net or 0.0), 0.01 * change) + fixed_cost
         key = "disagreement" if objective == "disagreement" else "uncertainty"
@@ -122,7 +196,36 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             "uncertainty_roi": _pair(pp["uncertainty_before"], pp["uncertainty_after"]),
             "cost": round(cost, 2), "reduction": round(gain, 4),
             "reduction_per_1000_cost": round(1000 * gain / cost, 5) if cost else None,
+            "model_roi": {n: round(m, 4) for n, m in means.items()},
             "design_summary": d["summary"]})
+        cand = cands[-1]
+        if d["design_type"] != "factorial":
+            note = model_split(d["channel"], means)
+            if note:
+                cand["split_note"] = note
+        if d["design_type"] == "go_dark" and d["channel"] in bias_flags:
+            avg = sum(means.values()) / len(means)
+            power = bias_check_power(avg, se_test)
+            cand["shared_bias_risk"] = {
+                "flagged_by": bias_flags[d["channel"]],
+                "models_average_roi": round(abs(avg), 4),
+                "power_to_detect_half": None if power is None else round(power, 3),
+                "note": (
+                    f"{' and '.join(bias_flags[d['channel']])} "
+                    f"{'flags' if len(bias_flags[d['channel']]) == 1 else 'flag'} "
+                    f"{d['channel']} for potential "
+                    "confounder bias. Models fitted to the same confounded data can agree and "
+                    "all be wrong, and the ranking scores only their disagreement, so it can't "
+                    f"see that. This test would show a true ROI of half the models' average "
+                    f"({abs(avg) * BIAS_SHARE:.2f} against {abs(avg):.2f}) with "
+                    f"{_pct(power)} power.")}
+        if d["design_type"] == "scale_up":
+            cand["learns_curve_shape"] = True
+            cand["shape_note"] = (
+                f"{', '.join(shape_flags[d['channel']])} can't identify {d['channel']}'s curve "
+                "shape from the data (too few spend levels). A scale-up test shows the return "
+                "at a new spend level, which the ranking doesn't score: it counts only what "
+                "the test settles about ROI.")
     cands.sort(key=lambda c: -(c["reduction_per_1000_cost"] or 0))
     for i, c in enumerate(cands, 1):
         c["rank"] = i
@@ -132,7 +235,29 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             f"expected to cut {objective} in ROI from {_f(top[f'{objective}_roi']['before'])} "
             f"to {_f(top[f'{objective}_roi']['after'])} for a cost of about "
             f"{top['cost']:,.0f}, with {_pct(top['assurance'])} assurance.")
+    if top and len(cands) > 1:
+        nxt = cands[1]
+        if (nxt["reduction_per_1000_cost"] or 0) >= 0.5 * (top["reduction_per_1000_cost"] or 0):
+            text += (f" Close behind: {nxt['test']} "
+                     f"({_f(nxt['reduction_per_1000_cost'])} per 1,000 of cost against "
+                     f"{_f(top['reduction_per_1000_cost'])}).")
+    split = [c for c in cands if c.get("split_note") and c["design_type"] == "go_dark"]
+    if split:
+        text += " " + " ".join(c["split_note"] for c in split)
+    bias = sorted((c for c in cands if c.get("shared_bias_risk")),
+                  key=lambda c: -(c["shared_bias_risk"]["power_to_detect_half"] or 0))
+    for c in bias:
+        where = ("tops the ranking and is also a bias check" if c["rank"] == 1 else
+                 f"ranks {c['rank']} on {objective}, which understates it")
+        text += f" Bias check: {c['test']} {where}. {c['shared_bias_risk']['note']}"
+    shape = [c for c in cands if c.get("learns_curve_shape")]
+    if shape:
+        text += (" For curve shape: " + "; ".join(
+            f"{c['test']} (rank {c['rank']})" for c in shape)
+            + " would show the return at a new spend level, which no go-dark test can.")
     return {"objective": objective, "candidates": cands, "summary": text, "notes": notes,
+            "bias_checks": [{"test": c["test"], "rank": c["rank"], **c["shared_bias_risk"]}
+                            for c in bias],
             "method": ("preposterior normal update with the test's noise from its placebo "
                        "check (fold variance plus structural tau^2); ranked by reduction per "
                        "cost. Robyn's spread is model selection, read as if it were a posterior.")}

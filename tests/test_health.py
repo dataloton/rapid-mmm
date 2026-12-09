@@ -58,11 +58,37 @@ def test_failed_check_means_not_reliable(tmp_path):
 
 
 def test_unconverged_chains(tmp_path):
-    assert _load_with(tmp_path, health=_health(rhat=1.5)).model_health()["verdict"] \
+    """The shared standard (health_rules): <= 1.01 pass, <= 1.05 review, above
+    fail. Before 2026-12-08 the limits were Meridian's 1.2 and 10."""
+    assert _load_with(tmp_path, health=_health(rhat=1.01)).model_health()["verdict"] \
+        == "Healthy"
+    assert _load_with(tmp_path, health=_health(rhat=1.03)).model_health()["verdict"] \
         == "Usable with caution"
-    h = _load_with(tmp_path, health=_health(rhat=12.0)).model_health()
+    for rhat in (1.06, 1.5, 12.0):
+        h = _load_with(tmp_path, health=_health(rhat=rhat)).model_health()
+        assert h["verdict"] == "Not reliable", rhat
+        assert "R-hat" in h["warnings"][0]
+    # An engine's own PASS doesn't override the shared standard.
+    h = _load_with(tmp_path, health=_health(rhat=1.09, checks=[
+        {"name": "Convergence", "status": "PASS", "message": "fine"}])).model_health()
     assert h["verdict"] == "Not reliable"
-    assert "R-hat" in h["warnings"][0]
+    assert [c["status"] for c in h["checks"] if c["name"] == "Convergence"] == ["FAIL"]
+
+
+@pytest.mark.parametrize("health, status", [
+    ({"max_r_hat": 1.01}, "PASS"), ({"max_r_hat": 1.0101}, "REVIEW"),
+    ({"max_r_hat": 1.05}, "REVIEW"), ({"max_r_hat": 1.0501}, "FAIL"),
+    ({"divergences": 0, "draws": 2000}, "PASS"), ({"divergences": 1, "draws": 2000}, "REVIEW"),
+    ({"divergences": 20, "draws": 2000}, "REVIEW"), ({"divergences": 21, "draws": 2000}, "FAIL"),
+    ({"divergences": 46, "draws": 2000}, "FAIL"),           # hb on business C, 2.3%
+    ({"min_ess_bulk": 400}, "PASS"), ({"min_ess_bulk": 399}, "REVIEW"),
+    ({"min_ess_bulk": 100}, "REVIEW"), ({"min_ess_bulk": 99}, "FAIL"),
+])
+def test_shared_convergence_standard(health, status):
+    from rapid_mmm.health_rules import sampler_checks
+
+    (check,) = sampler_checks(health)
+    assert check["status"] == status, check
 
 
 def test_holdout_metrics(tmp_path):
@@ -183,10 +209,93 @@ def test_real_meridian_health_block(tmp_path):
     # Our short R-hat and holdout warnings replace Meridian's longer
     # Convergence and Goodness of fit messages instead of repeating them,
     # and Meridian failing Convergence makes the R-hat warning fatal.
-    assert not any(x.startswith(("Convergence:", "Goodness of fit:")) for x in w)
-    assert w[0].startswith("Chains are not fully converged: max R-hat is 2.84")
+    assert sum(x.startswith("Convergence:") for x in w) == 1
+    assert not any(x.startswith("Goodness of fit:") for x in w)
+    assert w[0].startswith("Convergence: Max R-hat is 2.840")   # shared standard: fail
     assert w[1].startswith("Holdout R² is -29.96")
     assert any(x.startswith("Holdout error is high: MAPE 30%") for x in w)
     assert any(x.startswith("Prior-posterior shift:") for x in w)
     assert any(x.startswith("Potential bias:") for x in w)
     assert len(w) == 5
+
+
+def test_meridian_divergences_come_from_sample_stats():
+    import numpy as np
+
+    from rapid_mmm.meridian_export import divergence_count
+
+    flags = np.zeros((4, 500), bool)
+    flags[1, :12] = True
+    assert divergence_count({"diverging": flags, "step_size": np.ones((4, 500))}) == {
+        "divergences": 12, "draws": 2000, "divergence_field": "diverging"}
+    assert divergence_count({"is_divergent": flags})["divergences"] == 12
+    assert divergence_count({"step_size": np.ones((4, 500))}) is None
+    assert divergence_count(None) is None
+    # 12 of 2000 is 0.6%: a review under the shared rule.
+    from rapid_mmm.health_rules import sampler_checks
+    (chk,) = sampler_checks({"divergences": 12, "draws": 2000})
+    assert chk["status"] == "REVIEW"
+
+
+
+CSV_3_WEEKS = ("date,geo,tv_spend,revenue\n2026-01-05,a,100,1\n2026-01-12,a,0,1\n"
+               "2026-01-19,a,120,1\n")
+
+
+def test_meridian_reexport_from_a_saved_model_keeps_fit_only_fields(tmp_path, monkeypatch):
+    """rapid-mmm-export --model model.binpb re-exports without refitting; the
+    calibration record, registry stamp and fingerprint carry forward, and
+    --config adds the training weeks' spend range."""
+    from rapid_mmm import meridian_export as mx
+    from rapid_mmm.export_common import data_fingerprint
+
+    out = tmp_path / "meridian_before"
+    out.mkdir()
+    csv_path = tmp_path / "w.csv"
+    csv_path.write_text(CSV_3_WEEKS, encoding="utf-8")
+    fp = {**data_fingerprint(csv_path), "fitted_on": "the fit machine"}
+    previous = {"model_name": "old", "data_fingerprint": fp,
+                "calibration_experiments": [{"id": "c-tv-1", "revision": 1}],
+                "calibration": {"channels": {"tv": {"roi": 1.3}}, "kind": "roi_prior"}}
+    (out / "model_info.json").write_text(json.dumps(previous), encoding="utf-8")
+
+    def fake_export(mmm, args, calibration_tests=None):
+        assert mmm == "loaded" and calibration_tests is None
+        (out / "model_info.json").write_text(json.dumps(
+            {"model_name": "new", "calibration": {"channels": {}},
+             "health": {"divergences": 3, "draws": 2000}}), encoding="utf-8")
+
+    monkeypatch.setattr(mx, "load_model", lambda p: "loaded")
+    monkeypatch.setattr(mx, "_export", fake_export)
+    monkeypatch.setattr(mx, "record_run", lambda *a, **k: None)
+    cfg = {"csv_path": str(csv_path), "coord_to_columns": {"time": "date", "geo": "geo"},
+           "media_spend_to_channel": {"tv_spend": "tv"}}
+    (tmp_path / "cfg.json").write_text(json.dumps(cfg), encoding="utf-8")
+    mx.main_export(["--model", "model.binpb", "--out", str(out), "--config",
+                    str(tmp_path / "cfg.json")])
+    info = json.loads((out / "model_info.json").read_text(encoding="utf-8"))
+    assert info["model_name"] == "new" and info["health"]["divergences"] == 3
+    assert info["calibration_experiments"] == previous["calibration_experiments"]
+    assert info["calibration"] == previous["calibration"]
+    assert info["data_fingerprint"] == fp                          # the original is kept
+    assert info["spend_range"]["tv"]["weeks_on"] == 2
+
+
+def test_meridian_reexport_refuses_different_data(tmp_path, monkeypatch):
+    from rapid_mmm import meridian_export as mx
+    from rapid_mmm.export_common import data_fingerprint
+
+    out = tmp_path / "e"
+    out.mkdir()
+    csv_path = tmp_path / "w.csv"
+    csv_path.write_text("date,tv_spend\n2026-01-05,1\n", encoding="utf-8")
+    fp = data_fingerprint(csv_path)
+    (out / "model_info.json").write_text(json.dumps({"data_fingerprint": {**fp, "sha256": "x"}}),
+                                         encoding="utf-8")
+    called = []
+    monkeypatch.setattr(mx, "load_model", lambda p: called.append(p))
+    (tmp_path / "cfg.json").write_text(json.dumps({"csv_path": str(csv_path)}), encoding="utf-8")
+    with pytest.raises(SystemExit, match="isn't the data"):
+        mx.main_export(["--model", "m.binpb", "--out", str(out), "--config",
+                        str(tmp_path / "cfg.json")])
+    assert not called

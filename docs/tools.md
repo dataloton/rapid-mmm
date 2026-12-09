@@ -53,6 +53,7 @@ The examples below are real outputs from the synthetic data, rounded, with the
   "verdict": "Usable with caution",
   "explanation": "The model passed the critical checks, but some results need a closer look before you act on them.",
   "warnings": [
+    "Convergence: Max R-hat is 1.040 (beta_m): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals.",
     "High variance: TV's ROI posterior is wide; consider an experiment to narrow it."
   ],
   "status": "REVIEW",
@@ -67,7 +68,7 @@ The examples below are real outputs from the synthetic data, rounded, with the
   "channel_warnings": { "tv": ["High variance: its ROI is very uncertain."] },
   "calibrated_channels": ["search"],
   "checks": [
-    { "name": "Convergence", "status": "PASS", "message": "The model has converged.", "channels": [] },
+    { "name": "Convergence", "status": "REVIEW", "message": "Max R-hat is 1.040 (beta_m): above 1.01, ...", "channels": [] },
     { "name": "High variance", "status": "REVIEW", "message": "TV's ROI posterior is wide; ...", "channels": ["tv"] }
   ],
   "what_media_adds": {
@@ -88,10 +89,18 @@ The verdict combines three things the exporter reads from the model:
 
 | Verdict | When |
 | --- | --- |
-| **Not reliable** | A check fails, R-hat is above 10 (the chains never converged), or the holdout R² is below 0 (worse than predicting the average) |
-| **Usable with caution** | A check is flagged for review, R-hat is above 1.2, or the holdout MAPE is above 20% |
+| **Not reliable** | A check fails (including R-hat above 1.05, more than 1% divergent draws or a minimum bulk ESS below 100), or the holdout R² is below 0 (worse than predicting the average) |
+| **Usable with caution** | A check is flagged for review (including R-hat above 1.01, any divergent draws or a minimum bulk ESS below 400), or the holdout MAPE is above 20% |
 | **Healthy** | None of the above |
 | **Unknown** | The export has no diagnostics (for example, hand-made files) |
+
+Convergence follows one standard for every MCMC engine
+([`health_rules.py`](../src/rapid_mmm/health_rules.py); see
+[validation](validation.md#convergence-one-standard-for-every-engine)): it
+replaces whatever the engine or an older export judged R-hat, divergences
+and ESS by, and the result states it in `convergence_standard`. Since
+v0.9 the Meridian sample's R-hat of 1.04 is a review (it passed under
+Meridian's own 1.2 limit); the verdict was already "Usable with caution".
 
 For Meridian, the checks come from its `ModelReviewer` (convergence, baseline,
 posterior predictive check, goodness of fit and per-channel ROI checks) and
@@ -255,6 +264,22 @@ are never summed.
 At the same total budget the shift adds about $42k, and it does so in 97% of
 posterior draws. The synergy barely moves, because TV's lower response and
 search's higher response roughly cancel out.
+
+**Outside the data.** Exports from v0.9 record each channel's weekly spend
+over the training weeks (`spend_range`, and `spend_range_geo` per geo). A
+scenario scales every week of a channel by scenario / current, so its
+implied average on-air week is that ratio times the observed mean on-air
+week. When that falls above the highest week or below the lowest on-air week
+observed (nationally, or the geo's own for a geo), the channel's row gets
+`extrapolation` and the answer an `extrapolation_note`: the prediction rests
+on the prior for the curve's shape, not on data. Switching a channel off
+isn't flagged if it was ever off in the data. hb's curve-shape signals add
+`curve_shape` to a channel's row: for a shape that isn't identifiable (too
+few spend levels), on any move ("don't trust predictions at other spend
+levels; a scale-up test would help"); for one only weakly identified, on
+moves over 20% ("returns near current spend are reliable; large moves rely
+partly on assumptions"). `optimize_budget` builds its answer the same way,
+so plans carry the same flags.
 
 ## `optimize_budget`
 

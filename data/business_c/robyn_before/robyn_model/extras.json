@@ -1,0 +1,11 @@
+{
+  "holdout": null,
+  "tests": [],
+  "calibration_notes": [],
+  "channel_names": {
+    "tv_spend": "tv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "geo_note": "Robyn models one national series: the 16 geos in 'geo' were summed (spend and outcome) and averaged (controls) by date."
+}

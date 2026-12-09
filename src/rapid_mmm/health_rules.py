@@ -1,0 +1,76 @@
+"""One convergence standard for every MCMC engine's health check.
+
+Approved 2026-12-08 (criteria decisions, made after seeing results; it
+replaces Meridian's ConvergenceConfig limits of 1.2 / 10 that results.py and
+the PyMC-Marketing exporter used, and the hb exporter's own ESS limits are
+kept as the shared ones):
+
+- R-hat (max over parameters): at most 1.01 passes, up to 1.05 needs review,
+  above 1.05 fails.
+- Divergent transitions, as a share of post-warmup draws: none passes, up to
+  1% needs review, more fails (any divergence indicates possible bias). Set
+  knowing that it makes hb on business C (2.3%) "Not reliable".
+- Minimum bulk effective sample size: at least 400 passes, 100 to 400 needs
+  review, below 100 fails.
+
+The exporters write these checks, and model_health re-applies them to any
+export that carries the numbers, so older exports are judged the same way.
+Robyn has no MCMC: its "Convergence" check is Nevergrad's and isn't covered.
+Standard library only.
+"""
+
+from __future__ import annotations
+
+RHAT_PASS = 1.01
+RHAT_REVIEW = 1.05
+DIVERGENCE_REVIEW = 0.01      # share of draws; 0 passes
+ESS_PASS = 400
+ESS_REVIEW = 100
+
+STANDARD = (f"R-hat <= {RHAT_PASS} pass, <= {RHAT_REVIEW} review, above fail; divergences "
+            f"none pass, <= {DIVERGENCE_REVIEW:.0%} of draws review, above fail; minimum "
+            f"bulk ESS >= {ESS_PASS} pass, >= {ESS_REVIEW} review, below fail.")
+
+
+def rhat_check(rhat: float, parameter: str | None = None) -> dict:
+    st = "PASS" if rhat <= RHAT_PASS else "REVIEW" if rhat <= RHAT_REVIEW else "FAIL"
+    where = f" ({parameter})" if parameter else ""
+    msg = f"Max R-hat is {rhat:.3f}{where}"
+    msg += {"PASS": f", at most {RHAT_PASS}.",
+            "REVIEW": f": above {RHAT_PASS}, so the chains aren't fully converged; run "
+                      "longer chains before trusting the intervals.",
+            "FAIL": f": above {RHAT_REVIEW}, so the chains did not converge; the results "
+                    "are unreliable."}[st]
+    return {"name": "Convergence", "status": st, "channels": [], "message": msg}
+
+
+def divergence_check(n: int, draws: int) -> dict:
+    share = n / max(draws, 1)
+    st = "PASS" if n == 0 else "REVIEW" if share <= DIVERGENCE_REVIEW else "FAIL"
+    msg = ("No divergent transitions." if n == 0 else
+           f"{n} divergent transitions ({share:.1%} of draws)"
+           + (": the sampler struggled in part of the posterior, so treat intervals with "
+              "care." if st == "REVIEW" else
+              f": above {DIVERGENCE_REVIEW:.0%}, so the posterior is not reliably explored."))
+    return {"name": "Divergences", "status": st, "channels": [], "message": msg}
+
+
+def ess_check(ess: float, parameter: str | None = None) -> dict:
+    st = "PASS" if ess >= ESS_PASS else "REVIEW" if ess >= ESS_REVIEW else "FAIL"
+    where = f" ({parameter})" if parameter else ""
+    msg = f"Minimum bulk ESS is {ess:.0f}{where}" + (
+        "." if st == "PASS" else f"; below {ESS_PASS if st == 'REVIEW' else ESS_REVIEW}, so "
+        "draw more samples before trusting the intervals.")
+    return {"name": "Effective sample size", "status": st, "channels": [], "message": msg}
+
+
+def sampler_checks(h: dict) -> list[dict]:
+    """The shared checks for whatever numbers an export's health carries."""
+    out = []
+    if h.get("max_r_hat") is not None:
+        out.append(rhat_check(float(h["max_r_hat"]), h.get("max_r_hat_parameter")))
+    if h.get("divergences") is not None and h.get("draws"):
+        out.append(divergence_check(int(h["divergences"]), int(h["draws"])))
+    if h.get("min_ess_bulk") is not None:
+        out.append(ess_check(float(h["min_ess_bulk"]), h.get("min_ess_parameter")))
+    return out

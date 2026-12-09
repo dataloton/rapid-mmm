@@ -63,7 +63,11 @@ def test_health_and_calibration_round_trip(tmp_path):
         "checks": [], "channel_warnings": {}}
     write_export(export, tmp_path)
     r = MMMResults.load(tmp_path)
-    assert r.model_health()["verdict"] == "Healthy"
+    # R-hat 1.02 needs review under the shared standard (health_rules, 2026-12-08;
+    # it passed under the old 1.2 limit).
+    h = r.model_health()
+    assert h["verdict"] == "Usable with caution"
+    assert h["warnings"][0].startswith("Convergence: Max R-hat is 1.020")
     assert r.channel_roi("tv")["calibration"]["experiments"][0]["experiment_roi"] == 1.4
 
 

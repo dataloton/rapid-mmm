@@ -103,6 +103,130 @@ def stamp_fingerprint(out_dir: str | Path, csv_path: str | Path) -> None:
     info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
 
 
+def spend_columns(config: dict) -> tuple[str, dict[str, str]]:
+    """(date column, {spend column: channel}) from any engine's fit config."""
+    if config.get("channel_columns"):
+        return config.get("date_column", "date"), dict(config["channel_columns"])
+    if config.get("media_spend_to_channel"):              # Meridian
+        coords = config.get("coord_to_columns") or {}
+        return coords.get("time", "time"), dict(config["media_spend_to_channel"])
+    raise ValueError("the fit config names no spend columns")
+
+
+def _range_stats(by_date: dict[str, float]) -> dict | None:
+    vals = list(by_date.values())
+    on = [v for v in vals if v > 0]
+    if not on:
+        return None
+    return {"weeks": len(vals), "weeks_on": len(on),
+            "mean_on_week": round(sum(on) / len(on), 2),
+            "min_on_week": round(min(on), 2), "max_week": round(max(on), 2)}
+
+
+def spend_range(csv_path: str | Path, date_col: str, columns: dict[str, str],
+                geo_col: str | None = None, exclude: list | None = None) -> dict:
+    """The weekly spend each channel was observed at over the training weeks
+    (``exclude``: holdout [start, end] date ranges): weeks, weeks on air, and
+    the mean, lowest and highest on-air week, nationally and, with
+    ``geo_col``, per geo. Standard library only."""
+    exclude = exclude or []
+    nat: dict[str, dict[str, float]] = {}
+    geo: dict[str, dict[str, dict[str, float]]] = {}
+    with Path(csv_path).open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            d = str(row[date_col])[:10]
+            if any(lo <= d <= hi for lo, hi in exclude):
+                continue
+            g = row.get(geo_col) if geo_col else None
+            for col, ch in columns.items():
+                v = float(row.get(col) or 0.0)
+                nat.setdefault(ch, {})
+                nat[ch][d] = nat[ch].get(d, 0.0) + v
+                if g:
+                    gd = geo.setdefault(g, {}).setdefault(ch, {})
+                    gd[d] = gd.get(d, 0.0) + v
+    out = {"national": {ch: st for ch, by in nat.items() if (st := _range_stats(by))}}
+    if geo:
+        out["geo"] = {g: {ch: st for ch, by in chans.items() if (st := _range_stats(by))}
+                      for g, chans in geo.items()}
+    return out
+
+
+def stamp_spend_range(out_dir: str | Path, config: dict,
+                      base_dir: str | Path | None = None) -> None:
+    """Record the training weeks' weekly spend range in an export's
+    model_info.json (``spend_range``, and ``spend_range_geo`` per geo)."""
+    date_col, columns = spend_columns(config)
+    csv_path = Path(config["csv_path"])
+    if base_dir is not None and not csv_path.is_absolute():
+        csv_path = Path(base_dir) / csv_path
+    holdout = parse_holdout(config.get("holdout"))
+    exclude = holdout["dates"] if holdout and "dates" in holdout else []
+    geo_col = config.get("geo_column") or (config.get("coord_to_columns") or {}).get("geo")
+    rng = spend_range(csv_path, date_col, columns, geo_col, exclude)
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    info["spend_range"] = rng["national"]
+    if rng.get("geo"):
+        info["spend_range_geo"] = rng["geo"]
+    info["spend_range_weeks"] = ("training weeks only (holdout excluded)" if exclude
+                                 else "every week of the data")
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+
+
+def carryover_entry(convention: str, decay_function: str, values, *, n_lags: int | None,
+                    engine_lag_setting: dict, normalised: bool, parameter: str, source: str,
+                    point_only: bool = False, ci_level: float = 0.9) -> dict:
+    """One channel's carryover for model_info.json's ``carryover`` in the
+    engine's own convention (see rapid_mmm.carryover). ``values``: the decay
+    parameter at each exported posterior draw, in the curve draws' order
+    (one value with ``point_only`` for engines without a posterior)."""
+    vals = [float(v) for v in (values if hasattr(values, "__iter__") else [values])]
+    s = sorted(vals)
+    q = lambda p: s[min(len(s) - 1, max(0, int(round(p * (len(s) - 1)))))]  # noqa: E731
+    lo = (1 - ci_level) / 2
+    out = {"convention": convention, "decay_function": decay_function,
+           "n_lags": None if n_lags is None else int(n_lags),
+           "engine_lag_setting": engine_lag_setting, "normalised": bool(normalised),
+           "parameter": parameter, "mean": round(sum(vals) / len(vals), 6),
+           "point_estimate_only": bool(point_only), "source": source}
+    if not point_only:
+        out["ci90"] = [round(q(lo), 6), round(q(1 - lo), 6)]
+        out["draws"] = [round(v, 6) for v in vals]
+    return out
+
+
+# What a re-export from a saved model can't rebuild without the fit's
+# config and registry state, so it keeps them from the export it replaces.
+CARRY_FORWARD = ("calibration", "calibration_experiments", "data_fingerprint",
+                 "spend_range", "spend_range_geo", "spend_range_weeks")
+
+
+def read_info(out_dir: str | Path) -> dict | None:
+    """The model_info.json already in an export folder, if any."""
+    path = Path(out_dir) / "model_info.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def carry_forward(out_dir: str | Path, previous: dict | None) -> list[str]:
+    """After re-exporting a saved model into ``out_dir``, keep the fields of
+    the export it replaced that only the fit knew (CARRY_FORWARD): the
+    calibration record (written from the fit config's tests, which a saved
+    model doesn't carry), the registry stamp and the data fingerprint. They
+    replace whatever the re-export wrote. Returns the keys kept."""
+    if not previous:
+        return []
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    kept = []
+    for k in CARRY_FORWARD:
+        if k in previous:
+            info[k] = previous[k]
+            kept.append(k)
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    return kept
+
+
 def fingerprints_differ(a: dict | None, b: dict | None) -> bool:
     """True only when both fingerprints are known and differ."""
     return bool(a and b and a.get("sha256") and b.get("sha256")

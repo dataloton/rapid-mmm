@@ -64,3 +64,14 @@ leakage check builds the model and compares the KPI scaling instead of
 refitting. `backend.set_random_seed` is a no-op in the JAX backend;
 Meridian's randomness goes through the PRNG keys passed to the sampler.
 Tiny CPU fits are fine for tests.
+
+## Seed exporters' predictive draws from the fit's seed
+
+*2026-12-09, v0.9.* PyMC-Marketing's in-sample fit statistics came from an
+unseeded posterior-predictive draw, so re-exporting the same fit moved
+MAPE and R² in the fourth digit (found by diffing a re-export). The holdout
+fix (v0.8) had seeded only the holdout draw. Every predictive draw in an
+exporter now uses the fit's own seed: recorded in the saved model, or read
+from the fit config (`--config`) for older saved models; never a new
+arbitrary number. When neither is available the draw stays unseeded and
+the export notes it.

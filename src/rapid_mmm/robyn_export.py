@@ -39,6 +39,7 @@ import subprocess
 from collections import defaultdict
 from pathlib import Path
 
+from .calibrate import pull_for_fit, stamp
 from .history import record_run
 from .export_common import (
     DEFAULT_MULTIPLIERS,
@@ -652,10 +653,14 @@ def main_fit(argv: list[str] | None = None) -> None:
     _common_args(p)
     args = p.parse_args(argv)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    config, registry_cal = pull_for_fit("robyn", config, Path(args.config), Path(args.out))
+    for note in registry_cal["notes"]:
+        print(f"Note: {note}")
     model_dir = Path(args.model_dir or Path(args.out) / "robyn_model")
     raw, job, extras = fit(config, model_dir, tuple(args.multipliers), args.outcome,
                            args.rscript, args.python)
     _write(raw, job, extras, args)
+    stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
     print(f"Saved Robyn output to {model_dir}")
     record_run(args.out, engine="robyn", config=config, action="fit")

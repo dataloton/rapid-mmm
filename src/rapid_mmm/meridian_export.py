@@ -26,6 +26,7 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from .calibrate import pull_for_fit, stamp
 from .history import record_run
 from .export_common import (  # noqa: F401  (re-exported for existing imports)
     DEFAULT_MULTIPLIERS,
@@ -558,8 +559,12 @@ def main_fit(argv: list[str] | None = None) -> None:
     _common_args(p)
     args = p.parse_args(argv)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    config, registry_cal = pull_for_fit("meridian", config, Path(args.config), Path(args.out))
+    for note in registry_cal["notes"]:
+        print(f"Note: {note}")
     mmm = fit(config)
     _export(mmm, args, calibration_tests=parse_calibration(config.get("calibration")))
+    stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
     print(f"Saved fitted model to {save_model(mmm, args.out)}")
     record_run(args.out, engine="meridian", config=config, action="fit")

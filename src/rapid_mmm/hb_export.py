@@ -48,6 +48,7 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
+from .calibrate import pull_for_fit, stamp
 from .history import record_run
 from .export_common import (
     DEFAULT_MULTIPLIERS,
@@ -159,6 +160,7 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
     for t in tests:
         if t["channel"] not in by_channel:
             raise ValueError(f"calibration names unknown channel {t['channel']!r}")
+    synergy_tests = parse_synergy_calibration(config.get("synergy_calibration"), pairs)
     sampling = {"chains": 4, "draws": 1000, "tune": 1000, "target_accept": 0.9, "seed": 0,
                 "cores": None, "nuts_sampler": "pymc", **(config.get("sampling") or {})}
     return {
@@ -180,7 +182,44 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
                        "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", 0.2))},
         "analysis_period": period, "holdout": holdout,
         "calibration": tests, "calibration_notes": cal_notes, "sampling": sampling,
+        "synergy_calibration": synergy_tests,
     }
+
+
+def parse_synergy_calibration(tests: list | None, pairs: list[tuple[str, str]]) -> list[dict]:
+    """Registered 2x2 factorial results (registry.synergy_test's shape):
+    ``channels`` [A, B], ``geos`` (where both were changed), ``spend_a`` and
+    ``spend_b`` ([x, delta_x], each mapping geo to weekly spend),
+    ``lift_per_week`` and ``sigma_per_week``. A pair must be declared in
+    ``interactions``: without a synergy term there's nothing to calibrate."""
+    if not tests:
+        return []
+    out = []
+    for i, t in enumerate(tests):
+        where = f"synergy_calibration[{i}]"
+        for k in ("channels", "geos", "spend_a", "spend_b", "lift_per_week", "sigma_per_week"):
+            if k not in t:
+                raise ValueError(f"{where} is missing {k}")
+        a, b = t["channels"]
+        if (a, b) in pairs:
+            flip = False
+        elif (b, a) in pairs:
+            flip = True
+        else:
+            raise ValueError(f"{where}: {a} x {b} isn't a declared interaction; add it to "
+                             "interactions to calibrate it")
+        if float(t["sigma_per_week"]) <= 0:
+            raise ValueError(f"{where}.sigma_per_week must be positive")
+        sa, sb = t["spend_a"], t["spend_b"]
+        if flip:
+            a, b, sa, sb = b, a, sb, sa
+        out.append({"channels": [a, b], "geos": list(t["geos"]),
+                    "spend_a": [dict(sa[0]), dict(sa[1])], "spend_b": [dict(sb[0]), dict(sb[1])],
+                    "lift_per_week": float(t["lift_per_week"]),
+                    "sigma_per_week": float(t["sigma_per_week"]),
+                    **{k: t[k] for k in ("experiment", "revision", "start_date", "end_date")
+                       if k in t}})
+    return out
 
 
 def read_panel(spec: dict) -> dict:
@@ -272,6 +311,12 @@ def flag_creatives(spec: dict, panel: dict) -> dict[str, list[str]]:
     return flags
 
 
+SCORE_PREFIX = "score_"
+SCORE_NOTE = ("Numeric creative scores ({columns}) were read but not used: hb v0.9 models "
+              "categorical attributes only. Numeric attributes and pretest validation come in "
+              "v0.10, with a recovery test.")
+
+
 def attribute_design(spec: dict, panel: dict) -> dict:
     """Creative attributes as dummy columns against a reference level.
 
@@ -299,7 +344,11 @@ def attribute_design(spec: dict, panel: dict) -> dict:
             if n not in known:
                 raise ValueError(f"{path} names creative {n!r}, which has no spend column")
             attrs[n] = {k: v.strip() for k, v in r.items()
-                        if k not in ("creative", "channel") and v and v.strip()}
+                        if k not in ("creative", "channel") and not k.startswith(SCORE_PREFIX)
+                        and v and v.strip()}
+        scores = sorted(k for k in rows[0] if k and k.startswith(SCORE_PREFIX))
+        if scores:
+            notes.append(SCORE_NOTE.format(columns=", ".join(scores)))
         missing = sorted(known - {r["creative"].strip() for r in rows})
         if missing:
             notes.append(f"No attributes for {', '.join(missing)}: their effects come from "
@@ -507,6 +556,7 @@ def prepare(spec: dict, panel: dict) -> dict:
         "interaction_prior_sd": spec["model_spec"]["interaction_prior_sd"],
         "geo_pooling_sd": spec["model_spec"]["geo_pooling_sd"],
         "calibration": spec["calibration"],
+        "synergy_calibration": spec.get("synergy_calibration") or [],
     }
 
 
@@ -606,6 +656,27 @@ def build_model(data: dict):
             lift = data["ymean"][g] * params["beta"][g, c] * (
                 s(test["x"] + test["delta_x"]) - s(test["x"]))
             pm.Normal(f"lift_test_{i}", lift, test["sigma"], observed=test["delta_y"])
+        # A 2x2 test's interaction contrast, (both - A - B + neither), is
+        # gamma * (s_a' - s_a) * (s_b' - s_b) in each geo where both changed.
+        for i, test in enumerate(data["synergy_calibration"]):
+            a_name, b_name = test["channels"]
+            a, b = data["channels"].index(a_name), data["channels"].index(b_name)
+            q = data["interactions"].index((a, b))
+            lift = 0
+            for geo in test["geos"]:
+                if geo not in data["geos"]:
+                    raise ValueError(f"synergy test {i + 1} names geo {geo!r}, not in the data")
+                g = data["geos"].index(geo)
+
+                def ds(c, x, dx):
+                    sc = data["scale"][c, g]
+                    return (saturate(pt, pt.as_tensor((x + dx) / sc), params, data["saturation"], c)
+                            - saturate(pt, pt.as_tensor(x / sc), params, data["saturation"], c))
+                xa, dxa = test["spend_a"][0][geo], test["spend_a"][1][geo]
+                xb, dxb = test["spend_b"][0][geo], test["spend_b"][1][geo]
+                lift = lift + data["ymean"][g] * params["gamma"][q] * ds(a, xa, dxa) * ds(b, xb, dxb)
+            pm.Normal(f"synergy_test_{i}", lift, test["sigma_per_week"],
+                      observed=test["lift_per_week"])
     return model
 
 
@@ -955,7 +1026,11 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         "synergy_approximation_error": approx_err if data["interactions"] else None,
         "notes": notes, "health": health,
         "calibration": calibration_record(spec["calibration"], spec["calibration_notes"]) | {
-            "method": "Lift tests as an extra likelihood term in the hb model"},
+            "method": "Lift tests as an extra likelihood term in the hb model"}
+        | ({"synergy": {
+            "method": "2x2 factorial interactions as a likelihood on the synergy term: "
+                      "gamma * (s_a' - s_a) * (s_b' - s_b) summed over the both-changed geos",
+            "tests": spec["synergy_calibration"]}} if spec.get("synergy_calibration") else {}),
     }
     preds = holdout_rows(data["dates"], nat_y, nat_p, spec["holdout"])
     return {"model_info": model_info, "channel_summary": summary, "response_curves": curves,
@@ -980,6 +1055,8 @@ def _export(model_dir, args) -> Path:
     export = extract(data, post, meta, spec, n_draws=args.draws, currency=args.currency,
                      model_name=args.model_name, outcome=args.outcome)
     out = write_export(export, args.out)
+    if meta.get("config", {}).get("calibration_experiments"):
+        stamp(out, meta["config"]["calibration_experiments"])
     print(f"Wrote rapid-mmm export to {out}")
     return out
 
@@ -993,6 +1070,10 @@ def main_fit(argv: list[str] | None = None) -> None:
     args = p.parse_args(argv)
     cfg_path = Path(args.config)
     config = json.loads(cfg_path.read_text(encoding="utf-8"))
+    config, registry_cal = pull_for_fit("hb", config, cfg_path, Path(args.out))
+    for note in registry_cal["notes"]:
+        print(f"Note: {note}")
+    config["calibration_experiments"] = registry_cal
     model_dir = Path(args.model_dir or Path(args.out) / "hb_model")
     fit(config, model_dir, cfg_path.parent)
     _export(model_dir, args)

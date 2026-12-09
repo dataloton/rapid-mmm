@@ -144,3 +144,20 @@ def test_no_holdout_leakage(tmp_path):
     assert all(rb["actual"] > ra["actual"] for ra, rb in zip(a, b))   # the change took
     for ra, rb in zip(a, b):
         assert rb["predicted"] == pytest.approx(ra["predicted"], rel=1e-9), ra["date"]
+
+
+def test_roas_calibration_reaches_the_model_and_the_export(tmp_path):
+    """A registry test in ROAS mode goes through add_cost_per_target_calibration."""
+    start = write_weekly_csv(tmp_path / "weekly.csv")
+    config = config_for(tmp_path / "weekly.csv", start)
+    config.pop("holdout")
+    config.pop("calibration")
+    config["roas_calibration"] = [
+        {"channel": "search", "geo": g, "roas": 2.4, "sigma": 0.4, "experiment": "t1",
+         "revision": 1} for g in ("east", "west")]
+    mmm = px.fit(config)
+    assert any(name.startswith("cpt_calibration") for name in mmm.model.named_vars)
+    cal = px.extract(mmm, n_draws=20, currency="USD", model_name="roas")["model_info"]["calibration"]
+    rows = cal["roas"]["channels"]["search"]
+    assert [r["experiment"] for r in rows] == ["t1", "t1"]
+    assert "add_cost_per_target_calibration" in cal["roas"]["method"]

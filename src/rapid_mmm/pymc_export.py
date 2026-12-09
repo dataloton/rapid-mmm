@@ -27,6 +27,7 @@ import warnings
 from collections import defaultdict
 from pathlib import Path
 
+from .calibrate import pull_for_fit, stamp
 from .history import record_run
 from .export_common import (
     DEFAULT_MULTIPLIERS,
@@ -493,6 +494,57 @@ def _lift_frame(tests: list[dict], config: dict, channels: list[str]):
     return pd.DataFrame(rows)
 
 
+def parse_roas_calibration(tests: list | None, channels: list[str],
+                           geo_column: str | None) -> list[dict]:
+    """The fit config's ``roas_calibration`` list: ``channel``, ``roas`` (the
+    channel's average return per unit of spend over the fit period, as a
+    go-dark test measures it), ``sigma`` (its standard error) and, for a
+    geo model, ``geo``. Used with ``add_cost_per_target_calibration``
+    (``target_per_cost=True``, a Normal likelihood: right for a ROAS read
+    off a lift test, whose error is additive)."""
+    if not tests:
+        return []
+    if not isinstance(tests, list):
+        raise ValueError("roas_calibration must be a list")
+    out = []
+    for i, t in enumerate(tests):
+        where = f"roas_calibration[{i}]"
+        for k in ("channel", "roas", "sigma"):
+            if k not in t:
+                raise ValueError(f"{where} is missing {k}")
+        if t["channel"] not in channels:
+            raise ValueError(f"{where}.channel {t['channel']!r} isn't one of {', '.join(channels)}")
+        if float(t["sigma"]) <= 0:
+            raise ValueError(f"{where}.sigma must be positive")
+        if geo_column and not t.get("geo"):
+            raise ValueError(f"{where} needs a geo: the model has a {geo_column} dimension")
+        out.append({k: t[k] for k in ("channel", "roas", "sigma", "geo", "experiment",
+                                      "revision", "start_date", "end_date") if k in t})
+    return out
+
+
+def _roas_frame(tests: list[dict], config: dict):
+    import pandas as pd
+
+    geo = config.get("geo_column")
+    rows = []
+    for t in tests:
+        row = {"channel": t["channel"], "roas": float(t["roas"]), "sigma": float(t["sigma"])}
+        if geo:
+            row[geo] = t["geo"]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def roas_record(tests: list[dict]) -> dict:
+    by_channel: dict[str, list[dict]] = defaultdict(list)
+    for t in tests:
+        by_channel[t["channel"]].append({k: v for k, v in t.items() if k != "channel"})
+    return {"method": "ROAS calibrated with PyMC-Marketing's add_cost_per_target_calibration "
+                      "(target_per_cost=True, Normal likelihood on mean contribution / mean "
+                      "spend over the fit period)", "channels": dict(by_channel)}
+
+
 def _sample(mmm, X, y, config: dict):
     s = dict(config.get("sampling", {}))
     seed = s.pop("seed", 0)
@@ -517,6 +569,9 @@ def fit(config: dict):
     for n in notes:
         warnings.warn(n, stacklevel=2)
     lift = _lift_frame(tests, config, channels) if tests else None
+    roas_tests = parse_roas_calibration(config.get("roas_calibration"), channels,
+                                        config.get("geo_column"))
+    roas = _roas_frame(roas_tests, config) if roas_tests else None
     geo = config.get("geo_column")
     dims = (geo,) if geo else ()
 
@@ -526,6 +581,9 @@ def fit(config: dict):
         m.build_model(X, y)
         if lift is not None:
             m.add_lift_test_measurements(lift)
+        if roas is not None:
+            m.add_cost_per_target_calibration(X, roas, target_column="roas",
+                                              target_per_cost=True)
         _sample(m, X, y, config)
         return m
 
@@ -566,8 +624,13 @@ def fit(config: dict):
     mmm = fitted(df)
     if hold:
         mmm.idata.attrs[ATTR_HOLDOUT] = json.dumps(hold)
-    if tests:
-        mmm.idata.attrs[ATTR_CALIBRATION] = json.dumps(calibration_record(tests, notes))
+    if tests or roas_tests:
+        rec = calibration_record(tests, notes) if tests else {"kind": "likelihood", "channels": {}}
+        if roas_tests:
+            rec["roas"] = roas_record(roas_tests)
+            if not tests:
+                rec["method"] = rec["roas"]["method"]
+        mmm.idata.attrs[ATTR_CALIBRATION] = json.dumps(rec)
     return mmm
 
 
@@ -624,8 +687,12 @@ def main_fit(argv: list[str] | None = None) -> None:
     _common_args(p)
     args = p.parse_args(argv)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    config, registry_cal = pull_for_fit("pymc", config, Path(args.config), Path(args.out))
+    for note in registry_cal["notes"]:
+        print(f"Note: {note}")
     mmm = fit(config)
     _export(mmm, args)
+    stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
     print(f"Saved fitted model to {save_model(mmm, args.out)}")
     record_run(args.out, engine="pymc", config=config, action="fit")

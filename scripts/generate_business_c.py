@@ -144,13 +144,16 @@ def _betas(s):
 
 
 def simulate(off: dict[str, list[str]] | None = None, test_weeks: int = 0,
-             noise: bool = True) -> dict:
+             noise: bool = True, off_all: tuple[str, ...] = ()) -> dict:
     """The panel for the history plus ``test_weeks`` more weeks.
 
     ``off`` maps a channel to the geos where it is switched off during the
     test weeks. In the test weeks TV stays on air everywhere else, at each
     geo's average weekly spend over the last 13 history weeks (the level a
     test design plans against); search and social follow their usual paths.
+    ``off_all`` switches channels off in every geo and week: the
+    counterfactual an exporter's ROI compares with. The saturation scale
+    stays the history's, so it doesn't move with the counterfactual.
     """
     if test_weeks > MAX_TEST_WEEKS:
         raise ValueError(f"at most {MAX_TEST_WEEKS} test weeks")
@@ -164,6 +167,8 @@ def simulate(off: dict[str, list[str]] | None = None, test_weeks: int = 0,
         for c, gs in (off or {}).items():
             for g in gs:
                 spend[c][s["geos"].index(g), N_HIST:] = 0.0
+    for c in off_all:
+        spend[c][:] = 0.0
     sat = {c: _saturation(spend[c], c, refs[c]) for c in CHANNELS}
     base = s["base"][:, :n]
     media = sum(beta[c] * base * sat[c] for c in CHANNELS)
@@ -204,6 +209,32 @@ def factorial_truth(groups: dict[str, list[str]], a: str, b: str, test_weeks: in
     return {"expected": lift({a: both, b: both}) - lift({a: both}) - lift({b: both})}
 
 
+def roi_truth(off: dict[str, list[str]] | None = None, test_weeks: int = 0) -> dict:
+    """True ROI per channel over every week of a panel (history plus any test
+    weeks), all geos summed, in the two forms the engines report:
+
+    - ``own``: the channel's own contribution / its spend (hb's ROI, which
+      reports the TV x search synergy separately for the pair);
+    - ``switch_off``: (revenue - revenue with the channel off in every
+      week and geo) / spend: the ROI of an engine without a synergy term
+      (Meridian, PyMC-Marketing, Robyn), whose counterfactual also loses
+      the channel's synergy.
+
+    Both with the realised noise, as the data has it.
+    """
+    full = simulate(off, test_weeks)
+    total = float(full["revenue"].sum())
+    out = {"weeks": len(full["dates"]), "own": {}, "switch_off": {},
+           "synergy_total": float(full["synergy"].sum()),
+           "spend": {c: float(full["spend"][c].sum()) for c in CHANNELS}}
+    for c in CHANNELS:
+        sp = out["spend"][c]
+        out["own"][c] = float(full["contrib"][c].sum()) / sp
+        cf = simulate(off, test_weeks, off_all=(c,))
+        out["switch_off"][c] = (total - float(cf["revenue"].sum())) / sp
+    return out
+
+
 def write_csv(path: Path, sim: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -228,7 +259,12 @@ def truth(sim: dict) -> dict:
         "roi_target": TRUE_ROI,
         "roi_realised": roi,
         "roi_note": ("roi_target is exact without noise; roi_realised includes the realised "
-                     "multiplicative noise on each channel's contribution."),
+                     "multiplicative noise on each channel's contribution. Both are the "
+                     "channel's own effect, as hb reports ROI (synergy separate). "
+                     "roi_switch_off is revenue lost if the channel were off in every week "
+                     "and geo, per unit of spend: the comparable truth for engines without a "
+                     "synergy term (Meridian, PyMC-Marketing, Robyn)."),
+        "roi_switch_off": roi_truth()["switch_off"],
         "synergy": {"channels": list(SYNERGY),
                     "total_history": float(sim["synergy"][:, h].sum()),
                     "share_of_tv_contribution": SYNERGY_SHARE},

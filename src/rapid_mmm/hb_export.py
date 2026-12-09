@@ -697,7 +697,8 @@ def sample(model, sampling: dict):
     if sampling.get("cores"):
         kw["cores"] = int(sampling["cores"])
     from .speed import resolve_nuts_sampler
-    nuts, note = resolve_nuts_sampler(sampling.get("nuts_sampler", "pymc"))
+    nuts, note = resolve_nuts_sampler(sampling.get("nuts_sampler", "pymc"),
+                                      int(sampling["chains"]))
     if nuts != "pymc":
         if not has_sampler:
             raise PyMCNotAvailable("this PyMC has no nuts_sampler argument; use 'pymc'")

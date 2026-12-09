@@ -31,7 +31,8 @@
     "social_spend": "social"
   },
   "model_spec": {
-    "max_lag": 8
+    "max_lag": 8,
+    "knots": 10
   },
   "sampling": {
     "n_prior": 500,

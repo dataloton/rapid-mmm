@@ -69,3 +69,13 @@ curve, or the point value and the draws disagree.
 inconclusive instead of "disagree"; the sample's TV spread was narrowed
 from 0.35 to 0.25, a data change made openly, and the README numbers
 regenerated.
+
+## Truth must be computed the way the exporters compute ROI
+
+*2026-12-08, v0.9.* Sample business C's `truth.json` gave each channel's own
+effect, while Meridian, PyMC-Marketing and Robyn report switch-off ROI, which
+also contains the TV × search synergy (true TV: 1.20 own, 1.30 switch-off).
+`roi_switch_off` is now computed by re-simulating with the channel off in
+every week and geo, over the same weeks and geos as the fits, and
+`tests/test_business_c_truth.py` checks that switch-off minus own effect is
+exactly the synergy, on the history and on the 112-week test panel.

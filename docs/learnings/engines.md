@@ -126,3 +126,11 @@ is too short for placebo-in-time folds. The v0.9 experiment loop runs on
 sample business C (`data/business_c/`): simulated geo history with its
 true TV ROI and seeds fixed before any fit, fitted for real before and
 after calibration. Sample A stays as it is for the README conversation.
+
+## Meridian with national controls needs fewer knots
+
+*2026-12-08, v0.9.* On business C, Meridian failed to build: `promo` doesn't
+vary across geos, and with the default `n_knots = n_time` the time effects and
+a national control are unidentifiable ("controls do not vary across geos").
+`"knots": 10` in `model_spec` builds (checked without sampling). It's a config
+fix in all three business C Meridian configs.

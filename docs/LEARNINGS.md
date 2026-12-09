@@ -22,6 +22,7 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.8 · hb on simulated data: 2% noise is a best case, sample B is 19%; synergy units differ slightly from the generator; align geo order. [→](learnings/engines.md#hb-on-simulated-data)
 - 2026-12-06 · v0.8 · Sample B: `target_accept` 0.95 cut divergences from 64 to 19; health stays REVIEW. [→](learnings/engines.md#hb-on-simulated-data)
 - 2026-12-08 · v0.9 · Sample A is made-up exports with no weekly data, so calibration demos run on sample business C. [→](learnings/engines.md#sample-business-a-cant-be-recalibrated)
+- 2026-12-08 · v0.9 · Meridian with a national control needs `knots` below n_time (10 on business C). [→](learnings/engines.md#meridian-with-national-controls-needs-fewer-knots)
 
 ## Experiments
 
@@ -61,6 +62,7 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.7 · Normalise line endings before comparing files (CRLF checkout). [→](learnings/testing.md#compare-text-with-line-endings-normalised)
 - 2026-12-06 · v0.2–v0.7 · Put a claim in the docs only after a test or real fit shows it. [→](learnings/testing.md#a-claim-goes-in-the-docs-only-after-a-test-or-a-real-fit-shows-it)
 - 2026-12-05 · v0.2 · Compute synthetic mROI from the point curve, or point and draws disagree. [→](learnings/testing.md#synthetic-mroi-comes-from-the-point-curve)
+- 2026-12-08 · v0.9 · Compute truth the way exporters compute ROI (switch-off, same weeks and geos), with a test. [→](learnings/testing.md#truth-must-be-computed-the-way-the-exporters-compute-roi)
 - 2026-12-06 · v0.4 · Changing sample data to fit a rule is a data change; say so. [→](learnings/testing.md#changing-the-sample-data-to-fit-a-rule-is-a-data-change)
 
 ## Dashboard
@@ -94,3 +96,4 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · Rename a package with a shim whose meta-path finder aliases old submodules; reinstall the editable package in every environment. [→](learnings/tooling.md#renaming-a-package-without-breaking-old-imports)
 - 2026-12-08 · v0.9 · Warm up before timing a fit (the first PyMC fit took 90 s, the next 25 s), then repeat 3 times and report median and min–max with the machine. [→](learnings/tooling.md#warm-up-before-timing-a-fit)
 - 2026-12-08 · v0.9 · NumPyro is probed in a child process and falls back to PyMC with a note; fit commands pin threads before numpy loads. [→](learnings/tooling.md#numpyro-is-optional-and-falls-back)
+- 2026-12-08 · v0.9 · NumPyro needs one JAX host device per chain, set before JAX loads, or chains run in series. [→](learnings/tooling.md#numpyro-needs-one-host-device-per-chain)

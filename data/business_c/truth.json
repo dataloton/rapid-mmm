@@ -18,7 +18,12 @@
     "social": 2.001013348805946,
     "tv": 1.2036553938562118
   },
-  "roi_note": "roi_target is exact without noise; roi_realised includes the realised multiplicative noise on each channel's contribution.",
+  "roi_note": "roi_target is exact without noise; roi_realised includes the realised multiplicative noise on each channel's contribution. Both are the channel's own effect, as hb reports ROI (synergy separate). roi_switch_off is revenue lost if the channel were off in every week and geo, per unit of spend: the comparable truth for engines without a synergy term (Meridian, PyMC-Marketing, Robyn).",
+  "roi_switch_off": {
+    "search": 3.603714386513369,
+    "social": 2.0010133488059467,
+    "tv": 1.2999333370994506
+  },
   "synergy": {
     "channels": [
       "tv",

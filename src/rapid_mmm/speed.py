@@ -68,13 +68,30 @@ def sampler_available(name: str, python: str | None = None) -> tuple[bool, str]:
     return False, reason
 
 
-def resolve_nuts_sampler(requested: str | None) -> tuple[str, str | None]:
-    """The sampler to use and, when falling back, a note saying why."""
+def host_devices(chains: int, env: dict | None = None) -> None:
+    """Give JAX one CPU device per chain (what numpyro.set_host_device_count
+    does), so NumPyro runs chains in parallel. Must happen before JAX
+    initialises; it leaves an XLA_FLAGS device count already set alone."""
+    env = os.environ if env is None else env
+    flags = env.get("XLA_FLAGS", "")
+    if "xla_force_host_platform_device_count" not in flags:
+        env["XLA_FLAGS"] = f"{flags} --xla_force_host_platform_device_count={int(chains)}".strip()
+
+
+def resolve_nuts_sampler(requested: str | None, chains: int | None = None
+                         ) -> tuple[str, str | None]:
+    """The sampler to use and, when falling back, a note saying why. For a
+    JAX sampler, also gives JAX one device per chain (``chains``)."""
     requested = requested or "pymc"
     if requested not in SAMPLERS:
         raise ValueError(f"nuts_sampler must be one of {', '.join(SAMPLERS)}, got {requested!r}")
     ok, why = sampler_available(requested)
     if ok:
+        if requested in JAX_SAMPLERS and chains:
+            if "jax" in sys.modules:
+                return requested, ("JAX was already loaded, so its chains may run one after "
+                                   "another; start a new process to run them in parallel.")
+            host_devices(chains)
         return requested, None
     hint = (" JAX needs a CPU with AVX2." if requested in JAX_SAMPLERS else "")
     return "pymc", (f"nuts_sampler {requested!r} isn't usable here ({why}), so PyMC's own "

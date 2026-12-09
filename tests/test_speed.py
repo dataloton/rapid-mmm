@@ -8,6 +8,7 @@ import subprocess
 import sys
 
 import pytest
+from pathlib import Path
 
 from rapid_mmm import speed
 
@@ -64,3 +65,30 @@ def test_probe_runs_in_a_child_process():
     except ImportError:
         assert not ok and "nutpie" in why
     speed.sampler_available.cache_clear()
+
+
+def test_jax_gets_one_device_per_chain(monkeypatch):
+    env = {}
+    speed.host_devices(4, env)
+    assert env["XLA_FLAGS"] == "--xla_force_host_platform_device_count=4"
+    env = {"XLA_FLAGS": "--xla_force_host_platform_device_count=2 --other"}
+    speed.host_devices(4, env)
+    assert env["XLA_FLAGS"].startswith("--xla_force_host_platform_device_count=2")
+    monkeypatch.setattr(speed, "sampler_available", lambda name, python=None: (True, ""))
+    monkeypatch.delenv("XLA_FLAGS", raising=False)
+    monkeypatch.delitem(sys.modules, "jax", raising=False)
+    assert speed.resolve_nuts_sampler("numpyro", chains=4) == ("numpyro", None)
+    assert os.environ["XLA_FLAGS"] == "--xla_force_host_platform_device_count=4"
+    monkeypatch.setitem(sys.modules, "jax", object())
+    used, note = speed.resolve_nuts_sampler("numpyro", chains=4)
+    assert used == "numpyro" and "one after another" in note
+
+
+def test_timing_script_sets_devices_before_jax_loads():
+    import re
+    src = (Path(__file__).resolve().parent.parent / "scripts" / "numpyro_timing.py").read_text(
+        encoding="utf-8")
+    child = src[src.index("CHILD = r'''"):]
+    i = child.index("numpyro.set_host_device_count(int(chains))")
+    assert i < child.index("from rapid_mmm")
+    assert not re.search(r"import (jax|pymc)", child[:i])

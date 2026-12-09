@@ -223,3 +223,13 @@ so: a fallback is never reported as a NumPyro timing. The PyMC-based fit
 commands also pin BLAS/OpenMP to one thread before numpy loads
 (`RAPID_MMM_THREADS=auto` leaves the defaults).
 
+
+## NumPyro needs one host device per chain
+
+*2026-12-08, v0.9.* JAX sees one CPU device by default, so NumPyro ran four
+chains one after another: on a 2-core Linux box hb took 150 s with NumPyro
+against 44 s with PyMC, and PyMC-Marketing didn't finish one run in 15
+minutes. `numpyro.set_host_device_count(chains)` (or
+`XLA_FLAGS=--xla_force_host_platform_device_count=N`) must run before JAX
+loads; the timing script's child sets it first, and `resolve_nuts_sampler`
+sets the flag, or notes that JAX was already loaded.

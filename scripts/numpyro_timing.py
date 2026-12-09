@@ -42,6 +42,11 @@ THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 CHILD = r'''
 import json, sys, time
 engine, sampler, draws, tune, chains, out = sys.argv[1:7]
+if sampler in ("numpyro", "blackjax"):
+    # One XLA host device per chain, set before JAX starts, so NumPyro runs
+    # the chains in parallel rather than one after another.
+    import numpyro
+    numpyro.set_host_device_count(int(chains))
 from pathlib import Path
 ROOT = Path(sys.argv[7])
 cfg_path = ROOT / "data" / "business_c" / "configs" / f"{engine}_before.json"

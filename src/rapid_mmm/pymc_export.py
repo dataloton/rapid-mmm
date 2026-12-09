@@ -559,7 +559,7 @@ def _sample(mmm, X, y, config: dict):
     s = dict(config.get("sampling", {}))
     seed = s.pop("seed", 0)
     s.setdefault("progressbar", False)
-    nuts, note = resolve_nuts_sampler(s.pop("nuts_sampler", "pymc"))
+    nuts, note = resolve_nuts_sampler(s.pop("nuts_sampler", "pymc"), s.get("chains"))
     if nuts != "pymc":
         s["nuts_sampler"] = nuts
     t0 = time.perf_counter()

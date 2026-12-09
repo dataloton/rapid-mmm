@@ -3,6 +3,7 @@
 - Never change random seeds, test pass criteria, or synthetic data parameters to make a failing test or result pass without telling me first. When a fix is needed, say whether it's a code fix, a data change or a test change.
 - After each step, append a short line to STATUS.md (git-ignored): what you did, results, open questions.
 - Before a release, follow [docs/RELEASING.md](docs/RELEASING.md). The user tags the release.
+- Decisions (what was chosen, why, what was rejected, where it's implemented) are recorded in [docs/DECISIONS.md](docs/DECISIONS.md); check it before reopening a settled choice.
 
 ## Learnings
 

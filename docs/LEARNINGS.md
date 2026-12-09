@@ -5,7 +5,9 @@ explanation in [`learnings/`](learnings/). Check here before debugging an
 error or making a design decision. Add an entry in the same commit as the
 fix, workaround, root cause or decision. If an entry turns out wrong,
 don't delete it: strike it through, add *Superseded YYYY-MM-DD by* and a
-link to the entry that replaces it.
+link to the entry that replaces it. Decisions themselves (date, reason,
+alternatives rejected, where implemented) are in
+[DECISIONS.md](DECISIONS.md).
 
 ## Engines
 

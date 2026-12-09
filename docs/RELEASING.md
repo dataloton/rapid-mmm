@@ -40,6 +40,10 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   CHANGELOG heading.
 - [ ] `docs/LEARNINGS.md` has a line for every fix, root cause and
   decision in the release (the Stop hook checks only that it changed).
+- [ ] Move decisions from REVIEW.md into `docs/DECISIONS.md`: one entry
+  per decision (date, decision, reason, alternatives rejected, where it's
+  implemented), with no client names or local paths. REVIEW.md stays
+  git-ignored.
 
 ## 3. No client data, no large files
 

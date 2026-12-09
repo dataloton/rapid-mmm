@@ -297,9 +297,10 @@ as is.
   Open question 1 asks whether that is acceptable for a channel designed
   to be confounded.
 
-**Adstock (K: each engine's default, one prior for every channel).** hb
+~~**Adstock (K: each engine's default, one prior for every channel).** hb
 keeps Beta(2, 2), PyMC-Marketing keeps Beta(1, 3), and Meridian uses its
-default.
+default.~~ *Superseded 2026-12-09 by point 8A (carryover priors by channel
+type), after the Meridian plan fit.*
 
 - The first draft proposed Beta(2, 3) in hb against the TV/OLV swap. With
   Option B the smooth baseline gives the slow component a home, so the
@@ -462,6 +463,180 @@ Its export is checked in this repo like any other: convergence standard,
 recovery labelled as above. There is no Meridian "before" fit to record:
 it had no first config.
 
+### 8. Plan changes after the Meridian fit (recorded 2026-12-09, before any refit)
+
+*Plan changes made after seeing the Meridian plan fit (Results below),
+asked for by the user, recorded before any refit. Each says which problem
+it is meant to fix, so the refits show which fixes worked. Business E's plan
+(`business_e.md`) makes the same changes.*
+
+| Change | Meant to fix (Meridian result) | Shows it worked if |
+|---|---|---|
+| A. Carryover priors by channel type | TV/OLV swap: chains split TV alpha 0.98 / 0.19 and OLV 0.17 / 0.60 | ~~chains agree on TV's and OLV's alpha (R-hat on alpha below 1.05) and TV's carryover is longer than OLV's in every chain~~ *replaced 2026-12-09 (R25): met by construction.* The three checks under A, "Checks that can fail" |
+| B. Search demand control | search ROI 17–21 in every chain (true direct 1.50) | not expected to: no proxy exists beyond the controls in (see B) |
+| B. Audio: what it moves with | audio ROI 2.5–2.8 in every chain (true direct 0.65) | audio's residual correlation with temperature and season falls |
+| C. Video view (TV + OLV) | credit traded between TV and OLV | the combined figure is stable across chains even if the split isn't |
+
+**A. Carryover priors by channel type (C, every engine).**
+
+- **Source:** Robyn's reference manual (3.12) theta ranges by media type,
+  TV 0.3–0.8, OOH / print / radio 0.1–0.4, digital 0–0.3. These are **its
+  documented hyperparameter search bounds (a rule of thumb for where its
+  optimiser looks), not empirical evidence.** Set before any refit, never
+  from `truth.json`. *Disclosure:* the data card's search decay (alpha
+  0.10) was seen while writing this; the priors follow the rule
+  regardless.
+- **Prior:** a Beta with 5th and 95th percentiles at the bounds (Claude's
+  choice of shape): TV Beta(5.42, 4.31), median 0.56; audio (radio)
+  Beta(4.78, 15.56), median 0.23; OLV, search, social, display and
+  influencer (digital) Beta(1, 8.40), 95% at 0.3, median 0.08.
+- **Mapping theta to each engine** (`rapid_mmm.carryover.from_robyn_theta`,
+  `tests/test_carryover.py`): every engine decays geometrically, so theta
+  is Meridian's `alpha_m` (alpha^l over max_lag + 1 = 13 weights,
+  normalised), PyMC-Marketing's `alpha` (alpha^l over l_max = 13 weights,
+  `normalize=True`, checked on a unit impulse) and hb's `alpha` (13
+  weights, normalised). The engines keep the first 13 lags of Robyn's
+  infinite decay and divide by their sum; that drops theta^13 of the
+  carryover (5.5% at TV's upper bound 0.8). The test failed once with
+  Meridian's count set to max_lag.
+- **Code:** a per-channel `model_spec.adstock_prior` read by each engine.
+- *Risk:* this puts the prior on the answer the swap is about (TV longer
+  than OLV). If the refit's chains agree only because the prior decides,
+  the prior-posterior shift will show it; report it per channel.
+- **Expected consequence, written before the refit (R25).** The rule puts
+  OLV under "digital", 95% below 0.3. The reviewer read `truth.json`'s
+  adstock to check this and reports OLV's true carryover is well above
+  that range; the prior is **not** moved towards it (ground rule 1). So
+  OLV's carryover will come out too short: its effect is forced into the
+  spend weeks, and any long-lag OLV effect goes to TV, the baseline or
+  nowhere. OLV's and TV's ROI may move for that reason, not because the
+  swap was resolved. In `fit_plan.json` `expectations_not_criteria`: "OLV
+  carryover prior-bound short; OLV direct ROI may miss coverage for that
+  reason."
+- **Checks that can fail (R25), replacing the first draft's test:**
+  1. **The prior pins OLV:** OLV's posterior alpha 95th percentile within
+     0.05 of the prior's (0.30), or a small prior-to-posterior shift on
+     TV's and OLV's alpha (from the prior-vs-posterior table, R26 c4).
+     If so, report the carryover as "prior-decided".
+  2. **Likelihood:** per-chain log-likelihood against the unconstrained
+     modes of the earlier fits (hb 3,832–3,843; Meridian's per-chain
+     values). Clearly worse means the prior traded fit for agreement.
+  3. **The video view (C):** TV + OLV combined direct ROI against the
+     earlier fits' combined figure (computed the same way from their
+     saved draws). A large move means the prior changed the answer, not
+     just the split.
+
+**B. A demand control for search, and audio's co-movement (K).**
+
+- **Search.** Business D has no query, organic or category-demand column;
+  awareness is excluded (a mediator). The data card says search spend
+  follows baseline demand (season, holidays, promotions, temperature)
+  and awareness. Within region, temperature explains 43% of search spend,
+  all five controls 55%, controls plus two seasonal modes 57%, awareness
+  4%. **The best non-awareness proxy is that demand set, and it is already
+  in** (the controls, plus the smooth baseline of point 4). So no new
+  column; the limitation stays, search's over-credit stays an expectation,
+  and the fix that would work is an experiment (a search go-dark), not a
+  control. Business E has organic search and a search experiment; it tests
+  this properly.
+- **Audio.** Within region it moves with revenue 0.45, temperature 0.43
+  and search 0.42 (national: revenue 0.51, search 0.48): it is flighted in
+  the warm, high-demand season. Its controls are temperature (in) and the
+  smooth baseline (point 4). Check after each refit: audio's residual
+  correlation with temperature and with the baseline.
+
+**C. A "video" view: TV + OLV reported alongside the split (C).**
+
+- Direct: per draw, TV's plus OLV's own contributions over their combined
+  spend (contributions are additive). Switch-off: both off together from
+  the engine's model, never the sum of the two (exporter code). Truth:
+  both off together in the generator, not in `truth.json` yet; written
+  there before the refit (documentation only, as `roi_split` was).
+- Reported next to TV and OLV, never instead; the models keep them
+  separate. P1 stays about TV.
+
+### 9. R23's reporting conditions (added 2026-12-09 for R26, before any refit)
+
+- **c1, l_max note.** Next to TV's recovery in every results table:
+  "l_max equals the generator's TV lag count; chosen first from the
+  truth, kept on a generic rule (one quarter)". No l_max sensitivity
+  refit.
+- **c3, implied ROI prior per channel.** The prior predictive gate (gate
+  3) also reports, for hb and PyMC-Marketing, each channel's ROI implied by
+  the converted effect prior at its median on-air spend (through the
+  curve, from prior draws), against LogNormal(0.2, 0.9): its median and
+  90% interval beside the target's (1.22; 0.28–5.4). Reported, not a gate.
+  Code: `rapid_mmm.priors.prior_check`.
+- **c4, prior vs posterior per channel.** Each results table shows, per
+  channel, the prior's and the posterior's ROI (median, 90%) and adstock
+  alpha, and the posterior's shift. Display, influencer, search (Q1) and,
+  after R25, OLV's carryover are expected to be prior-driven and labelled
+  so when the shift is small. Code: the same module, fed with the
+  posterior draws.
+- **c5, expectation under the revised target.** With a 13-week adstock and
+  a quarter-knot baseline, the part of the brand effect that arrives
+  within about 13 weeks of spend may stay with media. So brand channels
+  (TV, OLV, social, audio, influencer) may sit **above** `roi_direct` and
+  miss P1/P2 coverage on that side. Recorded in `fit_plan.json`
+  `expectations_not_criteria` before the refit.
+
+### 10. The plan's code (built 2026-12-09, before any refit; nothing fitted)
+
+Each change has tests in `tests/test_plan_changes.py`, and each test was
+made to fail once by breaking the code it covers (STATUS.md lists the
+mutations). The plan refits use new configs, so the first fits' configs
+stay as they were: `configs/hb_plan.json`, `configs/pymc_plan.json`,
+`configs/meridian_plan.json`.
+
+| Change | Code | Config | Notes |
+|---|---|---|---|
+| Anomalies (point 1) | `export_common.anomaly_geo_weeks`; hb `obs_mask` and `event` term; `pymc_export.add_geo_week_indicators` | `exclude_geo_weeks`, `event_geo_weeks` (from `anomaly_check.json`) | Meridian keeps its derived CSV's indicators |
+| ROI-scaled effect prior (point 3) | `priors.hb_effect_prior_mu` (exact at reference spend); `pymc_export.roi_beta_prior` | `model_spec.effect_prior: "roi"` | PyMC-Marketing's conversion goes through lam's prior median, so its implied ROI is approximate: median 5–15% below 1.22 on business D (gate report, R23 c3) |
+| Control scaling, PyMC-Marketing (point 3) | `pymc_export.control_scaling`, national `gamma_control` Normal(0, 0.2) | `model_spec.control_scaling: "standardise"` | training rows only (a test perturbs held-out controls) |
+| Smooth baseline, hb (point 4) | `hb_export.spline_basis`, `spline_step` random walk | `model_spec.baseline: {"type": "spline", "knots": 13, "step_sd": 0.05}` | 15 cubic basis functions on Meridian's 13 knot positions |
+| Prior predictive gate (gate 3, R23 c3) | `priors.hb_prior_check`, `pymc_export.pymc_prior_check_for`, `priors.enforce` | `prior_gate: true` | checked against PyMC-Marketing's own prior draws |
+| Prior vs posterior (R23 c4) | `priors.prior_vs_posterior`, `views.posterior_roi_draws` | — | used in the report |
+| Carryover priors (point 8A) | `priors.adstock_prior`; hb, PyMC-Marketing, `meridian_export.meridian_alpha_prior` | `model_spec.adstock_prior` | Meridian's part runs off this laptop: only its channel ordering is tested here |
+| Video view (point 8C) | `views.combined_view` / `write_views`, `python -m rapid_mmm.views EXPORT --view video=tv+olv` | — | truth: `truth.json` `views.video` |
+
+**Prior check on business D (no sampling):**
+
+| | Media share of revenue, 90% | Gate |
+|---|---|---|
+| hb, v0.9 prior (HalfNormal(0.25) at reference) | 49%–146% | fails |
+| hb, ROI-scaled prior | 4%–19% | passes |
+| PyMC-Marketing, default Normal(0, 1) on log beta, pooled | 308%–1,568% | fails |
+| PyMC-Marketing, ROI-scaled prior | 4%–18% | passes |
+
+**Video view on the earlier fits** (R25 check 3's reference; direct ROI,
+posterior median and 90%):
+
+| Fit | TV | OLV | Video (TV + OLV) |
+|---|---|---|---|
+| hb_before | 0.44 | 4.37 | 1.64 (1.11–2.09) |
+| hb_fit (first fit) | 0.47 | 3.72 | 1.59 (1.05–2.04) |
+| pymc_before (FAIL, not judged) | 0.56 | 1.79 | 0.94 (0.77–1.19) |
+| meridian_fit (FAIL, chains pooled) | 0.53 | 0.79 | 0.86 (0.38–1.52) |
+| Truth (`views.video`) | 0.80 | 0.70 | 0.77 direct, 1.49 switch-off |
+
+In business D the brand pathway is linear in media, so the video
+switch-off equals TV's and OLV's switch-off outcomes summed (tested). In
+business E it doesn't (log units).
+
+**PyMC-Marketing's baseline lengthscale (R23 c2), built 2026-12-09.**
+`model_spec.intercept_lengthscale` (needs `time_varying_intercept: true`)
+sets the HSGP lengthscale prior of the time-varying intercept, in weeks
+(the time index steps one week per date), through
+`intercept_tvp_config`. `configs/pymc_plan.json` uses
+InverseGamma(mu 27.17, sigma 13.59) (`priors.INTERCEPT_LENGTHSCALE`): 5% at
+12.9 weeks (hb's and Meridian's knot spacing), median 24, 95% at 52.
+PyMC-Marketing's default here is InverseGamma(mu 5, sigma 10): 90% within
+1.2–13.7 weeks, finer than the knots. The 12.9-week lower end follows from
+the plan; the 52-week upper end was Claude's choice, approved by Youssef
+on 2026-12-09 before any fit used it. A
+test checks the quantiles and that the built model's lengthscale draws
+match the configured prior (it fails when the option isn't applied).
+
 ## Refit order
 
 1. **The "before" record:** hb, then PyMC-Marketing, each once with the
@@ -505,6 +680,48 @@ it had no first config.
 6. **Fallback if a plan refit fails:** no retuning. Propose a simpler
    design for approval. The obvious candidate is merging TV and OLV into
    one video channel, but P1 is about TV, so that is a criteria question.
+
+## Results
+
+Recorded as they come in; the plan above is unchanged by them.
+
+### The "before" record (refit order 1)
+
+| | hb_before | pymc_before |
+|---|---|---|
+| Convergence standard | REVIEW (R-hat 1.017, 10 divergences = 0.5%, min ESS 319): judged | FAIL (R-hat 3.60 on `adstock_alpha`): not judged |
+| Covers direct ROI | 3 of 7 (display, influencer, social) | 0 of 7 |
+| P1 / P2 against direct | not met / not met | not met / not met (reported, not judged) |
+
+### Meridian plan fit (point 7; fitted off this laptop)
+
+13 knots (12.9 weeks apart), `max_lag` 12 (13 weights), default ROI
+prior, anomaly indicators; 4 chains × 1,000 kept draws, 40 minutes.
+Exports in `data/business_d/meridian_fit/` (`model.binpb` kept off the
+repo).
+
+- **Convergence standard: FAIL, not judged.** R-hat 42 on `alpha_m`
+  (above 1.05) and 1.1% of transitions divergent (above 1%).
+- **The chains split the same way as hb's TV/OLV swap** (per-chain
+  figures from the user's read of the saved model; the exports pool the
+  chains):
+
+  | | Chains 0-1 | Chains 2-3 |
+  |---|---|---|
+  | TV adstock alpha | 0.98 | 0.19 |
+  | TV ROI | 1.5 | 0.4 |
+  | OLV adstock alpha | 0.17 | 0.60 |
+
+- **Search and audio are biased, not mixing:** search ROI 17-21 and
+  audio 2.5-2.8 in every chain, against true direct 1.50 and 0.65.
+- **Recovery, reported and not judged:** the pooled intervals cover
+  direct ROI for 5 of 7 (display, influencer, OLV, social, TV); this
+  comes from pooling two modes, so it says nothing about recovery.
+  Pooled TV ROI 0.95 (0.31-1.85), against true direct 0.80.
+- A TV/OLV swap appearing in a second engine with its own adstock and
+  baseline (Meridian's spline) suggests it comes from the data, not from
+  hb. Whether PyMC-Marketing shows it too is checked when its plan refit
+  runs (per-chain TV and OLV carryover for hb and PyMC-Marketing).
 
 ## Open questions for the reviewer
 

@@ -63,6 +63,8 @@
     "search": "point above the true switch-off ROI (spend follows demand)",
     "display": "interval wide against its truth; mROI and curve shape prior-driven",
     "influencer": "interval wider than its true ROI (can't be told from zero)",
-    "brand channels (tv, olv, social, audio, influencer)": "point between roi_direct and roi_switch_off: a 13-week adstock can't carry a brand effect with a 19.5-week half-life and a 4-week lag, so part of it goes to the baseline"
+    "brand channels (tv, olv, social, audio, influencer)": "point between roi_direct and roi_switch_off: a 13-week adstock can't carry a brand effect with a 19.5-week half-life and a 4-week lag, so part of it goes to the baseline",
+    "brand channels above roi_direct (R23 c5, added 2026-12-09 before any refit)": "with a 13-week adstock and a quarter-knot baseline, the part of the brand effect that arrives within about 13 weeks of spend may stay with media, so brand channels may sit above roi_direct and miss P1/P2 coverage on that side",
+    "olv carryover (R25, added 2026-12-09 before any refit)": "OLV carryover prior-bound short (digital prior, 95% below 0.3); OLV direct ROI may miss coverage for that reason, and TV's ROI may move with it"
   }
 }

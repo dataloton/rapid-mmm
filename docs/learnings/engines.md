@@ -407,3 +407,13 @@ uses mu 27.17, sigma 13.59 (5% at 12.9 weeks, 95% at 52). PyMC's
 InverseGamma(mu, sigma) is alpha = mu²/sigma² + 2, beta = mu(alpha − 1).
 Dimension names must not clash with PyMC-Marketing's own variable names
 (hb's `spline_increment` and `event_geo_week` were renamed for that).
+
+## PyMC-Marketing's intercept prior under a time-varying intercept
+
+*2026-12-09, v0.9.1.* `model_config["intercept"]` is the prior on
+`intercept_baseline` when `time_varying_intercept` is on (the HSGP
+multiplies it). Business D's plan sets Normal(0.5, 0.5) per geo on per-geo
+max-scaled revenue (a geo's mean is 0.58–0.67 of its maximum), in place of
+Normal(0, 2), which allowed negative intercepts. `model_spec.intercept_prior`
+needs geo pooling, because the centre assumes each geo is scaled by its own
+maximum; a test draws the built model's prior.

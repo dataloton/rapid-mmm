@@ -525,9 +525,13 @@ def build_model(config: dict):
         spec_kwargs.setdefault("media_prior_type", "roi")
     if ad_prior:
         a, b = meridian_alpha_prior([str(c) for c in data.media_channel.values], ad_prior)
-        import tensorflow_probability as tfp
-        prior_kwargs["alpha_m"] = tfp.distributions.Beta(
-            concentration1=a, concentration0=b, name="alpha_m")
+        import numpy as np
+        from meridian import backend
+        # Meridian's own backend and float type (float64 in 2.2.2): a plain list
+        # of Python floats builds a float32 TF Beta, which PriorDistribution rejects.
+        prior_kwargs["alpha_m"] = backend.tfd.Beta(
+            concentration1=np.asarray(a, dtype=backend.np_float_dtype),
+            concentration0=np.asarray(b, dtype=backend.np_float_dtype), name="alpha_m")
     if prior_kwargs:
         from meridian.model import prior_distribution
         spec_kwargs["prior"] = prior_distribution.PriorDistribution(**prior_kwargs)

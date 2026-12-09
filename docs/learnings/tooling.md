@@ -352,3 +352,27 @@ file was caught). A dataset's supplier name goes in `.client-names.txt`
 (business E's former name was added). A received original changed in
 place keeps its received hash beside the new one in the manifest
 (`sha256_received`), and the test allows exactly those files to differ.
+
+## Meridian-only code needs a cloud check before a fit is planned on it
+
+*2026-12-09, v0.9.1.* The per-channel carryover prior for Meridian was
+written and reviewed here, where Meridian can't import (no AVX2), so only
+its channel ordering was tested. The cloud run then failed at
+`PriorDistribution`: a TF Beta built from Python float lists is float32,
+and Meridian 2.2.2 expects float64. `build_model` now builds it with
+Meridian's own backend (`backend.tfd.Beta`) and float type
+(`backend.np_float_dtype`), and `tests/test_meridian_plan.py` (`-m
+meridian`) builds business D's plan config and checks alpha_m's dtype and
+per-channel prior means. Before planning a fit on a Meridian-only code
+path, run its `-m meridian` test in the cloud environment first.
+
+## Scans of committed files don't see new data until it's committed
+
+*2026-12-09, v0.9.1.* `tests/test_portable_paths.py` scans `git ls-files
+data`, so business E's new files passed every run before they were
+committed, including the per-commit dry runs (which stopped before the
+dataset's commit). Once committed, the scan found the original authoring
+workspace's absolute paths in the generator copies' annotations and in the
+verbatim source files. Before committing new data, run the suite in a
+dry-run clone after the last commit (or with the files added as
+intent-to-add, `git add -N`), so every scan of tracked files sees them.

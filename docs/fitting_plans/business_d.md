@@ -593,10 +593,11 @@ stay as they were: `configs/hb_plan.json`, `configs/pymc_plan.json`,
 | Anomalies (point 1) | `export_common.anomaly_geo_weeks`; hb `obs_mask` and `event` term; `pymc_export.add_geo_week_indicators` | `exclude_geo_weeks`, `event_geo_weeks` (from `anomaly_check.json`) | Meridian keeps its derived CSV's indicators |
 | ROI-scaled effect prior (point 3) | `priors.hb_effect_prior_mu` (exact at reference spend); `pymc_export.roi_beta_prior` | `model_spec.effect_prior: "roi"` | PyMC-Marketing's conversion goes through lam's prior median, so its implied ROI is approximate: median 5–15% below 1.22 on business D (gate report, R23 c3) |
 | Control scaling, PyMC-Marketing (point 3) | `pymc_export.control_scaling`, national `gamma_control` Normal(0, 0.2) | `model_spec.control_scaling: "standardise"` | training rows only (a test perturbs held-out controls) |
+| Intercept prior, PyMC-Marketing (point 3) | `model_config["intercept"]` Normal(0.5, 0.5) per geo | `model_spec.intercept_prior: {"mu": 0.5, "sigma": 0.5}` | added 2026-12-09; the prior on `intercept_baseline` under the time-varying intercept; needs geo pooling |
 | Smooth baseline, hb (point 4) | `hb_export.spline_basis`, `spline_step` random walk | `model_spec.baseline: {"type": "spline", "knots": 13, "step_sd": 0.05}` | 15 cubic basis functions on Meridian's 13 knot positions |
 | Prior predictive gate (gate 3, R23 c3) | `priors.hb_prior_check`, `pymc_export.pymc_prior_check_for`, `priors.enforce` | `prior_gate: true` | checked against PyMC-Marketing's own prior draws |
 | Prior vs posterior (R23 c4) | `priors.prior_vs_posterior`, `views.posterior_roi_draws` | — | used in the report |
-| Carryover priors (point 8A) | `priors.adstock_prior`; hb, PyMC-Marketing, `meridian_export.meridian_alpha_prior` | `model_spec.adstock_prior` | Meridian's part runs off this laptop: only its channel ordering is tested here |
+| Carryover priors (point 8A) | `priors.adstock_prior`; hb, PyMC-Marketing, `meridian_export.meridian_alpha_prior` | `model_spec.adstock_prior` | Meridian's part runs off this laptop: only its channel ordering is tested here. Fixed 2026-12-09 after the cloud run: alpha_m is built with Meridian's backend and float64 (it was float32 and rejected); `tests/test_meridian_plan.py` (`-m meridian`) checks dtype and per-channel means |
 | Video view (point 8C) | `views.combined_view` / `write_views`, `python -m rapid_mmm.views EXPORT --view video=tv+olv` | — | truth: `truth.json` `views.video` |
 
 **Prior check on business D (no sampling):**

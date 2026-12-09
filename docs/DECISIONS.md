@@ -216,7 +216,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Decision:** controls are standardised on the rows each fit sees, each with one national Normal(0, 0.2) coefficient; the intercept gets Normal(0.5, 0.5) per geo on max-scaled revenue.
 - **Reason:** raw distribution ACV acted as a second intercept; the controls are national mechanisms; Normal(0, 2) allowed negative intercepts.
 - **Rejected:** unscaled controls; per-geo control coefficients; Normal(0, 2) on the intercept.
-- **Where:** `pymc_export.control_scaling`; `model_spec.control_scaling: "standardise"`. The intercept prior is in the plan but **not yet in `configs/pymc_plan.json`**.
+- **Where:** `pymc_export.control_scaling`; `model_spec.control_scaling: "standardise"`; `model_spec.intercept_prior: {"mu": 0.5, "sigma": 0.5}` in `configs/pymc_plan.json` (built 2026-12-09; with the time-varying intercept it is the prior on `intercept_baseline`; needs geo pooling; `tests/test_plan_changes.py`).
 
 ### A smooth baseline on 13 knots (R23 Q4 and c2)
 - **Date:** 2026-12-09 (13 knots: Youssef, before any plan fit)

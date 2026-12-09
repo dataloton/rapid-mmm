@@ -63,6 +63,10 @@
     "intercept_lengthscale": {
       "mu": 27.17,
       "sigma": 13.59
+    },
+    "intercept_prior": {
+      "mu": 0.5,
+      "sigma": 0.5
     }
   },
   "sampling": {

@@ -626,6 +626,18 @@ def _build(config: dict, channels: list[str], frame=None):
     if scaling and config.get("control_columns"):
         model_config["gamma_control"] = Prior("Normal", mu=0, sigma=CONTROL_PRIOR_SD,
                                               dims=("control",))
+    ip = spec.pop("intercept_prior", None)
+    if ip is not None:
+        # Plan point 3: Normal(mu, sigma) per geo on per-geo max-scaled revenue
+        # (a geo's mean is 0.58-0.67 of its maximum on business D), in place of
+        # PyMC-Marketing's Normal(0, 2), which allowed negative intercepts. With
+        # time_varying_intercept it is the prior on intercept_baseline.
+        if spec.get("geo_pooling") is None:
+            raise ValueError("model_spec.intercept_prior needs geo_pooling (per-geo target scaling)")
+        mu, sd = float(ip.get("mu", 0)), float(ip.get("sigma", 0))
+        if sd <= 0:
+            raise ValueError("model_spec.intercept_prior needs sigma > 0")
+        model_config["intercept"] = Prior("Normal", mu=mu, sigma=sd, dims="geo")
     adstock = ADSTOCKS.get(spec.pop("adstock", "geometric"))
     saturation = SATURATIONS.get(spec.pop("saturation", "logistic"))
     if adstock is None or saturation is None:

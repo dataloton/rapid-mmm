@@ -42,6 +42,7 @@ alternatives rejected, where implemented) are in
 - 2026-12-09 · v0.9.1 · Prior predictive gate (media 90% inside 1–30% of revenue, fixed): business D's old hb prior gives 49–146%, PyMC-Marketing's default 308–1,568%, the ROI-scaled priors 4–19%; the numpy check matches PyMC-Marketing's own prior draws. [→](learnings/engines.md#a-prior-predictive-gate-tells-the-priors-apart)
 - 2026-12-09 · v0.9.1 · The ROI-scaled prior is exact in hb, approximate in PyMC-Marketing (through lam's prior median: 5–15% under); report the implied ROI prior per channel. [→](learnings/engines.md#the-roi-scaled-prior-is-exact-in-hb-approximate-in-pymc-marketing)
 - 2026-12-09 · v0.9.1 · PyMC-Marketing's intercept lengthscale is in weeks on weekly data; its default (90% 1.2–13.7) is finer than the 12.9-week knots, so set `intercept_lengthscale`; don't name dims after its variables. [→](learnings/engines.md#pymc-marketings-time-varying-intercept-the-lengthscale-is-in-weeks)
+- 2026-12-09 · v0.9.1 · Under a time-varying intercept, PyMC-Marketing's `intercept` prior is the prior on `intercept_baseline`; the plan's Normal(0.5, 0.5) per geo needs per-geo max scaling (geo pooling). [→](learnings/engines.md#pymc-marketings-intercept-prior-under-a-time-varying-intercept)
 
 ## Experiments
 
@@ -148,6 +149,8 @@ alternatives rejected, where implemented) are in
 - 2026-12-09 · v0.9.1 · Windows' case-insensitive files broke business E's generator (`m.pkl` vs `M.pkl`): seed pickles renamed in our copy; reproduce v6 and keep originals with a hash manifest. [→](learnings/tooling.md#a-case-insensitive-file-system-breaks-generators-that-rely-on-case)
 - 2026-12-09 · v0.9.1 · The venv imports the checkout it was installed from: fit commands and fit scripts stop unless `rapid_mmm` comes from the config's or script's checkout; until merged, use `PYTHONPATH=src`. [→](learnings/tooling.md#a-fit-must-run-this-checkouts-code)
 - 2026-12-09 · v0.9.1 · The release scan reads tracked files only: scan untracked ones too (`git grep --untracked`) before staging; a renamed original keeps its received hash in the manifest. [→](learnings/tooling.md#the-release-scan-reads-tracked-files-only-scan-untracked-ones-before-staging)
+- 2026-12-09 · v0.9.1 · Meridian-only code paths need a cloud check (`-m meridian`) before a fit is planned on them: the plan's alpha_m prior was float32 (Python floats) and Meridian 2.2.2 wants float64; build it with Meridian's backend and float type. [→](learnings/tooling.md#meridian-only-code-needs-a-cloud-check-before-a-fit-is-planned-on-it)
+- 2026-12-09 · v0.9.1 · Scans of `git ls-files` don't see new data until it's committed (business E's absolute paths passed every pre-commit run): run the suite after the last commit in a dry-run clone, or with `git add -N`. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
 
 ## Datasets
 

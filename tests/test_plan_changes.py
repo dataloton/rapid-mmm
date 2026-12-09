@@ -425,3 +425,32 @@ def test_pymc_time_varying_intercept_uses_the_configured_lengthscale():
         bad = json.loads(json.dumps(cfg))
         bad["model_spec"]["time_varying_intercept"] = False
         px._build(bad, ch, df)
+
+
+# ------------------------------- plan point 3: PyMC-Marketing intercept prior
+
+@needs_pmm
+def test_pymc_plan_intercept_prior_is_applied_per_geo():
+    """The plan config's intercept prior, Normal(0.5, 0.5) per geo on per-geo
+    max-scaled revenue, is the prior on the built model's intercept_baseline,
+    not PyMC-Marketing's Normal(0, 2)."""
+    import warnings
+
+    import numpy as np
+    import pymc as pm
+    from rapid_mmm import pymc_export as px
+    warnings.filterwarnings("ignore")
+    cfg = json.loads((BD / "configs" / "pymc_plan.json").read_text(encoding="utf-8"))
+    assert cfg["model_spec"]["intercept_prior"] == {"mu": 0.5, "sigma": 0.5}
+    df, ch = px._read_frame(cfg)
+    m = px._build(json.loads(json.dumps(cfg)), ch, df)
+    m.build_model(df.drop(columns=[cfg["target_column"]]), df[cfg["target_column"]])
+    assert m.model.named_vars_to_dims["intercept_baseline"] == ("geo",)
+    d = np.asarray(pm.draw(m.model["intercept_baseline"], draws=20000, random_seed=4))
+    assert d.shape[1] == df[cfg["geo_column"]].nunique()
+    assert d.mean() == pytest.approx(0.5, abs=0.02) and d.std() == pytest.approx(0.5, abs=0.02)
+    bad = json.loads(json.dumps(cfg))
+    bad["model_spec"]["geo_pooling"] = None
+    bad["model_spec"]["effect_prior"] = "default"
+    with pytest.raises(ValueError, match="intercept_prior needs geo_pooling"):
+        px._build(bad, ch, df)

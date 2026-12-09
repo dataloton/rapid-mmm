@@ -11,7 +11,9 @@ requires-python = ">=3.12"
 dependencies = ["mcp>=2.3,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+# numpy: test_shape_identification, test_carryover, test_experiments and
+# test_health import it (the server itself never does).
+dev = ["pytest>=8", "numpy"]
 # Only for fitting/exporting with Google Meridian; the server never needs it.
 meridian = ["google-meridian[schema]>=2.0"]
 # Only for fitting/exporting with PyMC-Marketing; the server never needs it.

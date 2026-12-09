@@ -289,3 +289,28 @@ tracked paths (`Select-String -SimpleMatch`) and contents
 (`git grep --cached -i -F`). Both checks were shown to catch the old line
 before use. A search of every commit, file path, commit message and ref
 found no other client name in history.
+
+## CI runs elsewhere, with only .[dev] installed
+
+*2026-12-09, v0.9.1.* CI failed on `main` after the v0.9.0 merge for two
+reasons a local run couldn't show. Every local environment had numpy, but
+`.[dev]` didn't list it, so collecting `test_shape_identification`
+aborted the run. And saved models held this laptop's absolute paths: hb's
+`meta.json` stored `base_dir` as `C:\Users\...`, so `load_saved` failed
+anywhere else; Robyn's `job.json` (`python`) and `RobynModel-*.json`
+(`plot_folder`) held them too, unused but leaking the folder layout.
+
+- **Code fix:** hb saves `base_dir` relative to the model folder and
+  resolves it on load. An older save whose absolute path doesn't exist
+  falls back to the longest tail of that path found under the model
+  folder's parents. The Robyn fit blanks `python` and keeps only
+  `plot_folder`'s last folder name after R finishes.
+- **Metadata change:** business C's three files were rewritten the same
+  way, with no refit.
+- **Test change:** `tests/test_portable_paths.py` loads a saved hb model
+  copied to a temp folder, and scans committed data for `C:\Users`,
+  `/Users/` and `/home/`. All five tests failed on the old code and data.
+- **Check:** verify in a fresh venv with only `pip install -e ".[dev]"`,
+  run from a copy of the repo in another folder.
+- `docs/RELEASING.md` now has the same scan, and requires CI to be green
+  on a pull request before merging.

@@ -81,6 +81,16 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 
   Saved fits (`*.nc`, `*.binpb`, `*.pkl`, zips under `data/business_c/`)
   are ignored; the exports beside them are what get committed.
+- [ ] No absolute local path in committed data. Saved models must load
+  in any folder on any machine (CI runs elsewhere), so they store paths
+  relative to the model folder. `tests/test_portable_paths.py` checks
+  this in the default suite. Run this after staging; it should print
+  nothing:
+
+  ```powershell
+  git grep --cached -n -I -i -E "[a-z]:(\\\\\\\\|\\\\|/)users(\\\\\\\\|\\\\|/)|/Users/|/home/" -- data
+  ```
+
 - [ ] Stage explicit paths only, never `git add -A` or `git add .`.
 
 ## 4. Docs figures match the generated outputs
@@ -106,4 +116,9 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   attribution lines) and push the release branch when the user asks.
 - [ ] Report to the user: test totals per suite, the CHANGELOG section,
   the scans' results and the regenerated outputs.
+- [ ] **CI is green on a pull request before merging.** The release goes
+  into `main` through a pull request, and CI's runs on it pass. CI
+  installs only `.[dev]` in a clean environment, so it catches what a
+  local run misses (a missing dev dependency, an absolute path in a
+  saved model). v0.9.0 merged with CI red for both reasons.
 - [ ] **The user tags the release** (`git tag vX.Y.Z`) and merges it.

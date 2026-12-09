@@ -41,7 +41,7 @@
       ]
     }
   },
-  "base_dir": "C:\\Users\\Mo Salah\\Documents\\datalton\\data\\business_c\\configs",
+  "base_dir": "../../configs",
   "diagnostics": {
     "max_r_hat": 1.0127471549176188,
     "max_r_hat_parameter": "geo_z",

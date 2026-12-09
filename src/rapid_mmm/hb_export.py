@@ -45,8 +45,9 @@ import argparse
 import csv
 import json
 import math
+import os
 from collections import defaultdict
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from .calibrate import pull_for_fit, stamp
 from .history import record_run
@@ -803,11 +804,49 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / "posterior.npz", **arrays)
     meta = {"engine": _engine(), "config": config,
-            "base_dir": str(Path(base_dir).resolve()) if base_dir else None,
+            "base_dir": relative_base_dir(base_dir, out),
             "diagnostics": diag, "data_fingerprint": data_fingerprint(spec["csv_path"])}
     (out / "meta.json").write_text(json.dumps(meta, indent=2, default=str) + "\n",
                                    encoding="utf-8")
     return out
+
+
+def relative_base_dir(base_dir: str | Path | None, model_dir: str | Path) -> str | None:
+    """The config folder as saved in meta.json: relative to the model folder,
+    with forward slashes, so a saved model loads on any machine. Absolute
+    only when no relative path exists (another drive on Windows)."""
+    if not base_dir:
+        return None
+    base, model = Path(base_dir).resolve(), Path(model_dir).resolve()
+    try:
+        return Path(os.path.relpath(base, model)).as_posix()
+    except ValueError:
+        return str(base)
+
+
+def resolve_base_dir(saved: str | None, model_dir: str | Path) -> Path | None:
+    """meta.json's base_dir as a folder on this machine. A relative path is
+    taken from the model folder. An absolute path from an older save is used
+    if it exists; if not (the save came from another machine), the longest
+    tail of it that exists under one of the model folder's parents is used,
+    e.g. ``C:\\...\\repo\\data\\business_c\\configs`` becomes
+    ``<repo here>/data/business_c/configs``."""
+    if not saved:
+        return None
+    model = Path(model_dir).resolve()
+    p = Path(saved)
+    if not (p.is_absolute() or PureWindowsPath(saved).is_absolute()):
+        return (model / p).resolve()
+    if p.exists():
+        return p
+    parts = PureWindowsPath(saved).parts[1:] if "\\" in saved else p.parts[1:]
+    for k in range(len(parts)):
+        for anc in (model, *model.parents):
+            cand = anc.joinpath(*parts[k:])
+            if cand.is_dir():
+                return cand
+    raise FileNotFoundError(f"the saved model's config folder {saved} doesn't exist here, "
+                            f"and no part of it was found above {model}")
 
 
 def load_saved(model_dir: str | Path):
@@ -821,7 +860,9 @@ def load_saved(model_dir: str | Path):
     except FileNotFoundError as e:
         raise FileNotFoundError(f"{d} isn't a folder written by rapid-mmm-fit-hb "
                                 f"({Path(e.filename).name} is missing)") from None
-    spec = parse_hb_config(meta["config"], meta.get("base_dir"))
+    base = resolve_base_dir(meta.get("base_dir"), d)
+    meta["base_dir"] = str(base) if base else None
+    spec = parse_hb_config(meta["config"], meta["base_dir"])
     data = prepare(spec, read_panel(spec))
     post = {k: z[k].reshape(-1, *z[k].shape[2:]) for k in z.files}
     return data, post, meta, spec

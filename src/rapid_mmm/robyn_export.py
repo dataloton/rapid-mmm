@@ -38,7 +38,7 @@ import shutil
 import subprocess
 from collections import defaultdict
 from datetime import date
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from .calibrate import pull_for_fit, stamp
 from .history import record_run
@@ -633,7 +633,38 @@ def fit(config: dict, model_dir: str | Path, multipliers=DEFAULT_MULTIPLIERS,
     raw = run_robyn(job, rscript)
     (model_dir / "extras.json").write_text(json.dumps(extras, indent=2, default=str),
                                            encoding="utf-8")
+    scrub_local_paths(model_dir)
     return raw, job, extras
+
+
+def scrub_local_paths(model_dir: str | Path) -> None:
+    """Take this machine's absolute paths out of a saved Robyn model folder,
+    so it can be committed and re-exported anywhere: job.json's ``python``
+    (only R's reticulate used it, during the fit) is blanked, and Robyn's
+    ``plot_folder`` in RobynModel-*.json keeps only its last folder name.
+    Nothing the re-export reads changes."""
+    model_dir = Path(model_dir)
+    job_path = model_dir / "job.json"
+    if job_path.exists():
+        job = json.loads(job_path.read_text(encoding="utf-8"))
+        if job.get("python"):
+            job["python"] = ""
+            job_path.write_text(json.dumps(job, indent=2), encoding="utf-8")
+    for f in model_dir.glob("RobynModel-*.json"):
+        m = json.loads(f.read_text(encoding="utf-8"))
+        changed = False
+        # Robyn 3.12 keeps it under ModelsCollect; look in every section.
+        for section in m.values():
+            pf = section.get("plot_folder") if isinstance(section, dict) else None
+            if not pf:
+                continue
+            vals = pf if isinstance(pf, list) else [pf]
+            short = [PureWindowsPath(v).name + "/" if v else v for v in vals]
+            if short != vals:
+                section["plot_folder"] = short if isinstance(pf, list) else short[0]
+                changed = True
+        if changed:
+            f.write_text(json.dumps(m, indent=2), encoding="utf-8")
 
 
 def robyn_carryover(model_dir: str | Path, names: dict) -> dict:

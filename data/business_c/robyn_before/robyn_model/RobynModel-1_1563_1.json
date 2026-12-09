@@ -63,7 +63,7 @@
     "seed": [0],
     "pareto_fronts": [4],
     "hyper_fixed": [false],
-    "plot_folder": ["C:/Users/Mo Salah/Documents/datalton/Robyn_202612082056_init/"]
+    "plot_folder": ["Robyn_202612082056_init/"]
   },
   "ExportedModel": {
     "select_model": ["1_1563_1"],

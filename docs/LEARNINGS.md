@@ -92,5 +92,5 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · CausalPy 0.9.0 needs PyMC < 6, so it has its own `.venv-causalpy` and runs in a separate process; PyFixest fits in `.venv-pymc`. [→](learnings/tooling.md#causalpy-needs-its-own-environment)
 - 2026-12-08 · v0.9 · JAX needs AVX2, so NumPyro cannot run here: test its fallback locally, time it on Linux. [→](learnings/tooling.md#no-jax-here-so-no-numpyro)
 - 2026-12-08 · v0.9 · Rename a package with a shim whose meta-path finder aliases old submodules; reinstall the editable package in every environment. [→](learnings/tooling.md#renaming-a-package-without-breaking-old-imports)
-- 2026-12-08 · v0.9 · Warm up before timing a fit: the first PyMC fit in an environment took 90 s, the next 25 s. [→](learnings/tooling.md#warm-up-before-timing-a-fit)
+- 2026-12-08 · v0.9 · Warm up before timing a fit (the first PyMC fit took 90 s, the next 25 s), then repeat 3 times and report median and min–max with the machine. [→](learnings/tooling.md#warm-up-before-timing-a-fit)
 - 2026-12-08 · v0.9 · NumPyro is probed in a child process and falls back to PyMC with a note; fit commands pin threads before numpy loads. [→](learnings/tooling.md#numpyro-is-optional-and-falls-back)

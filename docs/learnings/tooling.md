@@ -206,8 +206,11 @@ environment that had it.
 draws, 2 chains) took 90 s the first time in a fresh environment and 25 s
 the next, with the same seed and data: the first fit pays one-off costs
 (imports, PyTensor compilation and caching). `scripts/numpyro_timing.py`
-runs an untimed warm-up fit per engine before the timed ones, and times
-only the sampling call.
+runs an untimed warm-up fit per engine before the timed ones, times only
+the sampling call, and repeats each configuration (3 times by default,
+same seed and data) to report the median and min-max with the machine's
+CPU, cores, RAM and library versions. With pinned threads the repeats
+gave identical draws and times within 0.1 s here.
 
 ## NumPyro is optional and falls back
 

@@ -407,7 +407,12 @@ def hb_carryover(post: dict, channels, l_max: int, keep) -> dict:
 
 
 def adstock_weights(xp, alpha, l_max: int):
-    """(C, l_max) normalised geometric carryover weights."""
+    """(C, l_max) normalised geometric carryover weights.
+
+    alpha is clipped at 1e-12: a sigmoid can underflow to exactly 0, and the
+    gradient of 0 ** 0 then divides by zero (PyTensor without a C compiler
+    raises, killing the chain). The clip changes no value above 1e-12."""
+    alpha = xp.clip(alpha, 1e-12, 1.0)
     w = alpha[:, None] ** xp.arange(l_max)[None, :]
     return w / w.sum(axis=1)[:, None]
 

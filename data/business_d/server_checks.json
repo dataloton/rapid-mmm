@@ -1,0 +1,1134 @@
+{
+  "health_hb": {
+    "model": "hb",
+    "verdict": "Not reliable",
+    "explanation": "The model failed at least one critical check. Don't base budget decisions on it until the issues below are fixed.",
+    "warnings": [
+      "Effective sample size: Minimum bulk ESS is 7 (alpha); below 400, so draw more samples before trusting the intervals.",
+      "Chains are not fully converged: max R-hat is 1.53 (should be below 1.2); run more MCMC samples."
+    ],
+    "status": "FAIL",
+    "status_summary": "Failed: fix the failed checks before using the model.",
+    "health_score": null,
+    "max_r_hat": 1.5289706976016928,
+    "max_r_hat_parameter": "alpha",
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.974084686884458,
+          "mape": 0.02365436955961863,
+          "wmape": 0.023430609814235986
+        },
+        "train": {
+          "r_squared": 0.974084686884458,
+          "mape": 0.02365436955961863,
+          "wmape": 0.023430609814235986
+        }
+      },
+      "geo": {
+        "all": {
+          "r_squared": 0.9909415334985079,
+          "mape": 0.04753075797153367,
+          "wmape": 0.04459612184626701
+        },
+        "train": {
+          "r_squared": 0.9909415334985079,
+          "mape": 0.04753075797153367,
+          "wmape": 0.04459612184626701
+        }
+      }
+    },
+    "holdout": false,
+    "holdout_window": null,
+    "channel_warnings": {},
+    "calibrated_channels": [],
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "Max R-hat is 1.53 (alpha); above 1.2, so run longer chains."
+      },
+      {
+        "name": "Effective sample size",
+        "status": "FAIL",
+        "channels": [],
+        "message": "Minimum bulk ESS is 7 (alpha); below 400, so draw more samples before trusting the intervals."
+      },
+      {
+        "name": "Divergences",
+        "status": "PASS",
+        "channels": [],
+        "message": "No divergent transitions."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "channels": [],
+        "message": "In-sample R\u00b2 0.97, MAPE 2.4%."
+      }
+    ],
+    "source": "rapid-mmm hb (PyMC 6.4.0)"
+  },
+  "health_pymc": {
+    "model": "pymc",
+    "verdict": "Usable with caution",
+    "explanation": "The model passed the critical checks, but some results need a closer look before you act on them.",
+    "warnings": [
+      "Chains are not fully converged: max R-hat is 3.80 (should be below 1.2); run more MCMC samples."
+    ],
+    "status": "REVIEW",
+    "status_summary": "Passed with reviews: look at the flagged checks.",
+    "health_score": null,
+    "max_r_hat": 3.796759784852005,
+    "max_r_hat_parameter": "adstock_alpha",
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.9674185255728379,
+          "mape": 0.026131566404033642,
+          "wmape": 0.02611090885903212
+        }
+      },
+      "geo": {
+        "all": {
+          "r_squared": 0.9903249527619026,
+          "mape": 0.050025516798008006,
+          "wmape": 0.04672203505030938
+        }
+      }
+    },
+    "holdout": false,
+    "holdout_window": null,
+    "channel_warnings": {},
+    "calibrated_channels": [],
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "Max R-hat is 3.80 (adstock_alpha); above 1.2, so run longer chains."
+      },
+      {
+        "name": "Divergences",
+        "status": "PASS",
+        "channels": [],
+        "message": "No divergent transitions."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "channels": [],
+        "message": "In-sample R\u00b2 0.97, MAPE 2.6%."
+      }
+    ],
+    "source": "PyMC-Marketing 1.5.0"
+  },
+  "compare": {
+    "models": [
+      {
+        "model": "hb",
+        "engine": "rapid-mmm hb (PyMC 6.4.0)",
+        "period": "2023-01-02/2025-12-22",
+        "currency": "",
+        "health_verdict": "Not reliable",
+        "uncertainty_kind": "posterior",
+        "posterior_draws": 200,
+        "calibrated_channels": []
+      },
+      {
+        "model": "pymc",
+        "engine": "PyMC-Marketing 1.5.0",
+        "period": "2023-01-02/2025-12-22",
+        "currency": "",
+        "health_verdict": "Usable with caution",
+        "uncertainty_kind": "posterior",
+        "posterior_draws": 200,
+        "calibrated_channels": []
+      }
+    ],
+    "basis": "Switch-off ROI for every model: the outcome lost if the channel were off for the whole period, per unit of its spend, including any synergy the channel is part of. Meridian, PyMC-Marketing and Robyn report this directly; hb adds its synergy to the channel's own effect. hb's own-effect ROI is not compared. The optimiser runs on each model as loaded, synergy included.",
+    "roi_definition": "Switch-off ROI: the outcome lost if the channel were switched off for the whole period, per unit of its spend. It includes every synergy the channel is part of, so it means the same for every engine: Meridian, PyMC-Marketing and Robyn have no synergy term and report exactly this counterfactual; for hb (and any model given a synergy) the synergy is added to the channel's own effect. mROI is the return on one more unit, with synergies scaled as budget scenarios scale them.",
+    "synergy": {
+      "hb": null,
+      "pymc": null
+    },
+    "ci_level": {
+      "hb": 0.9,
+      "pymc": 0.9
+    },
+    "warnings": [
+      "Model hb's health is 'Not reliable'; treat its side of the comparison with care (see get_model_health).",
+      "No holdout window recorded for hb and pymc, so holdout fit can't be compared."
+    ],
+    "channels": [
+      {
+        "channel": "audio",
+        "models": {
+          "hb": {
+            "roi": 1.8411,
+            "mroi": 0.5857,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.008601410278532593,
+            "roi_ci": [
+              1.283603042353498,
+              2.4145044982919095
+            ],
+            "mroi_ci": [
+              0.18590030907263738,
+              1.2028190625765771
+            ],
+            "share_of_total_ci": [
+              0.005996776830902398,
+              0.011280157615487351
+            ]
+          },
+          "pymc": {
+            "roi": 1.9719,
+            "mroi": 1.7939,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.009212502249156445,
+            "roi_ci": [
+              1.5190529337799505,
+              2.4301779070971365
+            ],
+            "mroi_ci": [
+              1.3928259376721186,
+              2.217141940677687
+            ],
+            "share_of_total_ci": [
+              0.007096758996070712,
+              0.011353381136843387
+            ]
+          }
+        },
+        "roi_overlap": 0.9828,
+        "mroi_overlap": 0.0,
+        "contribution_overlap": 0.9828,
+        "verdict": "agree",
+        "reason": "ROI intervals overlap by 98% of the narrower one (at least 50%)."
+      },
+      {
+        "channel": "display",
+        "models": {
+          "hb": {
+            "roi": 1.1269,
+            "mroi": 0.9923,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.004935755342882881,
+            "roi_ci": [
+              0.04695591582457337,
+              3.623273959703162
+            ],
+            "mroi_ci": [
+              0.034692891623052835,
+              2.732944202658708
+            ],
+            "share_of_total_ci": [
+              0.00020565950570616191,
+              0.01586936850245814
+            ]
+          },
+          "pymc": {
+            "roi": 67.9014,
+            "mroi": 25.4663,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.2973973054644923,
+            "roi_ci": [
+              19.023333403033327,
+              133.21819268471165
+            ],
+            "mroi_ci": [
+              14.26005098771957,
+              38.74849191829553
+            ],
+            "share_of_total_ci": [
+              0.08331920005921638,
+              0.583474673584539
+            ]
+          }
+        },
+        "roi_overlap": 0.0,
+        "mroi_overlap": 0.0,
+        "contribution_overlap": 0.0,
+        "verdict": "inconclusive",
+        "reason": "ROI is too uncertain in hb and pymc to compare: its intervals are wider than the ROI itself."
+      },
+      {
+        "channel": "influencer",
+        "models": {
+          "hb": {
+            "roi": 0.6104,
+            "mroi": 0.331,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.0005347285389334376,
+            "roi_ci": [
+              0.04707831101981232,
+              1.62121757537973
+            ],
+            "mroi_ci": [
+              0.012212093821730451,
+              0.9282631847525429
+            ],
+            "share_of_total_ci": [
+              4.1239108690031384e-05,
+              0.0014201352247564202
+            ]
+          },
+          "pymc": {
+            "roi": 3.7882,
+            "mroi": 3.6126,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.003318317003004839,
+            "roi_ci": [
+              2.568602303322478,
+              5.318347449871939
+            ],
+            "mroi_ci": [
+              2.3748040851533485,
+              5.1391820303341875
+            ],
+            "share_of_total_ci": [
+              0.002250014226797614,
+              0.004658703844416177
+            ]
+          }
+        },
+        "roi_overlap": 0.0,
+        "mroi_overlap": 0.0,
+        "contribution_overlap": 0.0,
+        "verdict": "inconclusive",
+        "reason": "ROI is too uncertain in hb to compare: its interval is wider than the ROI itself."
+      },
+      {
+        "channel": "olv",
+        "models": {
+          "hb": {
+            "roi": 3.3179,
+            "mroi": 3.0843,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.027126427500707106,
+            "roi_ci": [
+              0.3906922555909337,
+              5.501216878844564
+            ],
+            "mroi_ci": [
+              0.2637867761783631,
+              5.2768695199133795
+            ],
+            "share_of_total_ci": [
+              0.0031941846841555765,
+              0.04497632714025883
+            ]
+          },
+          "pymc": {
+            "roi": 2.4088,
+            "mroi": 2.1236,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.01969393261025917,
+            "roi_ci": [
+              1.3929102646938338,
+              4.50047499539875
+            ],
+            "mroi_ci": [
+              1.21257398301911,
+              3.9927154285145154
+            ],
+            "share_of_total_ci": [
+              0.011388023617613222,
+              0.03679455657493052
+            ]
+          }
+        },
+        "roi_overlap": 1.0,
+        "mroi_overlap": 1.0,
+        "contribution_overlap": 1.0,
+        "verdict": "inconclusive",
+        "reason": "ROI is too uncertain in hb and pymc to compare: its intervals are wider than the ROI itself."
+      },
+      {
+        "channel": "search",
+        "models": {
+          "hb": {
+            "roi": 15.3293,
+            "mroi": 14.9745,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.11637621259958136,
+            "roi_ci": [
+              12.182644312860718,
+              18.66473909400513
+            ],
+            "mroi_ci": [
+              11.912889570603532,
+              18.241544988528513
+            ],
+            "share_of_total_ci": [
+              0.0924873057640431,
+              0.14169759760374911
+            ]
+          },
+          "pymc": {
+            "roi": 35.1665,
+            "mroi": 16.949,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.2669744652787168,
+            "roi_ci": [
+              14.799575445591705,
+              86.47139972179437
+            ],
+            "mroi_ci": [
+              12.673814663144258,
+              21.959158625699526
+            ],
+            "share_of_total_ci": [
+              0.11235433164288534,
+              0.6564672316232483
+            ]
+          }
+        },
+        "roi_overlap": 0.5963,
+        "mroi_overlap": 0.8798,
+        "contribution_overlap": 0.5963,
+        "verdict": "inconclusive",
+        "reason": "ROI is too uncertain in pymc to compare: its interval is wider than the ROI itself."
+      },
+      {
+        "channel": "social",
+        "models": {
+          "hb": {
+            "roi": 0.7425,
+            "mroi": 0.6437,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.00607014248304819,
+            "roi_ci": [
+              0.06948191968610169,
+              1.6917904974521074
+            ],
+            "mroi_ci": [
+              0.0557372427073026,
+              1.3830592046614096
+            ],
+            "share_of_total_ci": [
+              0.0005680637017890871,
+              0.013831580603644157
+            ]
+          },
+          "pymc": {
+            "roi": 5.1233,
+            "mroi": 2.3899,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.04188692407587293,
+            "roi_ci": [
+              1.8940310876493338,
+              14.755654733606198
+            ],
+            "mroi_ci": [
+              1.660954175726547,
+              2.971766372448603
+            ],
+            "share_of_total_ci": [
+              0.015485040076820262,
+              0.12063788519606296
+            ]
+          }
+        },
+        "roi_overlap": 0.0,
+        "mroi_overlap": 0.0,
+        "contribution_overlap": 0.0,
+        "verdict": "inconclusive",
+        "reason": "ROI is too uncertain in hb and pymc to compare: its intervals are wider than the ROI itself."
+      },
+      {
+        "channel": "tv",
+        "models": {
+          "hb": {
+            "roi": 0.8288,
+            "mroi": 0.6804,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.015488814207954187,
+            "roi_ci": [
+              0.3490730162363938,
+              2.473565426302492
+            ],
+            "mroi_ci": [
+              0.15217922017293278,
+              2.2343557158038165
+            ],
+            "share_of_total_ci": [
+              0.006523241242950312,
+              0.046224323438008856
+            ]
+          },
+          "pymc": {
+            "roi": 0.5452,
+            "mroi": 0.5202,
+            "roi_definition": "switch_off",
+            "share_of_total": 0.01018869946641327,
+            "roi_ci": [
+              0.3813787993461175,
+              0.7775102295573555
+            ],
+            "mroi_ci": [
+              0.3766113396593952,
+              0.7382080041067178
+            ],
+            "share_of_total_ci": [
+              0.0071269499427497945,
+              0.014529587107442305
+            ]
+          }
+        },
+        "roi_overlap": 1.0,
+        "mroi_overlap": 1.0,
+        "contribution_overlap": 1.0,
+        "verdict": "inconclusive",
+        "reason": "ROI is too uncertain in hb to compare: its interval is wider than the ROI itself."
+      }
+    ],
+    "ranking": {
+      "same_order": false,
+      "by_roi": {
+        "hb": [
+          "search",
+          "olv",
+          "audio",
+          "display",
+          "tv",
+          "social",
+          "influencer"
+        ],
+        "pymc": [
+          "display",
+          "search",
+          "social",
+          "influencer",
+          "olv",
+          "audio",
+          "tv"
+        ]
+      },
+      "swapped_pairs": [
+        [
+          "audio",
+          "display"
+        ],
+        [
+          "audio",
+          "influencer"
+        ],
+        [
+          "audio",
+          "social"
+        ],
+        [
+          "display",
+          "olv"
+        ],
+        [
+          "display",
+          "search"
+        ],
+        [
+          "influencer",
+          "olv"
+        ],
+        [
+          "influencer",
+          "tv"
+        ],
+        [
+          "olv",
+          "social"
+        ],
+        [
+          "social",
+          "tv"
+        ]
+      ]
+    },
+    "optimizer": {
+      "max_change_pct": null,
+      "objective": "mean",
+      "min_prob_gain": null,
+      "objective_value": {
+        "hb": 204913225.26267827,
+        "pymc": 520238164.56471485
+      },
+      "total_budget": {
+        "hb": 27000000.19,
+        "pymc": 27000000.19
+      },
+      "expected_gain": {
+        "hb": 112889277.86487828,
+        "pymc": 187004154.8973149
+      },
+      "channels": [
+        {
+          "channel": "audio",
+          "directions": {
+            "hb": "decrease",
+            "pymc": "decrease"
+          },
+          "spend_change_pct": {
+            "hb": -0.3475,
+            "pymc": -1.0
+          },
+          "verdict": "both decrease"
+        },
+        {
+          "channel": "display",
+          "directions": {
+            "hb": "decrease",
+            "pymc": "increase"
+          },
+          "spend_change_pct": {
+            "hb": -0.496,
+            "pymc": 2.0
+          },
+          "verdict": "conflict"
+        },
+        {
+          "channel": "influencer",
+          "directions": {
+            "hb": "decrease",
+            "pymc": "increase"
+          },
+          "spend_change_pct": {
+            "hb": -1.0,
+            "pymc": 2.0
+          },
+          "verdict": "conflict"
+        },
+        {
+          "channel": "olv",
+          "directions": {
+            "hb": "increase",
+            "pymc": "decrease"
+          },
+          "spend_change_pct": {
+            "hb": 2.0,
+            "pymc": -0.3689
+          },
+          "verdict": "conflict"
+        },
+        {
+          "channel": "search",
+          "directions": {
+            "hb": "increase",
+            "pymc": "increase"
+          },
+          "spend_change_pct": {
+            "hb": 2.0,
+            "pymc": 2.0
+          },
+          "verdict": "both increase"
+        },
+        {
+          "channel": "social",
+          "directions": {
+            "hb": "decrease",
+            "pymc": "increase"
+          },
+          "spend_change_pct": {
+            "hb": -1.0,
+            "pymc": 0.0832
+          },
+          "verdict": "conflict"
+        },
+        {
+          "channel": "tv",
+          "directions": {
+            "hb": "decrease",
+            "pymc": "decrease"
+          },
+          "spend_change_pct": {
+            "hb": -1.0,
+            "pymc": -1.0
+          },
+          "verdict": "both decrease"
+        }
+      ],
+      "note": "Each model's optimize_budget (objective 'mean') at its own current total spend, on channel curves only. A change within \u00b12% counts as hold."
+    },
+    "fit": {
+      "holdout_window": null,
+      "test": {},
+      "train": {}
+    },
+    "summary": "The models agree on audio. display, influencer, olv, search, social and tv are too uncertain in at least one model to call. Their budget advice conflicts on display: hb would decrease it, pymc would increase it. Their budget advice conflicts on influencer: hb would decrease it, pymc would increase it. Their budget advice conflicts on olv: hb would increase it, pymc would decrease it. Their budget advice conflicts on social: hb would decrease it, pymc would increase it. They rank channels differently (hb: search > olv > audio > display > tv > social > influencer; pymc: display > search > social > influencer > olv > audio > tv). Before moving budget on display, influencer, olv, search, social and tv, run a lift test there (for example a geo holdout) and add the result to both models' calibration, then compare again."
+  },
+  "design_tv_go_dark": {
+    "design_type": "go_dark",
+    "channel": "tv",
+    "channels": null,
+    "creatives": null,
+    "weeks": 8,
+    "start_after": "2025-12-22",
+    "spend_change_pct": -1.0,
+    "geos": {
+      "treatment": [
+        "ab_edmonton",
+        "ab_rest",
+        "bc_vancouver",
+        "nb",
+        "ns",
+        "on_ottawa",
+        "on_rest",
+        "on_southwest",
+        "qc_rest"
+      ],
+      "control": [
+        "ab_calgary",
+        "bc_rest",
+        "mb",
+        "nl_pe",
+        "on_hamilton_niagara",
+        "on_toronto",
+        "qc_montreal",
+        "qc_quebec",
+        "sk"
+      ]
+    },
+    "excluded_geos": [],
+    "matching": {
+      "pairs": [
+        [
+          "ab_calgary",
+          "on_southwest"
+        ],
+        [
+          "ab_edmonton",
+          "sk"
+        ],
+        [
+          "ab_rest",
+          "mb"
+        ],
+        [
+          "bc_rest",
+          "bc_vancouver"
+        ],
+        [
+          "nb",
+          "nl_pe"
+        ],
+        [
+          "ns",
+          "qc_quebec"
+        ],
+        [
+          "on_hamilton_niagara",
+          "on_ottawa"
+        ],
+        [
+          "on_rest",
+          "on_toronto"
+        ],
+        [
+          "qc_montreal",
+          "qc_rest"
+        ]
+      ],
+      "quads": null,
+      "distance": "(1 - correlation of weekly series / mean) + |log level ratio| + 52 x |weekly relative trend difference|",
+      "rerandomisation": {
+        "draws": 6,
+        "seed": 0,
+        "rule": "first draw with all standardised differences <= 0.1 and series correlation >= 0.8, else the best of 2000"
+      }
+    },
+    "balance": {
+      "against": "control",
+      "groups": {
+        "treatment": {
+          "level_smd": 0.001,
+          "trend_smd": 0.018,
+          "series_correlation": 0.99
+        }
+      },
+      "rating": "good",
+      "warnings": [],
+      "rule": "standardised differences up to 0.1 are good, above 0.25 poor; group series should correlate at least 0.8"
+    },
+    "spend": {
+      "x": {
+        "ab_edmonton": 1198.97,
+        "ab_rest": 903.19,
+        "bc_vancouver": 2223.71,
+        "nb": 669.84,
+        "ns": 843.55,
+        "on_ottawa": 1028.76,
+        "on_rest": 2303.75,
+        "on_southwest": 1938.14,
+        "qc_rest": 3318.92
+      },
+      "delta_x": {
+        "ab_edmonton": -1198.97,
+        "ab_rest": -903.19,
+        "bc_vancouver": -2223.71,
+        "nb": -669.84,
+        "ns": -843.55,
+        "on_ottawa": -1028.76,
+        "on_rest": -2303.75,
+        "on_southwest": -1938.14,
+        "qc_rest": -3318.92
+      }
+    },
+    "expected_effect": {
+      "by_model": {
+        "hb": {
+          "median": -108517.83,
+          "ci90": [
+            -587811.2,
+            -78437.33
+          ],
+          "mean": -195494.05
+        },
+        "pymc": {
+          "median": -128753.4,
+          "ci90": [
+            -182221.65,
+            -89485.74
+          ],
+          "mean": -131047.32
+        }
+      },
+      "pooled": {
+        "median": -119569.53,
+        "ci90": [
+          -542140.3,
+          -82024.24
+        ],
+        "mean": -164923.49
+      },
+      "source": "the models' draws, equal weight per model",
+      "measures": "total outcome change in the treated geos over the test"
+    },
+    "rope": 23913.91,
+    "decision_threshold": 0.95,
+    "reliability": {
+      "folds": [
+        {
+          "start": 52,
+          "estimate": -95944.68783361251,
+          "sd": 146740.70096888076,
+          "start_date": "2024-01-01"
+        },
+        {
+          "start": 81,
+          "estimate": 390295.28715819155,
+          "sd": 319284.081101696,
+          "start_date": "2024-07-22"
+        },
+        {
+          "start": 96,
+          "estimate": -207170.79936819285,
+          "sd": 247957.51688923402,
+          "start_date": "2024-11-04"
+        },
+        {
+          "start": 101,
+          "estimate": -93217.98735231905,
+          "sd": 152207.03458568122,
+          "start_date": "2024-12-09"
+        },
+        {
+          "start": 116,
+          "estimate": -18835.179161998825,
+          "sd": 196312.2039091704,
+          "start_date": "2025-03-24"
+        },
+        {
+          "start": 145,
+          "estimate": -204474.79413696646,
+          "sd": 240647.6115614188,
+          "start_date": "2025-10-13"
+        }
+      ],
+      "strategy": "random",
+      "n_folds": 6,
+      "null_model": {
+        "mu": {
+          "mean": -67087.12816937089,
+          "ci90": [
+            -213978.78001833335,
+            101358.36948236823
+          ]
+        },
+        "tau": {
+          "mean": 114804.14637247632,
+          "ci90": [
+            4626.154790649313,
+            319204.68055480265
+          ]
+        },
+        "prior_scale": 444110.8599023341
+      },
+      "rope": 23913.905215372728,
+      "threshold": 0.95,
+      "operating_characteristics": {
+        "false_positive_rate": 0.065,
+        "assurance": 0.23,
+        "assurance_right_sign": 0.2215,
+        "null_indeterminacy": 0.935,
+        "alternative_indeterminacy": 0.77,
+        "null_correctly_null": 0.0,
+        "alternative_called_null": 0.0,
+        "simulations": 4000,
+        "center_noise": false
+      },
+      "estimator": "built-in difference in differences (equals PyFixest's two-way fixed effects on this panel)",
+      "assurance_by_effect": [
+        {
+          "effect_quantile": 0.1,
+          "effect": -411770.57,
+          "detection_right_sign": 0.716
+        },
+        {
+          "effect_quantile": 0.5,
+          "effect": -119569.53,
+          "detection_right_sign": 0.139
+        },
+        {
+          "effect_quantile": 0.9,
+          "effect": -86442.62,
+          "detection_right_sign": 0.103
+        }
+      ],
+      "separation": {
+        "hb vs pymc": 0.272
+      }
+    },
+    "cost": {
+      "spend_change": -115430.7,
+      "expected_outcome_change": -164923.49,
+      "net": -49492.8,
+      "text": "Going dark saves 115,431 of spend and is expected to lose 164,923 of outcome over the test (net -49,493)."
+    },
+    "verdict": "unlikely to give a clear answer",
+    "summary": "Proposed test: switching tv off for 8 weeks in 9 treated and 9 control geos, matched on pre-period outcomes. Groups are well balanced before the test. The models expect -119,570 (90% range -542,140 to -82,024). The history says this test is unlikely to give a clear answer: only 23% assurance (the chance of an Actionable result if the effect is as the models expect), with a 6% false positive rate. What would help most: twice as many geos (36); approximate: noise and structural error scaled by 1/sqrt(2), which assumes the new geos behave like these (assurance 29%).",
+    "suggestions": [
+      {
+        "change": "run it for 16 weeks instead of 8",
+        "possible": true,
+        "assurance": 0.155,
+        "false_positive_rate": 0.043
+      },
+      {
+        "change": "a bigger spend change",
+        "possible": false,
+        "reason": "going dark already removes all the channel's spend"
+      },
+      {
+        "change": "twice as many geos (36); approximate: noise and structural error scaled by 1/sqrt(2), which assumes the new geos behave like these",
+        "possible": true,
+        "assurance": 0.289,
+        "false_positive_rate": 0.062
+      }
+    ],
+    "assumptions": [
+      "The models' response curves describe a sustained spend level, so the effect over 8 weeks is taken as 8 weeks' share of the period's response: carryover building up or fading during the test is not modelled.",
+      "For national models, each geo's response is the national curve scaled by the geo's share of the channel's spend (recent 13 weeks).",
+      "Placebo-in-time assumes the past weeks are representative of the test weeks (no other test of this kind ran in them, and no unusual shock lies ahead).",
+      "ROPE rule: an answer is Actionable when the posterior puts at least 95% on an effect beyond \u00b123,914, Practically null when it puts that much inside, and Indeterminate otherwise (Kruschke 2018; Bugaev & Trujillo)."
+    ],
+    "warnings": []
+  },
+  "recommend": {
+    "objective": "disagreement",
+    "candidates": [
+      {
+        "test": "go-dark display",
+        "design_type": "go_dark",
+        "channel": "display",
+        "channels": null,
+        "weeks": 8,
+        "geos": {
+          "treatment": 9,
+          "control": 9
+        },
+        "assurance": 0.545,
+        "false_positive_rate": 0.0575,
+        "test_se_per_unit_spend": 4.6477,
+        "disagreement_roi": {
+          "before": 63.8043,
+          "after": 30.8528
+        },
+        "uncertainty_roi": {
+          "before": 17.6525,
+          "after": 2.8275
+        },
+        "cost": 1752568.64,
+        "reduction": 32.9515,
+        "reduction_per_1000_cost": 0.0188,
+        "design_summary": "Proposed test: switching display off for 8 weeks in 9 treated and 9 control geos, matched on pre-period outcomes. Groups are well balanced before the test. The models expect -310,194 (90% range -6,317,411 to -4,360). This test could give a clear answer, but not reliably: 55% assurance (target 80%) and a 6% false positive rate (target at most 10%).",
+        "rank": 1
+      },
+      {
+        "test": "go-dark social",
+        "design_type": "go_dark",
+        "channel": "social",
+        "channels": null,
+        "weeks": 8,
+        "geos": {
+          "treatment": 9,
+          "control": 9
+        },
+        "assurance": 0.3385,
+        "false_positive_rate": 0.0675,
+        "test_se_per_unit_spend": 1.674,
+        "disagreement_roi": {
+          "before": 2.8903,
+          "after": 1.7946
+        },
+        "uncertainty_roi": {
+          "before": 1.5122,
+          "after": 0.8686
+        },
+        "cost": 147358.73,
+        "reduction": 1.0957,
+        "reduction_per_1000_cost": 0.00744,
+        "design_summary": "Proposed test: switching social off for 8 weeks in 9 treated and 9 control geos, matched on pre-period outcomes. Groups are well balanced before the test. The models expect -185,583 (90% range -1,343,316 to -14,850). The history says this test is unlikely to give a clear answer: only 34% assurance (the chance of an Actionable result if the effect is as the models expect), with a 7% false positive rate.",
+        "rank": 2
+      },
+      {
+        "test": "go-dark search",
+        "design_type": "go_dark",
+        "channel": "search",
+        "channels": null,
+        "weeks": 8,
+        "geos": {
+          "treatment": 9,
+          "control": 9
+        },
+        "assurance": 0.9975,
+        "false_positive_rate": 0.009,
+        "test_se_per_unit_spend": 2.732,
+        "disagreement_roi": {
+          "before": 21.1831,
+          "after": 7.2828
+        },
+        "uncertainty_roi": {
+          "before": 12.3043,
+          "after": 2.137
+        },
+        "cost": 2353167.98,
+        "reduction": 13.9004,
+        "reduction_per_1000_cost": 0.00591,
+        "design_summary": "Proposed test: switching search off for 8 weeks in 9 treated and 9 control geos, matched on pre-period outcomes. Groups are well balanced before the test. The models expect -1,634,126 (90% range -8,253,670 to -1,219,349). The history says this test should give a clear answer: 100% assurance, 1% false positive rate.",
+        "rank": 3
+      },
+      {
+        "test": "go-dark tv",
+        "design_type": "go_dark",
+        "channel": "tv",
+        "channels": null,
+        "weeks": 8,
+        "geos": {
+          "treatment": 9,
+          "control": 9
+        },
+        "assurance": 0.232,
+        "false_positive_rate": 0.0745,
+        "test_se_per_unit_spend": 2.1907,
+        "disagreement_roi": {
+          "before": 0.5583,
+          "after": 0.4788
+        },
+        "uncertainty_roi": {
+          "before": 0.7927,
+          "after": 0.6933
+        },
+        "cost": 53033.12,
+        "reduction": 0.0795,
+        "reduction_per_1000_cost": 0.0015,
+        "design_summary": "Proposed test: switching tv off for 8 weeks in 9 treated and 9 control geos, matched on pre-period outcomes. Groups are well balanced before the test. The models expect -119,808 (90% range -556,127 to -82,024). The history says this test is unlikely to give a clear answer: only 23% assurance (the chance of an Actionable result if the effect is as the models expect), with a 7% false positive rate.",
+        "rank": 4
+      },
+      {
+        "test": "go-dark olv",
+        "design_type": "go_dark",
+        "channel": "olv",
+        "channels": null,
+        "weeks": 8,
+        "geos": {
+          "treatment": 9,
+          "control": 9
+        },
+        "assurance": 0.4085,
+        "false_positive_rate": 0.064,
+        "test_se_per_unit_spend": 2.4407,
+        "disagreement_roi": {
+          "before": 0.9923,
+          "after": 0.7956
+        },
+        "uncertainty_roi": {
+          "before": 1.2049,
+          "after": 1.0642
+        },
+        "cost": 172603.15,
+        "reduction": 0.1967,
+        "reduction_per_1000_cost": 0.00114,
+        "design_summary": "Proposed test: switching olv off for 8 weeks in 9 treated and 9 control geos, matched on pre-period outcomes. Groups are well balanced before the test. The models expect -229,758 (90% range -519,795 to -54,835). The history says this test is unlikely to give a clear answer: only 41% assurance (the chance of an Actionable result if the effect is as the models expect), with a 6% false positive rate.",
+        "rank": 5
+      },
+      {
+        "test": "go-dark influencer",
+        "design_type": "go_dark",
+        "channel": "influencer",
+        "channels": null,
+        "weeks": 8,
+        "geos": {
+          "treatment": 9,
+          "control": 9
+        },
+        "assurance": 0.0935,
+        "false_positive_rate": 0.0825,
+        "test_se_per_unit_spend": 16.5892,
+        "disagreement_roi": {
+          "before": 2.3936,
+          "after": 2.3914
+        },
+        "uncertainty_roi": {
+          "before": 0.4878,
+          "after": 0.4875
+        },
+        "cost": 9550.89,
+        "reduction": 0.0022,
+        "reduction_per_1000_cost": 0.00023,
+        "design_summary": "Proposed test: switching influencer off for 8 weeks in 9 treated and 9 control geos, matched on pre-period outcomes. Groups are well balanced before the test. The models expect -25,185 (90% range -55,943 to -874). The history says this test is unlikely to give a clear answer: only 9% assurance (the chance of an Actionable result if the effect is as the models expect), with a 8% false positive rate.",
+        "rank": 6
+      },
+      {
+        "test": "go-dark audio",
+        "design_type": "go_dark",
+        "channel": "audio",
+        "channels": null,
+        "weeks": 8,
+        "geos": {
+          "treatment": 9,
+          "control": 9
+        },
+        "assurance": 0.14,
+        "false_positive_rate": 0.075,
+        "test_se_per_unit_spend": 6.2501,
+        "disagreement_roi": {
+          "before": 0.2447,
+          "after": 0.2435
+        },
+        "uncertainty_roi": {
+          "before": 0.4294,
+          "after": 0.4284
+        },
+        "cost": 68657.06,
+        "reduction": 0.0012,
+        "reduction_per_1000_cost": 2e-05,
+        "design_summary": "Proposed test: switching audio off for 8 weeks in 9 treated and 9 control geos, matched on pre-period outcomes. Groups are well balanced before the test. The models expect -109,139 (90% range -139,277 to -78,314). The history says this test is unlikely to give a clear answer: only 14% assurance (the chance of an Actionable result if the effect is as the models expect), with a 8% false positive rate.",
+        "rank": 7
+      }
+    ],
+    "summary": "Best next test for disagreement: go-dark display (8 weeks). It is expected to cut disagreement in ROI from 63.80 to 30.85 for a cost of about 1,752,569, with 55% assurance.",
+    "notes": [],
+    "method": "preposterior normal update with the test's noise from its placebo check (fold variance plus structural tau^2); ranked by reduction per cost. Robyn's spread is model selection, read as if it were a posterior."
+  }
+}

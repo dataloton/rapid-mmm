@@ -1,0 +1,46 @@
+{
+  "written": "2026-12-09, before any fit on business D",
+  "engines": {
+    "hb": {"config": "configs/hb.json", "out": "hb_fit"},
+    "pymc": {"config": "configs/pymc.json", "out": "pymc_fit"}
+  },
+  "run": "one fit at a time, OMP_NUM_THREADS=1 and OPENBLAS_NUM_THREADS=1, .venv-pymc with the worktree's src first on PYTHONPATH; hb first, then PyMC-Marketing",
+  "config_choices": [
+    "Sampler settings copied from business C's before configs (hb: 4 x 500 draws, 1000 tune, target_accept 0.95, seed 1; PyMC-Marketing: 4 x 500, 500 tune, 0.95, seed 1)",
+    "l_max 13: TV's true number of adstock weights, the longest of the seven channels",
+    "Controls: price, promo_acv, distribution_acv, holiday, temperature. Not awareness: it is a mediator of media effects (truth.json brand_pathway.control_warning)",
+    "No interactions (business D has no synergy), no calibration, experiments off, no holdout or analysis_period (ROI over all 156 weeks, as the truth)",
+    "Nothing is tuned after seeing results; a refit for any reason is recorded with its reason"
+  ],
+  "truth_compared": "roi_switch_off (what every engine's ROI means); roi_direct and roi_long_term shown beside it for context",
+  "measures": [
+    "health verdict from the repo's convergence standard",
+    "whether the exported 90% interval covers the true switch-off ROI",
+    "relative error of the exported ROI point (posterior mean)",
+    "interval width over the true switch-off ROI"
+  ],
+  "pass_criteria": {
+    "applies_to": "a fit whose health is not FAIL; a failing fit's recovery is reported, labelled, and not judged",
+    "P1": "the 90% intervals for tv and social (designed identifiable) cover the true switch-off ROI",
+    "P2": "at least 5 of the 7 channels' 90% intervals cover the true switch-off ROI"
+  },
+  "criteria_revisions": [
+    {
+      "date": "2026-12-09",
+      "kind": "criteria-target change",
+      "decided_by": "the user, after the first (unconverged, unjudged) fits and before any business D refit",
+      "change": "P1 and P2 keep their thresholds; their primary target becomes each channel's direct ROI (truth.json roi_split.<channel>.direct) instead of the switch-off ROI. The same checks against roi_switch_off are reported alongside as the upper reference, not as pass or fail. The original wording above is kept as written.",
+      "reason": "with a smooth baseline (docs/fitting_plans/business_d.md, Option B) the models measure media's short-term effect; brand attribution to media is v0.10",
+      "pass_criteria_as_revised": {
+        "P1": "the 90% intervals for tv and social cover the true direct ROI",
+        "P2": "at least 5 of the 7 channels' 90% intervals cover the true direct ROI"
+      }
+    }
+  ],
+  "expectations_not_criteria": {
+    "search": "point above the true switch-off ROI (spend follows demand)",
+    "display": "interval wide against its truth; mROI and curve shape prior-driven",
+    "influencer": "interval wider than its true ROI (can't be told from zero)",
+    "brand channels (tv, olv, social, audio, influencer)": "point between roi_direct and roi_switch_off: a 13-week adstock can't carry a brand effect with a 19.5-week half-life and a 4-week lag, so part of it goes to the baseline"
+  }
+}

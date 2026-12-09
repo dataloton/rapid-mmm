@@ -1,0 +1,142 @@
+# Datasets
+
+Back to the [index](../LEARNINGS.md).
+
+## Business D has three ROIs
+
+*2026-12-09, v0.9.1.* Business D (`scripts/generate_business_d.py`,
+[data card](../datasets/business_d.md)) has a brand pathway: media build
+awareness, which decays with a 19.5-week half-life and lifts sales four
+weeks later. So "the" ROI depends on the window, and truth.json gives
+three:
+
+- `roi_direct`: the channel's own term over its spend (exact target
+  without noise, by solving the betas);
+- `roi_switch_off`: revenue lost with the channel off in every history
+  week and geo, other spend as observed. This includes brand effects that
+  reach sales within the 156 weeks and is what every engine's ROI means
+  ([engines](engines.md#roi-means-switch-off-roi-for-every-engine)), so
+  fits are compared with it;
+- `roi_long_term`: switch-off plus the history's spend's effect in 104
+  noise-free weeks after it, with spend repeating year 3 in both
+  scenarios.
+
+The tail repeats year 3's spend rather than stopping it, so the
+saturation of carryover after week 156 is the continuing business's, not
+an empty market's. The brand pathway is linear in awareness and there is
+no synergy, so each channel's switch-off loss adds exactly to the
+all-media loss (a test checks it to 1e-9).
+
+Awareness starts at the steady state of year-1 media pressure; the
+counterfactual starts from the same level and decays. That stock was built
+before the window, so it is baseline, not any channel's effect.
+
+## Awareness is a mediator, not a control
+
+*2026-12-09, v0.9.1.* Media cause awareness and awareness causes sales.
+Putting the `awareness` column in a model's controls takes the brand
+pathway out of the media channels' ROI. Business D's configs leave it out;
+a test fails if a config adds it. Using it on purpose (to separate
+short-term from brand effects) is a different model and needs saying so.
+
+## Anomalies and the truth
+
+*2026-12-09, v0.9.1.* Business D has a reporting outage (Southwestern
+Ontario, three weeks at 55% of actual revenue) and a one-off spike
+(Calgary, a bulk order). The true ROIs use revenue as reported, because
+that is what an engine fits and exports; the outage multiplies both
+scenarios of every switch-off. The spike is a fixed amount (a share of
+that week's baseline), the same in every scenario, so it cancels. A first
+draft made the spike a share of the week's total revenue, which moves with
+media and would have leaked into switch-off ROIs.
+
+## Check a generator's scale before writing files
+
+*2026-12-09, v0.9.1.* The first business D draft computed each channel's
+direct term as `beta * base * sat` and then revenue as
+`base * (1 + brand + sum(direct))`, multiplying the baseline twice:
+weekly revenue came out at 42 billion instead of 3 million. Printing
+revenue, media share, noise and the ROIs before writing any file caught
+it; the ROI checks alone (ratios) would not have. The fix is
+`(base * (1 + brand) + sum(direct)) * noise`.
+
+## A property test must compute both sides
+
+*2026-12-09, v0.9.1.* The additivity test first compared truth.json's
+switch-off losses with a fresh all-media-off simulation. A mutation that
+broke additivity (capping awareness) made it fail, but only because the
+stored JSON no longer matched the mutated generator; any generator change
+would have done the same. Now the test computes each channel's loss and
+the all-off loss from the simulator, then also checks truth.json against
+them. Under the same mutation the simulator's own sides disagree (33.0
+against 36.9 million), so the test fails for the property. Every business
+D test was made to fail once this way (a scratch mirror with one file or
+constant broken per test).
+
+## Test truth comes from the generator, not ROI x spend
+
+*2026-12-09, v0.9.1.* A test's true lift is the generator run as it
+happened minus the generator run with the change undone, noise-free,
+summed over the treated geos and the measured weeks (changed weeks plus a
+cool-down of the adstock length minus one). Business D's truth.json lists
+it for every planned window (`planned_windows`); `window_truth` computes
+it and a test rebuilds the Atlantic TV go-dark by hand. ROI x spend would
+be wrong twice over: a window's spend sits at a different point of the
+curve than the average, and the brand effect it starts runs past any
+cool-down (the Atlantic go-dark's measured lift is CAD 35,215; another
+23,144 comes later). The without-the-change spend keeps the same split,
+jitter and yearly scale and doesn't re-scale the year to the budget, so
+the windows differ from the history in those geo-weeks only.
+
+## First fits on business D didn't converge
+
+*2026-12-09, v0.9.1, engines at 0813e3a.* With the pre-registered configs
+(business C's sampler settings, `l_max` 13, five controls, no awareness):
+
+- PyMC-Marketing (4 x 500 draws, 500 tune, 62 minutes): max R-hat 3.80 on
+  `adstock_alpha`, no divergences. The chains sit in different modes (one
+  chain's log-probability about 300 below the others; display's
+  saturation beta 0.23 to 1.00 across chains). The base code's verdict is
+  "Usable with caution" because its PyMC-Marketing fail threshold is R-hat
+  10; under the one convergence standard (fail above 1.05,
+  [testing](testing.md)) it fails.
+- hb (4 x 500 draws, 1000 tune, 23 minutes, after the alpha underflow fix):
+  "Not reliable", bulk ESS 7 and R-hat 1.53, both on `alpha`.
+
+By the plan fixed before fitting, a failing fit's recovery is reported
+and not judged, and nothing was tuned. As reported, both engines
+over-credit search heavily (hb 15.3, PyMC-Marketing 35 against a true
+1.50), the designed confounding. Seven channels with long adstock need a
+longer or reparameterised fit before business D can test recovery; that
+is a config decision to take with the results in view, so it needs
+recording as such.
+
+## Anomalies come from a rule, not the data card
+
+*2026-12-09, v0.9.1.* The data card describes business D's outage and
+spike. A fitting plan that takes those weeks from it uses knowledge no
+real analyst has. `scripts/business_d_anomalies.py` states a rule and
+writes what it flags to `data/business_d/anomaly_check.json`:
+
+- least squares of log revenue on week fixed effects, geo fixed effects
+  and trends, and the controls, with no media, so regional flights can't
+  hide an anomaly;
+- each geo's robust z (1.4826 × MAD);
+- flag |z| > 5, a threshold fixed before the first run.
+
+It found exactly the two described events (4 geo-weeks, |z| 8 to 15), and
+nothing else above |z| 4. The rule was written knowing the card, so its
+output lists everything it flags.
+
+## Judge a short-term model against the direct part
+
+*2026-12-09, v0.9.1.* With a smooth baseline, slow movements in sales,
+the brand pathway included, go to the baseline. Each channel's ROI then
+estimates its direct part. `truth.json` has `roi_split` (direct, brand
+within and after the window, switch-off, long-term), written by the
+generator from figures already there. It is documentation:
+`weekly.csv` is byte-identical.
+
+The pre-registered P1/P2 name the switch-off ROI. Judging against the
+direct part is a criteria question, so the report shows both, labelled,
+until the reviewer decides. Brand attribution to media is v0.10.

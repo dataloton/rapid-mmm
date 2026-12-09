@@ -32,6 +32,10 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · hb model change: half-saturation with a spend-only prior centre; geo_sd HalfNormal(0.2) kept (0.1 failed criteria fixed in advance). [→](learnings/engines.md#hb-half-saturation-and-halfnormal02-kept)
 - 2026-12-08 · v0.9 · hb exports carry `notes.model_version`; a re-exported pre-half-saturation fit is marked superseded and not used for test design. [→](learnings/engines.md#mark-exports-with-the-model-version-they-were-fitted-with)
 - 2026-12-08 · v0.9 · PyMC-Marketing geo pooling (approved config change after seeing results); per-geo scales from training weeks; unconverged fits stay out of comparisons. [→](learnings/engines.md#pymc-marketing-geo-pooling-and-per-geo-scaling)
+- 2026-12-09 · v0.9.1 · hb: an adstock alpha can underflow to 0 and its gradient then divides by zero (a crash without a C compiler); clip alpha at 1e-12. [→](learnings/engines.md#hbs-adstock-alpha-can-underflow-to-zero)
+- 2026-12-09 · v0.9.1 · Business C's sampler settings don't converge on business D (PyMC-Marketing R-hat 3.8 across modes; hb ESS 7 on alpha), so neither fit is judged; nothing was retuned. [→](learnings/datasets.md#first-fits-on-business-d-didnt-converge)
+- 2026-12-09 · v0.9.1 · PyMC-Marketing takes controls unscaled: a level-like control (distribution ACV 72–94) acts as a second intercept and lets media trade against the baseline; standardise controls. [→](learnings/engines.md#unscaled-controls-make-a-second-intercept)
+- 2026-12-09 · v0.9.1 · Diagnose split chains with per-chain log-likelihood and parameter means: a chain hundreds of units below is stuck (PyMC-Marketing D chain 0); chains that mix within and differ by a few units are competing modes (hb D's TV/OLV carryover swap). [→](learnings/engines.md#tell-a-stuck-chain-from-a-competing-mode)
 
 ## Experiments
 
@@ -131,3 +135,14 @@ link to the entry that replaces it.
 - 2026-12-09 · v0.9 · Release steps live in `docs/RELEASING.md` (linked from CLAUDE.md); scan for >50 MB files after staging; the user tags. [→](learnings/tooling.md#the-release-checklist-lives-in-docsreleasingmd)
 - 2026-12-09 · v0.9 · Never name a client in a committed file, even as an example; the release scan reads names from the git-ignored `.client-names.txt`. [→](learnings/tooling.md#client-names-live-only-in-a-git-ignored-file)
 - 2026-12-09 · v0.9.1 · CI installs only `.[dev]` in another folder: dev extras list every test import (numpy), saved models store paths relative to their folder, and a test scans committed data for absolute paths; merge only with CI green on a pull request. [→](learnings/tooling.md#ci-runs-elsewhere-with-only-dev-installed)
+
+## Datasets
+
+- 2026-12-09 · v0.9.1 · Business D's truth has three ROIs: direct, switch-off (brand effects within the 156 weeks; compare fits with this) and long-term (plus a 104-week tail). [→](learnings/datasets.md#business-d-has-three-rois)
+- 2026-12-09 · v0.9.1 · Awareness is a mediator: business D's fit configs leave it out of the controls, or media lose their brand effect. [→](learnings/datasets.md#awareness-is-a-mediator-not-a-control)
+- 2026-12-09 · v0.9.1 · Anomalies: truth uses revenue as reported (outage included); a spike is a fixed amount so it cancels in every switch-off. [→](learnings/datasets.md#anomalies-and-the-truth)
+- 2026-12-09 · v0.9.1 · Print a new generator's scale (revenue, media share, noise, ROIs) before writing files: a doubled baseline made revenue 15,000x too big. [→](learnings/datasets.md#check-a-generators-scale-before-writing-files)
+- 2026-12-09 · v0.9.1 · Test truth comes from the generator run with and without the change (noise-free, measured weeks plus cool-down), never ROI × spend; business D lists every planned window. [→](learnings/datasets.md#test-truth-comes-from-the-generator-not-roi-x-spend)
+- 2026-12-09 · v0.9.1 · A property test must compute both sides from the simulator, or a broken generator fails it through the stored JSON, not the property. [→](learnings/datasets.md#a-property-test-must-compute-both-sides)
+- 2026-12-09 · v0.9.1 · A fitting plan takes anomaly weeks from a detection rule fixed before it runs (business D: week + geo fixed effects, robust z > 5), never from the data card; record everything it flags. [→](learnings/datasets.md#anomalies-come-from-a-rule-not-the-data-card)
+- 2026-12-09 · v0.9.1 · A model with a smooth baseline measures media's short-term effect: judge it against `roi_split.direct`, and keep pre-registered criteria as written beside it until the reviewer decides. [→](learnings/datasets.md#judge-a-short-term-model-against-the-direct-part)

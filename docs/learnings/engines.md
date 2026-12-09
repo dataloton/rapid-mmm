@@ -295,3 +295,57 @@ Robyn stays an uncalibrated scenario in the v0.10 loop.
 
 `"immediate"` over the dark weeks only may be shown as a labelled
 sensitivity, as a lower bound.
+
+## hb's adstock alpha can underflow to zero
+
+*2026-12-09, v0.9.1.* The first hb fit on business D crashed after 12
+minutes: "Chain 3 failed with: division by zero". Evaluating the model's
+logp and gradient at extreme values of each free parameter found the
+cause: at an adstock log-odds of about -750 the sigmoid is exactly 0, and
+the gradient of `alpha ** arange(l_max)` evaluates `0 ** -1` at lag 0.
+Without a C compiler PyTensor runs that as Python floats and raises,
+instead of returning inf (a divergence). Code fix: `adstock_weights` clips
+alpha at 1e-12, which changes no value above that;
+`tests/test_hb_adstock_gradient.py` failed before it and passes after. The
+fit was rerun with the same config and seed. Not yet on `main` (v0.9.0),
+which has the same function.
+
+## Unscaled controls make a second intercept
+
+*2026-12-09, v0.9.1, from the saved business D fit (engines at 0813e3a),
+without sampling.* PyMC-Marketing 1.5 scales the target and the channels
+but passes controls in raw units. Business D's distribution ACV runs 72–94
+with a within-geo sd of only 1.75. With a per-geo Normal(0, 2) coefficient,
+`gamma × distribution_acv` is almost a constant per geo, so it trades with
+the intercept.
+
+- The intercept went negative in every chain.
+- Controls added 653–806 M and media 206–466 M, against 514 M of revenue.
+  The three parts summed to revenue in each chain, so media traded
+  against the baseline.
+- Price's coefficient changed sign between chains.
+- All draws hit the maximum tree depth, at step sizes of 4e-4 to 1e-3.
+
+hb standardises controls (pooled mean and sd) and gives each one national
+coefficient. The business D fitting plan does the same for PyMC-Marketing
+(`docs/fitting_plans/business_d.md`).
+
+## Tell a stuck chain from a competing mode
+
+*2026-12-09, v0.9.1.* When R-hat is high, read three things per chain:
+parameter means, the log-likelihood summed over the observations, and
+mixing within the chain (lag-1 autocorrelation, tree depth).
+
+- **A stuck chain.** It sits far below the others (PyMC-Marketing on
+  business D: chain 0's log-likelihood is 280–330 units lower, with
+  residual sd 9.6% against 6.2%). A mode that far down carries no
+  posterior weight. Better sampling geometry fixes it; more draws don't.
+- **Competing modes.** Chains mix well within themselves and differ by a
+  few units (hb on business D: chain 0 is 10 units better than chains 1–3,
+  with likelihood sd about 8). There, TV and OLV swap a near-flat 13-week
+  carryover (alpha 0.97 or 0.91), and the pair's total barely moves. Chain
+  counts say nothing about the modes' weights: the better mode held 1
+  chain of 4. Change the model or priors, not the sampler.
+
+hb's saved posterior has no log-probability, so compute the
+log-likelihood from the draws with the code the fit was made with.

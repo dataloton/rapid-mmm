@@ -83,3 +83,8 @@ REVIEW.md
 STATUS.md
 # Client names for the release scan (docs/RELEASING.md); never committed
 .client-names.txt
+# Business D fitted posteriors (large; re-export from the fit folders)
+data/business_d/hb_fit/hb_model/
+data/business_d/pymc_fit/pymc_model.nc
+# Business D fit logs: sampler warnings carry this machine's absolute paths
+data/business_d/**/*.log

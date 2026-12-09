@@ -7,6 +7,81 @@ before v0.9.0 are short summaries of the
 [GitHub Releases](https://github.com/dataloton/rapid-mmm/releases), which
 have the details. All data in the repo is synthetic.
 
+## [0.9.1] - Unreleased
+
+### Planned for this release (not done yet)
+
+Promised during v0.9.0, listed in
+[docs/experiments.md](docs/experiments.md#planned-for-v091). Each item
+moves to Fixed or Changed when it lands.
+
+- **Placebo error:** the weighted all-windows error becomes the default
+  for `design_experiment` and the server's `design_experiment` tool
+  (decided 2026-12-09). It will move sample A's design figures, which this
+  entry will list.
+- **hb's holdout window:** hb's exported window lines up with the other
+  engines when there's a holdout (a code fix; the strict xfail
+  `test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout`
+  waits on it).
+- **The full NumPyro timing rerun on Linux:** the committed
+  `data/business_c/numpyro_timing.json` is partial and has no
+  PyMC-Marketing on NumPyro.
+- **The false positive rate:** the default becomes 5% (`MAX_FPR`, now 10%).
+- **Curves over short windows:** the places that still read a curve as a
+  sustained level over a short window (see v0.9.0's known issues).
+- **A "too little spend variation" data check** (worked example in
+  [docs/validation.md](docs/validation.md)).
+- **Business D:** the fitting plan and the refits
+  ([docs/fitting_plans/business_d.md](docs/fitting_plans/business_d.md)),
+  after the reviewer's check.
+
+### Fixed
+
+- **CI on `main`** (failing after the v0.9.0 merge; fixed in pull request
+  #1, merged as 559ca7f):
+  - **numpy is in the `dev` extras.** `test_shape_identification`,
+    `test_carryover`, `test_experiments` and `test_health` import it, and
+    collecting `test_shape_identification` aborted CI's dev-only run.
+  - **Saved models are portable.**
+    - hb's `meta.json` stores `base_dir` relative to the model folder and
+      resolves it on load. An older save whose absolute path doesn't
+      exist falls back to the longest part of that path found above the
+      model folder.
+    - The Robyn fit blanks `job.json`'s `python` and keeps only the last
+      folder of `plot_folder`.
+    - Business C's hb `meta.json` and two Robyn files were rewritten the
+      same way (a metadata change, no refit).
+  - `tests/test_portable_paths.py` loads a saved hb model copied to
+    another folder and scans committed data for absolute local paths.
+  - `docs/RELEASING.md` adds the same scan and "CI green on a pull request
+    before merging".
+  - Verified in a fresh venv with only `pip install -e ".[dev]"`: 420
+    passed, 17 skipped, from the checkout and from a copy in another
+    folder.
+
+### Changed
+
+- **Business D's pass criteria: a criteria-target change**, decided by the
+  user on 2026-12-09.
+  - The decision came after the first (unconverged, unjudged) fits and
+    before any business D refit.
+  - P1 and P2 keep their thresholds. Their primary target changes from
+    each channel's switch-off ROI to its **direct** ROI
+    (`truth.json` `roi_split`).
+  - Switch-off ROI is reported alongside as the upper reference, not as
+    pass or fail.
+  - **Reason:** the refits give every engine a smooth baseline, so they
+    measure media's short-term effect.
+  - Recorded in `data/business_d/fit_plan.json` (`criteria_revisions`,
+    with the original wording kept) and in
+    `docs/fitting_plans/business_d.md`.
+
+### Moved to v0.10
+
+- Brand attribution to media: crediting each channel with the
+  awareness-mediated part of its effect, which business D's truth reports
+  as `roi_split.<channel>.brand_in_window`.
+
 ## [0.9.0] - 2026-12-09
 
 "Close the loop": design and analyse experiments, remember them, and feed

@@ -1,0 +1,119 @@
+{
+  "seconds": 2408.5,
+  "input": {
+    "geos": 18,
+    "weeks": 156,
+    "channels": 7,
+    "controls": [
+      "price",
+      "promo_acv",
+      "distribution_acv",
+      "holiday",
+      "temperature",
+      "anomaly_ab_calgary_20250707",
+      "anomaly_on_southwest_20240902",
+      "anomaly_on_southwest_20240909",
+      "anomaly_on_southwest_20240916"
+    ],
+    "max_lag": 12,
+    "adstock_weights": 13,
+    "knots": 13,
+    "knot_spacing_weeks": 12.9
+  },
+  "health": "Not reliable",
+  "pass_criteria": {
+    "target": "direct ROI (truth.json roi_split.<channel>.direct); fit_plan.json criteria_revisions, 2026-12-09",
+    "judged": false,
+    "not_judged_because": [
+      "Convergence: FAIL",
+      "Divergences: FAIL",
+      "verdict: Not reliable",
+      "status: FAIL"
+    ],
+    "P1_tv_and_social_covered": true,
+    "P2_at_least_5_of_7_covered": true,
+    "covered": [
+      "display",
+      "influencer",
+      "olv",
+      "social",
+      "tv"
+    ]
+  },
+  "switch_off_reference": {
+    "note": "the same checks against switch-off ROI: the upper reference, not pass or fail",
+    "P1_tv_and_social_covered": true,
+    "P2_at_least_5_of_7_covered": true,
+    "covered": [
+      "display",
+      "influencer",
+      "olv",
+      "social",
+      "tv"
+    ]
+  },
+  "roi": {
+    "audio": {
+      "roi": 2.6282,
+      "roi_ci": [
+        1.9925268972306236,
+        3.483850883077339
+      ],
+      "mroi": 0.8971
+    },
+    "display": {
+      "roi": 1.2959,
+      "roi_ci": [
+        0.22957554802708177,
+        3.6362591645461744
+      ],
+      "mroi": 0.6145
+    },
+    "influencer": {
+      "roi": 0.7467,
+      "roi_ci": [
+        0.15575223478358163,
+        2.0505813650534828
+      ],
+      "mroi": 0.5374
+    },
+    "olv": {
+      "roi": 0.9054,
+      "roi_ci": [
+        0.2830760334394667,
+        1.9747631591113404
+      ],
+      "mroi": 0.4786
+    },
+    "search": {
+      "roi": 19.1136,
+      "roi_ci": [
+        13.911037010391407,
+        23.073363344000366
+      ],
+      "mroi": 14.2055
+    },
+    "social": {
+      "roi": 1.1189,
+      "roi_ci": [
+        0.23575118844580786,
+        2.9945221363638104
+      ],
+      "mroi": 0.4813
+    },
+    "tv": {
+      "roi": 0.9544,
+      "roi_ci": [
+        0.31014656945768687,
+        1.8521633232343537
+      ],
+      "mroi": 0.6815
+    }
+  },
+  "environment": {
+    "meridian": "2.2.2",
+    "python": "3.12.3",
+    "platform": "Linux-6.18.44-fc-v1422-x86_64-with-glibc2.39",
+    "processor": "x86_64"
+  }
+}

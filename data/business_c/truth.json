@@ -1,0 +1,62 @@
+{
+  "note": "Simulated by scripts/generate_business_c.py. Not a real business.",
+  "seed": 9101,
+  "test_seed": 9102,
+  "history": {
+    "weeks": 104,
+    "start": "2024-07-01",
+    "end": "2026-06-22",
+    "geos": 16
+  },
+  "roi_target": {
+    "search": 3.5,
+    "social": 2.0,
+    "tv": 1.2
+  },
+  "roi_realised": {
+    "search": 3.5024509263832084,
+    "social": 2.001013348805946,
+    "tv": 1.2036553938562118
+  },
+  "roi_note": "roi_target is exact without noise; roi_realised includes the realised multiplicative noise on each channel's contribution.",
+  "synergy": {
+    "channels": [
+      "tv",
+      "search"
+    ],
+    "total_history": 40331.62955676604,
+    "share_of_tv_contribution": 0.08
+  },
+  "spend_history": {
+    "search": 398284.1343257066,
+    "social": 326117.3182850692,
+    "tv": 418908.3002621979
+  },
+  "revenue_history": 10416685.700115154,
+  "parameters": {
+    "adstock": {
+      "search": 0.2,
+      "social": 0.4,
+      "tv": 0.6
+    },
+    "l_max": 8,
+    "half_saturation": {
+      "search": 1.5,
+      "social": 2.0,
+      "tv": 0.8
+    },
+    "saturation": "x / (x + k), x = adstocked spend / its history mean per geo",
+    "noise": {
+      "ar_rho": 0.6,
+      "ar_sd": 0.04,
+      "iid_sd": 0.06
+    },
+    "promo_lift": 0.06,
+    "beta": {
+      "search": 0.44554018979698085,
+      "social": 0.25123929546540286,
+      "tv": 0.15677202743131863
+    },
+    "gamma": 0.031118304706705565
+  }
+}

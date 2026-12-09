@@ -1,0 +1,29 @@
+{
+  "csv_path": "data/business_c/weekly.csv",
+  "date_column": "date",
+  "target_column": "revenue",
+  "geo_column": "geo",
+  "channel_columns": {
+    "tv_spend": "tv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "control_columns": [
+    "promo"
+  ],
+  "model_spec": {
+    "adstock": "geometric",
+    "l_max": 8,
+    "saturation": "logistic",
+    "yearly_seasonality": 2
+  },
+  "sampling": {
+    "chains": 4,
+    "draws": 500,
+    "tune": 500,
+    "target_accept": 0.9,
+    "seed": 1,
+    "cores": 2
+  },
+  "experiments": false
+}

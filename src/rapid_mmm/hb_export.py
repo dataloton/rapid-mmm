@@ -696,13 +696,17 @@ def sample(model, sampling: dict):
               random_seed=int(sampling["seed"]), progressbar=bool(sampling.get("progressbar")))
     if sampling.get("cores"):
         kw["cores"] = int(sampling["cores"])
-    nuts = sampling.get("nuts_sampler", "pymc")
+    from .speed import resolve_nuts_sampler
+    nuts, note = resolve_nuts_sampler(sampling.get("nuts_sampler", "pymc"))
     if nuts != "pymc":
         if not has_sampler:
             raise PyMCNotAvailable("this PyMC has no nuts_sampler argument; use 'pymc'")
         kw["nuts_sampler"] = nuts
+    import time
+    t0 = time.perf_counter()
     with model:
         idata = pm.sample(**kw)
+    seconds = time.perf_counter() - t0
     post = idata.posterior
     arrays = {}
     for v in POSTERIOR_VARS:
@@ -711,6 +715,7 @@ def sample(model, sampling: dict):
     free = [rv.name for rv in model.free_RVs]
     diag = diagnostics({v: np.asarray(post[v].values, dtype=float) for v in free if v in post},
                        np.asarray(idata.sample_stats["diverging"].values))
+    diag.update({"sampler": nuts, "sampler_note": note, "sampling_seconds": round(seconds, 1)})
     return arrays, diag
 
 
@@ -967,7 +972,8 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     diag = meta["diagnostics"]
     health = {"source": meta["engine"], **{k: diag[k] for k in (
         "max_r_hat", "max_r_hat_parameter", "divergences", "draws", "min_ess_bulk",
-        "min_ess_parameter")}, "fit": fit}
+        "min_ess_parameter")}, "fit": fit,
+        **{k: diag[k] for k in ("sampler", "sampling_seconds") if k in diag}}
     if spec["holdout"]:
         health["holdout_window"] = {"dates": spec["holdout"]["dates"]}
     checks = _checks(health)
@@ -1016,6 +1022,8 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
                 f"{approx_err:.0%}; treat far-off scenarios' synergy as approximate.")
     if data["attr_notes"]:
         notes["creatives"] = " ".join(data["attr_notes"])
+    if diag.get("sampler_note"):
+        notes["sampler"] = diag["sampler_note"]
     model_info = {
         "model_name": model_name, "engine": meta["engine"], "outcome": outcome,
         "currency": currency, "period": f"{dates[0]}/{dates[-1]}",
@@ -1062,6 +1070,8 @@ def _export(model_dir, args) -> Path:
 
 
 def main_fit(argv: list[str] | None = None) -> None:
+    from .speed import pin_threads
+    pin_threads()
     p = argparse.ArgumentParser(description="Fit rapid-mmm's hierarchical Bayesian MMM (hb) "
                                             "in PyMC and export it.")
     p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")

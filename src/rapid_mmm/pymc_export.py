@@ -45,6 +45,7 @@ RHAT_FAIL = 10.0
 HOLDOUT_MAPE_REVIEW = 0.20
 ATTR_HOLDOUT = "rapid_mmm_holdout"
 ATTR_CALIBRATION = "rapid_mmm_calibration"
+ATTR_SAMPLER = "rapid_mmm_sampler"
 
 ADSTOCKS = {"geometric": "GeometricAdstock", "delayed": "DelayedAdstock",
             "weibull_pdf": "WeibullPDFAdstock", "weibull_cdf": "WeibullCDFAdstock"}
@@ -308,6 +309,12 @@ def extract(
         },
         "calibration": calibration,
     }
+    sampler = json.loads(mmm.idata.attrs.get(ATTR_SAMPLER) or "null")
+    if sampler:
+        model_info["notes"]["sampler"] = sampler["sampler"]
+        model_info["notes"]["sampling_seconds"] = sampler["sampling_seconds"]
+        if sampler.get("note"):
+            model_info["notes"]["sampler_note"] = sampler["note"]
     preds = None
     if include_health:
         health = extract_health(mmm)
@@ -546,10 +553,20 @@ def roas_record(tests: list[dict]) -> dict:
 
 
 def _sample(mmm, X, y, config: dict):
+    import time
+
+    from .speed import resolve_nuts_sampler
     s = dict(config.get("sampling", {}))
     seed = s.pop("seed", 0)
     s.setdefault("progressbar", False)
-    return mmm.fit(X, y, random_seed=seed, **s)
+    nuts, note = resolve_nuts_sampler(s.pop("nuts_sampler", "pymc"))
+    if nuts != "pymc":
+        s["nuts_sampler"] = nuts
+    t0 = time.perf_counter()
+    out = mmm.fit(X, y, random_seed=seed, **s)
+    mmm.idata.attrs[ATTR_SAMPLER] = json.dumps(
+        {"sampler": nuts, "note": note, "sampling_seconds": round(time.perf_counter() - t0, 1)})
+    return out
 
 
 def fit(config: dict):
@@ -681,6 +698,8 @@ def main_export(argv: list[str] | None = None) -> None:
 
 
 def main_fit(argv: list[str] | None = None) -> None:
+    from .speed import pin_threads
+    pin_threads()
     p = argparse.ArgumentParser(
         description="Fit a PyMC-Marketing MMM from a CSV and export it for rapid-mmm.")
     p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")

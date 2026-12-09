@@ -199,3 +199,24 @@ names give the same module objects (class identity holds). A plain
 The editable install has to be reinstalled under the new distribution
 name (`pip uninstall meridian-mcp`, then `pip install -e .`) in every
 environment that had it.
+
+## Warm up before timing a fit
+
+*2026-12-08, v0.9.* The same tiny PyMC-Marketing fit (business C, 20 + 20
+draws, 2 chains) took 90 s the first time in a fresh environment and 25 s
+the next, with the same seed and data: the first fit pays one-off costs
+(imports, PyTensor compilation and caching). `scripts/numpyro_timing.py`
+runs an untimed warm-up fit per engine before the timed ones, and times
+only the sampling call.
+
+## NumPyro is optional and falls back
+
+*2026-12-08, v0.9.* `"nuts_sampler": "numpyro"` in a fit config asks PyMC
+to sample with NumPyro. Whether it can run is checked in a child process
+(`speed.sampler_available`), because JAX built for AVX2 can't be imported
+on this laptop, and importing it in the fit's own process isn't safe. If
+it can't run, the fit uses PyMC's own sampler and the export's notes say
+so: a fallback is never reported as a NumPyro timing. The PyMC-based fit
+commands also pin BLAS/OpenMP to one thread before numpy loads
+(`RAPID_MMM_THREADS=auto` leaves the defaults).
+

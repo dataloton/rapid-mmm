@@ -1,0 +1,45 @@
+{
+  "csv_path": "data/business_c/meridian_weekly_test.csv",
+  "kpi_type": "revenue",
+  "coord_to_columns": {
+    "time": "date",
+    "geo": "geo",
+    "kpi": "revenue",
+    "population": "population",
+    "controls": [
+      "promo"
+    ],
+    "media": [
+      "tv_spend",
+      "search_spend",
+      "social_spend"
+    ],
+    "media_spend": [
+      "tv_spend",
+      "search_spend",
+      "social_spend"
+    ]
+  },
+  "media_to_channel": {
+    "tv_spend": "tv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "media_spend_to_channel": {
+    "tv_spend": "tv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "model_spec": {
+    "max_lag": 8
+  },
+  "sampling": {
+    "n_prior": 500,
+    "n_chains": 4,
+    "n_adapt": 500,
+    "n_burnin": 500,
+    "n_keep": 1000,
+    "seed": 1
+  },
+  "experiments": false
+}

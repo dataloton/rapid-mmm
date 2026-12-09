@@ -123,3 +123,15 @@ outcome units ymean_g times that. hb adds it as a Normal likelihood
 synergy term (Meridian, PyMC-Marketing, Robyn) skip factorial tests with
 a note rather than force them onto a channel's curve.
 
+## The loop demo has three arms, not two
+
+*2026-12-08, v0.9.* A geo test runs after the history, and the registry
+only calibrates a model with tests inside its data period, so a model
+refitted after the test also sees the 8 test weeks, and those weeks are
+informative on their own: a geo model sees TV switched off in half the
+geos. Comparing "before" with "calibrated" would mix the two. So
+business C's loop fits every engine three times: `before` (104 weeks, no
+calibration), `data_only` (112 weeks, no calibration) and `calibrated`
+(112 weeks, the registered test). Configs and seeds are in
+`data/business_c/configs/`, fixed before any fit.
+

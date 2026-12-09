@@ -1,5 +1,5 @@
 import pandas as pd
-import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was /home/claude/
+import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was the original workspace root
 Mc=pd.read_pickle('out/Mc.pkl').drop(columns=['row_id']); Sc=pd.read_pickle('out/Sc.pkl').drop(columns=['row_id']); E=pd.read_pickle(BASE+'work2/E.pkl')
 L=pd.read_pickle('out/log.pkl'); C=pd.read_pickle('out/changes.pkl').drop(columns=['row_id'],errors='ignore')
 C['before']=C.before.astype(str).replace({'None':'','nan':''}); C['after']=C.after.astype(str)

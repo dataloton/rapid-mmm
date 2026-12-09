@@ -1,5 +1,5 @@
 import pandas as pd, numpy as np
-import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was /home/claude/
+import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was the original workspace root
 M=pd.read_pickle(BASE+'work6/M.pkl'); S=pd.read_pickle(BASE+'work6/S.pkl'); E=pd.read_pickle(BASE+'work6/E.pkl')
 POP={'Ontario':16.2e6,'Quebec':9.1e6,'West':13.35e6,'Atlantic':2.67e6}; IDX={'Ontario':1.00,'Quebec':0.96,'West':1.02,'Atlantic':1.04}
 # ---- region factors: sales per head roughly equal across regions

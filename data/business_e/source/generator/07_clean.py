@@ -1,5 +1,5 @@
 import pandas as pd, numpy as np, json
-M=pd.read_pickle('/home/claude/work2/M.pkl'); S=pd.read_pickle('/home/claude/work2/S.pkl'); E=pd.read_pickle('/home/claude/work2/E.pkl')
+M=pd.read_pickle('../work2/M.pkl'); S=pd.read_pickle('../work2/S.pkl'); E=pd.read_pickle('../work2/E.pkl')
 raw_M=M.copy(); raw_S=S.copy()
 PAID_FREE=['Organic Search','Referrals']; FLAT=['Paid Search','P-Max','Organic Search','Referrals']
 log=[]; changes=[]
@@ -10,7 +10,7 @@ def rec(rule,table,challenge,detect,action,idx,flagmask,before,after,col,df):
 # ---- M1 vendor names
 M['row_id']=np.arange(len(M))
 vc=M.vendor.value_counts()
-VENDOR_MASTER=set(pd.read_pickle('/home/claude/work/m.pkl').vendor)|{'Braze','Twilio'}   # agreed vendor list
+VENDOR_MASTER=set(pd.read_pickle('../work/m.pkl').vendor)|{'Braze','Twilio'}   # agreed vendor list
 canon=VENDOR_MASTER
 norm=lambda s: s.lower().replace(' ','')
 cmap={norm(v):v for v in canon}; EXPL={'Meta Ads':'Meta','SFMC':'Salesforce Marketing Cloud'}

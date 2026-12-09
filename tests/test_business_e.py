@@ -120,8 +120,13 @@ def test_source_kept_byte_for_byte():
     every committed one is present. The ignored workbooks may be missing."""
     m = json.loads((D / "source_manifest.json").read_text(encoding="utf-8"))["files"]
     assert len(m) == 23
-    # Only the two files renamed in place (2026-12-09) may differ from the zip.
-    assert {k for k, v in m.items() if "sha256_received" in v} == {"README.md", "truth/planted_truth_v6.json"}
+    # Only the files changed in place on 2026-12-09 may differ from the zip:
+    # the two renamed ones, and the scripts whose absolute paths became relative.
+    assert {k for k, v in m.items() if "sha256_received" in v} == {
+        "README.md", "truth/planted_truth_v6.json",
+        *(f"generator/{s}" for s in ("03_gen6.py", "04_rescale6.py", "06_build_raw_workbook.py",
+                                     "07_clean.py", "08_export_clean_workbook.py", "09_model_data.py",
+                                     "10_brand_model_data.py", "pipeline6_original.sh"))}
     for rel, v in m.items():
         p = D / "source" / rel
         if not p.exists():

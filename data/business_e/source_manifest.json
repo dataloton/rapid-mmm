@@ -1,9 +1,9 @@
 {
- "note": "sha256 of every file in rapid-mmm-v6-data.zip as received 2026-12-09; data/business_e/source holds them byte for byte, except README.md and truth/planted_truth_v6.json, where the dataset's former name was replaced by 'business E' on 2026-12-09 (README: the title and one sentence; planted truth: the 'dataset' value only). For those two, 'sha256' and 'bytes' are the files as kept here and 'sha256_received' / 'bytes_received' the zip's. Neither file is compared by the reproduction check (scripts/business_e_compare.py). The raw and clean workbooks are git-ignored and rebuilt by scripts/business_e_generate.py.",
+ "note": "sha256 of every file in rapid-mmm-v6-data.zip as received 2026-12-09; data/business_e/source holds them byte for byte, except README.md and truth/planted_truth_v6.json, where the dataset's former name was replaced by 'business E' on 2026-12-09 (README: the title and one sentence; planted truth: the 'dataset' value only). On 2026-12-09 the original workspace's absolute paths (a Linux home folder followed by work, work6, work2 or mmm) were also made relative ('../' and the folder: every script runs one level below the workspace root) in the eight generator scripts that had them (03, 04, 06, 07, 08, 09, 10 and pipeline6_original.sh), and README.md's sentence about them was rewritten. For every file changed here, 'sha256' and 'bytes' are the files as kept here and 'sha256_received' / 'bytes_received' the zip's. None of them is compared by the reproduction check (scripts/business_e_compare.py). The raw and clean workbooks are git-ignored and rebuilt by scripts/business_e_generate.py.",
  "files": {
   "README.md": {
-   "bytes": 4275,
-   "sha256": "ba053880c4c58b1b4a33cb39f12c2a1a02719912af1839c758c983a26ec41ebe",
+   "bytes": 4259,
+   "sha256": "24298c769c68dc4eb7716016f6efaa21b88eb1fabdd9ff612c1ef707c31c4a4a",
    "bytes_received": 4269,
    "sha256_received": "21e69aba1b31edc07c965fbcfda8eae69bb5f69bcf3dafd9dd7be084d732d9aa",
    "crlf": false,
@@ -46,14 +46,18 @@
    "committed": true
   },
   "generator/03_gen6.py": {
-   "bytes": 42908,
-   "sha256": "9d18ca0bb869ef09e6cccc6f68ad0bd987164a8508946add23e0bed5fb49f626",
+   "bytes": 42888,
+   "sha256": "22ce154500e387bc4d6647ea0ccbbd96d85074eadd6993322aff6f765931f6d5",
+   "bytes_received": 42908,
+   "sha256_received": "9d18ca0bb869ef09e6cccc6f68ad0bd987164a8508946add23e0bed5fb49f626",
    "crlf": false,
    "committed": true
   },
   "generator/04_rescale6.py": {
-   "bytes": 4431,
-   "sha256": "6d9b672bf3058290f75648ff71b465ace939d2859271ef60d9bf6890a5f9b614",
+   "bytes": 4381,
+   "sha256": "b50aa3f7ada69688ece21eebaedc11a9cbe2fa87562126018d99af90cea69777",
+   "bytes_received": 4431,
+   "sha256_received": "6d9b672bf3058290f75648ff71b465ace939d2859271ef60d9bf6890a5f9b614",
    "crlf": false,
    "committed": true
   },
@@ -64,38 +68,50 @@
    "committed": true
   },
   "generator/06_build_raw_workbook.py": {
-   "bytes": 9273,
-   "sha256": "fc4b91836c95b94143f46b7aa80eaafb11b37dd8e8a740822a6001ea5e3e7627",
+   "bytes": 9253,
+   "sha256": "bb656164f35390d10d2332f028b23ac3946acb4dda86423e4e0f69f192269999",
+   "bytes_received": 9273,
+   "sha256_received": "fc4b91836c95b94143f46b7aa80eaafb11b37dd8e8a740822a6001ea5e3e7627",
    "crlf": false,
    "committed": true
   },
   "generator/07_clean.py": {
-   "bytes": 11594,
-   "sha256": "bd7eebc4e3d620a07a602f0a37e6a55626f2d7d5a8d67b30d5fd68bed2f9e1c1",
+   "bytes": 11554,
+   "sha256": "50612803cb672d817504194579d424abaa7517f9af504d15a050d5b2723e9aa2",
+   "bytes_received": 11594,
+   "sha256_received": "bd7eebc4e3d620a07a602f0a37e6a55626f2d7d5a8d67b30d5fd68bed2f9e1c1",
    "crlf": false,
    "committed": true
   },
   "generator/08_export_clean_workbook.py": {
-   "bytes": 879,
-   "sha256": "5ecbed5327314088278ec05501d659627e5719b8039c9149e300a112ea4c06d9",
+   "bytes": 859,
+   "sha256": "f7a29b009bb1899b9963b1d7b677e3ac48d6d2345e74f34f6ac4841201c57413",
+   "bytes_received": 879,
+   "sha256_received": "5ecbed5327314088278ec05501d659627e5719b8039c9149e300a112ea4c06d9",
    "crlf": false,
    "committed": true
   },
   "generator/09_model_data.py": {
-   "bytes": 5535,
-   "sha256": "a0ac0516423ef5fc23cd051f375f9338273794737789ffcbc6c2b04388be05c1",
+   "bytes": 5515,
+   "sha256": "97c57489fdcf7a7977edea223a10fcda781a6400d085a0a4e47a8e9356f09725",
+   "bytes_received": 5535,
+   "sha256_received": "a0ac0516423ef5fc23cd051f375f9338273794737789ffcbc6c2b04388be05c1",
    "crlf": false,
    "committed": true
   },
   "generator/10_brand_model_data.py": {
-   "bytes": 1587,
-   "sha256": "bd70f79de32b871a4d607021ff4694137ffefd0399419d4bd40776fd7396ea60",
+   "bytes": 1577,
+   "sha256": "7341da384955293a8c29b110f2db91a572ba65c3c461926d466bea43e3dd360d",
+   "bytes_received": 1587,
+   "sha256_received": "bd70f79de32b871a4d607021ff4694137ffefd0399419d4bd40776fd7396ea60",
    "crlf": false,
    "committed": true
   },
   "generator/pipeline6_original.sh": {
-   "bytes": 900,
-   "sha256": "660a9f41bc90dcd8c0d4b25047de826f99c39de8fd52d045d490eccc0fe28233",
+   "bytes": 850,
+   "sha256": "be02bfbffd1721b96dbcc8c896a2084e86125138f872c14ff292dbec74c92d03",
+   "bytes_received": 900,
+   "sha256_received": "660a9f41bc90dcd8c0d4b25047de826f99c39de8fd52d045d490eccc0fe28233",
    "crlf": false,
    "committed": true
   },

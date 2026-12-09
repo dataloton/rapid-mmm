@@ -49,7 +49,7 @@ Effects enter sales in log units, so `target_share_of_sales` and ROI are design 
 
 ## Rebuilding from the seed
 
-The generator re-run was verified to reproduce v6 exactly. The scripts still carry the absolute paths of the original workspace (`/home/claude/work`, `/home/claude/work6`, `/home/claude/work2`, `/home/claude/mmm`), so edit those paths before running. `pipeline6_original.sh` shows the original call order.
+The generator re-run was verified to reproduce v6 exactly. The scripts' paths into the original workspace are relative (`../work`, `../work6`, `../work2`, `../mmm`): run each script from its own folder in a workspace with that layout. `pipeline6_original.sh` shows the original call order.
 
 1. `01_extract_seed.py seed/Canadian_FMCG_MMM_Synthetic_Dataset_seed.xlsx`: extracts m.pkl, s.pkl and e.pkl from the seed.
 2. `02_gen_v1_external_factors.py`: the v1 generator; v6 uses its E.pkl (external factors).

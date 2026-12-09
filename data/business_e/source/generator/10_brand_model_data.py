@@ -1,5 +1,5 @@
 import pandas as pd, numpy as np, numpy.linalg as la, json
-d=pd.read_csv('colab/mmm_model_data.csv'); B=pd.read_pickle('/home/claude/work2/B.pkl'); B['time']=B.week_start.dt.strftime('%Y-%m-%d')
+d=pd.read_csv('colab/mmm_model_data.csv'); B=pd.read_pickle('../work2/B.pkl'); B['time']=B.week_start.dt.strftime('%Y-%m-%d')
 d=d.merge(B[['time','region','brand_awareness_pct','brand_consideration_pct','branded_search_volume']],on=['time','region']); assert len(d)==4992 and d.isna().sum().sum()==0
 d.to_csv('colab/mmm_model_data.csv',index=False)
 POP={'Ontario':16.2e6,'Quebec':9.1e6,'West':13.35e6,'Atlantic':2.67e6}

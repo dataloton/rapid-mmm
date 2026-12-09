@@ -58,6 +58,6 @@ summ=[('Historical period',f"{M.week_start.min():%Y-%m-%d} to {M.week_start.max(
 GX=pd.DataFrame(json.load(open('experiments.json')))[['test','channel','region','start_week','end_week','weeks','design']]
 SM=pd.DataFrame(summ,columns=['item','value'])
 with pd.ExcelWriter(out,engine='xlsxwriter',datetime_format='YYYY-MM-DD',date_format='YYYY-MM-DD') as xw:
-    for name,df in [('Media_Weekly',M),('Sales_Internal',S),('External_Factors',E),('Brand_Health',pd.read_pickle('/home/claude/work2/B.pkl')),('Geo_Experiments',GX),('App_Users',pd.read_pickle('/home/claude/work2/APP.pkl')),('CRM_Holdout_Tests',pd.DataFrame(json.load(open('crm_holdouts.json')))),('Data_Dictionary',DD),('Data_Quality_Issues',DQ),('Dataset_Summary',SM)]:
+    for name,df in [('Media_Weekly',M),('Sales_Internal',S),('External_Factors',E),('Brand_Health',pd.read_pickle('../work2/B.pkl')),('Geo_Experiments',GX),('App_Users',pd.read_pickle('../work2/APP.pkl')),('CRM_Holdout_Tests',pd.DataFrame(json.load(open('crm_holdouts.json')))),('Data_Dictionary',DD),('Data_Quality_Issues',DQ),('Dataset_Summary',SM)]:
         df.to_excel(xw,sheet_name=name,index=False)
     xw.sheets['Dataset_Summary'].set_column(0,0,42); xw.sheets['Dataset_Summary'].set_column(1,1,120)

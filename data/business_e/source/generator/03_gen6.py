@@ -20,8 +20,8 @@ rng = np.random.default_rng(20261118)
 rng6 = np.random.default_rng(6)          # v6 additions only
 import os
 LAYERS = {k: os.environ.get('V6_' + k.upper(), '1') == '1' for k in ['messaging', 'app', 'trade', 'fatigue']}
-W0 = '/home/claude/work/'
-OUT = os.environ.get('V6_OUT', '/home/claude/work6/')
+W0 = '../work/'
+OUT = os.environ.get('V6_OUT', '../work6/')
 m0 = pd.read_pickle(W0 + 'm.pkl'); s0 = pd.read_pickle(W0 + 's.pkl'); E = pd.read_pickle(W0 + 'E.pkl')
 YEARS = {2024: pd.Timestamp('2024-01-08'), 2025: pd.Timestamp('2025-01-06'), 2026: pd.Timestamp('2026-01-05')}
 NW = 156

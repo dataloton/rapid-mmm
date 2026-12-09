@@ -55,7 +55,7 @@ summ=[('Historical period',f"{M.week_start.min():%Y-%m-%d} to {M.week_start.max(
  ('OSA events','Two supply disruptions: P006 all regions, weeks 30-35 of 2024; P002 Quebec and Atlantic, weeks 9-12 of 2026.'),
  ('Data challenges','Every challenge type appears in each year; counts per year are in Data_Quality_Issues.'),
  ('Limitation','All values are synthetic and do not represent a real advertiser.')]
-import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was /home/claude/
+import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was the original workspace root
 GX=pd.DataFrame(json.load(open('experiments.json')))[['test','channel','region','start_week','end_week','weeks','design']]
 SM=pd.DataFrame(summ,columns=['item','value'])
 with pd.ExcelWriter(out,engine='xlsxwriter',datetime_format='YYYY-MM-DD',date_format='YYYY-MM-DD') as xw:

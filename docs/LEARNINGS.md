@@ -151,6 +151,7 @@ alternatives rejected, where implemented) are in
 - 2026-12-09 · v0.9.1 · The release scan reads tracked files only: scan untracked ones too (`git grep --untracked`) before staging; a renamed original keeps its received hash in the manifest. [→](learnings/tooling.md#the-release-scan-reads-tracked-files-only-scan-untracked-ones-before-staging)
 - 2026-12-09 · v0.9.1 · Meridian-only code paths need a cloud check (`-m meridian`) before a fit is planned on them: the plan's alpha_m prior was float32 (Python floats) and Meridian 2.2.2 wants float64; build it with Meridian's backend and float type. [→](learnings/tooling.md#meridian-only-code-needs-a-cloud-check-before-a-fit-is-planned-on-it)
 - 2026-12-09 · v0.9.1 · Scans of `git ls-files` don't see new data until it's committed (business E's absolute paths passed every pre-commit run): run the suite after the last commit in a dry-run clone, or with `git add -N`. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
+- 2026-12-09 · v0.9.1 · A received original that must change (a name, an absolute path) is changed in place, keeps its received hash (`sha256_received`), and the test lists exactly those files; never narrow a scan to pass it. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
 
 ## Datasets
 

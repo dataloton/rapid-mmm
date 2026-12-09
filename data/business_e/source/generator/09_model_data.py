@@ -1,5 +1,5 @@
 import pandas as pd, numpy as np
-Mc=pd.read_pickle('out/Mc.pkl'); Sc=pd.read_pickle('out/Sc.pkl'); E=pd.read_pickle('/home/claude/work2/E.pkl')
+Mc=pd.read_pickle('out/Mc.pkl'); Sc=pd.read_pickle('out/Sc.pkl'); E=pd.read_pickle('../work2/E.pkl')
 POP={'Ontario':16.2e6,'Quebec':9.1e6,'West':13.35e6,'Atlantic':2.67e6}; TOT=sum(POP.values())
 slug=lambda s: s.lower().replace('(','').replace(')','').replace('-','').replace(' ','_')
 DEMAND=['TV','Connected TV','Video (OLV)','Programmatic Video','Paid Social','Paid Search','P-Max','Display','Programmatic','Radio','Print','Out of Home','Digital Out of Home']
@@ -37,7 +37,7 @@ for k,chs in BRAND.items():
     if len(ur):
         ix=pd.MultiIndex.from_arrays([d.region,d.time]); xs=ur.spend.reindex(ix).fillna(0).values/8; xi=(ur.spend if k=='brand_digital' else ur.imp).reindex(ix).fillna(0).values/8
         d[k+'_spend']+=xs; d[k+'_exposure']+=xi
-A=pd.read_pickle('/home/claude/work2/APP.pkl'); A['app_penetration_pct']=(A.app_active_users/A.region.map(POP)*100).round(4)
+A=pd.read_pickle('../work2/APP.pkl'); A['app_penetration_pct']=(A.app_active_users/A.region.map(POP)*100).round(4)
 d=d.merge(A.rename(columns={'week_start':'time'})[['time','region','app_penetration_pct']],on=['time','region'])
 e=E.rename(columns={'week_start':'time','competitor_media_spend_cad':'competitor_spend','competitor_promo_intensity_pct':'competitor_promo','weather_temperature_avg_c':'temperature','inflation_yoy_pct':'inflation','holiday_week_flag':'holiday'})
 d=d.merge(e[['time','region','competitor_spend','competitor_promo','temperature','inflation','holiday']],on=['time','region'])

@@ -20,7 +20,7 @@ rng = np.random.default_rng(20261118)
 rng6 = np.random.default_rng(6)          # v6 additions only
 import os
 LAYERS = {k: os.environ.get('V6_' + k.upper(), '1') == '1' for k in ['messaging', 'app', 'trade', 'fatigue']}
-BASE = os.environ['BUSINESS_E_BASE'].rstrip('/') + '/'   # rapid-mmm copy: was /home/claude/
+BASE = os.environ['BUSINESS_E_BASE'].rstrip('/') + '/'   # rapid-mmm copy: was the original workspace root
 W0 = BASE + 'work/'
 OUT = os.environ.get('V6_OUT', BASE + 'work6/')
 m0 = pd.read_pickle(W0 + 'seed_m.pkl'); s0 = pd.read_pickle(W0 + 'seed_s.pkl'); E = pd.read_pickle(W0 + 'E.pkl')   # rapid-mmm copy: seed_ names

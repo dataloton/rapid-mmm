@@ -1,5 +1,5 @@
 import pandas as pd, numpy as np
-import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was /home/claude/
+import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was the original workspace root
 Mc=pd.read_pickle('out/Mc.pkl'); Sc=pd.read_pickle('out/Sc.pkl'); E=pd.read_pickle(BASE+'work2/E.pkl')
 POP={'Ontario':16.2e6,'Quebec':9.1e6,'West':13.35e6,'Atlantic':2.67e6}; TOT=sum(POP.values())
 slug=lambda s: s.lower().replace('(','').replace(')','').replace('-','').replace(' ','_')

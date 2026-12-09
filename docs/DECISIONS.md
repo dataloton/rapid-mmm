@@ -76,6 +76,13 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Rejected:** keeping the supplier's name for the data folder.
 - **Where:** `data/business_e/`; two received text files renamed in place keep their received hashes (`source_manifest.json`, `tests/test_business_e.py`).
 
+### Business E's absolute paths become relative, like the rename
+- **Date:** 2026-12-09 (Youssef)
+- **Decision:** the runnable generator copies' annotations no longer name the original workspace (a comment fix). In the received originals, the workspace's absolute paths become relative (`../` and the folder, since every script runs one level below the workspace root), and README.md's sentence about them is rewritten. Each changed file keeps its received hash and size (`sha256_received`, `bytes_received`), and the test allows exactly those files to differ from the zip.
+- **Reason:** committed data must carry no absolute local paths, and the rename already set the pattern for changing a received file in place.
+- **Rejected:** leaving the verbatim files out of the path scan (the scan stays over all committed data).
+- **Where:** `data/business_e/generator/`, `data/business_e/source/`, `source_manifest.json`, `tests/test_business_e.py`. The reproduction check still passes (`scripts/business_e_generate.py`, then `scripts/business_e_compare.py`).
+
 ### R27 (part): Business E's two output workbooks aren't committed
 - **Date:** 2026-12-09
 - **Decision (as built, R27 still open):** the generator, its seed workbook and the derived CSVs are committed; the raw and clean workbooks (11 MB each) are git-ignored and rebuilt cell for cell.

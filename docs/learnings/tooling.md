@@ -376,3 +376,13 @@ workspace's absolute paths in the generator copies' annotations and in the
 verbatim source files. Before committing new data, run the suite in a
 dry-run clone after the last commit (or with the files added as
 intent-to-add, `git add -N`), so every scan of tracked files sees them.
+
+Fixed the same day (Youssef's decision, in
+[DECISIONS.md](../DECISIONS.md#business-es-absolute-paths-become-relative-like-the-rename)):
+the copies' comments no longer name the workspace, and the received
+originals' paths became relative (`../` and the folder: each script runs
+one level below the workspace root). Each changed original keeps its
+received hash (`sha256_received`), so the test allows exactly those files
+to differ from the zip, as for the rename. The scan wasn't narrowed. The
+reproduction check (generate, then compare) still passes, since it runs
+the copies and compares outputs, not scripts.

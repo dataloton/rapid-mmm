@@ -1,5 +1,5 @@
 import pandas as pd, numpy as np, json
-import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was /home/claude/
+import os; BASE=os.environ['BUSINESS_E_BASE'].rstrip('/')+'/'   # rapid-mmm copy: was the original workspace root
 M=pd.read_pickle(BASE+'work2/M.pkl'); S=pd.read_pickle(BASE+'work2/S.pkl'); E=pd.read_pickle(BASE+'work2/E.pkl')
 raw_M=M.copy(); raw_S=S.copy()
 PAID_FREE=['Organic Search','Referrals']; FLAT=['Paid Search','P-Max','Organic Search','Referrals']

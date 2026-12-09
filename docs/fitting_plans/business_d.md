@@ -342,7 +342,12 @@ max-scaled revenue, where a geo's mean is 0.58-0.67 of its maximum
   mediator: as a control it would take the brand pathway out of the media
   channels.
 - **Every engine gets a baseline that can move slowly**, with knots one
-  quarter apart (13 weeks, as in point 2): 12 knots over 156 weeks.
+  quarter apart (13 weeks, as in point 2): **13 knots counting both end
+  weeks, 12.9 weeks apart** over weeks 0-155 (155 / 12). *Config decision,
+  2026-12-09, by the user, before any plan fit: this replaces "12 knots",
+  which Meridian 2.2.2 would space 14.1 weeks apart (it places integer
+  knots with `linspace` including both end weeks, confirmed in its
+  source).*
   - **Why** (from the diagnosis): with only a linear trend (hb) or no time
     effect (PyMC-Marketing), the slow brand stock had no home. In hb one
     video channel took it as near-flat 13-week carryover, TV in one chain
@@ -350,15 +355,18 @@ max-scaled revenue, where a geo's mean is 0.58-0.67 of its maximum
     swap.
   - **The cost:** the brand effect then counts as baseline. That is why
     recovery is judged against the direct part (above).
-- **hb (C):** replace the linear trend with a national B-spline (12
-  interior knots) whose coefficients follow a random walk, Normal(0, 0.05)
+- **hb (C):** replace the linear trend with a national B-spline on the
+  same 13 knot positions as Meridian (11 interior knots plus the two end
+  weeks, 12.9 weeks apart; the first draft's "12 interior knots" would
+  have been 11.9 weeks apart) whose coefficients follow a random walk, Normal(0, 0.05)
   steps on the scaled outcome. Keep each geo's intercept and linear trend
   around it.
 - **PyMC-Marketing (K if it builds):** `time_varying_intercept: true` (an
   HSGP over time with PyMC-Marketing's default priors). First check
   without sampling that it builds with `dims=("geo",)` in 1.5. If it
   doesn't, it needs code and goes back to the reviewer.
-- **Meridian (K):** `knots: 12`. Its knots are this baseline. Business C
+- **Meridian (K):** `knots: 13` (12.9 weeks apart). Its knots are this
+  baseline, and the positions hb's spline uses. Business C
   showed a national control needs knots below n_time (LEARNINGS, engines).
 - **Check after each fit:** each geo's residuals against awareness lagged
   4 weeks, and residual lag-1 autocorrelation. A clear correlation means
@@ -403,11 +411,52 @@ business C. The config follows this plan:
 | Geos | 18, with populations from `geos.csv` |
 | Media | seven spend channels |
 | Controls | the five; not awareness |
-| Anomalies | indicators from the rule (C: built in memory by the exporter) |
+| Anomalies | 4 indicator controls (3 low, 1 high geo-week), read from `anomaly_check.json` |
 | Adstock | `max_lag` 12 (13 weights) |
-| ROI prior | default LogNormal(0.2, 0.9) |
-| Baseline | `knots` 12 |
+| ROI prior | default LogNormal(0.2, 0.9) (`media_prior_type` "roi", no custom prior) |
+| Baseline | `knots` 13 (12.9 weeks apart; was 12, changed 2026-12-09 before any plan fit) |
+| Sampling | as business C: 4 chains, n_prior 500, n_adapt 500, n_burnin 500, n_keep 1,000 |
 | Seed | 1 |
+| Output | `data/business_d/meridian_fit/` |
+
+**Where it is** (written 2026-12-09, R24):
+
+- **Config:** `data/business_d/configs/meridian.json`, in the shape of
+  business C's `meridian_before.json`. JSON has no comments, so the notes
+  are here and in `fit_plan.json` `engines_added.meridian`.
+- **Input data: a derived CSV, not an in-memory merge.**
+  `scripts/business_d_meridian_data.py` writes `meridian_weekly.csv`:
+  `weekly.csv` plus each geo's population from `geos.csv`, plus one
+  indicator column per flagged geo-week, read from `anomaly_check.json`.
+  It drops `awareness` (a mediator), so no config can use it as a control.
+  `weekly.csv` doesn't change, and the derived file is only ever
+  regenerated: a test fails if it differs from the script's output.
+  - This replaces the "built in memory by the exporter" in the first
+    draft: the same indicators, with no exporter code change.
+- **Fit script:** `scripts/business_d_meridian.py`, modelled on
+  `business_c_meridian.py`. It regenerates the CSV, checks it, fits,
+  scores recovery and writes `data/business_d/meridian_runs.json`.
+  - `--check` runs everything that doesn't need Meridian: the CSV is
+    the script's output, every configured column is there, numeric and
+    complete, one row per geo-week, positive populations, each indicator
+    is 1 in exactly one geo-week. It passes here.
+  - **Untested until the cloud run:** Meridian's own loading
+    (`CsvDataLoader`), building the model and sampling. Meridian needs
+    AVX2, so they can't run on this laptop.
+
+**Baseline speed (R23 condition 2): 13 knots.** *Config decision made by
+the user on 2026-12-09, before any plan fit.*
+
+- Meridian 2.2.2 places an integer number of knots with `linspace` over
+  the first and last week, both included (the user confirmed this in its
+  source). The 12 knots first written here would be 155 / 11 = **14.1
+  weeks** apart.
+- `knots` 13 gives 155 / 12 = **12.9 weeks**, the one-quarter rule that hb
+  and PyMC-Marketing use. hb's spline uses the same 13 positions, and
+  PyMC-Marketing's HSGP lengthscale prior is matched to the same spacing.
+- `configs/meridian.json` has `knots` 13; `fit_plan.json`
+  `config_decisions` records the change. Read the fitted model's knot
+  locations on the cloud run as a check.
 
 Its export is checked in this repo like any other: convergence standard,
 recovery labelled as above. There is no Meridian "before" fit to record:
@@ -422,6 +471,12 @@ it had no first config.
      half-saturation model, and hb has the alpha-underflow fix.
    - Saved as business D's "before" exports, judged by the convergence
      standard, with recovery reported and not judged if they fail.
+   - **Folders (R24):** configs `configs/hb_before.json` and
+     `configs/pymc_before.json`, byte-identical copies of `hb.json` and
+     `pymc.json` (the output folder is `--out`, not a config field);
+     exports in `data/business_d/hb_before/` and
+     `data/business_d/pymc_before/`. Last night's `hb_fit/` and
+     `pymc_fit/` stay as they are.
    - About 25 minutes for hb and 1 hour for PyMC-Marketing.
 2. **The plan refit:** hb, then PyMC-Marketing, with this plan (after its
    code changes and their tests). Meridian runs off the laptop whenever

@@ -1,11 +1,11 @@
 {
-  "export": "data\\business_d\\pymc_fit",
-  "health_verdict": "Usable with caution",
+  "export": "data/business_d/pymc_fit",
+  "health_verdict": "Not reliable",
   "health": {
-    "verdict": "Usable with caution",
-    "explanation": "The model passed the critical checks, but some results need a closer look before you act on them.",
+    "verdict": "Not reliable",
+    "explanation": "The model failed at least one critical check. Don't base budget decisions on it until the issues below are fixed.",
     "warnings": [
-      "Chains are not fully converged: max R-hat is 3.80 (should be below 1.2); run more MCMC samples."
+      "Convergence: Max R-hat is 3.797 (adstock_alpha): above 1.05, so the chains did not converge; the results are unreliable."
     ],
     "status": "REVIEW",
     "status_summary": "Passed with reviews: look at the flagged checks.",
@@ -35,9 +35,9 @@
     "checks": [
       {
         "name": "Convergence",
-        "status": "REVIEW",
+        "status": "FAIL",
         "channels": [],
-        "message": "Max R-hat is 3.80 (adstock_alpha); above 1.2, so run longer chains."
+        "message": "Max R-hat is 3.797 (adstock_alpha): above 1.05, so the chains did not converge; the results are unreliable."
       },
       {
         "name": "Divergences",
@@ -52,6 +52,7 @@
         "message": "In-sample R\u00b2 0.97, MAPE 2.6%."
       }
     ],
+    "convergence_standard": "R-hat <= 1.01 pass, <= 1.05 review, above fail; divergences none pass, <= 1% of draws review, above fail; minimum bulk ESS >= 400 pass, >= 100 review, below fail.",
     "source": "PyMC-Marketing 1.5.0"
   },
   "ci_level": 0.9,
@@ -63,13 +64,15 @@
         2.4301779070971365
       ],
       "mroi": 1.7939,
-      "true_switch_off": 1.2425756991297234,
       "true_direct": 0.6506904767136422,
+      "true_switch_off": 1.2425756991297234,
       "true_long_term": 1.4294917793729902,
       "true_mroi_switch_off": 0.3628961952053115,
-      "covers": false,
-      "relative_error": 0.5869455690957754,
-      "width_over_truth": 0.7332551038583168,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 2.0304731213513665,
+      "relative_error_switch_off": 0.5869455690957754,
+      "width_over_direct": 1.4002432891270922,
       "between_direct_and_switch_off": false
     },
     "display": {
@@ -79,13 +82,15 @@
         133.21819268471165
       ],
       "mroi": 25.4663,
-      "true_switch_off": 0.4498569923256569,
       "true_direct": 0.44985699232564846,
+      "true_switch_off": 0.4498569923256569,
       "true_long_term": 0.45010728932577593,
       "true_mroi_switch_off": 0.14898732025752875,
-      "covers": false,
-      "relative_error": 149.939967941735,
-      "width_over_truth": 253.8470252319904,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 149.93996794173785,
+      "relative_error_switch_off": 149.939967941735,
+      "width_over_direct": 253.84702523199516,
       "between_direct_and_switch_off": false
     },
     "influencer": {
@@ -95,13 +100,15 @@
         5.318347449871939
       ],
       "mroi": 3.6126,
-      "true_switch_off": 1.680128005641768,
       "true_direct": 1.1033839967941563,
+      "true_switch_off": 1.680128005641768,
       "true_long_term": 1.8649462431651085,
       "true_mroi_switch_off": 0.5182585638691046,
-      "covers": false,
-      "relative_error": 1.2547091574448221,
-      "width_over_truth": 1.6366283624319,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 2.433256247151021,
+      "relative_error_switch_off": 1.2547091574448221,
+      "width_over_direct": 2.4921017112254207,
       "between_direct_and_switch_off": false
     },
     "olv": {
@@ -111,13 +118,15 @@
         4.50047499539875
       ],
       "mroi": 2.1236,
-      "true_switch_off": 1.3221533396722946,
       "true_direct": 0.7004406144572355,
+      "true_switch_off": 1.3221533396722946,
       "true_long_term": 1.517733223681299,
       "true_mroi_switch_off": 0.6889758590855906,
-      "covers": false,
-      "relative_error": 0.8218764251633918,
-      "width_over_truth": 2.350381485611305,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 2.4389781949845313,
+      "relative_error_switch_off": 0.8218764251633918,
+      "width_over_direct": 4.436585581367147,
       "between_direct_and_switch_off": false
     },
     "search": {
@@ -127,13 +136,15 @@
         86.47139972179437
       ],
       "mroi": 16.949,
-      "true_switch_off": 1.5000248189548302,
       "true_direct": 1.5000248189548344,
+      "true_switch_off": 1.5000248189548302,
       "true_long_term": 1.5004558147701483,
       "true_mroi_switch_off": 0.6505451381527866,
-      "covers": false,
-      "relative_error": 22.443945430518212,
-      "width_over_truth": 47.78042561065178,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 22.443945430518145,
+      "relative_error_switch_off": 22.443945430518212,
+      "width_over_direct": 47.78042561065165,
       "between_direct_and_switch_off": false
     },
     "social": {
@@ -143,13 +154,15 @@
         14.755654733606198
       ],
       "mroi": 2.3899,
-      "true_switch_off": 1.8095608937806678,
       "true_direct": 1.3993809955713,
+      "true_switch_off": 1.8095608937806678,
       "true_long_term": 1.928062887880469,
       "true_mroi_switch_off": 0.9811048984468155,
-      "covers": false,
-      "relative_error": 1.8312393451960742,
-      "width_over_truth": 7.107593720753665,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 2.6611187490854866,
+      "relative_error_switch_off": 1.8312393451960742,
+      "width_over_direct": 9.19093776938573,
       "between_direct_and_switch_off": false
     },
     "tv": {
@@ -159,24 +172,37 @@
         0.7775102295573555
       ],
       "mroi": 0.5202,
-      "true_switch_off": 1.5687618370807006,
       "true_direct": 0.8004662348833312,
+      "true_switch_off": 1.5687618370807006,
       "true_long_term": 1.7721202998381398,
       "true_mroi_switch_off": 0.9941914131330066,
-      "covers": false,
-      "relative_error": -0.652464773738658,
-      "width_over_truth": 0.25251215375585406,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": -0.31889694250568423,
+      "relative_error_switch_off": -0.652464773738658,
+      "width_over_direct": 0.49487587726792065,
       "between_direct_and_switch_off": false
     }
   },
   "pass_criteria": {
-    "judged": true,
+    "target": "direct ROI (truth.json roi_split.<channel>.direct); fit_plan.json criteria_revisions, 2026-12-09",
+    "judged": false,
+    "not_judged_because": [
+      "Convergence: FAIL",
+      "verdict: Not reliable"
+    ],
+    "P1_tv_and_social_covered": false,
+    "P2_at_least_5_of_7_covered": false,
+    "covered": []
+  },
+  "switch_off_reference": {
+    "note": "the same checks against switch-off ROI: the upper reference, not pass or fail",
     "P1_tv_and_social_covered": false,
     "P2_at_least_5_of_7_covered": false,
     "covered": []
   },
   "expectations": {
-    "search_point_above_truth": true,
-    "influencer_interval_wider_than_truth": true
+    "search_point_above_true_switch_off": true,
+    "influencer_interval_wider_than_true_direct": true
   }
 }

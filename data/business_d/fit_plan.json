@@ -4,6 +4,28 @@
     "hb": {"config": "configs/hb.json", "out": "hb_fit"},
     "pymc": {"config": "configs/pymc.json", "out": "pymc_fit"}
   },
+  "engines_added": {
+    "date": "2026-12-09",
+    "by": "the user (REVIEW.md R24), before any refit; the first fits' folders above are kept as they are",
+    "before": {
+      "note": "the 'before' record (docs/fitting_plans/business_d.md, Refit order 1): the first configs unchanged, on the v0.9.0 engines. Each config is a byte-identical copy of the first one (the output folder is the --out argument, not a config field)",
+      "hb": {"config": "configs/hb_before.json", "out": "hb_before"},
+      "pymc": {"config": "configs/pymc_before.json", "out": "pymc_before"}
+    },
+    "meridian": {
+      "note": "fitted off this laptop (scripts/business_d_meridian.py); no 'before' fit, it had no first config. Plan point 7: max_lag 12 (13 weights), knots 13 (12.9 weeks apart; see config_decisions), Meridian's default ROI prior LogNormal(0.2, 0.9), anomaly indicators from anomaly_check.json in meridian_weekly.csv",
+      "config": "configs/meridian.json", "out": "meridian_fit"
+    }
+  },
+  "config_decisions": [
+    {
+      "date": "2026-12-09",
+      "kind": "config decision",
+      "decided_by": "the user, before any plan fit (no Meridian fit has run)",
+      "change": "Meridian knots 12 -> 13 in configs/meridian.json",
+      "reason": "Meridian 2.2.2 places integer knots with linspace over the first and last week, both included (confirmed in its source): 12 knots are 155 / 11 = 14.1 weeks apart, 13 knots are 155 / 12 = 12.9 weeks, the one-quarter rule hb and PyMC-Marketing use (R23 condition 2). hb's planned spline uses the same 13 positions (11 interior knots plus both end weeks; the draft's 12 interior knots would have been 11.9 weeks apart)."
+    }
+  ],
   "run": "one fit at a time, OMP_NUM_THREADS=1 and OPENBLAS_NUM_THREADS=1, .venv-pymc with the worktree's src first on PYTHONPATH; hb first, then PyMC-Marketing",
   "config_choices": [
     "Sampler settings copied from business C's before configs (hb: 4 x 500 draws, 1000 tune, target_accept 0.95, seed 1; PyMC-Marketing: 4 x 500, 500 tune, 0.95, seed 1)",

@@ -1,0 +1,71 @@
+{
+  "csv_path": "data/business_d/meridian_weekly.csv",
+  "kpi_type": "revenue",
+  "coord_to_columns": {
+    "time": "date",
+    "geo": "geo",
+    "kpi": "revenue",
+    "population": "population",
+    "controls": [
+      "price",
+      "promo_acv",
+      "distribution_acv",
+      "holiday",
+      "temperature",
+      "anomaly_ab_calgary_20250707",
+      "anomaly_on_southwest_20240902",
+      "anomaly_on_southwest_20240909",
+      "anomaly_on_southwest_20240916"
+    ],
+    "media": [
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend",
+      "display_spend",
+      "audio_spend",
+      "influencer_spend"
+    ],
+    "media_spend": [
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend",
+      "display_spend",
+      "audio_spend",
+      "influencer_spend"
+    ]
+  },
+  "media_to_channel": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "search_spend": "search",
+    "social_spend": "social",
+    "display_spend": "display",
+    "audio_spend": "audio",
+    "influencer_spend": "influencer"
+  },
+  "media_spend_to_channel": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "search_spend": "search",
+    "social_spend": "social",
+    "display_spend": "display",
+    "audio_spend": "audio",
+    "influencer_spend": "influencer"
+  },
+  "model_spec": {
+    "max_lag": 12,
+    "knots": 13,
+    "media_prior_type": "roi"
+  },
+  "sampling": {
+    "n_prior": 500,
+    "n_chains": 4,
+    "n_adapt": 500,
+    "n_burnin": 500,
+    "n_keep": 1000,
+    "seed": 1
+  },
+  "experiments": false
+}

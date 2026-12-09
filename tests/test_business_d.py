@@ -348,8 +348,12 @@ def test_workspace_and_fit_configs_load():
     panel = load_workspace_panel(D)
     assert panel.n_weeks == 156 and len(panel.geos) == 18
     assert set(panel.spend) == set(gd.CHANNELS)
-    for p in (D / "configs").glob("*.json"):
+    configs = sorted((D / "configs").glob("*.json"))
+    assert {p.stem for p in configs} >= {"hb", "pymc", "meridian"}
+    for p in configs:
         cfg = json.loads(p.read_text(encoding="utf-8"))
+        if "coord_to_columns" in cfg:  # Meridian: checked in its own test
+            continue
         assert "awareness" not in cfg["control_columns"], p.name  # a mediator, not a control
         assert "analysis_period" not in cfg and "holdout" not in cfg, p.name
         assert set(cfg["channel_columns"].values()) == set(gd.CHANNELS), p.name
@@ -358,3 +362,104 @@ def test_workspace_and_fit_configs_load():
     spec = parse_hb_config(json.loads((D / "configs" / "hb.json").read_text(encoding="utf-8")),
                            D / "configs")
     assert len(read_panel(spec)["dates"]) == 156
+
+
+# ------------------------------------------------------- recovery scoring
+
+def test_recovery_judges_by_the_convergence_standard_not_the_engine_label():
+    import business_d_recovery as rec
+    # An older engine labelled R-hat 3.80 "Usable with caution"; the standard fails it.
+    health = {"verdict": "Usable with caution", "status": "REVIEW",
+              "checks": [{"name": "Convergence", "status": "FAIL"},
+                         {"name": "Divergences", "status": "PASS"}]}
+    judged, why = rec.judged_by_standard(health)
+    assert not judged and why == ["Convergence: FAIL"]
+    ok = {"verdict": "Reliable", "status": "PASS",
+          "checks": [{"name": c, "status": "PASS"} for c in rec.SAMPLING_CHECKS]}
+    assert rec.judged_by_standard(ok) == (True, [])
+
+
+def test_recovery_scores_p1_p2_against_direct_roi_with_switch_off_as_reference():
+    import business_d_recovery as rec
+    split = TRUTH["roi_split"]
+    # Intervals that hold each channel's direct ROI but not its switch-off ROI
+    # (every brand channel has switch-off well above direct).
+    rows = {}
+    for c in gd.CHANNELS:
+        d, so = split[c]["direct"], split[c]["switch_off"]
+        lo, hi = 0.9 * d, 1.05 * d
+        rows[c] = {"covers_direct": lo <= d <= hi, "covers_switch_off": lo <= so <= hi}
+    direct, ref = rec._coverage(rows, "covers_direct"), rec._coverage(rows, "covers_switch_off")
+    assert direct["P1_tv_and_social_covered"] and direct["P2_at_least_5_of_7_covered"]
+    assert ref["P1_tv_and_social_covered"] is False and set(ref["covered"]) == {"search", "display"}
+    plan = json.loads((D / "fit_plan.json").read_text(encoding="utf-8"))
+    assert "direct" in plan["criteria_revisions"][-1]["pass_criteria_as_revised"]["P1"]
+
+    # On a saved export: coverage is computed against each channel's direct
+    # ROI, the switch-off check sits under the reference block.
+    out = rec.recovery(D / "hb_fit")
+    for c, r in out["channels"].items():
+        lo, hi = r["roi_ci"]
+        assert r["true_direct"] == split[c]["direct"]
+        assert r["covers_direct"] == (lo <= split[c]["direct"] <= hi), c
+        assert r["covers_switch_off"] == (lo <= split[c]["switch_off"] <= hi), c
+    assert out["pass_criteria"]["covered"] == [c for c, r in out["channels"].items()
+                                               if r["covers_direct"]]
+    assert out["switch_off_reference"]["covered"] == [c for c, r in out["channels"].items()
+                                                      if r["covers_switch_off"]]
+    # hb on business D failed convergence (R-hat 1.53, ESS 7): reported, not judged.
+    assert out["pass_criteria"]["judged"] is False
+
+
+# ------------------------------------------------------- Meridian (fitted off this laptop)
+
+def test_meridian_config_follows_the_fitting_plan():
+    """configs/meridian.json: the plan's point 7 and R23 condition 2."""
+    import business_d_meridian_data as md
+    cfg = json.loads((D / "configs" / "meridian.json").read_text(encoding="utf-8"))
+    cols = cfg["coord_to_columns"]
+    hb = json.loads((D / "configs" / "hb.json").read_text(encoding="utf-8"))
+    # Same channels and controls as the other engines, plus the anomaly indicators.
+    assert set(cfg["media_to_channel"].values()) == set(gd.CHANNELS)
+    assert cols["media"] == cols["media_spend"] == list(cfg["media_to_channel"])
+    ind = md.indicators(json.loads((D / "anomaly_check.json").read_text(encoding="utf-8")))
+    assert cols["controls"] == hb["control_columns"] + [i["name"] for i in ind]
+    assert "awareness" not in cols["controls"]  # a mediator, not a control
+    # One quarter: 13 adstock weights (max_lag + 1), as hb and PyMC-Marketing's l_max.
+    assert cfg["model_spec"]["max_lag"] + 1 == hb["model_spec"]["l_max"] == 13
+    # Baseline speed: one quarter between knots, as hb and PyMC-Marketing (R23 cond. 2).
+    # Meridian 2.2.2 places integer knots with linspace over both end weeks.
+    knots = cfg["model_spec"]["knots"]
+    assert knots == 13 and abs((gd.N_HIST - 1) / (knots - 1) - 13) < 0.5
+    assert cfg["model_spec"]["media_prior_type"] == "roi"  # Meridian's default ROI prior
+    assert "prior" not in cfg["model_spec"]  # no truth-derived prior (ground rule 1)
+    assert cfg["sampling"]["seed"] == 1 and cfg["experiments"] is False
+    assert cfg["csv_path"] == "data/business_d/meridian_weekly.csv"
+
+
+def test_meridian_csv_is_weekly_plus_population_and_indicators():
+    import business_d_meridian_data as md
+    fields, rows = md.build()
+    with open(D / "meridian_weekly.csv", newline="", encoding="utf-8") as f:
+        committed = list(csv.DictReader(f))
+    assert committed == rows and list(committed[0]) == fields  # the script's output
+    assert "awareness" not in fields
+    pops = {r["geo"]: r["population"] for r in csv.DictReader(
+        open(D / "geos.csv", newline="", encoding="utf-8"))}
+    ind = md.indicators(json.loads((D / "anomaly_check.json").read_text(encoding="utf-8")))
+    assert len(ind) == 4 and {i["direction"] for i in ind} == {"low", "high"}
+    for src, r in zip(ROWS, committed):
+        assert {k: src[k] for k in src if k != "awareness"} == {k: r[k] for k in src
+                                                                 if k != "awareness"}
+        assert r["population"] == pops[r["geo"]]
+        for i in ind:
+            assert r[i["name"]] == ("1" if (r["geo"], r["date"]) == (i["geo"], i["date"])
+                                    else "0")
+
+
+def test_meridian_fit_script_check_passes_without_meridian():
+    import business_d_meridian as bdm
+    out = bdm.check()
+    assert (out["geos"], out["weeks"], out["channels"]) == (18, 156, 7)
+    assert out["adstock_weights"] == 13 and out["knots"] == 13
+    assert out["knot_spacing_weeks"] == 12.9

@@ -164,3 +164,16 @@ waits on, remove the marker in the same commit, after reading its reason
 (here the reason named the re-export). Then rerun the default suite on
 the committed tree. Committed outputs built from that file need the same
 rerun: the TV grid's `inputs_sha256` stopped matching the new export.
+
+## Judge a fit by the standard's checks, not its label
+
+*2026-12-09, v0.9.1.* Business D's recovery script decided whether a fit
+was judged from the export's verdict string. The PyMC-Marketing exporter
+at 0813e3a still used Meridian's old limits, so R-hat 3.80 came out
+"Usable with caution" and `recovery.json` said `"judged": true` for a fit
+whose chains never converged. The script now reads the health checks
+themselves (`Convergence`, `Divergences`, `Effective sample size`) and
+judges a fit only when none is FAIL and the verdict isn't a failure,
+listing the reasons when it isn't judged.
+`tests/test_business_d.py` failed with the old rule and passes with the
+new one.

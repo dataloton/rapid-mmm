@@ -178,6 +178,30 @@ listing the reasons when it isn't judged.
 `tests/test_business_d.py` failed with the old rule and passes with the
 new one.
 
+## Design ROI isn't realised ROI for flighted channels
+
+*2026-12-09, v0.9.1.* Business E's answer key plants an ROI per channel as a
+design value (target share × sales ÷ spend). Realised direct ROI, from
+re-running the generator with the channel's term removed, is within 3% for
+always-on channels (Search −0.5%, Social +1.3%) but 6–56% above for
+flighted ones (Programmatic Video +56%): flights land in high-sales weeks
+and a log-scale effect takes more revenue there (corr(sales, effect) 0.31
+for Programmatic Video, 0.02 for Search). Judge recovery against the
+realised figure, computed the way the exporters compute ROI, never the
+design value. In log units a group's effect is also less than its members'
+summed (TV + OLV: 0.9% less), so a group's truth switches members off
+together.
+
+## An anomaly rule without the known drivers flags them
+
+*2026-12-09, v0.9.1.* Business D's rule (robust |z| > 5, unchanged) on
+business E's raw sales caught all 12 unit-vs-case rows but missed 8–15%
+restatements (product noise about 13%), and 4 of its 5 unplanted flags
+were low-OSA weeks (0.55–0.59): OSA wasn't a control. The rule and
+threshold stay fixed for this plan; Phase 2's data diagnosis must control
+for known drivers like OSA, distribution and price before flagging, and
+check at the grain issues are planted at.
+
 ## An assert must be able to fail: a guard scans for always-true ones
 
 *2026-12-09, v0.9.1.* Twice a test was written with `assert ... or True`,

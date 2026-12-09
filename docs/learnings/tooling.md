@@ -315,6 +315,18 @@ anywhere else; Robyn's `job.json` (`python`) and `RobynModel-*.json`
 - `docs/RELEASING.md` now has the same scan, and requires CI to be green
   on a pull request before merging.
 
+## A case-insensitive file system breaks generators that rely on case
+
+*2026-12-09, v0.9.1.* Business E's generator writes `m.pkl` / `s.pkl` (the
+seed) and later `M.pkl` / `S.pkl` (the panel) in one folder. On Windows
+the second overwrote the first and step 03 failed with
+`int() argument ... 'Series'`. `fsutil setCaseSensitiveInfo` isn't
+supported here. Fix in our copy only: rename the seed pickles `seed_*.pkl`.
+Then it reproduced v6 exactly (`scripts/business_e_compare.py`: JSON and CSV
+byte for byte, both workbooks cell for cell). Reproduce before using a
+third-party generator's output, and keep the originals untouched with a
+hash manifest (`data/business_e/source_manifest.json`).
+
 ## A fit must run this checkout's code
 
 *2026-12-09, v0.9.1.* The venvs have rapid-mmm installed editable from the
@@ -330,3 +342,13 @@ checkout's older code. Limit: the commands' check lives in the package, so
 it protects only once the imported checkout has it (after merging and
 reinstalling); until then, run fits with `PYTHONPATH=src` or through the
 scripts.
+
+## The release scan reads tracked files only; scan untracked ones before staging
+
+*2026-12-09, v0.9.1.* `git grep --cached` sees staged and committed files,
+so a name in a new, untracked dataset passes it. Before staging, run the
+same scan with `git grep --untracked`, and check it can fire (a planted
+file was caught). A dataset's supplier name goes in `.client-names.txt`
+(business E's former name was added). A received original changed in
+place keeps its received hash beside the new one in the manifest
+(`sha256_received`), and the test allows exactly those files to differ.

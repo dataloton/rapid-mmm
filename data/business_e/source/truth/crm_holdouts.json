@@ -1,0 +1,38 @@
+[
+ {
+  "medium": "CRM - Email",
+  "test_period": "2026-04-06 to 2026-06-28",
+  "holdout_share_pct": 10,
+  "share_of_sales_pct": 1.504,
+  "lo_pct": 1.053,
+  "hi_pct": 1.955,
+  "design": "10% of the eligible audience did not receive the medium for 12 weeks; purchases compared with recipients"
+ },
+ {
+  "medium": "CRM - Push Notification",
+  "test_period": "2026-04-06 to 2026-06-28",
+  "holdout_share_pct": 10,
+  "share_of_sales_pct": 0.669,
+  "lo_pct": 0.468,
+  "hi_pct": 0.869,
+  "design": "10% of the eligible audience did not receive the medium for 12 weeks; purchases compared with recipients"
+ },
+ {
+  "medium": "CRM - SMS",
+  "test_period": "2026-04-06 to 2026-06-28",
+  "holdout_share_pct": 10,
+  "share_of_sales_pct": 0.887,
+  "lo_pct": 0.621,
+  "hi_pct": 1.153,
+  "design": "10% of the eligible audience did not receive the medium for 12 weeks; purchases compared with recipients"
+ },
+ {
+  "medium": "CRM - In-App Message",
+  "test_period": "2026-04-06 to 2026-06-28",
+  "holdout_share_pct": 10,
+  "share_of_sales_pct": 0.485,
+  "lo_pct": 0.339,
+  "hi_pct": 0.63,
+  "design": "10% of the eligible audience did not receive the medium for 12 weeks; purchases compared with recipients"
+ }
+]

@@ -1,0 +1,128 @@
+{
+  "csv_path": "data/business_e/weekly.csv",
+  "kpi_type": "revenue",
+  "coord_to_columns": {
+    "time": "date",
+    "geo": "geo",
+    "kpi": "revenue",
+    "population": "population",
+    "controls": [
+      "price",
+      "discount",
+      "feature_share",
+      "display_share",
+      "osa",
+      "distribution",
+      "competitor_spend",
+      "competitor_promo",
+      "temperature",
+      "holiday",
+      "app_penetration",
+      "organic_search_clicks"
+    ],
+    "media": [
+      "tv_spend",
+      "olv_spend",
+      "streaming_video_spend",
+      "social_spend",
+      "search_spend",
+      "pmax_spend",
+      "display_programmatic_spend",
+      "radio_print_spend",
+      "ooh_dooh_spend",
+      "crm_spend"
+    ],
+    "media_spend": [
+      "tv_spend",
+      "olv_spend",
+      "streaming_video_spend",
+      "social_spend",
+      "search_spend",
+      "pmax_spend",
+      "display_programmatic_spend",
+      "radio_print_spend",
+      "ooh_dooh_spend",
+      "crm_spend"
+    ]
+  },
+  "media_to_channel": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "streaming_video_spend": "streaming_video",
+    "social_spend": "social",
+    "search_spend": "search",
+    "pmax_spend": "pmax",
+    "display_programmatic_spend": "display_programmatic",
+    "radio_print_spend": "radio_print",
+    "ooh_dooh_spend": "ooh_dooh",
+    "crm_spend": "crm"
+  },
+  "media_spend_to_channel": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "streaming_video_spend": "streaming_video",
+    "social_spend": "social",
+    "search_spend": "search",
+    "pmax_spend": "pmax",
+    "display_programmatic_spend": "display_programmatic",
+    "radio_print_spend": "radio_print",
+    "ooh_dooh_spend": "ooh_dooh",
+    "crm_spend": "crm"
+  },
+  "model_spec": {
+    "max_lag": 12,
+    "knots": 13,
+    "media_prior_type": "roi",
+    "adstock_prior": {
+      "tv": [
+        5.42,
+        4.31
+      ],
+      "olv": [
+        1.0,
+        8.4
+      ],
+      "streaming_video": [
+        1.0,
+        8.4
+      ],
+      "social": [
+        1.0,
+        8.4
+      ],
+      "search": [
+        1.0,
+        8.4
+      ],
+      "pmax": [
+        1.0,
+        8.4
+      ],
+      "display_programmatic": [
+        1.0,
+        8.4
+      ],
+      "radio_print": [
+        4.78,
+        15.56
+      ],
+      "ooh_dooh": [
+        4.78,
+        15.56
+      ],
+      "crm": [
+        1.0,
+        8.4
+      ]
+    }
+  },
+  "sampling": {
+    "n_prior": 500,
+    "n_chains": 4,
+    "n_adapt": 500,
+    "n_burnin": 500,
+    "n_keep": 1000,
+    "seed": 1
+  },
+  "experiments": "auto"
+}

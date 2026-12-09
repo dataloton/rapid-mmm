@@ -1,0 +1,137 @@
+"""Business E's committed data (data/business_e): the model CSV against the source,
+truth.json's definitions, the configs against the plan, and that the
+originals are kept byte for byte.
+
+Tests that need the cleaned workbook skip when it is missing (it is
+git-ignored; scripts/business_e_generate.py rebuilds it)."""
+
+from __future__ import annotations
+
+import csv
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+D = ROOT / "data" / "business_e"
+MAIN = ["tv", "olv", "streaming_video", "social", "search", "pmax", "display_programmatic",
+        "radio_print", "ooh_dooh", "crm"]
+GROUPS = {"streaming_video": ["ctv", "programmatic_video"],
+          "display_programmatic": ["display", "programmatic"],
+          "radio_print": ["radio", "print"], "ooh_dooh": ["ooh", "dooh"],
+          "crm": ["crm_email", "crm_push", "crm_sms", "crm_inapp"]}
+
+
+def rows():
+    with open(D / "weekly.csv", newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def test_weekly_shape_and_keys():
+    r = rows()
+    assert len(r) == 624
+    assert {x["geo"] for x in r} == {"ontario", "quebec", "west", "atlantic"}
+    assert len({(x["date"], x["geo"]) for x in r}) == 624
+    for x in r:
+        assert float(x["revenue"]) > 0
+
+
+def rounding_bound(n_members: int) -> float:
+    """weekly.csv rounds every value to 4 decimals (scripts/business_e_data.py), so
+    each is off by at most 5e-5: a group and its n members differ by at most
+    (n + 1) * 5e-5, plus float slack."""
+    return (n_members + 1) * 5e-5 + 1e-9
+
+
+def test_group_columns_are_their_members_sums():
+    for x in rows():
+        for g, members in GROUPS.items():
+            got = float(x[f"{g}_spend"])
+            assert abs(got - sum(float(x[f"{m}_spend"]) for m in members)) <= rounding_bound(len(members))
+        for ch in ("tv", "olv"):
+            parts = [float(x[f"{ch}_{s}_spend"]) for s in ("brand_story", "offer_led", "upper")]
+            assert abs(float(x[f"{ch}_spend"]) - sum(parts)) <= rounding_bound(3)
+
+
+def test_revenue_matches_the_published_model_ready_file():
+    """weekly.csv revenue is the clean workbook's net sales summed per region-week,
+    which is what the generator's own model-ready file carries."""
+    src = D / "source" / "data" / "model_ready" / "mmm_model_data.csv"
+    tot = {}
+    with open(src, newline="", encoding="utf-8") as f:
+        for x in csv.DictReader(f):
+            k = (x["time"][:10], x["region"].lower())
+            tot[k] = tot.get(k, 0.0) + float(x["net_sales_cad"])
+    for x in rows():
+        k = (x["date"], x["geo"])
+        if k in tot:
+            assert float(x["revenue"]) == pytest.approx(tot[k], rel=1e-9)
+
+
+def test_truth_definitions_and_group_is_not_a_sum():
+    t = json.loads((D / "truth.json").read_text(encoding="utf-8"))
+    ch = t["roi_split"]["channels"]
+    for v in ch.values():
+        assert v["switch_off"] == pytest.approx(v["direct"] + v["synergy_in_switch_off"]
+                                                + v["brand_in_window"], abs=1e-5)
+    g = t["roi_split"]["main_model_inputs"]
+    assert set(g) == set(MAIN)
+    # TV alone is a one-member group: same figures as the channel
+    assert g["tv"]["switch_off"] == pytest.approx(ch["tv"]["switch_off"], abs=1e-6)
+    # The video view switches both off together: its switch-off revenue is
+    # not the sum of TV's and OLV's (the synergy and brand sums overlap).
+    v = t["roi_split"]["video_view"]
+    summed = (ch["tv"]["switch_off"] * ch["tv"]["spend_cad"] + ch["olv"]["switch_off"] * ch["olv"]["spend_cad"])
+    assert v["switch_off"] * v["spend_cad"] != pytest.approx(summed, rel=1e-3)
+    # Effects enter in log units, so removing both own terms together takes a
+    # little less revenue than the two removals summed (1 - e^-(a+b) < sum).
+    both = v["direct"] * v["spend_cad"]
+    apart = ch["tv"]["direct"] * ch["tv"]["spend_cad"] + ch["olv"]["direct"] * ch["olv"]["spend_cad"]
+    assert 0.97 * apart < both < apart
+    assert t["generator"]["rebuild_check"]["eff_max_abs_error"] < 1e-9
+
+
+def test_configs_follow_the_plan():
+    """Main configs use the 10 grouped inputs, 13-week adstock, Meridian 13 knots
+    (12.9 weeks apart over 156 weeks); brand health never a control; calibrated
+    configs differ from the main ones only in `experiments`."""
+    c = {p.stem: json.loads(p.read_text(encoding="utf-8")) for p in (D / "configs").glob("*.json")}
+    for e in ("hb", "pymc"):
+        assert sorted(c[e]["channel_columns"].values()) == sorted(MAIN)
+        assert c[e]["model_spec"]["l_max"] == 13
+        assert len(c[f"{e}_full_split"]["channel_columns"]) == 21
+    assert c["meridian"]["model_spec"]["max_lag"] == 12
+    assert c["meridian"]["model_spec"]["knots"] == 13
+    assert sorted(c["meridian"]["media_to_channel"].values()) == sorted(MAIN)
+    for name, cfg in c.items():
+        ctrl = cfg.get("control_columns") or cfg["coord_to_columns"]["controls"]
+        assert not {"brand_awareness", "brand_consideration", "branded_search_volume"} & set(ctrl), name
+        if name.endswith("_calibrated"):
+            base = c[name.removesuffix("_calibrated")]
+            assert cfg["experiments"] == "auto" and base["experiments"] is False
+            assert {k: v for k, v in cfg.items() if k != "experiments"} == \
+                   {k: v for k, v in base.items() if k != "experiments"}
+
+
+def test_source_kept_byte_for_byte():
+    """Every original present matches the zip's sha256 (source_manifest.json);
+    every committed one is present. The ignored workbooks may be missing."""
+    m = json.loads((D / "source_manifest.json").read_text(encoding="utf-8"))["files"]
+    assert len(m) == 23
+    # Only the two files renamed in place (2026-12-09) may differ from the zip.
+    assert {k for k, v in m.items() if "sha256_received" in v} == {"README.md", "truth/planted_truth_v6.json"}
+    for rel, v in m.items():
+        p = D / "source" / rel
+        if not p.exists():
+            assert not v["committed"], rel
+            continue
+        assert hashlib.sha256(p.read_bytes()).hexdigest() == v["sha256"], rel
+
+
+def test_anomaly_check_records_the_planted_results():
+    a = json.loads((D / "anomaly_check.json").read_text(encoding="utf-8"))
+    assert "threshold 5, unchanged" in a["rule"]
+    ids = {x["id"] for x in a["planted_issue_types"]}
+    assert ids == {f"DQ{i:03d}" for i in range(1, 15)}

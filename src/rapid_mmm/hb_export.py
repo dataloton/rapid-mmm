@@ -48,6 +48,7 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
+from .history import record_run
 from .export_common import (
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
@@ -996,13 +997,16 @@ def main_fit(argv: list[str] | None = None) -> None:
     fit(config, model_dir, cfg_path.parent)
     _export(model_dir, args)
     print(f"Saved the posterior to {model_dir}")
+    record_run(args.out, engine="hb", config=config, action="fit")
 
 
 def main_export(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Export an hb fit saved by rapid-mmm-fit-hb.")
     p.add_argument("--model", required=True, help="the folder rapid-mmm-fit-hb saved")
     _common(p)
-    _export(p.parse_args(argv).model, p.parse_args(argv))
+    args = p.parse_args(argv)
+    _export(args.model, args)
+    record_run(args.out, engine="hb", action="export")
 
 
 if __name__ == "__main__":

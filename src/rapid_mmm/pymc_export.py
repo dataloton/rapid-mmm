@@ -27,6 +27,7 @@ import warnings
 from collections import defaultdict
 from pathlib import Path
 
+from .history import record_run
 from .export_common import (
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
@@ -613,6 +614,7 @@ def main_export(argv: list[str] | None = None) -> None:
     _common_args(p)
     args = p.parse_args(argv)
     _export(load_model(args.model), args)
+    record_run(args.out, engine="pymc", action="export")
 
 
 def main_fit(argv: list[str] | None = None) -> None:
@@ -626,6 +628,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     _export(mmm, args)
     stamp_fingerprint(args.out, config["csv_path"])
     print(f"Saved fitted model to {save_model(mmm, args.out)}")
+    record_run(args.out, engine="pymc", config=config, action="fit")
 
 
 if __name__ == "__main__":

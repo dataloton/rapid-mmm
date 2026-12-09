@@ -39,6 +39,7 @@ import subprocess
 from collections import defaultdict
 from pathlib import Path
 
+from .history import record_run
 from .export_common import (
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
@@ -657,6 +658,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     _write(raw, job, extras, args)
     stamp_fingerprint(args.out, config["csv_path"])
     print(f"Saved Robyn output to {model_dir}")
+    record_run(args.out, engine="robyn", config=config, action="fit")
 
 
 def main_export(argv: list[str] | None = None) -> None:
@@ -667,6 +669,7 @@ def main_export(argv: list[str] | None = None) -> None:
     args = p.parse_args(argv)
     raw, job, extras = load_saved(args.model)
     _write(raw, job, extras, args)
+    record_run(args.out, engine="robyn", action="export")
 
 
 __all__ = ["fit", "extract", "extract_health", "parse_robyn_spec", "parse_robyn_holdout",

@@ -23,6 +23,12 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.8 · Sample B: `target_accept` 0.95 cut divergences from 64 to 19; health stays REVIEW. [→](learnings/engines.md#hb-on-simulated-data)
 - 2026-12-08 · v0.9 · Sample A is made-up exports with no weekly data, so calibration demos run on sample business C. [→](learnings/engines.md#sample-business-a-cant-be-recalibrated)
 
+## Experiments
+
+- 2026-12-08 · v0.9 · Registry and run history keep one JSON file per record so runs from different machines never conflict in git; revisions stay inside the file. [→](learnings/experiments.md#one-file-per-record)
+- 2026-12-08 · v0.9 · Calibrate with `sqrt(se² + tau²)`: the method's se plus the placebo check's structural spread. [→](learnings/experiments.md#a-calibration-is-only-as-precise-as-the-test-design)
+- 2026-12-08 · v0.9 · Split a pooled geo lift by spend change with sigmas whose variances sum to the test's: no extra information. [→](learnings/experiments.md#splitting-a-pooled-lift-across-geos)
+
 ## Holdout & leakage
 
 - 2026-12-06 · v0.8 · Scale and normalise with training weeks only; hb leaked about 0.4% through its outcome scale. [→](learnings/holdout-leakage.md#the-hb-engine-leaked-through-its-outcome-scale)

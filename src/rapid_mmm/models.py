@@ -75,6 +75,28 @@ def model_folders(env: Mapping[str, str] | None = None) -> dict[str, Path]:
         "(several models)")
 
 
+def workspace_dir(env: Mapping[str, str] | None = None) -> Path:
+    """The folder that holds the models' shared records: ``experiments/``
+    (the registry), ``runs/`` (run history) and an optional
+    ``workspace.json`` (geo data for experiment design).
+
+    It is the folder of the ``models.json`` in use; for a single export
+    folder, or inline ``name=folder`` pairs, the export folder's parent
+    (where the exporters write run history by default).
+    """
+    env = os.environ if env is None else env
+    spec = (env.get("MMM_MODELS") or "").strip()
+    if spec:
+        if Path(spec).is_file():
+            return Path(spec).resolve().parent
+        first = next(iter(parse_models_spec(spec).values()))
+        return Path(first).resolve().parent
+    folder = Path(env.get("MMM_DATA_DIR") or DEFAULT_DATA_DIR)
+    if (folder / "model_info.json").exists() and not (folder / "models.json").exists():
+        return folder.resolve().parent
+    return folder.resolve()
+
+
 def _single_name(folder: Path) -> str:
     info = json.loads((folder / "model_info.json").read_text(encoding="utf-8"))
     return str(info.get("model_name") or folder.name)

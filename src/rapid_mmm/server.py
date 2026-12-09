@@ -250,6 +250,59 @@ def get_mta_crosscheck(method: str | None = None, evidence: str | None = None,
                           method=method, name=name)
 
 
+def _workspace():
+    from .models import workspace_dir
+    return workspace_dir()
+
+
+@mcp.tool()
+def list_experiments(channel: str | None = None) -> dict:
+    """The experiment registry: every geo test registered, once each.
+
+    Per test: id and revision, design (go_dark, scale_up, creative_swap or
+    factorial), channel(s), dates, geos per group, the lift (or, for a
+    factorial test, the interaction) with its standard error and interval,
+    whether the two analysis methods agreed, and the reliability check's
+    false positive rate and assurance. Every engine's calibration pulls
+    matching tests from this registry. `channel` keeps only tests on it.
+    """
+    from . import registry
+    folder = registry.registry_dir(workspace=_workspace())
+    tests = registry.list_experiments(folder, channel=channel)
+    return {"registry": str(folder), "experiments": tests,
+            "note": ("No experiments registered yet." if not tests else
+                     "Lifts are totals over the treated geos and weeks; negative for a "
+                     "go-dark test (outcome lost when spend was removed).")}
+
+
+@mcp.tool()
+def get_experiment(experiment_id: str) -> dict:
+    """One registered test in full: its design, reliability report, both
+    analysis methods' results, the registered lift, and earlier revisions."""
+    from . import registry
+    return registry.get(registry.registry_dir(workspace=_workspace()), experiment_id)
+
+
+@mcp.tool()
+def get_run_history(channel: str | None = None, model: str | None = None) -> dict:
+    """How the estimates moved across fits and exports over time.
+
+    Every fit or export records a run: engine and version, config hash, data
+    fingerprint, health verdict and each channel's ROI and mROI with
+    intervals. Consecutive runs of the same model are compared, and a move
+    is flagged when a point estimate falls outside the other run's interval.
+    Changes of data or config between runs are marked, since they are a
+    reason for estimates to move. `channel` and `model` (the model_name in
+    the export) narrow it down.
+    """
+    import os
+    from pathlib import Path
+
+    from .history import run_history
+    runs = Path(os.environ.get("MMM_RUNS") or (_workspace() / "runs"))
+    return run_history(runs, channel=channel, model=model)
+
+
 def main() -> None:
     mcp.run()
 

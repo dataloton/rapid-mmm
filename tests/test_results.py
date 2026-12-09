@@ -224,6 +224,9 @@ def test_server_tools_registered():
         "get_model_health",
         "list_models",
         "compare_models",
+        "list_experiments",
+        "get_experiment",
+        "get_run_history",
     }
     assert server.get_channel_roi("search")["roi"] == 3.5
     assert server.optimize_budget(max_change_pct=0.3)["total_change"] > 0

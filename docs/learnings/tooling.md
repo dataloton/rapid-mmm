@@ -28,6 +28,18 @@ recount.
 Committed CSVs are written with `lineterminator="\n"`, or every
 regeneration shows as a full-file diff.
 
+## `.gitattributes` forces LF
+
+*2026-12-08, v0.9.* This extends the CSV lesson above. With
+`core.autocrlf=true`, Windows checkouts got CRLF while generators write LF,
+so rerunning `generate_hb_data.py` showed sample B's four files as modified
+with no content change. `.gitattributes` now sets `eol=lf` for `*.csv`,
+`*.json`, `*.md`, `*.py` and `*.txt` (and `text=auto eol=lf` otherwise), so
+checkouts are LF too. After adding it, files with no local edits were
+deleted and checked out again to turn them LF. Don't run `git checkout` on
+files with uncommitted edits to do this. Before the change, `git diff`
+showed nothing for those files while `git status` still said modified.
+
 ## Patches from a shallow clone
 
 *2026-12-05, v0.2.* `git format-patch` from a shallow clone applies
@@ -233,3 +245,47 @@ minutes. `numpyro.set_host_device_count(chains)` (or
 `XLA_FLAGS=--xla_force_host_platform_device_count=N`) must run before JAX
 loads; the timing script's child sets it first, and `resolve_nuts_sampler`
 sets the flag, or notes that JAX was already loaded.
+
+
+## Edit code with the Edit tool, not scripted replacements
+
+*2026-12-08, v0.9.* Claude made code edits by running a Python script
+(through Bash) that replaced strings in source files. An escape in the
+replacement text, such as `\\n` meant to arrive as the two characters `\n`,
+reached the file as a real newline, leaving an unterminated string literal.
+It happened three times in one session: in `export_common.py` twice and in
+`tests/test_health.py`. The same thing makes the script's search text miss,
+because `\n` in the file no longer matches what the script searches for.
+
+Rule: make code edits with the Edit tool (or write the whole file with
+Write), never with scripted `str.replace` through a shell. When a scripted
+edit is unavoidable (bulk prose in docs), keep backslashes out of it, and
+run `python -m py_compile` on any edited `.py` file before running tests.
+
+## The release checklist lives in docs/RELEASING.md
+
+*2026-12-09, v0.9.* There was no release checklist anywhere (README,
+CHANGELOG, docs, .github), so release steps were reconstructed each time.
+`docs/RELEASING.md` (linked from CLAUDE.md) lists them:
+- the full suite, plus the opt-in marker suites in their own environments
+  (Meridian off this laptop);
+- the CHANGELOG, and the version in both `pyproject.toml` and
+  `__init__.py`;
+- a scan for client data and for files over 50 MB, run after staging,
+  because `git ls-files` doesn't see untracked files;
+- docs figures checked against regenerated outputs.
+
+The user tags the release.
+
+## Client names live only in a git-ignored file
+
+*2026-12-09, v0.9.* The first draft of the release checklist named a
+client's audit folder as an example of what to keep out of the repo, so
+the checklist itself leaked the name (review R19). Committed files never
+name a client, not even as an example: examples are generic (`*-audit*`).
+The names the scan looks for are in `.client-names.txt` at the repo root,
+one per line, git-ignored. The scan reads that file and checks staged and
+tracked paths (`Select-String -SimpleMatch`) and contents
+(`git grep --cached -i -F`). Both checks were shown to catch the old line
+before use. A search of every commit, file path, commit message and ref
+found no other client name in history.

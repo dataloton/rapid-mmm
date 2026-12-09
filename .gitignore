@@ -66,4 +66,20 @@ site/
 
 # The hb sample fit's posterior (large; re-export with rapid-mmm-export-hb)
 data/hb/hb_model/
+
+# Business C's saved fits: the exports beside them are committed; these
+# aren't read by tests, the grid or the dashboard (PyMC-Marketing's is 271 MB,
+# over GitHub's limit; Meridian's model.binpb is covered by *.binpb above).
+# hb_before/hb_model (1.7 MB, read by test_shape_identification) and
+# robyn_before/robyn_model (re-exports without R) stay committed.
+data/business_c/*/pymc_model.nc
+data/business_c/*.zip
+data/business_c/*/robyn_model/robyn_log.txt
 scratch/
+
+# Reviewer notes from the Claude chat (never committed)
+REVIEW.md
+# Claude's step-by-step log for unattended runs (never committed)
+STATUS.md
+# Client names for the release scan (docs/RELEASING.md); never committed
+.client-names.txt

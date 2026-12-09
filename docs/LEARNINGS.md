@@ -28,6 +28,10 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · Registry and run history keep one JSON file per record so runs from different machines never conflict in git; revisions stay inside the file. [→](learnings/experiments.md#one-file-per-record)
 - 2026-12-08 · v0.9 · Calibrate with `sqrt(se² + tau²)`: the method's se plus the placebo check's structural spread. [→](learnings/experiments.md#a-calibration-is-only-as-precise-as-the-test-design)
 - 2026-12-08 · v0.9 · Split a pooled geo lift by spend change with sigmas whose variances sum to the test's: no extra information. [→](learnings/experiments.md#splitting-a-pooled-lift-across-geos)
+- 2026-12-08 · v0.9 · Placebo-in-time's Algorithm 1 centres each simulated posterior on the latent error, without sampling noise; both variants are checked against real null tests. [→](learnings/experiments.md#the-papers-algorithm-1-centres-posteriors-on-the-latent-error)
+- 2026-12-08 · v0.9 · Match geos greedily, then swap partners, then re-randomise until balanced; with few geos report poor balance rather than hide it. [→](learnings/experiments.md#matching-geos-greedy-then-swaps-then-re-randomisation)
+- 2026-12-08 · v0.9 · PyFixest 0.70.1: CRV3 by geo, not `wildboottest()` (a missing extra); its TWFE equals the built-in DiD exactly. [→](learnings/experiments.md#pyfixest-crv3-not-the-wild-bootstrap)
+- 2026-12-08 · v0.9 · CausalPy 0.9: the effect is `post_impact` (chain, draw, obs_ind, treated_units); several treated units can share donors. [→](learnings/experiments.md#causalpy-09-where-the-effect-lives)
 
 ## Holdout & leakage
 

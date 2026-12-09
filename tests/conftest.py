@@ -4,7 +4,7 @@ engine is installed: ``pytest -m robyn`` (about two minutes in R) and
 
 import pytest
 
-OPT_IN = ("robyn", "arima", "hb")
+OPT_IN = ("robyn", "arima", "hb", "pyfixest", "causalpy")
 
 
 def pytest_collection_modifyitems(config, items):

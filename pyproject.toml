@@ -22,6 +22,10 @@ robyn = ["nevergrad>=1.0"]
 arima = ["statsmodels>=0.14"]
 # Only for rapid-mmm's own hierarchical Bayesian engine (rapid-mmm-fit-hb).
 hb = ["pymc>=5.10", "arviz>=0.17"]
+# Only for analyze_experiment's two methods. CausalPy 0.9 needs PyMC < 6, so
+# it usually lives in its own environment (RAPID_MMM_CAUSALPY_PYTHON).
+pyfixest = ["pyfixest>=0.70,<0.71", "pandas>=2"]
+causalpy = ["causalpy>=0.9,<0.10", "pandas>=2"]
 
 [project.scripts]
 rapid-mmm-server = "rapid_mmm.server:main"
@@ -38,6 +42,7 @@ rapid-mmm-export-hb = "rapid_mmm.hb_export:main_export"
 rapid-mmm-benchmark-arima = "rapid_mmm.arima_benchmark:main"
 rapid-mmm-import-mta = "rapid_mmm.mta:main"
 rapid-mmm-dashboard = "rapid_mmm.dashboard:main"
+rapid-mmm-analyze-experiment = "rapid_mmm.analysis:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rapid_mmm", "src/meridian_mcp"]
@@ -50,4 +55,6 @@ markers = [
     "robyn: needs R with Robyn and nevergrad; runs a tiny real fit (pytest -m robyn)",
     "hb: needs PyMC; fits the hb engine on simulated data and checks it recovers the truth (pytest -m hb)",
     "arima: needs statsmodels; runs a real ARIMA benchmark fit (pytest -m arima)",
+    "pyfixest: needs PyFixest (here or RAPID_MMM_PYFIXEST_PYTHON); runs the real DiD (pytest -m pyfixest)",
+    "causalpy: needs CausalPy (here or RAPID_MMM_CAUSALPY_PYTHON); runs a real synthetic control fit (pytest -m causalpy)",
 ]

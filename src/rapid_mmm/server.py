@@ -283,6 +283,99 @@ def get_experiment(experiment_id: str) -> dict:
     return registry.get(registry.registry_dir(workspace=_workspace()), experiment_id)
 
 
+def _panel():
+    from .geo_data import load_workspace_panel
+    return load_workspace_panel(_workspace())
+
+
+@mcp.tool()
+def design_experiment(design: str = "go_dark", channel: str | None = None,
+                      channels: list[str] | None = None, creatives: dict[str, str] | None = None,
+                      weeks: int = 8, spend_change_pct: float | None = None,
+                      geos: list[str] | None = None, rope: float | None = None,
+                      seed: int = 0, register_as: str | None = None) -> dict:
+    """Propose a geo test and say how likely it is to give a clear answer.
+
+    design: go_dark (switch `channel` off in treated geos), scale_up (raise
+    it by `spend_change_pct`, default 0.5), creative_swap (move `channel`'s
+    spend from creatives.control to creatives.treatment), or factorial (a
+    2x2 test of `channels` [A, B], each on or off, which measures their
+    interaction; needs at least 8 geos, 16+ recommended).
+
+    Geos are matched on pre-period weekly outcome (correlation, level and
+    trend), then randomised within matched pairs (re-randomised with a
+    fixed seed until balanced). Returns the groups, pre-period balance
+    (warnings if poor), each model's expected effect from its draws, and a
+    placebo-in-time reliability check on past weeks: false positive rate,
+    assurance (chance of a clear answer if the models are right) and
+    indeterminacy under a ROPE rule, plus what would help when the answer
+    is unlikely to be clear (longer, bigger change, more geos). Needs
+    workspace.json with weekly geo data. `register_as` saves it to the
+    registry as a planned test.
+    """
+    from . import design as _design
+    out = _design.design_experiment(get_models().models, _panel(), design=design,
+                                    channel=channel, channels=channels, creatives=creatives,
+                                    weeks=weeks, spend_change_pct=spend_change_pct, geos=geos,
+                                    rope=rope, seed=seed)
+    if register_as:
+        from . import analysis, registry
+        rec = registry.register(registry.registry_dir(workspace=_workspace()),
+                                analysis.plan_record(out, exp_id=register_as))
+        out["registered"] = {"id": rec["id"], "revision": rec["revision"],
+                             "start_date": rec["start_date"], "end_date": rec["end_date"]}
+    return out
+
+
+@mcp.tool()
+def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
+                               channels: list[str] | None = None,
+                               fixed_cost: float = 0.0) -> dict:
+    """Which test to run next: candidate geo tests ranked by how much they'd
+    cut the models' disagreement (objective "disagreement") or uncertainty
+    ("uncertainty") about ROI, per unit of cost (net outcome given up, plus
+    `fixed_cost` per test). Each candidate comes from design_experiment,
+    with its assurance and false positive rate.
+    """
+    from .recommend import recommend_next_measurement as _rec
+    return _rec(get_models().models, _panel(), weeks=weeks, objective=objective,
+                channels=channels, fixed_cost=fixed_cost)
+
+
+@mcp.tool()
+def analyze_experiment(experiment_id: str, start_date: str | None = None,
+                       end_date: str | None = None, methods: list[str] | None = None,
+                       register: bool = True, source: str = "real") -> dict:
+    """Analyse a registered test once its weeks are in the geo data, with
+    PyFixest (difference in differences, cluster-robust by geo) and CausalPy
+    (Bayesian synthetic control), and say whether they agree. With
+    `register`, the result becomes a new revision of the test, which every
+    engine's calibration then uses (unless the methods disagree). Needs the
+    optional extras rapid-mmm[pyfixest] and rapid-mmm[causalpy] (or
+    RAPID_MMM_PYFIXEST_PYTHON / RAPID_MMM_CAUSALPY_PYTHON); CausalPy takes
+    minutes.
+    """
+    from . import analysis, registry
+    from .geo_data import geo_data_spec
+    folder = registry.registry_dir(workspace=_workspace())
+    rec = registry.get(folder, experiment_id)
+    found = geo_data_spec(_workspace())
+    if not found:
+        raise ValueError("analyze_experiment needs workspace.json with geo_data")
+    spec, base = found
+    start, end = start_date or rec["start_date"], end_date or rec["end_date"]
+    res = analysis.analyze(spec, base, rec, start, end, methods or analysis.METHODS)
+    out = {"experiment_id": experiment_id, **res}
+    if register:
+        new = analysis.build_record(rec, res, exp_id=experiment_id, start_date=start,
+                                    end_date=end, outcome=rec.get("outcome", "revenue"),
+                                    currency=rec.get("currency"), source=source,
+                                    notes=rec.get("notes", ""))
+        saved = registry.register(folder, new)
+        out["registered"] = {"id": saved["id"], "revision": saved["revision"]}
+    return out
+
+
 @mcp.tool()
 def get_run_history(channel: str | None = None, model: str | None = None) -> dict:
     """How the estimates moved across fits and exports over time.

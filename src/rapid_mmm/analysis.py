@@ -1,0 +1,250 @@
+"""Analyse a geo test with two methods and say whether they agree.
+
+The methods run in their own Python processes, so neither library is
+imported here (or by the server):
+
+- ``pyfixest``: frequentist difference in differences, two-way fixed
+  effects with CRV3 cluster-robust errors by geo (methods/pyfixest_did.py).
+- ``causalpy``: Bayesian synthetic control (methods/causalpy_sc.py).
+
+Which Python runs each: ``RAPID_MMM_PYFIXEST_PYTHON`` and
+``RAPID_MMM_CAUSALPY_PYTHON``, else this one. CausalPy 0.9 needs PyMC < 6,
+so it usually has its own environment (see docs/experiments.md).
+
+Verdict between the two, on their intervals at the same level:
+
+- ``agree``: the intervals overlap and neither is clearly on the other
+  side of zero from the other;
+- ``differ_in_certainty``: they overlap, but one excludes zero and the
+  other doesn't;
+- ``disagree``: the intervals don't overlap, or they exclude zero on
+  opposite sides. A test whose methods disagree isn't used for
+  calibration until it's resolved.
+
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+
+from . import registry
+
+METHODS = ("pyfixest", "causalpy")
+_MODULE = {"pyfixest": "rapid_mmm.methods.pyfixest_did", "causalpy": "rapid_mmm.methods.causalpy_sc"}
+_ENV = {"pyfixest": "RAPID_MMM_PYFIXEST_PYTHON", "causalpy": "RAPID_MMM_CAUSALPY_PYTHON"}
+_EXTRA = {"pyfixest": "pyfixest", "causalpy": "causalpy"}
+PRIMARY = "pyfixest"
+
+
+class MethodUnavailable(RuntimeError):
+    pass
+
+
+def interpreter(method: str, env: Mapping[str, str] | None = None) -> str:
+    env = os.environ if env is None else env
+    return env.get(_ENV[method]) or sys.executable
+
+
+def run_method(method: str, spec: dict, env: Mapping[str, str] | None = None,
+               timeout: float = 3600) -> dict:
+    """Run one method in a subprocess and return its result."""
+    if method not in METHODS:
+        raise ValueError(f"method must be one of {', '.join(METHODS)}")
+    py = interpreter(method, env)
+    src = str(Path(__file__).resolve().parent.parent)
+    child_env = dict(os.environ if env is None else env)
+    child_env["PYTHONPATH"] = src + os.pathsep + child_env.get("PYTHONPATH", "")
+    for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+        child_env.setdefault(k, "1")
+    with tempfile.TemporaryDirectory() as tmp:
+        i, o = Path(tmp) / "in.json", Path(tmp) / "out.json"
+        i.write_text(json.dumps(spec), encoding="utf-8")
+        p = subprocess.run([py, "-m", _MODULE[method], "--input", str(i), "--output", str(o)],
+                           env=child_env, capture_output=True, text=True, timeout=timeout)
+        out = json.loads(o.read_text(encoding="utf-8")) if o.exists() else None
+    if out is None:
+        raise RuntimeError(f"{method} failed to start with {py}: {p.stderr.strip()[-800:]}")
+    if out.get("error") == "missing_library":
+        raise MethodUnavailable(
+            f"{method} isn't installed for {py} ({out['message']}). Install it with "
+            f"pip install \"rapid-mmm[{_EXTRA[method]}]\", or point {_ENV[method]} at a Python "
+            "that has it.")
+    if out.get("error"):
+        raise RuntimeError(f"{method} failed: {out['message']}")
+    return out
+
+
+def verdict(a: dict, b: dict) -> tuple[str, str]:
+    (la, ha), (lb, hb) = a["ci"], b["ci"]
+    overlap = la <= hb and lb <= ha
+    sa = 1 if la > 0 else -1 if ha < 0 else 0
+    sb = 1 if lb > 0 else -1 if hb < 0 else 0
+    lvl = f"{a['ci_level']:.0%}"
+    if not overlap or sa * sb == -1:
+        return "disagree", (f"The methods disagree: {a['method']}'s {lvl} interval is "
+                            f"{_fmt(la)} to {_fmt(ha)} and {b['method']}'s is {_fmt(lb)} to "
+                            f"{_fmt(hb)}. Not used for calibration until that's resolved.")
+    if sa != sb:
+        sure, unsure = (a, b) if sa else (b, a)
+        return "differ_in_certainty", (
+            f"The methods agree on the size, but only {sure['method']}'s {lvl} interval "
+            f"excludes zero ({unsure['method']}'s is {_fmt(unsure['ci'][0])} to "
+            f"{_fmt(unsure['ci'][1])}).")
+    return "agree", (f"The methods agree: {a['method']} {_fmt(a['estimate'])} "
+                     f"({_fmt(la)} to {_fmt(ha)}), {b['method']} {_fmt(b['estimate'])} "
+                     f"({_fmt(lb)} to {_fmt(hb)}).")
+
+
+def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end_date: str,
+            methods: Sequence[str] = METHODS, ci_level: float = 0.9, seed: int = 0,
+            pre_weeks: int = 26, sampling: Mapping | None = None,
+            env: Mapping[str, str] | None = None) -> dict:
+    """Analyse a test laid out by ``design`` (design_experiment's output or
+    a registered record) on the geo data, from ``start_date`` to ``end_date``."""
+    groups = design["geos"]
+    spec = {"csv": str((Path(base) / geo_spec["csv"]).resolve()),
+            "date_column": geo_spec.get("date_column", "date"),
+            "geo_column": geo_spec.get("geo_column", "geo"),
+            "outcome_column": geo_spec.get("outcome_column", "revenue"),
+            "groups": groups, "start_date": start_date, "end_date": end_date,
+            "pre_weeks": pre_weeks, "ci_level": ci_level, "seed": seed,
+            "sampling": dict(sampling or {})}
+    results, errors = {}, {}
+    for m in methods:
+        try:
+            results[m] = run_method(m, spec, env)
+        except MethodUnavailable as e:
+            errors[m] = str(e)
+    if len(results) == 2:
+        v, text = verdict(results["pyfixest"], results["causalpy"])
+    elif results:
+        v, text = "single_method", (f"Only {next(iter(results))} ran"
+                                    + (f": {'; '.join(errors.values())}" if errors else "."))
+    else:
+        raise MethodUnavailable("; ".join(errors.values()))
+    return {"methods": results, "unavailable": errors, "verdict": v, "summary": text,
+            "measures": next(iter(results.values()))["measures"]}
+
+
+def test_dates(after: str, weeks: int) -> tuple[str, str]:
+    """The planned window: the week after ``after`` for ``weeks`` weeks."""
+    import datetime
+    start = datetime.date.fromisoformat(after) + datetime.timedelta(weeks=1)
+    return start.isoformat(), (start + datetime.timedelta(weeks=weeks - 1)).isoformat()
+
+
+def plan_record(design: Mapping, *, exp_id: str, start_date: str | None = None,
+                outcome: str = "revenue", currency: str | None = None) -> dict:
+    """A planned test (no result yet) from design_experiment's output."""
+    start, end = test_dates(design["start_after"], design["weeks"])
+    if start_date:
+        import datetime
+        start = start_date
+        end = (datetime.date.fromisoformat(start_date)
+               + datetime.timedelta(weeks=design["weeks"] - 1)).isoformat()
+    fake = {"methods": {}, "verdict": None, "summary": ""}
+    return build_record(design, fake, exp_id=exp_id, start_date=start, end_date=end,
+                        outcome=outcome, currency=currency, source="planned")
+
+
+def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date: str,
+                 end_date: str, outcome: str = "revenue", currency: str | None = None,
+                 source: str = "real", notes: str = "") -> dict:
+    """A registry record from a design and its analysis.
+
+    The registered estimate is PyFixest's when it ran (else CausalPy's);
+    ``structural_sd`` is the placebo check's spread of null effects (tau),
+    so a calibration's se is sqrt(se^2 + tau^2).
+    """
+    res = analysis["methods"]
+    est = None
+    if res:
+        primary = res.get(PRIMARY) or next(iter(res.values()))
+        est = {k: primary[k] for k in ("estimate", "se", "ci", "ci_level")}
+        est["method"] = primary["method"]
+        tau = (((design.get("reliability") or {}).get("null_model") or {}).get("tau")
+               or {}).get("mean")
+        if tau is not None:
+            est["structural_sd"] = tau
+    weeks = next(iter(res.values()))["weeks"] if res else design["weeks"]
+    rec = {"id": exp_id, "design_type": design["design_type"], "start_date": start_date,
+           "end_date": end_date, "weeks": weeks, "geos": design["geos"],
+           "spend": design["spend"], "outcome": outcome, "source": source}
+    if res:
+        rec["analysis"] = {"verdict": analysis["verdict"], "summary": analysis["summary"],
+                           "methods": res}
+    if currency:
+        rec["currency"] = currency
+    if design["design_type"] == "factorial":
+        rec["channels"] = list(design["channels"])
+        if est:
+            rec["interaction"] = est
+        rec["spend"] = {c: dict(design["spend"][c]) for c in design["channels"]}
+    else:
+        rec["channel"] = design["channel"]
+        if est:
+            rec["lift"] = est
+        rec["spend"] = {k: design["spend"][k] for k in ("x", "delta_x")}
+        if design.get("creatives"):
+            rec["creatives"] = design["creatives"]
+    if design.get("reliability"):
+        rel = design["reliability"]
+        rec["reliability"] = {"operating_characteristics": rel["operating_characteristics"],
+                              "null_model": rel["null_model"],
+                              "estimator": rel.get("estimator")}
+    src = design.get("design") if isinstance(design.get("design"), dict) else design
+    rec["design"] = {k: src[k] for k in ("matching", "balance", "expected_effect", "rope",
+                                         "decision_threshold", "verdict") if k in src}
+    if notes:
+        rec["notes"] = notes
+    return registry.validate(rec)
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    import argparse
+
+    from .geo_data import geo_data_spec
+    p = argparse.ArgumentParser(prog="rapid-mmm-analyze-experiment",
+                                description="Analyse a geo test with PyFixest and CausalPy.")
+    p.add_argument("--workspace", required=True, help="folder with workspace.json")
+    p.add_argument("--design", required=True, help="design_experiment output (JSON)")
+    p.add_argument("--start", required=True)
+    p.add_argument("--end", required=True)
+    p.add_argument("--methods", default="pyfixest,causalpy")
+    p.add_argument("--seed", type=int, default=0)
+    p.add_argument("--register", metavar="ID", help="register the result under this id")
+    p.add_argument("--source", default="real", help="real or simulated")
+    p.add_argument("--currency")
+    p.add_argument("--output", help="write the analysis here (JSON)")
+    a = p.parse_args(argv)
+    ws = Path(a.workspace)
+    found = geo_data_spec(ws)
+    if not found:
+        p.error(f"{ws} has no workspace.json with geo_data")
+    spec, base = found
+    design = json.loads(Path(a.design).read_text(encoding="utf-8"))
+    res = analyze(spec, base, design, a.start, a.end, a.methods.split(","), seed=a.seed)
+    print(res["summary"])
+    if a.output:
+        Path(a.output).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8", newline="\n")
+    if a.register:
+        rec = build_record(design, res, exp_id=a.register, start_date=a.start, end_date=a.end,
+                           source=a.source, currency=a.currency)
+        out = registry.register(registry.registry_dir(workspace=ws), rec)
+        print(f"registered {out['id']} (revision {out['revision']})")
+    return 0
+
+
+def _fmt(v: float) -> str:
+    return f"{v:,.0f}" if abs(v) >= 100 else f"{v:,.3g}"
+
+
+if __name__ == "__main__":
+    sys.exit(main())

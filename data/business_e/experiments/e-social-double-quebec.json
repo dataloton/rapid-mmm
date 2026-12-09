@@ -1,54 +1,117 @@
 {
- "schema_version": 1,
- "id": "e-social-double-quebec",
- "revision": 1,
- "design_type": "scale_up",
- "channel": "social",
- "outcome": "revenue",
- "currency": "CAD",
- "start_date": "2026-01-05",
- "end_date": "2026-02-16",
- "weeks": 7,
- "geos": {
-  "treatment": [
-   "quebec"
-  ],
-  "control": [
-   "atlantic",
-   "ontario",
-   "west"
-  ]
- },
- "spend": {
-  "x": {
-   "quebec": 5830.2
+  "schema_version": 1,
+  "id": "e-social-double-quebec",
+  "revision": 2,
+  "registered_at": "2026-12-09T23:00:00Z",
+  "design_type": "scale_up",
+  "channel": "social",
+  "outcome": "revenue",
+  "currency": "CAD",
+  "start_date": "2026-01-05",
+  "end_date": "2026-02-16",
+  "weeks": 7,
+  "measured_weeks": 9,
+  "geos": {
+    "treatment": [
+      "quebec"
+    ],
+    "control": [
+      "atlantic",
+      "ontario",
+      "west"
+    ]
   },
-  "delta_x": {
-   "quebec": 3497.15
-  }
- },
- "lift": {
-  "estimate": 467845.0,
-  "se": 197110.33,
-  "ci": [
-   136234.77,
-   784670.06
+  "spend": {
+    "x": {
+      "quebec": 5830.2
+    },
+    "delta_x": {
+      "quebec": 3497.15
+    }
+  },
+  "lift": {
+    "estimate": 467845.0,
+    "se": 197110.33,
+    "ci": [
+      136234.77,
+      784670.06
+    ],
+    "ci_level": 0.9,
+    "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+    "pct": {
+      "estimate": 4.43,
+      "ci": [
+        1.29,
+        7.43
+      ],
+      "test_sales": 11036235
+    }
+  },
+  "source": "simulated",
+  "notes": [
+    "Business E test 'Paid social doubled': Paid social budget doubled in Quebec only.",
+    "Quebec's regional paid social was doubled, so the added spend is half its regional paid social in the test weeks; x is the region's weekly social in the data less that.",
+    "The readout's post-period is the 7 test weeks plus 2 more (generator/05_did_experiments.py), so measured_weeks is 9; its lift is over those weeks.",
+    "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit."
   ],
-  "ci_level": 0.9,
-  "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
-  "pct": {
-   "estimate": 4.43,
-   "ci": [
-    1.29,
-    7.43
-   ],
-   "test_sales": 11036235
-  }
- },
- "source": "simulated",
- "notes": [
-  "Business E test 'Paid social doubled': Paid social budget doubled in Quebec only.",
-  "Quebec's regional paid social was doubled, so the added spend is half its regional paid social in the test weeks; x is the region's weekly social in the data less that.",
-  "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit."
- ]
+  "exclude_from_calibration": "the readout (+467,845, 19.1 per added dollar) is about 9 times the generator's true lift for this exact test (51,548 over the readout's 9 weeks, 2.1 per dollar; data/business_e/test_truth.json). The spend change matches the clean data; the readout compares Jan-Feb 2026 with Sep-Oct 2025, and over that gap Quebec moved against the other regions by about 3.9 log points for reasons other than social (consideration 2.35, other media 0.84, app adoption 0.69). Not used until the reviewer decides how to re-read it.",
+  "history": [
+    {
+      "revision": 1,
+      "registered_at": null,
+      "record": {
+        "schema_version": 1,
+        "id": "e-social-double-quebec",
+        "design_type": "scale_up",
+        "channel": "social",
+        "outcome": "revenue",
+        "currency": "CAD",
+        "start_date": "2026-01-05",
+        "end_date": "2026-02-16",
+        "weeks": 7,
+        "geos": {
+          "treatment": [
+            "quebec"
+          ],
+          "control": [
+            "atlantic",
+            "ontario",
+            "west"
+          ]
+        },
+        "spend": {
+          "x": {
+            "quebec": 5830.2
+          },
+          "delta_x": {
+            "quebec": 3497.15
+          }
+        },
+        "lift": {
+          "estimate": 467845.0,
+          "se": 197110.33,
+          "ci": [
+            136234.77,
+            784670.06
+          ],
+          "ci_level": 0.9,
+          "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+          "pct": {
+            "estimate": 4.43,
+            "ci": [
+              1.29,
+              7.43
+            ],
+            "test_sales": 11036235
+          }
+        },
+        "source": "simulated",
+        "notes": [
+          "Business E test 'Paid social doubled': Paid social budget doubled in Quebec only.",
+          "Quebec's regional paid social was doubled, so the added spend is half its regional paid social in the test weeks; x is the region's weekly social in the data less that.",
+          "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit."
+        ]
+      }
+    }
+  ]
 }

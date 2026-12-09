@@ -42,8 +42,60 @@ def test_business_d_meridian_plan_alpha_m_is_float64_with_the_plan_means():
     if hasattr(mmm, "prior_broadcast"):            # Meridian's per-channel view
         priors.append(mmm.prior_broadcast.alpha_m)
     for dist in priors:
-        assert np.dtype(dist.dtype.as_numpy_dtype) == np.dtype(backend.np_float_dtype) == np.float64
+        # A NumPy type under Meridian's JAX backend, a TF DType (with
+        # as_numpy_dtype) under TensorFlow.
+        assert np.dtype(getattr(dist.dtype, "as_numpy_dtype", dist.dtype)) == np.dtype(backend.np_float_dtype) == np.float64
         means = np.asarray(dist.mean(), dtype=float).reshape(-1)
         assert means.shape == (len(channels),)
         for c, m in zip(channels, means):
             assert m == pytest.approx(EXPECTED_MEAN.get(c, DIGITAL_MEAN), abs=0.01), c
+
+
+
+def test_business_d_point_11c_masks_the_anomaly_weeks_without_indicator_controls():
+    """Plan point 11C: the four anomaly region-weeks leave the likelihood
+    through Meridian 2.2.2's per-geo holdout, and no indicator control is
+    left (each became a per-region intercept after standardising)."""
+    cfg = json.loads((BD / "configs" / "meridian_plan_11c.json").read_text(encoding="utf-8"))
+    cfg["csv_path"] = str(ROOT / cfg["csv_path"])
+    mmm = mx.build_model(cfg)
+    assert not [c for c in mmm.input_data.control_variable.values if str(c).startswith("anomaly_")]
+    assert mx.masked_geo_weeks_from_model(mmm) == cfg["exclude_geo_weeks"]
+    assert mx.holdout_window_from_model(mmm) is None          # a mask, not a validation holdout
+    mask = getattr(mmm, "holdout_id", None)
+    if mask is not None:                                       # resolved (geo, time) mask
+        mask = np.asarray(mask)
+        geos = [str(g) for g in mmm.input_data.geo.values]
+        times = [str(x)[:10] for x in mmm.input_data.time.values]
+        want = np.zeros((len(geos), len(times)), bool)
+        for g, d in cfg["exclude_geo_weeks"]:
+            want[geos.index(g), times.index(d)] = True
+        assert (mask == want).all()
+
+
+def test_business_e_converted_prior_sets_tvs_roi_prior_in_meridians_order():
+    """Business E plan point 6: the calibrated config's converted TV prior
+    reaches roi_m at TV's position; every other channel keeps Meridian's
+    default, in its own float type."""
+    from meridian import backend
+    from meridian.model import prior_distribution
+
+    from rapid_mmm.calibrate import pull_for_fit
+
+    be = ROOT / "data" / "business_e"
+    path = be / "configs" / "meridian_calibrated.json"
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg["csv_path"] = str(ROOT / cfg["csv_path"])
+    cfg["meridian_fit"] = str(ROOT / cfg["meridian_fit"])
+    cfg, rec = pull_for_fit("meridian", cfg, path, be / "meridian_calibrated")
+    mmm = mx.build_model(cfg)
+    roi = mmm.model_spec.prior.roi_m
+    names = [str(c) for c in mmm.input_data.media_channel.values]
+    loc, scale = np.asarray(roi.loc), np.asarray(roi.scale)
+    want = cfg["roi_priors"][0]["roi_prior"]
+    i = names.index("tv")
+    assert (loc[i], scale[i]) == pytest.approx((want["mu"], want["sigma"]))
+    default = prior_distribution.PriorDistribution().roi_m
+    others = [j for j in range(len(names)) if j != i]
+    assert np.allclose(loc[others], float(np.asarray(default.loc).reshape(-1)[0]))
+    assert np.dtype(getattr(roi.dtype, "as_numpy_dtype", roi.dtype)) == np.dtype(backend.np_float_dtype)

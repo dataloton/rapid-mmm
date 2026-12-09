@@ -308,3 +308,55 @@ search pause. A spend change read from the region's totals is wrong.
 Check the implied return (lift ÷ spend change) against the models before
 calibrating. Business E's social doubling implies 19 per dollar (5.6–32),
 far above every model; it is used as measured.
+
+## Validate a readout against the exact test before calibrating
+
+*2026-12-09, v0.9.1.* Business E's four readouts are the dataset's own
+difference in differences (`generator/05_did_experiments.py`). Checked
+against the generator's true lift for each exact test (region, weeks,
+spend change; `scripts/business_e_test_truth.py`):
+
+| Test | Readout | True lift, same weeks | Per added or removed dollar (readout / truth) | Used |
+|---|---|---|---|---|
+| TV go-dark, Atlantic | −177,364 | −176,028 | 3.2 / 3.2 | yes |
+| Search pause, West | −933,257 | −476,187 | 5.8 / 2.9 | no: confounded |
+| Social doubled, Quebec | +467,845 | +51,548 | 19.1 / 2.1 | no: confounded |
+| OLV heavy-up, Ontario | −723,002 | not computed (OLV has message themes and no test multiplier) | −4.7 | no: negative |
+
+- **The window:** the readout's post-period is the test weeks plus 2. The
+  records first said the test weeks only; revision 2 sets
+  `measured_weeks`.
+- **The cause:** the readout compares the post weeks with 8 weeks up to 40
+  before (holiday weeks and other tests excluded). Over that gap other
+  drivers moved in the test region. Quebec: consideration +2.35, other
+  media +0.84, app adoption +0.69 log points against the controls, beside
+  social's own 0.45. West: app adoption −1.74, consideration −0.46, other
+  media −0.38, beside search's −2.58.
+- **Spend changes were right:** each matches the clean data to the
+  dollar.
+- **The data-only screen** (`scripts/business_e_readout_checks.py`; the
+  entry `experiment-readout-confounded`) fires on social and search, and on
+  TV too, whose readout matches the truth. It flags a readout for review;
+  it doesn't decide. On simulated data the truth decides; on real data a
+  flagged readout needs a re-read (a closer pre-period, the moved drivers
+  as controls) before it calibrates anything.
+
+## Convert a go-dark into a Meridian ROI prior through the model's own prediction
+
+*2026-12-09, v0.9.1.* Meridian's ROI prior describes switch-off ROI. A
+go-dark readout measures the experiment: in window, with carryover after.
+So the uncalibrated fit's export predicts that exact experiment (region,
+weeks at the test's spend, the readout's extra weeks back at x, curve and
+adstock draw by draw). The channel's ROI draws are scaled by measured ÷
+predicted, with the measured lift drawn from Normal(lift, se), and a
+LogNormal is fitted to the product.
+
+- Business E's TV: the model predicts −297k (median) against a measured
+  −177k, a ratio of 0.58. The prior's median moves from 8.26 to 4.79
+  (truth 3.34).
+- A ratio positive on fewer than 90% of draws is refused: a LogNormal
+  can't carry a sign the model disagrees with (OLV's negative heavy-up).
+- It stays a labelled sensitivity: a scale ratio can't correct the
+  carryover's shape.
+- Lift ÷ spend as ROI is refused for go-darks unless named
+  (`"lift_over_spend"`).

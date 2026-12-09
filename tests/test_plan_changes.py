@@ -454,3 +454,35 @@ def test_pymc_plan_intercept_prior_is_applied_per_geo():
     bad["model_spec"]["effect_prior"] = "default"
     with pytest.raises(ValueError, match="intercept_prior needs geo_pooling"):
         px._build(bad, ch, df)
+
+
+
+def test_business_d_point_11c_config_masks_the_rules_weeks_and_drops_the_indicators():
+    """meridian_plan_11c.json is the plan refit's config with point 11C's
+    changes only: the anomaly indicator controls dropped, the anomaly rule's
+    region-weeks masked (read from its output, as hb's and PyMC-Marketing's),
+    and the warm-up at 1,000 + 1,000. The committed refit's record still
+    matches meridian_plan.json."""
+    cfgs = BD / "configs"
+    old = json.loads((cfgs / "meridian_plan.json").read_text(encoding="utf-8"))
+    new = json.loads((cfgs / "meridian_plan_11c.json").read_text(encoding="utf-8"))
+    rule = anomaly_geo_weeks(BD / "anomaly_check.json")
+    assert new.pop("exclude_geo_weeks") == sorted(rule["exclude_geo_weeks"] + rule["event_geo_weeks"])
+    dropped = [c for c in old["coord_to_columns"]["controls"] if c not in new["coord_to_columns"]["controls"]]
+    assert len(dropped) == 4 and all(c.startswith("anomaly_") for c in dropped)
+    assert (new["sampling"].pop("n_adapt"), new["sampling"].pop("n_burnin")) == (1000, 1000)
+    old["sampling"].pop("n_adapt"), old["sampling"].pop("n_burnin")
+    old["coord_to_columns"]["controls"] = new["coord_to_columns"]["controls"]
+    assert new == old and "tau_g_prior" not in new["model_spec"]
+
+
+def test_meridian_mask_groups_by_geo_and_rejects_unknown_geos():
+    from rapid_mmm import meridian_export as mx
+
+    weeks = [["on_southwest", "2024-09-09"], ["ab_calgary", "2025-07-07"], ["on_southwest", "2024-09-02"]]
+    assert mx.mask_groups(weeks) == {"ab_calgary": ["2025-07-07"],
+                                     "on_southwest": ["2024-09-02", "2024-09-09"]}
+    with pytest.raises(ValueError, match="isn't in the data"):
+        mx.mask_groups(weeks, geos=["on_southwest"])
+    with pytest.raises(ValueError, match="empty"):
+        mx.mask_groups([])

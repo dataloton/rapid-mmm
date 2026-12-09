@@ -7,7 +7,9 @@ fix, workaround, root cause or decision. If an entry turns out wrong,
 don't delete it: strike it through, add *Superseded YYYY-MM-DD by* and a
 link to the entry that replaces it. Decisions themselves (date, reason,
 alternatives rejected, where implemented) are in
-[DECISIONS.md](DECISIONS.md).
+[DECISIONS.md](DECISIONS.md). Modelling findings for real runs (symptom,
+diagnosis, fixes, evidence) are entries in the knowledge base,
+`src/rapid_mmm/knowledge/` ([knowledge.md](knowledge.md)).
 
 ## Engines
 
@@ -43,8 +45,13 @@ alternatives rejected, where implemented) are in
 - 2026-12-09 · v0.9.1 · The ROI-scaled prior is exact in hb, approximate in PyMC-Marketing (through lam's prior median: 5–15% under); report the implied ROI prior per channel. [→](learnings/engines.md#the-roi-scaled-prior-is-exact-in-hb-approximate-in-pymc-marketing)
 - 2026-12-09 · v0.9.1 · PyMC-Marketing's intercept lengthscale is in weeks on weekly data; its default (90% 1.2–13.7) is finer than the 12.9-week knots, so set `intercept_lengthscale`; don't name dims after its variables. [→](learnings/engines.md#pymc-marketings-time-varying-intercept-the-lengthscale-is-in-weeks)
 - 2026-12-09 · v0.9.1 · Under a time-varying intercept, PyMC-Marketing's `intercept` prior is the prior on `intercept_baseline`; the plan's Normal(0.5, 0.5) per geo needs per-geo max scaling (geo pooling). [→](learnings/engines.md#pymc-marketings-intercept-prior-under-a-time-varying-intercept)
+- 2026-12-09 · v0.9.1 · Every Bayesian export carries `model_info.chains` (per-chain carryover, ROI, log-density, divergences; hb's log-density is its outcome log-likelihood); business D's odd hb chain is the better fit, not stuck. [→](learnings/engines.md#per-chain-summaries-in-every-export)
 - 2026-12-09 · v0.9.1 · A 13-knot (12.9-week) baseline reproduces the yearly cycle (R² 0.99): yearly Fourier terms beside it are nearly collinear; leave the year to them only with knots about a year apart. [→](learnings/engines.md#a-129-week-baseline-already-carries-the-year)
-- 2026-12-09 · v0.9.1 · Meridian's national baseline absorbs a control that moves nationally (business D distribution, R² 0.99): R-hat 8 on `mu_t` while media agree; use the control relative to the regions (a hypothesis until per-chain checks). [→](learnings/engines.md#meridians-baseline-absorbs-a-control-that-moves-nationally)
+- ~~2026-12-09 · v0.9.1 · Meridian's national baseline absorbs a control that moves nationally (business D distribution, R² 0.99): R-hat 8 on `mu_t` while media agree; use the control relative to the regions (a hypothesis until per-chain checks).~~ *Superseded 2026-12-09 by* the next line: the saved model shows distribution's coefficient agreeing across chains. [→](learnings/engines.md#meridians-baseline-absorbs-a-control-that-moves-nationally)
+- ~~2026-12-09 · v0.9.1 · High R-hat on Meridian's `mu_t` with media converged can be a level trade-off: chains shift `mu_t` against every `tau_g` while `mu_t` + mean `tau_g` agrees; check the sum per chain before blaming a control.~~ *Superseded 2026-12-09 by* the next line: the shift came from indicator controls, so the check is for intercept-like controls. [→](learnings/engines.md#a-level-trade-off-between-the-national-baseline-and-the-regions)
+- 2026-12-09 · v0.9.1 · High R-hat on Meridian's `mu_t` with media converged and `mu_t` + `tau_g` agreeing per chain is a level trade-off: look first for controls that act as extra intercepts (one-region indicators), then priors. [→](learnings/engines.md#a-level-trade-off-between-the-national-baseline-and-the-regions)
+- 2026-12-09 · v0.9.1 · Never give Meridian a one-region 0/1 indicator control: standardised, with a coefficient per region, it is an extra intercept (business D's R-hat 8.1 on `mu_t`); mask the region-weeks with `exclude_geo_weeks` (a per-geo holdout). [→](learnings/engines.md#indicator-controls-become-per-region-intercepts-after-scaling)
+- 2026-12-09 · v0.9.1 · Before blaming seasonality for an over-credited channel, residualise on the model's baseline and see what the channel's variation moves with (business E TV: OLV and streaming at 0.85, promotion ≤ 0.08). [→](learnings/engines.md#check-what-a-channels-own-variation-moves-with-before-blaming-the-season)
 
 ## Experiments
 
@@ -69,6 +76,8 @@ alternatives rejected, where implemented) are in
 - 2026-12-09 · v0.9 · The most pessimistic engine doesn't bound the truth when engines share a bias (PyMC-Marketing 1.27–2.22× the true TV lift in every cell); size under the truth too where it's known. [→](learnings/experiments.md#the-most-pessimistic-model-doesnt-bound-the-truth)
 - 2026-12-09 · v0.9 · A flag must be able to fire: count the placebo windows the history supports (`windows_available`), not the folds asked for; rerun on every window as a sensitivity. [→](learnings/experiments.md#a-flag-must-count-what-the-history-supports)
 - 2026-12-09 · v0.9 · Grid error uses every overlapping placebo window with the likelihood weighted by separate ÷ overlapping; report the separate count, its sensitivity, and flag null-sd differences > 25% (Youssef's decision). [→](learnings/experiments.md#use-every-placebo-window-weighted-to-the-separate-count)
+- 2026-12-09 · v0.9.1 · Validate a readout before it calibrates: its window against the record's, and against the true lift for the exact test where known (business E: social 9×, search 2× the truth; TV matches). A data-only screen flags, it doesn't decide. [→](learnings/experiments.md#validate-a-readout-against-the-exact-test-before-calibrating)
+- 2026-12-09 · v0.9.1 · A go-dark calibrates Meridian only through its converted prior (ROI draws × measured ÷ the fit's own prediction of that experiment, draw by draw; refused if the ratio is positive on < 90% of draws); lift ÷ spend as ROI only when named. [→](learnings/experiments.md#convert-a-go-dark-into-a-meridian-roi-prior-through-the-models-own-prediction)
 - 2026-12-09 · v0.9.1 · A regional test changes only the regional buy (national buys keep running): take the spend change from the campaigns, and check the implied return before calibrating. [→](learnings/experiments.md#a-regional-test-changes-only-the-regional-buy)
 
 ## Holdout & leakage
@@ -153,6 +162,7 @@ alternatives rejected, where implemented) are in
 - 2026-12-09 · v0.9.1 · The venv imports the checkout it was installed from: fit commands and fit scripts stop unless `rapid_mmm` comes from the config's or script's checkout; until merged, use `PYTHONPATH=src`. [→](learnings/tooling.md#a-fit-must-run-this-checkouts-code)
 - 2026-12-09 · v0.9.1 · The release scan reads tracked files only: scan untracked ones too (`git grep --untracked`) before staging; a renamed original keeps its received hash in the manifest. [→](learnings/tooling.md#the-release-scan-reads-tracked-files-only-scan-untracked-ones-before-staging)
 - 2026-12-09 · v0.9.1 · Meridian-only code paths need a cloud check (`-m meridian`) before a fit is planned on them: the plan's alpha_m prior was float32 (Python floats) and Meridian 2.2.2 wants float64; build it with Meridian's backend and float type. [→](learnings/tooling.md#meridian-only-code-needs-a-cloud-check-before-a-fit-is-planned-on-it)
+- 2026-12-09 · v0.9.1 · Meridian's dtypes are NumPy types under its JAX backend (no `as_numpy_dtype`): read `getattr(d.dtype, "as_numpy_dtype", d.dtype)`; never assume TensorFlow types. [→](learnings/tooling.md#meridian-only-code-needs-a-cloud-check-before-a-fit-is-planned-on-it)
 - 2026-12-09 · v0.9.1 · Scans of `git ls-files` don't see new data until it's committed (business E's absolute paths passed every pre-commit run): run the suite after the last commit in a dry-run clone, or with `git add -N`. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
 - 2026-12-09 · v0.9.1 · A received original that must change (a name, an absolute path) is changed in place, keeps its received hash (`sha256_received`), and the test lists exactly those files; never narrow a scan to pass it. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
 

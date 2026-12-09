@@ -110,7 +110,9 @@ def test_matching_skips_out_of_scope_tests_with_reasons():
 
 def test_meridian_gets_an_roi_prior_with_structural_se():
     rec = dict(go_dark(), revision=3)
-    out = registry.calibration_for("meridian", [rec], ["tv", "search"])
+    # A go-dark reaches Meridian as lift / spend only on the named plain route.
+    assert registry.calibration_for("meridian", [rec], ["tv", "search"])["tests"] == []
+    out = registry.calibration_for("meridian", [rec], ["tv", "search"], meridian_plain=True)
     (t,) = out["tests"]
     spend_change = -10000 * 8
     assert t["roi"] == pytest.approx(-96000 / spend_change)  # 1.2

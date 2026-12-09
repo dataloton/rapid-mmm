@@ -647,10 +647,14 @@ proposal A for business E.*
 
 | Proposal | Meant to fix | Shows it worked if |
 |---|---|---|
-| A. Yearly Fourier terms, the same in every engine, with a baseline too coarse to carry the year | search and audio, flighted in the warm, high-demand season, taking seasonal demand (search 18.0, audio 2.50 against true direct 1.50 and 0.65) | R-hat on `mu_t` and the seasonal terms 1.05 or below; search's and audio's spend correlate less with the model's residuals than with the plan refit's |
-| B. Distribution relative to the other regions | the baseline split: R-hat 8.1 on `mu_t` | R-hat on `mu_t` 1.05 or below, and the chains agree on distribution's coefficient |
+| ~~A. Yearly Fourier terms, the same in every engine, with a baseline too coarse to carry the year~~ *Not adopted 2026-12-09 (Youssef): the knots stay at 13; what the flighted channels absorb is diagnosed first (business E plan point 8).* | search and audio, flighted in the warm, high-demand season, taking seasonal demand (search 18.0, audio 2.50 against true direct 1.50 and 0.65) | R-hat on `mu_t` and the seasonal terms 1.05 or below; search's and audio's spend correlate less with the model's residuals than with the plan refit's |
+| ~~B. Distribution relative to the other regions~~ *Superseded 2026-12-09 by C: the saved model shows distribution's coefficient agreeing across chains.* | the baseline split: R-hat 8.1 on `mu_t` | R-hat on `mu_t` 1.05 or below, and the chains agree on distribution's coefficient |
+| C. Mask the anomaly weeks instead of indicator controls; longer warm-up; R-hat on identified quantities (decided; built) | the baseline split: the indicators act as extra intercepts per region, and `mu_t` shifts against them | R-hat on `mu_t` 1.05 or below |
 
-**A. Yearly Fourier terms (K = 2, every engine).**
+**A. Yearly Fourier terms (K = 2, every engine).** *Not adopted
+2026-12-09 (Youssef): the knots stay at 13, and no Fourier terms are added
+to Meridian. Business E's plan point 8 diagnoses what TV absorbs instead.
+The measurements below stand.*
 
 - **Terms:** sine and cosine of 2πk·(day of year / 365.25) for k = 1, 2,
   four columns, as hb builds them now (`hb_export.prepare`).
@@ -691,6 +695,9 @@ proposal A for business E.*
   large fall isn't expected.
 
 **B. The baseline split: how much distribution and price vary, and a fix.**
+*Superseded 2026-12-09 by C: the hypothesis was wrong. In the saved model
+distribution's coefficient agrees across chains (0.25–0.29). The
+measurements below stand; the fix isn't proposed.*
 
 Measured on `meridian_weekly.csv` (18 regions × 156 weeks), within each
 region:
@@ -727,6 +734,50 @@ region:
     residuals.
   - Fewer knots alone: the national distribution trend stays
     baseline-like at every spacing.
+
+**C. The baseline split: the indicator controls, a mask instead (decided
+2026-12-09, Youssef; built, to be fitted off this laptop).**
+
+- **What the saved model shows** (the user's read, off this laptop; not in
+  the export):
+  - Distribution's coefficient agrees across chains (0.25–0.29), so B's
+    hypothesis was wrong.
+  - The chains differ by a level shift. `mu_t`'s level is −1.16, −0.75,
+    −1.20 and −1.03 by chain, while `mu_t` + mean `tau_g` is −0.80 to
+    −0.87 in every chain. Media R-hat is 1.01–1.07 (TV 1.10); the
+    combined regional baseline still reaches R-hat 2.0.
+  - **The cause is the four anomaly indicator controls.** Meridian
+    standardises each control column, so a 0/1 indicator for one
+    region-week becomes a near-constant offset in every other region-week.
+    With a coefficient per region (`gamma_gc`), each acts as an extra
+    intercept. The chains disagree on them (Calgary's −2.6 to +0.6), and
+    `mu_t` shifts to compensate: in the baseline region (`on_toronto`) the
+    indicators move the level by up to 0.1 between chains.
+- **Changes, one at a time** (`configs/meridian_plan_11c.json`; the plan
+  refit's own config is unchanged, so its run record still matches):
+  1. **Mask, not indicators:** the four indicator columns are dropped. The
+     anomaly rule's four region-weeks (`anomaly_check.json`: Calgary
+     2025-07-07, Southwest 2024-09-02/09/16) leave the likelihood through
+     `exclude_geo_weeks`, which Meridian 2.2.2 takes as a per-geo holdout
+     (`GeoHoldoutSpec`). That matches hb's and PyMC-Marketing's masking.
+     - One difference: they give the one high week (Calgary) its own
+       indicator, while Meridian masks it too.
+     - Meridian's KPI scaling still includes masked weeks (the holdout
+       leak). For 4 of 2,808 region-weeks this is negligible.
+  2. **Longer warm-up:** `n_adapt` and `n_burnin` 1,000 (from 500).
+  3. **Health reporting:** `health.identified_r_hat` gives split R-hat on
+     ROI (`roi_m`) and on each region's baseline (`mu_t` + `tau_g`) beside
+     the raw parameters. The verdict stays on the raw parameters.
+- **Held: a tighter offsets' prior.** Meridian 2.2.2 takes it as
+  `tau_g_excl_baseline` (one region's offset is fixed at 0), default
+  Normal(0, 5), read from its `prior_distribution.py` at the v2.2.2 tag;
+  there is no `tau_g` argument. It is proposed again only if the masked
+  refit still shows the level shift.
+- **Shows it worked if:** R-hat on `mu_t` is 1.05 or below, or the
+  identified R-hat is 1.05 or below while the raw R-hat isn't (then the
+  remaining shift is a level trade-off, and the held prior comes back).
+- **Knowledge base:** `indicator-controls-become-region-intercepts` (the
+  cause) and `baseline-level-tradeoff` (the symptom).
 
 ## Refit order
 
@@ -835,7 +886,8 @@ config, and its data fingerprint matches `meridian_weekly.csv`.
   - search about 18, audio about 2.5.
 
   The TV/OLV swap of the first fit is gone. The non-convergence moved to
-  `mu_t`; plan point 11B gives the likely cause and a fix.
+  `mu_t`. Plan point 11C gives the cause read from the saved model (a
+  level trade-off between `mu_t` and `tau_g`) and the proposals.
 - **Point 8A's checks:**
   1. *Does the prior pin OLV?* No. OLV's carryover 95th percentile is
      0.19, not within 0.05 of the prior's 0.30. The data push it shorter
@@ -878,6 +930,12 @@ config, and its data fingerprint matches `meridian_weekly.csv`.
    option?
 4. hb's smooth baseline: a national spline with per-geo trends (as
    proposed), or per-geo splines (more freedom, slower)?
-5. Point 11A: yearly Fourier terms with a 4-knot baseline, reversing the
-   12.9-week spacing, or keep 13 knots and no Fourier terms?
-6. Point 11B: distribution relative to the other regions in every engine?
+5. ~~Point 11A: yearly Fourier terms with a 4-knot baseline, reversing the
+   12.9-week spacing, or keep 13 knots and no Fourier terms?~~ Decided
+   2026-12-09 (Youssef): the knots stay at 13; diagnose first.
+6. ~~Point 11B: distribution relative to the other regions in every engine?~~
+   Superseded 2026-12-09 by point 11C (the hypothesis was wrong).
+7. ~~Point 11C: longer warm-up, `tau_g` Normal(0, 1), and R-hat on
+   identified quantities reported beside the raw parameters?~~ Decided
+   2026-12-09 (Youssef): mask the anomaly weeks instead of indicators,
+   warm-up 1,000 + 1,000, identified R-hat in health; `tau_g` prior held.

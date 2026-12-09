@@ -1,0 +1,67 @@
+{
+  "id": "converged-but-wrong",
+  "title": "A model passes health and is still wrong",
+  "status": "observed",
+  "status_note": "Seen on business C (Meridian passes health; its search interval misses the truth). On real data only an experiment the model hasn't seen can show it.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "converged_but_wrong",
+    "reads": [
+      "get_model_health: status",
+      "get_channel_roi: roi_ci",
+      "a reference ROI the model hasn't seen: a registry lift test (list_experiments) on real data, truth.json roi_switch_off on simulated data"
+    ],
+    "fires_when": "Health doesn't fail, yet the reference lies outside the channel's ROI interval by more than z of the reference's standard error (0 for a known truth).",
+    "thresholds": {
+      "z": 2.0
+    },
+    "thresholds_chosen": "z = 2, chosen by Claude on 2026-12-09 before applying it."
+  },
+  "diagnosis": "Health asks whether the sampler explored the posterior, not whether the model is right. A model can pass and still be wrong when its structure carries a bias (a confounded channel, a baseline that misses demand): business C's Meridian passes (R-hat 1.024) with search at 9.57 (90%: 7.06 to 12.84) against a true 3.60. On real data the truth isn't known, so a verdict can't use it; only a test can.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Test the channels a model may be wrong about, and compare the result before calibrating with it.",
+      "kind": "data",
+      "built": true,
+      "shown_to_work": false,
+      "where": "design_experiment, recommend_next_measurement"
+    },
+    {
+      "rank": 2,
+      "action": "Label channels flagged for confounding as upper bounds whatever the health verdict.",
+      "kind": "reporting",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 3,
+      "action": "Calibrate with the test against the model's prediction of the same experiment.",
+      "kind": "code",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business C",
+      "run": "data/business_c/meridian_before; truth.json",
+      "shows": "Health PASS; search's interval excludes the true 3.60.",
+      "test": "tests/test_knowledge.py::test_converged_but_wrong_fires_on_business_c_meridian_search"
+    },
+    {
+      "dataset": "sample A",
+      "run": "data/meridian_sample, data/pymc_sample",
+      "shows": "Search's lift test (3.3, se 0.45) lies inside both intervals: silent.",
+      "test": "tests/test_knowledge.py::test_converged_but_wrong_fires_on_business_c_meridian_search"
+    }
+  ],
+  "decisions": [],
+  "learnings": [
+    "docs/learnings/experiments.md#health-is-judged-on-sampling-not-on-the-answer",
+    "docs/learnings/testing.md#one-convergence-standard-for-every-engine"
+  ],
+  "added": "2026-12-09"
+}

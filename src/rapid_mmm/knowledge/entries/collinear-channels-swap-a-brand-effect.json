@@ -1,0 +1,87 @@
+{
+  "id": "collinear-channels-swap-a-brand-effect",
+  "title": "Channels bought together trade a slow brand effect between chains",
+  "status": "observed",
+  "status_note": "Seen in business D's hb fit (TV and OLV). The plan's fixes (carryover priors, a smooth baseline, the video view) are built but not yet fitted.",
+  "engines": [
+    "hb",
+    "pymc-marketing",
+    "meridian"
+  ],
+  "symptom": {
+    "signal": "carryover_swap",
+    "reads": [
+      "model_info.json: chains.carryover.mean, the adstock parameter's mean per chain by channel (hb alpha, PyMC-Marketing adstock_alpha, Meridian alpha_m), written by every exporter from v0.9.1; for an older export, the saved posterior through signals.chain_summary",
+      "scripts/data_checks.py: correlation.within_geo"
+    ],
+    "fires_when": "For a pair of channels correlated at least min_correlation within geo, one chain's carryover is longer on one and shorter on the other than another chain's, by min_gap or more on both.",
+    "thresholds": {
+      "min_gap": 0.3,
+      "min_correlation": 0.5
+    },
+    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business D (a swap of 0.49 to 0.75 in alpha; TV and OLV correlate 0.57 within geo)."
+  },
+  "diagnosis": "Two channels bought together (business D: OLV is on in every TV week) share a slow brand effect that neither a 13-week adstock nor a trend can carry. Each chain lends it to whichever channel it finds first: that channel takes a near-flat 13-week carryover and most of the pair's effect. R-hat is high on carryover while each chain mixes well, and the pair's total barely moves (23.5 M against 21.4 M), so the split between the two is unreliable and their sum is not.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Report the pair's combined effect (the video view) beside the split.",
+      "kind": "reporting",
+      "built": true,
+      "shown_to_work": false,
+      "where": "rapid_mmm.views"
+    },
+    {
+      "rank": 2,
+      "action": "Give carryover priors by channel type so neither channel takes a flat 13-week carryover without evidence.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "model_spec.adstock_prior"
+    },
+    {
+      "rank": 3,
+      "action": "Let a smooth baseline carry the slow brand movement (13 knots).",
+      "kind": "model",
+      "built": true,
+      "shown_to_work": false,
+      "where": "model_spec.baseline, Meridian knots, PyMC-Marketing time_varying_intercept"
+    },
+    {
+      "rank": 4,
+      "action": "Run a test that moves one channel without the other.",
+      "kind": "data",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business D",
+      "run": "data/business_d/hb_fit/hb_model (posterior.npz)",
+      "shows": "Chain 0: TV alpha 0.97, OLV 0.42; chains 1-3: TV 0.22, OLV 0.91 (R-hat 1.53 on alpha).",
+      "test": "tests/test_knowledge.py::test_carryover_swap_fires_on_business_d_hb_fit"
+    },
+    {
+      "dataset": "business D",
+      "run": "data/business_d/hb_before/hb_model (posterior.npz)",
+      "shows": "The same data's earlier fit (R-hat 1.017) has no swap: silent.",
+      "test": "tests/test_knowledge.py::test_carryover_swap_fires_on_business_d_hb_fit"
+    },
+    {
+      "dataset": "planted",
+      "run": "four chains, one with TV and OLV carryover swapped (tests/test_chain_summary.py)",
+      "shows": "Read from the exporters' chains block: fires on the swap, silent with one mode in every chain.",
+      "test": "tests/test_chain_summary.py::test_symptoms_read_the_block_stuck_swap_and_quiet"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#carryover-priors-by-channel-type-point-8a-r25",
+    "docs/DECISIONS.md#a-video-view-beside-tv-and-olv-point-8c",
+    "docs/DECISIONS.md#a-smooth-baseline-on-13-knots-r23-q4-and-c2"
+  ],
+  "learnings": [
+    "docs/learnings/engines.md#tell-a-stuck-chain-from-a-competing-mode"
+  ],
+  "added": "2026-12-09"
+}

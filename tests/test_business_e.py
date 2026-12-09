@@ -111,8 +111,13 @@ def test_configs_follow_the_plan():
         if name.endswith("_calibrated"):
             base = c[name.removesuffix("_calibrated")]
             assert cfg["experiments"] == "auto" and base["experiments"] is False
-            assert {k: v for k, v in cfg.items() if k != "experiments"} == \
-                   {k: v for k, v in base.items() if k != "experiments"}
+            # Meridian's calibrated fit converts the go-dark (plan point 6, R13).
+            cal = {"experiments", "calibration_method", "meridian_fit", "calibration_seed"}
+            if name == "meridian_calibrated":
+                assert (cfg["calibration_method"], cfg["meridian_fit"]) == \
+                       ("experiment_prediction", "data/business_e/meridian_fit")
+            assert {k: v for k, v in cfg.items() if k not in cal} == \
+                   {k: v for k, v in base.items() if k not in cal}
 
 
 def test_source_kept_byte_for_byte():
@@ -166,8 +171,50 @@ def test_experiment_records_match_the_readouts_and_reach_the_calibrated_fit():
         assert sorted(r["lift"]["ci"]) == pytest.approx(sorted([res["lo"] * per_pct, res["hi"] * per_pct]), abs=0.01)
         dx = r["spend"]["delta_x"][geo]
         assert (dx < 0) == (design == "go_dark") and r["spend"]["x"][geo] > 0
+        # The readout's post-period runs 2 weeks past the test (05_did_experiments.py).
+        assert r["measured_weeks"] == r["weeks"] + 2
+        assert r["revision"] == 2 and r["history"][0]["revision"] == 1
+        assert "measured_weeks" not in r["history"][0]["record"]
+    excluded = {rid for rid, r in recs.items() if r.get("exclude_from_calibration")}
+    assert excluded == {"e-social-double-quebec", "e-olv-heavy-up-ontario", "e-search-pause-west"}
     cfg_path = D / "configs" / "meridian_calibrated.json"
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     cfg["csv_path"] = str(ROOT / cfg["csv_path"])
     _, pulled = calibrate.pull_for_fit("meridian", cfg, cfg_path, D / "meridian_calibrated")
-    assert sorted(u["id"] for u in pulled["used"]) == sorted(want)
+    assert sorted(u["id"] for u in pulled["used"]) == sorted(set(want) - excluded)
+    assert sum("excluded from calibration" in n for n in pulled["notes"]) == 3
+
+
+def test_social_truth_matches_the_test_and_contradicts_the_readout():
+    """test_truth.json (scripts/business_e_test_truth.py, run on the rebuilt
+    generator) is for the exact test: its spend change is the record's, its
+    window's sales are the readout's, and its lift is far below the readout."""
+    truth = json.loads((D / "test_truth.json").read_text(encoding="utf-8"))["tests"]["e-social-double-quebec"]
+    rec = json.loads((D / "experiments" / "e-social-double-quebec.json").read_text(encoding="utf-8"))
+    res = {r["region"]: r for r in json.loads((D / "source" / "truth" / "experiment_results.json")
+                                              .read_text(encoding="utf-8"))}["Quebec"]
+    assert truth["spend_change_cad"] == pytest.approx(rec["spend"]["delta_x"]["quebec"] * rec["weeks"], abs=1)
+    assert truth["sales_readout_window_cad"] == pytest.approx(res["test_sales"], abs=1)
+    assert 1.5 < truth["per_dollar_readout_window"] < 3 < 15 < truth["readout"]["per_dollar"]
+    assert truth["true_lift_readout_window_cad"] < rec["lift"]["ci"][0]
+
+
+def test_tv_diagnosis_reproduces_and_shows_the_video_twins(tmp_path):
+    """Plan point 9's figures come from the committed diagnosis, which the
+    script reproduces exactly."""
+    pytest.importorskip("pandas")
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("tv_diag", ROOT / "scripts" / "business_e_tv_diagnosis.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    out = tmp_path / "tv_diagnosis.json"
+    got = mod.main(out)
+    committed = D / "tv_diagnosis.json"
+    assert out.read_text(encoding="utf-8") == committed.read_text(encoding="utf-8").replace("\r\n", "\n")
+    # The plan's reading: TV's twins are the video channels, not promotion.
+    assert got["other_media"]["olv_spend"] > 0.8 and got["other_media"]["streaming_video_spend"] > 0.8
+    assert max(abs(got["in_model"][c]) for c in
+               ("discount", "feature_share", "display_share", "holiday", "organic_search_clicks")) < 0.1
+    assert got["tv_slope_held_over_alone"]["promotion (discount, feature, display, holiday)"] > 0.95
+    assert got["tv_slope_held_over_alone"]["other media (adstocked)"] < 0.8

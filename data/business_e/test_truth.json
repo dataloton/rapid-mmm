@@ -1,0 +1,188 @@
+{
+ "note": "The generator's true lift for each regional test and what else moved in the test region (scripts/business_e_test_truth.py). Compare with the readouts in data/business_e/experiments/.",
+ "tests": {
+  "e-social-double-quebec": {
+   "region": "Quebec",
+   "test_weeks": [
+    104,
+    110
+   ],
+   "spend_change_cad": 24480.02,
+   "record_spend_change_cad": 24480.05,
+   "true_lift_test_weeks_cad": 46671.55,
+   "per_dollar_test_weeks": 1.907,
+   "true_lift_readout_window_cad": 51547.83,
+   "per_dollar_readout_window": 2.106,
+   "true_lift_to_end_of_data_cad": 52246.44,
+   "per_dollar_to_end_of_data": 2.134,
+   "sales_readout_window_cad": 11036234.52,
+   "spend_change_generator_units": 761777.44,
+   "window_weeks": {
+    "record": 7,
+    "record_measured": 9,
+    "readout": 9
+   },
+   "readout_weeks": {
+    "pre": [
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94
+    ],
+    "post": [
+     104,
+     105,
+     106,
+     107,
+     108,
+     109,
+     110,
+     111,
+     112
+    ]
+   },
+   "drivers_log_points": {
+    "the test's own effect": 0.45,
+    "consideration (brand), all": 2.35,
+    "app adoption": 0.69,
+    "other media (not the tested channel)": 0.84,
+    "the tested channel outside the test": 0.03
+   },
+   "readout": {
+    "lift_cad": 467845.0,
+    "ci90": [
+     136234.77,
+     784670.06
+    ],
+    "lift_pct": 4.43,
+    "test_sales_cad": 11036235,
+    "per_dollar": 19.111
+   }
+  },
+  "e-tv-go-dark-atlantic": {
+   "region": "Atlantic",
+   "test_weeks": [
+    132,
+    139
+   ],
+   "spend_change_cad": -54657.27,
+   "record_spend_change_cad": -54657.28,
+   "true_lift_test_weeks_cad": -163815.22,
+   "per_dollar_test_weeks": 2.997,
+   "true_lift_readout_window_cad": -176027.5,
+   "per_dollar_readout_window": 3.221,
+   "true_lift_to_end_of_data_cad": -188941.98,
+   "per_dollar_to_end_of_data": 3.457,
+   "sales_readout_window_cad": 4369339.11,
+   "spend_change_generator_units": -2164421.93,
+   "window_weeks": {
+    "record": 8,
+    "record_measured": 10,
+    "readout": 10
+   },
+   "readout_weeks": {
+    "pre": [
+     92,
+     93,
+     94
+    ],
+    "post": [
+     132,
+     133,
+     134,
+     135,
+     136,
+     137,
+     138,
+     139,
+     140,
+     141
+    ]
+   },
+   "drivers_log_points": {
+    "the test's own effect": -4.63,
+    "consideration (brand), all": 0.45,
+    "app adoption": 2.19,
+    "other media (not the tested channel)": 1.19,
+    "the tested channel outside the test": -1.66
+   },
+   "readout": {
+    "lift_cad": -177364.0,
+    "ci90": [
+     -342182.74,
+     -11247.47
+    ],
+    "lift_pct": -4.1,
+    "test_sales_cad": 4149205,
+    "per_dollar": 3.245
+   }
+  },
+  "e-search-pause-west": {
+   "region": "West",
+   "test_weeks": [
+    122,
+    129
+   ],
+   "spend_change_cad": -161504.67,
+   "record_spend_change_cad": -161504.64,
+   "true_lift_test_weeks_cad": -464109.43,
+   "per_dollar_test_weeks": 2.874,
+   "true_lift_readout_window_cad": -476187.2,
+   "per_dollar_readout_window": 2.948,
+   "true_lift_to_end_of_data_cad": -476471.58,
+   "per_dollar_to_end_of_data": 2.95,
+   "sales_readout_window_cad": 19032214.64,
+   "spend_change_generator_units": -4127887.85,
+   "window_weeks": {
+    "record": 8,
+    "record_measured": 10,
+    "readout": 10
+   },
+   "readout_weeks": {
+    "pre": [
+     87,
+     88,
+     89,
+     90,
+     91,
+     92,
+     93,
+     94
+    ],
+    "post": [
+     122,
+     123,
+     124,
+     125,
+     126,
+     127,
+     128,
+     129,
+     130,
+     131
+    ]
+   },
+   "drivers_log_points": {
+    "the test's own effect": -2.58,
+    "consideration (brand), all": -0.46,
+    "app adoption": -1.74,
+    "other media (not the tested channel)": -0.38,
+    "the tested channel outside the test": -0.4
+   },
+   "readout": {
+    "lift_cad": -933257.0,
+    "ci90": [
+     -1367330.02,
+     -544564.34
+    ],
+    "lift_pct": -4.73,
+    "test_sales_cad": 18779356,
+    "per_dollar": 5.779
+   }
+  }
+ }
+}

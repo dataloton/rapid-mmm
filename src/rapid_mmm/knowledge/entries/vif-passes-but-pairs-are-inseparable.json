@@ -1,0 +1,66 @@
+{
+  "id": "vif-passes-but-pairs-are-inseparable",
+  "title": "VIF passes while a pair of channels can't be separated",
+  "status": "observed",
+  "status_note": "Seen in business E's data. The grouping rule and the video view are built as config and reporting; no fit has used them yet.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "vif_misses_pairs",
+    "reads": [
+      "scripts/data_checks.py: vif_over_10, correlated_pairs[].within_geo"
+    ],
+    "fires_when": "No channel's VIF is above max_vif, yet a pair correlates min_pair_correlation or more within geo.",
+    "thresholds": {
+      "max_vif": 10.0,
+      "min_pair_correlation": 0.7
+    },
+    "thresholds_chosen": "10 is the usual VIF rule. 0.7 is business E's grouping threshold, set by Claude after seeing the full-split numbers (docs/fitting_plans/business_e.md, point 1)."
+  },
+  "diagnosis": "VIF asks whether a channel can be predicted from all the others together. A pair can pass that and still move together within geo: business E's 21 inputs have no VIF above 10 (highest 9.1), while CTV and Programmatic Video correlate 0.88 within region. The model then splits the pair's effect by its prior or by chain, not by the data.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Group formats bought together into one input before fitting, with the rule written down first.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "docs/fitting_plans/business_e.md point 1; configs"
+    },
+    {
+      "rank": 2,
+      "action": "Report the group's combined effect beside the members (the video view).",
+      "kind": "reporting",
+      "built": true,
+      "shown_to_work": false,
+      "where": "rapid_mmm.views"
+    },
+    {
+      "rank": 3,
+      "action": "Run a test that moves one member without the other.",
+      "kind": "data",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business E",
+      "run": "data/business_e/checks.json (full_split, main)",
+      "shows": "Full split: CTV-Programmatic Video 0.88 with no VIF above 10. The grouped inputs still pair TV and streaming video at 0.81, which the video view reports.",
+      "test": "tests/test_knowledge.py::test_vif_misses_pairs_fires_on_business_e"
+    },
+    {
+      "dataset": "business C, sample B",
+      "run": "data/business_c/weekly.csv, data/hb/weekly.csv via scripts/data_checks.py",
+      "shows": "No pair at 0.7: silent.",
+      "test": "tests/test_knowledge.py::test_vif_misses_pairs_fires_on_business_e"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#a-video-view-beside-tv-and-olv-point-8c"
+  ],
+  "learnings": [],
+  "added": "2026-12-09"
+}

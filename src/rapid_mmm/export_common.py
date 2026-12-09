@@ -354,3 +354,97 @@ def anomaly_geo_weeks(anomaly_check: str | Path) -> dict[str, list[list[str]]]:
             raise ValueError(f"anomaly event has no direction low/high: {ev!r}")
         out[key] += [[w["geo"], w["date"]] for w in ev["weeks"]]
     return out
+
+
+# ------------------------------------------------- per-chain summary
+
+CHAIN_SUMMARY_NOTE = ("Per-chain means, for telling a stuck chain from competing modes "
+                      "(rapid_mmm.knowledge): carryover is the adstock decay's mean per "
+                      "channel (averaged over geos where it varies by geo); roi is each "
+                      "channel's switch-off ROI over the draws noted in roi_draws; "
+                      "log_density is the per-draw log-likelihood or target log-probability "
+                      "named in its kind.")
+
+
+def chain_summary(n_chains: int, channels, *, roi=None, carryover=None,
+                  carryover_parameter: str | None = None, log_density=None,
+                  log_density_kind: str | None = None, divergences=None,
+                  roi_draws: str = "every posterior draw", roi_chain=None) -> dict:
+    """A small per-chain block for model_info.json: numbers per chain, no draws.
+
+    Every array has (chain, draw) as its first two axes; a flattened
+    chain-major array (``stack(sample=("chain", "draw"))``) is reshaped by
+    the caller with ``chains_first``. ``roi`` is (chain, draw, channel), or
+    (draws, channel) for a subset of draws with ``roi_chain`` giving each
+    draw's chain. ``carryover`` is (chain, draw, channel, ...): trailing axes
+    (geo) are averaged. ``log_density`` and ``divergences`` are (chain,
+    draw)."""
+    import numpy as np
+
+    n = int(n_chains)
+    chans = [str(c) for c in channels]
+
+    def check(a, what):
+        a = np.asarray(a, dtype=float)
+        if a.shape[0] != n:
+            raise ValueError(f"{what} has {a.shape[0]} chains, expected {n}")
+        return a
+
+    def rnd(v, d):
+        v = float(v)
+        return round(v, d) if math.isfinite(v) else None
+
+    out: dict = {"n_chains": n, "note": CHAIN_SUMMARY_NOTE}
+    if roi is not None:
+        r = np.asarray(roi, dtype=float)
+        if roi_chain is not None:
+            ch = np.asarray(roi_chain, dtype=int)
+            means = np.array([r[ch == k].mean(axis=0) if (ch == k).any() else np.full(r.shape[1], np.nan)
+                              for k in range(n)])
+        else:
+            means = check(r, "roi").mean(axis=1)
+        out["roi"] = {c: [rnd(v, 4) for v in means[:, j]] for j, c in enumerate(chans)}
+        out["roi_draws"] = roi_draws
+    if carryover is not None:
+        a = check(carryover, "carryover")
+        a = a.reshape(n, a.shape[1], a.shape[2], -1).mean(axis=(1, 3))
+        out["carryover"] = {"parameter": carryover_parameter,
+                            "mean": {c: [rnd(v, 4) for v in a[:, j]] for j, c in enumerate(chans)
+                                     if np.isfinite(a[:, j]).any()}}
+    if log_density is not None:
+        lp = check(log_density, "log_density")
+        out["log_density"] = {"kind": log_density_kind,
+                              "mean": [rnd(v, 2) for v in lp.mean(axis=1)],
+                              "sd": [rnd(v, 2) for v in lp.std(axis=1)]}
+    if divergences is not None:
+        out["divergences"] = [int(v) for v in check(divergences, "divergences").sum(axis=1)]
+    return out
+
+
+def split_r_hat(a) -> float:
+    """The largest split R-hat (Gelman et al.) over a (chain, draw, ...)
+    array's trailing elements: each chain is cut in half, and the
+    between-half variance is compared with the within-half variance."""
+    import numpy as np
+
+    a = np.asarray(a, dtype=float)
+    n = a.shape[1] // 2
+    halves = np.concatenate([a[:, :n], a[:, n:2 * n]], axis=0)       # (2 * chain, n, ...)
+    means = halves.mean(axis=1)
+    within = halves.var(axis=1, ddof=1).mean(axis=0)
+    between = n * means.var(axis=0, ddof=1)
+    var = (n - 1) / n * within + between / n
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r = np.sqrt(var / within)
+    r = r[np.isfinite(r)]
+    return float(r.max()) if r.size else float("nan")
+
+
+def chains_first(a, n_chains: int):
+    """A chain-major flattened (chain * draw, ...) array as (chain, draw, ...)."""
+    import numpy as np
+
+    a = np.asarray(a)
+    if a.shape[0] % int(n_chains):
+        raise ValueError(f"{a.shape[0]} draws don't split into {n_chains} chains")
+    return a.reshape(int(n_chains), a.shape[0] // int(n_chains), *a.shape[1:])

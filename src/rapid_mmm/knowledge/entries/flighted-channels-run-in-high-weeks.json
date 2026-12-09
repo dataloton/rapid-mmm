@@ -1,0 +1,62 @@
+{
+  "id": "flighted-channels-run-in-high-weeks",
+  "title": "Flighted channels run in high-sales weeks",
+  "status": "observed",
+  "status_note": "Seen in business E's generator truth (realised ROI 6-56% above design for flighted channels). No fit has been judged on it yet.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "flight_timing",
+    "reads": [
+      "the fit's data, summed nationally by week: each channel's on-air share and on/off-air outcome ratio (signals.flighting_stats; a Phase 2 data-diagnosis output)"
+    ],
+    "fires_when": "A channel on air in fewer than max_on_share of weeks averages min_outcome_ratio or more of its off-air weeks' outcome.",
+    "thresholds": {
+      "max_on_share": 0.9,
+      "min_outcome_ratio": 1.1
+    },
+    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business E (on/off-air ratios 1.05 to 1.48). Checked afterwards, not used to set it: business D's flighted channels fire (1.10 to 1.23, not yet compared with D's truth), business C's TV sits just below (1.097) and sample B's highest is 1.056."
+  },
+  "diagnosis": "Flights land in high-sales weeks (business E: Programmatic Video's on-air weeks sell 33% more). With a log-scale effect a flight moves more revenue in those weeks, so realised ROI exceeds the design value (Programmatic Video +56%; always-on channels within 3%). A baseline that under-fits the peaks also leaves seasonal sales for the flight to take.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Judge recovery against realised ROI computed the way the exporters compute it, never design values.",
+      "kind": "reporting",
+      "built": true,
+      "shown_to_work": false,
+      "where": "data/business_e/truth.json"
+    },
+    {
+      "rank": 2,
+      "action": "Make sure the baseline carries the season before reading flighted channels' ROI.",
+      "kind": "model",
+      "built": true,
+      "shown_to_work": false,
+      "where": "smooth baseline, Fourier terms"
+    },
+    {
+      "rank": 3,
+      "action": "Time a test away from the peaks, or stagger flights by geo.",
+      "kind": "design",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business E",
+      "run": "data/business_e/weekly.csv; truth.json design_vs_realised",
+      "shows": "Flighted channels' on-air weeks sell 5-48% more; Programmatic Video's realised ROI is 56% above design.",
+      "test": "tests/test_knowledge.py::test_flight_timing_fires_on_business_e"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#recovery-against-realised-truth-never-design-values"
+  ],
+  "learnings": [
+    "docs/learnings/testing.md#design-roi-isnt-realised-roi-for-flighted-channels"
+  ],
+  "added": "2026-12-09"
+}

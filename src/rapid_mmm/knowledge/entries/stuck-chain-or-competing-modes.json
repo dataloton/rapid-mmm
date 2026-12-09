@@ -1,0 +1,93 @@
+{
+  "id": "stuck-chain-or-competing-modes",
+  "title": "High R-hat: a stuck chain or competing modes",
+  "status": "observed",
+  "status_note": "Both seen on business D (a stuck PyMC-Marketing chain, hb's competing modes). The plan's refits will show whether the fixes work.",
+  "engines": [
+    "hb",
+    "pymc-marketing",
+    "meridian"
+  ],
+  "symptom": {
+    "signal": "split_chains",
+    "reads": [
+      "model_info.json: health.max_r_hat",
+      "model_info.json: chains (every exporter from v0.9.1): log_density mean and sd per chain (PyMC-Marketing sample_stats.lp, Meridian target_log_prob, hb the outcome's log-likelihood at the exported draws), carryover.mean per chain by channel, roi per chain; for an older export, the saved posterior through signals.chain_summary, which adds lag-1 autocorrelation"
+    ],
+    "fires_when": "R-hat is above max_r_hat. Kind stuck_chain: a chain's mean log-density is more than stuck_sd pooled within-chain sds below the median of the others. Kind competing_modes: chains mix within themselves (lag-1 below max_lag1; assumed when the export carries no lag-1, and the result says so) while a channel's carryover chain means differ by min_mode_gap or more. Kind unmixed: neither.",
+    "thresholds": {
+      "max_r_hat": 1.05,
+      "stuck_sd": 5.0,
+      "min_mode_gap": 0.3,
+      "max_lag1": 0.5
+    },
+    "thresholds_chosen": "1.05 is the one convergence standard. Set by Claude on 2026-12-09 after seeing business D (the stuck chain is 8 sd below; hb's modes are 0.49-0.75 apart with lag-1 at most 0.43)."
+  },
+  "diagnosis": "High R-hat has different causes that need different fixes. A stuck chain sits far below the others in log-probability (business D's PyMC-Marketing chain 0, about 290 below): a mode that low carries no posterior weight, and more draws don't help. Competing modes mix well within each chain and differ by a few units (hb on business D: TV and OLV swap a near-flat carryover): the model or priors allow two answers, and chain counts say nothing about their weights.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Stuck chain: fix the geometry (scaled controls, pooled geos, ROI-scaled priors) and refit; don't just draw longer.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "the plan configs"
+    },
+    {
+      "rank": 2,
+      "action": "Competing modes: change the model or priors that allow the modes (carryover priors, a smooth baseline), and report what stays stable across them.",
+      "kind": "model",
+      "built": true,
+      "shown_to_work": false,
+      "where": "model_spec.adstock_prior, model_spec.baseline"
+    },
+    {
+      "rank": 3,
+      "action": "Read every exporter's per-chain block (carryover, ROI, log-density and divergences per chain) so modes can be weighed without the saved posterior; hb's log-density is the outcome's log-likelihood at the exported draws.",
+      "kind": "code",
+      "built": true,
+      "shown_to_work": false,
+      "where": "model_info.chains (export_common.chain_summary)"
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business D",
+      "run": "data/business_d/pymc_before/pymc_model.nc",
+      "shows": "Chain 0's mean lp is about 8 pooled sds below the others: stuck.",
+      "test": "tests/test_knowledge.py::test_split_chains_tells_stuck_from_modes_on_business_d"
+    },
+    {
+      "dataset": "business D",
+      "run": "data/business_d/hb_fit/hb_model",
+      "shows": "Chains mix (lag-1 at most 0.43) and split on TV and OLV carryover: competing modes.",
+      "test": "tests/test_knowledge.py::test_split_chains_tells_stuck_from_modes_on_business_d"
+    },
+    {
+      "dataset": "business D",
+      "run": "data/business_d/hb_before/hb_model",
+      "shows": "R-hat 1.017: silent.",
+      "test": "tests/test_knowledge.py::test_split_chains_tells_stuck_from_modes_on_business_d"
+    },
+    {
+      "dataset": "business D",
+      "run": "data/business_d/pymc_before/pymc_model.nc and data/business_d/hb_fit/hb_model",
+      "shows": "The same two readings from the chains block the exporters now write (hb: log-likelihood 3842 in chain 0 against about 3832, TV carryover 0.97 against 0.22).",
+      "test": "tests/test_chain_summary.py::test_business_d_fits_read_through_the_block"
+    },
+    {
+      "dataset": "planted",
+      "run": "four chains, one in another mode, then one stuck (tests/test_chain_summary.py)",
+      "shows": "Each exporter's chain function (hb, PyMC-Marketing, Meridian) on the planted case gives competing modes; a chain 12 sd low gives stuck_chain.",
+      "test": "tests/test_chain_summary.py::test_pymc_marketing_block_on_planted_modes"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#pooling-and-tuning",
+    "docs/DECISIONS.md#a-failing-plan-refit-isnt-retuned"
+  ],
+  "learnings": [
+    "docs/learnings/engines.md#tell-a-stuck-chain-from-a-competing-mode"
+  ],
+  "added": "2026-12-09"
+}

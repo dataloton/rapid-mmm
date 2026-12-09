@@ -418,6 +418,33 @@ Normal(0, 2), which allowed negative intercepts. `model_spec.intercept_prior`
 needs geo pooling, because the centre assumes each geo is scaled by its own
 maximum; a test draws the built model's prior.
 
+## Per-chain summaries in every export
+
+*2026-12-09, v0.9.1.* Every Bayesian exporter writes `model_info.chains`.
+It holds per-chain means of carryover and switch-off ROI by channel,
+log-density mean and sd, and divergences. So the knowledge base can tell a
+stuck chain from competing modes without the saved posterior
+([DECISIONS.md](../DECISIONS.md#every-bayesian-exporter-writes-a-per-chain-summary)).
+
+- **Where the draws come from.** Every exporter's flattened draws are
+  chain-major, so `export_common.chains_first` restores (chain, draw).
+  PyMC-Marketing and Meridian use every draw. hb computes outcomes only at
+  the exported draws, so its ROI and log-density are per chain over those.
+- **hb's log-density.** hb saves no log-probability, so its log-density is
+  the outcome's log-likelihood (the model's Normal over the fitted
+  geo-weeks, without lift-test terms) at each exported draw.
+- **Business D's hb fit.** The odd chain is the better fit, not a stuck
+  one: chain 0 has log-likelihood 3842 against about 3832 (sd about 8),
+  with TV carryover 0.97 against 0.22 and OLV 0.42 against 0.91. Equal
+  chain counts say nothing about the two modes' weights, and the data
+  slightly favour the minority mode.
+- **Divergences.** hb now records them per chain at fit time. Older hb
+  fits have only the total, and their block leaves divergences out.
+- **ArviZ 1.x** (1.3 here) loads saved models as xarray `DataTree`, and
+  `az.InferenceData(...)` no longer exists. Exporters read groups with
+  `getattr(idata, "sample_stats", None)`, which works on both. Tests
+  build planted data with `xr.DataTree.from_dict`.
+
 ## A 12.9-week baseline already carries the year
 
 *2026-12-09, v0.9.1.* A 13-knot piecewise-linear baseline over 156 weeks
@@ -434,6 +461,8 @@ both plans (business D point 11A, business E point 8), not built.
 
 ## Meridian's baseline absorbs a control that moves nationally
 
+*Superseded 2026-12-09 by* [the level trade-off](#a-level-trade-off-between-the-national-baseline-and-the-regions): in the saved model distribution's coefficient agrees across chains (0.25–0.29). The measurements below stand; the explanation was wrong.
+
 *2026-12-09, v0.9.1.* Business D's Meridian plan refit: every chain
 agrees on media, but R-hat is 8.1 on `mu_t`, the national time effects.
 Half of `distribution_acv`'s within-region movement is a national rise
@@ -446,3 +475,63 @@ baseline takes the national rise. This is a hypothesis until the saved
 model's per-chain distribution coefficient and `mu_t` confirm the split.
 Check a control's national share against the baseline before fitting
 (business D point 11B).
+
+## A level trade-off between the national baseline and the regions
+
+*2026-12-09, v0.9.1.* Business D's Meridian plan refit has R-hat 8.1 on
+`mu_t`. Read per chain in the saved model (by the user, off this laptop):
+
+- distribution's coefficient agrees (0.25–0.29);
+- `mu_t`'s level is −1.16, −0.75, −1.20 and −1.03;
+- `mu_t` + mean `tau_g` is −0.80 to −0.87 in every chain.
+
+The chains add a constant to every region's offset and take it from the
+national baseline, and the fit doesn't change. Only the priors hold that
+shift: with 18 regions its sd from a Normal(0, σ) `tau_g` prior is about
+σ/√18, about 1.18 at σ = 5. Media R-hat is 1.01–1.07 (TV 1.10), so the
+answer barely depends on it, but the combined regional baseline still
+reaches R-hat 2.0.
+
+Check the sum per chain before blaming a control: a control-baseline
+trade-off shows in the control's coefficient, a level trade-off doesn't.
+The knowledge-base entry `baseline-level-tradeoff` reads the two levels
+per chain. The proposed fixes are in business D's plan point 11C.
+
+*Update 2026-12-09:* the cause in business D was the four anomaly
+indicator controls, each an extra intercept per region after Meridian
+standardises it ([below](#indicator-controls-become-per-region-intercepts-after-scaling)).
+The fix is a mask, not a prior. The σ/√18 figure above assumed a free
+`tau_g`; Meridian 2.2.2 fixes one region's offset at 0
+(`tau_g_excl_baseline`).
+
+## Check what a channel's own variation moves with before blaming the season
+
+*2026-12-09, v0.9.1.* Business E's Meridian TV ROI is 8.12 against a true
+switch-off of 3.34. A seasonal fix (Fourier terms, fewer knots) was
+proposed and not adopted; the diagnosis came first
+(`scripts/business_e_tv_diagnosis.py`). Residualised on the regions and
+the 13-knot baseline, TV's adstock moves with OLV (0.85) and streaming
+video (0.86), not with feature, display, discount, holidays or organic
+search (|r| ≤ 0.08). Meridian gives TV 87.4M of the video group's 111.8M,
+about the group's whole true switch-off (85.1M). Residualise on what the
+model's baseline takes, then correlate: the twins are what the channel
+can absorb. Brand series that move with it may be its own pathway, not
+controls to add.
+
+## Indicator controls become per-region intercepts after scaling
+
+*2026-12-09, v0.9.1.* Found by Youssef in business D's saved Meridian plan
+refit. Meridian standardises each control column and fits a coefficient
+per region (`gamma_gc`). A 0/1 indicator for one region-week becomes,
+after standardising, a near-constant small offset in every other
+region-week, so each indicator acts as an extra intercept per region. The
+chains disagreed on them (Calgary's −2.6 to +0.6) and `mu_t` shifted to
+compensate, which gave R-hat 8.1 on `mu_t`; it wasn't distribution (its
+coefficient agrees, 0.25–0.29) or the offsets' prior.
+
+Mask such weeks out of the likelihood instead (`exclude_geo_weeks`, which
+Meridian 2.2.2 takes as a per-geo holdout, `GeoHoldoutSpec`), as hb and
+PyMC-Marketing already do. Meridian's KPI scaling still includes masked
+weeks (the holdout leak), which is negligible for a few region-weeks. In
+2.2.2 the regions' offsets' prior is `tau_g_excl_baseline` (one region
+fixed at 0), default Normal(0, 5); there is no `tau_g` argument.

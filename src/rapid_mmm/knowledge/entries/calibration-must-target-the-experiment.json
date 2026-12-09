@@ -1,0 +1,66 @@
+{
+  "id": "calibration-must-target-the-experiment",
+  "title": "Calibrating against switch-off ROI with a go-dark test",
+  "status": "observed",
+  "status_note": "The gap is seen against the truth in business C's TV grid. No fit has been calibrated with a go-dark test yet (R17), and the fix is planned for v0.10.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "calibration_targets_switch_off",
+    "reads": [
+      "model_info.json: calibration_experiments.used[].design_type, calibration_experiments.mode, calibration_experiments.target"
+    ],
+    "fires_when": "A go-dark experiment calibrated the fit and the record doesn't say target: experiment_prediction.",
+    "thresholds": {},
+    "thresholds_chosen": "No threshold: any go-dark calibration that doesn't target the model's prediction of the same experiment."
+  },
+  "diagnosis": "A go-dark test measures the experiment, not switch-off ROI. Per unit of spend business C's 4-week TV go-dark returns 0.61 inside the window and 0.80 eventually, against a switch-off ROI of 1.30: a short dark period only partly drains the adstock, and on a concave curve the first part drained is the flat top. Calibrating a model's ROI with the test's ratio pulls it towards the wrong quantity, and today every engine's input does that (Meridian's ROI prior, PyMC-Marketing's lift and ROAS inputs).",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Calibrate against each model's prediction of the same experiment (geos, weeks, spend, starting state, adstock and curve): an in-model likelihood for hb and PyMC-Marketing (v0.10).",
+      "kind": "code",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 2,
+      "action": "Until then, show a go-dark calibration only as a labelled sensitivity.",
+      "kind": "reporting",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 3,
+      "action": "Keep Robyn uncalibrated by default; its 'immediate' scope over the dark weeks only as a labelled lower bound.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "robyn configs"
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business C",
+      "run": "data/business_c/tv_carryover_grid.json",
+      "shows": "The truth holds 0.57 of the eventual effect in a 2-week window; engines expect 0.61-0.70.",
+      "test": "tests/test_knowledge.py::test_calibration_target_fires_on_a_go_dark_record"
+    },
+    {
+      "dataset": "code",
+      "run": "rapid_mmm.registry.meridian_test, rapid_mmm.calibrate.pull",
+      "shows": "A go-dark lift becomes an ROI prior or a lift row without a target field; the test uses a record in the shape calibrate.pull writes.",
+      "test": "tests/test_knowledge.py::test_calibration_target_fires_on_a_go_dark_record"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#r6-a-go-dark-tests-benchmark-is-the-models-prediction-of-that-test",
+    "docs/DECISIONS.md#r13-r16-r18-calibrate-against-what-the-experiment-measures-v010"
+  ],
+  "learnings": [
+    "docs/learnings/experiments.md#a-go-dark-test-measures-the-experiment-not-switch-off-roi",
+    "docs/learnings/engines.md#robyns-lift-calibration-scopes"
+  ],
+  "added": "2026-12-09"
+}

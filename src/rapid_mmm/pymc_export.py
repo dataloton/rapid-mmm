@@ -378,6 +378,8 @@ def extract(
     model_info["carryover"] = pymc_carryover(mmm.idata.posterior,
                                              *adstock_settings(mmm.idata.attrs), channels, keep)
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
+    model_info["chains"] = pymc_chains(mmm.idata, channels, base,
+                                       [spend[c] for c in channels])
     sampler = json.loads(mmm.idata.attrs.get(ATTR_SAMPLER) or "null")
     if sampler:
         model_info["notes"]["sampler"] = sampler["sampler"]
@@ -395,6 +397,35 @@ def extract(
     return {**({"holdout_predictions": preds} if preds else {}),
             "model_info": model_info, "channel_summary": summary,
             "response_curves": curves, "response_curve_draws": draws}
+
+
+def pymc_chains(idata, channels, incremental, spend) -> dict:
+    """model_info's per-chain block: carryover (adstock_alpha), switch-off
+    ROI over every draw, target log-probability (sample_stats.lp: PyMC-Marketing
+    saves no log-likelihood) and divergences, per chain."""
+    import numpy as np
+
+    from .export_common import chain_summary, chains_first
+
+    post, stats = idata.posterior, getattr(idata, "sample_stats", None)
+    n = int(post.sizes["chain"])
+    s = np.asarray(spend, dtype=float)
+    roi = chains_first(np.asarray(incremental, dtype=float) / np.where(s > 0, s, np.nan), n)
+    carry = None
+    if "adstock_alpha" in post:
+        a = post["adstock_alpha"]
+        if "channel" in a.dims:
+            a = a.sel(channel=list(channels)).transpose("chain", "draw", "channel", ...)
+            carry = np.asarray(a.values, dtype=float)
+    lp = div = None
+    if stats is not None:
+        if "lp" in stats:
+            lp = np.asarray(stats["lp"].values, dtype=float)
+        if "diverging" in stats:
+            div = np.asarray(stats["diverging"].values)
+    return chain_summary(n, channels, roi=roi, carryover=carry, carryover_parameter="adstock_alpha",
+                         log_density=lp, log_density_kind="target log-probability (sample_stats.lp)",
+                         divergences=div)
 
 
 def calibration_from_model(mmm) -> dict:

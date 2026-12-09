@@ -859,7 +859,24 @@ def diagnostics(free: dict, diverging) -> dict:
             "min_ess_bulk": worst_e if math.isfinite(worst_e) else None,
             "min_ess_parameter": worst_e_name,
             "divergences": int(np.asarray(diverging).sum()),
+            "divergences_by_chain": [int(v) for v in np.asarray(diverging).reshape(
+                np.asarray(diverging).shape[0], -1).sum(axis=1)],
             "draws": int(np.asarray(diverging).size)}
+
+
+def log_likelihood(np, data, p) -> float:
+    """The outcome's log-likelihood at one draw: the model's Normal on scaled
+    revenue over the fitted geo-weeks (training weeks less excluded ones),
+    without lift-test terms. hb saves no log-probability, so the per-chain
+    summary computes this from the draws with the model's own mean."""
+    mask = data.get("obs_mask")
+    if mask is None:
+        mask = np.broadcast_to(np.asarray(data["train"], bool), data["ys"].shape)
+    mu = _predict(np, data, p) / data["ymean"][:, None]
+    sd = np.broadcast_to(np.asarray(p["sigma"], dtype=float)[:, None], mu.shape)
+    z = (data["ys"] - mu) / sd
+    ll = -0.5 * z ** 2 - np.log(sd) - 0.5 * np.log(2 * np.pi)
+    return float(ll[mask].sum())
 
 
 # ------------------------------------------------------------ fit and save
@@ -979,6 +996,37 @@ def _predict(np, data, p) -> "np.ndarray":
     return mu * data["ymean"][:, None]
 
 
+def hb_chains(post: dict, meta: dict, spec: dict, channels, keep, loglik, roi_by_channel) -> dict:
+    """model_info's per-chain block. Carryover (alpha) over every draw;
+    ROI and the outcome's log-likelihood over the exported draws (``keep``,
+    grouped by chain); divergences per chain where the fit recorded them
+    (fits from v0.9.1 on)."""
+    import numpy as np
+
+    from .export_common import chain_summary, chains_first
+
+    n = int(spec["sampling"]["chains"])
+    total = next(iter(post.values())).shape[0]
+    per = total // n
+    chain_of = np.asarray(keep) // per
+    lp = np.full((n, max(np.bincount(chain_of, minlength=n))), np.nan)
+    fill = np.zeros(n, dtype=int)
+    for k, v in zip(chain_of, loglik):
+        lp[k, fill[k]] = v
+        fill[k] += 1
+    roi = np.column_stack([roi_by_channel[c] for c in range(len(channels))])
+    out = chain_summary(n, channels, roi=roi, roi_chain=chain_of, roi_draws="the exported draws",
+                        carryover=chains_first(post["alpha"], n), carryover_parameter="alpha")
+    out["log_density"] = {
+        "kind": "log-likelihood of the outcome over the fitted geo-weeks, at the exported draws",
+        "mean": [round(float(np.nanmean(lp[k])), 2) for k in range(n)],
+        "sd": [round(float(np.nanstd(lp[k])), 2) for k in range(n)]}
+    by_chain = meta["diagnostics"].get("divergences_by_chain")
+    if by_chain is not None:
+        out["divergences"] = by_chain
+    return out
+
+
 def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
             multipliers=DEFAULT_MULTIPLIERS, ci_level: float = 0.9, currency: str = "",
             model_name: str = "hb-mmm", outcome: str = "revenue", seed: int = 0) -> dict:
@@ -1003,9 +1051,11 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     syn_lift = np.zeros((len(keep), len(data["interactions"]), G))
     creative_contrib = defaultdict(lambda: np.zeros(len(keep)))
     approx_err = 0.0
+    loglik = np.zeros(len(keep))
     for di, i in enumerate(keep):
         p = _draw_params(post, i)
         p.setdefault("gamma", np.zeros(0))
+        loglik[di] = log_likelihood(np, data, p)
         w = p.get("creative_weight")
         eff = channel_input(np, data, p, w)                                     # C,G,T
         beta = p["beta"].T[:, :, None]                                          # C,G,1
@@ -1253,6 +1303,10 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
                       "gamma * (s_a' - s_a) * (s_b' - s_b) summed over the both-changed geos",
             "tests": spec["synergy_calibration"]}} if spec.get("synergy_calibration") else {}),
     }
+    model_info["chains"] = hb_chains(post, meta, spec, channels, keep, loglik,
+                                     {c: curve[c][1.0].sum(axis=1) / float(spend_g[c].sum())
+                                      if spend_g[c].sum() else np.full(len(keep), np.nan)
+                                      for c in range(C)})
     preds = holdout_rows(data["dates"], nat_y, nat_p, spec["holdout"])
     return {"model_info": model_info, "channel_summary": summary, "response_curves": curves,
             "response_curve_draws": draws, "interactions": inters,

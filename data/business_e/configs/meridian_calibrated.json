@@ -124,5 +124,8 @@
     "n_keep": 1000,
     "seed": 1
   },
-  "experiments": "auto"
+  "experiments": "auto",
+  "calibration_method": "experiment_prediction",
+  "meridian_fit": "data/business_e/meridian_fit",
+  "calibration_seed": 0
 }

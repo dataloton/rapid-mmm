@@ -291,11 +291,78 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Rejected:** refitting business D at once with more draws or tuning.
 - **Where:** `data/business_d/meridian_plan/`, `data/business_e/meridian_fit/`, both datasets' `runs/`; the plans' Results sections.
 
+### After the Meridian fits: the knots stay, the baseline split is a level trade-off, Meridian calibrates through its own prediction
+- **Date:** 2026-12-09 (Youssef)
+- **Decision:**
+  - **Knots:** not widened, and no Fourier terms are added (business D point 11A and business E point 8 are not adopted). What TV absorbs in business E is diagnosed from the data and per-chain values first, without refitting.
+  - **Business D's baseline split:** the distribution hypothesis (point 11B) is wrong. In the saved model distribution's coefficient agrees across chains (0.25–0.29), and the chains differ by a constant shift between `mu_t` and `tau_g`. `mu_t` + mean `tau_g` is −0.80 to −0.87 in every chain, while `mu_t`'s level runs from −1.20 to −0.75. Point 11C proposes a longer warm-up, a tighter `tau_g` prior, and R-hat on identified quantities in health. *(Updated the same day: the cause was the indicator controls; see the entry below.)* The trade-off is a knowledge-base entry.
+  - **Calibration:** the go-dark is never a plain ROI prior. Meridian gets a converted prior per R13, built from the uncalibrated fit's own prediction of each experiment, as a labelled sensitivity fit with tests. The design is reported before it is built.
+- **Reason:** fix what the saved model shows, not what the data suggested; a go-dark measures the experiment, not switch-off ROI.
+- **Rejected:** a 4-knot baseline with Fourier terms; distribution relative to the regions; the go-dark as a plain ROI prior.
+- **Where:** `docs/fitting_plans/business_d.md` point 11, `docs/fitting_plans/business_e.md` points 6 and 8; `src/rapid_mmm/knowledge/entries/baseline-level-tradeoff.json`.
+
+### Meridian's converted prior is built, as a labelled sensitivity, for TV only
+- **Date:** 2026-12-09 (Youssef's decisions; built by Claude)
+- **Decision:**
+  - A go-dark calibrates Meridian only through its converted prior (R13): the channel's ROI draws times measured ÷ the uncalibrated fit's own prediction of that experiment, draw by draw, with the measured lift drawn from Normal(lift, se). A LogNormal is fitted to the product (`calibration_method: "experiment_prediction"`).
+  - It is labelled "sensitivity: converted with the uncalibrated fit's own prediction (R13)". `registry.meridian_test` (lift ÷ spend as ROI) refuses go-darks unless `"lift_over_spend"` is named.
+  - Refusal rule: a record whose ratio is positive on fewer than 90% of draws is refused with the reason. Claude's value, fixed before the business E run.
+  - Business E uses TV only. Its prior is LogNormal(1.409, 0.774), median 4.79 (from 8.26; true switch-off 3.34).
+- **Reason:** a go-dark measures the experiment, not switch-off ROI. A scale ratio can't fix a shape error in carryover, so it is a sensitivity.
+- **Where:** `rapid_mmm.converted_prior`, `calibrate._pull_converted`, `meridian_export.meridian_roi_prior`, `data/business_e/configs/meridian_calibrated.json`, `tests/test_converted_prior.py`; [plan point 6](fitting_plans/business_e.md).
+
+### Business D's Meridian baseline split comes from indicator controls: mask the weeks instead
+- **Date:** 2026-12-09 (Youssef, from the saved plan refit)
+- **Decision:**
+  - The level shift between `mu_t` and the regions comes from the four anomaly indicator controls. Meridian standardises each control column, so a one-region, one-week 0/1 indicator becomes a near-constant offset in every other region-week, and with a coefficient per region (`gamma_gc`) it acts as an extra intercept. The chains disagree on them (Calgary's coefficient −2.6 to +0.6), and `mu_t` shifts to compensate (up to 0.1 in the baseline region).
+  - Meridian's configs drop the indicator columns and mask the anomaly region-weeks out of the likelihood (`exclude_geo_weeks`, through Meridian 2.2.2's per-geo holdout), as hb and PyMC-Marketing mask them. The KPI scaling still includes the 4 masked region-weeks, which is negligible.
+  - Point 11C: the mask and a warm-up of 1,000 + 1,000 (`configs/meridian_plan_11c.json`). No `tau_g` prior (one change at a time) unless the masked refit still shows the shift. Health reports R-hat on identified quantities beside the raw parameters; the verdict stays on the raw parameters.
+- **Reason:** remove the cause rather than pin the symptom with a prior.
+- **Rejected:** a tighter `tau_g` prior now; keeping the indicators.
+- **Where:** `meridian_export.mask_groups`, `build_model`; `data/business_d/configs/meridian_plan_11c.json`; the knowledge-base entry `indicator-controls-become-region-intercepts`; [learnings](learnings/engines.md#indicator-controls-become-per-region-intercepts-after-scaling).
+
+### Experiment readouts are validated before calibration: social, search and OLV are excluded
+- **Date:** 2026-12-09 (Youssef; Claude's checks)
+- **Decision:**
+  - Every readout is checked before calibration: window, pre-period trend, drivers the test didn't change, and on simulated data the true lift for the exact test.
+  - Business E: TV's go-dark readout matches its true lift (−177,364 against −176,028) and is used. Social's (+467,845 against +51,548) and search's (−933,257 against −476,187) are confounded and excluded, with the reason in each record. OLV's is negative for added spend and excluded as no evidence of a positive effect from the heavy-up.
+  - The records are revision 2: `measured_weeks` is the readout's window (test + 2 weeks); revision 1 is kept in each record's history.
+  - `exclude_from_calibration` (the reason, as text) keeps a record from every engine's calibration, with a note.
+- **Reason:** a confounded readout would calibrate a channel towards something it didn't cause.
+- **Rejected:** using social's readout as measured (the truth implies 2.1 per dollar, not 19.1); re-reading the readouts with a closer pre-period or controls (not done: that is a new readout, for the reviewer to ask for).
+- **Where:** `data/business_e/experiments/`; `data/business_e/test_truth.json`, `readout_checks.json`; `registry.matching`; the knowledge-base entry `experiment-readout-confounded`; [learnings](learnings/experiments.md#validate-a-readout-against-the-exact-test-before-calibrating).
+
+## Knowledge base
+
+### Modelling findings live in a knowledge base, apart from LEARNINGS
+- **Date:** 2026-12-09 (Youssef)
+- **Decision:** modelling findings become structured entries in `src/rapid_mmm/knowledge/`, packaged with the library for the MCP server to use on real runs. Each entry has a machine-checkable symptom, a diagnosis, ranked fixes, engines, evidence, and a status of validated, observed or hypothesis. LEARNINGS.md stays for developer lessons and this file for decisions; an entry links here where a decision made its rule. The MCP side (ids attached to outputs, an `advise` tool) is planned for Phase 2 and not built.
+- **Reason:** a run's outputs can be matched to what earlier runs showed, with the evidence and how far it's established.
+- **Rejected:** folding findings into LEARNINGS.md (written for developers, not machine-checkable).
+- **Where:** `src/rapid_mmm/knowledge/`; `tests/test_knowledge.py`; [knowledge.md](knowledge.md).
+
+### Every Bayesian exporter writes a per-chain summary
+- **Date:** 2026-12-09 (Youssef)
+- **Decision:** hb, PyMC-Marketing and Meridian exports carry `model_info.chains`, with numbers per chain and no draws:
+  - carryover means by channel;
+  - switch-off ROI by channel;
+  - log-density mean and sd: the log-likelihood, or the target log-probability where that is what the engine saves (hb: the outcome's log-likelihood at the exported draws);
+  - divergences.
+
+  The chain symptoms read it.
+- **Reason:** a stuck chain and competing modes need different fixes. The export should be enough to tell them apart, without the saved posterior.
+- **Rejected:** per-chain draws (too big), and lag-1 autocorrelation in the block (not asked for: the signal assumes mixing without it and says so).
+- **Where:** `export_common.chain_summary`; `hb_export.hb_chains`, `pymc_export.pymc_chains`, `meridian_export.meridian_chains`; `tests/test_chain_summary.py`. Business D's first Meridian fit gains the block when re-exported from its saved model, off this laptop.
+
 ## Open (no decision yet)
 
+- **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.
 - **R22:** absolute local paths remain in the published v0.9.0 history (fixed on `main`). The reviewer suggests leaving the history; Youssef's call.
 - **R27:** what of business E to commit: generator, seed and CSVs with the workbooks attached to a release, Git LFS, or everything (built as the first, see above).
 - **Business E plan:** the grouping rule and its thresholds, organic search as a control, CTV's carryover type and criteria M1/M2 await the reviewer.
-- **Seasonality and the baseline (business D point 11A, business E point 8):** yearly Fourier terms (K = 2, every engine) with a 4-knot baseline. 13 knots reproduce the yearly cycle (R² 0.99), so the proposal reverses the 12.9-week spacing (R23). The alternative is 13 knots and no Fourier terms.
-- **Business D's baseline split (point 11B):** distribution relative to the other regions in every engine. Its national rise is fitted by the baseline with R² 0.99.
-- **Business E's calibrated Meridian fit (point 6):** the four experiments are registry records. Meridian would take the TV go-dark as an ROI prior, which the knowledge base flags (an in-window readout is not switch-off ROI). Run it labelled, or wait for calibration against each model's prediction of the experiment.
+- ~~**Seasonality and the baseline (business D point 11A, business E point 8):** yearly Fourier terms (K = 2, every engine) with a 4-knot baseline. 13 knots reproduce the yearly cycle (R² 0.99), so the proposal reverses the 12.9-week spacing (R23). The alternative is 13 knots and no Fourier terms.~~ *Decided 2026-12-09: see "After the Meridian fits" above.*
+- ~~**Business D's baseline split (point 11B):** distribution relative to the other regions in every engine. Its national rise is fitted by the baseline with R² 0.99.~~ *Superseded 2026-12-09: the hypothesis was wrong (see "After the Meridian fits").*
+- ~~**Business D's level trade-off (point 11C):** `n_adapt` and `n_burnin` 1,000, `tau_g` Normal(0, 1), and R-hat on identified quantities (ROI, `mu_t` + `tau_g`) reported beside the raw parameters, the verdict unchanged. These await Youssef.~~ *Decided 2026-12-09: the indicator controls were the cause; see "Business D's Meridian baseline split comes from indicator controls" above.*
+- **Business D's masked refit (point 11C):** fit `configs/meridian_plan_11c.json` off this laptop and re-export D's and E's Meridian fits with the per-chain block; the `tau_g` prior comes back only if the shift remains.
+- ~~**Business E's calibrated Meridian fit (point 6):** the four experiments are registry records. Meridian would take the TV go-dark as an ROI prior, which the knowledge base flags (an in-window readout is not switch-off ROI). Run it labelled, or wait for calibration against each model's prediction of the experiment.~~ *Decided 2026-12-09: see "After the Meridian fits" above.*
+- **R13's converted prior for Meridian:** the design (business E plan point 6) is reported to Youssef before it is built.

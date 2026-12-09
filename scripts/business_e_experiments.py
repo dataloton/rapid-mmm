@@ -54,11 +54,17 @@ def lift(r):
             'method': "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
             'pct': {'estimate': r['lift_pct'], 'ci': [r['lo'], r['hi']], 'test_sales': r['test_sales']}}
 
+READOUT_EXTRA_WEEKS = 2   # generator/05_did_experiments.py: post = start .. start + weeks + 2
+
 def rec(id_, design, channel, test, geo, x, dx, notes):
     r = res[test]
     a, b = r['start_week'], r['end_week']
-    return {'schema_version': 1, 'id': id_, 'revision': 1, 'design_type': design, 'channel': channel,
+    notes = [*notes, f"The readout's post-period is the {r['weeks']} test weeks plus {READOUT_EXTRA_WEEKS} more "
+                     "(generator/05_did_experiments.py), so measured_weeks is "
+                     f"{r['weeks'] + READOUT_EXTRA_WEEKS}; its lift is over those weeks."]
+    return {'schema_version': 1, 'id': id_, 'design_type': design, 'channel': channel,
             'outcome': 'revenue', 'currency': 'CAD', 'start_date': a, 'end_date': b, 'weeks': r['weeks'],
+            'measured_weeks': r['weeks'] + READOUT_EXTRA_WEEKS,
             'geos': {'treatment': [geo], 'control': [g for g in GEOS if g != geo]},
             'spend': {'x': {geo: round(x, 2)}, 'delta_x': {geo: round(dx, 2)}},
             'lift': lift(r), 'source': 'simulated',
@@ -76,20 +82,37 @@ cf, ratio = share_counterfactual('Paid Search', 'West', '2026-05-11', '2026-06-2
 x = x_weekly('search_spend', 'west', '2026-05-11', '2026-06-29') + cf
 R.append(rec('e-search-pause-west', 'go_dark', 'search', 'Paid search paused', 'west', x, -cf, [
     f"Only product and regional search paused; national brand search kept running, so only the paused part is the treatment. Its spend is estimated as West's share of the other regions' regional search over the 26 weeks before ({ratio:.4f}) times their regional search in each test week."]))
+R[-1]['exclude_from_calibration'] = (
+    "the readout (-933,257, 5.8 per removed dollar) is about twice the generator's true lift for this exact "
+    "test (-476,187 over the readout's 10 weeks, 2.9 per dollar; data/business_e/test_truth.json). The spend "
+    "change matches the clean data; between the readout's pre weeks and the test, West moved against the "
+    "other regions by about 2.6 log points for reasons other than search (app adoption -1.74, consideration "
+    "-0.46, other media -0.38). Not used until the reviewer decides how to re-read it.")
 reg = regional('Paid Social', 'Quebec').reindex(weeks('2026-01-05', '2026-02-16'), fill_value=0)
 dx = float(reg.mean() / 2)
 x = x_weekly('social_spend', 'quebec', '2026-01-05', '2026-02-16') - dx
 R.append(rec('e-social-double-quebec', 'scale_up', 'social', 'Paid social doubled', 'quebec', x, dx, [
     "Quebec's regional paid social was doubled, so the added spend is half its regional paid social in the test weeks; x is the region's weekly social in the data less that."]))
+R[-1]['exclude_from_calibration'] = (
+    "the readout (+467,845, 19.1 per added dollar) is about 9 times the generator's true lift for this exact "
+    "test (51,548 over the readout's 9 weeks, 2.1 per dollar; data/business_e/test_truth.json). The spend change "
+    "matches the clean data; the readout compares Jan-Feb 2026 with Sep-Oct 2025, and over that gap Quebec moved "
+    "against the other regions by about 3.9 log points for reasons other than social (consideration 2.35, other "
+    "media 0.84, app adoption 0.69). Not used until the reviewer decides how to re-read it.")
 up = M[M.campaign_id.astype(str) == 'BRAND_ONT_TEST'].groupby('week_start').spend_cad.sum()
 dx = float(up.reindex(weeks('2026-03-02', '2026-04-20'), fill_value=0).mean())
 x = x_weekly('olv_spend', 'ontario', '2026-03-02', '2026-04-20') - dx
 R.append(rec('e-olv-heavy-up-ontario', 'scale_up', 'olv', 'Brand online video heavy-up', 'ontario', x, dx, [
     "The added spend is the booked test campaign (BRAND_ONT_TEST) in the clean media table; x is Ontario's weekly OLV in the data less that.",
-    'The readout is negative for added spend and its interval covers zero: used as measured, not dropped (plan point 6).']))
+    'The readout is negative for added spend and its interval covers zero.']))
+R[-1]['exclude_from_calibration'] = (
+    "the readout is negative for added spend (-723,002, -4.7 per dollar; 90% interval covers zero): no evidence "
+    "of a positive effect from the heavy-up. It can't scale an ROI prior and isn't a lift to fit to "
+    "(Youssef, 2026-12-09).")
 sys.path.insert(0, 'src')
 from rapid_mmm import registry
+REGISTERED_AT = '2026-12-09T23:00:00Z'   # fixed so a rerun writes the same files
 for r in R:
-    v = registry.validate(r)
-    (out / f"{r['id']}.json").write_text(json.dumps(v, indent=1) + '\n', encoding='utf-8', newline='\n')
-    print(r['id'], v['spend'], v['lift']['estimate'], v['lift']['se'], round(v['lift']['estimate'] / (v['spend']['delta_x'][list(v['spend']['delta_x'])[0]] * v['weeks']), 3))
+    v = registry.register(out, r, now=REGISTERED_AT)
+    print(r['id'], 'revision', v['revision'], v['spend'], v['lift']['estimate'], v['lift']['se'],
+          round(v['lift']['estimate'] / (v['spend']['delta_x'][list(v['spend']['delta_x'])[0]] * v['weeks']), 3))

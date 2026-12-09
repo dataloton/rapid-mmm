@@ -1,0 +1,71 @@
+{
+  "id": "placebo-draw-dependent",
+  "title": "Placebo error that depends on which windows were drawn",
+  "status": "observed",
+  "status_note": "Seen on business C (a false positive rate of 17.6% from six random windows against 0.4% on every separate window) and in business D's server design today. The weighting is exact by construction (a test), but that is not a recovery result.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "placebo_draw_dependent",
+    "reads": [
+      "design_experiment: reliability.strategy, reliability.n_folds",
+      "the TV grid's cells: placebo_windows, separate_windows, likelihood_weight, few_separate_windows, null_sd_relative_difference"
+    ],
+    "fires_when": "The placebo error comes from a random subset of windows, counts overlapping windows as independent (no likelihood weight), rests on fewer than min_separate_windows separate windows, or its null sd differs from the separate windows' by more than max_null_sd_difference.",
+    "thresholds": {
+      "min_separate_windows": 6,
+      "max_null_sd_difference": 0.25
+    },
+    "thresholds_chosen": "The grid's own flags: 6 separate windows (R4) and a 25% null-sd difference (R15, Youssef's decision, 2026-12-09)."
+  },
+  "diagnosis": "Placebo-in-time estimates how far matched geos drift apart with no test. Six randomly drawn windows made each design depend on the draw: neighbouring grid cells jumped, and at 2 dark weeks the false positive rate was 17.6% with the draw and 0.4% on the separate windows. Counting overlapping windows as independent makes the null too narrow and the design overconfident.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Use every eligible window, overlapping, with each window's log-likelihood weighted by separate / overlapping windows. Built for the grid; the server's design_experiment still draws 6 random windows until the v0.9.1 change lands.",
+      "kind": "code",
+      "built": true,
+      "shown_to_work": false,
+      "where": "rapid_mmm.placebo, rapid_mmm.design (grid)"
+    },
+    {
+      "rank": 2,
+      "action": "Report the separate count as the honest sample size and the separate-windows figures as a sensitivity; flag a null-sd difference above 25%.",
+      "kind": "reporting",
+      "built": true,
+      "shown_to_work": false,
+      "where": "the TV grid"
+    },
+    {
+      "rank": 3,
+      "action": "With few separate windows, measure a shorter window or use more history before trusting the design.",
+      "kind": "design",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business D",
+      "run": "data/business_d/server_checks.json (design_tv_go_dark)",
+      "shows": "The server's design uses a random draw of 6 windows.",
+      "test": "tests/test_knowledge.py::test_placebo_draw_dependent_fires_on_the_servers_random_draw"
+    },
+    {
+      "dataset": "business C",
+      "run": "data/business_c/tv_carryover_grid.json",
+      "shows": "After the fix every cell uses all windows, weighted, and the null sds agree within 25%: silent.",
+      "test": "tests/test_knowledge.py::test_placebo_draw_dependent_fires_on_the_servers_random_draw"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#r4-count-the-placebo-windows-the-history-supports",
+    "docs/DECISIONS.md#r15-every-overlapping-placebo-window-is-the-main-error-figure"
+  ],
+  "learnings": [
+    "docs/learnings/experiments.md#use-every-placebo-window-weighted-to-the-separate-count",
+    "docs/learnings/experiments.md#a-flag-must-count-what-the-history-supports"
+  ],
+  "added": "2026-12-09"
+}

@@ -54,6 +54,8 @@ def _pull(engine, ws, **cfg):
 
 def test_meridian_gets_an_roi_prior(workspace):
     cfg, rec = _pull("meridian", workspace)
+    assert cfg["calibration"] == [] and any("go-dark" in n for n in rec["notes"])
+    cfg, rec = _pull("meridian", workspace, calibration_method="lift_over_spend")
     (t,) = cfg["calibration"]
     assert t["channel"] == "tv" and t["experiment"] == "c-tv-go-dark"
     assert t["roi"] == pytest.approx(-96000 / (-10000 * 8))

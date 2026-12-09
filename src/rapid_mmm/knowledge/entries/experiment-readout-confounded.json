@@ -1,0 +1,76 @@
+{
+  "id": "experiment-readout-confounded",
+  "title": "An experiment readout measures more than the test",
+  "status": "observed",
+  "status_note": "Seen in business E: social's and search's readouts are 9 and 2 times the generator's true lift for the same tests. The screen also fires on TV, whose readout matches the truth, so it flags for review and doesn't decide.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "readout_confounded",
+    "reads": [
+      "a readout check per test (business E: data/business_e/readout_checks.json from scripts/business_e_readout_checks.py): window.readout and the record's measured weeks, lift_pct, pre_gap_drift_pct, driver_z",
+      "the experiment record (registry): weeks, measured_weeks"
+    ],
+    "fires_when": "Kind window_mismatch: the record's measured weeks aren't the readout's post weeks. Kind pre_trend: the test region's log gap to the controls moved by max_drift_share of the lift or more between the readout's pre weeks and the weeks just before the test. Kind driver_moved: a driver the test didn't change (brand health, app adoption, another channel's spend) moved in the test region by max_driver_z of its usual weekly spread or more, post against pre.",
+    "thresholds": {
+      "max_drift_share": 0.5,
+      "max_driver_z": 1.5
+    },
+    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business E's four readouts (social: consideration z 1.89, drift 2.2 on a 4.4% lift; TV fires too, on OOH z 2.3)."
+  },
+  "diagnosis": "A difference in differences reads everything that moved in the test region against the controls between its pre and post weeks as the test. Business E's readouts compare the post weeks with 8 weeks up to 40 before (holiday weeks excluded); over that gap Quebec's consideration, other media and app adoption moved by about 3.9 log points beside social's 0.45, and West's app adoption, consideration and other media by about 2.6 beside search's 2.6. The records also first gave the test weeks as the window, while the readout's post-period runs 2 weeks longer.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Check the readout against the record (window, spend change) and, on simulated data, against the true lift for the exact test before calibrating with it.",
+      "kind": "reporting",
+      "built": true,
+      "shown_to_work": false,
+      "where": "scripts/business_e_test_truth.py, scripts/business_e_readout_checks.py"
+    },
+    {
+      "rank": 2,
+      "action": "Leave a confounded readout out of calibration with the reason (exclude_from_calibration), for every engine.",
+      "kind": "code",
+      "built": true,
+      "shown_to_work": false,
+      "where": "registry.matching"
+    },
+    {
+      "rank": 3,
+      "action": "Re-read a flagged readout with a pre-period next to the test and the moved drivers as controls.",
+      "kind": "data",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 4,
+      "action": "Grade a flagged readout with a placebo-in-time check: the readout's method on the same region and window length at untested times; the readout against the spread of those placebo effects gives a verdict without the truth (Phase 2 requirement).",
+      "kind": "design",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business E",
+      "run": "data/business_e/test_truth.json; data/business_e/readout_checks.json; data/business_e/experiments/e-social-double-quebec.json (revision 1 in its history)",
+      "shows": "Social's readout +467,845 against a true +51,548 for the same 9 weeks. The screen fires on revision 1's window (7 against 9) and on consideration (z 1.89).",
+      "test": "tests/test_knowledge.py::test_readout_confounded_fires_on_business_e_social"
+    },
+    {
+      "dataset": "business E",
+      "run": "data/business_e/readout_checks.json (e-tv-go-dark-atlantic)",
+      "shows": "Fires on TV too, whose readout matches the truth: a screen, not a verdict.",
+      "test": "tests/test_knowledge.py::test_readout_confounded_fires_on_business_e_social"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#experiment-readouts-are-validated-before-calibration-social-search-and-olv-are-excluded"
+  ],
+  "learnings": [
+    "docs/learnings/experiments.md#validate-a-readout-against-the-exact-test-before-calibrating"
+  ],
+  "added": "2026-12-09"
+}

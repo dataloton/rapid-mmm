@@ -34,6 +34,55 @@ moves to Fixed or Changed when it lands.
 - **Business D:** the fitting plan and the refits
   ([docs/fitting_plans/business_d.md](docs/fitting_plans/business_d.md)),
   after the reviewer's check.
+- **Knowledge base, MCP side (Phase 2 design, not built):** health and
+  data-diagnosis outputs attach the ids of matching knowledge-base
+  entries, and an `advise` tool matches a run's outputs to entries and
+  returns their fixes
+  ([docs/knowledge.md](docs/knowledge.md#phase-2-the-mcp-side-planned-not-built)).
+
+### Added
+
+- **A modelling knowledge base** (`src/rapid_mmm/knowledge/`, packaged
+  with the library; [docs/knowledge.md](docs/knowledge.md)). It holds 17
+  entries, none validated.
+  - Each entry has a machine-checkable symptom (a pure-Python signal
+    naming the tool output it reads, with thresholds), a plain-language
+    diagnosis, ranked fixes, the engines, evidence and links to the
+    decisions that made its rules.
+  - `tests/test_knowledge.py` checks the schema. It also checks that each
+    signal fires on the data or run that showed it and stays silent on a
+    clean case, and that no entry fires on sample A.
+  - No tool reads the knowledge base yet.
+- **A per-chain block in every Bayesian export** (`model_info.json`
+  `chains`, from hb, PyMC-Marketing and Meridian). It holds carryover and
+  switch-off ROI means by channel, log-density mean and sd, and
+  divergences, per chain, with no draws. The stuck-chain and carryover-swap
+  symptoms read it. `tests/test_chain_summary.py` checks each exporter's
+  block on a planted two-mode case and business D's fits.
+  - hb's log-density is the outcome's log-likelihood at the exported
+    draws, since hb saves none.
+  - hb fits record divergences per chain from now on.
+  - Meridian's block is tested here on planted data. Business D's first
+    Meridian fit gains it when re-exported from its saved model, off this
+    laptop.
+- **Meridian's converted ROI prior** (`rapid_mmm.converted_prior`;
+  `calibration_method: "experiment_prediction"`). A go-dark calibrates
+  Meridian through the uncalibrated fit's own prediction of that
+  experiment, draw by draw, as a labelled sensitivity. Business E's
+  calibrated config uses it for TV only.
+- **Meridian masks region-weeks** (`exclude_geo_weeks`, through its
+  per-geo holdout), as hb and PyMC-Marketing do. Business D's point 11C
+  config masks the four anomaly weeks instead of giving them indicator
+  controls.
+- **R-hat on identified quantities in Meridian's health**
+  (`identified_r_hat`: ROI, and `mu_t` + `tau_g` per region), beside the
+  raw parameters. The verdict stays on the raw parameters.
+- **Experiment readout checks for business E**
+  (`scripts/business_e_test_truth.py`, `scripts/business_e_readout_checks.py`):
+  - each readout is compared with the generator's true lift for the
+    exact test, and windows and other drivers are checked;
+  - OLV, social and search are excluded from calibration with reasons
+    (`exclude_from_calibration`, which the registry honours).
 
 ### Fixed
 
@@ -61,6 +110,12 @@ moves to Fixed or Changed when it lands.
 
 ### Changed
 
+- **Meridian reads a go-dark as ROI (lift ÷ spend change) only when
+  named** (`calibration_method: "lift_over_spend"`). Otherwise the
+  registry skips it with a note pointing to the converted prior.
+- **Business E's experiment records are revision 2**:
+  - `measured_weeks` is the test plus the readout's 2 extra weeks;
+  - three records are excluded from calibration with reasons.
 - **Business D's pass criteria: a criteria-target change**, decided by the
   user on 2026-12-09.
   - The decision came after the first (unconverged, unjudged) fits and

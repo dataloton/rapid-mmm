@@ -95,6 +95,22 @@ Recorded from these results, for the Phase 2 data-diagnosis work:
    rule.
 5. Media tables need their own checks (duplicates, currency, zero
    impressions with spend, outliers): DQ001–DQ007.
+6. **Validate experiment readouts before calibration** (added 2026-12-09,
+   Youssef). Check that the record's measured weeks are the readout's;
+   that the test region's gap to the controls didn't move before the test;
+   and that no driver the test didn't change (brand health, app adoption,
+   other media) moved in the test region during it
+   (`scripts/business_e_readout_checks.py`; the knowledge-base entry
+   `experiment-readout-confounded`). On simulated data, also check the
+   readout against the generator's true lift for the exact test
+   (`scripts/business_e_test_truth.py`). Business E's social and search
+   readouts failed this (point 6).
+7. **Grade a flagged readout with a placebo-in-time check** (added
+   2026-12-09, Youssef; not built). Run the readout's own method on the
+   same region and the same window length at untested times, and compare
+   the readout with the spread of those placebo effects. Readout QA then
+   gives a verdict without the truth. The data-only screen in 6 can't do
+   that: it fires on business E's TV readout too, which matches the truth.
 
 ### Collinearity and spend variation, full split (21 inputs)
 
@@ -355,6 +371,104 @@ written by `scripts/business_e_experiments.py` from
   (`calibration-must-target-the-experiment`) and this point rules out. So
   the calibrated Meridian fit should wait for that code, or run labelled
   "calibrated against an in-window readout as ROI", the reviewer's call.
+  *Decided 2026-12-09 (Youssef): never a plain ROI prior; Meridian's
+  converted prior per R13, designed below and reported before it is
+  built.*
+
+**Meridian's converted prior (designed 2026-12-09; built 2026-12-09 for
+TV only, after Youssef's decisions; the calibrated fit runs off this
+laptop).** It follows R13 (a labelled sensitivity, never the main route),
+R16 item 2 and flag C (draw by draw, with the test's uncertainty).
+
+1. **Prediction, from the uncalibrated fit's export alone** (no saved
+   model needed, so it runs here): for each record, the design code
+   (`design.channel_change` with `design.carryover_levels`) predicts the
+   lift for that experiment.
+   - Region: the record's treated region; its response is the curve
+     scaled by the region's share, as designs do now.
+   - Weeks: the record's `weeks` at the test's spend, then the readout's
+     2 extra weeks back at x (`measured_weeks` 10 for TV: the readout's
+     post-period is the test plus 2 weeks). The steady level before the
+     test is assumed reached.
+   - Spend: the record's `x` and `delta_x` (from the campaigns, not the
+     national buy).
+   - Draws: curve draw d paired with adstock draw d, both of the export's
+     200 draws.
+2. **Adjustment, per draw:** ratio_d = measured_d ÷ predicted_d, where
+   measured_d ~ Normal(lift, se) is drawn independently of the model. The
+   test's uncertainty and the model's spread both enter.
+3. **Prior:** the channel's ROI draw times ratio_d, with the switch-off ROI
+   draws from the same export. A LogNormal is fitted to the product by its
+   log mean and sd; Meridian's ROI prior is LogNormal. One record per
+   channel on business E; with several, the ratios' log means would be
+   combined by inverse variance (not needed now).
+4. **Fit:** `configs/meridian_calibrated.json` gains
+   `calibration_method: "experiment_prediction"` and names the export it
+   predicts from (`meridian_fit`). It runs off this laptop and is
+   labelled "sensitivity: converted with the uncalibrated fit's own
+   prediction (R13)".
+   - `model_info.calibration` records, per experiment: measured,
+     predicted (mean and 90%), the ratio (90%), and the prior.
+   - `calibration_experiments.target` is stamped
+     `"experiment_prediction"`, which `calibration_targets_switch_off`
+     already treats as safe.
+   - `registry.meridian_test` (lift ÷ spend change as ROI) refuses go-dark
+     records unless its plain route is asked for by name.
+5. **Tests, each made to fail once:**
+   - a planted export whose prediction equals the measured lift gives a
+     prior equal to its own ROI draws (ratio 1);
+   - measured at twice the prediction doubles the prior's median;
+   - a wider se widens the prior;
+   - a go-dark's negative lift over a negative prediction gives a positive
+     ratio;
+   - a record whose ratio isn't positive on most draws is refused with
+     the reason;
+   - the prediction for business E's TV go-dark matches a hand
+     calculation from the export.
+
+**As built (2026-12-09):**
+
+- `rapid_mmm.converted_prior` does steps 1–3. The registry pull does it
+  when the config says `calibration_method: "experiment_prediction"`
+  (with `meridian_fit` and `calibration_seed`). The config gets
+  `roi_priors`, which `meridian_export.build_model` turns into Meridian's
+  `roi_m` LogNormal at each converted channel's position. Every other
+  channel keeps Meridian's own default, read at run time.
+- `calibration_experiments` records the target (`experiment_prediction`),
+  the label, the export it predicted from, and per experiment the
+  measured lift, the prediction, the ratio, the ROI before and the prior.
+- `registry.meridian_test` refuses a go-dark unless
+  `calibration_method: "lift_over_spend"` is named.
+- **Only TV is used.** OLV's readout is negative for added spend: no
+  evidence of a positive effect, left out with the reason. Social's and
+  search's readouts don't match their tests' true lift (9× and 2×), so
+  they are left out until the reviewer decides how to re-read them. TV's
+  readout matches its truth (−177,364 against −176,028).
+- **Business E, TV (from the uncalibrated export, seed 0):**
+
+  | | 5% | median | 95% |
+  |---|---|---|---|
+  | Predicted lift, 10 weeks | −335,897 | −297,276 | −247,534 |
+  | Ratio, measured ÷ predicted (97.5% of draws positive) | 0.13 | 0.58 | 1.22 |
+  | TV ROI before | 6.93 | 8.26 | 9.56 |
+  | Converted prior, LogNormal(1.409, 0.774) | 0.98 | 4.79 | 9.21 |
+
+  - The prior's median moves towards the true switch-off ROI (3.34). Its
+    width comes mostly from the readout's standard error (100,597 on
+    177,364).
+  - The model over-predicts this test by about 1.7×, close to TV's
+    excess over the truth (8.12 against 3.34, plan point 9).
+- **Tests** (`tests/test_converted_prior.py`, each made to fail once):
+  - the design's six;
+  - the plain-route refusal;
+  - E's config pull;
+  - the default prior for the other channels.
+  
+  Plus a Meridian-only test that the prior reaches TV's place in `roi_m`
+  (`tests/test_meridian_plan.py`, skipped here).
+- **Not yet:** the calibrated fit itself, and the acceptance read (R16
+  item 4: TV moves towards 3.34, and the naive route moves it less or
+  away).
 
 ### 7. Criteria, fixed before any fit (proposal for the reviewer)
 
@@ -387,6 +501,10 @@ switch-off as the upper reference:
 *A proposal for the reviewer, written after seeing the Meridian fit
 (Results below). It is the same as business D's plan point 11A.*
 
+*Not adopted 2026-12-09 (Youssef): the knots stay at 13, and what TV
+absorbs is diagnosed first, without refitting (point 9). The proposal
+stays below as written.*
+
 **Yearly Fourier terms (K = 2, every engine) with a 4-knot baseline.**
 
 - *Meant to fix:* TV (8.12 against true direct 1.36) and radio/print
@@ -407,6 +525,77 @@ switch-off as the upper reference:
   interval sits above its true switch-off ROI (3.34) too, so seasonality
   may be only part of it. The calibrated fit's TV go-dark (the readout
   implies 3.2 per dollar in window) is the other check.
+
+### 9. What TV absorbs (2026-12-09, diagnosed without refitting)
+
+*Asked for by Youssef instead of point 8. Computed by
+`scripts/business_e_tv_diagnosis.py` into `data/business_e/tv_diagnosis.json`
+(a test reruns it). No fix is proposed yet.*
+
+**Method.** TV is adstocked as the fit estimated it (geometric, 0.76, 12
+lags). Every series is residualised on what Meridian's baseline can take:
+the 4 regions' intercepts and a national 13-knot piecewise-linear basis.
+What is left of TV (55% of its adstock's variance) is what identifies its
+effect. Each series is correlated with that residual, and TV's slope on
+residual log revenue is compared with and without each group held beside
+it. This is a linear check on the data, not the model.
+
+**TV moves with the video channels, not with promotion.**
+
+| Series (residualised) | Correlation with TV's adstock | TV's slope with it held (÷ alone) |
+|---|---|---|
+| Feature, display, discount, holiday | 0.06, 0.07, 0.05, −0.01 | 0.97 (together) |
+| Organic search clicks | 0.08 | |
+| Price | −0.35 | 0.80 |
+| OLV, streaming video (adstocked) | 0.85, 0.86 | 0.73 (all other media) |
+| Display + programmatic, OOH + DOOH, social | 0.75, 0.70, 0.63 | |
+| Radio + print, CRM | 0.20, 0.10 | |
+| Meridian's 12 controls and the other media | | 0.53 |
+| Brand awareness, consideration, branded search (not in the model) | 0.72, 0.54, 0.48 | 0.49 |
+
+- **Promotion and organic search aren't it.** Feature, display, discount,
+  holidays and organic search barely move with TV's residual (|r| ≤
+  0.08), and holding them changes TV's slope by 3%.
+- **Price is in the model** and moves against TV (−0.35: TV runs in
+  lower-price weeks), so the model can hold it. It is worth checking that
+  price's coefficient is plausible.
+- **The video channels are TV's twins.** TV's adstocked residual
+  correlates 0.85 with OLV and 0.86 with streaming video. The fit's split
+  of that group:
+
+  | Video group (CAD millions) | TV | OLV | Streaming video | Total | TV's share |
+  |---|---|---|---|---|---|
+  | Meridian's incremental outcome | 87.4 | 11.4 | 12.9 | 111.8 | 78% |
+  | True switch-off (synergy in each partner) | 35.9 | 22.2 | 26.9 | 85.1 | 42% |
+  | True direct + brand in window | 24.5 | 13.5 | 26.9 | 65.0 | 38% |
+
+  TV takes the group's whole true switch-off on its own (87.4 against
+  85.1), while OLV and streaming sit low but within their wide intervals.
+  So most of TV's 8.12 looks like a split error inside a collinear group
+  (and the group as a whole is about 1.3× its switch-off), not seasonal
+  demand.
+- **The brand series move with TV** (0.72 with awareness). They are TV's
+  pathway in the generator (brand in window 0.92 per dollar), so they
+  aren't controls to add.
+- **Radio/print moves little with TV** (0.20). Its miss (3.52 against
+  1.16) is separate and isn't explained here.
+
+**Per-chain values: not in this export.** The fit was exported before
+per-chain summaries; its draws are relabelled 0–199, so they can't be
+split by chain here. What's needed, from the saved model (off this
+laptop), per chain: TV's, OLV's and streaming video's ROI and carryover.
+If chains trade the video group between them, that is a mode (the
+`collinear-channels-swap-a-brand-effect` entry); if all chains give TV
+about 78%, the split is the posterior's, set by priors and TV's larger
+spend. A re-export with the per-chain block gives exactly these.
+
+**What it points to (for the reviewer; nothing built):**
+
+- The video view (point 3: TV + OLV) and a full video view (TV + OLV +
+  streaming video) report the group, which the data can identify better
+  than its parts.
+- E's calibrated fit carries a TV go-dark (Atlantic) and an OLV heavy-up
+  (Ontario). Together they bear on the split directly.
 
 ## Results
 
@@ -450,7 +639,9 @@ config, and its data fingerprint matches `weekly.csv`.
   - **Radio/print** has no brand pathway (switch-off equals direct), so
     its 3.52 isn't brand effect.
 
-  Both are flighted with the season; point 8 proposes the fix.
+  Both are flighted with the season; point 8 proposed a fix, which
+  wasn't adopted. Point 9 finds TV's excess mostly in its split with
+  the video channels.
 - Most intervals are wide: CRM's runs 0.45–31.5 and PMax's 0.45–7.6. Six
   of 10 also cover switch-off ROI.
 - The checks after fit in points 2 and 3 (radio's residual correlation
@@ -465,8 +656,16 @@ config, and its data fingerprint matches `weekly.csv`.
 3. CTV: digital (programmatic buy) or TV (content) for its carryover
    prior?
 4. Are M1 and M2 the right criteria?
-5. Point 8: yearly Fourier terms with a 4-knot baseline (as business D's
-   point 11A)?
-6. Point 6: run the calibrated Meridian fit with the TV go-dark as an ROI
+5. ~~Point 8: yearly Fourier terms with a 4-knot baseline (as business D's
+   point 11A)?~~ Decided 2026-12-09 (Youssef): no; diagnose first (point 9).
+6. ~~Point 6: run the calibrated Meridian fit with the TV go-dark as an ROI
    prior (labelled), or wait for calibration against each model's
-   prediction of the experiment?
+   prediction of the experiment?~~ Decided 2026-12-09 (Youssef): never a
+   plain ROI prior; Meridian's converted prior per R13 (point 6), designed
+   and reported before it is built. Built for TV only (point 6, as built).
+7. Point 9: per-chain ROI and carryover for TV, OLV and streaming video
+   from the saved model (a re-export with the per-chain block), to tell a
+   mode from the posterior's own split?
+8. Social and search readouts: re-read them (for example over windows that
+   match their tests, or graded by the placebo-in-time check, Phase 2
+   requirement 7), or leave them out of calibration?

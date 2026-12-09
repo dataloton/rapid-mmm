@@ -1,0 +1,58 @@
+{
+  "id": "priors-imply-absurd-media-share",
+  "title": "Effect priors that imply media is most of revenue",
+  "status": "observed",
+  "status_note": "The old priors fail the gate on business D and those fits traded media against the baseline. The ROI-scaled prior passes the gate, but no fit has yet shown it improves recovery.",
+  "engines": [
+    "hb",
+    "pymc-marketing"
+  ],
+  "symptom": {
+    "signal": "prior_gate",
+    "reads": [
+      "prior_check.json (written by the fit commands with prior_gate: true): gate.media_share.ci",
+      "rapid_mmm.priors.hb_prior_check / pymc_prior_check"
+    ],
+    "fires_when": "The 90% prior predictive interval of media's share of the outcome isn't inside low to high.",
+    "thresholds": {
+      "low": 0.01,
+      "high": 0.3
+    },
+    "thresholds_chosen": "Fixed before any plan refit (the prior predictive gate decision)."
+  },
+  "diagnosis": "Default effect priors on scaled data can say media is most of revenue before seeing any: on business D hb's v0.9 prior gives media 49% to 146% of revenue and PyMC-Marketing's default 308% to 1,568%, against a media budget of 5.3%. The data then fight the prior, and the fit trades media against the baseline (PyMC-Marketing's chains put media at 40-90% of revenue).",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Use the ROI-scaled effect prior (Meridian's default ROI prior, LogNormal(0.2, 0.9)): media 4% to 19% on business D.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "model_spec.effect_prior: roi"
+    },
+    {
+      "rank": 2,
+      "action": "Run the gate before sampling and stop on a fail; never adjust a prior to pass it.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "prior_gate: true"
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business D",
+      "run": "data/business_d/configs/hb.json (v0.9 prior) and hb_plan.json",
+      "shows": "The v0.9 prior fails the gate; the plan's ROI-scaled prior passes.",
+      "test": "tests/test_knowledge.py::test_prior_gate_fires_on_business_d_old_prior"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#prior-predictive-gate-fixed-in-advance",
+    "docs/DECISIONS.md#roi-scaled-effect-prior-r23-q1"
+  ],
+  "learnings": [
+    "docs/learnings/engines.md#a-prior-predictive-gate-tells-the-priors-apart"
+  ],
+  "added": "2026-12-09"
+}

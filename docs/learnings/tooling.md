@@ -366,6 +366,15 @@ meridian`) builds business D's plan config and checks alpha_m's dtype and
 per-channel prior means. Before planning a fit on a Meridian-only code
 path, run its `-m meridian` test in the cloud environment first.
 
+The test itself then failed there: under Meridian 2.2.2's JAX backend a
+distribution's `dtype` is a NumPy type, which has no `as_numpy_dtype`
+(TensorFlow's `DType` has). The check now reads
+`np.dtype(getattr(dist.dtype, "as_numpy_dtype", dist.dtype))`, which
+accepts either and still rejects float32. This was a test fix (the test
+was wrong, not loosened), and it passes in the cloud (`-m meridian`: 1
+passed). Don't assume TensorFlow types in code meant for any Meridian
+backend.
+
 ## Scans of committed files don't see new data until it's committed
 
 *2026-12-09, v0.9.1.* `tests/test_portable_paths.py` scans `git ls-files

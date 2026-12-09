@@ -175,6 +175,11 @@ def validate(rec: dict) -> dict:
         seen |= set(geos[g])
     if "lift" in r:
         _check_estimate(r["lift"], "lift")
+    if "measured_weeks" in r and int(r["measured_weeks"]) < int(r["weeks"]):
+        raise ValueError("measured_weeks (the readout's window) can't be shorter than weeks")
+    ex = r.get("exclude_from_calibration")
+    if ex is not None and not (isinstance(ex, str) and ex.strip()):
+        raise ValueError("exclude_from_calibration must be the reason, as text")
     return r
 
 
@@ -225,7 +230,7 @@ def register(folder: str | Path, record: dict, now: str | None = None) -> dict:
         if old_body == rec:
             return old
         history = list(old.get("history") or []) + [
-            {"revision": old["revision"], "registered_at": old["registered_at"], "record": old_body}]
+            {"revision": old["revision"], "registered_at": old.get("registered_at"), "record": old_body}]
         revision = int(old["revision"]) + 1
     out = {"schema_version": SCHEMA_VERSION, "id": rec["id"], "revision": revision,
            "registered_at": now or _now(),
@@ -313,6 +318,9 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
         if key not in r:
             notes.append(f"{tag} has no analysed {key} yet; not used.")
             continue
+        if r.get("exclude_from_calibration"):
+            notes.append(f"{tag} is excluded from calibration: {r['exclude_from_calibration']}")
+            continue
         if r.get("analysis", {}).get("verdict") == "disagree":
             notes.append(f"{tag}: its two analysis methods disagree, so it isn't used for "
                          "calibration until that's resolved.")
@@ -358,8 +366,22 @@ def lift_rows(r: dict, geo_level: bool, national_x: float | None = None) -> list
              "sigma": sd_week * s / norm} for g, s in shares.items()]
 
 
-def meridian_test(r: dict) -> tuple[dict, list[str]]:
-    """A Meridian ROI-prior calibration entry (see meridian_export.parse_calibration)."""
+PLAIN_ROUTE = "lift_over_spend"
+
+
+def meridian_test(r: dict, plain: bool = False) -> tuple[dict, list[str]]:
+    """A Meridian ROI-prior calibration entry (see meridian_export.parse_calibration):
+    the lift over the spend change, read as ROI. A go-dark is refused unless
+    this plain route is asked for by name (``calibration_method:
+    "lift_over_spend"``): it measures the experiment, not switch-off ROI, so
+    its route is the converted prior (``calibration_method:
+    "experiment_prediction"``, rapid_mmm.converted_prior)."""
+    if r["design_type"] == "go_dark" and not plain:
+        raise ValueError(
+            f"experiment {r['id']} is a go-dark: it measures the experiment (in window, with "
+            "carryover after), not switch-off ROI, so it isn't read as an ROI prior. Use "
+            'calibration_method "experiment_prediction" (the converted prior), or '
+            f'"{PLAIN_ROUTE}" to use lift / spend change anyway.')
     est = r["lift"]
     _, dx = _treated_spend(r, r["channel"])
     spend_change = sum(dx.values()) * int(r["weeks"])
@@ -397,7 +419,8 @@ def synergy_test(r: dict) -> dict:
 
 def calibration_for(engine: str, records: list[dict], channels: list[str],
                     period: tuple[str, str] | None = None, geos: list[str] | None = None,
-                    national_x: Mapping[str, float] | None = None) -> dict:
+                    national_x: Mapping[str, float] | None = None,
+                    meridian_plain: bool = False) -> dict:
     """Everything an engine pulls from the registry, in its own form.
 
     ``engine`` is ``meridian``, ``pymc``, ``hb`` or ``robyn``. Returns
@@ -417,7 +440,11 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
                              f"interaction; {engine} has no synergy term, so it isn't used.")
             continue
         if engine == "meridian":
-            t, n = meridian_test(r)
+            try:
+                t, n = meridian_test(r, plain=meridian_plain)
+            except ValueError as e:
+                notes.append(str(e))
+                continue
             tests.append(t)
             notes += n
         elif engine in ("pymc", "hb", "robyn"):

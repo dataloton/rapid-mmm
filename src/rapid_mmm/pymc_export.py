@@ -1,0 +1,862 @@
+"""Fit a PyMC-Marketing MMM and export its results for rapid-mmm.
+
+The PyMC-Marketing counterpart of meridian_export: it writes the same files
+(model_info.json with health and calibration, channel_summary.csv,
+response_curves.csv, response_curve_draws.csv), so the server and
+compare_models treat both models alike. The server itself never imports
+PyMC.
+
+    pip install -e ".[pymc]"
+
+    # Fit from a CSV described by a JSON config, then export
+    rapid-mmm-fit-pymc --config pymc_config.json --out results/
+
+    # Or export a model you already fitted and saved with mmm.save()
+    rapid-mmm-export-pymc --model model.nc --out results/
+
+Written against PyMC-Marketing 1.5 (pymc_marketing.mmm.MMM). On Windows
+without a C compiler PyMC falls back to slow pure-Python mode; use Colab or
+Linux for real fits. See docs/engines.md, "Fit and export with PyMC-Marketing".
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import warnings
+from collections import defaultdict
+from collections.abc import Mapping
+from pathlib import Path
+
+from .calibrate import pull_for_fit, stamp
+from .history import record_run
+from .health_rules import sampler_checks
+from .export_common import (
+    DEFAULT_MULTIPLIERS,
+    MROI_MULTIPLIER,
+    _num,
+    _parse_date,
+    holdout_rows,
+    parse_holdout,
+    stamp_fingerprint,
+    stamp_spend_range,
+    write_export,
+)
+
+HOLDOUT_MAPE_REVIEW = 0.20
+ATTR_HOLDOUT = "rapid_mmm_holdout"
+ATTR_CALIBRATION = "rapid_mmm_calibration"
+ATTR_SAMPLER = "rapid_mmm_sampler"
+
+ADSTOCKS = {"geometric": "GeometricAdstock", "delayed": "DelayedAdstock",
+            "weibull_pdf": "WeibullPDFAdstock", "weibull_cdf": "WeibullCDFAdstock"}
+SATURATIONS = {"logistic": "LogisticSaturation", "hill": "HillSaturation",
+               "michaelis_menten": "MichaelisMentenSaturation",
+               "tanh": "TanhSaturation"}
+
+ROI_ONLY_WARNING = (
+    "{where} ({channel}) gives an ROI instead of delta_y and sigma, so it is "
+    "converted with delta_y = roi x delta_x and sigma = standard_error x "
+    "delta_x. That is only right if the ROI was measured on this exact spend "
+    "change: on a saturating curve the lift from adding delta_x on top of x "
+    "shrinks as x grows, so an ROI measured from zero spend (a holdout test) "
+    "overstates the lift at a high x. Prefer the test's own delta_y and sigma.")
+
+
+# ------------------------------------------------------- config (no PyMC)
+
+def parse_pymc_calibration(tests: list | None) -> tuple[list[dict], list[str]]:
+    """Validate the fit config's ``calibration`` list for PyMC-Marketing.
+
+    PyMC-Marketing calibrates with lift tests on the response curve: at spend
+    ``x`` per period, changing spend by ``delta_x`` changed the outcome by
+    ``delta_y`` (standard deviation ``sigma``). Each entry needs ``channel``,
+    ``x`` and ``delta_x`` from the test, plus either ``delta_y`` and
+    ``sigma``, or ``roi`` and ``standard_error`` (converted, with a warning
+    about saturation). Optional: ``geo`` (required when the model has geos),
+    ``start_date`` and ``end_date`` (recorded only).
+
+    Returns the parsed tests and any warnings.
+    """
+    if not tests:
+        return [], []
+    if not isinstance(tests, list):
+        raise ValueError("calibration must be a list of lift tests")
+    out, notes = [], []
+    for i, t in enumerate(tests):
+        where = f"calibration[{i}]"
+        missing = [k for k in ("channel", "x", "delta_x") if k not in t]
+        if missing:
+            raise ValueError(f"{where} is missing {', '.join(missing)} (PyMC-Marketing "
+                             "lift tests need the pre-test spend level x and the spend "
+                             "change delta_x from the test)")
+        x, dx = float(t["x"]), float(t["delta_x"])
+        if x < 0:
+            raise ValueError(f"{where}.x must be >= 0")
+        if dx == 0:
+            raise ValueError(f"{where}.delta_x must not be 0")
+        has_lift = "delta_y" in t or "sigma" in t
+        has_roi = "roi" in t or "standard_error" in t
+        if has_lift and has_roi:
+            raise ValueError(f"{where}: give delta_y and sigma, or roi and "
+                             "standard_error, not both")
+        if has_lift:
+            if "delta_y" not in t or "sigma" not in t:
+                raise ValueError(f"{where} needs both delta_y and sigma")
+            dy, sigma, source = float(t["delta_y"]), float(t["sigma"]), "lift"
+        elif has_roi:
+            if "roi" not in t or "standard_error" not in t:
+                raise ValueError(f"{where} needs both roi and standard_error")
+            dy = float(t["roi"]) * dx
+            sigma = float(t["standard_error"]) * abs(dx)
+            source = "roi"
+            notes.append(ROI_ONLY_WARNING.format(where=where, channel=t["channel"]))
+        else:
+            raise ValueError(f"{where} needs delta_y and sigma (or roi and standard_error)")
+        if sigma <= 0:
+            raise ValueError(f"{where}: sigma (or standard_error) must be positive")
+        row = {"channel": str(t["channel"]), "x": x, "delta_x": dx, "delta_y": dy,
+               "sigma": sigma, "experiment_roi": dy / dx,
+               "standard_error": sigma / abs(dx), "input": source}
+        if "geo" in t:
+            row["geo"] = str(t["geo"])
+        for key in ("start_date", "end_date"):
+            if key in t:
+                row[key] = _parse_date(t[key], f"{where}.{key}")
+        if row.get("start_date") and row.get("end_date") and row["start_date"] > row["end_date"]:
+            raise ValueError(f"{where} ends before it starts")
+        out.append(row)
+    return out, notes
+
+
+def calibration_record(tests: list[dict], notes: list[str] | None = None) -> dict:
+    by_channel: dict[str, list[dict]] = defaultdict(list)
+    for t in tests:
+        by_channel[t["channel"]].append({k: v for k, v in t.items() if k != "channel"})
+    rec = {"method": "Lift tests added with PyMC-Marketing's add_lift_test_measurements",
+           "kind": "likelihood", "channels": dict(by_channel)}
+    if notes:
+        rec["warnings"] = list(notes)
+    return rec
+
+
+def parse_pymc_holdout(cfg: dict | None) -> dict | None:
+    """Like parse_holdout, but dates only, as a single range: a time-series
+    model can only predict weeks after the ones it was fitted on."""
+    h = parse_holdout(cfg)
+    if h is None:
+        return None
+    if "dates" not in h:
+        raise ValueError("PyMC-Marketing needs a date holdout ({'dates': [[start, end]]}): "
+                         "a random share of weeks can't be predicted by a time-series model")
+    if len(h["dates"]) != 1:
+        raise ValueError("PyMC-Marketing needs a single holdout range at the end of the data")
+    return h
+
+
+def fit_stats(y, yhat) -> dict:
+    """R², MAPE and wMAPE of predictions ``yhat`` against ``y`` (numpy)."""
+    import numpy as np
+
+    y, yhat = np.asarray(y, dtype=float).ravel(), np.asarray(yhat, dtype=float).ravel()
+    err = y - yhat
+    sst = float(((y - y.mean()) ** 2).sum())
+    nz = y != 0
+    return {"r_squared": _num(1 - float((err ** 2).sum()) / sst) if sst else None,
+            "mape": _num(np.mean(np.abs(err[nz] / y[nz]))) if nz.any() else None,
+            "wmape": _num(np.abs(err).sum() / np.abs(y).sum()) if np.abs(y).sum() else None}
+
+
+# ------------------------------------------------------------------ helpers
+
+def _engine() -> str:
+    try:
+        from importlib.metadata import version
+        return f"PyMC-Marketing {version('pymc-marketing')}"
+    except Exception:  # pragma: no cover
+        return "PyMC-Marketing"
+
+
+def _custom_dims(mmm) -> tuple[str, ...]:
+    return tuple(mmm.dims or ())
+
+
+def _fit_frame(mmm):
+    """The data the model was fitted on, as a DataFrame (date, dims, columns)."""
+    return mmm.idata["fit_data"].to_dataset().to_dataframe().reset_index()
+
+
+def _predict(mmm, X, **kw):
+    """Posterior-predictive mean of the target, original scale, (date, *dims)."""
+    pp = mmm.sample_posterior_predictive(X, extend_idata=False, combined=False,
+                                         progressbar=False, **kw)
+    scale = mmm.get_scales_as_xarray()["target_scale"]
+    return (pp["y"] * scale).mean(("chain", "draw"))
+
+
+def _observed(X_with_y, mmm, pred):
+    """Observed target laid out like ``pred``."""
+    idx = [mmm.date_column, *_custom_dims(mmm)]
+    obs = X_with_y.set_index(idx)[mmm.target_column].to_xarray()
+    obs = obs.rename({mmm.date_column: "date"})
+    return obs.reindex_like(pred)
+
+
+def _stats_by_level(obs, pred, dims) -> dict:
+    out = {"national": fit_stats(obs.sum(dims).values, pred.sum(dims).values)
+           if dims else fit_stats(obs.values, pred.values)}
+    if dims:
+        out["geo"] = fit_stats(obs.values, pred.values)
+    return out
+
+
+def pymc_carryover(posterior, adstock_lookup: str, l_max: int, normalize: bool,
+                   channels, keep) -> dict:
+    """Each channel's geometric adstock (``adstock_alpha``) as fitted, at the
+    exported draws: ``keep`` indexes the (chain, draw)-stacked samples, the
+    same indices and order as the curve draws. ``l_max`` and ``normalize``
+    come from the fitted model's own settings, never a library default.
+    Other adstock forms aren't exported yet (designs then leave the engine
+    out of carryover-based figures and say why)."""
+    import numpy as np
+
+    from .export_common import carryover_entry
+
+    if adstock_lookup != "geometric" or normalize is None:
+        # Recorded by name, so a design says why it can't apply it.
+        return {c: {"convention": "pymc", "decay_function": adstock_lookup,
+                    "source": "PyMC-Marketing; only GeometricAdstock before saturation "
+                              "with a saved normalize setting is exported"}
+                for c in channels}
+    if "adstock_alpha" not in posterior:
+        return {}
+    a = posterior["adstock_alpha"].stack(sample=("chain", "draw"))
+    keep = np.asarray(keep)
+    extra = [d for d in a.dims if d not in ("channel", "sample")]
+
+    def entry(v):
+        return carryover_entry(
+            "pymc", "geometric", np.asarray(v, dtype=float)[keep], n_lags=int(l_max),
+            engine_lag_setting={"l_max": int(l_max), "normalize": bool(normalize)},
+            normalised=bool(normalize), parameter="adstock_alpha",
+            source="PyMC-Marketing GeometricAdstock, lags 0..l_max-1")
+    out = {}
+    for c in channels:
+        ac = a.sel(channel=c) if "channel" in a.dims else a
+        if not extra:
+            out[c] = entry(ac.transpose("sample").values)
+        elif len(extra) == 1:
+            d = extra[0]
+            out[c] = {"convention": "pymc", "decay_function": "geometric", "varies_by": d,
+                      "by": {str(g): entry(ac.sel({d: g}).transpose("sample").values)
+                             for g in ac.coords[d].values}}
+    return out
+
+
+def adstock_settings(attrs: Mapping) -> tuple[str, int, bool]:
+    """(form, l_max, normalize) of a fitted model's adstock, from the saved
+    model's own config (``idata.attrs["adstock"]``), never a library default
+    (PyMC-Marketing's defaults have changed across versions). Form is
+    "geometric" only for a GeometricAdstock applied before saturation in
+    "After" mode; anything else is reported by name and not exported."""
+    cfg = json.loads(attrs["adstock"]) if isinstance(attrs.get("adstock"), str) \
+        else dict(attrs.get("adstock") or {})
+    kind = str(cfg.get("__type__", "")).rsplit(".", 1)[-1]
+    first = attrs.get("adstock_first", True)
+    first = json.loads(first) if isinstance(first, str) else bool(first)
+    ok = kind == "GeometricAdstock" and str(cfg.get("mode", "After")) == "After" and first
+    form = "geometric" if ok else f"{kind or 'unknown'} (mode {cfg.get('mode')}, " \
+                                  f"adstock_first {first})"
+    return form, int(cfg.get("l_max", 0)), bool(cfg["normalize"]) if "normalize" in cfg else None
+
+
+# ---------------------------------------------------------------- extract
+
+def extract(
+    mmm,
+    n_draws: int = 200,
+    multipliers: tuple[float, ...] = DEFAULT_MULTIPLIERS,
+    ci_level: float = 0.9,
+    currency: str = "",
+    model_name: str = "pymc-mmm",
+    outcome: str = "revenue",
+    seed: int = 0,
+    calibration_tests: list[dict] | None = None,
+    calibration_notes: list[str] | None = None,
+    include_health: bool = True,
+    fit_seed: int | None = None,
+) -> dict:
+    """Turn a fitted PyMC-Marketing MMM into plain data for write_export.
+
+    Response curves are built the way the Meridian exporter builds them:
+    each channel's historical spend is scaled by a multiplier across all
+    dates (and geos), and the incremental outcome over the fitted period,
+    carryover included, is read for every posterior draw with
+    PyMC-Marketing's own counterfactual tool,
+    ``mmm.incrementality.compute_incremental_contribution``. ROI is the
+    increment over zero spend divided by spend; mROI uses a 1% spend rise,
+    like Meridian.
+    """
+    import numpy as np
+
+    channels = [str(c) for c in mmm.channel_columns]
+    dims = _custom_dims(mmm)
+    fit_data = mmm.idata["fit_data"].to_dataset()
+    spend = {c: float(fit_data[c].sum()) for c in channels}
+
+    def inc(factor: float) -> np.ndarray:
+        """(sample, channel) increment at a spend factor, signed as PyMC does:
+        f(x) - f(a x) for a <= 1, f(a x) - f(x) for a > 1."""
+        v = mmm.incrementality.compute_incremental_contribution(
+            frequency="all_time", counterfactual_spend_factor=float(factor))
+        if dims:
+            v = v.sum(list(dims))
+        v = v.stack(sample=("chain", "draw")).transpose("sample", "channel")
+        return np.asarray(v.sel(channel=channels).values, dtype=float)
+
+    base = inc(0.0)  # f(x) - f(0): what current spend adds over none
+
+    def at(m: float) -> np.ndarray:
+        """Incremental outcome over zero spend at m x current spend."""
+        if m == 1.0:
+            return base
+        return base - inc(m) if m < 1 else base + inc(m)
+
+    mults = sorted({float(m) for m in multipliers if m > 0} | {1.0})
+    by_mult = {m: at(m) for m in mults}
+    marginal = inc(MROI_MULTIPLIER)  # f(1.01 x) - f(x)
+    total_draws = base.shape[0]
+    rng = np.random.default_rng(seed)
+    keep = np.sort(rng.choice(total_draws, size=min(n_draws, total_draws), replace=False))
+
+    summary, curves, draws = [], [], []
+    for j, name in enumerate(channels):
+        s = spend[name]
+        mean_inc = float(base[:, j].mean())
+        summary.append({
+            "channel": name, "spend": s, "incremental_outcome": mean_inc,
+            "roi": mean_inc / s if s else float("nan"),
+            "mroi": float((marginal[:, j] / (s * (MROI_MULTIPLIER - 1))).mean())
+            if s else float("nan"),
+        })
+        for m in mults:
+            curves.append({"channel": name, "spend": s * m,
+                           "incremental_outcome": float(by_mult[m][:, j].mean())})
+            for d_out, d in enumerate(keep):
+                draws.append({"channel": name, "draw": d_out, "spend": s * m,
+                              "incremental_outcome": float(by_mult[m][d, j])})
+
+    total = float(fit_data[mmm.target_column].sum())
+    media = sum(r["incremental_outcome"] for r in summary)
+    dates = [str(d)[:10] for d in fit_data[mmm.date_column].values] \
+        if mmm.date_column in fit_data.coords else []
+    if calibration_tests is None:
+        calibration = calibration_from_model(mmm)
+    else:
+        calibration = calibration_record(calibration_tests, calibration_notes)
+    model_info = {
+        "model_name": model_name,
+        "engine": _engine(),
+        "outcome": outcome,
+        "currency": currency,
+        "period": f"{dates[0]}/{dates[-1]}" if dates else "",
+        "period_weeks": len(dates),
+        "total_outcome": total,
+        "baseline_outcome": total - media,
+        "ci_level": ci_level,
+        "notes": {
+            "source": "PyMC-Marketing",
+            "posterior_draws_total": int(total_draws),
+            "posterior_draws_exported": int(len(keep)),
+            "curve_spend_multipliers": mults,
+            **({"geo_pooling": GEO_POOLING_NOTE.format(sd=_pooling_sd(mmm))}
+               if "saturation_beta_raw_sigma" in mmm.idata.posterior else {}),
+        },
+        "calibration": calibration,
+    }
+    model_info["carryover"] = pymc_carryover(mmm.idata.posterior,
+                                             *adstock_settings(mmm.idata.attrs), channels, keep)
+    model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
+    sampler = json.loads(mmm.idata.attrs.get(ATTR_SAMPLER) or "null")
+    if sampler:
+        model_info["notes"]["sampler"] = sampler["sampler"]
+        model_info["notes"]["sampling_seconds"] = sampler["sampling_seconds"]
+        if sampler.get("note"):
+            model_info["notes"]["sampler_note"] = sampler["note"]
+    preds = None
+    if include_health:
+        # The fit's own seed (the holdout predictions' pattern): recorded in
+        # the saved model since v0.9, else the fit config's (--config).
+        seed_fit = sampler.get("seed") if sampler and "seed" in sampler else fit_seed
+        health = extract_health(mmm, seed_fit)
+        preds = health.pop("holdout_predictions", None)
+        model_info["health"] = health
+    return {**({"holdout_predictions": preds} if preds else {}),
+            "model_info": model_info, "channel_summary": summary,
+            "response_curves": curves, "response_curve_draws": draws}
+
+
+def calibration_from_model(mmm) -> dict:
+    """Lift tests the model was fitted with, from what PyMC-Marketing records."""
+    stored = mmm.idata.attrs.get(ATTR_CALIBRATION)
+    if stored:
+        return json.loads(stored)
+    tests = []
+    for rec in json.loads(mmm.idata.attrs.get("lift_test_calibrations") or "[]"):
+        table = json.loads(rec["data"])
+        for row in table["data"]:
+            r = dict(zip(table["columns"], row))
+            dx = float(r["delta_x"])
+            t = {"channel": str(r["channel"]), "x": float(r["x"]), "delta_x": dx,
+                 "delta_y": float(r["delta_y"]), "sigma": float(r["sigma"]),
+                 "experiment_roi": float(r["delta_y"]) / dx,
+                 "standard_error": float(r["sigma"]) / abs(dx)}
+            for d in _custom_dims(mmm):
+                if d in r:
+                    t["geo"] = str(r[d])
+            tests.append(t)
+    return calibration_record(tests)
+
+
+def extract_health(mmm, fit_seed: int | None = None) -> dict:
+    """Fit diagnostics in the format meridian_export.extract_health writes.
+
+    ``fit_seed`` (the fit's sampling seed) seeds the in-sample
+    posterior-predictive draw behind the fit statistics, so re-exporting a
+    fit gives the same statistics; without it the draw is unseeded and a
+    note says so.
+
+    PyMC-Marketing has no model review like Meridian's, so the checks are
+    built here: convergence (max R-hat over the sampled parameters),
+    divergent transitions, and goodness of fit (holdout when the fit had
+    one). Each part is best-effort; failures are listed in ``notes``.
+    """
+    import numpy as np
+
+    health: dict = {"source": _engine()}
+    notes: list[str] = []
+    dims = _custom_dims(mmm)
+
+    try:
+        import arviz as az
+
+        free = [v.name for v in mmm.model.free_RVs]
+        post = mmm.idata["posterior"].to_dataset()
+        r = az.rhat(post[[v for v in free if v in post] or list(post.data_vars)])
+        r = r.to_dataset() if hasattr(r, "to_dataset") else r
+        finite = {k: float(np.nanmax(np.asarray(v))) for k, v in r.data_vars.items()
+                  if np.asarray(v).size and not np.all(np.isnan(np.asarray(v)))}
+        if finite:
+            param = max(finite, key=finite.get)
+            health["max_r_hat"], health["max_r_hat_parameter"] = finite[param], param
+    except Exception as e:
+        notes.append(f"R-hat unavailable: {e}")
+
+    try:
+        ss = mmm.idata["sample_stats"].to_dataset()
+        health["divergences"] = int(ss["diverging"].sum())
+        health["draws"] = int(ss["diverging"].size)
+    except Exception as e:
+        notes.append(f"Divergences unavailable: {e}")
+
+    fit: dict = {}
+    try:
+        X = _fit_frame(mmm)
+        if fit_seed is None:
+            notes.append("The fit statistics' posterior-predictive draw is unseeded (the fit's "
+                         "seed isn't in the saved model; re-export with --config), so they vary "
+                         "slightly between exports.")
+        pred = _predict(mmm, X.drop(columns=[mmm.target_column]), random_seed=fit_seed)
+        for level, stats in _stats_by_level(_observed(X, mmm, pred), pred, dims).items():
+            fit.setdefault(level, {})["all"] = stats
+    except Exception as e:
+        notes.append(f"In-sample fit unavailable: {e}")
+    stored = mmm.idata.attrs.get(ATTR_HOLDOUT)
+    if stored:
+        hold = json.loads(stored)
+        health["holdout_window"] = hold["window"]
+        if hold.get("predictions"):
+            health["holdout_predictions"] = hold["predictions"]
+        for level, sets in hold["fit"].items():
+            fit.setdefault(level, {}).update(sets)
+    if fit:
+        health["fit"] = fit
+
+    checks = _checks(health)
+    health["checks"] = checks
+    order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
+    status = max((c["status"] for c in checks), key=order.get, default="PASS")
+    health["status"] = status
+    health["summary"] = {"PASS": "All checks passed.",
+                         "REVIEW": "Passed with reviews: look at the flagged checks.",
+                         "FAIL": "Failed: fix the failed checks before using the model."}[status]
+    health["channel_warnings"] = {}
+    if notes:
+        health["notes"] = notes
+    return health
+
+
+def _checks(h: dict) -> list[dict]:
+    checks = sampler_checks(h)   # the shared convergence standard (health_rules)
+    fit = h.get("fit", {}).get("national", {})
+    test, label = (fit.get("test"), "Holdout") if fit.get("test") else (fit.get("all"), "In-sample")
+    if test:
+        r2, mape = test.get("r_squared"), test.get("mape")
+        bad = (r2 is not None and r2 < 0) or (mape is not None and mape > HOLDOUT_MAPE_REVIEW)
+        checks.append({"name": "Goodness of fit", "status": "REVIEW" if bad else "PASS",
+                       "channels": [],
+                       "message": f"{label} R² {r2:.2f}, MAPE {mape:.1%}." if r2 is not None
+                       and mape is not None else f"{label} fit metrics incomplete."})
+    return checks
+
+
+# ---------------------------------------------------------------- fit/load
+
+def _read_frame(config: dict):
+    import pandas as pd
+
+    date = config.get("date_column", "date")
+    df = pd.read_csv(config["csv_path"], parse_dates=[date])
+    mapping = config.get("channel_columns")
+    if not isinstance(mapping, dict) or not mapping:
+        raise ValueError("channel_columns must map each spend column to a channel name, "
+                         'e.g. {"tv_spend": "tv"}')
+    return df.rename(columns=mapping), list(mapping.values())
+
+
+GEO_POOLING_NOTE = (
+    "Geos share each channel's adstock and saturation shape; each geo's coefficient is "
+    "partially pooled around the channel's (log scale, non-centred, geo sd prior "
+    "HalfNormal({sd})); spend and outcome are scaled by each geo's own maximum over the "
+    "fitted weeks.")
+
+
+def _pooling_sd(mmm) -> str:
+    try:
+        return f'{float(mmm.saturation.function_priors["beta"].parameters["sigma"].parameters["sigma"]):g}'
+    except Exception:  # pragma: no cover - a prior written differently
+        return "see the fit config"
+
+
+def _build(config: dict, channels: list[str]):
+    from pymc_marketing import mmm as pmm
+
+    spec = dict(config.get("model_spec", {}))
+    adstock = ADSTOCKS.get(spec.pop("adstock", "geometric"))
+    saturation = SATURATIONS.get(spec.pop("saturation", "logistic"))
+    if adstock is None or saturation is None:
+        raise ValueError(f"model_spec.adstock must be one of {sorted(ADSTOCKS)} and "
+                         f"saturation one of {sorted(SATURATIONS)}")
+    l_max = int(spec.pop("l_max", 8))
+    geo = config.get("geo_column")
+    pooling = spec.pop("geo_pooling", None)
+    extra = {}
+    if pooling is not None:
+        if not geo:
+            raise ValueError("model_spec.geo_pooling needs a geo_column")
+        sat_cls, ad_cls = getattr(pmm, saturation), getattr(pmm, adstock)
+        extra["scaling"], priors = geo_pooling_priors(pooling, geo, sat_cls, ad_cls)
+        sat, ad = sat_cls(priors=priors["saturation"]), ad_cls(l_max=l_max, priors=priors["adstock"])
+    else:
+        sat, ad = getattr(pmm, saturation)(), getattr(pmm, adstock)(l_max=l_max)
+    return pmm.MMM(
+        date_column=config.get("date_column", "date"),
+        channel_columns=channels,
+        target_column=config.get("target_column", "y"),
+        control_columns=config.get("control_columns") or None,
+        adstock=ad,
+        saturation=sat,
+        dims=(geo,) if geo else None,
+        **extra,
+        **spec,
+    )
+
+
+def geo_pooling_priors(pooling: dict, geo: str, sat_cls, ad_cls):
+    """Scaling and priors for a geo model whose geos share each channel's
+    curve shape and whose coefficients are partially pooled, as in hb and
+    Meridian:
+
+    - spend and outcome are scaled by each geo's own maximum over the weeks
+      the fit sees (PyMC-Marketing's DataDerivedScaling reduced over dates
+      only), so a geo's coefficient measures effectiveness, not its size;
+    - adstock and saturation shape: one per channel (PyMC-Marketing's
+      default priors, given dims "channel");
+    - the coefficient: log beta[geo, channel] ~ Normal(mu[channel],
+      sd[channel]), non-centred, with mu ~ Normal(0, 1) and sd ~
+      HalfNormal(``pooling["sd"]``, default 0.2).
+
+    PyMC-Marketing's own default fits every geo's parameters separately.
+    """
+    from pymc_extras.prior import Prior
+    from pymc_marketing.mmm.scaling import DataDerivedScaling, Scaling
+
+    sd = float(pooling.get("sd", 0.2))
+    if sd <= 0:
+        raise ValueError("model_spec.geo_pooling.sd must be positive")
+    scaling = Scaling(target=DataDerivedScaling(method="max", dims=()),
+                      channel=DataDerivedScaling(method="max", dims=()))
+
+    def per_channel(priors: dict) -> dict:
+        out = {}
+        for k, v in priors.items():
+            d = v.to_dict()
+            d["dims"] = ["channel"]
+            out[k] = Prior.from_dict(d)
+        return out
+    sat = per_channel(sat_cls().default_priors)
+    sat["beta"] = Prior("Normal", mu=Prior("Normal", mu=0.0, sigma=1.0, dims="channel"),
+                        sigma=Prior("HalfNormal", sigma=sd, dims="channel"),
+                        dims=(geo, "channel"), centered=False, transform="exp")
+    return scaling, {"saturation": sat, "adstock": per_channel(ad_cls(l_max=1).default_priors)}
+
+
+def _lift_frame(tests: list[dict], config: dict, channels: list[str]):
+    import pandas as pd
+
+    geo = config.get("geo_column")
+    unknown = sorted({t["channel"] for t in tests} - set(channels))
+    if unknown:
+        raise ValueError(f"calibration names channel(s) not in the data: {', '.join(unknown)}. "
+                         f"Channels are: {', '.join(channels)}")
+    rows = []
+    for t in tests:
+        row = {k: t[k] for k in ("channel", "x", "delta_x", "delta_y", "sigma")}
+        if geo:
+            if "geo" not in t:
+                raise ValueError(f"calibration for {t['channel']} needs a geo: the model "
+                                 f"has a {geo} dimension")
+            row[geo] = t["geo"]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def parse_roas_calibration(tests: list | None, channels: list[str],
+                           geo_column: str | None) -> list[dict]:
+    """The fit config's ``roas_calibration`` list: ``channel``, ``roas`` (the
+    channel's average return per unit of spend over the fit period, as a
+    go-dark test measures it), ``sigma`` (its standard error) and, for a
+    geo model, ``geo``. Used with ``add_cost_per_target_calibration``
+    (``target_per_cost=True``, a Normal likelihood: right for a ROAS read
+    off a lift test, whose error is additive)."""
+    if not tests:
+        return []
+    if not isinstance(tests, list):
+        raise ValueError("roas_calibration must be a list")
+    out = []
+    for i, t in enumerate(tests):
+        where = f"roas_calibration[{i}]"
+        for k in ("channel", "roas", "sigma"):
+            if k not in t:
+                raise ValueError(f"{where} is missing {k}")
+        if t["channel"] not in channels:
+            raise ValueError(f"{where}.channel {t['channel']!r} isn't one of {', '.join(channels)}")
+        if float(t["sigma"]) <= 0:
+            raise ValueError(f"{where}.sigma must be positive")
+        if geo_column and not t.get("geo"):
+            raise ValueError(f"{where} needs a geo: the model has a {geo_column} dimension")
+        out.append({k: t[k] for k in ("channel", "roas", "sigma", "geo", "experiment",
+                                      "revision", "start_date", "end_date") if k in t})
+    return out
+
+
+def _roas_frame(tests: list[dict], config: dict):
+    import pandas as pd
+
+    geo = config.get("geo_column")
+    rows = []
+    for t in tests:
+        row = {"channel": t["channel"], "roas": float(t["roas"]), "sigma": float(t["sigma"])}
+        if geo:
+            row[geo] = t["geo"]
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def roas_record(tests: list[dict]) -> dict:
+    by_channel: dict[str, list[dict]] = defaultdict(list)
+    for t in tests:
+        by_channel[t["channel"]].append({k: v for k, v in t.items() if k != "channel"})
+    return {"method": "ROAS calibrated with PyMC-Marketing's add_cost_per_target_calibration "
+                      "(target_per_cost=True, Normal likelihood on mean contribution / mean "
+                      "spend over the fit period)", "channels": dict(by_channel)}
+
+
+def _sample(mmm, X, y, config: dict):
+    import time
+
+    from .speed import resolve_nuts_sampler
+    s = dict(config.get("sampling", {}))
+    seed = s.pop("seed", 0)
+    s.setdefault("progressbar", False)
+    nuts, note = resolve_nuts_sampler(s.pop("nuts_sampler", "pymc"), s.get("chains"))
+    if nuts != "pymc":
+        s["nuts_sampler"] = nuts
+    t0 = time.perf_counter()
+    out = mmm.fit(X, y, random_seed=seed, **s)
+    mmm.idata.attrs[ATTR_SAMPLER] = json.dumps(
+        {"sampler": nuts, "note": note, "sampling_seconds": round(time.perf_counter() - t0, 1),
+         "seed": seed})
+    return out
+
+
+def fit(config: dict):
+    """Fit a PyMC-Marketing MMM from a CSV, as described by a JSON config.
+
+    With a ``holdout``, the model is fitted twice: once without the held-out
+    final weeks, to measure how well it predicts them, and once on all
+    weeks, which is the model exported (so its ROI covers the same period
+    as a Meridian fit of the same data). Returns the fitted model; the
+    holdout result and lift tests are stored in its ``idata.attrs``, so
+    they survive mmm.save().
+    """
+    df, channels = _read_frame(config)
+    date, target = config.get("date_column", "date"), config.get("target_column", "y")
+    holdout = parse_pymc_holdout(config.get("holdout"))
+    tests, notes = parse_pymc_calibration(config.get("calibration"))
+    for n in notes:
+        warnings.warn(n, stacklevel=2)
+    lift = _lift_frame(tests, config, channels) if tests else None
+    roas_tests = parse_roas_calibration(config.get("roas_calibration"), channels,
+                                        config.get("geo_column"))
+    roas = _roas_frame(roas_tests, config) if roas_tests else None
+    geo = config.get("geo_column")
+    dims = (geo,) if geo else ()
+
+    def fitted(frame):
+        m = _build(config, channels)
+        X, y = frame.drop(columns=[target]), frame[target]
+        m.build_model(X, y)
+        if lift is not None:
+            m.add_lift_test_measurements(lift)
+        if roas is not None:
+            m.add_cost_per_target_calibration(X, roas, target_column="roas",
+                                              target_per_cost=True)
+        _sample(m, X, y, config)
+        return m
+
+    hold = None
+    if holdout:
+        start, end = holdout["dates"][0]
+        days = df[date].dt.strftime("%Y-%m-%d")
+        if end < days.max():
+            raise ValueError(f"holdout must run to the last week of data ({days.max()}): a "
+                             "time-series model can't predict weeks in the middle")
+        test_mask = days >= start
+        if not test_mask.any() or test_mask.all():
+            raise ValueError(f"holdout {start} to {end} leaves no training or no test weeks")
+        train_df, test_df = df[~test_mask], df[test_mask]
+        m = fitted(train_df)
+        sets = {}
+        # Seeded, so the holdout predictions are reproducible (and the leakage
+        # test can compare two fits exactly).
+        seed = (config.get("sampling") or {}).get("seed", 0)
+        pred_tr = _predict(m, train_df.drop(columns=[target]), random_seed=seed)
+        sets["train"] = _stats_by_level(_observed(train_df, m, pred_tr), pred_tr, dims)
+        pred_te = _predict(m, test_df.drop(columns=[target]), include_last_observations=True,
+                           random_seed=seed)
+        sets["test"] = _stats_by_level(_observed(test_df, m, pred_te), pred_te, dims)
+        fit_by_level: dict = defaultdict(dict)
+        for split, levels in sets.items():
+            for level, stats in levels.items():
+                fit_by_level[level][split] = stats
+        obs_te = _observed(test_df, m, pred_te)
+        nat_obs = obs_te.sum(dims) if dims else obs_te
+        nat_pred = pred_te.sum(dims) if dims else pred_te
+        predictions = holdout_rows([str(t)[:10] for t in nat_pred["date"].values],
+                                   nat_obs.values, nat_pred.values, holdout)
+        hold = {"window": holdout, "fit": dict(fit_by_level), "predictions": predictions,
+                "note": "train/test from a fit without the held-out weeks; 'all' "
+                        "from the exported fit on every week"}
+
+    mmm = fitted(df)
+    if hold:
+        mmm.idata.attrs[ATTR_HOLDOUT] = json.dumps(hold)
+    if tests or roas_tests:
+        rec = calibration_record(tests, notes) if tests else {"kind": "likelihood", "channels": {}}
+        if roas_tests:
+            rec["roas"] = roas_record(roas_tests)
+            if not tests:
+                rec["method"] = rec["roas"]["method"]
+        mmm.idata.attrs[ATTR_CALIBRATION] = json.dumps(rec)
+    return mmm
+
+
+def load_model(path: str | Path):
+    from pymc_marketing.mmm import MMM
+
+    return MMM.load(str(path))
+
+
+def save_model(mmm, out_dir: str | Path) -> Path:
+    path = Path(out_dir) / "pymc_model.nc"
+    mmm.save(str(path))
+    return path
+
+
+# --------------------------------------------------------------------- CLI
+
+def _common_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--out", required=True, help="folder to write the export to")
+    p.add_argument("--draws", type=int, default=200,
+                   help="posterior draws to export for credible intervals (default 200)")
+    p.add_argument("--ci-level", type=float, default=0.9)
+    p.add_argument("--currency", default="")
+    p.add_argument("--model-name", default="pymc-mmm")
+    p.add_argument("--outcome", default="revenue",
+                   help="what the target measures, e.g. revenue or conversions")
+    p.add_argument("--interactions", help="optional interactions.csv to include")
+    p.add_argument("--multipliers", type=float, nargs="+", default=DEFAULT_MULTIPLIERS,
+                   help="spend multipliers for the response curves")
+
+
+def _export(mmm, args, fit_seed: int | None = None) -> None:
+    export = extract(mmm, n_draws=args.draws, multipliers=tuple(args.multipliers),
+                     ci_level=args.ci_level, currency=args.currency,
+                     model_name=args.model_name, outcome=args.outcome, fit_seed=fit_seed)
+    out = write_export(export, args.out, interactions=args.interactions)
+    print(f"Wrote rapid-mmm export to {out}")
+
+
+def main_export(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(
+        description="Export a fitted PyMC-Marketing MMM (saved with mmm.save) for rapid-mmm.")
+    p.add_argument("--model", required=True, help=".nc file written by mmm.save()")
+    p.add_argument("--config", help="the fit's JSON config, for its sampling seed when the "
+                                    "saved model predates recording it")
+    _common_args(p)
+    args = p.parse_args(argv)
+    from .export_common import carry_forward, read_info
+    previous = read_info(args.out)
+    fit_seed = None
+    if args.config:
+        cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
+        fit_seed = (cfg.get("sampling") or {}).get("seed", 0)
+    _export(load_model(args.model), args, fit_seed)
+    carry_forward(args.out, previous)
+    record_run(args.out, engine="pymc", action="export")
+
+
+def main_fit(argv: list[str] | None = None) -> None:
+    from .speed import pin_threads
+    pin_threads()
+    p = argparse.ArgumentParser(
+        description="Fit a PyMC-Marketing MMM from a CSV and export it for rapid-mmm.")
+    p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
+    _common_args(p)
+    args = p.parse_args(argv)
+    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    config, registry_cal = pull_for_fit("pymc", config, Path(args.config), Path(args.out))
+    for note in registry_cal["notes"]:
+        print(f"Note: {note}")
+    mmm = fit(config)
+    _export(mmm, args)
+    stamp(args.out, registry_cal)
+    stamp_fingerprint(args.out, config["csv_path"])
+    stamp_spend_range(args.out, config)
+    print(f"Saved fitted model to {save_model(mmm, args.out)}")
+    record_run(args.out, engine="pymc", config=config, action="fit")
+
+
+if __name__ == "__main__":
+    main_export()

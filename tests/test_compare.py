@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp.compare import (
+from rapid_mmm.compare import (
     channel_verdict,
     compare_models,
     direction,
     is_inconclusive,
     overlap_share,
 )
-from meridian_mcp.models import ModelSet
-from meridian_mcp.results import MMMResults
+from rapid_mmm.models import ModelSet
+from rapid_mmm.results import MMMResults
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -124,7 +124,7 @@ def test_objective_is_passed_to_every_optimiser(samples):
     opt = out["optimizer"]
     assert opt["objective"] == "p10" and opt["min_prob_gain"] == 0.8
     for m, r in samples.items():
-        plan = r.without_interactions().optimize_budget(
+        plan = r.optimize_budget(  # each model as loaded, synergy included (v0.9)
             max_change_pct=0.2, objective="p10", min_prob_gain=0.8)
         assert opt["objective_value"][m] == pytest.approx(plan["optimizer"]["objective_value"])
 
@@ -143,17 +143,22 @@ def test_summary_names_tv_and_explains_knock_on(result):
     assert "budget on social" not in s
     # Robyn's spread reads as a range across models, not an interval.
     assert "robyn 1.30, range 0.76–1.91 across 15 models" in s
-    assert "meridian 1.20 (0.77 to 1.83)" in s
+    # Switch-off ROI (v0.9): Meridian's own 1.20 plus its supplied synergy.
+    assert "meridian 1.35 (0.92 to 1.98)" in s
 
 
 def test_basis_and_no_warnings_for_matched_samples(result):
-    assert "synergy" in result["basis"] and "left out" in result["basis"]
-    # Two warnings: Robyn's interval is a range across models, and Meridian's
-    # and Robyn's holdouts are not clean (it leaks inside those engines).
-    assert len(result["warnings"]) == 2
+    assert result["basis"].startswith("Switch-off ROI for every model")
+    assert "synergy included" in result["basis"]
+    # Three warnings: Robyn's interval is a range across models, Meridian's
+    # synergy is supplied, and Meridian's and Robyn's holdouts are not clean
+    # (it leaks inside those engines).
+    assert len(result["warnings"]) == 3
     assert "robyn's interval is the range" in result["warnings"][0]
     assert "not a posterior" in result["warnings"][0]
-    assert result["warnings"][1] == ("The holdout fit of meridian and robyn is not clean (see "
+    assert "meridian's switch-off ROI" in result["warnings"][1]
+    assert "supplied with the model" in result["warnings"][1]
+    assert result["warnings"][2] == ("The holdout fit of meridian and robyn is not clean (see "
                                      "the fit caveats), so it looks slightly better against "
                                      "pymc than it is.")
     assert set(result["fit"]["caveats"]) == {"meridian", "robyn"}
@@ -172,18 +177,57 @@ def test_two_models_keep_two_model_wording(samples):
     out = compare_models(two, max_change_pct=0.3)
     assert "disagree on tv's ROI" in out["summary"]
     assert "both models' calibration" in out["summary"]
-    # The only warning: Meridian's holdout is not clean.
-    assert out["warnings"] == ["The holdout fit of meridian is not clean (see the fit "
-                               "caveats), so it looks slightly better against pymc than it is."]
+    # Meridian's holdout is not clean; since v0.9 a second warning says its
+    # synergy is supplied, so check membership rather than position.
+    assert ("The holdout fit of meridian is not clean (see the fit caveats), so it looks "
+            "slightly better against pymc than it is.") in out["warnings"]
+    assert ("meridian's switch-off ROI for the channels in tv x search includes a synergy "
+            "supplied with the model (from an experiment or another model), not one it "
+            "estimated.") in out["warnings"]
+    assert len(out["warnings"]) == 2
     assert all("pairwise" not in c for c in out["channels"])
 
 
-def test_synergy_is_excluded(samples):
-    """The Meridian sample has a TV x search synergy; compare ignores it."""
-    with_syn = compare_models(samples)["optimizer"]["expected_gain"]["meridian"]
+def test_synergy_is_included_and_curves_only_is_a_labelled_extra(samples):
+    """The Meridian sample has a supplied TV x search synergy. Since v0.9
+    compare uses each model as loaded, synergy included, for ROI rows and the
+    optimiser alike; channel curves alone are an optional, labelled view."""
+    out = compare_models(samples)
+    with_syn = out["optimizer"]["expected_gain"]["meridian"]
     plain = samples["meridian"].without_interactions().optimize_budget()["total_change"]
-    assert with_syn == pytest.approx(plain)
-    assert samples["meridian"].optimize_budget()["total_change"] != pytest.approx(plain)
+    assert with_syn == pytest.approx(samples["meridian"].optimize_budget()["total_change"])
+    assert with_syn != pytest.approx(plain)
+    assert out["synergy"]["meridian"] == [
+        {"channels": ["tv", "search"], "source": "input", "lift": 30000.0}]
+    assert out["synergy"]["pymc"] is None and out["synergy"]["robyn"] is None
+    assert "curves_only" not in out
+    view = compare_models(samples, curves_only=True)["curves_only"]
+    assert view["label"].startswith("Secondary view, not the verdict")
+    tv = next(c for c in view["channels"] if c["channel"] == "tv")
+    assert tv["models"]["meridian"]["roi"] == pytest.approx(1.2)
+    assert {r["roi_definition"] for r in tv["models"].values()} == {"curves_only"}
+    assert view["optimizer"]["expected_gain"]["meridian"] == pytest.approx(plain)
+
+
+def test_compare_never_mixes_roi_definitions(samples, monkeypatch):
+    out = compare_models(samples)
+    for c in out["channels"]:
+        assert {r["roi_definition"] for r in c["models"].values()} == {"switch_off"}
+        for m, r in c["models"].items():
+            assert r["roi"] == pytest.approx(samples[m].channel_roi(c["channel"])["roi"])
+    # The ranking reads the same ROIs as the rows.
+    for m, order in out["ranking"]["by_roi"].items():
+        rois = [samples[m].channel_roi(ch)["roi"] for ch in order]
+        assert rois == sorted(rois, reverse=True)
+    # A model reporting another definition is refused, not compared.
+    orig = MMMResults.channel_roi
+
+    def own(self, name):
+        out = orig(self, name)
+        return {**out, "roi_definition": "own_effect"} if self is samples["pymc"] else out
+    monkeypatch.setattr(MMMResults, "channel_roi", own)
+    with pytest.raises(ValueError, match="different definitions"):
+        compare_models(samples)
 
 
 # ----------------------------------------------------------------- warnings
@@ -221,7 +265,7 @@ def test_needs_two_models(samples):
 
 
 def test_compare_tool():
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     out = server.compare_models(models=["pymc", "meridian"])
     assert [m["model"] for m in out["models"]] == ["pymc", "meridian"]

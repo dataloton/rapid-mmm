@@ -16,12 +16,12 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp import hb_export
-from meridian_mcp.compare import compare_models
-from meridian_mcp.evidence import Benchmark, media_adds
-from meridian_mcp.export_common import data_fingerprint, fingerprints_differ, write_export
-from meridian_mcp.models import ModelSet, read_models_json
-from meridian_mcp.results import Interaction, MMMResults
+from rapid_mmm import hb_export
+from rapid_mmm.compare import compare_models
+from rapid_mmm.evidence import Benchmark, media_adds
+from rapid_mmm.export_common import data_fingerprint, fingerprints_differ, write_export
+from rapid_mmm.models import ModelSet, read_models_json
+from rapid_mmm.results import Interaction, MMMResults
 
 ROOT = Path(__file__).resolve().parents[1]
 HB = ROOT / "data" / "hb"
@@ -109,7 +109,7 @@ def test_attribute_not_compared_within_a_channel_is_dropped(tmp_path, config):
 
 
 def test_hb_export_module_imports_without_pymc_or_numpy():
-    code = ("import sys, meridian_mcp.hb_export; "
+    code = ("import sys, rapid_mmm.hb_export; "
             "print([m for m in ('numpy', 'pymc', 'pytensor', 'arviz') if m in sys.modules])")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          check=True).stdout.strip()
@@ -120,11 +120,11 @@ def test_server_uses_hb_export_without_numpy_or_pymc(tmp_path):
     models = tmp_path / "models.json"
     models.write_text(json.dumps({"hb": str(HB_EXPORT), "arima": str(HB / "arima_hb")}))
     code = ("import os, sys; os.environ['MMM_MODELS'] = sys.argv[1]; "
-            "import meridian_mcp.server as s; s.get_model_summary(); "
+            "import rapid_mmm.server as s; s.get_model_summary(); "
             "s.get_creative_effectiveness(); s.get_channel_roi('tv', geo='north'); "
             "s.run_budget_scenario({'tv': 1.0}, geo='east'); s.get_model_health(); "
             "print([m for m in ('numpy', 'pymc', 'pytensor', 'arviz', 'scipy', "
-            "'meridian_mcp.hb_export') if m in sys.modules])")
+            "'rapid_mmm.hb_export') if m in sys.modules])")
     out = subprocess.run([sys.executable, "-c", code, str(models)], capture_output=True,
                          text=True, check=True).stdout.strip()
     assert out == "[]"
@@ -207,7 +207,7 @@ def test_creative_effectiveness(hb):
 
 
 def test_server_tools_take_geo(monkeypatch, tmp_path):
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     monkeypatch.setenv("MMM_MODELS", str(HB / "models.json"))
     monkeypatch.delenv("MMM_DATA_DIR", raising=False)
@@ -215,8 +215,11 @@ def test_server_tools_take_geo(monkeypatch, tmp_path):
     try:
         roi = server.get_channel_roi("tv", geo="north")
         assert roi["geo"] == "north"
-        assert roi["roi"] == pytest.approx(
-            server.get_results(geo="north").channels["tv"].roi)
+        g = server.get_results(geo="north")
+        tv = g.channels["tv"]
+        syn = sum(i.lift for i in g.interactions if "tv" in (i.channel_a, i.channel_b))
+        assert roi["roi"] == pytest.approx((tv.incremental_outcome + syn) / tv.spend)
+        assert roi["own_effect"]["roi"] == pytest.approx(tv.roi)
         assert server.get_model_summary()["geos"][0] == "central"
         out = server.optimize_budget(max_change_pct=0.2, geo="east")
         assert out["geo"] == "east"

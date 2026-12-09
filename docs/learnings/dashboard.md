@@ -47,3 +47,20 @@ disputed channel and merges the knock-on conflicts into one sentence.
 *2026-12-06, v0.8.* When checking a rebuilt dashboard in a browser,
 reload with a fresh query (`?v=2`): the old assets were served from
 cache.
+
+## Extrapolation compares weekly spend with weekly spend
+
+*2026-12-08, v0.9.* A budget scenario scales every week by scenario /
+current, so its implied average on-air week is that ratio times the
+observed mean on-air week. Compare that with the lowest and highest weekly
+spend in the training weeks (nationally, or the geo's own for a geo view),
+never a period total with a weekly value. Exports record the range
+(`spend_range`, `spend_range_geo`); the tests put scenarios just inside and
+just outside it.
+
+## Model splits compare magnitudes, and opposite signs always count
+
+*2026-12-08, v0.9.* Go-dark effects are negative (outcome lost) and
+scale-up effects positive, so a split check that only looked at positive
+values never fired for go-dark tests. Compare sizes when the models agree on
+the sign; flag any disagreement on the sign (the strongest kind).

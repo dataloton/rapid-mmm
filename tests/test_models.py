@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp.models import ModelSet, model_folders, parse_models_spec
+from rapid_mmm.models import ModelSet, model_folders, parse_models_spec
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 MERIDIAN = DATA / "meridian_sample"
@@ -28,7 +28,7 @@ def test_single_export_folder_still_works():
     """MMM_DATA_DIR pointing at one export, as before v0.4."""
     ms = ModelSet.from_env({"MMM_DATA_DIR": str(MERIDIAN)})
     assert ms.names == ["sample-meridian-mmm"]
-    assert ms.get().channel_roi("search")["roi"] == 3.5
+    assert ms.get().channel_roi("search")["roi"] == pytest.approx(3.8)  # switch-off ROI since v0.9: own 3.5 + supplied tv x search synergy 30,000 / 100,000
 
 
 def test_data_dir_with_models_json(tmp_path):
@@ -77,10 +77,10 @@ def test_describe():
 # ------------------------------------------------------------------ server
 
 def test_tools_default_to_first_model_and_accept_model():
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     roi = server.get_channel_roi("search")
-    assert roi["model"] == "meridian" and roi["roi"] == 3.5
+    assert roi["model"] == "meridian" and roi["roi"] == pytest.approx(3.8)  # switch-off ROI since v0.9: own 3.5 + supplied tv x search synergy 30,000 / 100,000
     assert server.get_channel_roi("tv", model="pymc")["roi"] == 2.8
     assert server.optimize_budget(max_change_pct=0.3, model="pymc")["model"] == "pymc"
     assert [m["model"] for m in server.list_models()] == ["meridian", "pymc", "robyn",
@@ -94,14 +94,14 @@ def test_tools_default_to_first_model_and_accept_model():
 
 
 def test_single_model_answers_have_no_model_field(monkeypatch):
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     monkeypatch.setenv("MMM_DATA_DIR", str(MERIDIAN))
     monkeypatch.delenv("MMM_MODELS", raising=False)
     server.get_models.cache_clear()
     try:
         roi = server.get_channel_roi("search")
-        assert "model" not in roi and roi["roi"] == 3.5
+        assert "model" not in roi and roi["roi"] == pytest.approx(3.8)  # switch-off ROI since v0.9: own 3.5 + supplied tv x search synergy 30,000 / 100,000
         with pytest.raises(ValueError, match="at least two models"):
             server.compare_models()
     finally:
@@ -109,7 +109,7 @@ def test_single_model_answers_have_no_model_field(monkeypatch):
 
 
 def test_tool_schemas_make_model_optional():
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     for tool in asyncio.run(server.mcp.list_tools()):
         props = tool.input_schema.get("properties", {})

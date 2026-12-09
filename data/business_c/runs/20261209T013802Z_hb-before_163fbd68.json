@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-09T01:38:02Z",
+  "action": "fit",
+  "model_name": "hb-before",
+  "engine": "hb",
+  "engine_version": "rapid-mmm hb (PyMC 6.4.0)",
+  "rapid_mmm_version": "0.8.0",
+  "config_sha256": "cd6de426be646cbbb6e4ec8deae1ba9d00a9a47c60c46fc433a8e893728e62a6",
+  "data_fingerprint": {
+    "sha256": "9646150f64c4d30bec0fb5fd738f034cc6e477c638dff469f1c547d72be2a6c4",
+    "file": "weekly.csv"
+  },
+  "export_folder": "hb_before",
+  "period": "2024-07-01/2026-06-22",
+  "outcome": "revenue",
+  "currency": "USD",
+  "uncertainty_kind": "posterior",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Not reliable",
+    "status": "FAIL"
+  },
+  "channels": {
+    "search": {
+      "spend": 398284.13,
+      "roi": 1.9787,
+      "mroi": 1.6107,
+      "roi_ci": [
+        0.571206,
+        3.882049
+      ],
+      "mroi_ci": [
+        0.500462,
+        2.85859
+      ]
+    },
+    "social": {
+      "spend": 326117.32,
+      "roi": 1.0535,
+      "mroi": 0.8849,
+      "roi_ci": [
+        0.18366,
+        2.14892
+      ],
+      "mroi_ci": [
+        0.183387,
+        1.670597
+      ]
+    },
+    "tv": {
+      "spend": 418908.34,
+      "roi": 1.5129,
+      "mroi": 0.6924,
+      "roi_ci": [
+        0.890597,
+        2.351146
+      ],
+      "mroi_ci": [
+        0.345993,
+        1.071637
+      ]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-09T04:44:09Z",
+  "action": "export",
+  "model_name": "pymc-before",
+  "engine": "pymc",
+  "engine_version": "PyMC-Marketing 1.5.0",
+  "rapid_mmm_version": "0.8.0",
+  "config_sha256": null,
+  "data_fingerprint": {
+    "sha256": "9646150f64c4d30bec0fb5fd738f034cc6e477c638dff469f1c547d72be2a6c4",
+    "file": "weekly.csv"
+  },
+  "export_folder": "pymc_before",
+  "period": "2024-07-01/2026-06-22",
+  "outcome": "revenue",
+  "currency": "USD",
+  "uncertainty_kind": "posterior",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Usable with caution",
+    "status": "REVIEW"
+  },
+  "channels": {
+    "search": {
+      "spend": 398284.13,
+      "roi": 8.9775,
+      "mroi": 1.7513,
+      "roi_ci": [
+        1.73574,
+        24.507843
+      ],
+      "mroi_ci": [
+        0.779564,
+        2.736018
+      ],
+      "roi_definition": "switch_off"
+    },
+    "social": {
+      "spend": 326117.32,
+      "roi": 5.5605,
+      "mroi": 1.6046,
+      "roi_ci": [
+        1.244964,
+        13.63768
+      ],
+      "mroi_ci": [
+        0.727365,
+        2.435701
+      ],
+      "roi_definition": "switch_off"
+    },
+    "tv": {
+      "spend": 418908.34,
+      "roi": 1.0448,
+      "mroi": 0.4926,
+      "roi_ci": [
+        0.922585,
+        1.182236
+      ],
+      "mroi_ci": [
+        0.216405,
+        0.841536
+      ],
+      "roi_definition": "switch_off"
+    }
+  }
+}

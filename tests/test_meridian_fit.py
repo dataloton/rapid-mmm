@@ -19,8 +19,8 @@ import pytest
 pytest.importorskip("meridian")
 np = pytest.importorskip("numpy")
 
-from meridian_mcp import meridian_export as mx  # noqa: E402
-from meridian_mcp.results import MMMResults  # noqa: E402
+from rapid_mmm import meridian_export as mx  # noqa: E402
+from rapid_mmm.results import MMMResults  # noqa: E402
 
 pytestmark = pytest.mark.meridian
 
@@ -110,6 +110,9 @@ def test_health_is_exported_with_holdout(fitted):
     assert "notes" not in health, health.get("notes")
     assert health["status"] in {"PASS", "REVIEW", "FAIL"}
     assert health["max_r_hat"] > 0
+    # Divergences from the posterior's sample stats, for the shared rule.
+    assert isinstance(health["divergences"], int) and health["draws"] > 0, health
+    assert any(c["name"] == "Divergences" for c in MMMResults.load(out).model_health()["checks"])
     assert {"all", "train", "test"} <= set(health["fit"]["national"])
     assert health["holdout_window"]["dates"][0][1] == "2025-12-29"
     assert health["holdout_leak"] == mx.HOLDOUT_LEAK   # labelled not clean
@@ -151,7 +154,7 @@ def test_holdout_predictions(fitted):
     set): the 8 held-out weeks, national actual equal to the data, and holdout
     error close to the exported metrics (Meridian's predictive_accuracy
     computes those itself, so they may differ slightly)."""
-    from meridian_mcp.export_common import fit_stats
+    from rapid_mmm.export_common import fit_stats
 
     _, export, out = fitted
     with (out / "holdout_predictions.csv").open(newline="", encoding="utf-8") as f:
@@ -166,6 +169,82 @@ def test_holdout_predictions(fitted):
     got = fit_stats([float(r["actual"]) for r in rows], [float(r["predicted"]) for r in rows])
     want = export["model_info"]["health"]["fit"]["national"]["test"]
     assert got["mape"] == pytest.approx(want["mape"], rel=0.1), (got, want)
+
+
+NEW_HEALTH_FIELDS = {"divergences", "draws", "divergence_field"}
+NEW_INFO_FIELDS = {"spend_range", "spend_range_geo", "spend_range_weeks", "carryover",
+                   "period_weeks"}
+NEW_NOTES = {"exported_draw_indices"}
+
+
+def test_reexport_from_saved_model_matches_the_original(fitted, tmp_path, monkeypatch):
+    """Re-exporting a saved model.binpb (no refit) gives the same ROI, mROI,
+    intervals and draws as the original export, keeps its calibration
+    record, registry stamp and fingerprint, and only adds the new fields."""
+    import json
+    import shutil
+
+    from rapid_mmm.export_common import stamp_fingerprint
+
+    monkeypatch.setenv("MMM_RUNS", "off")
+    mmm, _, out = fitted
+    config = tiny_config(out.parent)            # rewrites the same seeded CSV
+    cfg_path = tmp_path / "config.json"
+    cfg_path.write_text(json.dumps(config), encoding="utf-8")
+
+    # The original export as a pre-update fit left it: registry stamp and
+    # fingerprint, no divergence count, no spend range.
+    orig = tmp_path / "orig"
+    shutil.copytree(out, orig)
+    stamp_fingerprint(orig, config["csv_path"])
+    info_path = orig / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    info["calibration_experiments"] = [{"id": "c-search-1", "revision": 2}]
+    info["health"] = {k: v for k, v in info["health"].items() if k not in NEW_HEALTH_FIELDS}
+    for k in NEW_INFO_FIELDS:
+        info.pop(k, None)
+    info["notes"] = {k: v for k, v in info["notes"].items() if k not in NEW_NOTES}
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+
+    model_dir = tmp_path / "model"
+    model_dir.mkdir()
+    saved = mx.save_model(mmm, model_dir)
+    re = tmp_path / "re"
+    shutil.copytree(orig, re)
+    mx.main_export(["--model", str(saved), "--out", str(re), "--config", str(cfg_path),
+                    "--draws", "40", "--currency", "USD", "--model-name", "tiny-test-fit"])
+
+    # ROI, mROI, curves and the draws behind every interval: identical files.
+    for name in sorted(p.name for p in orig.glob("*.csv")):
+        assert (re / name).read_text(encoding="utf-8") == \
+            (orig / name).read_text(encoding="utf-8"), name
+
+    a = json.loads(info_path.read_text(encoding="utf-8"))
+    b = json.loads((re / "model_info.json").read_text(encoding="utf-8"))
+    assert b["calibration"] == a["calibration"] and b["calibration"]["channels"]
+    assert b["calibration_experiments"] == a["calibration_experiments"]
+    assert b["data_fingerprint"] == a["data_fingerprint"]
+    # Only the new fields are added; nothing else changes.
+    assert set(b) - set(a) == NEW_INFO_FIELDS
+    assert set(b["notes"]) - set(a["notes"]) == NEW_NOTES
+    b_notes = {k: v for k, v in b["notes"].items() if k not in NEW_NOTES}
+    assert {k: v for k, v in b.items() if k not in NEW_INFO_FIELDS | {"health", "notes"}} == \
+        {k: v for k, v in a.items() if k not in ("health", "notes")}
+    assert b_notes == a["notes"]
+    # Adstock: alpha_m on the curve draws' indices, max_lag + 1 weights.
+    tv = b["carryover"][next(iter(b["carryover"]))]
+    assert tv["convention"] == "meridian" and len(tv["draws"]) == 40
+    assert tv["n_lags"] == tv["engine_lag_setting"]["max_lag"] + 1
+    assert b["period_weeks"] == len(mmm.input_data.kpi.coords["time"])
+    assert set(b["health"]) - set(a["health"]) == NEW_HEALTH_FIELDS
+    assert {k: v for k, v in b["health"].items() if k not in NEW_HEALTH_FIELDS} == a["health"]
+    assert isinstance(b["health"]["divergences"], int)
+
+    ra, rb = MMMResults.load(orig), MMMResults.load(re)
+    for ch in ("tv", "search", "social"):
+        x, y = ra.channel_roi(ch), rb.channel_roi(ch)
+        assert (y["roi"], y["roi_ci"], y["mroi"], y["mroi_ci"]) == \
+            (x["roi"], x["roi_ci"], x["mroi"], x["mroi_ci"]), ch
 
 
 @pytest.mark.xfail(strict=True, reason=(

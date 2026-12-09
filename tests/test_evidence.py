@@ -15,13 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp import arima_benchmark as ab
-from meridian_mcp import mta
-from meridian_mcp.compare import compare_models
-from meridian_mcp.evidence import (NOT_MEASURABLE, Benchmark, MTAEvidence, media_adds,
+from rapid_mmm import arima_benchmark as ab
+from rapid_mmm import mta
+from rapid_mmm.compare import compare_models
+from rapid_mmm.evidence import (NOT_MEASURABLE, Benchmark, MTAEvidence, media_adds,
                                    mta_crosscheck)
-from meridian_mcp.export_common import fit_stats
-from meridian_mcp.models import ModelSet
+from rapid_mmm.export_common import fit_stats
+from rapid_mmm.models import ModelSet
 
 from fit_data import WEEKS, config_for, perturb_holdout, write_weekly_csv
 
@@ -256,9 +256,16 @@ def test_crosscheck_ratios_and_not_measurable(ms):
     s = rows["search"]
     for meth, a in s["mta"].items():
         for m, r in ms.models.items():
-            assert s["ratio"][meth][m] == pytest.approx(a["roas"] / r.channels["search"].roi)
+            assert s["ratio"][meth][m] == pytest.approx(  # switch-off ROI (v0.9)
+                a["roas"] / r.channel_roi("search")["roi"])
     # The synthetic data's story: search over-credited, social under-credited.
-    assert all(q > 1.5 for d in s["ratio"].values() for q in d.values())
+    # One exception since v0.9 (definition change, not data): Meridian's
+    # switch-off ROI includes its supplied synergy, so its Markov search ratio
+    # went from 1.553 to 1.553 x 3.5/3.8 = 1.430, read as "similar".
+    assert s["ratio"]["markov"]["meridian"] == pytest.approx(1.430, abs=5e-4)
+    assert s["reading"]["markov"]["meridian"] == "similar"
+    assert all(q > 1.5 for meth, d in s["ratio"].items() for m, q in d.items()
+               if (meth, m) != ("markov", "meridian"))
     assert all(q < 1 for d in rows["social"]["ratio"].values() for q in d.values())
     assert len(x["caveats"]) == 3 and "correlational" in x["caveats"][0]
     assert any("email" in w for w in x["warnings"])
@@ -274,7 +281,7 @@ def test_crosscheck_uses_conversions_for_a_non_revenue_mmm(ms):
     s = next(c for c in x["channels"] if c["channel"] == "search")
     a = s["mta"]["linear"]
     assert s["ratio"]["linear"]["m"] == pytest.approx(
-        a["conversions_per_spend"] / r.channels["search"].roi)
+        a["conversions_per_spend"] / r.channel_roi("search")["roi"])
 
 
 # ---------------------------------------------------------- what media adds
@@ -351,7 +358,7 @@ def test_evidence_never_enters_verdicts(ms):
 
 
 def test_channel_tools_refuse_evidence(ms, monkeypatch):
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     assert ms.names == ["meridian", "pymc", "robyn"] and ms.default == "meridian"
     for name, word in (("arima", "benchmark"), ("mta", "attribution")):
@@ -520,8 +527,8 @@ def _check_forecast_metrics(folder: Path) -> None:
 
 
 def test_every_holdout_file_matches_its_metrics(tmp_path):
-    from meridian_mcp import robyn_export as rx
-    from meridian_mcp.export_common import write_export
+    from rapid_mmm import robyn_export as rx
+    from rapid_mmm.export_common import write_export
 
     preds = sorted(DATA.glob("*/holdout_predictions.csv"))
     assert {p.parent.name for p in preds} == {"meridian_sample", "pymc_sample", "robyn_sample"}

@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp.results import MMMResults, quantile
+from rapid_mmm.results import MMMResults, quantile
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "meridian_sample"
 
@@ -30,7 +30,11 @@ def test_list_channels(results):
 
 def test_channel_roi(results):
     roi = results.channel_roi("search")
-    assert roi["roi"] == 3.5
+    # Switch-off ROI (v0.9): own 350,000 plus the supplied tv x search synergy
+    # 30,000, over spend 100,000. The own effect stays alongside, labelled.
+    assert roi["roi"] == pytest.approx(3.8) and roi["roi_definition"] == "switch_off"
+    assert roi["own_effect"]["roi"] == 3.5
+    assert roi["own_effect"]["label"].startswith("Own effect only")
     assert roi["spend"] == 100000
 
 
@@ -209,7 +213,7 @@ def test_optimizer_infeasible_constraints(results):
 # ------------------------------------------------------------------ server
 
 def test_server_tools_registered():
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     names = {t.name for t in asyncio.run(server.mcp.list_tools())}
     assert names == {
@@ -224,6 +228,12 @@ def test_server_tools_registered():
         "get_model_health",
         "list_models",
         "compare_models",
+        "list_experiments",
+        "get_experiment",
+        "get_run_history",
+        "design_experiment",
+        "recommend_next_measurement",
+        "analyze_experiment",
     }
-    assert server.get_channel_roi("search")["roi"] == 3.5
+    assert server.get_channel_roi("search")["roi"] == pytest.approx(3.8)  # switch-off ROI since v0.9: own 3.5 + supplied tv x search synergy 30,000 / 100,000
     assert server.optimize_budget(max_change_pct=0.3)["total_change"] > 0

@@ -1,0 +1,1228 @@
+"""Geo experiment design: groups, balance, expected effect and reliability.
+
+``design_experiment`` proposes a geo test for a channel (go dark or scale
+up), a creative (swap one creative's spend to another) or a pair of
+channels (a 2x2 factorial that measures their interaction), and says how
+likely it is to give a clear answer:
+
+1. **Groups.** Geos are matched on how alike their pre-period weekly
+   outcome is: the distance between two geos is (1 - correlation of their
+   weekly series, each divided by its mean) + |log ratio of their levels|
+   + 52 x |difference in weekly relative trend|. The closest pairs are
+   taken first (greedy), improved by swapping partners between pairs while
+   that lowers the total distance, then treatment is randomised within each pair (a
+   factorial design pairs the pairs into fours and shuffles each four
+   across the groups), re-randomising with a fixed seed until the groups
+   are well balanced (Morgan & Rubin 2012).
+2. **Balance.** Standardised differences between groups in log level and
+   trend, and the correlation of the groups' mean weekly series. Over
+   0.25 (or a correlation under 0.8) is flagged.
+3. **Expected effect.** From every model's draws: the outcome change the
+   test's spend change would cause in the treated geos over the test's
+   weeks (geo curves where the model has them, else the national curve
+   scaled by the treated geos' share of spend), including synergy changes
+   where a model estimates synergy. Equal weight per model.
+4. **Reliability.** The placebo-in-time check (placebo.py, Bugaev &
+   Trujillo) with the built-in difference-in-differences estimator.
+   Applied to past windows, it gives the false positive rate, the
+   assurance (probability of an Actionable answer when the effect is as
+   the models expect) and indeterminacy under a ROPE rule.
+
+The built-in estimator is the two-way fixed-effects difference in
+differences on each geo's outcome divided by its pre-period mean, which on
+a balanced panel equals PyFixest's coefficient exactly (tested); its
+standard error is the two-sample (Welch) one, close to the cluster-robust
+one. It is used here because it is fast and needs no extra library;
+``rapid-mmm-reliability`` reruns the check with PyFixest or CausalPy.
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import logging
+import math
+import random
+from collections.abc import Mapping, Sequence
+
+from . import placebo
+from .geo_data import GeoPanel
+
+log = logging.getLogger(__name__)
+
+DESIGNS = ("go_dark", "scale_up", "creative_swap", "factorial")
+DEFAULT_PRE_WEEKS = 26
+SMD_GOOD, SMD_POOR = 0.10, 0.25
+MIN_SERIES_CORR = 0.80
+TARGET_ASSURANCE = 0.80
+MAX_FPR = 0.10
+GROUPS4 = ("a_on_b_on", "a_on_b_off", "a_off_b_on", "a_off_b_off")
+
+
+# ------------------------------------------------------------ geo features
+
+def _mean(xs):
+    xs = list(xs)
+    return sum(xs) / len(xs) if xs else 0.0
+
+
+def _corr(a: Sequence[float], b: Sequence[float]) -> float:
+    ma, mb = _mean(a), _mean(b)
+    sa = math.sqrt(sum((x - ma) ** 2 for x in a))
+    sb = math.sqrt(sum((x - mb) ** 2 for x in b))
+    if sa == 0 or sb == 0:
+        return 0.0
+    return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb)
+
+
+def _slope(ys: Sequence[float]) -> float:
+    n = len(ys)
+    ts = range(n)
+    mt, my = (n - 1) / 2, _mean(ys)
+    den = sum((t - mt) ** 2 for t in ts)
+    return sum((t - mt) * (y - my) for t, y in zip(ts, ys)) / den if den else 0.0
+
+
+def geo_features(panel: GeoPanel, geos: Sequence[str], end: int, pre_weeks: int) -> dict:
+    lo = max(0, end - pre_weeks)
+    out = {}
+    for g in geos:
+        y = panel.outcome[g][lo:end]
+        level = _mean(y)
+        if level <= 0:
+            raise ValueError(f"geo {g} has no positive outcome in the pre-period")
+        index = [v / level for v in y]
+        out[g] = {"level": level, "trend": _slope(index), "index": index}
+    return out
+
+
+def distance(fa: dict, fb: dict) -> float:
+    return ((1.0 - _corr(fa["index"], fb["index"])) + abs(math.log(fa["level"] / fb["level"]))
+            + 52.0 * abs(fa["trend"] - fb["trend"]))
+
+
+def _greedy_pairs(items: list[str], dist) -> tuple[list[tuple[str, str]], list[str]]:
+    pairs_d = sorted(((dist(a, b), a, b) for i, a in enumerate(items) for b in items[i + 1:]),
+                     key=lambda t: (t[0], t[1], t[2]))
+    used: set[str] = set()
+    pairs = []
+    for _, a, b in pairs_d:
+        if a in used or b in used:
+            continue
+        pairs.append((a, b))
+        used |= {a, b}
+    # Greedy leaves the last pairs to whatever is left; swap partners
+    # between two pairs while that lowers the total distance.
+    improved = True
+    while improved:
+        improved = False
+        for i in range(len(pairs)):
+            for j in range(i + 1, len(pairs)):
+                (a, b), (c, d) = pairs[i], pairs[j]
+                now = dist(a, b) + dist(c, d)
+                for p, q in (((a, c), (b, d)), ((a, d), (b, c))):
+                    if dist(*p) + dist(*q) < now - 1e-12:
+                        pairs[i], pairs[j] = tuple(sorted(p)), tuple(sorted(q))
+                        improved = True
+                        break
+                if improved:
+                    break
+            if improved:
+                break
+    return sorted(pairs), [g for g in items if g not in used]
+
+
+MAX_RERANDOMISATIONS = 2000
+
+
+def assign_groups(panel: GeoPanel, geos: Sequence[str], design: str, end: int,
+                  pre_weeks: int = DEFAULT_PRE_WEEKS, seed: int = 0) -> dict:
+    """Matched, randomised groups.
+
+    Geos are paired by similarity (greedy, closest first); a factorial
+    design pairs the pairs into fours. Treatment is then randomised within
+    each pair (or four), re-randomising (Morgan & Rubin 2012) until the
+    groups are well balanced: the first of up to 2,000 seeded draws with
+    every standardised difference at most 0.1 and group series correlating
+    at least 0.8, else the best-balanced draw. Returns {"groups", "pairs"
+    or "quads", "excluded", "features", "rerandomisation"}.
+    """
+    feats = geo_features(panel, geos, end, pre_weeks)
+    rng = random.Random(seed)
+    pairs, left = _greedy_pairs(sorted(geos), lambda a, b: distance(feats[a], feats[b]))
+    if design != "factorial":
+        units, names, ref, extra = [list(p) for p in pairs], ("treatment", "control"), "control", {
+            "pairs": [list(p) for p in pairs]}
+    else:
+        pf = {}
+        for a, b in pairs:
+            fa, fb = feats[a], feats[b]
+            pf[(a, b)] = {"level": math.sqrt(fa["level"] * fb["level"]),
+                          "trend": (fa["trend"] + fb["trend"]) / 2,
+                          "index": [(x + y) / 2 for x, y in zip(fa["index"], fb["index"])]}
+        keys = sorted(pf)
+        label = {k: f"{k[0]}|{k[1]}" for k in keys}
+        back = {v: k for k, v in label.items()}
+        quads_p, left_p = _greedy_pairs([label[k] for k in keys],
+                                        lambda a, b: distance(pf[back[a]], pf[back[b]]))
+        units = [[*back[p1], *back[p2]] for p1, p2 in quads_p]
+        left = left + [g for p in left_p for g in back[p]]
+        names, ref = GROUPS4, "a_off_b_off"
+        extra = {"quads": [sorted(u) for u in units]}
+
+    def draw():
+        groups = {n: [] for n in names}
+        for u in units:
+            order = list(u)
+            rng.shuffle(order)
+            for n, g in zip(names, order):
+                groups[n].append(g)
+        return {k: sorted(v) for k, v in groups.items()}
+
+    best, best_score, tries = None, math.inf, 0
+    for tries in range(1, MAX_RERANDOMISATIONS + 1):
+        groups = draw()
+        b = balance(feats, groups, ref)
+        score = max([max(abs(r["level_smd"]), abs(r["trend_smd"])) for r in b["groups"].values()]
+                    + [max(0.0, MIN_SERIES_CORR - r["series_correlation"]) * 10
+                       for r in b["groups"].values()])
+        if score < best_score:
+            best, best_score = groups, score
+        if b["rating"] == "good":
+            break
+    return {"groups": best, **extra, "excluded": sorted(left), "features": feats,
+            "rerandomisation": {"draws": tries, "seed": seed,
+                                "rule": "first draw with all standardised differences <= 0.1 "
+                                        "and series correlation >= 0.8, else the best of "
+                                        f"{MAX_RERANDOMISATIONS}"}}
+
+
+def _smd(a: list[float], b: list[float]) -> float:
+    def var(x):
+        m = _mean(x)
+        return sum((v - m) ** 2 for v in x) / (len(x) - 1) if len(x) > 1 else 0.0
+    pooled = math.sqrt((var(a) + var(b)) / 2)
+    diff = _mean(a) - _mean(b)
+    if pooled == 0:
+        return 0.0 if diff == 0 else math.copysign(math.inf, diff)
+    return diff / pooled
+
+
+def balance(feats: dict, groups: Mapping[str, list[str]], reference: str) -> dict:
+    """Pre-period balance of every group against the reference group."""
+    ref = groups[reference]
+    out, warnings = {}, []
+    worst = 0.0
+    for name, gs in groups.items():
+        if name == reference:
+            continue
+        lvl = _smd([math.log(feats[g]["level"]) for g in gs], [math.log(feats[g]["level"]) for g in ref])
+        trd = _smd([feats[g]["trend"] for g in gs], [feats[g]["trend"] for g in ref])
+        series = [_mean(feats[g]["index"][t] for g in gs) for t in range(len(feats[gs[0]]["index"]))]
+        rseries = [_mean(feats[g]["index"][t] for g in ref) for t in range(len(series))]
+        corr = _corr(series, rseries)
+        row = {"level_smd": round(lvl, 3), "trend_smd": round(trd, 3),
+               "series_correlation": round(corr, 3)}
+        worst = max(worst, abs(lvl), abs(trd))
+        for key, v, label in (("level_smd", lvl, "level"), ("trend_smd", trd, "trend")):
+            if abs(v) > SMD_POOR:
+                warnings.append(f"{name} vs {reference}: the pre-period {label} differs by "
+                                f"{abs(v):.2f} standard deviations (more than {SMD_POOR}).")
+        if corr < MIN_SERIES_CORR:
+            warnings.append(f"{name} vs {reference}: the groups' weekly series correlate only "
+                            f"{corr:.2f} before the test (below {MIN_SERIES_CORR}).")
+        out[name] = row
+    rating = ("good" if worst <= SMD_GOOD and not warnings
+              else "acceptable" if not warnings else "poor")
+    return {"against": reference, "groups": out, "rating": rating, "warnings": warnings,
+            "rule": f"standardised differences up to {SMD_GOOD} are good, above {SMD_POOR} "
+                    f"poor; group series should correlate at least {MIN_SERIES_CORR}"}
+
+
+# --------------------------------------------------- built-in estimator
+
+def _group_d(panel: GeoPanel, geos: Sequence[str], start: int, length: int, pre_weeks: int):
+    lo = max(0, start - pre_weeks)
+    ds, scale = [], 0.0
+    for g in geos:
+        y = panel.outcome[g]
+        pre = _mean(y[lo:start])
+        ds.append(_mean(v / pre for v in y[start:start + length]) - 1.0)
+        scale += pre
+    return ds, scale
+
+
+def _var(xs):
+    m = _mean(xs)
+    return sum((x - m) ** 2 for x in xs) / (len(xs) - 1) if len(xs) > 1 else 0.0
+
+
+def did(panel: GeoPanel, groups: Mapping[str, list[str]], start: int, length: int,
+        pre_weeks: int = DEFAULT_PRE_WEEKS) -> dict:
+    """Difference in differences on outcome / pre-period mean, per geo.
+
+    Two groups (treatment, control): the lift. Four groups (factorial):
+    the interaction contrast (AB - A) - (B - none), plus each main effect.
+    Estimates are relative (share of the pre-period level) and absolute:
+    the total over the treated (or both-on) geos and the test's weeks.
+    """
+    if "treatment" in groups:
+        dt, scale = _group_d(panel, groups["treatment"], start, length, pre_weeks)
+        dc, _ = _group_d(panel, groups["control"], start, length, pre_weeks)
+        rel = _mean(dt) - _mean(dc)
+        se = math.sqrt(_var(dt) / len(dt) + _var(dc) / len(dc))
+        k = scale * length
+        return {"relative": rel, "relative_se": se, "estimate": rel * k, "se": se * k,
+                "df": len(dt) + len(dc) - 2}
+    d = {g: _group_d(panel, groups[g], start, length, pre_weeks) for g in GROUPS4}
+    m = {g: _mean(d[g][0]) for g in GROUPS4}
+    v = {g: _var(d[g][0]) / len(d[g][0]) for g in GROUPS4}
+    rel = m["a_on_b_on"] - m["a_on_b_off"] - m["a_off_b_on"] + m["a_off_b_off"]
+    se = math.sqrt(sum(v.values()))
+    k = d["a_on_b_on"][1] * length
+    return {"relative": rel, "relative_se": se, "estimate": rel * k, "se": se * k,
+            "df": sum(len(groups[g]) for g in GROUPS4) - 4,
+            "main_effects_relative": {"a": m["a_on_b_off"] - m["a_off_b_off"],
+                                      "b": m["a_off_b_on"] - m["a_off_b_off"]}}
+
+
+# ---------------------------------------------------- expected effects
+
+PERIOD_FALLBACK_WARNING = (
+    "{model}: the export doesn't record period_weeks, so the period's length was inferred "
+    "from its dates as a calendar range ({weeks:.1f} weeks). If it is a weekly export (its "
+    "dates are the first and last weekly rows) that is one week short; regenerate the "
+    "export to record its length.")
+
+
+def _period_weeks(r, warnings: list[str] | None = None) -> float:
+    """Weeks in a model's period: the export's own ``period_weeks`` (the
+    number of weekly rows it was fitted on). Without it, the period
+    "start/end" is read as a calendar range, both days included, and a
+    warning is added (and logged): a weekly export's dates are its first and
+    last rows', so the fallback is a week short for those. The length is
+    never guessed from the dates' weekdays."""
+    if getattr(r, "period_weeks", None):
+        return float(r.period_weeks)
+    import datetime
+    period = r.period if hasattr(r, "period") else r
+    try:
+        a, b = period.split("/")
+        days = (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days
+    except (ValueError, AttributeError):
+        raise ValueError(f"can't read the model period {period!r} (expected start/end dates)")
+    weeks = max((days + 1) / 7.0, 1.0)
+    msg = PERIOD_FALLBACK_WARNING.format(model=getattr(r, "model_name", "model"), weeks=weeks)
+    log.warning(msg)
+    if warnings is not None and msg not in warnings:
+        warnings.append(msg)
+    return weeks
+
+
+def _draws(r) -> list[int | None]:
+    n = r.n_draws
+    return list(range(n)) if n else [None]
+
+
+def test_calendar(panel: GeoPanel, channel: str, weeks: int,
+                  planned_on_air: Sequence[bool] | None) -> dict:
+    """The test's calendar: how many of its weeks the channel is on air
+    (planned, or assumed to be all of them), its history of flights, and
+    warnings when the window includes, or likely includes, off-air weeks."""
+    runs = panel.flights(channel)
+    on = len(panel.on_air_weeks(channel))
+    history = {"on_air_weeks": on, "weeks": panel.n_weeks, "flights": len(runs),
+               "median_flight_weeks": sorted(runs)[len(runs) // 2] if runs else 0,
+               "longest_flight_weeks": max(runs, default=0)}
+    warnings = []
+    if planned_on_air is not None:
+        off = [i + 1 for i, v in enumerate(planned_on_air) if not v]
+        k, source = weeks - len(off), "planned"
+        if off:
+            warnings.append(
+                f"The {weeks}-week window includes {len(off)} off-air week"
+                f"{'s' if len(off) != 1 else ''} for {channel} (test week"
+                f"{'s' if len(off) != 1 else ''} {', '.join(map(str, off))}). Spend changes only "
+                f"in the {k} on-air weeks, so only they count toward the spend and the expected "
+                "effect, while noise builds up over the whole window. A window of on-air weeks "
+                "only would be more efficient.")
+    else:
+        off, k, source = [], weeks, "assumed"
+        if on < panel.n_weeks and weeks > history["median_flight_weeks"]:
+            warnings.append(
+                f"No planned calendar was given, so all {weeks} test weeks are assumed on air for "
+                f"{channel}. Historically it ran in {len(runs)} flights (median "
+                f"{history['median_flight_weeks']} weeks, longest "
+                f"{history['longest_flight_weeks']}), so a {weeks}-week window on its usual "
+                "pattern would include off-air weeks. Pass planned_on_air (one flag per week) "
+                "to count only the planned on-air weeks.")
+    note = (f"{k} of the test's {weeks} weeks are on air for {channel} "
+            f"({'from the planned calendar' if source == 'planned' else 'assumed: no planned calendar given'}).")
+    return {"weeks": weeks, "on_air_weeks": k, "off_air_test_weeks": off, "source": source,
+            "history": history, "note": note, "warnings": warnings}
+
+
+def planned_spend_extrapolation(models: Mapping, panel: GeoPanel, channel: str,
+                                planned_week: float) -> dict:
+    """{model: flag} for models whose observed weekly spend range (national,
+    training weeks) doesn't contain the planned national on-air week. Models
+    without an exported range use the geo data's own history."""
+    from .results import extrapolation_flag
+
+    on = panel.on_air_weeks(channel)
+    weekly = [sum(panel.spend[channel][g][t] for g in panel.geos) for t in on]
+    hist = {"weeks": panel.n_weeks, "weeks_on": len(on),
+            "mean_on_week": sum(weekly) / len(weekly) if weekly else 0.0,
+            "min_on_week": min(weekly, default=0.0),
+            "max_week": max(weekly, default=0.0)}
+    out = {}
+    for name, r in models.items():
+        rng = (getattr(r, "spend_range", None) or {}).get(channel) or hist
+        if not rng.get("mean_on_week"):
+            continue
+        f = extrapolation_flag(rng, 1.0, planned_week / rng["mean_on_week"])
+        if f:
+            out[name] = {**f, "range_from": "model export" if rng is not hist else "geo data"}
+    return out
+
+
+def model_on_air_share(r, channel: str) -> float | None:
+    """Share of the model's weeks with spend on the channel, from its
+    export's spend range (training weeks); None if the export has none."""
+    rng = (getattr(r, "spend_range", None) or {}).get(channel) or {}
+    if rng.get("weeks") and rng.get("weeks_on") is not None:
+        return rng["weeks_on"] / rng["weeks"]
+    return None
+
+
+def channel_change(r, channel: str, factor: float, treated: Sequence[str],
+                   share: float, weeks: float, synergy: bool = True,
+                   level: float = 1.0, week_levels=None,
+                   warnings: list[str] | None = None) -> list[float]:
+    """Per draw: the outcome change over ``weeks`` in the treated geos when
+    the channel's spend there is multiplied by ``factor``, starting from
+    ``level`` times the model's average spend (1: the historical level).
+
+    Without ``week_levels`` the curve is read as a sustained level: the
+    change is ``weeks`` weeks' share of the period's change. With it
+    (``week_levels(draw) -> [l_1, l_2, ...]``, the adstocked spend in each
+    measured week relative to its steady level, from the engine's own
+    adstock at that draw), each measured week's change is the curve at the
+    adstocked level minus the curve at the steady level, per week, and
+    ``weeks`` is the weeks per model week (1 / the on-air share). The
+    engines apply adstock before saturation, so the curve's input is the
+    adstocked spend."""
+    W = _period_weeks(r, warnings)
+    geo_level = bool(r.geos) and all(g in r.geos for g in treated)
+    units = [(r.for_geo(g), 1.0) for g in treated] if geo_level else [(r, share)]
+    out = []
+    for d in _draws(r):
+        lv = week_levels(d) if week_levels is not None else None
+        tot = 0.0
+        for sub, s in units:
+            ch = sub.channels[channel]
+            base = ch.spend * level
+            cur = ch.predict(base, d)
+            news = ([ch.predict(base * factor, d)] if lv is None
+                    else [ch.predict(base * x, d) for x in lv])
+            for new in news:
+                tot += s * (new - cur)
+                if synergy:
+                    for it in sub.interactions:
+                        if channel in (it.channel_a, it.channel_b) and cur > 0:
+                            tot += s * it.lift_at(d) * (new / cur - 1.0)
+        out.append(tot * weeks / W)
+    return out
+
+
+def carryover_levels(r, channel: str, factor: float, dark_weeks: int, cooldown_weeks: int):
+    """``week_levels`` for channel_change from the model's exported adstock,
+    or (None, reason) when it can't be used. Draw d of the curve is paired
+    with draw d of the adstock (the exporters keep the same draws); a point
+    estimate (Robyn) is used for every draw."""
+    from . import carryover as co
+
+    spec = (getattr(r, "carryover", None) or {}).get(channel)
+    problem = co.spec_problem(spec, r.n_draws if r.n_draws else None)
+    if problem:
+        return None, problem
+    cache: dict = {}
+
+    def week_levels(d):
+        a = co.decay_at(spec, d)
+        if a not in cache:
+            cache[a] = co.levels(co.lag_weights(spec, a), factor, dark_weeks, cooldown_weeks)
+        return cache[a]
+    return week_levels, None
+
+
+def interaction_change(r, a: str, b: str, fa: float, fb: float, both: Sequence[str],
+                       share: float, weeks: int) -> list[float] | None:
+    """Per draw: the interaction contrast a 2x2 test would measure in the
+    both-changed geos, if the model has an a x b synergy; else None."""
+    its = [i for i in r.interactions if {i.channel_a, i.channel_b} == {a, b}]
+    if not its:
+        return None
+    W = _period_weeks(r)
+    geo_level = bool(r.geos) and all(g in r.geos for g in both)
+    units = [(r.for_geo(g), 1.0) for g in both] if geo_level else [(r, share)]
+    out = []
+    for d in _draws(r):
+        tot = 0.0
+        for sub, s in units:
+            ca, cb = sub.channels[a], sub.channels[b]
+            ra = ca.predict(ca.spend * fa, d) / ca.predict(ca.spend, d)
+            rb = cb.predict(cb.spend * fb, d) / cb.predict(cb.spend, d)
+            for it in sub.interactions:
+                if {it.channel_a, it.channel_b} == {a, b}:
+                    tot += s * it.lift_at(d) * (ra - 1.0) * (rb - 1.0)
+        out.append(tot * weeks / W)
+    return out
+
+
+def _quantiles(xs: Sequence[float]) -> dict:
+    s = sorted(xs)
+    q = lambda p: s[min(len(s) - 1, max(0, int(round(p * (len(s) - 1)))))]  # noqa: E731
+    return {"median": q(0.5), "ci90": [q(0.05), q(0.95)], "mean": _mean(s)}
+
+
+def mixture(per_model: Mapping[str, list[float]], n: int, seed: int) -> list[float]:
+    rng = random.Random(seed)
+    names = sorted(per_model)
+    return [rng.choice(per_model[names[i % len(names)]]) for i in range(n)]
+
+
+# ----------------------------------------------------------- the design
+
+def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dark",
+                      channel: str | None = None, channels: Sequence[str] | None = None,
+                      creatives: Mapping[str, str] | None = None, weeks: int = 8,
+                      spend_change_pct: float | None = None, geos: Sequence[str] | None = None,
+                      rope: float | None = None, threshold: float = placebo.DEFAULT_THRESHOLD,
+                      n_folds: int = placebo.DEFAULT_FOLDS, pre_weeks: int = DEFAULT_PRE_WEEKS,
+                      seed: int = 0, effect_prior: Mapping | None = None,
+                      n_sims: int = 4000, suggest: bool = True,
+                      fold_strategy: str = "random",
+                      planned_on_air: Sequence[bool] | None = None,
+                      planned_weekly_spend: Mapping[str, float] | None = None,
+                      cooldown_weeks: int = 0) -> dict:
+    """Propose a geo test and say how likely it is to give a clear answer.
+
+    ``cooldown_weeks`` (go_dark and scale_up): weeks after the spend change
+    ends, back at the old spend, that the analysis still measures, so
+    carryover from the test weeks is counted. The measured window is
+    ``weeks + cooldown_weeks``. Models whose export records the channel's
+    adstock have the change run through it week by week; when some do and
+    others don't, the others are left out of the expected effect (and
+    named); when none do, the curves are read as sustained levels, with a
+    warning that this overstates a short test on a carryover channel.
+
+    ``models`` maps name to MMMResults. Spend changes: go_dark removes the
+    channel in treated geos (``spend_change_pct`` -1); scale_up adds
+    ``spend_change_pct`` (default +0.5); factorial applies the change to
+    each channel in its "on" geos (go dark by default). ``effect_prior``
+    ({"mean", "sd"}) replaces the models' expected effect.
+    ``planned_on_air`` (go_dark and scale_up): one flag per test week, True
+    where the channel is planned to be on air. Only those weeks change
+    spend, so only they count; without it every week is assumed on air.
+    ``planned_weekly_spend`` ({geo: spend per on-air week}, every geo in the
+    geo data): the planned flighting's spend. It replaces the history proxy
+    (the channel's last 13 on-air weeks) for the spend saved, the treated
+    share and the spend level the models' curves are read at.
+    """
+    if planned_weekly_spend is not None:
+        if design not in ("go_dark", "scale_up"):
+            raise ValueError("planned_weekly_spend applies to go_dark and scale_up designs only")
+        missing = sorted(set(panel.geos) - set(planned_weekly_spend))
+        if missing:
+            raise ValueError("planned_weekly_spend needs every geo in the geo data (the treated "
+                             f"share is of the total); missing: {', '.join(missing)}")
+        if any(float(v) < 0 for v in planned_weekly_spend.values()):
+            raise ValueError("planned_weekly_spend can't be negative")
+    if planned_on_air is not None:
+        planned_on_air = [bool(v) for v in planned_on_air]
+        if design not in ("go_dark", "scale_up"):
+            raise ValueError("planned_on_air applies to go_dark and scale_up designs only")
+        if len(planned_on_air) != int(weeks):
+            raise ValueError(f"planned_on_air needs one flag per test week ({int(weeks)}); "
+                             f"it has {len(planned_on_air)}")
+        if not any(planned_on_air):
+            raise ValueError("planned_on_air has no on-air week: the channel would be off "
+                             "anyway, so there is nothing to test")
+    if design not in DESIGNS:
+        raise ValueError(f"design must be one of {', '.join(DESIGNS)}")
+    weeks = int(weeks)
+    if weeks < 1:
+        raise ValueError("weeks must be at least 1")
+    cooldown_weeks = int(cooldown_weeks)
+    if cooldown_weeks < 0:
+        raise ValueError("cooldown_weeks can't be negative")
+    if cooldown_weeks and design not in ("go_dark", "scale_up"):
+        raise ValueError("cooldown_weeks applies to go_dark and scale_up designs only")
+    measured = weeks + cooldown_weeks
+    geos = list(geos or panel.geos)
+    unknown = sorted(set(geos) - set(panel.geos))
+    if unknown:
+        raise ValueError(f"geo(s) not in the geo data: {', '.join(unknown)}")
+    end = panel.n_weeks
+    assumptions, warnings = [], []
+    for name, r in models.items():
+        mv = (getattr(r, "notes", None) or {}).get("model_version") or {}
+        if mv.get("superseded"):
+            warnings.append(f"{name} comes from a superseded model "
+                            f"({mv.get('version')}, {mv.get('parameterisation')}): "
+                            f"{mv.get('note', 'refit it before designing tests with it.')}")
+
+    if design == "factorial":
+        if not channels or len(channels) != 2 or channels[0] == channels[1]:
+            raise ValueError("a factorial design needs channels: two different channels [A, B]")
+        if len(geos) < 8:
+            raise ValueError(
+                f"a 2x2 factorial test needs four groups of at least 2 geos to estimate anything "
+                f"(8 geos); there are {len(geos)}. Use a one-channel test, or add geos.")
+        chans = list(channels)
+        if len(geos) < 16:
+            warnings.append(f"Only {len(geos) // 4} geos per group: an interaction is a "
+                            "difference of four group averages, so its noise is about twice a "
+                            "one-channel test's. Expect low assurance unless the synergy is large.")
+    else:
+        if not channel:
+            raise ValueError("channel is required")
+        chans = [channel]
+        if len(geos) < 4:
+            raise ValueError(f"a geo test needs at least 4 geos (2 per group); there are {len(geos)}")
+    for ch in chans:
+        for name, r in models.items():
+            if ch not in r.channels:
+                raise ValueError(f"model {name!r} has no channel {ch!r}")
+
+    if spend_change_pct is None:
+        spend_change_pct = 0.5 if design == "scale_up" else -1.0
+    if design == "go_dark" and spend_change_pct != -1.0:
+        raise ValueError("a go-dark test removes all the channel's spend (spend_change_pct -1); "
+                         "use scale_up for other changes")
+    if design == "scale_up" and spend_change_pct <= 0:
+        raise ValueError("a scale-up test needs spend_change_pct > 0")
+    factor = 1.0 + spend_change_pct
+
+    split = assign_groups(panel, geos, design, end, pre_weeks, seed)
+    groups = split["groups"]
+    ref = "a_off_b_off" if design == "factorial" else "control"
+    bal = balance(split["features"], groups, ref)
+    warnings += bal["warnings"]
+    if split["excluded"]:
+        warnings.append(f"Left out to keep the groups matched: {', '.join(split['excluded'])}.")
+
+    # ---------------------------------------------- spend and expected effect
+    def share_of(ch, gs):
+        recent = panel.on_air_weekly_spend(ch, panel.geos)
+        tot = sum(recent.values())
+        return (sum(recent[g] for g in gs) / tot if tot else 0.0), recent
+
+    per_model: dict[str, list[float]] = {}
+    spend_block: dict = {}
+    calendar = None
+    if design in ("go_dark", "scale_up"):
+        treated = groups["treatment"]
+        on_weeks = panel.on_air_weeks(channel)
+        on = len(on_weeks)
+        if planned_weekly_spend is not None:
+            plan = {g: float(planned_weekly_spend[g]) for g in panel.geos}
+            tot = sum(plan.values())
+            share, recent = (sum(plan[g] for g in treated) / tot if tot else 0.0), plan
+            hist = sum(sum(panel.spend[channel][g][t] for t in on_weeks) / on
+                       for g in panel.geos) if on else 0.0
+            level = tot / hist if hist else 1.0
+            source = ("planned flighting: planned_weekly_spend per geo"
+                      + (" and planned_on_air" if planned_on_air is not None else ""))
+        else:
+            share, recent = share_of(channel, treated)
+            level = 1.0
+            source = (f"history proxy: {channel}'s last 13 on-air weeks stand in for the test "
+                      "weeks' spend and the treated share"
+                      + ("; planned_on_air gives the test's on-air weeks"
+                         if planned_on_air is not None else
+                         ", and every test week is assumed on air"))
+        x = {g: recent[g] for g in treated}
+        dx = {g: recent[g] * spend_change_pct for g in treated}
+        on_share = on / panel.n_weeks if panel.n_weeks else 1.0
+        spend_block = {"x": _r(x), "delta_x": _r(dx), "on_air_weeks": on,
+                       "weeks_in_data": panel.n_weeks, "source": source,
+                       "spend_level_vs_history": round(level, 4)}
+        calendar = test_calendar(panel, channel, weeks, planned_on_air)
+        calendar["spend_source"] = source
+        k = calendar["on_air_weeks"]
+        warnings.extend(calendar.pop("warnings"))
+        total_change = sum(dx.values()) * k
+        # A model's response is over its whole period, off-air weeks too; a
+        # test changes spend only in on-air weeks, so take the response per
+        # on-air week, from the model's own data where its export says.
+        from . import carryover as co
+        ramps = {n: carryover_levels(r, channel, factor, k, cooldown_weeks)
+                 for n, r in models.items()}
+        use_carry = any(fn is not None for fn, _ in ramps.values())
+        carry_block, left_out = {}, {}
+        for name, r in models.items():
+            m_share = model_on_air_share(r, channel)
+            s = on_share if m_share is None else m_share
+            fn, why = ramps[name]
+            if use_carry and fn is None:
+                left_out[name] = why
+                continue
+            if fn is None:
+                eff_weeks = k / s if s > 0 else k
+                per_model[name] = channel_change(r, channel, factor, treated, share, eff_weeks,
+                                                 level=level, warnings=warnings)
+                continue
+            per_model[name] = channel_change(r, channel, factor, treated, share,
+                                             1 / s if s > 0 else 1.0, level=level,
+                                             week_levels=fn, warnings=warnings)
+            spec = r.carryover[channel]
+            w = co.lag_weights(spec, spec["mean"])
+            carry_block[name] = {
+                "convention": spec["convention"], "decay_function": spec["decay_function"],
+                "parameter": spec["parameter"], "decay_mean": spec["mean"],
+                "decay_ci90": spec.get("ci90"), "n_lags": spec["n_lags"],
+                "normalised": spec["normalised"],
+                "point_estimate_only": bool(spec.get("point_estimate_only")),
+                "adstock_share_measured": round(co.captured_share(w, k, cooldown_weeks), 4),
+                "cooldown_for_90pct": co.cooldown_for(w, k, 0.9)}
+        if carry_block:
+            spend_block["carryover"] = carry_block
+            spend_block["measured_weeks"] = {"test": weeks, "cooldown": cooldown_weeks,
+                                             "total": measured}
+            assumptions.append(
+                f"Expected effects run the {k}-week spend change through each model's own "
+                f"adstock ({', '.join(carry_block)}), then its curve, draw by draw, over the "
+                f"{measured} measured weeks ({weeks} test + {cooldown_weeks} cool-down); "
+                "adstock_share_measured is the share of the change's eventual adstock effect "
+                "that falls in them at the decay's mean. The steady level before the test is "
+                "assumed reached.")
+            point = [n for n, b in carry_block.items() if b["point_estimate_only"]]
+            if point:
+                assumptions.append(
+                    f"{', '.join(point)}: adstock is a point estimate (no posterior), so its "
+                    "expected effect carries no carryover uncertainty.")
+            if planned_on_air is not None and k < weeks:
+                assumptions.append("The carryover ramp treats the on-air test weeks as "
+                                   "consecutive.")
+        for name, why in left_out.items():
+            warnings.append(f"{name} is left out of the expected effect and assurance ({why}); "
+                            "it isn't given zero or sustained carryover.")
+        if left_out:
+            spend_block["left_out"] = left_out
+        if not use_carry:
+            warnings.append(
+                "No model's export records the adstock, so each curve is read as a sustained "
+                f"level over the test's {k} on-air weeks: carryover inside and after the window "
+                "is not modelled, which overstates a short test on a channel with carryover.")
+        if planned_weekly_spend is not None:
+            extrap = planned_spend_extrapolation(models, panel, channel, sum(recent.values()))
+            spend_block["extrapolation"] = extrap
+            for name, f in extrap.items():
+                warnings.append(
+                    f"{name}: the planned on-air spend is outside {channel}'s observed weekly "
+                    f"range, so the expected effect relies on the curve's shape. {f['note']}")
+        if level != 1.0:
+            assumptions.append(
+                f"The planned on-air spend is {level:.2f}x {channel}'s historical average on-air "
+                "week, so each model's response is read at that level (check the extrapolation "
+                "flag if it is outside the observed range).")
+        if on < panel.n_weeks:
+            assumptions.append(
+                f"{channel} was on air in {on} of {panel.n_weeks} weeks. Spend is the average of "
+                "its last 13 on-air weeks, and each model's response is taken per on-air week "
+                "(the period's response over its on-air weeks), for the test's "
+                f"{k} on-air week{'s' if k != 1 else ''}.")
+        if not use_carry:
+            assumptions.append(
+                "The models' response curves describe a sustained spend level, so the effect "
+                f"over {k} on-air weeks is taken as {k} on-air weeks' share of the period's "
+                "response: carryover building up or fading during the test is not modelled.")
+        national = [n for n, r in models.items()
+                    if not (r.geos and all(g in r.geos for g in treated))]
+        spend_block["scaling"] = {
+            n: ({"method": "national curve x treated share", "treated_share": round(share, 4),
+                 "basis": f"the treated geos' share of {channel}'s spend over its last 13 "
+                          "on-air weeks, taken as the planned spend in the test weeks (not "
+                          "revenue or population share)"}
+                if n in national else
+                {"method": "the treated geos' own curves", "treated_share": None,
+                 "basis": "geo-level model"})
+            for n in models}
+        if national:
+            assumptions.append(
+                f"For {', '.join(national)} (national curve only), the expected effect is the "
+                f"national response scaled by the treated geos' share of {channel}'s on-air "
+                f"spend ({share:.1%}, its last 13 on-air weeks, taken as the test weeks' "
+                "planned spend), not by revenue or population share.")
+    elif design == "creative_swap":
+        if not creatives or not creatives.get("treatment") or not creatives.get("control"):
+            raise ValueError("a creative_swap design needs creatives: {treatment, control}")
+        treated = groups["treatment"]
+        share, recent = share_of(channel, treated)
+        total_change = 0.0
+        new, old = creatives["treatment"], creatives["control"]
+        for name, r in models.items():
+            rows = {c["creative"]: c for c in (r.creatives or ())}
+            if new not in rows or old not in rows:
+                continue
+            per_model[name] = _creative_swap_draws(r, channel, rows[new], rows[old],
+                                                   recent, treated, weeks, seed)
+        if not per_model and not effect_prior:
+            raise ValueError(f"no loaded model estimates both creatives {new!r} and {old!r} "
+                             "(creative effectiveness comes from the hb engine); pass effect_prior")
+        spend_block = {"x": _r({g: recent[g] for g in treated}),
+                       "delta_x": _r({g: 0.0 for g in treated}),
+                       "swap": f"spend moves from {old} to {new} in the treated geos"}
+        assumptions.append("A creative's effect is its relative effect times the channel's ROI, "
+                           "with the interval read as normal: creative draws aren't exported.")
+    else:
+        a, b = chans
+        on_a = groups["a_on_b_on"] + groups["a_on_b_off"]
+        on_b = groups["a_on_b_on"] + groups["a_off_b_on"]
+        both = groups["a_on_b_on"]
+        sa, ra = share_of(a, both)
+        sb, rb = share_of(b, both)
+        spend_block = {a: {"x": _r({g: ra[g] for g in on_a}),
+                           "delta_x": _r({g: ra[g] * spend_change_pct for g in on_a})},
+                       b: {"x": _r({g: rb[g] for g in on_b}),
+                           "delta_x": _r({g: rb[g] * spend_change_pct for g in on_b})}}
+        total_change = (sum(ra[g] for g in on_a) + sum(rb[g] for g in on_b)) * spend_change_pct * weeks
+        main_change = 0.0
+        for c, on in ((a, on_a), (b, on_b)):
+            sh, _ = share_of(c, on)
+            main_change += _mean(_mean(channel_change(r, c, factor, on, sh, weeks, synergy=False))
+                                 for r in models.values())
+        additive = []
+        for name, r in models.items():
+            v = interaction_change(r, a, b, factor, factor, both, (sa + sb) / 2, weeks)
+            if v is None:
+                additive.append(name)
+            else:
+                per_model[name] = v
+        if additive:
+            assumptions.append(f"{', '.join(additive)} {'has' if len(additive) == 1 else 'have'} "
+                               f"no {a} x {b} synergy term, so {'it predicts' if len(additive) == 1 else 'they predict'} "
+                               "an interaction of exactly zero; the expected interaction comes from "
+                               "the models that estimate one.")
+        if not per_model and not effect_prior:
+            warnings.append(f"No loaded model estimates a {a} x {b} synergy, so there's no "
+                            "expected interaction to plan for: pass effect_prior to say what "
+                            "size of synergy matters.")
+    if effect_prior:
+        mu, sd = float(effect_prior["mean"]), float(effect_prior.get("sd", 0.0))
+        rng = random.Random(seed)
+        alt = [rng.gauss(mu, sd) if sd > 0 else mu for _ in range(n_sims)]
+        prior_note = f"the effect prior given (mean {mu:,.0f}, sd {sd:,.0f})"
+    elif per_model:
+        alt = mixture(per_model, n_sims, seed)
+        prior_note = "the models' draws, equal weight per model"
+    else:
+        alt = []
+        prior_note = "none"
+    expected = {n: _round(_quantiles(v)) for n, v in per_model.items()}
+    robyn_like = [n for n, r in models.items() if n in per_model and r.model_selection]
+    if robyn_like:
+        assumptions.append(f"{', '.join(robyn_like)}'s draws are its Pareto-optimal models "
+                           "(model-selection spread, not a posterior); they are weighted like "
+                           "posterior draws here.")
+
+    if rope is None:
+        med = abs(_quantiles(alt)["median"]) if alt else 0.0
+        rope = 0.2 * med if med > 0 else None
+    # ---------------------------------------------------------- reliability
+    reliability, suggestions = None, []
+    est = lambda start, length: (lambda d: (d["estimate"], d["se"]))(  # noqa: E731
+        did(panel.subset(start + length), groups, start, length, pre_weeks))
+    try:
+        if rope is None:
+            raise ValueError("no expected effect and no rope given, so assurance can't be "
+                             "computed; pass rope (the smallest effect that matters)")
+        rel = placebo.reliability(est, end, measured, alt or [0.0], rope, n_folds=n_folds,
+                                  threshold=threshold, seed=seed, n_sims=n_sims,
+                                  strategy=fold_strategy)
+        oc = rel["operating_characteristics"]
+        if not alt:
+            oc["assurance"] = None
+        reliability = {k: v for k, v in rel.items() if not k.startswith("_")}
+        reliability["folds"] = [{**f, "start_date": panel.dates[f["start"]]}
+                                for f in reliability["folds"]]
+        reliability["estimator"] = ("built-in difference in differences (equals PyFixest's "
+                                    "two-way fixed effects on this panel)")
+        n_win = len(reliability["folds"])
+        reliability["placebo_windows"] = n_win
+        reliability["fold_strategy"] = fold_strategy
+        # The error's two parts, so a longer window's extra noise can be shown:
+        # the spread of the simulated null effect and the folds' own sds.
+        th = rel["_theta_new"]
+        mt = sum(th) / len(th)
+        reliability["null_predictive_sd"] = round(
+            math.sqrt(sum((x - mt) ** 2 for x in th) / max(len(th) - 1, 1)), 2)
+        reliability["median_fold_sd"] = round(sorted(rel["_fold_sds"])[len(rel["_fold_sds"]) // 2], 2)
+        reliability["caveat"] = (
+            f"The test's error comes from {n_win} placebo window{'s' if n_win != 1 else ''} in "
+            "this data's history (no test running), so the assurance and false positive rate "
+            f"rest on {n_win} draws of how matched geos drift apart: treat them as approximate.")
+        if alt:
+            reliability["assurance_by_effect"] = _by_effect(rel, alt, rope, threshold, seed)
+            reliability["separation"] = _separation(per_model, rel, seed) if len(per_model) > 1 else None
+        if suggest and alt and spend_block.get("carryover"):
+            assumptions.append(
+                "No suggestions: they scale the expected effect in proportion to the test's "
+                "length, which carryover makes wrong; rerun the design at other lengths and "
+                "cool-downs instead (see design.carryover_grid).")
+        elif suggest and alt:
+            suggestions = _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds,
+                                       seed, n_sims, design, spend_change_pct, len(geos), oc)
+    except ValueError as e:
+        warnings.append(f"Reliability check not run: {e}")
+        oc = None
+
+    verdict, verdict_text = _verdict(oc, alt)
+    if design == "factorial" and oc and (oc.get("assurance") or 0) < TARGET_ASSURANCE:
+        verdict_text += (" With only the geos available, a 2x2 test is unlikely to pin the "
+                         "synergy down; the suggestions say what would.")
+    cost = _cost(design, alt, total_change,
+                 main_change if design == "factorial" else None)
+    out = {
+        "design_type": design,
+        "channel": channel if design != "factorial" else None,
+        "channels": chans if design == "factorial" else None,
+        "creatives": dict(creatives) if creatives else None,
+        "weeks": weeks,
+        "cooldown_weeks": cooldown_weeks,
+        "measured_weeks": measured,
+        "calendar": calendar,
+        "start_after": panel.dates[-1],
+        "spend_change_pct": spend_change_pct,
+        "geos": groups,
+        "excluded_geos": split["excluded"],
+        "matching": {"pairs": split.get("pairs"), "quads": split.get("quads"),
+                     "distance": "(1 - correlation of weekly series / mean) + |log level ratio| "
+                                 "+ 52 x |weekly relative trend difference|",
+                     "rerandomisation": split["rerandomisation"]},
+        "balance": bal,
+        "spend": spend_block,
+        "expected_effect": {"by_model": expected,
+                            "pooled": _round(_quantiles(alt)) if alt else None,
+                            "source": prior_note,
+                            "measures": ("interaction contrast in the both-changed geos"
+                                         if design == "factorial" else
+                                         "total outcome change in the treated geos over the test")},
+        "rope": _round(rope), "decision_threshold": threshold,
+        "reliability": reliability,
+        "cost": cost,
+        "verdict": verdict,
+        "summary": None,
+        "suggestions": suggestions,
+        "assumptions": assumptions + [
+            "Placebo-in-time assumes the past weeks are representative of the test weeks "
+            "(no other test of this kind ran in them, and no unusual shock lies ahead).",
+            f"ROPE rule: an answer is Actionable when the posterior puts at least {threshold:.0%} "
+            f"on an effect beyond ±{_fmt(rope)}, Practically null when it puts that much inside, "
+            "and Indeterminate otherwise (Kruschke 2018; Bugaev & Trujillo)."],
+        "warnings": warnings,
+    }
+    out["summary"] = _summary(out, verdict_text)
+    if calendar:
+        out["summary"] += " Test calendar: " + calendar["note"]
+    if reliability and reliability.get("caveat"):
+        out["summary"] += " " + reliability["caveat"]
+    return out
+
+
+def _creative_swap_draws(r, channel, new_row, old_row, recent, treated, weeks, seed):
+    rng = random.Random(seed)
+    W = _period_weeks(r)
+    ch = r.channels[channel]
+    roi = [ch.predict(ch.spend, d) / ch.spend for d in _draws(r)] if ch.spend else [0.0]
+
+    def draw(row):
+        lo, hi = row.get("relative_effect_low"), row.get("relative_effect_high")
+        mid = row.get("relative_effect") or 1.0
+        sd = (hi - lo) / (2 * 1.645) if lo is not None and hi is not None else 0.0
+        return rng.gauss(mid, sd) if sd > 0 else mid
+    old_share = old_row.get("spend", 0.0) / ch.spend if ch.spend else 0.0
+    swapped = sum(recent[g] for g in treated) * old_share * weeks
+    del W
+    return [swapped * rng.choice(roi) * (draw(new_row) - draw(old_row)) for _ in range(len(roi))]
+
+
+def _by_effect(rel, alt, rope, threshold, seed):
+    out = []
+    for p in (0.1, 0.5, 0.9):
+        e = sorted(alt)[int(p * (len(alt) - 1))]
+        oc = placebo.operating_characteristics(rel["_theta_new"], rel["_fold_sds"],
+                                               [e] * len(rel["_theta_new"]), rope, threshold, seed)
+        out.append({"effect_quantile": p, "effect": _round(e),
+                    "detection_right_sign": round(oc["assurance_right_sign"], 3)})
+    return out
+
+
+def _separation(per_model, rel, seed):
+    """For each pair of models: how often the test's 90% interval would
+    exclude the other model's median effect, if one model were right."""
+    rng = random.Random(seed)
+    theta, sds = rel["_theta_new"], rel["_fold_sds"]
+    med = {n: _quantiles(v)["median"] for n, v in per_model.items()}
+    names = sorted(per_model)
+    out = {}
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            hits = n = 0
+            for truth, other in ((a, b), (b, a)):
+                for _ in range(1000):
+                    sd = rng.choice(sds)
+                    est = rng.choice(per_model[truth]) + rng.choice(theta) + rng.gauss(0, sd)
+                    hits += abs(est - med[other]) > 1.645 * sd
+                    n += 1
+            out[f"{a} vs {b}"] = round(hits / n, 3)
+    return out
+
+
+def _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds, seed, n_sims,
+                 design, pct, n_geos, oc):
+    if oc["assurance"] is not None and oc["assurance"] >= TARGET_ASSURANCE and \
+            oc["false_positive_rate"] <= MAX_FPR:
+        return []
+    out = []
+
+    def run(length, effect_scale=1.0, sd_scale=1.0, what=""):
+        try:
+            rel = placebo.reliability(est, end, length, [a * effect_scale * length / weeks for a in alt],
+                                      rope * length / weeks, n_folds=n_folds, threshold=threshold,
+                                      seed=seed, n_sims=n_sims)
+        except ValueError as e:
+            out.append({"change": what, "possible": False, "reason": str(e)})
+            return
+        o = rel["operating_characteristics"]
+        if sd_scale != 1.0:
+            o = placebo.operating_characteristics(
+                [t * sd_scale for t in rel["_theta_new"]], [s * sd_scale for s in rel["_fold_sds"]],
+                [a * effect_scale * length / weeks for a in alt], rope * length / weeks,
+                threshold, seed)
+        out.append({"change": what, "possible": True,
+                    "assurance": round(o["assurance"], 3),
+                    "false_positive_rate": round(o["false_positive_rate"], 3)})
+    run(weeks * 2, what=f"run it for {weeks * 2} weeks instead of {weeks}")
+    if design == "scale_up":
+        run(weeks, effect_scale=2.0, what=f"double the spend change (+{pct * 2:.0%})")
+    elif design == "go_dark":
+        out.append({"change": "a bigger spend change", "possible": False,
+                    "reason": "going dark already removes all the channel's spend"})
+    else:
+        run(weeks, effect_scale=2.0, what="double the spend change in each group")
+    run(weeks, sd_scale=1 / math.sqrt(2),
+        what=f"twice as many geos ({2 * n_geos}); approximate: noise and structural error "
+             "scaled by 1/sqrt(2), which assumes the new geos behave like these")
+    return out
+
+
+def _verdict(oc, alt):
+    if oc is None:
+        return "not assessed", "The reliability check couldn't run, so it's unknown whether this test can give a clear answer."
+    fpr, a = oc["false_positive_rate"], oc["assurance"]
+    if a is None:
+        return "not assessed", (f"Without an expected effect, only the false positive rate is "
+                                f"known ({fpr:.0%}).")
+    if a >= TARGET_ASSURANCE and fpr <= MAX_FPR:
+        return "clear answer likely", (f"The history says this test should give a clear answer: "
+                                       f"{a:.0%} assurance, {fpr:.0%} false positive rate.")
+    if a < 0.5:
+        return "unlikely to give a clear answer", (
+            f"The history says this test is unlikely to give a clear answer: only {a:.0%} "
+            f"assurance (the chance of an Actionable result if the effect is as the models "
+            f"expect), with a {fpr:.0%} false positive rate.")
+    return "risky", (f"This test could give a clear answer, but not reliably: {a:.0%} assurance "
+                     f"(target {TARGET_ASSURANCE:.0%}) and a {fpr:.0%} false positive rate "
+                     f"(target at most {MAX_FPR:.0%}).")
+
+
+def _cost(design, alt, total_change, main_change=None):
+    if not alt and main_change is None:
+        return {"spend_change": _round(total_change)}
+    alt = alt or [0.0]
+    eff = _mean(alt)
+    if design == "go_dark":
+        return {"spend_change": _round(total_change), "expected_outcome_change": _round(eff),
+                "net": _round(eff - total_change),
+                "text": f"Going dark saves {_fmt(-total_change)} of spend and is expected to lose "
+                        f"{_fmt(-eff)} of outcome over the test (net {_fmt(eff - total_change)})."}
+    if design == "scale_up":
+        return {"spend_change": _round(total_change), "expected_outcome_change": _round(eff),
+                "net": _round(eff - total_change),
+                "text": f"Scaling up costs {_fmt(total_change)} of extra spend and is expected to "
+                        f"return {_fmt(eff)} (net {_fmt(eff - total_change)})."}
+    if design == "factorial":
+        eff = (main_change or 0.0) + eff
+        return {"spend_change": _round(total_change), "expected_outcome_change": _round(eff),
+                "net": _round(eff - total_change),
+                "text": f"The test changes spend by {_fmt(total_change)} across the groups and "
+                        f"is expected to change outcome by {_fmt(eff)}, mostly the channels' own "
+                        f"effects (net {_fmt(eff - total_change)})."}
+    return {"spend_change": 0.0, "expected_outcome_change": _round(eff),
+            "text": "A creative swap moves spend without changing it."}
+
+
+def _summary(d, verdict_text):
+    if d["design_type"] == "factorial":
+        what = f"a 2x2 test of {d['channels'][0]} x {d['channels'][1]}"
+        groups = ", ".join(f"{len(v)} geos {k}" for k, v in d["geos"].items())
+    else:
+        what = {"go_dark": f"switching {d['channel']} off", "scale_up":
+                f"raising {d['channel']} spend by {d['spend_change_pct']:.0%}",
+                "creative_swap": f"swapping {d['channel']} creatives"}[d["design_type"]]
+        groups = (f"{len(d['geos']['treatment'])} treated and {len(d['geos']['control'])} "
+                  "control geos")
+    pooled = d["expected_effect"]["pooled"]
+    eff = (f" The models expect {_fmt(pooled['median'])} (90% range {_fmt(pooled['ci90'][0])} to "
+           f"{_fmt(pooled['ci90'][1])})." if pooled else "")
+    bal = {"good": "Groups are well balanced before the test.",
+           "acceptable": "Groups are reasonably balanced before the test.",
+           "poor": "Groups are poorly balanced before the test; see warnings."}[d["balance"]["rating"]]
+    sug = ""
+    if d["suggestions"]:
+        best = max((s for s in d["suggestions"] if s.get("possible")),
+                   key=lambda s: s["assurance"], default=None)
+        if best:
+            sug = (f" What would help most: {best['change']} (assurance {best['assurance']:.0%}).")
+    return (f"Proposed test: {what} for {d['weeks']} weeks in {groups}, matched on pre-period "
+            f"outcomes. {bal}{eff} {verdict_text}{sug}")
+
+
+def _round(v):
+    if isinstance(v, float):
+        return round(v, 6) if abs(v) < 1 else round(v, 2)
+    if isinstance(v, dict):
+        return {k: _round(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_round(x) for x in v]
+    return v
+
+
+def _r(d: dict) -> dict:
+    return {k: round(v, 2) for k, v in d.items()}
+
+
+def _fmt(v) -> str:
+    if v is None:
+        return "n/a"
+    return f"{v:,.0f}" if abs(v) >= 100 else f"{v:,.2f}"
+
+
+# --------------------------------------------- dark weeks x cool-down grid
+
+MIN_PLACEBO_WINDOWS = 6
+# Flag a grid cell when the overlapping-window and separate-window noise
+# estimates (null predictive sd) differ by more than this share.
+STRATEGY_DISAGREE = 0.25
+
+
+def _grid_cell(models, panel, pooled, kw, rope, t, max_fpr, target) -> dict:
+    """One grid cell's figures for a design run (``pooled``, all models) at
+    a fixed ROPE: false positive rate, the null's spread, each model's
+    assurance and, with the truth ``t``, the true one."""
+    rel = pooled["reliability"] or {}
+    oc = rel.get("operating_characteristics") or {}
+    out = {"false_positive_rate": oc.get("false_positive_rate"),
+           "null_predictive_sd": rel.get("null_predictive_sd"),
+           "median_fold_sd": rel.get("median_fold_sd"),
+           "null_mean": ((rel.get("null_model") or {}).get("mu") or {}).get("mean"),
+           "by_model": {}}
+    for name in pooled["expected_effect"]["by_model"]:
+        one = design_experiment({name: models[name]}, panel, rope=rope, **kw)
+        o = (one["reliability"] or {}).get("operating_characteristics") or {}
+        carry = (one["spend"].get("carryover") or {}).get(name) or {}
+        out["by_model"][name] = {
+            "expected_lift": one["expected_effect"]["by_model"][name]["mean"],
+            "assurance": o.get("assurance"),
+            "adstock_share_measured": carry.get("adstock_share_measured"),
+            "point_estimate_only": carry.get("point_estimate_only")}
+    fpr = out["false_positive_rate"]
+    engines = [v["assurance"] for v in out["by_model"].values() if v["assurance"] is not None]
+    out["pessimistic_assurance"] = min(engines) if engines else None
+    out["meets_rule"] = bool(engines and fpr is not None and fpr <= max_fpr
+                             and min(engines) >= target)
+    if t is not None:
+        one = design_experiment(models, panel, rope=rope,
+                                effect_prior={"mean": t["lift"], "sd": 0.0}, **kw)
+        o = (one["reliability"] or {}).get("operating_characteristics") or {}
+        out["truth"] = {"lift": t["lift"], "share_captured": t["share_captured"],
+                        "assurance": o.get("assurance"),
+                        "lift_over_rope": round(abs(t["lift"]) / rope, 3) if rope else None}
+        ta = out["truth"]["assurance"]
+        out["meets_rule_under_truth"] = bool(fpr is not None and fpr <= max_fpr
+                                             and ta is not None and ta >= target)
+    return out
+
+
+def carryover_grid(models: Mapping, panel: GeoPanel, channel: str, *,
+                   dark_weeks: Sequence[int] = (2, 3, 4, 5),
+                   cooldowns: Sequence[int] = (0, 2, 4, 6),
+                   planned_weekly_spend: Mapping[str, float] | None = None,
+                   truth=None, max_fpr: float = 0.05,
+                   target: float = TARGET_ASSURANCE, seed: int = 0,
+                   n_sims: int = 4000) -> dict:
+    """Go-dark designs over ``dark_weeks`` x ``cooldowns``: for each, the
+    false positive rate, the assurance under every model (each with its own
+    adstock) and, if ``truth`` is given, under the true effect.
+
+    ``truth(dark, cooldown, treated_geos) -> {"lift", "share_captured"}``
+    gives the true expected lift over the measured weeks and the share of
+    the eventual effect it is. Within a cell every variant uses the same
+    groups (same seed), the same placebo windows (the full measured length,
+    from history only) and the same ROPE (the default from the models
+    pooled), so the false positive rate is the cell's. A cell meets the rule
+    when its false positive rate is at most ``max_fpr`` and the assurance is
+    at least ``target`` under the most pessimistic model."""
+    rows = []
+    for n in dark_weeks:
+        for c in cooldowns:
+            # Main figure: every overlapping window, each window's likelihood
+            # downweighted to the separate windows' count (placebo.reliability).
+            kw = dict(channel=channel, weeks=int(n), cooldown_weeks=int(c), seed=seed,
+                      n_sims=n_sims, suggest=False, fold_strategy="all",
+                      planned_weekly_spend=planned_weekly_spend)
+            pooled = design_experiment(models, panel, **kw)
+            rel = pooled["reliability"] or {}
+            rope = pooled["rope"]
+            treated = pooled["geos"]["treatment"]
+            t = truth(int(n), int(c), treated) if truth is not None else None
+            n_sep = rel.get("separate_windows") or 0
+            row = {"dark_weeks": int(n), "cooldown_weeks": int(c), "measured_weeks": int(n + c),
+                   "placebo_windows": rel.get("placebo_windows"),
+                   "separate_windows": n_sep,
+                   "likelihood_weight": rel.get("likelihood_weight"),
+                   "few_separate_windows": n_sep < MIN_PLACEBO_WINDOWS,
+                   "rope": rope,
+                   "spend_change": (pooled["cost"] or {}).get("spend_change"),
+                   "separation": rel.get("separation"),
+                   "left_out": pooled["spend"].get("left_out"),
+                   "warnings": pooled["warnings"]}
+            row.update(_grid_cell(models, panel, pooled, kw, rope, t, max_fpr, target))
+            row["strategies_disagree"] = None
+            if n_sep >= 2:
+                skw = {**kw, "fold_strategy": "sequential", "n_folds": n_sep}
+                seq = design_experiment(models, panel, rope=rope, **skw)
+                row["separate_windows_sensitivity"] = {
+                    "strategy": "sequential: the non-overlapping windows only",
+                    "windows": n_sep,
+                    **_grid_cell(models, panel, seq, skw, rope, t, max_fpr, target)}
+                # Compare the noise estimates, not FPR or assurance (those can
+                # be fractions of a percent, so their relative change blows up).
+                a, b = row["null_predictive_sd"], row["separate_windows_sensitivity"][
+                    "null_predictive_sd"]
+                row["null_sd_relative_difference"] = round(abs(a - b) / b, 3) if b else None
+                row["strategies_disagree"] = bool(b and abs(a - b) / b > STRATEGY_DISAGREE)
+            rows.append(row)
+    return {"channel": channel, "rule": {"max_false_positive_rate": max_fpr,
+                                         "min_assurance": target,
+                                         "under": "the most pessimistic model, and the truth "
+                                                  "where it is known"},
+            "placebo_windows": ("every eligible window, overlapping, each window's "
+                                "likelihood weighted by separate / overlapping windows; "
+                                "the separate (non-overlapping) windows are the sensitivity"),
+            "min_separate_windows": MIN_PLACEBO_WINDOWS,
+            "strategy_disagree_threshold": STRATEGY_DISAGREE, "cells": rows,
+            "meeting_rule": [(r["dark_weeks"], r["cooldown_weeks"]) for r in rows
+                             if r["meets_rule"]]}

@@ -1,0 +1,421 @@
+# Changelog
+
+All notable changes to Rapid MMM. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
+uses [semantic versioning](https://semver.org/) while below 1.0. Entries
+before v0.9.0 are short summaries of the
+[GitHub Releases](https://github.com/dataloton/rapid-mmm/releases), which
+have the details. All data in the repo is synthetic.
+
+## [0.9.0] - 2026-12-09
+
+"Close the loop": design and analyse experiments, remember them, and feed
+them back into every engine. Scope (decided 2026-12-09): v0.9 ships the
+tools, business C's "before" arm and the carryover finding (a short
+go-dark test measures the experiment, not switch-off ROI; no practical TV
+design on business C meets the sizing rule). No test is registered in
+v0.9; the rest of the loop is in "Moved to v0.10" below.
+
+### Moved to v0.10
+
+- Business C's data-only and calibrated arms and the three-arm loop demo,
+  moved to business D (the configs `data/business_c/configs/*_data_only.json`
+  and `*_calibrated.json` stay committed as v0.10 inputs, not run in v0.9).
+- Calibration that targets what an experiment measures, per engine: hb and
+  PyMC-Marketing with an in-model likelihood on the simulated experiment
+  (never PyMC-Marketing's `add_lift_test_measurements` for a go-dark test);
+  Robyn left uncalibrated by default, as a scenario (its `"total"` scope
+  overstates a go-dark by counting carryover from spend before the window;
+  `"immediate"` misses carryover lost after it, so `"immediate"` over the
+  dark weeks may appear only as a labelled lower-bound sensitivity); Meridian with a
+  converted ROI prior shown only as a labelled sensitivity. Plus the
+  acceptance test: a simulated experiment moves each engine towards the
+  truth.
+- A sizing rule that doesn't rely on one engine being right ("the most
+  pessimistic engine" isn't conservative when the engines share a bias).
+  An open question; nothing proposed yet.
+- Meridian's TV carryover sits below the generator's: `alpha_m` 0.52 (90%
+  0.41 to 0.62) against 0.6, so it expects more of a go-dark's effect
+  inside a short window than the truth does. Both are geometric and
+  normalised (Meridian over 9 weights, the generator over 8). The upper
+  end of the interval just covers 0.6. To look at with the calibration
+  work.
+- Consider defining the ROPE from a business threshold (e.g. breakeven
+  ROI) instead of from the engines' estimates. Today `design_experiment`
+  sets it to 20% of the median expected lift over the usable engines'
+  pooled draws, so adding an engine moves it. Meridian's re-export raised
+  business C's TV ROPE by up to 7%, which moved every cell's false
+  positive rate and assurance, the truth's included.
+
+### Added
+
+- **Release checklist** (`docs/RELEASING.md`, linked from CLAUDE.md): the
+  full suite and the marker suites, CHANGELOG and version, a scan for
+  client data and files over 50 MB, docs figures checked against the
+  generated outputs. The user tags the release.
+- **Carryover in designs.** Exporters write each channel's adstock in the
+  engine's own convention (`model_info.json` `carryover`): PyMC-Marketing's
+  `adstock_alpha` and hb's `alpha` draws on the curve draws' indices
+  (`notes.exported_draw_indices`), with l_max and normalisation from the
+  saved model; Meridian's `alpha_m` draws with `max_lag` (max_lag + 1
+  weights), decay function and `hill_before_adstock`; Robyn's selected
+  model's theta as a point estimate. `design_experiment` runs a spend change
+  through each model's adstock and then its curve, draw by draw, and takes
+  `cooldown_weeks` to measure after spend resumes; a model without usable
+  adstock is left out with the reason, never given zero carryover.
+  `design.carryover_grid` and `scripts/business_c_tv_grid.py` size dark
+  weeks × cool-down. Plans with a cool-down keep `weeks` (spend changed)
+  apart from `measured_weeks`. The server's `design_experiment` tool takes
+  `planned_on_air`, `planned_weekly_spend` and `cooldown_weeks`.
+- **Test calendar and planned flighting** in `design_experiment`: the
+  output's `calendar` says how many test weeks are on air (planned, or
+  assumed all) with the channel's flight history, and warns when the window
+  includes off-air weeks (planned) or is longer than the median flight (no
+  plan). `planned_on_air` (one flag per week) and `planned_weekly_spend`
+  (per geo) replace the last-13-on-air-weeks proxy; planned spend outside
+  the observed weekly range raises the extrapolation flag. `spend.scaling`
+  states how each model's effect was scaled (national curves by the treated
+  geos' share of on-air spend, not revenue or population).
+- **Bias check in `recommend_next_measurement`**: a go-dark test of a
+  channel a model flags for potential confounder bias (Meridian's review)
+  says when the disagreement ranking understates it, and gives the power to
+  show a true ROI half the models' average.
+- **Meridian divergences**: the exporter counts divergent draws from the
+  posterior's sample stats, so the shared divergence rule applies to it.
+- **Re-exporting a saved Meridian model** (`rapid-mmm-export --model
+  model.binpb [--config ...]`) without refitting keeps the original
+  export's calibration record, registry stamp and data fingerprint, adds
+  the divergence count and (with `--config`) the spend range, and refuses
+  a config whose data differs from the fit's.
+- **Experiment design**: `design_experiment` (go-dark, scale-up, creative
+  swap and 2×2 factorial) with pre-period geo matching, balance checks,
+  re-randomisation and a placebo-in-time reliability check (assurance and
+  false-positive rate), plus suggestions when a design is weak.
+- **Experiment analysis**: `analyze_experiment` with PyFixest (difference in
+  differences, CRV3 by geo) and CausalPy (synthetic control), and a verdict on
+  whether the two methods agree.
+- **`recommend_next_measurement`**: which test would most reduce the models'
+  disagreement, per unit of cost.
+- **Experiment registry and run history**: one JSON file per record, so runs
+  from different machines never conflict in git.
+- **Calibration from the registry**: every engine's fit pulls matching
+  registered tests into its calibration (PyMC-Marketing through ROAS
+  calibration; factorial results calibrate hb's synergy).
+- **Speed**: an optional NumPyro sampler for hb and PyMC-Marketing that falls
+  back to PyMC with a note, thread pinning, and `scripts/numpyro_timing.py`
+  (warm-up, three repeats, median and min–max, machine details).
+  `data/business_c/numpyro_timing.json` is **partial**: it has hb on PyMC
+  and on NumPyro and PyMC-Marketing on PyMC, but not PyMC-Marketing on
+  NumPyro. The full rerun is on the v0.9.1 list
+  ([docs/experiments.md](docs/experiments.md#planned-for-v091)).
+- **Sample business C** (`data/business_c/`): 16 geos × 104 weeks simulated
+  from known parameters for the loop demo, with true own-effect and
+  switch-off ROI in `truth.json`.
+- **ROI definition fields**: every ROI answer carries `roi_definition`; for a
+  channel in a synergy, `own_effect` gives its own-curve ROI, labelled.
+  `compare_models` reports each model's `synergy` (estimated or supplied) and
+  takes `curves_only` for a labelled secondary view without synergy.
+- hb exports `switch_off_outcome`, `switch_off_roi` and `switch_off_mroi` in
+  `channel_summary.csv`.
+- **Extrapolation flags**: exports record each channel's weekly spend range
+  over the training weeks (nationally and per geo), and scenarios and plans
+  flag a channel whose implied average on-air week falls outside it ("the
+  prediction rests on the prior").
+- **Identification checks in hb** (thresholds fixed before use; see
+  docs/validation.md): per channel, curve shape "not identifiable from this
+  data" (too few spend levels) or "weakly identified" (weak posterior
+  contraction), reported separately and carried into scenario messages,
+  `get_channel_roi` and the health check; regional differences read "none",
+  "can't be distinguished" or "regions differ" (with per-geo estimates).
+- `recommend_next_measurement` adds scale-up candidates for channels whose
+  curve shape isn't identifiable, names wide model splits (opposite signs
+  always), and reports a close runner-up.
+- PyMC-Marketing `model_spec.geo_pooling`: geo coefficients partially pooled
+  around a shared channel effect, shared curve shapes, per-geo scaling from
+  the training weeks.
+- `.gitattributes` forces LF line endings for data and text files.
+- hb exports record the model version (`notes.model_version`); fits from
+  before half-saturation are marked superseded, and `design_experiment`
+  warns when one feeds a design.
+
+### Changed
+
+- **Placebo windows in the carryover grid**: each cell's error comes from
+  every eligible window (overlapping, stride 1), with each window's
+  likelihood weighted by separate ÷ overlapping windows, so the null model
+  sees the separate windows' worth of evidence. Each cell also reports the
+  separate (non-overlapping) count as the honest sample size, a
+  separate-windows sensitivity, and two flags: fewer than 6 separate
+  windows, and noise estimates differing by more than 25%. This replaces
+  6 random windows (`placebo.choose_folds(strategy="all")`,
+  `null_posterior(weight=...)`). In v0.9 only the grid uses it:
+  `design_experiment` and the server tool keep 6 random windows by default
+  (`fold_strategy="all"` opts in). Making it the default is planned for
+  v0.9.1, and that release's CHANGELOG will list how sample A's figures
+  change. On business C no TV design
+  meets the rule either way; the best truth assurance is 9% (23% with six
+  random windows).
+  the old names still work through a shim.
+- **ROI is switch-off ROI everywhere** (intended definition change, not a
+  data change). ROI and mROI, `compare_models`, the MTA cross-check, the
+  dashboard and budget decisions all use the outcome lost if the channel were
+  switched off for the whole period, synergy included. Engines without a
+  synergy term already reported this; hb reported its own effect, which isn't
+  comparable. Contributions and revenue splits still use own effects plus a
+  separate synergy line, so shares add up to 100%. Published numbers that
+  moved, all from the sample models:
+  - Meridian sample (supplied TV × search synergy of 30,000): TV ROI 1.20
+    (0.77 to 1.83) → 1.35 (0.92 to 1.98), mROI 0.64 → 0.72, P(ROI > 1) 0.725
+    → 0.905; search ROI 3.5 (2.88 to 4.13) → 3.8 (3.18 to 4.43).
+  - `compare_models` on sample A: the search overlap is 75% (was 91%), and
+    the summary quotes Meridian's TV as 1.35 (0.92 to 1.98). A new warning
+    says Meridian's synergy is supplied. Verdicts are unchanged.
+  - MTA cross-check: search ratios are 1.4–2.1× (were 1.5–2.1×); Meridian's
+    Markov search ratio is 1.43, now read as "similar" (was 1.55, "MTA
+    credits more"). The 1.5 / 0.67 thresholds are unchanged.
+  - hb sample B, TV in the north geo: switch-off ROI 1.06 against own-effect
+    ROI 1.15, because its estimated synergy is negative.
+- **`compare_models` uses each model as loaded**, synergy included, for both
+  ROI rows and the optimiser. Since v0.4 it compared channel curves only;
+  that compared hb's own effect with other engines' switch-off ROI.
+- **Run history** records the ROI definition and marks a change
+  ("definition changed: own-effect → switch-off") instead of flagging drift.
+- Business C fit configs: hb `tune` 1,000 and `target_accept` 0.95,
+  PyMC-Marketing `target_accept` 0.95, Meridian `knots` 10 (config fixes).
+- **PyFixest uses CRV3, not the wild cluster bootstrap** (a change to the
+  approved plan). The plan named PyFixest's wild cluster bootstrap for small
+  numbers of geos. In PyFixest 0.70.1 `wildboottest()` needs a separate
+  package that `pyfixest` doesn't install, and it returns a p-value, not the
+  interval calibration needs. CRV3 (the cluster jackknife, t with G − 1
+  degrees of freedom) is the standard small-cluster alternative and gives an
+  interval. The recovery study's PyFixest coverage will use CRV3, as every
+  PyFixest analysis does.
+- **One convergence standard for every engine** (approved criteria
+  decisions, made after seeing results): R-hat ≤ 1.01 pass, ≤ 1.05 review,
+  above fail; divergences none pass, ≤ 1% review, above fail (any divergence
+  indicates possible bias; set knowing it makes hb on business C "Not
+  reliable"); minimum bulk ESS ≥ 400 pass, ≥ 100 review, below fail. It
+  replaces Meridian's 1.2 / 10 R-hat limits in `get_model_health` and the
+  PyMC-Marketing exporter, and applies to older exports too. Two committed
+  verdicts changed, both on business C: hb (2.3% divergent) and the pooled
+  PyMC-Marketing fit (R-hat 1.093), "Usable with caution" → "Not reliable".
+  A refit with tune 1,500 replaced the latter: "Usable with caution".
+- **hb model change: half-saturation parameterisation.** The logistic curve
+  is described by its half-saturation spend (prior centred on the channel's
+  median on-air week, from spend alone) and the effect at that spend. The
+  geo spread prior stays HalfNormal(0.2): HalfNormal(0.1) failed the checks
+  fixed in advance.
+- **PyMC-Marketing on business C uses geo pooling** (config change approved
+  by the user, made after seeing results), with `tune` 1,500. The unpooled
+  fit is kept in docs/experiments.md as a comparison point.
+
+### Fixed
+
+- Meridian's business C "before" export now has `period_weeks` (104) and
+  its adstock draws (TV `alpha_m` 0.52, 90% 0.41 to 0.62). It was
+  re-exported from the saved model without refitting, and ROIs, curves and
+  every draw match the earlier export exactly. It records 20 divergent
+  draws out of 4,000 (0.5%). `pytest -m meridian`: 7 passed, 2 skipped,
+  1 strict xfail (the KPI-scaling leak). With Meridian's adstock in,
+  `recommend_next_measurement` ranks two engines again, so the bias-ranking
+  test that waited on this re-export passes and is no longer an xfail.
+- NumPyro chains now run in parallel: JAX gets one CPU device per chain
+  before it loads (`numpyro.set_host_device_count` in the timing script).
+  Earlier timings ran the chains one after another.
+- Meridian on business C failed to build (`promo` doesn't vary across geos,
+  so `n_knots = n_time` was unidentifiable); 10 knots fixes it.
+- The docs' `compare_models` example said Robyn's sample beats the no-media
+  forecast (41% lower MAPE); the real output says it doesn't (9.0% vs 8.7%).
+- `design_experiment` counted a flighted channel's off-air weeks. Spend
+  came from the last 13 calendar weeks (TV: 6,667 a week against 9,367 on
+  air) and each model's response was spread over every week of its period
+  (104, not TV's 45 on-air weeks), so go-dark effects came out at about
+  0.61 of switch-off ROI × spend. Both now use on-air weeks: the effect per
+  unit of spend equals the switch-off ROI. The earlier TV sizing is marked
+  superseded in docs/experiments.md.
+- A model period given as weekly row dates (2024-07-01/2026-06-22) counted
+  as 103.1 weeks instead of 104, so design effects were about 0.8% high.
+  Every exporter now writes `period_weeks`, the weeks its totals cover
+  (recomputed on re-export from the model's own dates). An export without
+  it is read as a calendar range, as before, with a logged warning to
+  regenerate it; the length is never guessed from the dates' weekdays.
+  Sample A's figures are unchanged.
+- PyMC-Marketing's in-sample fit statistics came from an unseeded
+  posterior-predictive draw, so each export of a fit differed slightly. The
+  draw now uses the fit's own seed (recorded in the saved model; older
+  saved models take it from `--config`). Business C's pooled fit re-exported
+  with seed 1: national MAPE 2.649% → 2.642%, R² 0.9108 → 0.9112; ROI,
+  intervals and curves are unchanged.
+- Business C's hb before export now records its health as FAIL ("Not
+  reliable"): the same 46 divergent draws (2.3%) under the shared 1%
+  divergence standard, not a model change.
+- Design outputs now state how many placebo windows the error rests on
+  (`reliability.placebo_windows`, a caveat in the summary).
+
+### Known issues
+
+- hb on business C is **"Not reliable"**: 2.3% divergent draws (above the
+  1% line), R-hat 1.013. TV airs in the same weeks in every geo at 2.0–2.6×
+  its mean spend, so **TV's curve shape is not identifiable from this
+  data**; the divergences come from that, not from geo pooling (a pooled
+  variant had 4.8%). **No fully converged posterior model of TV exists for
+  this data.** The TV go-dark test is designed from TV's return at its
+  observed spend level, from the engines that pass health.
+- ~~**`design_experiment` ignores carryover**.~~ *Superseded 2026-12-09:*
+  designs now run the spend change through each engine's exported adstock
+  (see Added). On business C no TV go-dark design of 2 to 5 weeks, with a
+  cool-down of 0 to 6, reaches the rule (FPR ≤ 5%, assurance ≥ 80%) under
+  Meridian, PyMC-Marketing or the truth. The best, 5 dark weeks with no
+  cool-down, reaches 63%, 48% and 9%. Meridian joined after its
+  re-export; the grid was rerun with it, and its added expected lift
+  raises the ROPE by up to 7%, which moves the other columns slightly
+  (truth's best 9.4% → 8.6%).
+- **A short go-dark test doesn't measure switch-off ROI.** On business C 4
+  dark weeks return 0.61 per unit of spend inside the window and 0.80
+  eventually, against a switch-off ROI of 1.30: a short dark period only
+  partly drains TV's adstock, and the part drained first is the flat top of
+  a concave curve. Calibrating against switch-off ROI would pull every
+  engine down; calibration must target each model's prediction of the same
+  experiment. The approach per engine is decided for v0.10 (see "Moved to
+  v0.10"); no test is registered in v0.9.
+- Still reading a curve as a sustained level over a short window: factorial
+  designs (`interaction_change`, the main effects), `creative_swap` (ROI ×
+  spend × weeks), the design's suggestions (effects scaled with length; now
+  suppressed when adstock is used), `recommend_next_measurement` (inherits
+  the design; its bias check compares switch-off ROI with an in-window
+  test), lift-test calibration rows (`registry`: per-week lift at x → x+Δx,
+  read by PyMC-Marketing, hb and Meridian as a sustained change) and
+  PyMC-Marketing ROAS rows (`calibrate.roas_rows`), and hb's factorial
+  synergy likelihood (`lift_per_week`).
+- hb's totals with a holdout cover its analysis period, holdout weeks
+  included, unlike the other engines (a strict xfail; v0.9.1).
+- Three strict xfails watch known issues, all in opt-in markers, so the
+  default run shows none: `test_hb_fit` (hb's holdout window, `-m hb`),
+  `test_meridian_fit` (the KPI-scaling leak, `-m meridian`) and
+  `test_robyn_fit` (Robyn's holdout leak, `-m robyn`). "0 xfailed" in the
+  default run doesn't mean they are fixed. ~~A fourth, the bias ranking in
+  `test_experiments`, waited on Meridian's re-export.~~ *Superseded
+  2026-12-09:* it passes now (see Fixed).
+- ~~No TV go-dark design on business C reaches 80% assurance.~~ That
+  finding came from the off-air weeks bug (see Fixed); the carryover issue
+  above is separate.
+- The TV test can't separate Meridian's TV estimate (1.33) from
+  PyMC-Marketing's (1.04): at most 50% with business C's 16 geos. It
+  answers "does TV pay back?", and would barely narrow either interval.
+- The committed hb fit on business C predates half-saturation (v0.8's
+  `lam` parameterisation). It was re-exported to add the new labels and is
+  marked superseded (`notes.model_version`); `design_experiment` warns if
+  it's used. ~~The TV test design waits for the half-saturation refit,
+  after the recovery tests pass.~~ *Superseded 2026-12-09:* no TV test is
+  registered in v0.9, and the calibrated arms moved to v0.10.
+- **Per-geo differences are weakly identified at ~25% noise under either
+  prior** (sample B, noise sd 0.25 on the log scale): fitted geo deviations
+  don't track the true ones. hb's per-region figures carry a note saying
+  regional differences may not be distinguishable.
+- **Curve shapes are usually only weakly identified at realistic noise**,
+  even with varied spend (sample B).
+- The README and docs screenshots still show Meridian's TV ROI as 1.20; they
+  need retaking from the deployed dashboard.
+- PyMC-Marketing on business C overstates search (7.0 against a true 3.6)
+  while hb understates it (1.7): search follows the season, and models that
+  fit the season differently credit search differently. Pooling didn't fix
+  it: the pooled fit (tune 1,500, "Usable with caution") puts search at 8.98
+  and moves social, which isn't confounded, from 3.15 to 5.56 (truth 2.00).
+  The first pooled fit (tune 500) didn't converge and is kept out.
+- ~~Meridian's business C "before" arm needs a re-export off this machine to
+  gain `period_weeks` and adstock draws; until then it's left out of
+  carryover designs.~~ *Superseded 2026-12-09:* re-exported (see Fixed).
+  (Its data-only and calibrated arms moved to v0.10.)
+- CausalPy's intervals looked too narrow on one simulated test; the recovery
+  study will measure it.
+
+## [0.8.0] - 2026-12-06
+
+### Added
+
+- The hb engine: Rapid MMM's own hierarchical Bayesian model in PyMC, with
+  geo-level curves, estimated synergies, creative effectiveness and health
+  checks; a `geo` argument on the tools, `get_creative_effectiveness`, and a
+  dataset switcher in the dashboard.
+- Data fingerprints on every export; comparisons refuse models fitted on
+  different data.
+- Sample business B, simulated from known parameters.
+- A 50-dataset coverage study: every parameter's 90% coverage is consistent
+  with nominal.
+
+### Fixed
+
+- hb leaked about 0.4% of the holdout through its outcome scaling.
+- PyMC-Marketing holdout predictions are now seeded.
+
+### Known issues
+
+- Robyn 3.12.1 and Meridian 2.2.2 leak the holdout inside the engine; their
+  figures are labelled "not a clean holdout".
+
+## [0.7.0] - 2026-12-06
+
+### Added
+
+- A no-media ARIMA benchmark (`rapid-mmm-benchmark-arima`) and "what media
+  adds" in model health and the comparison.
+- An MTA cross-check (`rapid-mmm-import-mta`, `get_mta_crosscheck`), never
+  part of the verdicts.
+- `holdout_predictions.csv` from every exporter; an Other evidence tab.
+
+### Fixed
+
+- v0.6.1: the optimiser tab's "No limit" option; knock-on budget conflicts
+  merged into one sentence; Robyn's spread read as a range.
+
+## [0.6.0] - 2026-12-06
+
+### Added
+
+- Robyn as a third engine, through `Rscript`; its draws are model-selection
+  spread, reported as a range.
+- A risk-aware optimiser (`objective: "p10"`, `min_prob_gain`).
+- Smooth monotone (PCHIP) response curves, with non-concave curves flagged.
+- Pairwise verdicts and an outlier in `compare_models`.
+
+## [0.5.0] - 2026-12-06
+
+### Added
+
+- A static dashboard (`rapid-mmm-dashboard`) on GitHub Pages, with the
+  scenario maths ported to JavaScript and a Node parity test.
+
+## [0.4.0] - 2026-12-06
+
+### Added
+
+- A PyMC-Marketing exporter, several models at once (`list_models`) and
+  `compare_models`.
+
+### Changed
+
+- Sample data moved to `data/meridian_sample/` and `data/pymc_sample/`.
+- `get_model_health` returns `status` and `status_summary`.
+
+## [0.3.0] - 2026-12-06
+
+### Added
+
+- `get_model_health`, holdouts and lift-test calibration for Meridian,
+  verified against Meridian's own `Analyzer`.
+
+## [0.2.0] - 2026-12-06
+
+### Added
+
+- Credible intervals, channel synergies, `optimize_budget`, and Meridian fit
+  and export commands.
+
+[0.9.0]: https://github.com/dataloton/rapid-mmm/compare/v0.8.0...release-v0.9
+[0.8.0]: https://github.com/dataloton/rapid-mmm/releases/tag/v0.8.0
+[0.7.0]: https://github.com/dataloton/rapid-mmm/releases/tag/v0.7.0
+[0.6.0]: https://github.com/dataloton/rapid-mmm/releases/tag/v0.6.0
+[0.5.0]: https://github.com/dataloton/rapid-mmm/releases/tag/v0.5.0
+[0.4.0]: https://github.com/dataloton/rapid-mmm/releases/tag/v0.4.0
+[0.3.0]: https://github.com/dataloton/rapid-mmm/releases/tag/v0.3.0
+[0.2.0]: https://github.com/dataloton/rapid-mmm/releases/tag/v0.2.0

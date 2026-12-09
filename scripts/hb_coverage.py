@@ -48,7 +48,7 @@ def roi_interval(export: dict, channel: str) -> list[float]:
 
 def one(seed: int, sampling: dict | None = None) -> dict:
     """Fit one simulated dataset; returns {parameter: [truth, low, high]}."""
-    from meridian_mcp import hb_export
+    from rapid_mmm import hb_export
 
     ds = gen.simulate(seed, n_geos=N_GEOS)
     truth = ds["truth"]

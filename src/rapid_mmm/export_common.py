@@ -1,0 +1,341 @@
+"""Engine-neutral pieces of the exporters: config parsing that needs no
+modelling library, and the writer for the files the server reads."""
+
+from __future__ import annotations
+
+import csv
+import datetime
+import hashlib
+import json
+import math
+from pathlib import Path
+
+DEFAULT_MULTIPLIERS = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
+MROI_MULTIPLIER = 1.01
+
+
+def _parse_date(value, what: str) -> str:
+    try:
+        return datetime.date.fromisoformat(str(value)).isoformat()
+    except ValueError:
+        raise ValueError(f"{what} must be a date in YYYY-MM-DD format, got {value!r}") from None
+
+
+def parse_holdout(cfg: dict | None) -> dict | None:
+    """Validate the fit config's ``holdout`` block.
+
+    Either ``{"dates": [[start, end], ...]}`` to hold out the same weeks in
+    every geo, or ``{"random_ratio": 0.1, "seed": 0}`` to hold out a random
+    share of observations. Returns a normalised copy, or None.
+    """
+    if not cfg:
+        return None
+    if "dates" in cfg and "random_ratio" in cfg:
+        raise ValueError("holdout: use either 'dates' or 'random_ratio', not both")
+    if "dates" in cfg:
+        ranges = cfg["dates"]
+        if not isinstance(ranges, list) or not ranges:
+            raise ValueError("holdout.dates must be a non-empty list of [start, end] pairs")
+        out = []
+        for r in ranges:
+            if not isinstance(r, (list, tuple)) or len(r) != 2:
+                raise ValueError(f"holdout.dates entries must be [start, end], got {r!r}")
+            start = _parse_date(r[0], "holdout start date")
+            end = _parse_date(r[1], "holdout end date")
+            if start > end:
+                raise ValueError(f"holdout range {start} to {end} ends before it starts")
+            out.append([start, end])
+        return {"dates": out}
+    if "random_ratio" in cfg:
+        ratio = float(cfg["random_ratio"])
+        if not 0 < ratio < 1:
+            raise ValueError(f"holdout.random_ratio must be between 0 and 1, got {ratio}")
+        seed = cfg.get("seed")
+        return {"random_ratio": ratio, "seed": None if seed is None else int(seed)}
+    raise ValueError("holdout needs 'dates' or 'random_ratio'")
+
+
+def fit_stats(y, yhat) -> dict:
+    """R², MAPE and wMAPE of ``yhat`` against ``y``, in plain Python: the
+    same definitions every exporter and the benchmark use, so holdout
+    metrics can be recomputed from holdout_predictions.csv."""
+    y, yhat = [float(v) for v in y], [float(v) for v in yhat]
+    n = len(y)
+    if not n:
+        return {"r_squared": None, "mape": None, "wmape": None}
+    mean = sum(y) / n
+    sst = sum((v - mean) ** 2 for v in y)
+    sse = sum((a - b) ** 2 for a, b in zip(y, yhat))
+    nz = [(a, b) for a, b in zip(y, yhat) if a != 0]
+    abs_y = sum(abs(v) for v in y)
+    return {"r_squared": _num(1 - sse / sst) if sst else None,
+            "mape": _num(sum(abs((a - b) / a) for a, b in nz) / len(nz)) if nz else None,
+            "wmape": _num(sum(abs(a - b) for a, b in zip(y, yhat)) / abs_y) if abs_y else None}
+
+
+def holdout_rows(dates, actual, predicted, window: dict | None) -> list[dict]:
+    """``holdout_predictions.csv`` rows: the national actual and predicted
+    outcome for each date inside the holdout window's date ranges."""
+    if not window or "dates" not in window:
+        return []
+    ranges = window["dates"]
+    rows = []
+    for d, a, p in zip(dates, actual, predicted):
+        d = str(d)[:10]
+        if any(lo <= d <= hi for lo, hi in ranges):
+            rows.append({"date": d, "actual": float(a), "predicted": float(p)})
+    return rows
+
+
+def data_fingerprint(path: str | Path) -> dict:
+    """A hash of the input data file, line endings normalised, so exports
+    and benchmarks can tell whether they were fitted on the same data."""
+    p = Path(path)
+    raw = p.read_bytes().replace(bytes((13, 10)), bytes((10,)))
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "file": p.name}
+
+
+def stamp_fingerprint(out_dir: str | Path, csv_path: str | Path) -> None:
+    """Record the input data's fingerprint in an export's model_info.json."""
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    info["data_fingerprint"] = data_fingerprint(csv_path)
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+
+
+def spend_columns(config: dict) -> tuple[str, dict[str, str]]:
+    """(date column, {spend column: channel}) from any engine's fit config."""
+    if config.get("channel_columns"):
+        return config.get("date_column", "date"), dict(config["channel_columns"])
+    if config.get("media_spend_to_channel"):              # Meridian
+        coords = config.get("coord_to_columns") or {}
+        return coords.get("time", "time"), dict(config["media_spend_to_channel"])
+    raise ValueError("the fit config names no spend columns")
+
+
+def _range_stats(by_date: dict[str, float]) -> dict | None:
+    vals = list(by_date.values())
+    on = [v for v in vals if v > 0]
+    if not on:
+        return None
+    return {"weeks": len(vals), "weeks_on": len(on),
+            "mean_on_week": round(sum(on) / len(on), 2),
+            "min_on_week": round(min(on), 2), "max_week": round(max(on), 2)}
+
+
+def spend_range(csv_path: str | Path, date_col: str, columns: dict[str, str],
+                geo_col: str | None = None, exclude: list | None = None) -> dict:
+    """The weekly spend each channel was observed at over the training weeks
+    (``exclude``: holdout [start, end] date ranges): weeks, weeks on air, and
+    the mean, lowest and highest on-air week, nationally and, with
+    ``geo_col``, per geo. Standard library only."""
+    exclude = exclude or []
+    nat: dict[str, dict[str, float]] = {}
+    geo: dict[str, dict[str, dict[str, float]]] = {}
+    with Path(csv_path).open(newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            d = str(row[date_col])[:10]
+            if any(lo <= d <= hi for lo, hi in exclude):
+                continue
+            g = row.get(geo_col) if geo_col else None
+            for col, ch in columns.items():
+                v = float(row.get(col) or 0.0)
+                nat.setdefault(ch, {})
+                nat[ch][d] = nat[ch].get(d, 0.0) + v
+                if g:
+                    gd = geo.setdefault(g, {}).setdefault(ch, {})
+                    gd[d] = gd.get(d, 0.0) + v
+    out = {"national": {ch: st for ch, by in nat.items() if (st := _range_stats(by))}}
+    if geo:
+        out["geo"] = {g: {ch: st for ch, by in chans.items() if (st := _range_stats(by))}
+                      for g, chans in geo.items()}
+    return out
+
+
+def stamp_spend_range(out_dir: str | Path, config: dict,
+                      base_dir: str | Path | None = None) -> None:
+    """Record the training weeks' weekly spend range in an export's
+    model_info.json (``spend_range``, and ``spend_range_geo`` per geo)."""
+    date_col, columns = spend_columns(config)
+    csv_path = Path(config["csv_path"])
+    if base_dir is not None and not csv_path.is_absolute():
+        csv_path = Path(base_dir) / csv_path
+    holdout = parse_holdout(config.get("holdout"))
+    exclude = holdout["dates"] if holdout and "dates" in holdout else []
+    geo_col = config.get("geo_column") or (config.get("coord_to_columns") or {}).get("geo")
+    rng = spend_range(csv_path, date_col, columns, geo_col, exclude)
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    info["spend_range"] = rng["national"]
+    if rng.get("geo"):
+        info["spend_range_geo"] = rng["geo"]
+    info["spend_range_weeks"] = ("training weeks only (holdout excluded)" if exclude
+                                 else "every week of the data")
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+
+
+def carryover_entry(convention: str, decay_function: str, values, *, n_lags: int | None,
+                    engine_lag_setting: dict, normalised: bool, parameter: str, source: str,
+                    point_only: bool = False, ci_level: float = 0.9) -> dict:
+    """One channel's carryover for model_info.json's ``carryover`` in the
+    engine's own convention (see rapid_mmm.carryover). ``values``: the decay
+    parameter at each exported posterior draw, in the curve draws' order
+    (one value with ``point_only`` for engines without a posterior)."""
+    vals = [float(v) for v in (values if hasattr(values, "__iter__") else [values])]
+    s = sorted(vals)
+    q = lambda p: s[min(len(s) - 1, max(0, int(round(p * (len(s) - 1)))))]  # noqa: E731
+    lo = (1 - ci_level) / 2
+    out = {"convention": convention, "decay_function": decay_function,
+           "n_lags": None if n_lags is None else int(n_lags),
+           "engine_lag_setting": engine_lag_setting, "normalised": bool(normalised),
+           "parameter": parameter, "mean": round(sum(vals) / len(vals), 6),
+           "point_estimate_only": bool(point_only), "source": source}
+    if not point_only:
+        out["ci90"] = [round(q(lo), 6), round(q(1 - lo), 6)]
+        out["draws"] = [round(v, 6) for v in vals]
+    return out
+
+
+# What a re-export from a saved model can't rebuild without the fit's
+# config and registry state, so it keeps them from the export it replaces.
+CARRY_FORWARD = ("calibration", "calibration_experiments", "data_fingerprint",
+                 "spend_range", "spend_range_geo", "spend_range_weeks")
+
+
+def read_info(out_dir: str | Path) -> dict | None:
+    """The model_info.json already in an export folder, if any."""
+    path = Path(out_dir) / "model_info.json"
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def carry_forward(out_dir: str | Path, previous: dict | None) -> list[str]:
+    """After re-exporting a saved model into ``out_dir``, keep the fields of
+    the export it replaced that only the fit knew (CARRY_FORWARD): the
+    calibration record (written from the fit config's tests, which a saved
+    model doesn't carry), the registry stamp and the data fingerprint. They
+    replace whatever the re-export wrote. Returns the keys kept."""
+    if not previous:
+        return []
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    kept = []
+    for k in CARRY_FORWARD:
+        if k in previous:
+            info[k] = previous[k]
+            kept.append(k)
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    return kept
+
+
+def fingerprints_differ(a: dict | None, b: dict | None) -> bool:
+    """True only when both fingerprints are known and differ."""
+    return bool(a and b and a.get("sha256") and b.get("sha256")
+                and a["sha256"] != b["sha256"])
+
+
+def _num(v) -> float | None:
+    """Plain float for JSON, with NaN/inf as None."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+
+def write_export(export: dict, out_dir: str | Path,
+                 interactions: str | Path | None = None) -> Path:
+    """Write the files the MCP server reads into ``out_dir``.
+
+    Rows may carry a ``geo``: a geo-level model writes its national rows
+    (no geo) and one set per geo in the same files, with a ``geo`` column
+    that is empty on the national rows.
+    """
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "model_info.json").write_text(
+        json.dumps(export["model_info"], indent=2) + "\n", encoding="utf-8")
+    summary_cols = ["channel", "spend", "incremental_outcome", "roi", "mroi"]
+    if any("switch_off_roi" in r for r in export["channel_summary"]):
+        summary_cols += SWITCH_OFF_COLUMNS
+    _write_rows(out / "channel_summary.csv", summary_cols, export["channel_summary"])
+    _write_rows(out / "response_curves.csv",
+                ["channel", "spend", "incremental_outcome"],
+                export["response_curves"])
+    if export.get("holdout_predictions"):
+        # The national forecast for each held-out week, so holdout fit can be
+        # recomputed, charted and set against a no-media benchmark.
+        _write_rows(out / "holdout_predictions.csv", ["date", "actual", "predicted"],
+                    export["holdout_predictions"])
+    if export.get("response_curve_draws"):
+        _write_rows(out / "response_curve_draws.csv",
+                    ["channel", "draw", "spend", "incremental_outcome"],
+                    export["response_curve_draws"])
+    if export.get("interactions"):
+        # Estimated by the model (hb): the baseline already excludes them.
+        _write_rows(out / "interactions.csv", ["channel_a", "channel_b", "lift", "source"],
+                    export["interactions"])
+        if export.get("interaction_draws"):
+            _write_rows(out / "interaction_draws.csv",
+                        ["channel_a", "channel_b", "draw", "lift"], export["interaction_draws"])
+    elif interactions:
+        # Meridian and PyMC-Marketing are additive and don't estimate
+        # interactions; a lift file from elsewhere (an experiment, another
+        # model) is copied in.
+        _copy_interactions(Path(interactions), out / "interactions.csv")
+        _adjust_baseline_for_interactions(out)
+    if export.get("creative_summary"):
+        _write_rows(out / "creative_summary.csv", [
+            "creative", "channel", "spend", "incremental_outcome", "roi", "relative_effect",
+            "relative_effect_low", "relative_effect_high", "probability_above_channel",
+            "estimated_from", "flags"], export["creative_summary"])
+    if export.get("creative_attribute_effects"):
+        _write_rows(out / "creative_attributes_effects.csv", [
+            "attribute", "level", "reference", "effect", "effect_low", "effect_high",
+            "probability_above_1"], export["creative_attribute_effects"])
+    return out
+
+
+def _copy_interactions(src: Path, dest: Path) -> None:
+    """Copy a supplied interactions file, marking each row's source as input."""
+    with src.open(newline="", encoding="utf-8-sig") as f:
+        rows = list(csv.DictReader(f))
+    for r in rows:
+        r["source"] = r.get("source") or "input"
+    _write_rows(dest, ["channel_a", "channel_b", "lift", "source"], rows)
+
+
+def _adjust_baseline_for_interactions(out: Path) -> None:
+    info_path = out / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    with (out / "interactions.csv").open(newline="", encoding="utf-8") as f:
+        lift = sum(float(r["lift"]) for r in csv.DictReader(f))
+    info["baseline_outcome"] = info["baseline_outcome"] - lift
+    info.setdefault("notes", {})["interactions"] = (
+        "Interaction lift supplied separately; not estimated by the model. "
+        "Baseline reduced by the same amount so totals still add up.")
+    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+
+
+OPTIONAL = {"geo", "source", "flags", "estimated_from", "switch_off_outcome",
+            "switch_off_roi", "switch_off_mroi"}
+# hb (synergy terms) also writes switch-off figures; other engines' own ROI
+# already is switch-off ROI, so they leave these columns out.
+SWITCH_OFF_COLUMNS = ["switch_off_outcome", "switch_off_roi", "switch_off_mroi"]
+
+
+def _write_rows(path: Path, header: list[str], rows: list[dict]) -> None:
+    if any(r.get("geo") for r in rows):
+        header = [*header, "geo"]
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f, lineterminator="\n")
+        w.writerow(header)
+        for r in rows:
+            w.writerow([_fmt(r.get(h, "")) if h in OPTIONAL else _fmt(r[h])
+                        for h in header])
+
+
+def _fmt(v):
+    if v is None:
+        return ""
+    return round(v, 4) if isinstance(v, float) else v

@@ -1,0 +1,291 @@
+# Experiments: design, analysis, registry and calibration
+
+Lessons from building the v0.9 experiment loop. Back to the
+[index](../LEARNINGS.md).
+
+## One file per record
+
+*2026-12-08, v0.9.* The registry (`experiments/<id>.json`) and the run
+history (`runs/<time>_<model>_<hash>.json`) keep one file per record
+rather than one appended file. Runs recorded on different machines (this
+laptop, Colab, a Linux box) then never conflict in git. A test that
+changes keeps its earlier revisions inside its own file, and every
+calibration names the revision it used.
+
+## A calibration is only as precise as the test design
+
+*2026-12-08, v0.9.* An analysis method's standard error assumes its
+identifying assumptions hold exactly. The placebo-in-time check
+(Bugaev & Trujillo) estimates how far they don't: the structural spread
+`tau`. The registry gives every engine `sqrt(se^2 + tau^2)` rather than
+`se`, so a model isn't pulled harder than the design deserves.
+
+## Splitting a pooled lift across geos
+
+*2026-12-08, v0.9.* A geo test measures one total lift over the treated
+geos. Geo models (hb, PyMC-Marketing with a geo column) take lift tests
+per geo, so the registry splits the weekly lift by each geo's share of
+the spend change. It sets the sigmas so that their variances add up to
+the test's variance (`sigma_g = sigma * s_g / sqrt(sum s^2)`): together
+the rows carry exactly the test's information about the total, no more.
+The split itself is an assumption (lift in proportion to spend change),
+and the docs say so.
+
+## The paper's Algorithm 1 centres posteriors on the latent error
+
+*2026-12-08, v0.9.* In Bugaev & Trujillo's pre-test simulation (Algorithm
+1, and `compute_oc` in their reference code), each synthetic posterior is
+`N(theta*, s^2)`: centred on the latent structural error `theta*` drawn
+from the null predictive, with the estimator's sd as its width. Their
+observable-estimate model (eq. obs-pred, and the post-test tail
+probability) instead has the estimate itself at `theta + N(0, s^2)`.
+Centring on `theta*` leaves out the sampling noise in where the estimate
+lands, which can make the stated false positive rate lower than what
+happens on real null tests when `s` is large against `tau`. rapid-mmm
+implements Algorithm 1 as published (the default) and the noisy-centre
+variant (`center_noise=True`), and the recovery study measures both
+against realised null tests, with its pass criteria committed in
+`tests/recovery_criteria.json` before any run.
+
+## Matching geos: greedy, then swaps, then re-randomisation
+
+*2026-12-08, v0.9.* Greedy pairing (closest pair first) leaves the last
+geos to be paired with whatever remains; on a toy panel it put the
+smallest geo with the largest. A swap pass (exchange partners between two
+pairs while the total distance drops) fixes that cheaply. Randomising
+within pairs still can leave the groups unbalanced, so the design
+re-randomises with its seed until every standardised difference is at
+most 0.1 (Morgan & Rubin 2012), up to 2,000 draws, and otherwise keeps the
+best draw and warns. With 8 geos of spread sizes no split balanced
+(level 0.38, trend 0.49 standard deviations) and the design reported
+"poor"; with 16 geos every seed tried balanced within 25 draws. Few geos
+is a real limit: the design says so rather than hiding it.
+
+## PyFixest: CRV3, not the wild bootstrap
+
+*2026-12-08, v0.9, PyFixest 0.70.1. A change to the approved plan, which
+named the wild cluster bootstrap; recorded in CHANGELOG and
+docs/experiments.md.* `Feols.wildboottest()` needs the
+separate `wildboottest` package, which `pyfixest` doesn't install, and
+gives a p-value rather than an interval. Geo tests have few clusters
+(8 to 40 geos), where CRV1 standard errors are too small; CRV3 (the
+cluster jackknife, `vcov={"CRV3": "geo"}`) is the standard small-G
+alternative and PyFixest's `confint` uses t with G - 1 degrees of
+freedom. On a balanced panel, the two-way fixed-effects coefficient on
+outcome / pre-period mean equals the built-in difference in differences
+exactly (tested), so the design's placebo check and the analysis measure
+the same thing.
+
+## CausalPy 0.9: where the effect lives
+
+*2026-12-08, v0.9, CausalPy 0.9.0.* `SyntheticControl` keeps the effect
+as `post_impact` (dims chain, draw, obs_ind, treated_units), observed
+minus counterfactual per week; the total is `post_impact.sum("obs_ind")`.
+Several treated units can share one donor pool, which the factorial
+analysis uses (both on, A only, B only against the neither group).
+CausalPy runs in its own environment (it needs PyMC < 6), so rapid-mmm
+calls it in a subprocess through `RAPID_MMM_CAUSALPY_PYTHON`.
+
+## Calibration from the registry is automatic
+
+*2026-12-08, v0.9.* Every fit command (`rapid-mmm-fit`, `-fit-pymc`,
+`-fit-robyn`, `-fit-hb`) reads the registry before fitting: the fit
+config's `experiments` folder, else `MMM_EXPERIMENTS`, else
+`experiments/` beside the export folder (the same workspace as `runs/`).
+Matching tests are appended to the config's own `calibration` list in
+the engine's form, never twice (a test already given by hand, with its
+`experiment` id, is skipped), and the export's `model_info.json` gets
+`calibration_experiments` with the ids and revisions used and why others
+weren't. `"experiments": false` switches it off. hb keeps the record in
+its saved meta, so a later `rapid-mmm-export-hb` carries it too; the
+other engines record it at fit time only.
+
+## PyMC-Marketing's ROAS calibration is a period average
+
+*2026-12-08, v0.9, PyMC-Marketing 1.5.0.* `add_cost_per_target_calibration`
+with `target_per_cost=True` calibrates mean(contribution) / mean(spend)
+over the whole fit period, per dims cell (per geo in a geo model), with a
+Normal likelihood by default. The docstring itself warns that a Normal on
+a ratio is a floor on ROAS, not a ceiling: its penalty is capped as the
+ratio falls to zero. A go-dark test's ROAS is the right quantity for it (a
+scale-up test's isn't: that's marginal). For a geo model the registry
+writes one row per treated geo with sigma * sqrt(k), so k rows carry the
+test's information once. Lift-test rows (`add_lift_test_measurements`)
+stay the default (`"calibration_mode": "lift"`): they calibrate the curve
+at the tested spend rather than the period average.
+
+## A factorial test calibrates hb's synergy directly
+
+*2026-12-08, v0.9.* In hb the synergy term is gamma * s_a * s_b on the
+saturated series. A 2x2 test's interaction contrast (both changed − A
+only − B only + neither) is then exactly
+gamma * (s_a' − s_a) * (s_b' − s_b) per geo where both changed, in
+outcome units ymean_g times that. hb adds it as a Normal likelihood
+(`synergy_test_i`) with the test's weekly sigma. Engines without a
+synergy term (Meridian, PyMC-Marketing, Robyn) skip factorial tests with
+a note rather than force them onto a channel's curve.
+
+## The loop demo has three arms, not two
+
+*2026-12-08, v0.9.* A geo test runs after the history, and the registry
+only calibrates a model with tests inside its data period, so a model
+refitted after the test also sees the 8 test weeks, and those weeks are
+informative on their own: a geo model sees TV switched off in half the
+geos. Comparing "before" with "calibrated" would mix the two. So
+business C's loop fits every engine three times: `before` (104 weeks, no
+calibration), `data_only` (112 weeks, no calibration) and `calibrated`
+(112 weeks, the registered test). Configs and seeds are in
+`data/business_c/configs/`, fixed before any fit.
+
+## Size a test under the smallest plausible effect, and believe the placebo
+
+*2026-12-08, v0.9.* With no engine passing health on business C, the TV
+go-dark test was sized under each engine's own estimate, aiming at 80%
+assurance under the smallest (Robyn's). No length from 8 to 26 weeks gets
+there (Robyn 7–21%, hb up to 63%): on pre-period windows, matched geos
+drift apart by 5,000 to 12,000, as much as the effect, because each geo has
+its own seasonality. Longer tests don't steadily help (the placebo spread
+grows too). Report that and leave the bar where it is; lowering it is a
+criteria decision for the user.
+
+*Superseded 2026-12-08 by* [the next section](#count-only-on-air-weeks-and-check-the-lift-by-hand):
+the effect was understated by an off-air weeks bug, not swamped by the
+placebo spread. Sizing under a stated estimate still holds.
+
+## Count only on-air weeks, and check the lift by hand
+
+*2026-12-08, v0.9.* Business C's TV is on air 45 of 104 weeks.
+`design_experiment` took the spend saved from the last 13 calendar weeks
+(off-air weeks included: 6,667 a week against 9,367 on air) and spread
+each model's response over all 104 weeks. The go-dark effect per unit of
+spend came out at about 0.61 of switch-off ROI for every engine, and that
+was explained as carryover. It was the bug. Both now use on-air weeks: the
+spend from the last 13 on-air weeks (or a planned flighting), the response
+per on-air week (the model's period response over its own on-air weeks,
+from its export's spend range). A 3-week test then reaches 82% assurance
+under PyMC-Marketing's TV estimate, where no length up to 26 weeks reached
+80% before.
+
+Two checks catch this kind of slip. Compute the expected lift by hand
+(ROI × on-air weekly spend in the treated geos × on-air test weeks; here
+within 0.2% of the design). And look at the effect per unit of spend: for
+a go-dark test it should be the switch-off ROI, so a constant ratio below
+1 across engines points at the design, not the models.
+`tests/test_experiments.py::test_go_dark_counts_only_on_air_weeks` fails
+if either half of the fix is undone.
+
+## Agreement isn't evidence under a shared confounder
+
+*2026-12-08, v0.9.* On business C, Meridian (9.57) and PyMC-Marketing
+(8.98) agree on search's ROI, both inflated against the true 3.60 because
+search moves with the season. Ranked by how much a test would reduce the
+models' disagreement, the search test comes last of three. Meridian's own
+review flags search for potential confounder bias, so the recommender now
+adds a bias check for flagged channels: it says the ranking understates
+the test and gives the power to show a true ROI half the models' average
+(about 100% for search). Robyn (0.57) and hb (1.46) understate search, so
+"every engine inflates" isn't true here: the split runs in both
+directions.
+
+## Health is judged on sampling, not on the answer
+
+*2026-12-08, v0.9.* hb's TV interval on business C covers the truth (1.19,
+1.05 to 1.33, truth 1.30) while hb fails health on divergences. That's
+consistent: health asks whether the sampler explored the posterior, which
+is what makes an interval trustworthy in general; on real data the answer
+can't be checked.
+
+
+## Short go-dark tests capture only part of the effect
+
+*2026-12-09, v0.9.* Short go-dark tests on carryover channels capture only
+part of the effect: measure through a cool-down and size with the adstock.
+The design used to read each curve as a sustained level, as if a dark week
+lost a full week's effect at once. TV on business C has adstock 0.6 (8
+lags): 4 dark weeks capture 76% of their eventual effect inside the window,
+and a 6-week cool-down 99.8%. `design_experiment` now runs the change
+through each engine's exported adstock and then its curve, draw by draw
+(`rapid_mmm.carryover`), and `cooldown_weeks` measures after spend
+resumes, with placebo windows of the full measured length. A cool-down
+catches the effect but adds noise: on business C it lowered assurance at
+every length. No design of 2 to 5 dark weeks with 0 to 6 cool-down weeks
+reaches the rule; the docs' table is reproducible from
+`scripts/business_c_tv_grid.py`.
+
+## A go-dark test measures the experiment, not switch-off ROI
+
+*2026-12-09, v0.9.* Per unit of spend, business C's 4-week TV go-dark
+returns 0.61 inside the window and 0.80 eventually; switch-off ROI is 1.30,
+and a sustained switch-off at the test's level 1.52. A short dark period
+only partly drains the adstock (to 0.16 of its level after 4 weeks), and on
+a concave curve the first part drained is the flat top. So a calibration
+must compare the test with each model's prediction of the same experiment
+(geos, weeks, spend, starting state, adstock and curve), not with
+switch-off ROI, unless the two are shown equal. How each engine's
+calibration input does that is still open.
+
+## Leave out a model without adstock; never assume its carryover
+
+*2026-12-09, v0.9.* When some models' exports carry adstock and one
+doesn't, that one is left out of the expected effect and assurance with
+the reason ("no adstock in export; re-export pending"), not given zero or
+sustained carryover, and not mixed in on a different footing. When none
+carry it, the sustained reading is used with a warning that it overstates
+a short test. A model whose adstock varies by geo, or that applies
+saturation before adstock, is left out with that reason too; business C's
+fits all estimate one adstock per channel.
+
+## The most pessimistic model doesn't bound the truth
+
+*2026-12-09, v0.9.* The sizing rule asks for 80% assurance under the most
+pessimistic usable engine, assuming the engines bracket the truth. On
+business C's TV grid the only usable engine, PyMC-Marketing, expects 1.27
+to 2.22 times the true lift in every cell (its adstock keeps more of a
+short window's effect than the generator's), so its assurance is above the
+truth's in every cell; Robyn's scenario is above the truth at 2 and 3 dark
+weeks. When the engines share a bias, the minimum over them passes designs
+that fail under the truth. Where the truth is known (simulated data), size
+under it too; on real data, read engine assurance as an upper bound unless
+the engines disagree in direction.
+
+*Update 2026-12-09:* the rerun with Meridian's re-export confirms this
+with two engines. Meridian expects 1.50 to 2.24 times the true lift, and
+PyMC-Marketing 1.27 to 2.22 times, so the minimum over them is above the
+truth's assurance in every cell. Adding an engine also moves the ROPE,
+which is set from the engines' expected lifts, so every column's
+assurance moves, the truth's included.
+
+## A flag must count what the history supports
+
+*2026-12-09, v0.9.* The grid's "fewer than 6 placebo windows" flag read
+the number of windows the design used, which is always the 6 it asks for
+(fewer raises an error), so it could never fire. It now reads
+`placebo.windows_available`: the non-overlapping windows of the measured
+length that fit after the training share (36 at 2 weeks, 6 at 11). Each
+cell is also rerun on every non-overlapping window as a sensitivity: six
+random, overlapping windows made the false positive rate jump between
+neighbouring cells.
+
+## Use every placebo window, weighted to the separate count
+
+*2026-12-09, v0.9 (Youssef's decision, reviewer's refinements).* Six
+random placebo windows made each grid cell depend on which windows were
+drawn. At dark 2 with no cool-down, for example, the false positive rate
+was 17.6% with the random draw and 0.4% on the separate windows. So the
+grid's main figure now uses every eligible window, overlapping (stride 1,
+after the training share).
+
+Overlapping windows share weeks, so treating each as an independent draw
+would make tau's posterior far too narrow, and the null predictive, the
+false positive rate and assurance overconfident. The null model therefore
+weights each window's log-likelihood by separate ÷ overlapping windows. k
+copies of the same data at weight 1/k give exactly the one-copy
+posterior; that is tested, as is a test that fails when the weight is
+removed.
+
+The separate count is reported as the honest sample size, and the
+separate-windows figures as a sensitivity. The flag compares the two
+noise estimates (null sd), not FPR or assurance: those can be fractions
+of a percent, so a relative difference blows up. On business C the two
+noise estimates agree within 17% in every cell, and the decision doesn't
+change.

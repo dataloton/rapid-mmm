@@ -28,6 +28,18 @@ recount.
 Committed CSVs are written with `lineterminator="\n"`, or every
 regeneration shows as a full-file diff.
 
+## `.gitattributes` forces LF
+
+*2026-12-08, v0.9.* This extends the CSV lesson above. With
+`core.autocrlf=true`, Windows checkouts got CRLF while generators write LF,
+so rerunning `generate_hb_data.py` showed sample B's four files as modified
+with no content change. `.gitattributes` now sets `eol=lf` for `*.csv`,
+`*.json`, `*.md`, `*.py` and `*.txt` (and `text=auto eol=lf` otherwise), so
+checkouts are LF too. After adding it, files with no local edits were
+deleted and checked out again to turn them LF. Don't run `git checkout` on
+files with uncommitted edits to do this. Before the change, `git diff`
+showed nothing for those files while `git status` still said modified.
+
 ## Patches from a shallow clone
 
 *2026-12-05, v0.2.* `git format-patch` from a shallow clone applies
@@ -170,3 +182,110 @@ existed when a session started, so a hook added in a new
 output fields were read from the installed version (2.1.335): a Stop
 hook gets `stop_hook_active` and `last_assistant_message`, and blocks
 with `{"decision": "block", "reason": ...}`.
+
+## CausalPy needs its own environment
+
+*2026-12-08, v0.9.* CausalPy 0.9.0, the latest, requires `pymc<6`,
+`pytensor<3` and `arviz<1.0`. PyMC-Marketing 1.5.0 runs on PyMC 6.4,
+PyTensor 3.3 and ArviZ 1.3 (`.venv-pymc`), so the two can't share an
+environment. CausalPy lives in `.venv-causalpy`, and the server runs it
+in a separate process (`RAPID_MMM_CAUSALPY_PYTHON`). PyFixest 0.70.1
+has no PyMC dependency and installs into `.venv-pymc`.
+
+## No JAX here, so no NumPyro
+
+*2026-12-08, v0.9.* NumPyro needs JAX, and JAX, like TensorFlow, needs
+AVX2, which the FX-9590 lacks (`IsProcessorFeaturePresent(40)` is 0; AVX
+is present). The NumPyro sampler option is built and its fallback tested
+here; its timings come from a Linux environment
+(`scripts/numpyro_timing.py`).
+
+## Renaming a package without breaking old imports
+
+*2026-12-08, v0.9.* `meridian_mcp` became `rapid_mmm`. A one-file shim
+package keeps `meridian_mcp` importable: its `__init__` warns
+(`DeprecationWarning`) and adds a meta-path finder that maps
+`meridian_mcp.<x>` onto the already-importable `rapid_mmm.<x>`, so both
+names give the same module objects (class identity holds). A plain
+`from rapid_mmm import *` would have missed `import meridian_mcp.results`.
+The editable install has to be reinstalled under the new distribution
+name (`pip uninstall meridian-mcp`, then `pip install -e .`) in every
+environment that had it.
+
+## Warm up before timing a fit
+
+*2026-12-08, v0.9.* The same tiny PyMC-Marketing fit (business C, 20 + 20
+draws, 2 chains) took 90 s the first time in a fresh environment and 25 s
+the next, with the same seed and data: the first fit pays one-off costs
+(imports, PyTensor compilation and caching). `scripts/numpyro_timing.py`
+runs an untimed warm-up fit per engine before the timed ones, times only
+the sampling call, and repeats each configuration (3 times by default,
+same seed and data) to report the median and min-max with the machine's
+CPU, cores, RAM and library versions. With pinned threads the repeats
+gave identical draws and times within 0.1 s here.
+
+## NumPyro is optional and falls back
+
+*2026-12-08, v0.9.* `"nuts_sampler": "numpyro"` in a fit config asks PyMC
+to sample with NumPyro. Whether it can run is checked in a child process
+(`speed.sampler_available`), because JAX built for AVX2 can't be imported
+on this laptop, and importing it in the fit's own process isn't safe. If
+it can't run, the fit uses PyMC's own sampler and the export's notes say
+so: a fallback is never reported as a NumPyro timing. The PyMC-based fit
+commands also pin BLAS/OpenMP to one thread before numpy loads
+(`RAPID_MMM_THREADS=auto` leaves the defaults).
+
+
+## NumPyro needs one host device per chain
+
+*2026-12-08, v0.9.* JAX sees one CPU device by default, so NumPyro ran four
+chains one after another: on a 2-core Linux box hb took 150 s with NumPyro
+against 44 s with PyMC, and PyMC-Marketing didn't finish one run in 15
+minutes. `numpyro.set_host_device_count(chains)` (or
+`XLA_FLAGS=--xla_force_host_platform_device_count=N`) must run before JAX
+loads; the timing script's child sets it first, and `resolve_nuts_sampler`
+sets the flag, or notes that JAX was already loaded.
+
+
+## Edit code with the Edit tool, not scripted replacements
+
+*2026-12-08, v0.9.* Claude made code edits by running a Python script
+(through Bash) that replaced strings in source files. An escape in the
+replacement text, such as `\\n` meant to arrive as the two characters `\n`,
+reached the file as a real newline, leaving an unterminated string literal.
+It happened three times in one session: in `export_common.py` twice and in
+`tests/test_health.py`. The same thing makes the script's search text miss,
+because `\n` in the file no longer matches what the script searches for.
+
+Rule: make code edits with the Edit tool (or write the whole file with
+Write), never with scripted `str.replace` through a shell. When a scripted
+edit is unavoidable (bulk prose in docs), keep backslashes out of it, and
+run `python -m py_compile` on any edited `.py` file before running tests.
+
+## The release checklist lives in docs/RELEASING.md
+
+*2026-12-09, v0.9.* There was no release checklist anywhere (README,
+CHANGELOG, docs, .github), so release steps were reconstructed each time.
+`docs/RELEASING.md` (linked from CLAUDE.md) lists them:
+- the full suite, plus the opt-in marker suites in their own environments
+  (Meridian off this laptop);
+- the CHANGELOG, and the version in both `pyproject.toml` and
+  `__init__.py`;
+- a scan for client data and for files over 50 MB, run after staging,
+  because `git ls-files` doesn't see untracked files;
+- docs figures checked against regenerated outputs.
+
+The user tags the release.
+
+## Client names live only in a git-ignored file
+
+*2026-12-09, v0.9.* The first draft of the release checklist named a
+client's audit folder as an example of what to keep out of the repo, so
+the checklist itself leaked the name (review R19). Committed files never
+name a client, not even as an example: examples are generic (`*-audit*`).
+The names the scan looks for are in `.client-names.txt` at the repo root,
+one per line, git-ignored. The scan reads that file and checks staged and
+tracked paths (`Select-String -SimpleMatch`) and contents
+(`git grep --cached -i -F`). Both checks were shown to catch the old line
+before use. A search of every commit, file path, commit message and ref
+found no other client name in history.

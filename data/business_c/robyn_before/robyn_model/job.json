@@ -1,0 +1,87 @@
+{
+  "min_robyn_version": "3.12.0",
+  "data_csv": "data\\business_c\\robyn_before\\robyn_model\\robyn_input.csv",
+  "out_json": "data\\business_c\\robyn_before\\robyn_model\\robyn_raw.json",
+  "model_dir": "data\\business_c\\robyn_before\\robyn_model",
+  "write_robyn_json": true,
+  "date_var": "date",
+  "dep_var": "revenue",
+  "dep_var_type": "revenue",
+  "media": [
+    "tv_spend",
+    "search_spend",
+    "social_spend"
+  ],
+  "context_vars": [
+    "promo"
+  ],
+  "window_start": "2024-07-01",
+  "window_end": "2026-06-22",
+  "ts_validation": false,
+  "seed": 0,
+  "multipliers": [
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.01,
+    1.25,
+    1.5,
+    1.75,
+    2.0,
+    2.5,
+    3.0
+  ],
+  "calibration": [],
+  "python": "C:\\Users\\Mo Salah\\Documents\\datalton\\.venv-robyn\\Scripts\\python.exe",
+  "adstock": "geometric",
+  "iterations": 2000,
+  "trials": 5,
+  "prophet_vars": [
+    "trend",
+    "season"
+  ],
+  "prophet_country": "US",
+  "pareto_fronts": "auto",
+  "calibration_constraint": 0.1,
+  "cores": 1,
+  "select_model": "",
+  "hyperparameters": {
+    "tv_spend_alphas": [
+      0.5,
+      3.0
+    ],
+    "tv_spend_gammas": [
+      0.3,
+      1.0
+    ],
+    "tv_spend_thetas": [
+      0.0,
+      0.8
+    ],
+    "search_spend_alphas": [
+      0.5,
+      3.0
+    ],
+    "search_spend_gammas": [
+      0.3,
+      1.0
+    ],
+    "search_spend_thetas": [
+      0.0,
+      0.8
+    ],
+    "social_spend_alphas": [
+      0.5,
+      3.0
+    ],
+    "social_spend_gammas": [
+      0.3,
+      1.0
+    ],
+    "social_spend_thetas": [
+      0.0,
+      0.8
+    ]
+  }
+}

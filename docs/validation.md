@@ -163,6 +163,197 @@ are meaningful at the level of the table, not of any single interval.
 Details, and how to make reruns reproducible, in
 [`learnings/reproducibility.md`](learnings/reproducibility.md).
 
+## Identification: what the data can and can't tell
+
+Some quantities a model reports aren't pinned down by the data at all; the
+prior decides them. The checks below say so in the output instead of
+leaving it to the reader. Their thresholds were fixed on 2026-12-08 before
+they were applied (details for each rule below).
+
+### Convergence: one standard for every engine
+
+Every MCMC engine's health check uses the same rules
+([`health_rules.py`](../src/rapid_mmm/health_rules.py)), and
+`get_model_health` re-applies them to older exports:
+
+| Check | Pass | Review | Fail |
+| --- | --- | --- | --- |
+| Max R-hat | ≤ 1.01 | ≤ 1.05 | above 1.05 |
+| Divergent transitions (share of draws) | none | ≤ 1% | above 1% |
+| Minimum bulk ESS | ≥ 400 | ≥ 100 | below 100 |
+
+This is an approved criteria change made after seeing results. Before it,
+`get_model_health` and the PyMC-Marketing exporter used Meridian's
+ConvergenceConfig limits (review above 1.2, fail above 10), so business C's
+pooled PyMC-Marketing fit passed at R-hat 1.09. The divergence line is an
+**approved criteria decision, made knowing its effect on hb**: any
+divergence indicates possible bias, so more than 1% fails (5% was proposed
+and judged too lenient). ESS follows hb's existing rule (after Vehtari et
+al. 2021). Robyn has no MCMC; its "Convergence" check is Nevergrad's and is
+unchanged. Re-running every committed export's health, two verdicts
+changed, both on business C: **hb, "Usable with caution" → "Not reliable"**
+(2.3% divergent draws; R-hat 1.013 and ESS 237 are reviews; its re-export
+on 2026-12-09 records FAIL in the export itself, the same diagnostics under
+the shared 1% divergence standard, not a model change), and the pooled
+PyMC-Marketing fit, "Usable with caution" → "Not reliable" (R-hat 1.093).
+A refit with tune 1,500 replaced it: "Usable with caution", R-hat 1.014 and
+0.65% divergent draws.
+The Meridian sample (R-hat 1.04, a review) and the other samples keep their
+verdicts. So **no fully converged posterior model of TV exists for business
+C's data** (see [experiments](experiments.md#decisions-for-the-test-plan)).
+
+**Health is judged on sampling, not on the answer.** hb's TV interval on
+business C covers the truth (switch-off ROI 1.19, 1.05 to 1.33, against a
+true 1.30), yet hb fails health. Divergences mean the sampler may have
+missed part of the posterior, so the interval can't be trusted to be right
+in general, even when it happens to be right here. On real data the truth
+isn't known, so the verdict can't use it.
+
+### Curve shape
+
+A channel's curve shape is learned from the spend levels it was seen at. hb
+reports two separate signals per channel (`notes.curve_shape` in the
+export), with thresholds in [`hb_export.py`](../src/rapid_mmm/hb_export.py).
+
+**The thresholds and their history (all 2026-12-08).** Claude (the coding
+assistant) wrote a first rule before it ran on any data: the shape is not
+identifiable if on-air spend varies less than **1.5×** (p90 / p10 of each
+geo's spend over its mean), or if the posterior narrows the saturation
+parameter's variance by less than half. Before it was ever applied, the user
+asked that the check use the number and range of distinct observed spend
+levels, and the half-saturation parameter's posterior interval width
+against its prior's, with thresholds fixed before use. **The values were
+then chosen by Claude, not requested by the user**: 4 levels, 25% wide,
+each with at least 2% of on-air weeks, spanning at least 2× (p95 / p5); the
+half-saturation interval at most 50% of the prior's. They were fixed in code
+before the rule was applied to business C or any other fit. What had been seen
+before either rule: business C's within-geo spend variation (search 13%,
+social 23%, TV 116%) and the spread of hb's `lam` posterior on business C.
+The code holds only the second rule.
+
+- **Spend levels.** Each geo's on-air weekly spend over that geo's mean,
+  training weeks only, pooled across geos, binned into levels 25% wide (a
+  level counts if it holds at least 2% of on-air weeks). The shape is **not
+  identifiable from this data** with fewer than 4 levels or a range (p95 /
+  p5) under 2×. The message: don't trust predictions at other spend levels;
+  a scale-up test would help.
+- **Contraction.** The posterior 90% interval of the half-saturation point,
+  as a share of the prior's. Above 50%, the shape is **weakly identified**:
+  returns near current spend are reliable, large moves rely partly on the
+  model's assumptions.
+
+Both signals reach scenario and optimiser answers (`curve_shape` on a
+channel's row), `get_channel_roi`, the health check ("Curve shape",
+review), and `recommend_next_measurement`, which adds a scale-up candidate
+for a channel failing the spend-level rule. Applied to the committed fits
+(v0.8's `lam` parameterisation):
+
+| Data | Channel | Levels | Range | Interval vs prior | Reading |
+| --- | --- | --- | --- | --- | --- |
+| Sample B | search | 6 | 2.66× | 89% | weakly identified |
+| Sample B | social | 8 | 4.32× | 167% | weakly identified |
+| Sample B | TV | 7 | 2.70× | 127% | weakly identified |
+| Business C | search | 4 | 1.55× | 140% | not identifiable |
+| Business C | social | 5 | 2.10× | 150% | weakly identified |
+| Business C | TV | 3 | 1.42× | 24% | not identifiable |
+
+**On data with realistic noise, curve shapes are usually only weakly
+identified.** Sample B's spend varies widely and still leaves the
+half-saturation point about as uncertain as the prior (wider where the
+posterior has a long tail). Business C's TV interval is narrow (24% of the
+prior), but TV sits at only 3 spend levels: it airs in the same weeks in
+every geo at 2.0–2.6× its mean spend, so the narrow interval comes from the
+prior and the trade-off with the effect size, not from seeing the curve.
+That's why the spend-level rule is reported on its own: contraction alone
+can't show identification.
+
+### Regional differences
+
+hb reports, per channel, the 90% interval of the geo spread (the sd of the
+log effect across geos) and one of three readings (`notes.geo_differences`;
+each geo's `get_channel_roi` carries a `regional_note`):
+
+- the whole interval below 0.05: **no meaningful regional differences**;
+- the lower end below 0.05 and the upper end above: **regional differences
+  may exist but can't be distinguished from this data**;
+- the lower end above 0.05: **regions differ**, with each geo's effect
+  relative to the channel's.
+
+0.05 on the log scale is about ±5% between regions. It was set on
+2026-12-08 before the rule was applied to any fit, but after sample B's
+geo-spread intervals had been seen in its recovery check (below). The
+readings don't hinge on it: on sample B and business C every channel reads
+"can't be distinguished", and would for any threshold from 0.018 to 0.159.
+
+### Geo pooling prior: HalfNormal(0.2) kept
+
+The divergences in hb's business C fit sit where TV's geo spread is high,
+so a tighter prior, `geo_sd ~ HalfNormal(0.1)`, was assessed with criteria
+fixed before the fits (`scratch/geo_prior_check/criteria.json`):
+
+- **Prior predictive.** A prior is plausible if it gives at least 10% to a
+  spread as large as sample B's (0.2). HalfNormal(0.1) gives 5%: **fails**.
+  HalfNormal(0.2) gives 32%.
+- **Recovery on sample B** (true spreads search 0.15, social 0.2, TV 0.2;
+  both fits with half-saturation; no holdout):
+
+| Channel | Spread interval, HN(0.2) | HN(0.1) | C1 truth covered | C2 slope, HN(0.2) / HN(0.1) |
+| --- | --- | --- | --- | --- |
+| search | 0.016–0.448 | 0.007–0.215 | yes / yes | −0.07 / −0.01 |
+| social | 0.012–0.367 | 0.008–0.193 | yes / **no** | 0.03 / 0.01 |
+| TV | 0.013–0.392 | 0.006–0.197 | yes / **no** | 0.20 / 0.05 |
+
+  C2 asks that the fitted geo deviations track the true ones (slope ≥ 0.5)
+  and C3 that the tighter prior shrinks them by no more than 0.15 more; C3
+  passed for every channel. **C2 failed under both priors: per-geo
+  differences are weakly identified at sample B's noise (sd 0.25 on the log
+  scale, about 19% of weekly outcome) under either prior.** The fits rank the
+  geos roughly right for social and TV (correlations 0.93 and 0.75 under
+  HN(0.2)) but shrink them almost entirely to the national effect. That's a
+  model limitation at realistic noise, so per-geo figures carry the regional
+  note above.
+
+Decision, as set in advance: **HalfNormal(0.2) stays**; the half-saturation
+parameterisation is adopted (next section); hb's TV results on business C
+are labelled "not identifiable" by the spend-level rule.
+
+### Half-saturation parameterisation (model change)
+
+hb's logistic curve is now described by the spend level where it reaches
+half its maximum, `x_half` (in units of the geo's mean spend), and the
+effect at a reference spend level, `x_ref`, instead of `lam` and `beta`:
+
+- `x_ref` is the channel's median on-air week over its geo's mean, from
+  **spend alone** (training weeks, no outcome data);
+- `x_half ~ LogNormal(log x_ref, 0.7)`: 90% from 0.32× to 3.2× `x_ref`,
+  centred on the operating point being mid-curve;
+- `effect_at_ref ~ HalfNormal(0.25)`; `lam = ln 3 / x_half` and
+  `beta = effect_at_ref / tanh(lam · x_ref / 2)`.
+
+This separates what the data see (the effect at current spend) from what
+they don't (the curve's shape away from it). On business C it fits the
+holdout as well as before (test R² 0.716 against 0.719) but doesn't remove
+the divergences (2.5%), because TV's shape stays unidentified. Old saved
+fits keep `lam` (`model_spec.saturation_prior: "lam"`).
+
+### Business C: what the data can't separate
+
+- **Search and the intercept trade off.** Search spend varies only 13%
+  week to week within a geo (social 23%, TV 116%), so a higher search
+  effect and a lower baseline fit almost equally well: hb's per-geo
+  intercept and search coefficient correlate at −0.37 (−0.54 to −0.31
+  across geos). This is the worked example for v0.9.1's planned "too little
+  spend variation" data check.
+- **Search follows the season.** Its spend tracks national seasonality, so
+  models that fit the season differently credit search differently: hb puts
+  its switch-off ROI at 1.73 (0.46 to 3.11), PyMC-Marketing at 7.0 (3.1 to
+  16.0), against a true 3.60. They err in opposite directions; averaging
+  them wouldn't fix it.
+- **Geo data add little** when every geo follows the same spend pattern:
+  the spread across geos is a fixed split of one national plan.
+
+See [experiments.md](experiments.md) for what this means for the next tests.
+
 ## Limitations
 
 - **Holdouts aren't all clean.** Robyn and Meridian use held-out weeks'
@@ -181,6 +372,11 @@ Details, and how to make reruns reproducible, in
   the sample its interval spans zero. Away from current spend the server
   scales an estimated synergy with the channels' curves, which the export
   checks against the model's own term (within 1.1% on the sample).
+- **Curve shapes and regional differences are often weakly identified.**
+  At realistic noise, a channel's curve shape away from current spend and
+  per-geo differences mostly come from the prior; hb says so per channel
+  (see Identification above). Treat scenarios that move a channel to new
+  spend levels, and per-region ROIs, with care.
 - **hb is a simple hierarchical model.** One adstock and saturation shape
   per channel nationally (only the effect size varies by geo), creative mix
   held at its historical shares when curves are drawn, creative effects

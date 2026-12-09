@@ -1,0 +1,2130 @@
+{
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "79ae418aee4b435143c81626f617b0611e8c93c72b2618d2ea6fbfd3488567f8",
+    "src/rapid_mmm/carryover.py": "a2c999340a9a6002e795ae93e03725bdd6ec404ee9ed987bbc92f42fe959e4f7",
+    "src/rapid_mmm/placebo.py": "0b3bd15b4d0684aff85a4020cfd8af9b50ceefa99d5d5348f5c6378f4b104966",
+    "scripts/business_c_tv_grid.py": "6c2deb9a7fd792a646988cd6f745e0159428d43edac1d7e51d8bcb841c559f5d",
+    "scripts/generate_business_c.py": "f1668625a6f2a02be614a94771b66f1f83352c8472b432aafb125f4e38f88f43",
+    "data/business_c/meridian_before/model_info.json": "37d4f267b65699f25b6d4e19f7affa724d18cfde23bb19bdfb66748824576f96",
+    "data/business_c/pymc_before/model_info.json": "f36e4560ef4b2f37546f20ee110f9afe84819ea111238e66dc1aef1574c49144",
+    "data/business_c/robyn_before/model_info.json": "0b2be7a5ab36f6a8ee8bf7af62ab48c0f3e23857e62b4819fd847480fb2d954f"
+  },
+  "generator": {
+    "seed": 9101,
+    "test_seed": 9102,
+    "tv_adstock": 0.6,
+    "l_max": 8,
+    "tv_switch_off_roi": 1.2999333370994506
+  },
+  "planned_weekly_spend": {
+    "g01": 478.06,
+    "g02": 290.62,
+    "g03": 833.17,
+    "g04": 1095.32,
+    "g05": 170.9,
+    "g06": 428.07,
+    "g07": 375.24,
+    "g08": 359.32,
+    "g09": 130.59,
+    "g10": 459.66,
+    "g11": 220.67,
+    "g12": 355.6,
+    "g13": 211.13,
+    "g14": 693.26,
+    "g15": 240.67,
+    "g16": 324.69
+  },
+  "usable": {
+    "channel": "tv",
+    "rule": {
+      "max_false_positive_rate": 0.05,
+      "min_assurance": 0.8,
+      "under": "the most pessimistic model, and the truth where it is known"
+    },
+    "placebo_windows": "every eligible window, overlapping, each window's likelihood weighted by separate / overlapping windows; the separate (non-overlapping) windows are the sensitivity",
+    "min_separate_windows": 6,
+    "strategy_disagree_threshold": 0.25,
+    "cells": [
+      {
+        "dark_weeks": 2,
+        "cooldown_weeks": 0,
+        "measured_weeks": 2,
+        "placebo_windows": 71,
+        "separate_windows": 36,
+        "likelihood_weight": 0.5070422535211268,
+        "few_separate_windows": false,
+        "rope": 958.96,
+        "spend_change": -6304.44,
+        "separation": {
+          "meridian vs pymc-marketing": 0.149
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.0035,
+        "null_predictive_sd": 1311.18,
+        "median_fold_sd": 3184.86,
+        "null_mean": 720.578562556061,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -4809.23,
+            "assurance": 0.1195,
+            "adstock_share_measured": 0.6094,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -4768.79,
+            "assurance": 0.1145,
+            "adstock_share_measured": 0.6957,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.1145,
+        "meets_rule": false,
+        "truth": {
+          "lift": -2146.627527244151,
+          "share_captured": 0.5674994436575148,
+          "assurance": 0.0055,
+          "lift_over_rope": 2.238
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 36,
+          "false_positive_rate": 0.00425,
+          "null_predictive_sd": 1410.5,
+          "median_fold_sd": 3321.55,
+          "null_mean": 782.7868730979477,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -4809.23,
+              "assurance": 0.1085,
+              "adstock_share_measured": 0.6094,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -4768.79,
+              "assurance": 0.1045,
+              "adstock_share_measured": 0.6957,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.1045,
+          "meets_rule": false,
+          "truth": {
+            "lift": -2146.627527244151,
+            "share_captured": 0.5674994436575148,
+            "assurance": 0.008,
+            "lift_over_rope": 2.238
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.07
+      },
+      {
+        "dark_weeks": 2,
+        "cooldown_weeks": 2,
+        "measured_weeks": 4,
+        "placebo_windows": 69,
+        "separate_windows": 18,
+        "likelihood_weight": 0.2608695652173913,
+        "few_separate_windows": false,
+        "rope": 1284.57,
+        "spend_change": -6304.44,
+        "separation": {
+          "meridian vs pymc-marketing": 0.164
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.01075,
+        "null_predictive_sd": 2450.71,
+        "median_fold_sd": 5286.07,
+        "null_mean": 2063.6997834200884,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -6842.72,
+            "assurance": 0.04825,
+            "adstock_share_measured": 0.8975,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -6147.45,
+            "assurance": 0.03025,
+            "adstock_share_measured": 0.9453,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.03025,
+        "meets_rule": false,
+        "truth": {
+          "lift": -3287.215870246817,
+          "share_captured": 0.8690344057695699,
+          "assurance": 0.00825,
+          "lift_over_rope": 2.559
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 18,
+          "false_positive_rate": 0.0085,
+          "null_predictive_sd": 2302.75,
+          "median_fold_sd": 5307.16,
+          "null_mean": 2288.386532266993,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -6842.72,
+              "assurance": 0.038,
+              "adstock_share_measured": 0.8975,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -6147.45,
+              "assurance": 0.02625,
+              "adstock_share_measured": 0.9453,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.02625,
+          "meets_rule": false,
+          "truth": {
+            "lift": -3287.215870246817,
+            "share_captured": 0.8690344057695699,
+            "assurance": 0.0045,
+            "lift_over_rope": 2.559
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.064
+      },
+      {
+        "dark_weeks": 2,
+        "cooldown_weeks": 4,
+        "measured_weeks": 6,
+        "placebo_windows": 67,
+        "separate_windows": 12,
+        "likelihood_weight": 0.1791044776119403,
+        "few_separate_windows": false,
+        "rope": 1347.85,
+        "spend_change": -6304.44,
+        "separation": {
+          "meridian vs pymc-marketing": 0.184
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.01725,
+        "null_predictive_sd": 3721.32,
+        "median_fold_sd": 6722.04,
+        "null_mean": 3331.2442072303415,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -7384.3,
+            "assurance": 0.028,
+            "adstock_share_measured": 0.9745,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -6387.01,
+            "assurance": 0.02,
+            "adstock_share_measured": 0.9909,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.02,
+        "meets_rule": false,
+        "truth": {
+          "lift": -3643.8724122312724,
+          "share_captured": 0.96332295214484,
+          "assurance": 0.01025,
+          "lift_over_rope": 2.703
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 12,
+          "false_positive_rate": 0.01425,
+          "null_predictive_sd": 3741.94,
+          "median_fold_sd": 6960.17,
+          "null_mean": 3480.066376245424,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -7384.3,
+              "assurance": 0.02225,
+              "adstock_share_measured": 0.9745,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -6387.01,
+              "assurance": 0.016,
+              "adstock_share_measured": 0.9909,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.016,
+          "meets_rule": false,
+          "truth": {
+            "lift": -3643.8724122312724,
+            "share_captured": 0.96332295214484,
+            "assurance": 0.01025,
+            "lift_over_rope": 2.703
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.006
+      },
+      {
+        "dark_weeks": 2,
+        "cooldown_weeks": 6,
+        "measured_weeks": 8,
+        "placebo_windows": 65,
+        "separate_windows": 9,
+        "likelihood_weight": 0.13846153846153847,
+        "few_separate_windows": false,
+        "rope": 1360.29,
+        "spend_change": -6304.44,
+        "separation": {
+          "meridian vs pymc-marketing": 0.203
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.0385,
+        "null_predictive_sd": 5494.56,
+        "median_fold_sd": 8179.02,
+        "null_mean": 4372.332525493134,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -7545.25,
+            "assurance": 0.02875,
+            "adstock_share_measured": 0.9951,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -6434.91,
+            "assurance": 0.0245,
+            "adstock_share_measured": 0.9993,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.0245,
+        "meets_rule": false,
+        "truth": {
+          "lift": -3766.182245395633,
+          "share_captured": 0.9956577477224071,
+          "assurance": 0.0235,
+          "lift_over_rope": 2.769
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 9,
+          "false_positive_rate": 0.04825,
+          "null_predictive_sd": 6484.18,
+          "median_fold_sd": 8573.81,
+          "null_mean": 3629.672326388013,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -7545.25,
+              "assurance": 0.05025,
+              "adstock_share_measured": 0.9951,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -6434.91,
+              "assurance": 0.0425,
+              "adstock_share_measured": 0.9993,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.0425,
+          "meets_rule": false,
+          "truth": {
+            "lift": -3766.182245395633,
+            "share_captured": 0.9956577477224071,
+            "assurance": 0.03625,
+            "lift_over_rope": 2.769
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.153
+      },
+      {
+        "dark_weeks": 3,
+        "cooldown_weeks": 0,
+        "measured_weeks": 3,
+        "placebo_windows": 70,
+        "separate_windows": 24,
+        "likelihood_weight": 0.34285714285714286,
+        "few_separate_windows": false,
+        "rope": 1673.24,
+        "spend_change": -9456.67,
+        "separation": {
+          "meridian vs pymc-marketing": 0.149
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.0045,
+        "null_predictive_sd": 1834.6,
+        "median_fold_sd": 4215.84,
+        "null_mean": 1410.3845536560152,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -8567.42,
+            "assurance": 0.26725,
+            "adstock_share_measured": 0.6943,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -8196.37,
+            "assurance": 0.21575,
+            "adstock_share_measured": 0.7714,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.21575,
+        "meets_rule": false,
+        "truth": {
+          "lift": -4446.050849287608,
+          "share_captured": 0.6724087601854725,
+          "assurance": 0.0115,
+          "lift_over_rope": 2.657
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 24,
+          "false_positive_rate": 0.01175,
+          "null_predictive_sd": 2113.84,
+          "median_fold_sd": 4429.93,
+          "null_mean": 1388.4760262439013,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -8567.42,
+              "assurance": 0.29025,
+              "adstock_share_measured": 0.6943,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -8196.37,
+              "assurance": 0.24925,
+              "adstock_share_measured": 0.7714,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.24925,
+          "meets_rule": false,
+          "truth": {
+            "lift": -4446.050849287608,
+            "share_captured": 0.6724087601854725,
+            "assurance": 0.022,
+            "lift_over_rope": 2.657
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.132
+      },
+      {
+        "dark_weeks": 3,
+        "cooldown_weeks": 2,
+        "measured_weeks": 5,
+        "placebo_windows": 68,
+        "separate_windows": 14,
+        "likelihood_weight": 0.20588235294117646,
+        "few_separate_windows": false,
+        "rope": 2060.67,
+        "spend_change": -9456.67,
+        "separation": {
+          "meridian vs pymc-marketing": 0.183
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.01075,
+        "null_predictive_sd": 3088.09,
+        "median_fold_sd": 6087.51,
+        "null_mean": 2708.648789834775,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -11023.83,
+            "assurance": 0.1505,
+            "adstock_share_measured": 0.9202,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -9792.14,
+            "assurance": 0.0835,
+            "adstock_share_measured": 0.9591,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.0835,
+        "meets_rule": false,
+        "truth": {
+          "lift": -6007.592478262815,
+          "share_captured": 0.908572111957633,
+          "assurance": 0.01625,
+          "lift_over_rope": 2.915
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 14,
+          "false_positive_rate": 0.0125,
+          "null_predictive_sd": 3313.56,
+          "median_fold_sd": 5869.05,
+          "null_mean": 2743.7481173854108,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -11023.83,
+              "assurance": 0.16075,
+              "adstock_share_measured": 0.9202,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -9792.14,
+              "assurance": 0.093,
+              "adstock_share_measured": 0.9591,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.093,
+          "meets_rule": false,
+          "truth": {
+            "lift": -6007.592478262815,
+            "share_captured": 0.908572111957633,
+            "assurance": 0.017,
+            "lift_over_rope": 2.915
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.068
+      },
+      {
+        "dark_weeks": 3,
+        "cooldown_weeks": 4,
+        "measured_weeks": 7,
+        "placebo_windows": 66,
+        "separate_windows": 10,
+        "likelihood_weight": 0.15151515151515152,
+        "few_separate_windows": false,
+        "rope": 2132.16,
+        "spend_change": -9456.67,
+        "separation": {
+          "meridian vs pymc-marketing": 0.199
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.027,
+        "null_predictive_sd": 4776.92,
+        "median_fold_sd": 7429.72,
+        "null_mean": 3899.5226192621676,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -11674.23,
+            "assurance": 0.08625,
+            "adstock_share_measured": 0.9806,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -10066.73,
+            "assurance": 0.04875,
+            "adstock_share_measured": 0.9934,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.04875,
+        "meets_rule": false,
+        "truth": {
+          "lift": -6456.638295265813,
+          "share_captured": 0.976484592339147,
+          "assurance": 0.0215,
+          "lift_over_rope": 3.028
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 10,
+          "false_positive_rate": 0.04875,
+          "null_predictive_sd": 5758.28,
+          "median_fold_sd": 7861.53,
+          "null_mean": 4643.050666929648,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -11674.23,
+              "assurance": 0.094,
+              "adstock_share_measured": 0.9806,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -10066.73,
+              "assurance": 0.06025,
+              "adstock_share_measured": 0.9934,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.06025,
+          "meets_rule": false,
+          "truth": {
+            "lift": -6456.638295265813,
+            "share_captured": 0.976484592339147,
+            "assurance": 0.03525,
+            "lift_over_rope": 3.028
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.17
+      },
+      {
+        "dark_weeks": 3,
+        "cooldown_weeks": 6,
+        "measured_weeks": 9,
+        "placebo_windows": 64,
+        "separate_windows": 8,
+        "likelihood_weight": 0.125,
+        "few_separate_windows": false,
+        "rope": 2152.79,
+        "spend_change": -9456.67,
+        "separation": {
+          "meridian vs pymc-marketing": 0.222
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.0445,
+        "null_predictive_sd": 6841.93,
+        "median_fold_sd": 8972.97,
+        "null_mean": 4912.449037839812,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -11868.24,
+            "assurance": 0.07075,
+            "adstock_share_measured": 0.9968,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -10119.45,
+            "assurance": 0.052,
+            "adstock_share_measured": 0.9995,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.052,
+        "meets_rule": false,
+        "truth": {
+          "lift": -6595.785199507756,
+          "share_captured": 0.9975287955065406,
+          "assurance": 0.03625,
+          "lift_over_rope": 3.064
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 8,
+          "false_positive_rate": 0.045,
+          "null_predictive_sd": 7285.65,
+          "median_fold_sd": 9071.6,
+          "null_mean": 5264.874311702288,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -11868.24,
+              "assurance": 0.0655,
+              "adstock_share_measured": 0.9968,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -10119.45,
+              "assurance": 0.0485,
+              "adstock_share_measured": 0.9995,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.0485,
+          "meets_rule": false,
+          "truth": {
+            "lift": -6595.785199507756,
+            "share_captured": 0.9975287955065406,
+            "assurance": 0.035,
+            "lift_over_rope": 3.064
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.061
+      },
+      {
+        "dark_weeks": 4,
+        "cooldown_weeks": 0,
+        "measured_weeks": 4,
+        "placebo_windows": 69,
+        "separate_windows": 18,
+        "likelihood_weight": 0.2608695652173913,
+        "few_separate_windows": false,
+        "rope": 2460.45,
+        "spend_change": -12608.89,
+        "separation": {
+          "meridian vs pymc-marketing": 0.172
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.006,
+        "null_predictive_sd": 2450.71,
+        "median_fold_sd": 5286.07,
+        "null_mean": 2063.6997834200884,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -12751.31,
+            "assurance": 0.47725,
+            "adstock_share_measured": 0.7535,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -11850.11,
+            "assurance": 0.357,
+            "adstock_share_measured": 0.8205,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.357,
+        "meets_rule": false,
+        "truth": {
+          "lift": -7629.427535952445,
+          "share_captured": 0.7568616019557849,
+          "assurance": 0.0365,
+          "lift_over_rope": 3.101
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 18,
+          "false_positive_rate": 0.00475,
+          "null_predictive_sd": 2302.75,
+          "median_fold_sd": 5307.16,
+          "null_mean": 2288.386532266993,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -12751.31,
+              "assurance": 0.40175,
+              "adstock_share_measured": 0.7535,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -11850.11,
+              "assurance": 0.287,
+              "adstock_share_measured": 0.8205,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.287,
+          "meets_rule": false,
+          "truth": {
+            "lift": -7629.427535952445,
+            "share_captured": 0.7568616019557849,
+            "assurance": 0.029,
+            "lift_over_rope": 3.101
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.064
+      },
+      {
+        "dark_weeks": 4,
+        "cooldown_weeks": 2,
+        "measured_weeks": 6,
+        "placebo_windows": 67,
+        "separate_windows": 12,
+        "likelihood_weight": 0.1791044776119403,
+        "few_separate_windows": false,
+        "rope": 2872.76,
+        "spend_change": -12608.89,
+        "separation": {
+          "meridian vs pymc-marketing": 0.199
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.00975,
+        "null_predictive_sd": 3721.32,
+        "median_fold_sd": 6722.04,
+        "null_mean": 3331.2442072303415,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -15445.43,
+            "assurance": 0.314,
+            "adstock_share_measured": 0.936,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -13545.84,
+            "assurance": 0.15725,
+            "adstock_share_measured": 0.9681,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.15725,
+        "meets_rule": false,
+        "truth": {
+          "lift": -9422.879118039433,
+          "share_captured": 0.9347772622136471,
+          "assurance": 0.03025,
+          "lift_over_rope": 3.28
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 12,
+          "false_positive_rate": 0.0095,
+          "null_predictive_sd": 3741.94,
+          "median_fold_sd": 6960.17,
+          "null_mean": 3480.066376245424,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -15445.43,
+              "assurance": 0.26375,
+              "adstock_share_measured": 0.936,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -13545.84,
+              "assurance": 0.12775,
+              "adstock_share_measured": 0.9681,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.12775,
+          "meets_rule": false,
+          "truth": {
+            "lift": -9422.879118039433,
+            "share_captured": 0.9347772622136471,
+            "assurance": 0.02275,
+            "lift_over_rope": 3.28
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.006
+      },
+      {
+        "dark_weeks": 4,
+        "cooldown_weeks": 4,
+        "measured_weeks": 8,
+        "placebo_windows": 65,
+        "separate_windows": 9,
+        "likelihood_weight": 0.13846153846153847,
+        "few_separate_windows": false,
+        "rope": 2943.72,
+        "spend_change": -12608.89,
+        "separation": {
+          "meridian vs pymc-marketing": 0.222
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.02725,
+        "null_predictive_sd": 5494.56,
+        "median_fold_sd": 8179.02,
+        "null_mean": 4372.332525493134,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -16157.34,
+            "assurance": 0.1855,
+            "adstock_share_measured": 0.9848,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -13836.63,
+            "assurance": 0.09175,
+            "adstock_share_measured": 0.9951,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.09175,
+        "meets_rule": false,
+        "truth": {
+          "lift": -9927.526820453148,
+          "share_captured": 0.9848397953030932,
+          "assurance": 0.03175,
+          "lift_over_rope": 3.372
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 9,
+          "false_positive_rate": 0.0375,
+          "null_predictive_sd": 6484.18,
+          "median_fold_sd": 8573.81,
+          "null_mean": 3629.672326388013,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -16157.34,
+              "assurance": 0.2275,
+              "adstock_share_measured": 0.9848,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -13836.63,
+              "assurance": 0.13125,
+              "adstock_share_measured": 0.9951,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.13125,
+          "meets_rule": false,
+          "truth": {
+            "lift": -9927.526820453148,
+            "share_captured": 0.9848397953030932,
+            "assurance": 0.054,
+            "lift_over_rope": 3.372
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.153
+      },
+      {
+        "dark_weeks": 4,
+        "cooldown_weeks": 6,
+        "measured_weeks": 10,
+        "placebo_windows": 63,
+        "separate_windows": 7,
+        "likelihood_weight": 0.1111111111111111,
+        "few_separate_windows": false,
+        "rope": 2964.12,
+        "spend_change": -12608.89,
+        "separation": {
+          "meridian vs pymc-marketing": 0.232
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.05475,
+        "null_predictive_sd": 7885.99,
+        "median_fold_sd": 9761.67,
+        "null_mean": 5404.34570345149,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -16363.46,
+            "assurance": 0.13325,
+            "adstock_share_measured": 0.9976,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -13889.34,
+            "assurance": 0.0845,
+            "adstock_share_measured": 0.9996,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.0845,
+        "meets_rule": false,
+        "truth": {
+          "lift": -10064.32046129549,
+          "share_captured": 0.9984101259284793,
+          "assurance": 0.05125,
+          "lift_over_rope": 3.395
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 7,
+          "false_positive_rate": 0.06775,
+          "null_predictive_sd": 8632.63,
+          "median_fold_sd": 9453.8,
+          "null_mean": 5303.066937227157,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -16363.46,
+              "assurance": 0.1845,
+              "adstock_share_measured": 0.9976,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -13889.34,
+              "assurance": 0.11825,
+              "adstock_share_measured": 0.9996,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.11825,
+          "meets_rule": false,
+          "truth": {
+            "lift": -10064.32046129549,
+            "share_captured": 0.9984101259284793,
+            "assurance": 0.0715,
+            "lift_over_rope": 3.395
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.086
+      },
+      {
+        "dark_weeks": 5,
+        "cooldown_weeks": 0,
+        "measured_weeks": 5,
+        "placebo_windows": 68,
+        "separate_windows": 14,
+        "likelihood_weight": 0.20588235294117646,
+        "few_separate_windows": false,
+        "rope": 3291.52,
+        "spend_change": -15761.11,
+        "separation": {
+          "meridian vs pymc-marketing": 0.194
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.00375,
+        "null_predictive_sd": 3088.09,
+        "median_fold_sd": 6087.51,
+        "null_mean": 2708.648789834775,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -17171.81,
+            "assurance": 0.6295,
+            "adstock_share_measured": 0.7959,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -15604.32,
+            "assurance": 0.476,
+            "adstock_share_measured": 0.8537,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.476,
+        "meets_rule": false,
+        "truth": {
+          "lift": -11296.330961635173,
+          "share_captured": 0.8100486883431428,
+          "assurance": 0.0855,
+          "lift_over_rope": 3.432
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 14,
+          "false_positive_rate": 0.00725,
+          "null_predictive_sd": 3313.56,
+          "median_fold_sd": 5869.05,
+          "null_mean": 2743.7481173854108,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -17171.81,
+              "assurance": 0.61775,
+              "adstock_share_measured": 0.7959,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -15604.32,
+              "assurance": 0.468,
+              "adstock_share_measured": 0.8537,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.468,
+          "meets_rule": false,
+          "truth": {
+            "lift": -11296.330961635173,
+            "share_captured": 0.8100486883431428,
+            "assurance": 0.1005,
+            "lift_over_rope": 3.432
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.068
+      },
+      {
+        "dark_weeks": 5,
+        "cooldown_weeks": 2,
+        "measured_weeks": 7,
+        "placebo_windows": 66,
+        "separate_windows": 10,
+        "likelihood_weight": 0.15151515151515152,
+        "few_separate_windows": false,
+        "rope": 3699.51,
+        "spend_change": -15761.11,
+        "separation": {
+          "meridian vs pymc-marketing": 0.214
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.01825,
+        "null_predictive_sd": 4776.92,
+        "median_fold_sd": 7429.72,
+        "null_mean": 3899.5226192621676,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -19999.71,
+            "assurance": 0.48475,
+            "adstock_share_measured": 0.9474,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -17345.8,
+            "assurance": 0.27475,
+            "adstock_share_measured": 0.9742,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.27475,
+        "meets_rule": false,
+        "truth": {
+          "lift": -13271.754378185298,
+          "share_captured": 0.9517043421065952,
+          "assurance": 0.07725,
+          "lift_over_rope": 3.587
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 10,
+          "false_positive_rate": 0.033,
+          "null_predictive_sd": 5758.28,
+          "median_fold_sd": 7861.53,
+          "null_mean": 4643.050666929648,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -19999.71,
+              "assurance": 0.4255,
+              "adstock_share_measured": 0.9474,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -17345.8,
+              "assurance": 0.24775,
+              "adstock_share_measured": 0.9742,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.24775,
+          "meets_rule": false,
+          "truth": {
+            "lift": -13271.754378185298,
+            "share_captured": 0.9517043421065952,
+            "assurance": 0.08475,
+            "lift_over_rope": 3.587
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.17
+      },
+      {
+        "dark_weeks": 5,
+        "cooldown_weeks": 4,
+        "measured_weeks": 9,
+        "placebo_windows": 64,
+        "separate_windows": 8,
+        "likelihood_weight": 0.125,
+        "few_separate_windows": false,
+        "rope": 3776.52,
+        "spend_change": -15761.11,
+        "separation": {
+          "meridian vs pymc-marketing": 0.237
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.03175,
+        "null_predictive_sd": 6841.93,
+        "median_fold_sd": 8972.97,
+        "null_mean": 4912.449037839812,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -20746.73,
+            "assurance": 0.323,
+            "adstock_share_measured": 0.9879,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -17641.8,
+            "assurance": 0.16175,
+            "adstock_share_measured": 0.9961,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.16175,
+        "meets_rule": false,
+        "truth": {
+          "lift": -13793.937132084468,
+          "share_captured": 0.9891495494317002,
+          "assurance": 0.06725,
+          "lift_over_rope": 3.653
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 8,
+          "false_positive_rate": 0.031,
+          "null_predictive_sd": 7285.65,
+          "median_fold_sd": 9071.6,
+          "null_mean": 5264.874311702288,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -20746.73,
+              "assurance": 0.28975,
+              "adstock_share_measured": 0.9879,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -17641.8,
+              "assurance": 0.1465,
+              "adstock_share_measured": 0.9961,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.1465,
+          "meets_rule": false,
+          "truth": {
+            "lift": -13793.937132084468,
+            "share_captured": 0.9891495494317002,
+            "assurance": 0.064,
+            "lift_over_rope": 3.653
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.061
+      },
+      {
+        "dark_weeks": 5,
+        "cooldown_weeks": 6,
+        "measured_weeks": 11,
+        "placebo_windows": 62,
+        "separate_windows": 6,
+        "likelihood_weight": 0.0967741935483871,
+        "few_separate_windows": false,
+        "rope": 3789.49,
+        "spend_change": -15761.11,
+        "separation": {
+          "meridian vs pymc-marketing": 0.254
+        },
+        "left_out": null,
+        "warnings": [
+          "meridian: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data.",
+          "pymc-marketing: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.0595,
+        "null_predictive_sd": 9286.95,
+        "median_fold_sd": 10323.41,
+        "null_mean": 5790.691869984795,
+        "by_model": {
+          "meridian": {
+            "expected_lift": -20952.85,
+            "assurance": 0.239,
+            "adstock_share_measured": 0.9981,
+            "point_estimate_only": false
+          },
+          "pymc-marketing": {
+            "expected_lift": -17694.52,
+            "assurance": 0.13825,
+            "adstock_share_measured": 0.9997,
+            "point_estimate_only": false
+          }
+        },
+        "pessimistic_assurance": 0.13825,
+        "meets_rule": false,
+        "truth": {
+          "lift": -13929.403774594111,
+          "share_captured": 0.9988637279956843,
+          "assurance": 0.08275,
+          "lift_over_rope": 3.676
+        },
+        "meets_rule_under_truth": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 6,
+          "false_positive_rate": 0.05725,
+          "null_predictive_sd": 8646.01,
+          "median_fold_sd": 10160.46,
+          "null_mean": 4769.356699018795,
+          "by_model": {
+            "meridian": {
+              "expected_lift": -20952.85,
+              "assurance": 0.3175,
+              "adstock_share_measured": 0.9981,
+              "point_estimate_only": false
+            },
+            "pymc-marketing": {
+              "expected_lift": -17694.52,
+              "assurance": 0.1945,
+              "adstock_share_measured": 0.9997,
+              "point_estimate_only": false
+            }
+          },
+          "pessimistic_assurance": 0.1945,
+          "meets_rule": false,
+          "truth": {
+            "lift": -13929.403774594111,
+            "share_captured": 0.9988637279956843,
+            "assurance": 0.107,
+            "lift_over_rope": 3.676
+          },
+          "meets_rule_under_truth": false
+        },
+        "null_sd_relative_difference": 0.074
+      }
+    ],
+    "meeting_rule": []
+  },
+  "robyn_scenario": {
+    "channel": "tv",
+    "rule": {
+      "max_false_positive_rate": 0.05,
+      "min_assurance": 0.8,
+      "under": "the most pessimistic model, and the truth where it is known"
+    },
+    "placebo_windows": "every eligible window, overlapping, each window's likelihood weighted by separate / overlapping windows; the separate (non-overlapping) windows are the sensitivity",
+    "min_separate_windows": 6,
+    "strategy_disagree_threshold": 0.25,
+    "cells": [
+      {
+        "dark_weeks": 2,
+        "cooldown_weeks": 0,
+        "measured_weeks": 2,
+        "placebo_windows": 71,
+        "separate_windows": 36,
+        "likelihood_weight": 0.5070422535211268,
+        "few_separate_windows": false,
+        "rope": 645.34,
+        "spend_change": -6304.44,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.0045,
+        "null_predictive_sd": 1311.18,
+        "median_fold_sd": 3184.86,
+        "null_mean": 720.578562556061,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -3282.22,
+            "assurance": 0.0285,
+            "adstock_share_measured": 0.6189,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.0285,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 36,
+          "false_positive_rate": 0.0055,
+          "null_predictive_sd": 1410.5,
+          "median_fold_sd": 3321.55,
+          "null_mean": 782.7868730979477,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -3282.22,
+              "assurance": 0.02975,
+              "adstock_share_measured": 0.6189,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.02975,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.07
+      },
+      {
+        "dark_weeks": 2,
+        "cooldown_weeks": 2,
+        "measured_weeks": 4,
+        "placebo_windows": 69,
+        "separate_windows": 18,
+        "likelihood_weight": 0.2608695652173913,
+        "few_separate_windows": false,
+        "rope": 1023.17,
+        "spend_change": -6304.44,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.013,
+        "null_predictive_sd": 2450.71,
+        "median_fold_sd": 5286.07,
+        "null_mean": 2063.6997834200884,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -5125.18,
+            "assurance": 0.019,
+            "adstock_share_measured": 0.9024,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.019,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 18,
+          "false_positive_rate": 0.0095,
+          "null_predictive_sd": 2302.75,
+          "median_fold_sd": 5307.16,
+          "null_mean": 2288.386532266993,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -5125.18,
+              "assurance": 0.01525,
+              "adstock_share_measured": 0.9024,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.01525,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.064
+      },
+      {
+        "dark_weeks": 2,
+        "cooldown_weeks": 4,
+        "measured_weeks": 6,
+        "placebo_windows": 67,
+        "separate_windows": 12,
+        "likelihood_weight": 0.1791044776119403,
+        "few_separate_windows": false,
+        "rope": 1128.36,
+        "spend_change": -6304.44,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.0185,
+        "null_predictive_sd": 3721.32,
+        "median_fold_sd": 6722.04,
+        "null_mean": 3331.2442072303415,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -5626.85,
+            "assurance": 0.01725,
+            "adstock_share_measured": 0.975,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.01725,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 12,
+          "false_positive_rate": 0.01575,
+          "null_predictive_sd": 3741.94,
+          "median_fold_sd": 6960.17,
+          "null_mean": 3480.066376245424,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -5626.85,
+              "assurance": 0.01275,
+              "adstock_share_measured": 0.975,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.01275,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.006
+      },
+      {
+        "dark_weeks": 2,
+        "cooldown_weeks": 6,
+        "measured_weeks": 8,
+        "placebo_windows": 65,
+        "separate_windows": 9,
+        "likelihood_weight": 0.13846153846153847,
+        "few_separate_windows": false,
+        "rope": 1154.84,
+        "spend_change": -6304.44,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.03975,
+        "null_predictive_sd": 5494.56,
+        "median_fold_sd": 8179.02,
+        "null_mean": 4372.332525493134,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -5752.99,
+            "assurance": 0.02325,
+            "adstock_share_measured": 0.9936,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.02325,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 9,
+          "false_positive_rate": 0.04925,
+          "null_predictive_sd": 6484.18,
+          "median_fold_sd": 8573.81,
+          "null_mean": 3629.672326388013,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -5752.99,
+              "assurance": 0.041,
+              "adstock_share_measured": 0.9936,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.041,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.153
+      },
+      {
+        "dark_weeks": 3,
+        "cooldown_weeks": 0,
+        "measured_weeks": 3,
+        "placebo_windows": 70,
+        "separate_windows": 24,
+        "likelihood_weight": 0.34285714285714286,
+        "few_separate_windows": false,
+        "rope": 1004.77,
+        "spend_change": -9456.67,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.007,
+        "null_predictive_sd": 1834.6,
+        "median_fold_sd": 4215.84,
+        "null_mean": 1410.3845536560152,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -5154.8,
+            "assurance": 0.03875,
+            "adstock_share_measured": 0.7028,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.03875,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 24,
+          "false_positive_rate": 0.01675,
+          "null_predictive_sd": 2113.84,
+          "median_fold_sd": 4429.93,
+          "null_mean": 1388.4760262439013,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -5154.8,
+              "assurance": 0.05525,
+              "adstock_share_measured": 0.7028,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.05525,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.132
+      },
+      {
+        "dark_weeks": 3,
+        "cooldown_weeks": 2,
+        "measured_weeks": 5,
+        "placebo_windows": 68,
+        "separate_windows": 14,
+        "likelihood_weight": 0.20588235294117646,
+        "few_separate_windows": false,
+        "rope": 1435.05,
+        "spend_change": -9456.67,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.01425,
+        "null_predictive_sd": 3088.09,
+        "median_fold_sd": 6087.51,
+        "null_mean": 2708.648789834775,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -7268.59,
+            "assurance": 0.03575,
+            "adstock_share_measured": 0.9239,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.03575,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 14,
+          "false_positive_rate": 0.017,
+          "null_predictive_sd": 3313.56,
+          "median_fold_sd": 5869.05,
+          "null_mean": 2743.7481173854108,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -7268.59,
+              "assurance": 0.04325,
+              "adstock_share_measured": 0.9239,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.04325,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.068
+      },
+      {
+        "dark_weeks": 3,
+        "cooldown_weeks": 4,
+        "measured_weeks": 7,
+        "placebo_windows": 66,
+        "separate_windows": 10,
+        "likelihood_weight": 0.15151515151515152,
+        "few_separate_windows": false,
+        "rope": 1558.31,
+        "spend_change": -9456.67,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.03075,
+        "null_predictive_sd": 4776.92,
+        "median_fold_sd": 7429.72,
+        "null_mean": 3899.5226192621676,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -7856.74,
+            "assurance": 0.0305,
+            "adstock_share_measured": 0.9805,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.0305,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 10,
+          "false_positive_rate": 0.05475,
+          "null_predictive_sd": 5758.28,
+          "median_fold_sd": 7861.53,
+          "null_mean": 4643.050666929648,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -7856.74,
+              "assurance": 0.048,
+              "adstock_share_measured": 0.9805,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.048,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.17
+      },
+      {
+        "dark_weeks": 3,
+        "cooldown_weeks": 6,
+        "measured_weeks": 9,
+        "placebo_windows": 64,
+        "separate_windows": 8,
+        "likelihood_weight": 0.125,
+        "few_separate_windows": false,
+        "rope": 1589.34,
+        "spend_change": -9456.67,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.05,
+        "null_predictive_sd": 6841.93,
+        "median_fold_sd": 8972.97,
+        "null_mean": 4912.449037839812,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -8004.55,
+            "assurance": 0.04375,
+            "adstock_share_measured": 0.995,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.04375,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 8,
+          "false_positive_rate": 0.051,
+          "null_predictive_sd": 7285.65,
+          "median_fold_sd": 9071.6,
+          "null_mean": 5264.874311702288,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -8004.55,
+              "assurance": 0.04275,
+              "adstock_share_measured": 0.995,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.04275,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.061
+      },
+      {
+        "dark_weeks": 4,
+        "cooldown_weeks": 0,
+        "measured_weeks": 4,
+        "placebo_windows": 69,
+        "separate_windows": 18,
+        "likelihood_weight": 0.2608695652173913,
+        "few_separate_windows": false,
+        "rope": 1366.99,
+        "spend_change": -12608.89,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.00975,
+        "null_predictive_sd": 2450.71,
+        "median_fold_sd": 5286.07,
+        "null_mean": 2063.6997834200884,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -7048.3,
+            "assurance": 0.0495,
+            "adstock_share_measured": 0.7607,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.0495,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 18,
+          "false_positive_rate": 0.00825,
+          "null_predictive_sd": 2302.75,
+          "median_fold_sd": 5307.16,
+          "null_mean": 2288.386532266993,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -7048.3,
+              "assurance": 0.04025,
+              "adstock_share_measured": 0.7607,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.04025,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.064
+      },
+      {
+        "dark_weeks": 4,
+        "cooldown_weeks": 2,
+        "measured_weeks": 6,
+        "placebo_windows": 67,
+        "separate_windows": 12,
+        "likelihood_weight": 0.1791044776119403,
+        "few_separate_windows": false,
+        "rope": 1822.19,
+        "spend_change": -12608.89,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.0145,
+        "null_predictive_sd": 3721.32,
+        "median_fold_sd": 6722.04,
+        "null_mean": 3331.2442072303415,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -9292.27,
+            "assurance": 0.044,
+            "adstock_share_measured": 0.9387,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.044,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 12,
+          "false_positive_rate": 0.0125,
+          "null_predictive_sd": 3741.94,
+          "median_fold_sd": 6960.17,
+          "null_mean": 3480.066376245424,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -9292.27,
+              "assurance": 0.035,
+              "adstock_share_measured": 0.9387,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.035,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.006
+      },
+      {
+        "dark_weeks": 4,
+        "cooldown_weeks": 4,
+        "measured_weeks": 8,
+        "placebo_windows": 65,
+        "separate_windows": 9,
+        "likelihood_weight": 0.13846153846153847,
+        "few_separate_windows": false,
+        "rope": 1954.57,
+        "spend_change": -12608.89,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.03275,
+        "null_predictive_sd": 5494.56,
+        "median_fold_sd": 8179.02,
+        "null_mean": 4372.332525493134,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -9924.12,
+            "assurance": 0.0435,
+            "adstock_share_measured": 0.9843,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.0435,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 9,
+          "false_positive_rate": 0.0445,
+          "null_predictive_sd": 6484.18,
+          "median_fold_sd": 8573.81,
+          "null_mean": 3629.672326388013,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -9924.12,
+              "assurance": 0.06725,
+              "adstock_share_measured": 0.9843,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.06725,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.153
+      },
+      {
+        "dark_weeks": 4,
+        "cooldown_weeks": 6,
+        "measured_weeks": 10,
+        "placebo_windows": 63,
+        "separate_windows": 7,
+        "likelihood_weight": 0.1111111111111111,
+        "few_separate_windows": false,
+        "rope": 1987.91,
+        "spend_change": -12608.89,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.06275,
+        "null_predictive_sd": 7885.99,
+        "median_fold_sd": 9761.67,
+        "null_mean": 5404.34570345149,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -10082.92,
+            "assurance": 0.05725,
+            "adstock_share_measured": 0.996,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.05725,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 7,
+          "false_positive_rate": 0.079,
+          "null_predictive_sd": 8632.63,
+          "median_fold_sd": 9453.8,
+          "null_mean": 5303.066937227157,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -10082.92,
+              "assurance": 0.08225,
+              "adstock_share_measured": 0.996,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.08225,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.086
+      },
+      {
+        "dark_weeks": 5,
+        "cooldown_weeks": 0,
+        "measured_weeks": 5,
+        "placebo_windows": 68,
+        "separate_windows": 14,
+        "likelihood_weight": 0.20588235294117646,
+        "few_separate_windows": false,
+        "rope": 1729.97,
+        "spend_change": -15761.11,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.01175,
+        "null_predictive_sd": 3088.09,
+        "median_fold_sd": 6087.51,
+        "null_mean": 2708.648789834775,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -8947.52,
+            "assurance": 0.06475,
+            "adstock_share_measured": 0.8019,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.06475,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 14,
+          "false_positive_rate": 0.01525,
+          "null_predictive_sd": 3313.56,
+          "median_fold_sd": 5869.05,
+          "null_mean": 2743.7481173854108,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -8947.52,
+              "assurance": 0.07525,
+              "adstock_share_measured": 0.8019,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.07525,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.068
+      },
+      {
+        "dark_weeks": 5,
+        "cooldown_weeks": 2,
+        "measured_weeks": 7,
+        "placebo_windows": 66,
+        "separate_windows": 10,
+        "likelihood_weight": 0.15151515151515152,
+        "few_separate_windows": false,
+        "rope": 2197.21,
+        "spend_change": -15761.11,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.026,
+        "null_predictive_sd": 4776.92,
+        "median_fold_sd": 7429.72,
+        "null_mean": 3899.5226192621676,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -11254.85,
+            "assurance": 0.0665,
+            "adstock_share_measured": 0.9493,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.0665,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 10,
+          "false_positive_rate": 0.0475,
+          "null_predictive_sd": 5758.28,
+          "median_fold_sd": 7861.53,
+          "null_mean": 4643.050666929648,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -11254.85,
+              "assurance": 0.08325,
+              "adstock_share_measured": 0.9493,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.08325,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.17
+      },
+      {
+        "dark_weeks": 5,
+        "cooldown_weeks": 4,
+        "measured_weeks": 9,
+        "placebo_windows": 64,
+        "separate_windows": 8,
+        "likelihood_weight": 0.125,
+        "few_separate_windows": false,
+        "rope": 2334.2,
+        "spend_change": -15761.11,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.04275,
+        "null_predictive_sd": 6841.93,
+        "median_fold_sd": 8972.97,
+        "null_mean": 4912.449037839812,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -11908.79,
+            "assurance": 0.065,
+            "adstock_share_measured": 0.987,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.065,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 8,
+          "false_positive_rate": 0.04325,
+          "null_predictive_sd": 7285.65,
+          "median_fold_sd": 9071.6,
+          "null_mean": 5264.874311702288,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -11908.79,
+              "assurance": 0.062,
+              "adstock_share_measured": 0.987,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.062,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.061
+      },
+      {
+        "dark_weeks": 5,
+        "cooldown_weeks": 6,
+        "measured_weeks": 11,
+        "placebo_windows": 62,
+        "separate_windows": 6,
+        "likelihood_weight": 0.0967741935483871,
+        "few_separate_windows": false,
+        "rope": 2368.71,
+        "spend_change": -15761.11,
+        "separation": null,
+        "left_out": null,
+        "warnings": [
+          "robyn: the planned on-air spend is outside tv's observed weekly range, so the expected effect relies on the curve's shape. An average on-air week would spend 6,667; the lowest on-air week observed was 7,075. Below that the curve's shape comes from the prior, not the data."
+        ],
+        "false_positive_rate": 0.07225,
+        "null_predictive_sd": 9286.95,
+        "median_fold_sd": 10323.41,
+        "null_mean": 5790.691869984795,
+        "by_model": {
+          "robyn": {
+            "expected_lift": -12073.16,
+            "assurance": 0.0795,
+            "adstock_share_measured": 0.9967,
+            "point_estimate_only": true
+          }
+        },
+        "pessimistic_assurance": 0.0795,
+        "meets_rule": false,
+        "strategies_disagree": false,
+        "separate_windows_sensitivity": {
+          "strategy": "sequential: the non-overlapping windows only",
+          "windows": 6,
+          "false_positive_rate": 0.071,
+          "null_predictive_sd": 8646.01,
+          "median_fold_sd": 10160.46,
+          "null_mean": 4769.356699018795,
+          "by_model": {
+            "robyn": {
+              "expected_lift": -12073.16,
+              "assurance": 0.1,
+              "adstock_share_measured": 0.9967,
+              "point_estimate_only": true
+            }
+          },
+          "pessimistic_assurance": 0.1,
+          "meets_rule": false
+        },
+        "null_sd_relative_difference": 0.074
+      }
+    ],
+    "meeting_rule": [],
+    "note": "Robyn's adstock is a point estimate (theta 0.506053, its selected model; no posterior), so this scenario carries no carryover uncertainty. Its theta is below the generator's TV adstock (0.6, normalised over 8 lags; the conventions differ, so compare shares rather than parameters): it expects more of the effect inside the window than the truth does."
+  }
+}

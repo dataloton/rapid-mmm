@@ -51,7 +51,9 @@ MCP client (Claude Desktop, Claude Code and others) can call it.
 ## Example conversation
 
 Here is the kind of exchange the server makes possible, run against the
-synthetic data in this repo. Every number comes from a tool call.
+synthetic data in this repo. Every number comes from a tool call. ROI is
+switch-off ROI throughout: what the channel earns, synergy included, if it
+were switched off for the whole period.
 
 > **You:** We have an extra $50k for next half. Where should it go?
 >
@@ -85,11 +87,12 @@ synthetic data in this repo. Every number comes from a tool call.
 >
 > **Assistant:** *calls `compare_models` with `max_change_pct: 0.3`*
 >
-> On search and social, all three agree: their ROI intervals overlap almost
-> entirely. On TV, Meridian and Robyn agree and PyMC is the outlier. Meridian
-> puts TV's ROI at 1.20 (0.77 to 1.83) and Robyn at 1.30 (0.76 to 1.91 across
-> its 15 models, a range rather than a posterior interval), while PyMC says
-> 2.80 (2.29 to 3.47), with no overlap. So the budget advice conflicts:
+> On search and social, all three agree: their ROI intervals overlap by 75%
+> and 94%. On TV, Meridian and Robyn agree and PyMC is the outlier. Meridian
+> puts TV's ROI at 1.35 (0.92 to 1.98), counting the TV × search synergy
+> supplied with it, and Robyn at 1.30 (0.76 to 1.91 across its 15 models, a
+> range rather than a posterior interval), while PyMC says 2.80 (2.29 to
+> 3.47), with no overlap. So the budget advice conflicts:
 > Meridian and Robyn would cut TV, PyMC would raise it. Two against one isn't
 > proof; before moving TV budget, run a lift test on TV and add it to every
 > model's calibration.
@@ -110,13 +113,14 @@ pytest
 On macOS or Linux, use `python3.12 -m venv .venv` and
 `source .venv/bin/activate` instead.
 
-The install adds a `meridian-mcp` command that runs the server over stdio. You
-normally don't run it yourself; your MCP client starts it.
+The install adds a `rapid-mmm-server` command that runs the server over stdio
+(the pre-v0.9 name, `meridian-mcp`, still works). You normally don't run it
+yourself; your MCP client starts it.
 
 **Connect it to Claude Code:**
 
 ```powershell
-claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\meridian-mcp.exe
+claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\rapid-mmm-server.exe
 ```
 
 **Or Claude Desktop**, in `claude_desktop_config.json`:
@@ -125,7 +129,7 @@ claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\meridian-mcp.exe
 {
   "mcpServers": {
     "mmm": {
-      "command": "C:\\path\\to\\rapid-mmm\\.venv\\Scripts\\meridian-mcp.exe"
+      "command": "C:\\path\\to\\rapid-mmm\\.venv\\Scripts\\rapid-mmm-server.exe"
     }
   }
 }

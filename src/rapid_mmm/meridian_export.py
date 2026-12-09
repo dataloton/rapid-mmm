@@ -1,0 +1,668 @@
+"""Fit a Google Meridian MMM and export its results for rapid-mmm.
+
+This is the offline half of rapid-mmm: it runs where Meridian and TensorFlow
+are installed (a laptop, a GPU box or Colab), and writes the plain files the
+MCP server reads. The server itself never imports Meridian.
+
+    pip install -e ".[meridian]"
+
+    # Fit from a CSV described by a JSON config, then export
+    rapid-mmm-fit --config fit_config.json --out results/
+
+    # Or export a model you already fitted and saved
+    rapid-mmm-export --model model.binpb --out results/
+
+Besides ROI and response curves, the export carries fit diagnostics (from
+Meridian's ModelReviewer and predictive accuracy, including holdout metrics)
+and records which channels were calibrated with lift tests.
+
+See docs/engines.md, "Fit and export with Meridian".
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from collections import defaultdict
+from collections.abc import Mapping
+from pathlib import Path
+
+from .calibrate import pull_for_fit, stamp
+from .history import record_run
+from .export_common import (  # noqa: F401  (re-exported for existing imports)
+    DEFAULT_MULTIPLIERS,
+    MROI_MULTIPLIER,
+    _num,
+    _parse_date,
+    holdout_rows,
+    parse_holdout,
+    stamp_fingerprint,
+    stamp_spend_range,
+    carry_forward,
+    data_fingerprint,
+    fingerprints_differ,
+    read_info,
+    write_export,
+)
+
+# Readable names and per-channel explanations for Meridian's review checks.
+_CHECK_NAMES = {
+    "ConvergenceCheckResult": "Convergence",
+    "BaselineCheckResult": "Baseline",
+    "BayesianPPPCheckResult": "Posterior predictive check",
+    "GoodnessOfFitCheckResult": "Goodness of fit",
+    "ROIConsistencyCheckResult": "ROI consistency",
+    "PriorPosteriorShiftCheckResult": "Prior-posterior shift",
+    "ImplausibleROICheckResult": "Implausible ROI",
+    "HighVarianceCheckResult": "High variance",
+    "PotentialBiasCheckResult": "Potential bias",
+}
+_CHANNEL_FLAGS = {
+    "ROI consistency": "its ROI estimate sits in the tail of its prior",
+    "Prior-posterior shift": "the data barely moved its ROI away from the prior, "
+                             "so the ROI mostly reflects the prior assumption",
+    "Implausible ROI": "its ROI is implausibly high or low",
+    "High variance": "its ROI is very uncertain",
+    "Potential bias": "its spend has very low correlation with every control "
+                      "variable, so a missing confounder could bias its ROI",
+}
+_METRICS = {"R_Squared": "r_squared", "MAPE": "mape", "wMAPE": "wmape"}
+# Meridian's holdout masks only the likelihood: the KPI's scaling (mean and
+# standard deviation over every geo and week, KpiTransformer) and the
+# total-KPI prior inputs include the held-out weeks. Confirmed on Meridian
+# 2.2.2 by perturbing only held-out revenue; tests/test_meridian_fit.py keeps
+# a strict xfail that fails once Meridian stops leaking. A clean alternative
+# (a second fit on the training weeks only, forecasting forward) is future work.
+HOLDOUT_LEAK = ("Not a clean holdout: Meridian's KPI scaling includes the held-out weeks "
+                "(its holdout masks only the likelihood), so the held-out fit is "
+                "somewhat optimistic.")
+
+_EVAL_SETS = {"All Data": "all", "Train": "train", "Test": "test"}
+
+
+# ------------------------------------------------------- config (no Meridian)
+
+def parse_calibration(tests: list | None) -> list[dict]:
+    """Validate the fit config's ``calibration`` list of lift tests.
+
+    Each entry: ``channel``, ``roi`` (the test's ROI point estimate),
+    ``standard_error``, ``start_date``, ``end_date``, ``total_spend`` (spend
+    on the channel during the test) and optional ``kpi_type`` ("revenue" or
+    "non-revenue"; for non-revenue tests ``roi`` is incremental KPI per unit
+    of spend).
+    """
+    if not tests:
+        return []
+    if not isinstance(tests, list):
+        raise ValueError("calibration must be a list of lift tests")
+    out = []
+    for i, t in enumerate(tests):
+        where = f"calibration[{i}]"
+        missing = [k for k in ("channel", "roi", "standard_error", "start_date",
+                               "end_date", "total_spend") if k not in t]
+        if missing:
+            raise ValueError(f"{where} is missing {', '.join(missing)}")
+        se, spend = float(t["standard_error"]), float(t["total_spend"])
+        if se <= 0:
+            raise ValueError(f"{where}.standard_error must be positive")
+        if spend <= 0:
+            raise ValueError(f"{where}.total_spend must be positive")
+        start = _parse_date(t["start_date"], f"{where}.start_date")
+        end = _parse_date(t["end_date"], f"{where}.end_date")
+        if start > end:
+            raise ValueError(f"{where} ends before it starts")
+        kpi_type = t.get("kpi_type", "revenue")
+        if kpi_type not in ("revenue", "non-revenue"):
+            raise ValueError(f"{where}.kpi_type must be 'revenue' or 'non-revenue'")
+        out.append({"channel": str(t["channel"]), "experiment_roi": float(t["roi"]),
+                    "standard_error": se, "start_date": start, "end_date": end,
+                    "total_spend": spend, "kpi_type": kpi_type})
+    return out
+
+
+def calibration_record(tests: list[dict]) -> dict:
+    """Group parsed lift tests by channel for model_info.json."""
+    by_channel: dict[str, list[dict]] = defaultdict(list)
+    for t in tests:
+        by_channel[t["channel"]].append({k: v for k, v in t.items() if k != "channel"})
+    return {"method": "Lift-test ROI priors built with Meridian's CalibrationBuilder",
+            "channels": dict(by_channel)}
+
+
+def meridian_carryover(mmm, channels, keep) -> dict:
+    """Each paid media channel's adstock as fitted: ``alpha_m`` at the
+    exported draws (``keep`` indexes the (chain, draw)-flattened samples,
+    as the curve draws do), with the model spec's own ``max_lag`` (lags
+    0..max_lag, so max_lag + 1 weights), its decay function per channel
+    (``adstock_decay_spec``: geometric or binomial) and
+    ``hill_before_adstock``. Meridian 2.2.2 always normalises the weights.
+    RF channels (``alpha_rf``) aren't exported."""
+    import numpy as np
+
+    from .export_common import carryover_entry
+
+    post = mmm.inference_data.posterior
+    if "alpha_m" not in post:
+        return {}
+    spec = mmm.model_spec
+    max_lag = int(spec.max_lag)
+    decay = getattr(spec, "adstock_decay_spec", "geometric")
+    hill_first = bool(getattr(spec, "hill_before_adstock", False))
+    a = np.asarray(post["alpha_m"].values, dtype=float)          # chain, draw, channel
+    a = a.reshape(-1, a.shape[-1])[np.asarray(keep)]
+    media = [str(c) for c in post["alpha_m"].coords[post["alpha_m"].dims[-1]].values]
+    out = {}
+    for j, c in enumerate(media):
+        if c not in channels:
+            continue
+        fn = decay.get(c, "geometric") if isinstance(decay, Mapping) else str(decay)
+        out[c] = carryover_entry(
+            "meridian", fn, a[:, j], n_lags=max_lag + 1,
+            engine_lag_setting={"max_lag": max_lag, "hill_before_adstock": hill_first},
+            normalised=True, parameter="alpha_m",
+            source=f"Meridian {fn} adstock, lags 0..max_lag ({max_lag}), normalised")
+    return out
+
+
+# ------------------------------------------------------------------ extract
+
+def extract(
+    mmm,
+    n_draws: int = 200,
+    multipliers: tuple[float, ...] = DEFAULT_MULTIPLIERS,
+    ci_level: float = 0.9,
+    currency: str = "",
+    model_name: str = "meridian-mmm",
+    seed: int = 0,
+    calibration_tests: list[dict] | None = None,
+    include_health: bool = True,
+) -> dict:
+    """Turn a fitted Meridian model into plain Python data for write_export.
+
+    ``calibration_tests`` are the parsed lift tests the model was fitted with
+    (from the fit config). Without them, calibration is read from the model's
+    own ROI priors, which keeps each test's ROI and standard error but not
+    its dates.
+
+    Response curves are built the way Meridian builds them: each channel's
+    historical media is scaled by a multiplier across all geos and weeks, and
+    the incremental outcome is read off for every posterior draw. The point
+    curve is the posterior mean over all draws; ``n_draws`` of them are kept
+    as the draw curves the server uses for credible intervals.
+    """
+    import numpy as np
+    from meridian.analysis import analyzer
+
+    data = mmm.input_data
+    an = analyzer.Analyzer(mmm)
+    channels = [str(c) for c in data.get_all_paid_channels()]
+    n_ch = len(channels)
+    use_kpi = data.revenue_per_kpi is None
+
+    spend = np.asarray(data.get_total_spend(), dtype=float).reshape(-1, n_ch).sum(axis=0)
+
+    mults = sorted({float(m) for m in multipliers if m > 0} | {1.0, MROI_MULTIPLIER})
+
+    def outcome_at(m: float) -> np.ndarray:
+        io = an.incremental_outcome(
+            use_posterior=True,
+            scaling_factor0=0.0,
+            scaling_factor1=m,
+            include_non_paid_channels=False,
+            use_kpi=use_kpi,
+        )
+        return np.asarray(io, dtype=float).reshape(-1, n_ch)  # (all draws, channel)
+
+    by_mult = {m: outcome_at(m) for m in mults}
+    total_draws = by_mult[1.0].shape[0]
+
+    rng = np.random.default_rng(seed)
+    keep = np.sort(rng.choice(total_draws, size=min(n_draws, total_draws), replace=False))
+
+    curve_mults = [m for m in mults if m != MROI_MULTIPLIER]
+    summary, curves, draws = [], [], []
+    for j, name in enumerate(channels):
+        s = float(spend[j])
+        inc = float(by_mult[1.0][:, j].mean())
+        mroi = ((by_mult[MROI_MULTIPLIER][:, j] - by_mult[1.0][:, j])
+                / (s * (MROI_MULTIPLIER - 1))).mean() if s else float("nan")
+        summary.append({
+            "channel": name,
+            "spend": s,
+            "incremental_outcome": inc,
+            "roi": inc / s if s else float("nan"),
+            "mroi": float(mroi),
+        })
+        for m in curve_mults:
+            curves.append({"channel": name, "spend": s * m,
+                           "incremental_outcome": float(by_mult[m][:, j].mean())})
+            for d_out, d in enumerate(keep):
+                draws.append({"channel": name, "draw": d_out, "spend": s * m,
+                              "incremental_outcome": float(by_mult[m][d, j])})
+
+    total = float(np.sum(data.kpi.values)) if use_kpi else float(data.get_total_outcome())
+    media = sum(r["incremental_outcome"] for r in summary)
+    times = [str(t) for t in data.kpi.coords["time"].values]
+    calibration = (calibration_record(calibration_tests) if calibration_tests
+                   else calibration_from_model(mmm))
+    model_info = {
+            "model_name": model_name,
+            "engine": _engine(),
+            "outcome": "kpi" if use_kpi else "revenue",
+            "currency": currency,
+            "period": f"{times[0]}/{times[-1]}" if times else "",
+            "period_weeks": len(times),
+            "total_outcome": total,
+            "baseline_outcome": total - media,
+            "ci_level": ci_level,
+            "notes": {
+                "source": "Google Meridian",
+                "posterior_draws_total": int(total_draws),
+                "posterior_draws_exported": int(len(keep)),
+                "curve_spend_multipliers": curve_mults,
+            },
+            "calibration": calibration,
+            "carryover": meridian_carryover(mmm, channels, keep),
+    }
+    model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
+    preds = None
+    if include_health:
+        health = extract_health(mmm)
+        preds = health.pop("holdout_predictions", None)
+        model_info["health"] = health
+    out = {
+        "model_info": model_info,
+        "channel_summary": summary,
+        "response_curves": curves,
+        "response_curve_draws": draws,
+    }
+    if preds:
+        out["holdout_predictions"] = preds
+    return out
+
+
+def _holdout_predictions(an, window: dict | None, use_kpi: bool) -> list[dict]:
+    """National expected vs actual outcome in the held-out weeks, from
+    Analyzer.expected_vs_actual_data (posterior mean of the Test set). Only
+    for a date holdout: a random holdout has no national weekly series."""
+    if not window or "dates" not in window:
+        return []
+    ds = an.expected_vs_actual_data(aggregate_geos=True, use_kpi=use_kpi,
+                                    split_by_holdout_id=True)
+    times = [str(t)[:10] for t in ds["time"].values]
+    expected = ds["expected"].sel(metric="mean", evaluation_set="Test").values
+    return holdout_rows(times, ds["actual"].values, expected, window)
+
+
+def _fit_metrics(ds) -> dict:
+    """predictive_accuracy() Dataset -> {granularity: {set: {metric: value}}}."""
+    value = ds["value"]
+    sets = (list(value.coords["evaluation_set"].values)
+            if "evaluation_set" in value.dims else [None])
+    out: dict = {}
+    for gran in value.coords["geo_granularity"].values:
+        for es in sets:
+            sel = {"geo_granularity": gran}
+            if es is not None:
+                sel["evaluation_set"] = es
+            v = value.sel(**sel)
+            key = _EVAL_SETS.get(str(es), "all") if es is not None else "all"
+            out.setdefault(str(gran), {})[key] = {
+                _METRICS.get(str(m), str(m)): _num(v.sel(metric=m).values)
+                for m in v.coords["metric"].values
+            }
+    return out
+
+
+def _engine() -> str:
+    try:
+        from importlib.metadata import version
+        return f"Google Meridian {version('google-meridian')}"
+    except Exception:  # pragma: no cover
+        return "Google Meridian"
+
+
+def holdout_window_from_model(mmm) -> dict | None:
+    """The model's holdout as a fit-config ``holdout`` block, if it has one."""
+    spec = getattr(getattr(mmm, "model_spec", None), "holdout", None)
+    if spec is None:
+        return None
+    inner = getattr(spec, "spec", spec)
+    if hasattr(inner, "ratio"):
+        return {"random_ratio": float(inner.ratio),
+                "seed": None if getattr(inner, "seed", None) is None else int(inner.seed)}
+    ranges = inner if isinstance(inner, (list, tuple)) else [inner]
+    dates = [[str(r.start_date)[:10], str(r.end_date)[:10]] for r in ranges
+             if hasattr(r, "start_date")]
+    return {"dates": dates} if dates else None
+
+
+# Names a NUTS sampler uses for its per-draw divergence flag in sample_stats.
+DIVERGENCE_FIELDS = ("diverging", "divergences", "is_divergent", "has_divergence")
+
+
+def divergence_count(sample_stats) -> dict | None:
+    """{"divergences", "draws"} from an InferenceData sample_stats group (or
+    any mapping of name -> array with chain and draw axes), so the shared
+    divergence rule (health_rules) applies to Meridian too. None if no
+    divergence flag is recorded."""
+    import numpy as np
+
+    if sample_stats is None:
+        return None
+    names = list(getattr(sample_stats, "data_vars", None) or sample_stats.keys())
+    field = next((f for f in DIVERGENCE_FIELDS if f in names), None)
+    if field is None:
+        return None
+    flags = np.asarray(sample_stats[field])
+    return {"divergences": int(flags.astype(bool).sum()), "draws": int(flags.size),
+            "divergence_field": field}
+
+
+def extract_health(mmm) -> dict:
+    """Fit diagnostics for model_info.json's ``health`` block.
+
+    Runs Meridian's ModelReviewer (convergence, baseline, posterior
+    predictive, goodness of fit and per-channel ROI checks) and
+    Analyzer.predictive_accuracy() (R², MAPE, wMAPE; split into train and
+    test when the model has a holdout). Each part is best-effort: if one
+    fails, the rest is still exported and the failure is noted.
+    """
+    import numpy as np
+    from meridian.analysis import analyzer
+
+    health: dict = {"source": _engine()}
+    notes: list[str] = []
+    try:
+        window = holdout_window_from_model(mmm)
+        if window:
+            health["holdout_window"] = window
+            health["holdout_leak"] = HOLDOUT_LEAK
+    except Exception as e:
+        notes.append(f"Holdout window unavailable: {e}")
+    use_kpi = mmm.input_data.revenue_per_kpi is None
+
+    try:
+        an = analyzer.Analyzer(model_context=mmm.model_context,
+                               inference_data=mmm.inference_data)
+    except TypeError:  # older Meridian
+        an = analyzer.Analyzer(mmm)
+
+    try:
+        health["fit"] = _fit_metrics(an.predictive_accuracy(use_kpi=use_kpi))
+    except Exception as e:
+        notes.append(f"Fit metrics unavailable: {e}")
+    try:
+        preds = _holdout_predictions(an, health.get("holdout_window"), use_kpi)
+        if preds:
+            health["holdout_predictions"] = preds
+    except Exception as e:
+        notes.append(f"Holdout predictions unavailable: {e}")
+
+    try:
+        rhat = {k: np.asarray(v, dtype=float) for k, v in an.get_rhat().items()}
+        finite = {k: float(np.nanmax(v)) for k, v in rhat.items()
+                  if v.size and not np.all(np.isnan(v))}
+        if finite:
+            param = max(finite, key=finite.get)
+            health["max_r_hat"] = finite[param]
+            health["max_r_hat_parameter"] = param
+    except Exception as e:
+        notes.append(f"R-hat unavailable: {e}")
+
+    try:
+        stats = getattr(mmm.inference_data, "sample_stats", None)
+        found = divergence_count(stats)
+        if found:
+            health.update(found)
+        else:
+            notes.append("Divergences unavailable: the posterior's sample stats have no "
+                         "divergence flag.")
+    except Exception as e:
+        notes.append(f"Divergences unavailable: {e}")
+
+    try:
+        from meridian.analysis.review import reviewer
+        from meridian.analysis.review import results as review_results
+
+        summary = reviewer.ModelReviewer(
+            model_context=mmm.model_context, inference_data=mmm.inference_data
+        ).run()
+        health["status"] = summary.overall_status.name
+        health["summary"] = summary.summary_message
+        health["health_score"] = _num(summary.health_score)
+        checks, channel_warnings = [], defaultdict(list)
+        for res in summary.results:
+            name = _CHECK_NAMES.get(type(res).__name__,
+                                    type(res).__name__.removesuffix("CheckResult"))
+            flagged = [r.channel_name for r in getattr(res, "channel_results", None) or []
+                       if r.case.status != review_results.Status.PASS]
+            try:
+                message = res.recommendation
+            except Exception:
+                message = None
+            checks.append({"name": name, "status": res.case.status.name,
+                           "message": message, "channels": flagged})
+            for ch in flagged:
+                why = _CHANNEL_FLAGS.get(name, "flagged")
+                channel_warnings[ch].append(f"{name}: {why}.")
+        health["checks"] = checks
+        health["channel_warnings"] = dict(channel_warnings)
+    except Exception as e:
+        notes.append(f"Meridian's model review didn't run: {e}")
+
+    if notes:
+        health["notes"] = notes
+    return health
+
+
+def calibration_from_model(mmm) -> dict:
+    """Read lift-test calibration from a fitted model's ROI priors."""
+    channels: dict[str, list[dict]] = {}
+    prior = getattr(mmm.model_spec, "prior", None)
+    for attr in ("roi_m", "roi_rf"):
+        dist = getattr(prior, attr, None)
+        while hasattr(dist, "distribution") and not hasattr(dist, "calibration_outputs"):
+            dist = dist.distribution
+        for out in getattr(dist, "calibration_outputs", None) or []:
+            if not out:
+                continue
+            tests = []
+            for exp in out.experiments:
+                raw = exp.raw_experiment_result
+                tests.append({"experiment_roi": _num(raw.point_estimate),
+                              "standard_error": _num(raw.standard_error)})
+            channels[str(out.channel_name)] = tests
+    return {"method": "Read from the model's calibrated ROI priors", "channels": channels}
+
+
+# ---------------------------------------------------------------- fit/load
+
+def fit(config: dict):
+    """Fit a Meridian model from a CSV, as described by a JSON config.
+
+    Config keys: ``csv_path``, ``kpi_type``, ``coord_to_columns`` (fields of
+    meridian.data.load.CoordToColumns), the ``*_to_channel`` mappings,
+    optional ``model_spec`` (simple ModelSpec keyword arguments, e.g.
+    ``max_lag``, ``knots``), ``sampling`` (``n_prior``, ``n_chains``,
+    ``n_adapt``, ``n_burnin``, ``n_keep``, ``seed``), ``holdout`` (see
+    parse_holdout) and ``calibration`` (lift tests; see parse_calibration).
+    """
+    mmm = build_model(config)
+    s = {"n_prior": 500, "n_chains": 4, "n_adapt": 500, "n_burnin": 500,
+         "n_keep": 1000, "seed": 0, **config.get("sampling", {})}
+    mmm.sample_prior(s["n_prior"], seed=s["seed"])
+    mmm.sample_posterior(n_chains=s["n_chains"], n_adapt=s["n_adapt"],
+                         n_burnin=s["n_burnin"], n_keep=s["n_keep"], seed=s["seed"])
+    return mmm
+
+
+def build_model(config: dict):
+    """The Meridian model a fit config describes, before any sampling."""
+    from meridian.data import load
+    from meridian.model import model, spec
+
+    holdout = parse_holdout(config.get("holdout"))
+    tests = parse_calibration(config.get("calibration"))
+
+    mapping_keys = ("media_to_channel", "media_spend_to_channel", "reach_to_channel",
+                    "frequency_to_channel", "rf_spend_to_channel",
+                    "organic_reach_to_channel", "organic_frequency_to_channel")
+    loader = load.CsvDataLoader(
+        csv_path=config["csv_path"],
+        coord_to_columns=load.CoordToColumns(**config["coord_to_columns"]),
+        kpi_type=config.get("kpi_type", "revenue"),
+        **{k: config[k] for k in mapping_keys if k in config},
+    )
+    data = loader.load()
+    spec_kwargs = dict(config.get("model_spec", {}))
+    if holdout:
+        spec_kwargs["holdout"] = _holdout_spec(holdout)
+    if tests:
+        spec_kwargs["prior"] = _calibrated_prior(data, tests, spec_kwargs)
+        spec_kwargs.setdefault("media_prior_type", "roi")
+    return model.Meridian(input_data=data, model_spec=spec.ModelSpec(**spec_kwargs))
+
+
+def _holdout_spec(holdout: dict):
+    from meridian.model import spec
+
+    if "dates" in holdout:
+        return spec.HoldoutSpec(spec=[spec.DateRange(start, end)
+                                      for start, end in holdout["dates"]])
+    return spec.HoldoutSpec(spec=spec.RandomHoldoutSpec(
+        ratio=holdout["random_ratio"], seed=holdout["seed"]))
+
+
+def _calibrated_prior(data, tests: list[dict], spec_kwargs: dict):
+    """ROI priors for lift-tested channels, via Meridian's CalibrationBuilder."""
+    from meridian.model import prior_distribution
+    from meridian.model.calibration import prior_builder
+
+    known = {str(c) for c in data.get_all_paid_channels()}
+    unknown = sorted({t["channel"] for t in tests} - known)
+    if unknown:
+        raise ValueError(f"calibration names channel(s) not in the data: {', '.join(unknown)}. "
+                         f"Paid channels are: {', '.join(sorted(known))}")
+    builder_kwargs = {}
+    if "max_lag" in spec_kwargs:
+        builder_kwargs["max_lag"] = spec_kwargs["max_lag"]
+    if "adstock_decay_spec" in spec_kwargs:
+        builder_kwargs["adstock_decay_spec"] = spec_kwargs["adstock_decay_spec"]
+    builder = prior_builder.CalibrationBuilder(data, **builder_kwargs)
+    by_channel: dict[str, list[dict]] = defaultdict(list)
+    for t in tests:
+        by_channel[t["channel"]].append(t)
+    for channel, ts in by_channel.items():
+        builder.with_incrementality_experiment_result(
+            channel,
+            point_estimates=[t["experiment_roi"] for t in ts],
+            standard_errors=[t["standard_error"] for t in ts],
+            experiment_kpi_types=[t["kpi_type"] for t in ts],
+            experiment_total_spends=[t["total_spend"] for t in ts],
+            experiment_start_dates=[t["start_date"] for t in ts],
+            experiment_end_dates=[t["end_date"] for t in ts],
+        )
+    priors = builder.build()
+    kwargs = {k: v for k, v in (("roi_m", priors.roi_m), ("roi_rf", priors.roi_rf))
+              if v is not None}
+    return prior_distribution.PriorDistribution(**kwargs)
+
+
+def load_model(path: str | Path):
+    path = str(path)
+    if path.endswith((".binpb", ".txtpb", ".textproto")):
+        from meridian.schema.serde import meridian_serde
+        return meridian_serde.load_meridian(path)
+    from meridian.model import model
+    return model.load_mmm(path)
+
+
+def save_model(mmm, out_dir: str | Path) -> Path:
+    """Save the fitted model next to the export so it can be re-exported.
+
+    Uses Meridian's proto format when the ``schema`` extra is installed, and
+    falls back to its (deprecated) pickle format otherwise.
+    """
+    out_dir = Path(out_dir)
+    try:
+        from meridian.schema.serde import meridian_serde
+        path = out_dir / "model.binpb"
+        meridian_serde.save_meridian(mmm, str(path))
+    except ImportError:
+        import warnings
+        from meridian.model import model
+        path = out_dir / "model.pkl"
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)
+            model.save_mmm(mmm, str(path))
+    return path
+
+
+# --------------------------------------------------------------------- CLI
+
+def _common_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--out", required=True, help="folder to write the export to")
+    p.add_argument("--draws", type=int, default=200,
+                   help="posterior draws to export for credible intervals (default 200)")
+    p.add_argument("--ci-level", type=float, default=0.9)
+    p.add_argument("--currency", default="")
+    p.add_argument("--model-name", default="meridian-mmm")
+    p.add_argument("--interactions", help="optional interactions.csv to include")
+    p.add_argument("--multipliers", type=float, nargs="+", default=DEFAULT_MULTIPLIERS,
+                   help="spend multipliers for the response curves")
+
+
+def _export(mmm, args, calibration_tests: list[dict] | None = None) -> None:
+    export = extract(mmm, n_draws=args.draws, multipliers=tuple(args.multipliers),
+                     ci_level=args.ci_level, currency=args.currency,
+                     model_name=args.model_name, calibration_tests=calibration_tests)
+    out = write_export(export, args.out, interactions=args.interactions)
+    print(f"Wrote rapid-mmm export to {out}")
+
+
+def main_export(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(description="Export a fitted Meridian model for rapid-mmm.")
+    p.add_argument("--model", required=True, help=".binpb/.txtpb (save_meridian) or .pkl")
+    p.add_argument("--config", help="the fit config, to record the data fingerprint and the "
+                                    "training weeks' spend range")
+    _common_args(p)
+    args = p.parse_args(argv)
+    previous = read_info(args.out)     # re-exporting a saved model: no refit
+    config = (json.loads(Path(args.config).read_text(encoding="utf-8"))
+              if args.config else None)
+    if config and previous and fingerprints_differ(previous.get("data_fingerprint"),
+                                                   data_fingerprint(config["csv_path"])):
+        raise SystemExit(f"{config['csv_path']} isn't the data the export in {args.out} was "
+                         "fitted on (its fingerprint differs); nothing was written.")
+    _export(load_model(args.model), args)
+    kept = carry_forward(args.out, previous)
+    if kept:
+        print(f"Kept from the previous export: {', '.join(kept)}")
+    if config:
+        if not (previous or {}).get("data_fingerprint"):
+            stamp_fingerprint(args.out, config["csv_path"])
+        stamp_spend_range(args.out, config)
+    record_run(args.out, engine="meridian", action="export")
+
+
+def main_fit(argv: list[str] | None = None) -> None:
+    p = argparse.ArgumentParser(description="Fit Meridian from a CSV and export for rapid-mmm.")
+    p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
+    _common_args(p)
+    args = p.parse_args(argv)
+    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    config, registry_cal = pull_for_fit("meridian", config, Path(args.config), Path(args.out))
+    for note in registry_cal["notes"]:
+        print(f"Note: {note}")
+    mmm = fit(config)
+    _export(mmm, args, calibration_tests=parse_calibration(config.get("calibration")))
+    stamp(args.out, registry_cal)
+    stamp_fingerprint(args.out, config["csv_path"])
+    stamp_spend_range(args.out, config)
+    print(f"Saved fitted model to {save_model(mmm, args.out)}")
+    record_run(args.out, engine="meridian", config=config, action="fit")
+
+
+if __name__ == "__main__":
+    main_export()

@@ -1,0 +1,1435 @@
+"""Load marketing mix model (MMM) output files and answer questions about them.
+
+This module has no MCP dependency, so it can be tested on its own. It reads a
+folder of output files exported from a fitted model (see docs/engines.md):
+
+Required
+- model_info.json            model metadata and total / baseline outcome
+- channel_summary.csv        spend, incremental outcome, ROI and mROI per channel
+
+Optional
+- response_curves.csv        (channel, spend, incremental_outcome) curve points
+- response_curve_draws.csv   (channel, draw, spend, incremental_outcome): one
+                             response curve per posterior draw. When present,
+                             every answer carries a credible interval.
+- interactions.csv           (channel_a, channel_b, lift[, source]): extra
+                             outcome two channels produce together at current
+                             spend, on top of their separate contributions;
+                             source is "estimated" (by the model) or "input".
+- interaction_draws.csv      (channel_a, channel_b, draw, lift): the lift on
+                             each posterior draw, so synergy uncertainty flows
+                             into scenarios, the optimiser and P(gain).
+- creative_summary.csv,      creative effectiveness (hb engine), see
+  creative_attributes_effects.csv   creative_effectiveness.
+
+A ``geo`` column, where present, splits rows by geo: rows with an empty geo
+are national and the rest load as one sub-model per geo (``for_geo``).
+
+Between curve points the curves are monotone cubic (PCHIP) by default, or
+linear when model_info.json says ``"interpolation": "linear"``.
+"""
+
+from __future__ import annotations
+
+import csv
+import json
+import math
+from bisect import bisect_left, bisect_right
+from collections import defaultdict
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
+from pathlib import Path
+
+from .health_rules import STANDARD as CONVERGENCE_STANDARD
+from .health_rules import sampler_checks
+
+Points = tuple[tuple[float, float], ...]
+
+# Relative spend increase used for marginal ROI, matching Meridian's 1% default.
+MROI_STEP = 0.01
+
+# Model-health thresholds. Sampler convergence follows health_rules (one
+# standard for every MCMC engine).
+HOLDOUT_MAPE_CAUTION = 0.20
+
+
+INTERPOLATIONS = ("pchip", "linear")
+UNCERTAINTY_KINDS = ("posterior", "model_selection")
+OBJECTIVES = ("mean", "p10")
+
+
+def interpolate(points: Points, spend: float, method: str = "pchip") -> float:
+    """Incremental outcome at ``spend`` on a response curve.
+
+    Below the first point the curve runs from (0, 0); above the last point it
+    is held flat, since the model gives no evidence there. ``method`` is
+    "pchip" (monotone cubic, see ``_hermite``) or "linear".
+    """
+    if method == "pchip":
+        return _pchip_value(points, spend)
+    if method != "linear":
+        raise ValueError(f"interpolation must be one of {INTERPOLATIONS}, got {method!r}")
+    if spend <= 0 or not points:
+        return 0.0
+    spends = [p[0] for p in points]
+    if spend >= spends[-1]:
+        return points[-1][1]
+    i = bisect_left(spends, spend)
+    x0, y0 = (0.0, 0.0) if i == 0 else points[i - 1]
+    x1, y1 = points[i]
+    if x1 == x0:
+        return y1
+    return y0 + (y1 - y0) * (spend - x0) / (x1 - x0)
+
+
+def _sign(v: float) -> int:
+    return -1 if v < 0 else 1
+
+
+def _edge_slope(h0: float, h1: float, d0: float, d1: float) -> float:
+    """End slope, as in SciPy's PchipInterpolator (three-point, shape-preserving)."""
+    e = ((2 * h0 + h1) * d0 - h0 * d1) / (h0 + h1)
+    if _sign(e) != _sign(d0):
+        return 0.0
+    if _sign(d0) != _sign(d1) and abs(e) > abs(3 * d0):
+        return 3 * d0
+    return e
+
+
+@lru_cache(maxsize=8192)
+def _hermite(points: Points) -> tuple[list[float], list[float], list[float], list[float]]:
+    """Knots and per-segment end slopes of the PCHIP curve through ``points``.
+
+    Knots are the points with (0, 0) in front (unless a point sits at 0);
+    at a repeated spend the last point wins. Slopes are Fritsch-Carlson
+    (weighted harmonic mean inside, SciPy's rule at the ends), so the curve
+    is monotone wherever the points are, never overshoots them and passes
+    through every one.
+
+    Concavity guard: plain PCHIP keeps a curve monotone but not concave, so
+    a concave set of points could still give a marginal return that rises
+    in places. On a segment where the points are concave (start slope >=
+    secant >= end slope), the excess a = start - secant and the shortfall
+    b = secant - end must be within a factor of 2 of each other for the
+    cubic to stay concave; when they aren't, the larger one is pulled in to
+    exactly twice the smaller. That only ever lowers a segment's start slope
+    or raises its end slope, so slopes still fall across each point, and it
+    leaves non-concave (S-shaped) stretches as PCHIP draws them.
+
+    Returns (xs, ys, start_slopes, end_slopes), one slope pair per segment.
+    """
+    xs: list[float] = []
+    ys: list[float] = []
+    if points and points[0][0] > 0:
+        xs.append(0.0)
+        ys.append(0.0)
+    for x, y in points:
+        if xs and x == xs[-1]:
+            ys[-1] = y
+        else:
+            xs.append(x)
+            ys.append(y)
+    n = len(xs)
+    if n < 2:
+        return xs, ys, [], []
+    h = [xs[k + 1] - xs[k] for k in range(n - 1)]
+    d = [(ys[k + 1] - ys[k]) / h[k] for k in range(n - 1)]
+    if n == 2:
+        m = [d[0], d[0]]
+    else:
+        m = [0.0] * n
+        for k in range(1, n - 1):
+            if d[k - 1] * d[k] > 0:
+                w1 = 2 * h[k] + h[k - 1]
+                w2 = h[k] + 2 * h[k - 1]
+                m[k] = (w1 + w2) / (w1 / d[k - 1] + w2 / d[k])
+        m[0] = _edge_slope(h[0], h[1], d[0], d[1])
+        m[n - 1] = _edge_slope(h[n - 2], h[n - 3], d[n - 2], d[n - 3])
+    start = [m[k] for k in range(n - 1)]
+    end = [m[k + 1] for k in range(n - 1)]
+    for k in range(n - 1):
+        a = start[k] - d[k]
+        b = d[k] - end[k]
+        if a >= 0 and b >= 0:
+            if a > 2 * b:
+                start[k] = d[k] + 2 * b
+            elif 2 * a < b:
+                end[k] = d[k] - 2 * a
+    return xs, ys, start, end
+
+
+def _pchip_value(points: Points, spend: float) -> float:
+    if spend <= 0 or not points:
+        return 0.0
+    xs, ys, start, end = _hermite(points)
+    n = len(xs)
+    if spend >= xs[n - 1]:
+        return ys[n - 1]
+    if n < 2:
+        return 0.0
+    i = bisect_right(xs, spend) - 1
+    x0 = xs[i]
+    h = xs[i + 1] - x0
+    t = (spend - x0) / h
+    u = 1 - t
+    return ((1 + 2 * t) * u * u * ys[i] + t * u * u * h * start[i]
+            + t * t * (3 - 2 * t) * ys[i + 1] + t * t * (t - 1) * h * end[i])
+
+
+# Relative tolerance when checking that a curve's slopes fall.
+CONCAVE_TOL = 1e-9
+
+
+def curve_shape(points: Points) -> dict | None:
+    """None when the points are concave (each segment's return on spend,
+    from (0, 0), is no higher than the one before); otherwise where the
+    return first rises: {"rising_from": spend, "rising_to": spend}."""
+    xs, ys, _, _ = _hermite(points)
+    slopes = [(ys[k + 1] - ys[k]) / (xs[k + 1] - xs[k]) for k in range(len(xs) - 1)]
+    for k in range(1, len(slopes)):
+        if slopes[k] > slopes[k - 1] + CONCAVE_TOL * max(abs(slopes[k - 1]), 1.0):
+            return {"rising_from": xs[k], "rising_to": xs[k + 1]}
+    return None
+
+
+def quantile(values: list[float], q: float) -> float:
+    """Linear-interpolated quantile, ``q`` in [0, 1]."""
+    s = sorted(values)
+    if not s:
+        raise ValueError("no values")
+    pos = (len(s) - 1) * q
+    lo, hi = math.floor(pos), math.ceil(pos)
+    return s[lo] + (s[hi] - s[lo]) * (pos - lo)
+
+
+def _opt_float(v) -> float | None:
+    return float(v) if v not in (None, "") else None
+
+
+ROI_DEFINITION_KEY = "switch_off"
+ROI_DEFINITION = (
+    "Switch-off ROI: the outcome lost if the channel were switched off for the whole "
+    "period, per unit of its spend. It includes every synergy the channel is part of, so "
+    "it means the same for every engine: Meridian, PyMC-Marketing and Robyn have no synergy "
+    "term and report exactly this counterfactual; for hb (and any model given a synergy) the "
+    "synergy is added to the channel's own effect. mROI is the return on one more unit, with "
+    "synergies scaled as budget scenarios scale them.")
+OWN_EFFECT_LABEL = ("Own effect only: the channel's own response curve, synergy excluded "
+                    "(hb's own-effect ROI). Not comparable with other engines' ROI.")
+
+
+@dataclass(frozen=True)
+class Channel:
+    name: str
+    spend: float
+    incremental_outcome: float
+    roi: float
+    mroi: float | None
+    # Point-estimate curve (posterior mean for Meridian), sorted by spend.
+    response_curve: Points
+    # One curve per posterior draw; empty when no draws were exported.
+    draws: tuple[Points, ...] = ()
+    # "pchip" (monotone cubic) or "linear" between curve points.
+    interpolation: str = "pchip"
+    # Switch-off outcome and mROI as the exporter computed them (hb, which
+    # has synergy terms); None means compute from the curve and synergies.
+    switch_off_outcome: float | None = None
+    switch_off_mroi: float | None = None
+
+    def predict(self, spend: float, draw: int | None = None) -> float:
+        """Incremental outcome at a spend level (point curve, or one draw)."""
+        if spend < 0:
+            raise ValueError(f"spend for {self.name} must be >= 0, got {spend}")
+        if draw is not None:
+            return interpolate(self.draws[draw], spend, self.interpolation)
+        if not self.response_curve:
+            # No curve exported: only the current point is known.
+            return self.incremental_outcome if spend == self.spend else math.nan
+        return interpolate(self.response_curve, spend, self.interpolation)
+
+    @property
+    def max_curve_spend(self) -> float:
+        return self.response_curve[-1][0] if self.response_curve else self.spend
+
+
+@dataclass(frozen=True)
+class Interaction:
+    """Extra outcome two channels produce together, beyond their own curves.
+
+    ``lift`` is the extra outcome at current spend. At other spend levels it
+    scales with how much of each channel's current response is kept:
+
+        lift * (f_a(s_a) / f_a(current_a)) * (f_b(s_b) / f_b(current_b))
+
+    so it inherits each channel's saturation and falls to zero if either
+    channel is switched off.
+    """
+
+    channel_a: str
+    channel_b: str
+    lift: float
+    # "estimated" by the model, or "input" (supplied from elsewhere).
+    source: str = "input"
+    # The lift on each posterior draw, when the model estimated it.
+    lift_draws: tuple[float, ...] = ()
+
+    @property
+    def name(self) -> str:
+        return f"{self.channel_a} x {self.channel_b}"
+
+    def lift_at(self, draw: int | None) -> float:
+        return self.lift if draw is None or not self.lift_draws else self.lift_draws[draw]
+
+
+def extrapolation_flag(rng: dict | None, current: float, scenario: float) -> dict | None:
+    """The extrapolation rule on one spend range (export_common.spend_range
+    stats): the implied average on-air week, scenario / current times the
+    observed mean, against the observed weekly range. None when inside."""
+    if not rng or current <= 0 or abs(scenario - current) <= 1e-9 * current:
+        return None
+    implied = scenario / current * rng["mean_on_week"]
+    base = {"implied_mean_weekly_spend": round(implied, 2),
+            "observed_weekly_range": [rng["min_on_week"], rng["max_week"]]}
+    if implied > rng["max_week"] * (1 + 1e-9):
+        return {"direction": "above", **base, "note": (
+            f"An average on-air week would spend {implied:,.0f}; the highest week "
+            f"observed was {rng['max_week']:,.0f}. Above that the curve's shape comes "
+            "from the prior, not the data.")}
+    never_off = rng["weeks_on"] == rng["weeks"]
+    if (implied < rng["min_on_week"] * (1 - 1e-9)) and (implied > 0 or never_off):
+        return {"direction": "below", **base, "note": (
+            f"An average on-air week would spend {implied:,.0f}; the lowest on-air "
+            f"week observed was {rng['min_on_week']:,.0f}"
+            + ("" if implied > 0 else ", and the channel was never off") + ". Below "
+            "that the curve's shape comes from the prior, not the data.")}
+    return None
+
+
+@dataclass(frozen=True)
+class MMMResults:
+    model_name: str
+    outcome: str
+    currency: str
+    period: str
+    total_outcome: float
+    baseline_outcome: float
+    channels: dict[str, Channel]
+    interactions: tuple[Interaction, ...] = ()
+    ci_level: float = 0.9
+    notes: dict = field(default_factory=dict)
+    # Observed national weekly spend per channel (export_common.spend_range);
+    # empty for exports written before v0.9.
+    spend_range: dict = field(default_factory=dict)
+    # The period's length in weekly rows (export_common.stamp_spend_range);
+    # None for exports without it, whose period is read as calendar dates.
+    period_weeks: int | None = None
+    # Each channel's carryover as fitted ({"type": "geometric", "decay",
+    # "decay_ci90", "l_max", "normalised"}), for designs that ramp a spend
+    # change through it; empty when the export doesn't record it.
+    carryover: dict = field(default_factory=dict)
+    # Fit diagnostics exported from the model (see model_health).
+    health: dict = field(default_factory=dict)
+    # Lift tests used to calibrate ROI priors, keyed by channel.
+    calibration: dict = field(default_factory=dict)
+    # True when the export says which channels were calibrated (even none).
+    calibration_recorded: bool = False
+    # "roi_prior" (Meridian: tests shape the ROI prior) or "likelihood"
+    # (PyMC-Marketing: tests are extra observations the model must fit).
+    calibration_kind: str = "roi_prior"
+    # What fitted the model, e.g. "Google Meridian 2.2.2" or "PyMC-Marketing 1.5.0".
+    engine: str = ""
+    # How curves are drawn between their points: "pchip" or "linear".
+    interpolation: str = "pchip"
+    # What the draws are: "posterior" (Meridian, PyMC-Marketing), or
+    # "model_selection" (Robyn: one curve per Pareto-optimal model), where
+    # intervals are the range across models and probabilities are counts.
+    uncertainty_kind: str = "posterior"
+    # National holdout weeks: ({"date", "actual", "predicted"}, ...), from
+    # holdout_predictions.csv when the exporter wrote one.
+    holdout_predictions: tuple = ()
+    # Hash of the data the model was fitted on ({"sha256", "file"}), if exported.
+    data_fingerprint: dict | None = None
+    # Geo-level sub-models, keyed by geo (see for_geo).
+    geos: dict = field(default_factory=dict, compare=False)
+    # Creative effectiveness rows (creative_summary.csv) and attribute effects.
+    creatives: tuple = ()
+    creative_attributes: tuple = ()
+
+    # ------------------------------------------------------------------ load
+
+    @classmethod
+    def load(cls, data_dir: str | Path) -> "MMMResults":
+        data_dir = Path(data_dir)
+        info = json.loads((data_dir / "model_info.json").read_text(encoding="utf-8"))
+        method = info.get("interpolation", "pchip")
+        if method not in INTERPOLATIONS:
+            raise ValueError(f"model_info.json interpolation must be one of "
+                             f"{INTERPOLATIONS}, got {method!r}")
+        kind = info.get("uncertainty_kind", "posterior")
+        if kind not in UNCERTAINTY_KINDS:
+            raise ValueError(f"model_info.json uncertainty_kind must be one of "
+                             f"{UNCERTAINTY_KINDS}, got {kind!r}")
+
+        tables = {name: _read_csv(data_dir / f"{name}.csv", required=name == "channel_summary")
+                  for name in ("channel_summary", "response_curves", "response_curve_draws",
+                               "interactions", "interaction_draws", "creative_summary",
+                               "creative_attributes_effects")}
+        geo_names = sorted({r.get("geo") or "" for r in tables["channel_summary"]} - {""})
+        base = dict(
+            model_name=info.get("model_name", "mmm"),
+            outcome=info.get("outcome", "revenue"),
+            currency=info.get("currency", ""),
+            period=info.get("period", ""),
+            ci_level=float(info.get("ci_level", 0.9)),
+            notes=info.get("notes", {}),
+            spend_range=info.get("spend_range") or {},
+            period_weeks=info.get("period_weeks"),
+            carryover=info.get("carryover") or {},
+            health=info.get("health") or {},
+            calibration_recorded="calibration" in info,
+            calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
+            engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
+            interpolation=method,
+            uncertainty_kind=kind,
+            data_fingerprint=info.get("data_fingerprint"),
+        )
+        geo_info = info.get("geos") or {}
+        geos = {}
+        geo_ranges = info.get("spend_range_geo") or {}
+        for g in geo_names:
+            gi = geo_info.get(g, {})
+            geos[g] = cls._build(tables, g, {**base, "model_name": f"{base['model_name']} ({g})",
+                                             "spend_range": geo_ranges.get(g, {}),
+                                             "notes": {**base["notes"], "geo_view": g}},
+                                 gi.get("total_outcome"), gi.get("baseline_outcome"), {})
+        national = cls._build(tables, "", base, info.get("total_outcome"),
+                              info.get("baseline_outcome"),
+                              (info.get("calibration") or {}).get("channels", {}))
+        return replace(
+            national, geos=geos,
+            holdout_predictions=tuple(
+                {"date": r["date"], "actual": float(r["actual"]),
+                 "predicted": float(r["predicted"])}
+                for r in _read_csv(data_dir / "holdout_predictions.csv")),
+            creatives=tuple(_creative_row(r) for r in tables["creative_summary"]),
+            creative_attributes=tuple(_attribute_row(r)
+                                      for r in tables["creative_attributes_effects"]))
+
+    @classmethod
+    def _build(cls, tables: dict, geo: str, base: dict, total, baseline,
+               calibration: dict) -> "MMMResults":
+        """One (national or geo) results object from the rows for ``geo``."""
+        def rows(name):
+            return [r for r in tables[name] if (r.get("geo") or "") == geo]
+        method = base["interpolation"]
+        where = f" for geo {geo!r}" if geo else ""
+
+        curves: dict[str, list[tuple[float, float]]] = defaultdict(list)
+        for row in rows("response_curves"):
+            curves[row["channel"]].append(
+                (float(row["spend"]), float(row["incremental_outcome"]))
+            )
+
+        draw_curves: dict[str, dict[int, list[tuple[float, float]]]] = defaultdict(
+            lambda: defaultdict(list)
+        )
+        for row in rows("response_curve_draws"):
+            draw_curves[row["channel"]][int(row["draw"])].append(
+                (float(row["spend"]), float(row["incremental_outcome"]))
+            )
+
+        channels: dict[str, Channel] = {}
+        for row in rows("channel_summary"):
+            name = row["channel"]
+            mroi = row.get("mroi")
+            by_draw = draw_curves.get(name, {})
+            channel = Channel(
+                name=name,
+                spend=float(row["spend"]),
+                incremental_outcome=float(row["incremental_outcome"]),
+                roi=float(row["roi"]),
+                mroi=float(mroi) if mroi not in (None, "") else None,
+                response_curve=tuple(sorted(curves.get(name, []))),
+                draws=tuple(tuple(sorted(by_draw[d])) for d in sorted(by_draw)),
+                interpolation=method,
+                switch_off_outcome=_opt_float(row.get("switch_off_outcome")),
+                switch_off_mroi=_opt_float(row.get("switch_off_mroi")),
+            )
+            if channel.draws and not channel.response_curve:
+                channel = _with_mean_curve(channel)
+            channels[name] = channel
+
+        n_draws = 0
+        if draw_curves:
+            counts = {n: len(c.draws) for n, c in channels.items()}
+            if len(set(counts.values())) > 1:
+                raise ValueError(
+                    "response_curve_draws.csv must have the same number of draws "
+                    f"for every channel{where}, got {counts}")
+            n_draws = min(counts.values(), default=0)
+
+        lift_draws: dict[tuple[str, str], dict[int, float]] = defaultdict(dict)
+        for row in rows("interaction_draws"):
+            lift_draws[(row["channel_a"], row["channel_b"])][int(row["draw"])] = float(row["lift"])
+        interactions = []
+        for row in rows("interactions"):
+            a, b = row["channel_a"], row["channel_b"]
+            for ch in (a, b):
+                if ch not in channels:
+                    raise ValueError(f"interactions.csv names unknown channel {ch!r}")
+            by_draw = lift_draws.get((a, b), {})
+            if by_draw and sorted(by_draw) != list(range(n_draws)):
+                raise ValueError(
+                    f"interaction_draws.csv has {len(by_draw)} draws for {a} x {b}{where}; "
+                    f"the curves have {n_draws}")
+            interactions.append(Interaction(
+                a, b, float(row["lift"]), source=row.get("source") or "input",
+                lift_draws=tuple(by_draw[d] for d in sorted(by_draw))))
+
+        for ch in calibration:
+            if ch not in channels:
+                raise ValueError(f"model_info.json calibration names unknown channel {ch!r}")
+
+        media_total = sum(c.incremental_outcome for c in channels.values())
+        synergy_total = sum(i.lift for i in interactions)
+        total = float(total if total is not None else media_total + synergy_total)
+        return cls(
+            **base,
+            total_outcome=total,
+            baseline_outcome=float(
+                baseline if baseline is not None else total - media_total - synergy_total),
+            channels=channels,
+            interactions=tuple(interactions),
+            calibration=calibration,
+        )
+
+    # --------------------------------------------------------------- helpers
+
+    def with_interpolation(self, method: str) -> "MMMResults":
+        """The same model drawn with another interpolation ("pchip" or "linear")."""
+        if method not in INTERPOLATIONS:
+            raise ValueError(f"interpolation must be one of {INTERPOLATIONS}, got {method!r}")
+        return replace(self, interpolation=method, channels={
+            n: replace(c, interpolation=method) for n, c in self.channels.items()})
+
+    def without_interactions(self) -> "MMMResults":
+        """The same model with synergy left out: channel curves only."""
+        return replace(self, interactions=(), geos={
+            g: r.without_interactions() for g, r in self.geos.items()})
+
+    def list_geos(self) -> list[str]:
+        return sorted(self.geos)
+
+    def for_geo(self, geo: str | None) -> "MMMResults":
+        """The geo's own model (its curves, spend and synergy), or the
+        national one when ``geo`` is None or empty."""
+        if not geo:
+            return self
+        if not self.geos:
+            raise ValueError(f"{self.model_name} has no geo-level results; leave geo out")
+        try:
+            return self.geos[geo]
+        except KeyError:
+            raise KeyError(f"Unknown geo {geo!r}. Known geos: "
+                           f"{', '.join(self.list_geos())}") from None
+
+    @property
+    def n_draws(self) -> int:
+        return min((len(c.draws) for c in self.channels.values()), default=0)
+
+    def _channel(self, name: str) -> Channel:
+        try:
+            return self.channels[name]
+        except KeyError:
+            known = ", ".join(sorted(self.channels))
+            raise KeyError(f"Unknown channel {name!r}. Known channels: {known}") from None
+
+    @property
+    def model_selection(self) -> bool:
+        return self.uncertainty_kind == "model_selection"
+
+    def _ci(self, values: list[float]) -> list[float]:
+        """Credible interval over posterior draws; for model-selection
+        spread (a handful of models, not a posterior) the full range."""
+        if self.model_selection:
+            return [min(values), max(values)]
+        tail = (1 - self.ci_level) / 2
+        return [quantile(values, tail), quantile(values, 1 - tail)]
+
+    def _share(self, flags: list[bool], key: str) -> dict:
+        """P(...) over posterior draws, or "k of N models" for model-selection
+        spread. ``key`` is the probability field's suffix, e.g. "change_positive"."""
+        k, n = sum(flags), len(flags)
+        if self.model_selection:
+            names = {"change_positive": "models_with_gain",
+                     "roi_above_1": "models_with_roi_above_1",
+                     "synergy_positive": "models_with_positive_synergy"}
+            return {names[key]: {"count": k, "of": n, "text": f"{k} of {n} models"}}
+        return {f"probability_{key}": k / n}
+
+    def _uncertainty(self) -> dict:
+        if self.n_draws and self.model_selection:
+            return {
+                "uncertainty_kind": "model_selection",
+                "uncertainty": f"range across {self.n_draws} Pareto-optimal models in "
+                               "the selected cluster (model-selection spread, not a "
+                               "posterior)",
+            }
+        if self.n_draws:
+            return {
+                "ci_level": self.ci_level,
+                "uncertainty": f"{self.ci_level:.0%} credible intervals from "
+                               f"{self.n_draws} posterior draws",
+            }
+        return {"uncertainty": "point estimates only (no posterior draws exported)"}
+
+    def _synergy(self, inter: Interaction, spend: dict[str, float],
+                 draw: int | None) -> float:
+        ratio = 1.0
+        for name in (inter.channel_a, inter.channel_b):
+            c = self.channels[name]
+            current = c.predict(c.spend, draw)
+            if not current or math.isnan(current):
+                return 0.0
+            ratio *= c.predict(spend[name], draw) / current
+        return inter.lift_at(draw) * ratio
+
+    def _evaluate(self, spend: dict[str, float], draw: int | None = None
+                  ) -> tuple[dict[str, float], dict[str, float]]:
+        """Outcome per channel and per interaction for a full spend map."""
+        per_channel = {n: self.channels[n].predict(spend[n], draw) for n in spend}
+        per_inter = {i.name: self._synergy(i, spend, draw) for i in self.interactions}
+        return per_channel, per_inter
+
+    def _total(self, spend: dict[str, float], draw: int | None = None) -> float:
+        ch, inter = self._evaluate(spend, draw)
+        return sum(ch.values()) + sum(inter.values())
+
+    def _current_spend(self) -> dict[str, float]:
+        return {n: c.spend for n, c in self.channels.items()}
+
+    # ----------------------------------------------------------------- tools
+
+    def list_channels(self) -> list[str]:
+        return sorted(self.channels)
+
+    def synergy(self, inter: Interaction) -> dict:
+        """One synergy at current spend, with its interval and P(> 0) when
+        the model estimated it per draw."""
+        out = {"channels": [inter.channel_a, inter.channel_b], "lift": inter.lift,
+               "source": inter.source}
+        if inter.lift_draws:
+            out["lift_ci"] = self._ci(list(inter.lift_draws))
+            out.update(self._share([v > 0 for v in inter.lift_draws], "synergy_positive"))
+        if inter.source == "input":
+            out["note"] = ("Supplied with the model (an experiment or another model), not "
+                           "estimated by it.")
+        return out
+
+    def _synergies_of(self, name: str) -> list[Interaction]:
+        return [i for i in self.interactions if name in (i.channel_a, i.channel_b)]
+
+    def _switch_off(self, c: Channel, draw: int | None) -> tuple[float, float | None]:
+        """Outcome lost if channel ``c`` were off for the whole period, and the
+        return on one more unit, both as budget scenarios compute them
+        (``_total``): its own effect plus every synergy it's part of, since a
+        synergy falls to zero when either channel is off. With no synergy
+        these are the exported incremental outcome and mROI, unchanged."""
+        syn = self._synergies_of(c.name)
+        if draw is None and not syn:
+            return c.incremental_outcome, c.mroi
+        own = c.incremental_outcome if draw is None else c.predict(c.spend, draw)
+        lost = own + sum(i.lift_at(draw) for i in syn)
+        if draw is None and c.switch_off_outcome is not None:
+            return c.switch_off_outcome, c.switch_off_mroi
+        if draw is None and not c.response_curve:
+            return lost, None
+        cur = self._current_spend()
+        new = {**cur, c.name: c.spend * (1 + MROI_STEP)}
+        marg = (self._total(new, draw) - self._total(cur, draw)) / (c.spend * MROI_STEP)
+        return lost, marg
+
+    def channel_roi(self, name: str) -> dict:
+        """ROI by one definition for every engine: switch-off (see ROI_DEFINITION).
+        A model with synergies also gets ``own_effect``: the channel's own
+        curve alone, synergy excluded (hb's own-effect ROI)."""
+        c = self._channel(name)
+        syn = self._synergies_of(c.name)
+        lost, mroi = self._switch_off(c, None)
+        out = {
+            "channel": c.name,
+            "spend": c.spend,
+            "incremental_outcome": lost,
+            # No synergy: the exported ROI is already switch-off ROI, kept exactly.
+            "roi": (lost / c.spend if c.spend else float("nan")) if syn else c.roi,
+            "mroi": mroi if syn else c.mroi,
+            "roi_definition": ROI_DEFINITION_KEY,
+            "currency": self.currency,
+            "period": self.period,
+        }
+        own = {"incremental_outcome": c.incremental_outcome, "roi": c.roi, "mroi": c.mroi}
+        if self.n_draws and c.spend > 0:
+            draws = range(self.n_draws)
+            pairs = [self._switch_off(c, d) for d in draws]
+            inc = [v for v, _ in pairs]
+            out["incremental_outcome_ci"] = self._ci(inc)
+            out["roi_ci"] = self._ci([v / c.spend for v in inc])
+            out["mroi_ci"] = self._ci([m for _, m in pairs])
+            out.update(self._share([v > c.spend for v in inc], "roi_above_1"))
+            if syn:
+                own_inc = [c.predict(c.spend, d) for d in draws]
+                bump = c.spend * (1 + MROI_STEP)
+                own["incremental_outcome_ci"] = self._ci(own_inc)
+                own["roi_ci"] = self._ci([v / c.spend for v in own_inc])
+                own["mroi_ci"] = self._ci(
+                    [(c.predict(bump, d) - c.predict(c.spend, d)) / (c.spend * MROI_STEP)
+                     for d in draws])
+        if syn:
+            out["own_effect"] = {"label": OWN_EFFECT_LABEL, **own}
+        out.update(self._uncertainty())
+        if self.calibration_recorded:
+            out["calibration"] = self._calibration_for(c.name)
+        warnings = self.health.get("channel_warnings", {}).get(c.name)
+        if warnings:
+            out["model_warnings"] = list(warnings)
+        shape = self.curve_shape(c.name)
+        if shape:
+            out["curve_shape"] = shape
+        ident = (self.notes.get("curve_shape") or {}).get(c.name)
+        if isinstance(ident, dict) and ident.get("note"):
+            out["curve_shape_identification"] = ident
+        geo_diff = self.notes.get("geo_differences") or {}
+        gd = (geo_diff.get("channels") or {}).get(c.name)
+        if self.notes.get("geo_view") and gd and gd.get("status"):
+            g = self.notes["geo_view"]
+            lo, hi = gd["geo_sd_interval"]
+            out["regional_note"] = {
+                "none": (f"No meaningful regional differences on {c.name} (spread {lo:.2f} to "
+                         f"{hi:.2f}, all below {geo_diff.get('threshold', 0.05):.2f}): "
+                         f"{g}'s figure is essentially the national one."),
+                "indistinguishable": (
+                    f"Regional differences on {c.name} may exist but can't be distinguished "
+                    f"from this data (spread {lo:.2f} to {hi:.2f}): {g}'s figure is pooled "
+                    "toward the national one."),
+                "differ": (f"Regions differ on {c.name} (spread {lo:.2f} to {hi:.2f}); "
+                           f"{g}'s effect relative to the channel's: "
+                           + (lambda r: f"{r['relative_effect']:.2f} ({r['interval'][0]:.2f} "
+                              f"to {r['interval'][1]:.2f})." if r else "not exported.")(
+                               (gd.get("by_geo") or {}).get(g))),
+            }[gd["status"]]
+        syn = [i for i in self.interactions if c.name in (i.channel_a, i.channel_b)]
+        if syn:
+            out["synergies"] = [
+                {"with": i.channel_b if i.channel_a == c.name else i.channel_a,
+                 **self.synergy(i)} for i in syn]
+            out["synergy_note"] = (
+                "ROI above is switch-off ROI: it includes the whole of each synergy the "
+                "channel is part of, since switching either channel off loses it, so the two "
+                "channels' switch-off outcomes overlap by the synergy and don't add up to the "
+                "total. own_effect is the channel's own curve alone; contribution shares "
+                "count each synergy once, for the pair.")
+        return out
+
+    def curve_shape(self, name: str) -> dict | None:
+        """None when the channel's curve is concave (each extra unit of spend
+        returns no more than the one before). Otherwise a flag saying where
+        returns rise, plus how many draws aren't concave."""
+        c = self._channel(name)
+        where = curve_shape(c.response_curve) if c.response_curve else None
+        bent = sum(curve_shape(d) is not None for d in c.draws[: self.n_draws])
+        if where is None and not bent:
+            return None
+        out: dict = {"concave": where is None}
+        if where:
+            lo, hi = where["rising_from"], where["rising_to"]
+            out["rising_between"] = [lo, hi]
+            out["note"] = (f"{c.name}'s curve is not concave: the return on extra spend "
+                           f"rises between {lo:,.0f} and {hi:,.0f} (an S-shaped curve), "
+                           "so marginal ROI does not fall steadily with spend there.")
+        if bent:
+            out["draws_not_concave"] = bent
+            noun = "models" if self.model_selection else "posterior draws"
+            out.setdefault("note", f"{c.name}'s estimated curve is concave, but")
+            out["note"] += (f" {bent} of {self.n_draws} {noun} give a curve that "
+                            "is not concave.")
+        return out
+
+    def _calibration_for(self, name: str) -> dict:
+        tests = self.calibration.get(name)
+        if not tests:
+            return {"calibrated": False,
+                    "note": "Not calibrated: this channel's ROI comes from the model alone."}
+        tests = tests if isinstance(tests, list) else [tests]
+        parts = []
+        for t in tests:
+            p = f"lift test ROI {t['experiment_roi']:.2f}"
+            if t.get("standard_error") is not None:
+                p += f" (SE {t['standard_error']:.2f})"
+            if t.get("start_date") and t.get("end_date"):
+                p += f", {t['start_date']} to {t['end_date']}"
+            parts.append(p)
+        one = len(tests) == 1
+        if self.calibration_kind == "likelihood":
+            how = (" The model was fitted with " + ("this test" if one else "these tests")
+                   + " as extra observations, which pull its response curve toward "
+                   + ("the test's" if one else "the tests'") + " result.")
+        elif self.calibration_kind == "objective":
+            how = (" Robyn used " + ("this test" if one else "these tests")
+                   + " as a third objective when choosing among its models: models whose "
+                   "effect in the test window is far from the measured lift ranked lower. "
+                   "It doesn't constrain the curve directly.")
+            lifts = [t["model_lift"] for t in tests if t.get("model_lift") is not None]
+            if lifts:
+                how += (" The selected model's effect in the test window: "
+                        + ", ".join(f"{v:,.0f}" for v in lifts) + " vs measured "
+                        + ", ".join(f"{t['robyn']['liftAbs']:,.0f}" for t in tests
+                                    if t.get("model_lift") is not None and t.get("robyn"))
+                        + ".")
+        else:
+            how = (" The model's ROI prior for this channel was built from "
+                   + ("this test." if one else "these tests."))
+        return {
+            "calibrated": True,
+            "experiments": tests,
+            "note": "Calibrated with experiment: " + "; ".join(parts) + "." + how,
+        }
+
+    def model_health(self) -> dict:
+        """Fit diagnostics with a plain-English verdict and warnings."""
+        h = self.health
+        if not h:
+            return {
+                "verdict": "Unknown",
+                "explanation": "No diagnostics were exported with this model, so "
+                               "its fit can't be checked. Re-export with "
+                               "rapid-mmm-export to include them.",
+                "warnings": [],
+            }
+
+        # Our own short warnings, keyed by the model check that covers the
+        # same ground, so that check's longer message isn't repeated.
+        own: dict[str, list[tuple[bool, str]]] = {}  # check -> [(is_fatal, msg)]
+        rhat = h.get("max_r_hat")
+
+        fit = h.get("fit", {})
+        level = "national" if "national" in fit else next(iter(fit), None)
+        test = (fit.get(level) or {}).get("test") if level else None
+        if test:
+            if test.get("r_squared") is not None and test["r_squared"] < 0:
+                own.setdefault("Goodness of fit", []).append((True, (
+                    f"Holdout R² is {test['r_squared']:.2f}: the model predicts "
+                    "held-out weeks worse than their average.")))
+            if test.get("mape") is not None and test["mape"] > HOLDOUT_MAPE_CAUTION:
+                own.setdefault("Goodness of fit", []).append((False, (
+                    f"Holdout error is high: MAPE {test['mape']:.0%} on weeks the "
+                    f"model didn't see (above {HOLDOUT_MAPE_CAUTION:.0%}).")))
+
+        fatal, caution = [], []
+        # The shared convergence standard replaces whatever the engine (or an
+        # older export) judged R-hat, divergences and ESS by.
+        shared = {c["name"]: c for c in sampler_checks(h)}
+        exported = h.get("checks", [])
+        checks = [shared.pop(c.get("name"), c) for c in exported] + list(shared.values())
+        order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
+        status = max(((c.get("status") or "PASS").upper() for c in checks),
+                     key=lambda x: order.get(x, 0), default=(h.get("status") or "").upper())
+        for chk in checks:
+            st = (chk.get("status") or "").upper()
+            name = chk.get("name", "Check")
+            if name in own:
+                # The model failing the check makes our warnings for it fatal.
+                for is_fatal, msg in own.pop(name):
+                    (fatal if is_fatal or st == "FAIL" else caution).append(msg)
+                continue
+            msg = f"{name}: {chk.get('message') or st.lower()}"
+            if st == "FAIL":
+                fatal.append(msg)
+            elif st == "REVIEW":
+                caution.append(msg)
+        for items in own.values():
+            for is_fatal, msg in items:
+                (fatal if is_fatal else caution).append(msg)
+
+        if status == "FAIL" or fatal:
+            verdict = "Not reliable"
+            explanation = ("The model failed at least one critical check. Don't base "
+                           "budget decisions on it until the issues below are fixed.")
+        elif status == "REVIEW" or caution:
+            verdict = "Usable with caution"
+            explanation = ("The model passed the critical checks, but some results "
+                           "need a closer look before you act on them.")
+        else:
+            verdict = "Healthy"
+            explanation = "The model passed all of its exported quality checks."
+
+        out = {
+            "verdict": verdict,
+            "explanation": explanation,
+            "warnings": fatal + caution,
+            "status": h.get("status"),
+            "status_summary": h.get("summary"),
+            "health_score": h.get("health_score"),
+            "max_r_hat": rhat,
+            "max_r_hat_parameter": h.get("max_r_hat_parameter"),
+            "fit": fit,
+            "holdout": bool(test),
+            "holdout_window": h.get("holdout_window"),
+            **({"holdout_clean": False, "holdout_caveat": h["holdout_leak"]}
+               if h.get("holdout_leak") else {}),
+            "channel_warnings": h.get("channel_warnings", {}),
+            "calibrated_channels": sorted(self.calibration),
+            "checks": checks,
+            "convergence_standard": CONVERGENCE_STANDARD,
+        }
+        if self.engine or h.get("source"):
+            out["source"] = self.engine or h["source"]
+        if h.get("notes"):
+            out["notes"] = h["notes"]
+        return out
+
+    def channel_contribution(self, name: str | None = None) -> dict:
+        """Each channel's incremental outcome as a share of total outcome.
+
+        With ``name`` returns one channel; otherwise all channels, the
+        interaction terms and baseline.
+        """
+        def share(v: float) -> float | None:
+            return v / self.total_outcome if self.total_outcome else None
+
+        def row(c: Channel) -> dict:
+            r = {
+                "channel": c.name,
+                "incremental_outcome": c.incremental_outcome,
+                "share_of_total": share(c.incremental_outcome),
+            }
+            if self.n_draws:
+                ci = self._ci([c.predict(c.spend, d) for d in range(self.n_draws)])
+                r["incremental_outcome_ci"] = ci
+                r["share_of_total_ci"] = [share(v) for v in ci]
+            return r
+
+        if name is not None:
+            return {**row(self._channel(name)), "outcome": self.outcome,
+                    "period": self.period, **self._uncertainty()}
+        return {
+            "outcome": self.outcome,
+            "period": self.period,
+            "total_outcome": self.total_outcome,
+            "baseline_outcome": self.baseline_outcome,
+            "baseline_share": share(self.baseline_outcome),
+            "channels": [row(self.channels[n]) for n in self.list_channels()],
+            "interactions": [
+                {"channels": [i.channel_a, i.channel_b],
+                 "incremental_outcome": i.lift,
+                 "share_of_total": share(i.lift),
+                 **({"incremental_outcome_ci": self._ci(list(i.lift_draws))}
+                    if i.lift_draws else {})}
+                for i in self.interactions
+            ],
+            **self._uncertainty(),
+        }
+
+    def summary(self) -> dict:
+        total_spend = sum(c.spend for c in self.channels.values())
+        media_inc = sum(c.incremental_outcome for c in self.channels.values())
+        synergy = sum(i.lift for i in self.interactions)
+        total_inc = media_inc + synergy
+        out = {
+            "model_name": self.model_name,
+            **({"engine": self.engine} if self.engine else {}),
+            "outcome": self.outcome,
+            "currency": self.currency,
+            "period": self.period,
+            "total_outcome": self.total_outcome,
+            "total_spend": total_spend,
+            "total_incremental_outcome": total_inc,
+            "interaction_outcome": synergy,
+            "total_roi": total_inc / total_spend if total_spend else None,
+            "channels": [self.channel_roi(n) for n in self.list_channels()],
+            "interactions": [self.synergy(i) for i in self.interactions],
+        }
+        if self.geos:
+            out["geos"] = self.list_geos()
+        if self.creatives:
+            out["creatives"] = len(self.creatives)
+        if self.n_draws and total_spend:
+            cur = self._current_spend()
+            totals = [self._total(cur, d) for d in range(self.n_draws)]
+            out["total_incremental_outcome_ci"] = self._ci(totals)
+            out["total_roi_ci"] = [v / total_spend for v in self._ci(totals)]
+        if self.notes:
+            out["notes"] = self.notes
+        if self.health:
+            out["model_health"] = self.model_health()["verdict"]
+        if self.calibration_recorded:
+            out["calibrated_channels"] = sorted(self.calibration)
+        out.update(self._uncertainty())
+        return out
+
+    def run_scenario(self, budget: dict[str, float]) -> dict:
+        """Predict incremental outcome for a spend allocation.
+
+        Channels missing from ``budget`` keep their current spend.
+        """
+        for name, value in budget.items():
+            self._channel(name)  # validate names up front
+            if value < 0:
+                raise ValueError(f"spend for {name} must be >= 0, got {value}")
+        current = self._current_spend()
+        scenario = {n: float(budget.get(n, s)) for n, s in current.items()}
+
+        cur_ch, cur_int = self._evaluate(current)
+        new_ch, new_int = self._evaluate(scenario)
+
+        draws = range(self.n_draws)
+        d_cur = [self._evaluate(current, d) for d in draws]
+        d_new = [self._evaluate(scenario, d) for d in draws]
+
+        rows = []
+        for name in self.list_channels():
+            r = {
+                "channel": name,
+                "current_spend": current[name],
+                "scenario_spend": scenario[name],
+                "current_incremental_outcome": cur_ch[name],
+                "scenario_incremental_outcome": new_ch[name],
+                "change": new_ch[name] - cur_ch[name],
+            }
+            if scenario[name] > self.channels[name].max_curve_spend:
+                r["warning"] = ("spend is beyond the model's curve; treated as "
+                                "fully saturated")
+            ext = self._extrapolation(name, current[name], scenario[name])
+            if ext:
+                r["extrapolation"] = ext
+            shp = self._shape_caution(name, current[name], scenario[name])
+            if shp:
+                r["curve_shape"] = shp
+            if self.n_draws:
+                r["change_ci"] = self._ci(
+                    [n[0][name] - c[0][name] for c, n in zip(d_cur, d_new)])
+            rows.append(r)
+
+        inter_rows = []
+        for i in self.interactions:
+            r = {
+                "channels": [i.channel_a, i.channel_b],
+                "current_outcome": cur_int[i.name],
+                "scenario_outcome": new_int[i.name],
+                "change": new_int[i.name] - cur_int[i.name],
+            }
+            if self.n_draws:
+                r["change_ci"] = self._ci(
+                    [n[1][i.name] - c[1][i.name] for c, n in zip(d_cur, d_new)])
+            inter_rows.append(r)
+
+        cur_spend = sum(current.values())
+        new_spend = sum(scenario.values())
+        cur_out = sum(cur_ch.values()) + sum(cur_int.values())
+        new_out = sum(new_ch.values()) + sum(new_int.values())
+        out = {
+            "currency": self.currency,
+            "total_current_spend": cur_spend,
+            "total_scenario_spend": new_spend,
+            "total_current_incremental_outcome": cur_out,
+            "total_scenario_incremental_outcome": new_out,
+            "total_change": _change((cur_ch, cur_int), (new_ch, new_int)),
+            "scenario_roi": new_out / new_spend if new_spend else None,
+            "channels": rows,
+        }
+        if inter_rows:
+            out["interactions"] = inter_rows
+        if self.n_draws:
+            changes = [_change(c, n) for c, n in zip(d_cur, d_new)]
+            out["total_change_ci"] = self._ci(changes)
+            out.update(self._share([v > 0 for v in changes], "change_positive"))
+        out.update(self._uncertainty())
+        out["note"] = ("Interpolated from exported response curves; spend beyond "
+                       "the last curve point is treated as fully saturated.")
+        ext = [r["channel"] for r in rows if "extrapolation" in r]
+        if ext:
+            out["extrapolation_note"] = (
+                f"{', '.join(ext)}: the scenario implies an average on-air week outside the "
+                "weekly spend observed in the training weeks, so the predicted change rests "
+                "on the model's prior for the curve's shape rather than on data.")
+        shp = [r for r in rows if "curve_shape" in r]
+        if shp:
+            out["curve_shape_note"] = " ".join(
+                f"{r['channel']}: {r['curve_shape']['message']}" for r in shp)
+        return out
+
+    # A move this large (either way) counts as "large" for a channel whose
+    # shape is only weakly identified (contraction signal alone).
+    LARGE_MOVE = 0.2
+
+    def _shape_caution(self, name: str, current: float, scenario: float) -> dict | None:
+        """The model's own curve-shape signals (hb's notes.curve_shape) for a
+        scenario that moves the channel. Too few spend levels: any move away
+        from current spend. Weak contraction only: moves over LARGE_MOVE."""
+        info = (self.notes.get("curve_shape") or {}).get(name)
+        if not isinstance(info, dict) or current <= 0:
+            return None
+        move = scenario / current - 1
+        if abs(move) <= 1e-9:
+            return None
+        if info.get("spend_levels_ok") is False:
+            return {"signal": "spend_levels", "status": info.get("status"),
+                    "message": ("the model can't identify this channel's curve shape from "
+                                "the data (too few spend levels): don't trust predictions at "
+                                "other spend levels; a scale-up test would help.")}
+        if info.get("contraction_ok") is False and abs(move) > self.LARGE_MOVE:
+            return {"signal": "contraction", "status": info.get("status"),
+                    "message": ("the curve shape is only weakly identified: returns near "
+                                "current spend are reliable, but a move this large relies "
+                                "partly on the model's assumptions.")}
+        return None
+
+    def _extrapolation(self, name: str, current: float, scenario: float) -> dict | None:
+        """Whether a scenario's spend for a channel implies an average on-air
+        week outside the weekly spend observed in the training weeks (this
+        model's own range: national, or the geo's for a geo model). Budget
+        scenarios scale every week of the period by scenario / current, so the
+        implied average on-air week is that ratio times the observed mean."""
+        return extrapolation_flag(self.spend_range.get(name), current, scenario)
+
+    def optimize_budget(
+        self,
+        total_budget: float | None = None,
+        min_spend: dict[str, float] | None = None,
+        max_spend: dict[str, float] | None = None,
+        max_change_pct: float | None = None,
+        step: float | None = None,
+        objective: str = "mean",
+        min_prob_gain: float | None = None,
+    ) -> dict:
+        """Find the spend split that maximises predicted incremental outcome.
+
+        - ``total_budget``: amount to allocate; defaults to current total spend.
+        - ``min_spend`` / ``max_spend``: per-channel bounds.
+        - ``max_change_pct``: limit each channel to +/- this fraction of its
+          current spend (e.g. 0.3 for +/-30%), a common guardrail.
+        - ``objective``: "mean" maximises the outcome on the point-estimate
+          curves (the default). "p10" maximises the 10th percentile of total
+          outcome across the draws: a cautious plan that protects the bad case.
+        - ``min_prob_gain``: only accept plans that beat current spend in at
+          least this share of draws (e.g. 0.8), and maximise the objective
+          among those.
+
+        Spend is never pushed past a channel's last curve point, because the
+        model has no evidence there. "mean" without a floor uses greedy
+        marginal allocation and pairwise rebalancing on the point curves. With
+        "p10" or a floor, the search runs on the draws: it starts from the
+        better of that plan and current spend and moves money between pairs
+        of channels, with a step that shrinks from 1/50 to 1/1000 of the
+        budget. Every plan is scored on every draw.
+        """
+        if objective not in OBJECTIVES:
+            raise ValueError(f"objective must be one of {OBJECTIVES}, got {objective!r}")
+        if min_prob_gain is not None and not 0 < min_prob_gain < 1:
+            raise ValueError(f"min_prob_gain must be between 0 and 1, got {min_prob_gain}")
+        draw_based = objective != "mean" or min_prob_gain is not None
+        if draw_based and not self.n_draws:
+            raise ValueError(f"objective {objective!r} and min_prob_gain need draws "
+                             "(response_curve_draws.csv); this model has none")
+        min_spend = min_spend or {}
+        max_spend = max_spend or {}
+        for name in [*min_spend, *max_spend]:
+            self._channel(name)
+        names = self.list_channels()
+        for n in names:
+            if not self.channels[n].response_curve:
+                raise ValueError(f"channel {n} has no response curve to optimise on")
+        current = self._current_spend()
+        total = float(sum(current.values()) if total_budget is None else total_budget)
+        if total < 0:
+            raise ValueError("total_budget must be >= 0")
+        if max_change_pct is not None and max_change_pct < 0:
+            raise ValueError("max_change_pct must be >= 0")
+
+        lo, hi = {}, {}
+        for n in names:
+            c = self.channels[n]
+            low = float(min_spend.get(n, 0.0))
+            high = c.max_curve_spend
+            if n in max_spend:
+                high = min(high, float(max_spend[n]))
+            if max_change_pct is not None:
+                low = max(low, c.spend * (1 - max_change_pct))
+                high = min(high, c.spend * (1 + max_change_pct))
+            if low > high + 1e-9:
+                raise ValueError(
+                    f"constraints for {n} are infeasible: min {low:,.0f} > max {high:,.0f}")
+            lo[n], hi[n] = low, max(low, high)
+        if sum(lo.values()) > total + 1e-6:
+            raise ValueError(
+                f"minimum spend across channels ({sum(lo.values()):,.0f}) exceeds "
+                f"total_budget ({total:,.0f})")
+
+        step = float(step) if step else max(total / 2000, 1.0)
+        plan = self._mean_plan(names, lo, hi, total, step)
+        search = {"method": "greedy marginal allocation + pairwise rebalancing on "
+                            "point-estimate curves"}
+        if draw_based:
+            plan, search = self._draw_search(plan, names, lo, hi, total, objective,
+                                             min_prob_gain)
+
+        plan = {n: round(v, 2) for n, v in plan.items()}
+        result = self.run_scenario(plan)
+        unallocated = round(max(total - sum(plan.values()), 0.0), 2)
+        scores = self._plan_scores(plan)
+        result["optimizer"] = {
+            "objective": objective,
+            "min_prob_gain": min_prob_gain,
+            "objective_value": (scores["p10_total_outcome"] if objective == "p10"
+                                else result["total_scenario_incremental_outcome"]),
+            "scores": scores,
+            "total_budget": total,
+            "allocated": round(sum(plan.values()), 2),
+            "unallocated": unallocated,
+            "bounds": {n: [round(lo[n], 2), round(hi[n], 2)] for n in names},
+            **search,
+        }
+        if min_prob_gain is not None and scores["share_with_gain"] < min_prob_gain - 1e-12:
+            result["optimizer"]["warning"] = (
+                f"No plan found that beats current spend in at least {min_prob_gain:.0%} "
+                f"of {self._draw_noun()}; this is the closest "
+                f"({scores['share_with_gain']:.0%}).")
+        elif unallocated > step:
+            result["optimizer"]["warning"] = (
+                "Part of the budget was left unallocated: every channel reached "
+                "its upper bound or the end of its response curve.")
+        return result
+
+    def _draw_noun(self) -> str:
+        return f"{self.n_draws} models" if self.model_selection else \
+            f"{self.n_draws} posterior draws"
+
+    def _mean_plan(self, names, lo, hi, total, step) -> dict[str, float]:
+        """Greedy marginal allocation then pairwise rebalancing, on the
+        point-estimate curves (plus interactions)."""
+        plan = dict(lo)
+        remaining = total - sum(plan.values())
+        value = self._total(plan)
+        while remaining > 1e-9:
+            best, best_gain, best_inc = None, 0.0, 0.0
+            for n in names:
+                inc = min(step, remaining, hi[n] - plan[n])
+                if inc <= 1e-9:
+                    continue
+                gain = (self._total({**plan, n: plan[n] + inc}) - value) / inc
+                if gain > best_gain + 1e-12:
+                    best, best_gain, best_inc = n, gain, inc
+            if best is None:
+                break  # nothing left with a positive return inside the bounds
+            plan[best] += best_inc
+            remaining -= best_inc
+            value = self._total(plan)
+
+        # Rebalance: move steps between channels while it helps (handles
+        # interactions, which make one channel's return depend on another's).
+        for _ in range(10_000):
+            best_move, best_value = None, value + 1e-9
+            for a in names:
+                for b in names:
+                    if a == b:
+                        continue
+                    amt = min(step, plan[a] - lo[a], hi[b] - plan[b])
+                    if amt <= 1e-9:
+                        continue
+                    v = self._total({**plan, a: plan[a] - amt, b: plan[b] + amt})
+                    if v > best_value:
+                        best_move, best_value = (a, b, amt), v
+            if best_move is None:
+                break
+            a, b, amt = best_move
+            plan[a] -= amt
+            plan[b] += amt
+            value = best_value
+        return plan
+
+    def creative_effectiveness(self, channel: str | None = None) -> dict:
+        """How each creative performs against its channel, and which creative
+        attributes help, from the hb engine's creative_summary.csv."""
+        if not self.creatives:
+            return {"available": False,
+                    "note": "This model has no creative-level results; the hb engine "
+                            "estimates them when the fit config has a creatives section."}
+        if channel is not None:
+            self._channel(channel)
+        rows = [dict(r) for r in self.creatives if channel is None or r["channel"] == channel]
+        if channel is not None and not rows:
+            return {"available": False, "channel": channel,
+                    "note": f"{channel} has no creative-level spend in this model."}
+        for r in rows:
+            lo, hi = r.get("relative_effect_low"), r.get("relative_effect_high")
+            if r.get("flags"):
+                r["reading"] = ("Not estimated on its own (" + r["flags"] + "): its effect "
+                                "is what its attributes predict.")
+            elif lo is not None and lo > 1:
+                r["reading"] = "More effective than its channel's average creative."
+            elif hi is not None and hi < 1:
+                r["reading"] = "Less effective than its channel's average creative."
+            else:
+                r["reading"] = "Can't be told apart from its channel's average creative."
+        rows.sort(key=lambda r: (r["channel"], -(r.get("relative_effect") or 0)))
+        out = {
+            "available": True,
+            "channel": channel,
+            "currency": self.currency,
+            "period": self.period,
+            "creatives": rows,
+            "attributes": [dict(a) for a in self.creative_attributes],
+            "how_to_read": (
+                "relative_effect is a creative's effect per unit of spend against its "
+                "channel's spend-weighted average (1 = average; 1.2 = 20% more effective). "
+                "Attribute effects compare a level with the reference level, within "
+                "channels. Intervals are " + f"{self.ci_level:.0%} credible intervals."),
+        }
+        flagged = [r["creative"] for r in rows if r.get("flags")]
+        if flagged:
+            out["flagged"] = flagged
+        return out
+
+    def _draw_totals(self, plan: dict[str, float], memo: dict) -> list[float]:
+        """Total outcome (channels + synergy) on every draw, with per-channel
+        curve values memoised by (channel, spend)."""
+        def vals(n: str, s: float) -> list[float]:
+            key = (n, s)
+            if key not in memo:
+                c = self.channels[n]
+                memo[key] = [c.predict(s, d) for d in range(self.n_draws)]
+            return memo[key]
+
+        per = {n: vals(n, plan[n]) for n in plan}
+        cur = {n: vals(n, c.spend) for n, c in self.channels.items()}
+        totals = []
+        for d in range(self.n_draws):
+            t = sum(per[n][d] for n in plan)
+            for i in self.interactions:
+                ratio = 1.0
+                for n in (i.channel_a, i.channel_b):
+                    if not cur[n][d] or math.isnan(cur[n][d]):
+                        ratio = 0.0
+                        break
+                    ratio *= per[n][d] / cur[n][d]
+                t += i.lift_at(d) * ratio
+            totals.append(t)
+        return totals
+
+    def _draw_search(self, start, names, lo, hi, total, objective, floor):
+        memo: dict = {}
+        base = self._draw_totals(self._current_spend(), memo)
+        point = {"value": None}
+
+        def key(plan) -> tuple:
+            totals = self._draw_totals(plan, memo)
+            share = sum(t - b > 0 for t, b in zip(totals, base)) / len(totals)
+            goal = quantile(totals, 0.1) if objective == "p10" else self._total(plan)
+            # Reach the floor first, then maximise the objective.
+            return (min(share, floor) if floor is not None else 0.0, goal)
+
+        best_plan, best_key = None, None
+        for cand in (start, self._current_spend()):
+            cand = {n: min(max(cand[n], lo[n]), hi[n]) for n in names}
+            k = key(cand)
+            if best_key is None or k > best_key:
+                best_plan, best_key = dict(cand), k
+        plan, current_key = best_plan, best_key
+        fractions = (50, 100, 200, 500, 1000)
+        evaluations = 0
+        for frac in fractions:
+            step = total / frac
+            while True:
+                best_move, best_move_key = None, current_key
+                for a in names:
+                    for b in names:
+                        if a == b:
+                            continue
+                        amt = min(step, plan[a] - lo[a], hi[b] - plan[b])
+                        if amt <= 1e-9:
+                            continue
+                        cand = {**plan, a: plan[a] - amt, b: plan[b] + amt}
+                        k = key(cand)
+                        evaluations += 1
+                        if k > best_move_key and (k[0] > best_move_key[0]
+                                                   or k[1] > best_move_key[1] + 1e-9):
+                            best_move, best_move_key = cand, k
+                if best_move is None:
+                    break
+                plan, current_key = best_move, best_move_key
+        point["value"] = current_key
+        what = ("10th percentile of total outcome" if objective == "p10"
+                else "outcome on the point-estimate curves")
+        floor_text = (f", among plans that beat current spend in at least {floor:.0%} "
+                      f"of {self._draw_noun()}" if floor is not None else "")
+        return plan, {
+            "method": f"pairwise moves maximising the {what}{floor_text}; scored on "
+                      f"{self._draw_noun()}; step from 1/{fractions[0]} to "
+                      f"1/{fractions[-1]} of the budget",
+            "step": round(total / fractions[-1], 2),
+            "evaluations": evaluations,
+        }
+
+    def _plan_scores(self, plan: dict[str, float]) -> dict:
+        """How a plan does under every objective, so plans found with
+        different objectives can be compared on the same terms."""
+        out = {"mean_gain": self._total(plan) - self._total(self._current_spend())}
+        if not self.n_draws:
+            return out
+        memo: dict = {}
+        totals = self._draw_totals(plan, memo)
+        base = self._draw_totals(self._current_spend(), memo)
+        gains = [t - b for t, b in zip(totals, base)]
+        out["p10_total_outcome"] = quantile(totals, 0.1)
+        out["p10_gain"] = quantile(gains, 0.1)
+        out["share_with_gain"] = sum(g > 0 for g in gains) / len(gains)
+        if self.model_selection:
+            out["p10_note"] = (f"10th percentile across {self.n_draws} models "
+                               "(model-selection spread, not a posterior)")
+        return out
+
+
+def _change(cur: tuple[dict, dict], new: tuple[dict, dict]) -> float:
+    """Scenario minus current, summed item by item, so an unchanged budget
+    gives exactly 0 (a difference of totals leaves rounding noise, which
+    would count as a gain or loss on some draws)."""
+    return (sum(new[0][k] - cur[0][k] for k in cur[0])
+            + sum(new[1][k] - cur[1][k] for k in cur[1]))
+
+
+def _opt_float(v) -> float | None:
+    return float(v) if v not in (None, "") else None
+
+
+def _creative_row(r: dict) -> dict:
+    out = {"creative": r["creative"], "channel": r["channel"],
+           "estimated_from": r.get("estimated_from") or "", "flags": r.get("flags") or ""}
+    for k in ("spend", "incremental_outcome", "roi", "relative_effect", "relative_effect_low",
+              "relative_effect_high", "probability_above_channel"):
+        out[k] = _opt_float(r.get(k))
+    return out
+
+
+def _attribute_row(r: dict) -> dict:
+    out = {"attribute": r["attribute"], "level": r["level"], "reference": r["reference"],
+           "label": f"{r['level']} vs {r['reference']}"}
+    for k in ("effect", "effect_low", "effect_high", "probability_above_1"):
+        out[k] = _opt_float(r.get(k))
+    return out
+
+
+def _read_csv(path: Path, required: bool = False) -> list[dict]:
+    if not path.exists():
+        if required:
+            raise FileNotFoundError(path)
+        return []
+    with path.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def _with_mean_curve(c: Channel) -> Channel:
+    spends = sorted({s for d in c.draws for s, _ in d})
+    mean = tuple(
+        (s, sum(interpolate(d, s, c.interpolation) for d in c.draws) / len(c.draws))
+        for s in spends
+    )
+    return replace(c, response_curve=mean)

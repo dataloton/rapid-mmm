@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-09T04:43:23Z",
+  "action": "export",
+  "model_name": "robyn-before",
+  "engine": "robyn",
+  "engine_version": "Robyn 3.12.1 (R 4.6.2)",
+  "rapid_mmm_version": "0.8.0",
+  "config_sha256": null,
+  "data_fingerprint": {
+    "sha256": "9646150f64c4d30bec0fb5fd738f034cc6e477c638dff469f1c547d72be2a6c4",
+    "file": "weekly.csv"
+  },
+  "export_folder": "robyn_before",
+  "period": "2024-07-01/2026-06-22",
+  "outcome": "revenue",
+  "currency": "USD",
+  "uncertainty_kind": "model_selection",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Usable with caution",
+    "status": "REVIEW"
+  },
+  "channels": {
+    "search": {
+      "spend": 398284.13,
+      "roi": 0.5662,
+      "mroi": 0.8282,
+      "roi_ci": [
+        0.528109,
+        0.594704
+      ],
+      "mroi_ci": [
+        0.694431,
+        0.88195
+      ],
+      "roi_definition": "switch_off"
+    },
+    "social": {
+      "spend": 326117.32,
+      "roi": 0.5498,
+      "mroi": 0.4178,
+      "roi_ci": [
+        0.513985,
+        0.590866
+      ],
+      "mroi_ci": [
+        0.305031,
+        0.407654
+      ],
+      "roi_definition": "switch_off"
+    },
+    "tv": {
+      "spend": 418908.34,
+      "roi": 0.6979,
+      "mroi": 0.8807,
+      "roi_ci": [
+        0.648981,
+        0.78021
+      ],
+      "mroi_ci": [
+        0.689848,
+        0.848543
+      ],
+      "roi_definition": "switch_off"
+    }
+  }
+}

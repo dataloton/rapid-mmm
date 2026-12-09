@@ -48,7 +48,8 @@ SAMPLE_NOISE_SD = 0.25
 # setting, not a change to the data or the model.
 SAMPLE_SAMPLING = {"chains": 4, "draws": 1000, "tune": 1000, "target_accept": 0.95,
                    "seed": 1}
-RECOVERY_SEEDS = {"synergy": 11, "no_synergy": 12, "sampler": 1}
+RECOVERY_SEEDS = {"synergy": 11, "no_synergy": 12, "sampler": 1,
+                  "zero_spread": 13}   # added 2026-12-08, before its first fit
 COLAB_SEEDS = list(range(1000, 1050))
 
 L_MAX = 4
@@ -90,8 +91,10 @@ def _mondays(start: datetime.date, n: int) -> list[str]:
 def simulate(seed: int, n_geos: int = 8, n_weeks: int = 104, synergy: float = 0.06,
              end: datetime.date = datetime.date(2026, 6, 29), analysis_weeks: int = 26,
              holdout_weeks: int = 8, tiny_creative: bool = True,
-             noise_sd: float = 0.03) -> dict:
-    """One dataset and its truth. ``synergy`` is gamma in scaled units (the
+             noise_sd: float = 0.03, geo_spread: float = 1.0) -> dict:
+    """One dataset and its truth. ``geo_spread`` scales the true geo spread
+    (0: every geo has the channel's effect; the random draws are the same
+    whatever it is, so it changes nothing else in the data). ``synergy`` is gamma in scaled units (the
     lift as a share of a geo's base level when both channels are saturated);
     0 gives a dataset with no synergy."""
     rng = np.random.default_rng(seed)
@@ -134,7 +137,7 @@ def simulate(seed: int, n_geos: int = 8, n_weeks: int = 104, synergy: float = 0.
     alpha = {"search": 0.2, "social": 0.4, "tv": 0.6}
     lam = {"search": 1.2, "social": 1.0, "tv": 0.8}
     beta = {"search": 0.25, "social": 0.12, "tv": 0.16}
-    geo_sd = {"search": 0.15, "social": 0.2, "tv": 0.2}
+    geo_sd = {c: v * geo_spread for c, v in {"search": 0.15, "social": 0.2, "tv": 0.2}.items()}
     beta_g = {c: beta[c] * np.exp(geo_sd[c] * rng.normal(0, 1, n_geos)) for c in CHANNELS}
     attrs = {n: a for c in CREATIVES for n, a in CREATIVES[c]}
     resid = {n: rng.normal(0, 0.1) for n in attrs}

@@ -15,9 +15,9 @@ import pytest
 pytest.importorskip("pymc_marketing")
 np = pytest.importorskip("numpy")
 
-from meridian_mcp import pymc_export as px  # noqa: E402
-from meridian_mcp.export_common import write_export  # noqa: E402
-from meridian_mcp.results import MMMResults  # noqa: E402
+from rapid_mmm import pymc_export as px  # noqa: E402
+from rapid_mmm.export_common import write_export  # noqa: E402
+from rapid_mmm.results import MMMResults  # noqa: E402
 
 from fit_data import CHANNELS, config_for, write_weekly_csv  # noqa: E402
 
@@ -103,7 +103,7 @@ def test_holdout_predictions_match_the_holdout_metrics(fitted):
     the data, and R², MAPE and wMAPE recomputed from it equal to the export's."""
     import csv as _csv
 
-    from meridian_mcp.export_common import fit_stats
+    from rapid_mmm.export_common import fit_stats
 
     _, export, out = fitted
     with (out / "holdout_predictions.csv").open(newline="", encoding="utf-8") as f:
@@ -120,11 +120,15 @@ def test_holdout_predictions_match_the_holdout_metrics(fitted):
         assert got[k] == pytest.approx(want[k], rel=1e-6), k
 
 
-def test_no_holdout_leakage(tmp_path):
+@pytest.mark.parametrize("pooling", [None, {"sd": 0.2}], ids=["unpooled", "geo-pooled"])
+def test_no_holdout_leakage(tmp_path, pooling):
     """Changing the held-out weeks' outcomes must not change the predictions
     for them: the holdout model is fitted on the training weeks only, and
     PyMC-Marketing takes its scales from the data it is fitted on. Same seed,
-    one core, seeded predictions: the two must match, not just be close."""
+    one core, seeded predictions: the two must match, not just be close.
+    The geo-pooled path scales by each geo's maximum; the perturbation
+    (x1.5 + 25,000) lifts every held-out week above it, so a leak through
+    the per-geo scales would show."""
     import json as _json
 
     from fit_data import perturb_holdout
@@ -135,6 +139,8 @@ def test_no_holdout_leakage(tmp_path):
         folder.mkdir()
         start = write_weekly_csv(folder / "weekly.csv")
         config = config_for(folder / "weekly.csv", start)
+        if pooling is not None:
+            config["model_spec"]["geo_pooling"] = pooling
         if perturb:
             assert perturb_holdout(folder / "weekly.csv", config["holdout"]["dates"][0][0]) == 16
         hold = _json.loads(px.fit(config).idata.attrs[px.ATTR_HOLDOUT])
@@ -144,3 +150,48 @@ def test_no_holdout_leakage(tmp_path):
     assert all(rb["actual"] > ra["actual"] for ra, rb in zip(a, b))   # the change took
     for ra, rb in zip(a, b):
         assert rb["predicted"] == pytest.approx(ra["predicted"], rel=1e-9), ra["date"]
+
+
+def test_roas_calibration_reaches_the_model_and_the_export(tmp_path):
+    """A registry test in ROAS mode goes through add_cost_per_target_calibration."""
+    start = write_weekly_csv(tmp_path / "weekly.csv")
+    config = config_for(tmp_path / "weekly.csv", start)
+    config.pop("holdout")
+    config.pop("calibration")
+    config["roas_calibration"] = [
+        {"channel": "search", "geo": g, "roas": 2.4, "sigma": 0.4, "experiment": "t1",
+         "revision": 1} for g in ("east", "west")]
+    mmm = px.fit(config)
+    assert any(name.startswith("cpt_calibration") for name in mmm.model.named_vars)
+    cal = px.extract(mmm, n_draws=20, currency="USD", model_name="roas")["model_info"]["calibration"]
+    rows = cal["roas"]["channels"]["search"]
+    assert [r["experiment"] for r in rows] == ["t1", "t1"]
+    assert "add_cost_per_target_calibration" in cal["roas"]["method"]
+
+
+def test_geo_pooling_scales_each_geo_by_its_training_maximum(tmp_path):
+    """With geo_pooling, spend and outcome are scaled per geo by the maximum
+    over the weeks the fit sees: the holdout model's scales come from the
+    training weeks only; the shapes are shared and the coefficients pooled."""
+    import json as _json
+
+    import pandas as pd
+
+    start = write_weekly_csv(tmp_path / "weekly.csv")
+    config = config_for(tmp_path / "weekly.csv", start)
+    config["model_spec"]["geo_pooling"] = {"sd": 0.2}
+    df, channels = px._read_frame(config)
+    hold = config["holdout"]["dates"][0][0]
+    train = df[df["week"] < pd.Timestamp(hold)]
+    m = px._build(config, channels)
+    m.build_model(train.drop(columns=["revenue"]), train["revenue"])
+    scales = m.get_scales_as_xarray()
+    want = train.groupby("region")["revenue"].max()
+    got = scales["target_scale"].to_series()
+    assert got.to_dict() == pytest.approx(want.to_dict())
+    dims = m.model.named_vars_to_dims
+    assert dims["saturation_lam"] == ("channel",) and dims["adstock_alpha"] == ("channel",)
+    assert dims["saturation_beta"] == ("region", "channel")
+    assert "saturation_beta_raw_sigma" in m.model.named_vars
+    with pytest.raises(ValueError, match="geo_column"):
+        px._build({**config, "geo_column": None}, channels)

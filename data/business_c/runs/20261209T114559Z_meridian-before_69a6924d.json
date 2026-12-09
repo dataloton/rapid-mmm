@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-09T11:45:59Z",
+  "action": "export",
+  "model_name": "meridian-before",
+  "engine": "meridian",
+  "engine_version": "Google Meridian 2.2.2",
+  "rapid_mmm_version": "0.8.0",
+  "config_sha256": null,
+  "data_fingerprint": {
+    "sha256": "a5d950579b22794be17da6bd383146a25ac193735bc44343dacca0a9c4e0e5fa",
+    "file": "meridian_weekly.csv"
+  },
+  "export_folder": "meridian_before",
+  "period": "2024-07-01/2026-06-22",
+  "outcome": "revenue",
+  "currency": "USD",
+  "uncertainty_kind": "posterior",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Usable with caution",
+    "status": "PASS"
+  },
+  "channels": {
+    "search": {
+      "spend": 398284.13,
+      "roi": 9.5747,
+      "mroi": 4.3769,
+      "roi_ci": [
+        7.056413,
+        12.836011
+      ],
+      "mroi_ci": [
+        3.469913,
+        5.214166
+      ],
+      "roi_definition": "switch_off"
+    },
+    "social": {
+      "spend": 326117.32,
+      "roi": 2.1256,
+      "mroi": 0.7112,
+      "roi_ci": [
+        0.379865,
+        7.348074
+      ],
+      "mroi_ci": [
+        0.142421,
+        1.87045
+      ],
+      "roi_definition": "switch_off"
+    },
+    "tv": {
+      "spend": 418908.34,
+      "roi": 1.3323,
+      "mroi": 0.8372,
+      "roi_ci": [
+        1.05442,
+        1.68563
+      ],
+      "mroi_ci": [
+        0.613838,
+        1.131948
+      ],
+      "roi_definition": "switch_off"
+    }
+  }
+}

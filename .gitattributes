@@ -1,0 +1,10 @@
+# Line endings: LF in the repository and in every checkout, so generators
+# run on Windows (which write LF) never show false changes in committed data.
+* text=auto eol=lf
+*.csv text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.txt text eol=lf
+*.png binary
+*.zip binary

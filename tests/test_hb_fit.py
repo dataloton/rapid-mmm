@@ -36,16 +36,17 @@ if importlib.util.find_spec("pymc") is None:  # pragma: no cover
 
 import generate_hb_data as gen  # noqa: E402
 
-from meridian_mcp import hb_export  # noqa: E402
-from meridian_mcp.export_common import write_export  # noqa: E402
-from meridian_mcp.results import MMMResults  # noqa: E402
+from rapid_mmm import hb_export  # noqa: E402
+from rapid_mmm.export_common import write_export  # noqa: E402
+from rapid_mmm.results import MMMResults  # noqa: E402
 
 N_GEOS = 4
 
 
-def _fit(tmp_path_factory, name: str, synergy: float):
+def _fit(tmp_path_factory, name: str, synergy: float, geo_spread: float = 1.0):
     folder = tmp_path_factory.mktemp(name)
-    ds = gen.simulate(gen.RECOVERY_SEEDS[name], n_geos=N_GEOS, synergy=synergy)
+    ds = gen.simulate(gen.RECOVERY_SEEDS[name], n_geos=N_GEOS, synergy=synergy,
+                      geo_spread=geo_spread)
     cfg = gen.write_dataset(ds, folder / "data")
     hb_export.fit(cfg, folder / "model", folder / "data")
     data, post, meta, spec = hb_export.load_saved(folder / "model")
@@ -133,7 +134,11 @@ def test_export_loads_in_server(with_synergy):
     r = MMMResults.load(folder)
     assert sorted(r.list_channels()) == ["search", "social", "tv"]
     nat = {x["channel"]: x for x in export["channel_summary"] if "geo" not in x}
-    assert r.channel_roi("tv")["roi"] == pytest.approx(nat["tv"]["roi"], rel=1e-3)
+    # Since v0.9 ROI is switch-off ROI (synergy included); the exported own
+    # ROI is the labelled own_effect. TV is in the TV x search synergy.
+    roi = r.channel_roi("tv")
+    assert roi["roi"] == pytest.approx(nat["tv"]["switch_off_roi"], rel=1e-3)
+    assert roi["own_effect"]["roi"] == pytest.approx(nat["tv"]["roi"], rel=1e-3)
 
 
 def test_lift_test_adds_a_likelihood_term():
@@ -156,6 +161,34 @@ def _holdout_predictions(folder: Path, cfg: dict) -> list[dict]:
     hb_export.fit(cfg, folder / "model", folder / "data")
     data, post, meta, spec = hb_export.load_saved(folder / "model")
     return hb_export.extract(data, post, meta, spec, n_draws=100)["holdout_predictions"]
+
+
+@pytest.mark.xfail(strict=True, reason=(
+    "hb's totals and ROI cover its analysis period, which here contains the 8 holdout "
+    "weeks; the other engines export training weeks only. Aligning hb's window is a "
+    "v0.9.1 code fix; period_weeks already follows hb's totals (20 weeks, not 12)."))
+def test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout(tmp_path):
+    """With a holdout, the totals cover the training weeks only, and
+    period_weeks counts exactly those weeks."""
+    import csv as _csv
+
+    ds = gen.simulate(gen.RECOVERY_SEEDS["synergy"], n_geos=3, n_weeks=60,
+                      analysis_weeks=20, holdout_weeks=8)
+    cfg = gen.write_dataset(ds, tmp_path / "data", sampling={
+        "chains": 1, "draws": 50, "tune": 50, "seed": 3, "cores": 1})
+    hb_export.fit(cfg, tmp_path / "model", tmp_path / "data")
+    data, post, meta, spec = hb_export.load_saved(tmp_path / "model")
+    info = hb_export.extract(data, post, meta, spec, n_draws=20)["model_info"]
+    lo, hi = info["period"].split("/")
+    with (tmp_path / "data" / "weekly.csv").open(newline="", encoding="utf-8") as f:
+        rows = [r for r in _csv.DictReader(f) if lo <= r["week"] <= hi]
+    weeks = sorted({r["week"] for r in rows})
+    assert info["total_outcome"] == pytest.approx(sum(float(r["revenue"]) for r in rows), rel=1e-9)
+    assert info["period_weeks"] == len(weeks)
+    h_lo, h_hi = ds["holdout"]["dates"][0]
+    assert (~data["train"]).sum() == 8
+    assert not any(h_lo <= w <= h_hi for w in weeks)          # training weeks only
+    assert info["period_weeks"] == 12
 
 
 def test_no_holdout_leakage(tmp_path):
@@ -190,3 +223,41 @@ def test_no_holdout_leakage(tmp_path):
     assert all(rb["actual"] > ra["actual"] for ra, rb in zip(a, b))   # the perturbation took
     for ra, rb in zip(a, b):
         assert rb["predicted"] == pytest.approx(ra["predicted"], rel=1e-6), ra["date"]
+
+
+def test_curve_shape_is_identified_where_spend_varies(with_synergy):
+    """Low-noise simulated data (3%) with spend varied across weeks: the
+    channel seen at the widest range of spend levels must have an identified
+    shape. Criterion fixed 2026-12-08 before this test was first run."""
+    _, export, _, _ = with_synergy
+    shape = export["model_info"]["notes"]["curve_shape"]
+    widest = max(shape, key=lambda c: (shape[c]["distinct_spend_levels"],
+                                       shape[c]["spend_range"]))
+    assert shape[widest]["distinct_spend_levels"] >= 4, shape
+    assert shape[widest]["shape_identified"], shape
+
+
+@pytest.fixture(scope="module")
+def zero_spread(tmp_path_factory):
+    return _fit(tmp_path_factory, "zero_spread", 0.06, geo_spread=0.0)
+
+
+def test_zero_geo_spread_is_recovered(zero_spread):
+    """Every geo has the same effect (as in business C). Criteria fixed
+    2026-12-08 before the first fit: every channel's ROI is covered, and hb
+    doesn't invent regional differences: for every channel the geo spread's
+    interval reaches below GEO_SD_DISTINGUISHABLE, so none is reported as
+    "regions differ"."""
+    truth, export, _, _ = zero_spread
+    assert all(v == 0 for v in truth["params"]["geo_sd"].values())
+    for ch, roi in truth["roi"].items():
+        lo, hi = _roi_interval(export, ch)
+        assert lo <= roi <= hi, f"{ch}: true ROI {roi:.2f} outside [{lo:.2f}, {hi:.2f}]"
+    gd = export["model_info"]["notes"]["geo_differences"]
+    assert not any(v["status"] == "differ" for v in gd["channels"].values()), gd
+
+
+def test_half_saturation_parameterisation_is_used(with_synergy):
+    """The v0.9 model: half-saturation with a spend-only prior centre."""
+    _, export, post, _ = with_synergy
+    assert "x_half" in post and "effect_at_ref" in post

@@ -1,0 +1,421 @@
+"""MCP server exposing marketing mix model (MMM) results as tools.
+
+Run with:  rapid-mmm-server   (stdio transport; meridian-mcp still works)
+
+Models are found via MMM_MODELS (a models.json path, or name=folder pairs),
+else MMM_DATA_DIR (one export folder, or a folder with models.json), else the
+bundled samples. Every tool takes an optional `model`; the first MMM is the
+default, so a single-model setup works exactly as before. Tools that answer
+about spend take an optional `geo` for a geo-level model (the hb engine): the
+answer is that geo's own curves, spend and synergy. Benchmark and MTA
+folders load as evidence (get_model_health, compare_models,
+get_mta_crosscheck), never as models.
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+
+from mcp.server.mcpserver import MCPServer
+
+from .compare import compare_models as _compare
+from .models import DEFAULT_DATA_DIR, ModelSet  # noqa: F401  (re-exported)
+from .results import MMMResults
+
+mcp = MCPServer("meridian-mmm")
+
+
+@lru_cache(maxsize=1)
+def get_models() -> ModelSet:
+    return ModelSet.from_env()
+
+
+def get_results(model: str | None = None, geo: str | None = None) -> MMMResults:
+    return get_models().get(model).for_geo(geo)
+
+
+def _tag(result: dict, model: str | None, geo: str | None = None) -> dict:
+    """Name the model in answers when more than one is loaded, and the geo
+    when the answer is for one."""
+    models = get_models()
+    if geo:
+        result = {"geo": geo, **result}
+    if len(models.names) > 1:
+        return {"model": model or models.default, **result}
+    return result
+
+
+@mcp.tool()
+def list_models() -> list[dict]:
+    """The models loaded (name, kind, engine, period, channels, health
+    verdict). kind is "mmm" for a marketing mix model; "benchmark" (a
+    no-media forecast) and "mta" (multi-touch attribution) are evidence:
+    listed, but not usable with channel, scenario or optimiser tools and
+    never part of compare_models' verdicts. The first MMM is the default for
+    every tool that takes `model`."""
+    return get_models().describe()
+
+
+@mcp.tool()
+def list_channels(model: str | None = None) -> list[str]:
+    """List the media channels in the MMM."""
+    return get_results(model).list_channels()
+
+
+@mcp.tool()
+def get_model_summary(model: str | None = None, geo: str | None = None) -> dict:
+    """Totals and per-channel spend, incremental outcome, ROI and mROI,
+    with credible intervals when posterior draws are available. For a Robyn
+    model the intervals are the range across its Pareto-optimal models
+    (model-selection spread, not a posterior), and the result says so.
+    Synergies list each pair's lift, whether the model estimated it or it
+    was supplied ("source"), and for an estimated one its interval and
+    P(synergy > 0). A geo-level model lists its `geos`; pass `geo` for one."""
+    return _tag(get_results(model, geo).summary(), model, geo)
+
+
+@mcp.tool()
+def get_channel_roi(channel: str, model: str | None = None, geo: str | None = None) -> dict:
+    """Spend, incremental outcome, ROI and marginal ROI for one channel, with
+    credible intervals and P(ROI > 1) when posterior draws are available.
+    For a Robyn model these become the range across its Pareto-optimal models
+    and "k of N models" with ROI above 1 (model-selection spread, not a
+    posterior). Says whether the channel's ROI was calibrated with a lift
+    test, lists any warnings the model's checks raised about the channel,
+    flags a response curve that isn't concave (curve_shape) and lists the
+    channel's synergies with their intervals. `geo`: that geo's ROI, for a
+    geo-level model."""
+    return _tag(get_results(model, geo).channel_roi(channel), model, geo)
+
+
+@mcp.tool()
+def get_model_health(model: str | None = None) -> dict:
+    """How far to trust the model: a plain-English verdict ("Healthy",
+    "Usable with caution", "Not reliable" or "Unknown") with warnings, plus
+    the diagnostics behind it: quality checks, max R-hat (chain convergence),
+    in-sample and holdout R², MAPE and wMAPE, per-channel warnings and which
+    channels were calibrated with experiments.
+    When a no-media benchmark is loaded (rapid-mmm-benchmark-arima), adds
+    what_media_adds: the model's holdout MAPE and R² against a forecast using
+    the same controls but no media, with a plain verdict; a model that
+    doesn't beat it is warned about and can't be "Healthy".
+    Check this before relying on ROI or budget answers."""
+    return _tag(get_models().model_health(model), model)
+
+
+@mcp.tool()
+def get_channel_contribution(channel: str | None = None, model: str | None = None,
+                             geo: str | None = None) -> dict:
+    """Share of total outcome driven by each channel, and by baseline.
+
+    Pass `channel` for one channel; leave it out for all channels. `geo`:
+    shares within that geo, for a geo-level model.
+    """
+    return _tag(get_results(model, geo).channel_contribution(channel), model, geo)
+
+
+@mcp.tool()
+def get_creative_effectiveness(channel: str | None = None, model: str | None = None) -> dict:
+    """How each creative performs against its channel (hb engine only).
+
+    Per creative: spend, incremental outcome, ROI and relative_effect, its
+    effect per unit of spend against the channel's spend-weighted average
+    (1 = average), with an interval, P(above the channel average) and a
+    plain reading. Creatives with too little spend, too few active weeks or
+    spend that moves with a sibling's are flagged: their effect is what
+    their attributes predict, not estimated on its own. Also the attribute
+    effects (e.g. 15s vs 30s), compared within channels. `channel` limits
+    the answer to one channel's creatives.
+    """
+    return _tag(get_results(model).creative_effectiveness(channel), model)
+
+
+@mcp.tool()
+def run_budget_scenario(budget: dict[str, float], model: str | None = None,
+                        geo: str | None = None) -> dict:
+    """Predict incremental outcome for a new spend per channel.
+
+    `budget` maps channel name to spend for the period; channels left out keep
+    their current spend. Returns per-channel and total changes vs. current,
+    including channel interactions. When the model exported posterior draws,
+    each change has a credible interval and the result includes the
+    probability that the total change is positive. For a Robyn model these
+    are the range across its models and "k of N models" with a gain. An
+    estimated synergy's own uncertainty is carried draw by draw. `geo`:
+    budget and answer for that geo alone, for a geo-level model.
+    """
+    return _tag(get_results(model, geo).run_scenario(budget), model, geo)
+
+
+@mcp.tool()
+def optimize_budget(
+    total_budget: float | None = None,
+    min_spend: dict[str, float] | None = None,
+    max_spend: dict[str, float] | None = None,
+    max_change_pct: float | None = None,
+    objective: str = "mean",
+    min_prob_gain: float | None = None,
+    model: str | None = None,
+    geo: str | None = None,
+) -> dict:
+    """Find the spend per channel that maximises predicted incremental outcome.
+
+    `total_budget` defaults to current total spend. `min_spend` / `max_spend`
+    map channel name to a bound. `max_change_pct` limits every channel to
+    +/- that fraction of its current spend (e.g. 0.3 for +/-30%). Spend is
+    never pushed past the end of a channel's response curve.
+
+    `objective`: "mean" (default) maximises the expected outcome; "p10"
+    maximises the 10th percentile of total outcome across the model's draws,
+    a cautious plan that gives up some expected gain to protect the downside.
+    `min_prob_gain` (e.g. 0.8) keeps only plans that beat the current one in
+    at least that share of draws (for Robyn: of models), then applies the
+    objective among them; a warning says so if no plan meets it. Both need
+    exported draws.
+
+    Returns the plan in the same shape as run_budget_scenario, plus an
+    `optimizer` block naming the objective used, its value, the plan's mean
+    gain, p10 and P(gain), and the bounds. `geo`: optimise that geo's
+    budget alone, for a geo-level model.
+    """
+    return _tag(get_results(model, geo).optimize_budget(
+        total_budget=total_budget,
+        min_spend=min_spend,
+        max_spend=max_spend,
+        max_change_pct=max_change_pct,
+        objective=objective,
+        min_prob_gain=min_prob_gain,
+    ), model, geo)
+
+
+@mcp.tool()
+def compare_models(models: list[str] | None = None,
+                   max_change_pct: float | None = None,
+                   objective: str = "mean",
+                   min_prob_gain: float | None = None,
+                   curves_only: bool = False) -> dict:
+    """Compare two or more models channel by channel.
+
+    For each channel: ROI, mROI and share of outcome with intervals from every
+    model, and a verdict: "agree" (ROI intervals overlap substantially),
+    "disagree", or "inconclusive" (a model's ROI interval is wider than the
+    ROI). Also whether the models rank channels the same way, whether their
+    optimised budgets move each channel the same direction, holdout fit when
+    the models held out the same window, warnings (different periods,
+    currencies, spend) and a plain-English summary that names the channels to
+    test with an experiment. ROI is switch-off ROI for every model (`roi_definition`):
+    the outcome lost if the channel were off for the whole period, per unit of
+    spend, synergy included; the optimiser runs on each model as loaded,
+    synergy included. `synergy` lists each model's synergies and whether they
+    were estimated or supplied. `curves_only` adds a labelled secondary view on
+    channel curves alone, without synergy (hb's own-effect ROI).
+    With three or more models, each channel also gets pairwise verdicts and,
+    when one model disagrees with all the others, names it as the outlier.
+    A Robyn model's intervals are the range across its Pareto-optimal models
+    (model-selection spread, not a posterior); a warning says so.
+    Refuses models whose recorded data fingerprints differ: models fitted on
+    different data can't be compared. Geo-level models are compared
+    nationally.
+    When evidence is loaded, adds sections that never enter the verdicts:
+    `benchmark` (each model's holdout MAPE against a no-media forecast, "what
+    media adds") and `mta` (the MTA cross-check, as get_mta_crosscheck).
+    `models` defaults to all loaded MMMs; `max_change_pct`, `objective` and
+    `min_prob_gain` are passed to each model's optimiser.
+    """
+    ms = get_models()
+    names = models or ms.names
+    return _compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct,
+                    objective=objective, min_prob_gain=min_prob_gain,
+                    evidence=ms.evidence, curves_only=curves_only)
+
+
+@mcp.tool()
+def get_mta_crosscheck(method: str | None = None, evidence: str | None = None,
+                       models: list[str] | None = None) -> dict:
+    """Multi-touch attribution (MTA) as a cross-check on the MMMs' ROI.
+
+    Per channel: MTA ROAS by attribution method (last-click, linear, Markov
+    removal effect, Shapley), each MMM's ROI, and the ratio MTA ROAS / MMM
+    ROI ("MTA credits more" above 1.5, "MTA credits less" below 0.67). States
+    the caveats: MTA is correlational, over-credits lower-funnel channels and
+    can't see offline media, so channels without tracked touchpoints (e.g.
+    TV) are "not measurable by MTA", never zero. Evidence only: never part of
+    the models' agreement verdicts. `method` picks one attribution method;
+    `evidence` picks the MTA folder when several are loaded; `models`
+    defaults to all MMMs.
+    """
+    ms = get_models()
+    if not ms.mta:
+        raise ValueError("No MTA evidence is loaded. Import it with rapid-mmm-import-mta "
+                         "and list its folder in models.json.")
+    name = evidence or next(iter(ms.mta))
+    if name not in ms.mta:
+        raise ValueError(f"{name!r} isn't MTA evidence; loaded: {', '.join(ms.mta)}")
+    from .evidence import mta_crosscheck
+    return mta_crosscheck(ms.mta[name], {n: ms.get(n) for n in (models or ms.names)},
+                          method=method, name=name)
+
+
+def _workspace():
+    from .models import workspace_dir
+    return workspace_dir()
+
+
+@mcp.tool()
+def list_experiments(channel: str | None = None) -> dict:
+    """The experiment registry: every geo test registered, once each.
+
+    Per test: id and revision, design (go_dark, scale_up, creative_swap or
+    factorial), channel(s), dates, geos per group, the lift (or, for a
+    factorial test, the interaction) with its standard error and interval,
+    whether the two analysis methods agreed, and the reliability check's
+    false positive rate and assurance. Every engine's calibration pulls
+    matching tests from this registry. `channel` keeps only tests on it.
+    """
+    from . import registry
+    folder = registry.registry_dir(workspace=_workspace())
+    tests = registry.list_experiments(folder, channel=channel)
+    return {"registry": str(folder), "experiments": tests,
+            "note": ("No experiments registered yet." if not tests else
+                     "Lifts are totals over the treated geos and weeks; negative for a "
+                     "go-dark test (outcome lost when spend was removed).")}
+
+
+@mcp.tool()
+def get_experiment(experiment_id: str) -> dict:
+    """One registered test in full: its design, reliability report, both
+    analysis methods' results, the registered lift, and earlier revisions."""
+    from . import registry
+    return registry.get(registry.registry_dir(workspace=_workspace()), experiment_id)
+
+
+def _panel():
+    from .geo_data import load_workspace_panel
+    return load_workspace_panel(_workspace())
+
+
+@mcp.tool()
+def design_experiment(design: str = "go_dark", channel: str | None = None,
+                      channels: list[str] | None = None, creatives: dict[str, str] | None = None,
+                      weeks: int = 8, spend_change_pct: float | None = None,
+                      geos: list[str] | None = None, rope: float | None = None,
+                      seed: int = 0, register_as: str | None = None,
+                      planned_on_air: list[bool] | None = None,
+                      planned_weekly_spend: dict[str, float] | None = None,
+                      cooldown_weeks: int = 0) -> dict:
+    """Propose a geo test and say how likely it is to give a clear answer.
+
+    design: go_dark (switch `channel` off in treated geos), scale_up (raise
+    it by `spend_change_pct`, default 0.5), creative_swap (move `channel`'s
+    spend from creatives.control to creatives.treatment), or factorial (a
+    2x2 test of `channels` [A, B], each on or off, which measures their
+    interaction; needs at least 8 geos, 16+ recommended).
+
+    Geos are matched on pre-period weekly outcome (correlation, level and
+    trend), then randomised within matched pairs (re-randomised with a
+    fixed seed until balanced). Returns the groups, pre-period balance
+    (warnings if poor), each model's expected effect from its draws, and a
+    placebo-in-time reliability check on past weeks: false positive rate,
+    assurance (chance of a clear answer if the models are right) and
+    indeterminacy under a ROPE rule, plus what would help when the answer
+    is unlikely to be clear (longer, bigger change, more geos). Needs
+    workspace.json with weekly geo data. `register_as` saves it to the
+    registry as a planned test.
+
+    go_dark and scale_up also take `planned_on_air` (one flag per test week),
+    `planned_weekly_spend` ({geo: spend per on-air week}, every geo) and
+    `cooldown_weeks` (weeks after the test still measured, so carryover
+    counts). Models whose export records the adstock have the spend change
+    run through it; others are then left out, with the reason in warnings.
+    """
+    from . import design as _design
+    out = _design.design_experiment(get_models().models, _panel(), design=design,
+                                    channel=channel, channels=channels, creatives=creatives,
+                                    weeks=weeks, spend_change_pct=spend_change_pct, geos=geos,
+                                    rope=rope, seed=seed, planned_on_air=planned_on_air,
+                                    planned_weekly_spend=planned_weekly_spend,
+                                    cooldown_weeks=cooldown_weeks)
+    if register_as:
+        from . import analysis, registry
+        rec = registry.register(registry.registry_dir(workspace=_workspace()),
+                                analysis.plan_record(out, exp_id=register_as))
+        out["registered"] = {"id": rec["id"], "revision": rec["revision"],
+                             "start_date": rec["start_date"], "end_date": rec["end_date"]}
+    return out
+
+
+@mcp.tool()
+def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
+                               channels: list[str] | None = None,
+                               fixed_cost: float = 0.0) -> dict:
+    """Which test to run next: candidate geo tests ranked by how much they'd
+    cut the models' disagreement (objective "disagreement") or uncertainty
+    ("uncertainty") about ROI, per unit of cost (net outcome given up, plus
+    `fixed_cost` per test). Each candidate comes from design_experiment,
+    with its assurance and false positive rate.
+    """
+    from .recommend import recommend_next_measurement as _rec
+    return _rec(get_models().models, _panel(), weeks=weeks, objective=objective,
+                channels=channels, fixed_cost=fixed_cost)
+
+
+@mcp.tool()
+def analyze_experiment(experiment_id: str, start_date: str | None = None,
+                       end_date: str | None = None, methods: list[str] | None = None,
+                       register: bool = True, source: str = "real") -> dict:
+    """Analyse a registered test once its weeks are in the geo data, with
+    PyFixest (difference in differences, cluster-robust by geo) and CausalPy
+    (Bayesian synthetic control), and say whether they agree. With
+    `register`, the result becomes a new revision of the test, which every
+    engine's calibration then uses (unless the methods disagree). Needs the
+    optional extras rapid-mmm[pyfixest] and rapid-mmm[causalpy] (or
+    RAPID_MMM_PYFIXEST_PYTHON / RAPID_MMM_CAUSALPY_PYTHON); CausalPy takes
+    minutes.
+    """
+    from . import analysis, registry
+    from .geo_data import geo_data_spec
+    folder = registry.registry_dir(workspace=_workspace())
+    rec = registry.get(folder, experiment_id)
+    found = geo_data_spec(_workspace())
+    if not found:
+        raise ValueError("analyze_experiment needs workspace.json with geo_data")
+    spec, base = found
+    start, end = start_date or rec["start_date"], end_date or rec["end_date"]
+    res = analysis.analyze(spec, base, rec, start, end, methods or analysis.METHODS)
+    out = {"experiment_id": experiment_id, **res}
+    if register:
+        new = analysis.build_record(rec, res, exp_id=experiment_id, start_date=start,
+                                    end_date=end, outcome=rec.get("outcome", "revenue"),
+                                    currency=rec.get("currency"), source=source,
+                                    notes=rec.get("notes", ""))
+        saved = registry.register(folder, new)
+        out["registered"] = {"id": saved["id"], "revision": saved["revision"]}
+    return out
+
+
+@mcp.tool()
+def get_run_history(channel: str | None = None, model: str | None = None) -> dict:
+    """How the estimates moved across fits and exports over time.
+
+    Every fit or export records a run: engine and version, config hash, data
+    fingerprint, health verdict and each channel's ROI and mROI with
+    intervals. Consecutive runs of the same model are compared, and a move
+    is flagged when a point estimate falls outside the other run's interval.
+    Changes of data or config between runs are marked, since they are a
+    reason for estimates to move. `channel` and `model` (the model_name in
+    the export) narrow it down.
+    """
+    import os
+    from pathlib import Path
+
+    from .history import run_history
+    runs = Path(os.environ.get("MMM_RUNS") or (_workspace() / "runs"))
+    return run_history(runs, channel=channel, model=model)
+
+
+def main() -> None:
+    mcp.run()
+
+
+if __name__ == "__main__":
+    main()

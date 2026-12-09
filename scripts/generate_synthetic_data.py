@@ -43,10 +43,10 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from meridian_mcp import arima_benchmark, mta  # noqa: E402
-from meridian_mcp import meridian_export, robyn_export  # noqa: E402  (stdlib at import)
-from meridian_mcp.export_common import fit_stats  # noqa: E402
-from meridian_mcp.results import interpolate  # noqa: E402  (PCHIP, as the server reads)
+from rapid_mmm import arima_benchmark, mta  # noqa: E402
+from rapid_mmm import meridian_export, robyn_export  # noqa: E402  (stdlib at import)
+from rapid_mmm.export_common import fit_stats  # noqa: E402
+from rapid_mmm.results import interpolate  # noqa: E402  (PCHIP, as the server reads)
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 N_DRAWS = 200

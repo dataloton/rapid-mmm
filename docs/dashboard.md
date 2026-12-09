@@ -86,7 +86,7 @@ How it stays honest:
   as JSON. A test checks the embedded JSON equals the tools' answers.
 - **The planner's maths is ported once.** Moving a slider runs a JavaScript
   port of `run_scenario` (curve interpolation, synergy, per-draw totals and
-  quantiles) in [`dashboard_assets/mmm.js`](../src/meridian_mcp/dashboard_assets/mmm.js).
+  quantiles) in [`dashboard_assets/mmm.js`](../src/rapid_mmm/dashboard_assets/mmm.js).
   A parity test runs it under Node on 240 budgets across the sample models,
   each read three ways (smooth curves, straight-line curves, and draws as
   model-selection spread), and on the hb sample nationally and in one geo

@@ -69,3 +69,98 @@ curve, or the point value and the draws disagree.
 inconclusive instead of "disagree"; the sample's TV spread was narrowed
 from 0.35 to 0.25, a data change made openly, and the README numbers
 regenerated.
+
+## Truth must be computed the way the exporters compute ROI
+
+*2026-12-08, v0.9.* Sample business C's `truth.json` gave each channel's own
+effect, while Meridian, PyMC-Marketing and Robyn report switch-off ROI, which
+also contains the TV × search synergy (true TV: 1.20 own, 1.30 switch-off).
+`roi_switch_off` is now computed by re-simulating with the channel off in
+every week and geo, over the same weeks and geos as the fits, and
+`tests/test_business_c_truth.py` checks that switch-off minus own effect is
+exactly the synergy, on the history and on the 112-week test panel.
+
+## Never derive a published interval by hand
+
+*2026-12-08, v0.9.* Writing the switch-off docs, the TV interval was first
+made by adding the synergy (30,000) to the own-effect interval. That happens
+to be right for the Meridian sample, whose synergy is a fixed supplied value,
+but with an estimated synergy the lift varies draw by draw and correlates with
+the channel's own effect, so the interval isn't a shift. Take every published
+number, intervals above all, from tool output.
+
+## Failing tests after a definition change
+
+*2026-12-08, v0.9.* When the ROI definition changed, 15 tests failed. Each was
+checked against an independent calculation from the raw export files (own
+outcome plus lift over spend; MTA ratios scaling by exactly 3.5/3.8) before
+its expected value changed, and each change is commented with the reason.
+Thresholds stayed: Meridian's Markov search ratio crossed 1.5 (1.553 →
+1.430), so the test now expects "similar" for that one case, not a lower
+threshold. A list assertion that broke only because a new warning came first
+now checks membership.
+
+## One convergence standard for every engine
+
+*2026-12-08, v0.9. Approved criteria decisions, made after seeing results.*
+R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails; divergences: none
+passes, ≤ 1% of draws review, above fail (any divergence indicates possible
+bias; 5% was proposed and judged too lenient; set knowing it makes hb on
+business C, at 2.3%, "Not reliable"); minimum bulk ESS ≥ 400 passes,
+≥ 100 review, below fails. The rules live in `health_rules.py`, the
+exporters write them, and `model_health` re-applies them to older exports.
+Before, `model_health` and the PyMC-Marketing exporter used Meridian's
+1.2 / 10 limits, so a pooled PyMC-Marketing fit at R-hat 1.093 passed while
+hb was held to 1.01. Re-running every committed export, two verdicts
+changed (hb and pooled PyMC-Marketing on business C → "Not reliable"). Three tests changed with the criteria (R-hat
+1.02 now reviews, 1.5 now fails, the shared warning wording); each was
+checked against the new rule, not loosened.
+
+## Fix identification thresholds before applying them, and say what was seen
+
+*2026-12-08, v0.9.* The curve-shape rule went through two versions the
+same day, both with values chosen by Claude. The first (on-air spend
+varying less than 1.5×, p90 / p10; the saturation parameter's variance
+narrowed by less than half) was written before it ran on any data and
+replaced before it was ever applied, after the user asked for the check to
+use the number and range of distinct spend levels and the half-saturation
+interval's width against its prior's. Claude then chose the values in the
+code (4 levels 25% wide, each with at least 2% of on-air weeks, spanning at
+least 2× p95 / p5; the interval at most 50% of the prior's); the user didn't
+request them. They were fixed before the rule was applied to business C or
+any fit. Record who chose a threshold, not only when.
+Before both, business C's spend variation and hb's `lam` spread had been
+seen: say so. The regional threshold (0.05) was set
+before it was applied, but after sample B's geo-spread intervals had been
+seen. Say that, and show the reading doesn't hinge on it: every channel
+reads the same for any threshold from 0.018 to 0.159.
+
+## A recovery criterion that fails under both priors is a model limitation
+
+*2026-12-08, v0.9.* On sample B, per-geo deviations didn't track the truth
+(C2: slope ≥ 0.5) under either geo_sd prior. Unless the criterion itself is
+shown to be flawed (for example the true model failing it at that noise),
+report it as a model limitation at realistic noise: "per-geo differences
+are weakly identified at ~25% noise under either prior", and reflect it in
+the outputs (`regional_note`), not as a limit of the check.
+
+## The period's length comes from the export
+
+*2026-12-09, v0.9.* Never infer a weekly export's length from its dates'
+weekdays: a calendar range 2024-01-01/2024-12-30 has both ends on a Monday.
+Every exporter writes `period_weeks`, the weeks its totals cover; without
+it the period is read as a calendar range (the original formula, so sample
+A doesn't move) and a warning asks for the export to be regenerated.
+
+## A strict xfail waiting on a data file breaks the run when the file lands
+
+*2026-12-09, v0.9.* `test_recommend_flags_a_shared_bias_the_ranking_cant_see`
+was a strict xfail in the default suite, waiting for Meridian's business C
+re-export to gain adstock. The re-export was made off this laptop and
+committed with the release, and the default suite then failed with
+XPASS(strict): the expected outcome, but nothing in the commit removed
+the marker. When a commit brings in a data file that a strict xfail
+waits on, remove the marker in the same commit, after reading its reason
+(here the reason named the re-export). Then rerun the default suite on
+the committed tree. Committed outputs built from that file need the same
+rerun: the TV grid's `inputs_sha256` stopped matching the new export.

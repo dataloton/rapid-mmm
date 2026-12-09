@@ -891,6 +891,22 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
                 if s else float("nan")
             row = {"channel": name, "spend": s, "incremental_outcome": inc,
                    "roi": inc / s if s else float("nan"), "mroi": mroi}
+            # Switch-off: the channel off for the whole period also loses every
+            # synergy it's part of (each synergy is zero when either channel
+            # is). Its marginal scales the synergy with the channel's own
+            # response, as budget scenarios do.
+            qs = [q for q, ab in enumerate(data["interactions"]) if c in ab]
+            if qs:
+                syn = sum(syn_lift[:, q, :].sum(axis=1) if geo_i is None
+                          else syn_lift[:, q, geo_i] for q in qs)
+                lost = val[1.0] + syn
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    grow = np.where(val[1.0] != 0, val[MROI_MULTIPLIER] / val[1.0] - 1.0, 0.0)
+                marg = (val[MROI_MULTIPLIER] - val[1.0]) + syn * grow
+                row["switch_off_outcome"] = float(lost.mean())
+                row["switch_off_roi"] = float(lost.mean() / s) if s else float("nan")
+                row["switch_off_mroi"] = (float((marg / (s * (MROI_MULTIPLIER - 1))).mean())
+                                          if s else float("nan"))
             if geo:
                 row["geo"] = geo
             summary.append(row)

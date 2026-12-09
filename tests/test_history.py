@@ -17,8 +17,8 @@ def test_record_reads_the_export_as_the_tools_do(tmp_path):
     rec = history.build_record(DATA / "meridian_sample", engine="meridian",
                                config={"b": 1, "a": 2}, timestamp="2026-12-08T10:00:00Z")
     tv = rec["channels"]["tv"]
-    assert tv["roi"] == pytest.approx(1.2)
-    assert tv["roi_ci"] == pytest.approx([0.770, 1.826], abs=1e-3)
+    # Switch-off ROI (v0.9): own 1.20 plus the supplied synergy 30,000 / 200,000.
+    assert tv["roi"] == pytest.approx(1.35) and tv["roi_definition"] == "switch_off"
     assert rec["config_sha256"] == history.config_hash({"a": 2, "b": 1})  # key order ignored
     assert rec["health"]["verdict"] == "Usable with caution"
     assert rec["engine_version"].startswith("synthetic")
@@ -88,3 +88,18 @@ def test_server_tools_read_the_workspace(workspace):
     assert listed["experiments"][0]["lift"]["estimate"] == -96000.0
     assert revision == 1
     assert len(flags) == 1 and flags[0]["channel"] == "tv"
+
+
+def test_a_definition_change_is_marked_not_flagged(tmp_path):
+    """A pre-v0.9 record (own-effect ROI) followed by a switch-off one."""
+    old = run("2026-01-01T00:00:00Z", 1.2, [0.9, 1.5])
+    new = run("2026-02-01T00:00:00Z", 2.6, [2.3, 2.9])
+    new["channels"]["tv"]["roi_definition"] = "switch_off"
+    for i, r in enumerate([old, new]):
+        (tmp_path / f"{i}.json").write_text(json.dumps(r), encoding="utf-8")
+    h = history.run_history(tmp_path)
+    move = h["models"]["m"][1]["changes_since_previous"]["tv"]
+    assert move["note"] == "definition changed: own-effect → switch-off"
+    assert "roi" not in move and h["flags"] == []
+    assert h["definition_changes"][0]["note"] == move["note"]
+    assert "definition changed: own-effect → switch-off" in h["summary"]

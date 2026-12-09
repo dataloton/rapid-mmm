@@ -340,10 +340,10 @@ def mta_crosscheck(mta: MTAEvidence, mmms: dict, method: str | None = None,
     mmm_channels = sorted({c for r in mmms.values() for c in r.channels})
     rows = []
     for ch in sorted(set(mmm_channels) | set(mta.channels)):
-        mmm = {m: {"roi": r.channels[ch].roi,
-                   **({"roi_ci": r.channel_roi(ch).get("roi_ci")}
-                      if r.n_draws else {})}
-               for m, r in mmms.items() if ch in r.channels}
+        rois = {m: r.channel_roi(ch) for m, r in mmms.items() if ch in r.channels}
+        mmm = {m: {"roi": x["roi"], "roi_definition": x["roi_definition"],
+                   **({"roi_ci": x.get("roi_ci")} if mmms[m].n_draws else {})}
+               for m, x in rois.items()}
         if ch not in mta.channels:
             rows.append({"channel": ch, "measurable": False, "mmm": mmm,
                          "note": f"{NOT_MEASURABLE}: no tracked touchpoints, as is usual "
@@ -364,11 +364,11 @@ def mta_crosscheck(mta: MTAEvidence, mmms: dict, method: str | None = None,
                 "conversions_per_spend": a["attributed_conversions"] / spend if spend else None}
             ratio[meth], reading[meth] = {}, {}
             for m, r in mmms.items():
-                if ch not in r.channels or not r.channels[ch].roi:
+                if m not in rois or not rois[m]["roi"]:
                     continue
                 key = "roas" if r.outcome == "revenue" else "conversions_per_spend"
                 v = mta_rows[meth][key]
-                q = v / r.channels[ch].roi if v is not None else None
+                q = v / rois[m]["roi"] if v is not None else None
                 ratio[meth][m] = q
                 reading[meth][m] = _reading(q)
         row = {"channel": ch, "measurable": True, "mta": mta_rows, "mmm": mmm,

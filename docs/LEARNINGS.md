@@ -22,6 +22,8 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.8 · hb on simulated data: 2% noise is a best case, sample B is 19%; synergy units differ slightly from the generator; align geo order. [→](learnings/engines.md#hb-on-simulated-data)
 - 2026-12-06 · v0.8 · Sample B: `target_accept` 0.95 cut divergences from 64 to 19; health stays REVIEW. [→](learnings/engines.md#hb-on-simulated-data)
 - 2026-12-08 · v0.9 · Sample A is made-up exports with no weekly data, so calibration demos run on sample business C. [→](learnings/engines.md#sample-business-a-cant-be-recalibrated)
+- 2026-12-08 · v0.9 · ROI is switch-off ROI for every engine (synergy included); compare uses each model as loaded. Changes the v0.4 curves-only compare decision. [→](learnings/engines.md#roi-means-switch-off-roi-for-every-engine)
+- 2026-12-08 · v0.9 · Contributions stay own effect plus a synergy line (add to 100%); never sum switch-off outcomes. [→](learnings/engines.md#contributions-stay-additive-switch-off-outcomes-are-never-summed)
 - 2026-12-08 · v0.9 · Meridian with a national control needs `knots` below n_time (10 on business C). [→](learnings/engines.md#meridian-with-national-controls-needs-fewer-knots)
 
 ## Experiments
@@ -63,6 +65,8 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.2–v0.7 · Put a claim in the docs only after a test or real fit shows it. [→](learnings/testing.md#a-claim-goes-in-the-docs-only-after-a-test-or-a-real-fit-shows-it)
 - 2026-12-05 · v0.2 · Compute synthetic mROI from the point curve, or point and draws disagree. [→](learnings/testing.md#synthetic-mroi-comes-from-the-point-curve)
 - 2026-12-08 · v0.9 · Compute truth the way exporters compute ROI (switch-off, same weeks and geos), with a test. [→](learnings/testing.md#truth-must-be-computed-the-way-the-exporters-compute-roi)
+- 2026-12-08 · v0.9 · Never derive a published interval by hand; take it from tool output (estimated synergy varies per draw). [→](learnings/testing.md#never-derive-a-published-interval-by-hand)
+- 2026-12-08 · v0.9 · After a definition change, check each failing test against an independent calculation; keep thresholds. [→](learnings/testing.md#failing-tests-after-a-definition-change)
 - 2026-12-06 · v0.4 · Changing sample data to fit a rule is a data change; say so. [→](learnings/testing.md#changing-the-sample-data-to-fit-a-rule-is-a-data-change)
 
 ## Dashboard

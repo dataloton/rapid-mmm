@@ -215,8 +215,11 @@ def test_server_tools_take_geo(monkeypatch, tmp_path):
     try:
         roi = server.get_channel_roi("tv", geo="north")
         assert roi["geo"] == "north"
-        assert roi["roi"] == pytest.approx(
-            server.get_results(geo="north").channels["tv"].roi)
+        g = server.get_results(geo="north")
+        tv = g.channels["tv"]
+        syn = sum(i.lift for i in g.interactions if "tv" in (i.channel_a, i.channel_b))
+        assert roi["roi"] == pytest.approx((tv.incremental_outcome + syn) / tv.spend)
+        assert roi["own_effect"]["roi"] == pytest.approx(tv.roi)
         assert server.get_model_summary()["geos"][0] == "central"
         out = server.optimize_budget(max_change_pct=0.2, geo="east")
         assert out["geo"] == "east"

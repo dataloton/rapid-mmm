@@ -67,6 +67,7 @@ def build_record(out_dir: str | Path, *, engine: str, engine_version: str | None
         roi = r.channel_roi(ch)
         row = {k: _round(roi[k]) for k in ("spend", "roi", "mroi", "roi_ci", "mroi_ci")
                if roi.get(k) is not None}
+        row["roi_definition"] = roi["roi_definition"]
         channels[ch] = row
     info = json.loads((Path(out_dir) / "model_info.json").read_text(encoding="utf-8"))
     ts = timestamp or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -146,6 +147,13 @@ def _outside(v: float, ci: list | None) -> bool:
     return bool(ci) and (v < ci[0] or v > ci[1])
 
 
+def _definition(channel_row: dict) -> str:
+    """The ROI definition a recorded channel used, as a reader would say it.
+    Records before v0.9 have none: they stored each channel's own effect."""
+    d = channel_row.get("roi_definition")
+    return {"switch_off": "switch-off", None: "own-effect"}.get(d, d)
+
+
 def drift(prev: dict, cur: dict, metric: str) -> dict | None:
     """How a channel's estimate moved between two runs, flagged when either
     run's point estimate lies outside the other run's interval."""
@@ -177,7 +185,7 @@ def run_history(runs_dir: str | Path, channel: str | None = None,
     by_model: dict[str, list[dict]] = {}
     for r in runs:
         by_model.setdefault(r.get("model_name", "?"), []).append(r)
-    models, flags = {}, []
+    models, flags, definition_changes = {}, [], []
     for name, rs in by_model.items():
         rows = []
         for i, r in enumerate(rs):
@@ -197,6 +205,15 @@ def run_history(runs_dir: str | Path, channel: str | None = None,
                 for ch, cur in chans.items():
                     p = prev["channels"].get(ch)
                     if not p:
+                        continue
+                    old, new = (_definition(p), _definition(cur))
+                    if old != new:
+                        # A definition change is not drift: say so instead.
+                        note = f"definition changed: {old} → {new}"
+                        moves[ch] = {"roi_definition_changed": [old, new], "note": note}
+                        definition_changes.append({"model": name, "channel": ch,
+                                                   "timestamp": r["timestamp"],
+                                                   "from": old, "to": new, "note": note})
                         continue
                     m = {k: d for k in ("roi", "mroi") if (d := drift(p, cur, k))}
                     if m:
@@ -224,4 +241,10 @@ def run_history(runs_dir: str | Path, channel: str | None = None,
     else:
         summary = (f"{len(runs)} run(s) recorded; no estimate moved further than its "
                    "interval between consecutive runs.")
-    return {"runs": len(runs), "models": models, "flags": flags, "summary": summary}
+    if definition_changes:
+        models_changed = sorted({d["model"] for d in definition_changes})
+        summary += (" ROI definition changed between runs of " + ", ".join(models_changed)
+                    + " (" + definition_changes[0]["note"] + "): those moves are not "
+                    "compared as drift.")
+    return {"runs": len(runs), "models": models, "flags": flags,
+            "definition_changes": definition_changes, "summary": summary}

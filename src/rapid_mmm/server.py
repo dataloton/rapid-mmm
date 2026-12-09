@@ -192,7 +192,8 @@ def optimize_budget(
 def compare_models(models: list[str] | None = None,
                    max_change_pct: float | None = None,
                    objective: str = "mean",
-                   min_prob_gain: float | None = None) -> dict:
+                   min_prob_gain: float | None = None,
+                   curves_only: bool = False) -> dict:
     """Compare two or more models channel by channel.
 
     For each channel: ROI, mROI and share of outcome with intervals from every
@@ -202,7 +203,12 @@ def compare_models(models: list[str] | None = None,
     optimised budgets move each channel the same direction, holdout fit when
     the models held out the same window, warnings (different periods,
     currencies, spend) and a plain-English summary that names the channels to
-    test with an experiment. Compares channel curves only, without synergy.
+    test with an experiment. ROI is switch-off ROI for every model (`roi_definition`):
+    the outcome lost if the channel were off for the whole period, per unit of
+    spend, synergy included; the optimiser runs on each model as loaded,
+    synergy included. `synergy` lists each model's synergies and whether they
+    were estimated or supplied. `curves_only` adds a labelled secondary view on
+    channel curves alone, without synergy (hb's own-effect ROI).
     With three or more models, each channel also gets pairwise verdicts and,
     when one model disagrees with all the others, names it as the outlier.
     A Robyn model's intervals are the range across its Pareto-optimal models
@@ -220,7 +226,7 @@ def compare_models(models: list[str] | None = None,
     names = models or ms.names
     return _compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct,
                     objective=objective, min_prob_gain=min_prob_gain,
-                    evidence=ms.evidence)
+                    evidence=ms.evidence, curves_only=curves_only)
 
 
 @mcp.tool()

@@ -79,3 +79,23 @@ also contains the TV × search synergy (true TV: 1.20 own, 1.30 switch-off).
 every week and geo, over the same weeks and geos as the fits, and
 `tests/test_business_c_truth.py` checks that switch-off minus own effect is
 exactly the synergy, on the history and on the 112-week test panel.
+
+## Never derive a published interval by hand
+
+*2026-12-08, v0.9.* Writing the switch-off docs, the TV interval was first
+made by adding the synergy (30,000) to the own-effect interval. That happens
+to be right for the Meridian sample, whose synergy is a fixed supplied value,
+but with an estimated synergy the lift varies draw by draw and correlates with
+the channel's own effect, so the interval isn't a shift. Take every published
+number, intervals above all, from tool output.
+
+## Failing tests after a definition change
+
+*2026-12-08, v0.9.* When the ROI definition changed, 15 tests failed. Each was
+checked against an independent calculation from the raw export files (own
+outcome plus lift over spend; MTA ratios scaling by exactly 3.5/3.8) before
+its expected value changed, and each change is commented with the reason.
+Thresholds stayed: Meridian's Markov search ratio crossed 1.5 (1.553 →
+1.430), so the test now expects "similar" for that one case, not a lower
+threshold. A list assertion that broke only because a new warning came first
+now checks membership.

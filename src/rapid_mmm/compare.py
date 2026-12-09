@@ -11,7 +11,7 @@ from __future__ import annotations
 from itertools import combinations
 
 from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short
-from .results import MMMResults
+from .results import ROI_DEFINITION, MMMResults
 
 # Intervals "overlap substantially" when the overlap covers at least this
 # share of the narrower interval.
@@ -23,9 +23,18 @@ HOLD_BAND = 0.02
 # Current spend differing by more than this between models gets a warning.
 SPEND_MISMATCH = 0.05
 
-BASIS = ("Channel response curves only: synergy from interactions.csv is left "
-         "out of every model, so the models are compared like for like on what "
-         "each one estimated itself.")
+BASIS = ("Switch-off ROI for every model: the outcome lost if the channel were off for "
+         "the whole period, per unit of its spend, including any synergy the channel is "
+         "part of. Meridian, PyMC-Marketing and Robyn report this directly; hb adds its "
+         "synergy to the channel's own effect. hb's own-effect ROI is not compared. The "
+         "optimiser runs on each model as loaded, synergy included.")
+
+CURVES_ONLY_LABEL = (
+    "Secondary view, not the verdict: channel response curves only, every synergy left "
+    "out. For hb this is its own-effect ROI; for Meridian, PyMC-Marketing and Robyn it "
+    "equals switch-off ROI unless a synergy was supplied with the model. Engines without "
+    "a synergy term absorb any synergy into their channel effects, so this view doesn't "
+    "compare like with like.")
 
 
 def overlap_share(a: list[float], b: list[float]) -> float:
@@ -122,12 +131,12 @@ def _join(names: list[str]) -> str:
 
 
 def ranking(models: dict[str, MMMResults], channels: list[str]) -> dict:
-    by_model = {m: sorted(channels, key=lambda c: -r.channels[c].roi)
-                for m, r in models.items()}
+    roi = {m: {c: r.channel_roi(c)["roi"] for c in channels} for m, r in models.items()}
+    by_model = {m: sorted(channels, key=lambda c: -roi[m][c]) for m in models}
     swapped = []
     names = list(models)
     for a, b in combinations(channels, 2):
-        signs = {(models[m].channels[a].roi > models[m].channels[b].roi) for m in names}
+        signs = {(roi[m][a] > roi[m][b]) for m in names}
         if len(signs) > 1:
             swapped.append([a, b])
     return {"same_order": not swapped, "by_roi": by_model, "swapped_pairs": swapped}
@@ -144,7 +153,7 @@ def direction(change_pct: float) -> str:
 def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
                          max_change_pct: float | None, objective: str = "mean",
                          min_prob_gain: float | None = None) -> dict:
-    plans = {m: r.without_interactions().optimize_budget(
+    plans = {m: r.optimize_budget(
                  max_change_pct=max_change_pct, objective=objective,
                  min_prob_gain=min_prob_gain)
              for m, r in models.items()}
@@ -189,7 +198,7 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
 def _channel_row(r: MMMResults, ch: str) -> dict:
     roi = r.channel_roi(ch)
     share = r.channel_contribution(ch)
-    row = {"roi": roi["roi"], "mroi": roi["mroi"],
+    row = {"roi": roi["roi"], "mroi": roi["mroi"], "roi_definition": roi["roi_definition"],
            "share_of_total": share["share_of_total"]}
     for key in ("roi_ci", "mroi_ci"):
         if key in roi:
@@ -257,7 +266,7 @@ def _window_text(w) -> str:
 def compare_models(models: dict[str, MMMResults],
                    max_change_pct: float | None = None, objective: str = "mean",
                    min_prob_gain: float | None = None,
-                   evidence: dict | None = None) -> dict:
+                   evidence: dict | None = None, curves_only: bool = False) -> dict:
     """See server.compare_models. ``evidence`` (name -> Benchmark or
     MTAEvidence) adds "what media adds" and MTA cross-check sections; it never
     enters the verdicts, ranking or optimiser."""
@@ -323,12 +332,26 @@ def compare_models(models: dict[str, MMMResults],
             "spread, not a posterior), so overlap with a posterior interval compares "
             "different kinds of uncertainty. Read it as a rough guide.")
 
+    synergy = {m: [{"channels": [i.channel_a, i.channel_b], "source": i.source,
+                    "lift": i.lift} for i in r.interactions]
+               for m, r in models.items()}
+    for m, syn in synergy.items():
+        supplied = [" x ".join(x["channels"]) for x in syn if x["source"] == "input"]
+        if supplied:
+            warnings.append(
+                f"{m}'s switch-off ROI for the channels in {_join(supplied)} includes a "
+                "synergy supplied with the model (from an experiment or another model), not "
+                "one it estimated.")
+
     fit, fit_warnings = _fit_comparison(models)
     warnings += fit_warnings
 
     channels = []
     for ch in common:
         rows = {m: _channel_row(models[m], ch) for m in names}
+        defs = {r["roi_definition"] for r in rows.values()}
+        if len(defs) != 1:  # a guard: never compare ROIs defined differently
+            raise ValueError(f"{ch}: the models' ROIs use different definitions {sorted(defs)}")
         channels.append({"channel": ch, "models": rows, **channel_verdict(rows)})
 
     rank = ranking(models, common)
@@ -360,6 +383,20 @@ def compare_models(models: dict[str, MMMResults],
         for n, x in extra["mta"].items():
             extra_text.append(mta_short(x))
 
+    if curves_only:
+        bare = {m: r.without_interactions() for m, r in models.items()}
+        view = []
+        for ch in common:
+            rows = {m: _channel_row(bare[m], ch) for m in names}
+            for r in rows.values():
+                r["roi_definition"] = "curves_only"
+            view.append({"channel": ch, "models": rows, **channel_verdict(rows)})
+        extra["curves_only"] = {
+            "label": CURVES_ONLY_LABEL, "channels": view,
+            "ranking": ranking(bare, common),
+            "optimizer": optimizer_directions(bare, common, max_change_pct, objective,
+                                              min_prob_gain)}
+
     summary = _summary(models, channels, rank, opt)
     if extra_text:
         summary += (" Other evidence, not part of the verdicts: "
@@ -374,6 +411,8 @@ def compare_models(models: dict[str, MMMResults],
                     "calibrated_channels": sorted(r.calibration)}
                    for m, r in models.items()],
         "basis": BASIS,
+        "roi_definition": ROI_DEFINITION,
+        "synergy": {m: syn or None for m, syn in synergy.items()},
         "ci_level": {m: ("range across models" if r.model_selection else r.ci_level)
                      for m, r in models.items()},
         "warnings": warnings,

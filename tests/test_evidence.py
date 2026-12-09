@@ -256,9 +256,16 @@ def test_crosscheck_ratios_and_not_measurable(ms):
     s = rows["search"]
     for meth, a in s["mta"].items():
         for m, r in ms.models.items():
-            assert s["ratio"][meth][m] == pytest.approx(a["roas"] / r.channels["search"].roi)
+            assert s["ratio"][meth][m] == pytest.approx(  # switch-off ROI (v0.9)
+                a["roas"] / r.channel_roi("search")["roi"])
     # The synthetic data's story: search over-credited, social under-credited.
-    assert all(q > 1.5 for d in s["ratio"].values() for q in d.values())
+    # One exception since v0.9 (definition change, not data): Meridian's
+    # switch-off ROI includes its supplied synergy, so its Markov search ratio
+    # went from 1.553 to 1.553 x 3.5/3.8 = 1.430, read as "similar".
+    assert s["ratio"]["markov"]["meridian"] == pytest.approx(1.430, abs=5e-4)
+    assert s["reading"]["markov"]["meridian"] == "similar"
+    assert all(q > 1.5 for meth, d in s["ratio"].items() for m, q in d.items()
+               if (meth, m) != ("markov", "meridian"))
     assert all(q < 1 for d in rows["social"]["ratio"].values() for q in d.values())
     assert len(x["caveats"]) == 3 and "correlational" in x["caveats"][0]
     assert any("email" in w for w in x["warnings"])
@@ -274,7 +281,7 @@ def test_crosscheck_uses_conversions_for_a_non_revenue_mmm(ms):
     s = next(c for c in x["channels"] if c["channel"] == "search")
     a = s["mta"]["linear"]
     assert s["ratio"]["linear"]["m"] == pytest.approx(
-        a["conversions_per_spend"] / r.channels["search"].roi)
+        a["conversions_per_spend"] / r.channel_roi("search")["roi"])
 
 
 # ---------------------------------------------------------- what media adds

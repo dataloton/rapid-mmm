@@ -131,9 +131,10 @@ def write_export(export: dict, out_dir: str | Path,
     out.mkdir(parents=True, exist_ok=True)
     (out / "model_info.json").write_text(
         json.dumps(export["model_info"], indent=2) + "\n", encoding="utf-8")
-    _write_rows(out / "channel_summary.csv",
-                ["channel", "spend", "incremental_outcome", "roi", "mroi"],
-                export["channel_summary"])
+    summary_cols = ["channel", "spend", "incremental_outcome", "roi", "mroi"]
+    if any("switch_off_roi" in r for r in export["channel_summary"]):
+        summary_cols += SWITCH_OFF_COLUMNS
+    _write_rows(out / "channel_summary.csv", summary_cols, export["channel_summary"])
     _write_rows(out / "response_curves.csv",
                 ["channel", "spend", "incremental_outcome"],
                 export["response_curves"])
@@ -192,7 +193,11 @@ def _adjust_baseline_for_interactions(out: Path) -> None:
     info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
 
 
-OPTIONAL = {"geo", "source", "flags", "estimated_from"}
+OPTIONAL = {"geo", "source", "flags", "estimated_from", "switch_off_outcome",
+            "switch_off_roi", "switch_off_mroi"}
+# hb (synergy terms) also writes switch-off figures; other engines' own ROI
+# already is switch-off ROI, so they leave these columns out.
+SWITCH_OFF_COLUMNS = ["switch_off_outcome", "switch_off_roi", "switch_off_mroi"]
 
 
 def _write_rows(path: Path, header: list[str], rows: list[dict]) -> None:

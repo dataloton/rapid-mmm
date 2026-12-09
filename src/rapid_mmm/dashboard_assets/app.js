@@ -508,7 +508,7 @@
     });
     append(panel, [
       h("h2", { text: "Channels" }),
-      h("p", { class: "lede", text: "ROI is the average return on each channel's spend; marginal ROI (mROI) is the return on the next unit. Points are estimates, bars are " + bandNote() + "." }),
+      h("p", { class: "lede", text: "ROI is switch-off ROI: the outcome lost if the channel were switched off for the whole period, per unit of its spend, including any synergy it's part of, so it means the same for every engine. Marginal ROI (mROI) is the return on the next unit. Points are estimates, bars are " + bandNote() + ". Contributions below count each synergy once, on its own line, so they add up to the total." }),
       card("Return on investment", takeaway(TK.roi), modelLegend(),
         chartBox("chart-roi", "ROI per channel and model: " + TK.roi, rows.length > 6 ? "tall" : null),
         dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1) or models"], rows, [1, 2, 3, 4, 5])),

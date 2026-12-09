@@ -149,13 +149,19 @@ properly trained Robyn fit is the meaningful test.
 {
   "channel": "tv",
   "spend": 200000,
-  "incremental_outcome": 240000,
-  "roi": 1.2,
-  "mroi": 0.64,
-  "incremental_outcome_ci": [154058, 365192],
-  "roi_ci": [0.770, 1.826],
-  "mroi_ci": [0.239, 1.098],
-  "probability_roi_above_1": 0.725,
+  "incremental_outcome": 270000,
+  "roi": 1.35,
+  "mroi": 0.72,
+  "roi_definition": "switch_off",
+  "incremental_outcome_ci": [184058, 395192],
+  "roi_ci": [0.920, 1.976],
+  "mroi_ci": [0.270, 1.193],
+  "probability_roi_above_1": 0.905,
+  "own_effect": {
+    "label": "Own effect only: the channel's own response curve, synergy excluded (hb's own-effect ROI). Not comparable with other engines' ROI.",
+    "incremental_outcome": 240000, "roi": 1.2, "mroi": 0.64,
+    "roi_ci": [0.770, 1.826], "mroi_ci": [0.239, 1.098]
+  },
   "ci_level": 0.9,
   "currency": "USD",
   "period": "2026-01-01/2026-06-30",
@@ -172,10 +178,10 @@ properly trained Robyn fit is the meaningful test.
 }
 ```
 
-The point estimate says TV returns $1.20 per dollar, but the interval runs
-from $0.77 to $1.83 and there's more than a one-in-four chance it doesn't pay
+The point estimate says TV returns $1.35 per dollar, but the interval runs
+from $0.92 to $1.98, and there's about a one-in-ten chance it doesn't pay
 back at all. `mroi` (marginal ROI) is the return on the *next* dollar, which is what
-matters for budget decisions: at $0.64, TV is past the point where more spend
+matters for budget decisions: at $0.72, TV is past the point where more spend
 pays back. Meridian's review flags the same thing in `model_warnings`.
 `curve_shape` appears only when something isn't concave: here the estimate is,
 but a few draws aren't (see [Smooth response curves](#smooth-response-curves)).
@@ -193,9 +199,32 @@ Search, by contrast, was calibrated with a lift test, so its answer says so:
 }
 ```
 
-The model's search ROI (3.5, interval 2.88 to 4.13) sits close to the test's
-3.3, which is what you'd hope to see: the prior came from the experiment and
-the data didn't pull far away from it.
+Meridian's own search ROI (3.5, interval 2.88 to 4.13), the quantity the
+test calibrated, sits close to the test's 3.3, which is what you'd hope to
+see: the prior came from the experiment and the data didn't pull far away
+from it. The tool's `roi`, 3.8 (3.18 to 4.43), is switch-off ROI: it adds
+the TV × search synergy supplied with the sample model.
+
+### Which ROI: switch-off, and own effect
+
+Every ROI and mROI the tools report, and every comparison, MTA cross-check
+and budget decision, uses one definition: **switch-off ROI**, the outcome
+lost if the channel were switched off for the whole period, per unit of its
+spend. Engines without a synergy term (Meridian, PyMC-Marketing, Robyn)
+report exactly this, since their channel effects absorb any synergy. hb
+models a TV × search synergy separately, so its switch-off ROI adds that
+synergy to the channel's own effect; `roi_definition` says `"switch_off"`
+on every answer. For a channel in a synergy, `own_effect` gives the channel's
+own curve alone, labelled, and not comparable with other engines.
+
+Switch-off ROI can be *lower* than own-effect ROI: when the estimated synergy
+is negative, switching the channel off also removes a negative term. In hb's
+sample, TV in the north geo has own-effect ROI 1.15 but switch-off ROI 1.06.
+
+Contributions and revenue splits (`get_channel_contribution`, the summary's
+totals) keep each channel's own effect plus a separate synergy line, so the
+shares add up to 100%. Switch-off outcomes overlap by the synergy, so they
+are never summed.
 
 ## `run_budget_scenario`
 
@@ -319,18 +348,25 @@ overall ROI 2.05 with a 90% interval of 1.72 to 2.48), the health verdict
     { "model": "pymc", "health_verdict": "Healthy", "uncertainty_kind": "posterior", "posterior_draws": 200 },
     { "model": "robyn", "health_verdict": "Healthy", "uncertainty_kind": "model_selection", "posterior_draws": 0, "pareto_models": 15 }
   ],
-  "basis": "Channel response curves only: synergy from interactions.csv is left out of every model, so the models are compared like for like on what each one estimated itself.",
-  "warnings": ["robyn's interval is the range across the Pareto-optimal models Robyn kept (model-selection spread, not a posterior), so overlap with a posterior interval compares different kinds of uncertainty. Read it as a rough guide."],
+  "basis": "Switch-off ROI for every model: the outcome lost if the channel were off for the whole period, per unit of its spend, including any synergy the channel is part of. Meridian, PyMC-Marketing and Robyn report this directly; hb adds its synergy to the channel's own effect. hb's own-effect ROI is not compared. The optimiser runs on each model as loaded, synergy included.",
+  "roi_definition": "Switch-off ROI: ...",
+  "synergy": { "meridian": [{ "channels": ["tv", "search"], "source": "input", "lift": 30000.0 }], "pymc": null, "robyn": null },
+  "warnings": [
+    "robyn's interval is the range across the Pareto-optimal models Robyn kept (model-selection spread, not a posterior), so overlap with a posterior interval compares different kinds of uncertainty. Read it as a rough guide.",
+    "meridian's switch-off ROI for the channels in tv x search includes a synergy supplied with the model (from an experiment or another model), not one it estimated.",
+    "The holdout fit of meridian and robyn is not clean (see the fit caveats), so it looks slightly better against pymc than it is.",
+    "robyn predicts held-out weeks no more accurately than a forecast using the same controls but no media (holdout MAPE 9.0% vs 8.7%): its media effects add little to the fit. Treat its channel results with caution."
+  ],
   "ci_level": { "meridian": 0.9, "pymc": 0.9, "robyn": "range across models" },
   "channels": [
-    { "channel": "search", "roi_overlap": 0.914, "verdict": "agree", "...": "..." },
+    { "channel": "search", "roi_overlap": 0.748, "verdict": "agree", "...": "..." },
     { "channel": "social", "roi_overlap": 0.942, "verdict": "agree", "...": "..." },
     {
       "channel": "tv",
       "models": {
-        "meridian": { "roi": 1.2, "roi_ci": [0.770, 1.826], "mroi": 0.64, "share_of_total": 0.096 },
-        "pymc":     { "roi": 2.8, "roi_ci": [2.288, 3.475], "mroi": 2.18, "share_of_total": 0.224 },
-        "robyn":    { "roi": 1.3, "roi_ci": [0.760, 1.915], "mroi": 0.60, "share_of_total": 0.104 }
+        "meridian": { "roi": 1.35, "roi_ci": [0.920, 1.976], "mroi": 0.72, "roi_definition": "switch_off", "share_of_total": 0.096 },
+        "pymc":     { "roi": 2.8, "roi_ci": [2.288, 3.475], "mroi": 2.18, "roi_definition": "switch_off", "share_of_total": 0.224 },
+        "robyn":    { "roi": 1.3, "roi_ci": [0.760, 1.915], "mroi": 0.60, "roi_definition": "switch_off", "share_of_total": 0.104 }
       },
       "roi_overlap": 0.0,
       "verdict": "disagree",
@@ -356,7 +392,7 @@ overall ROI 2.05 with a 90% interval of 1.72 to 2.48), the health verdict
   "benchmark": { "arima": { "forecast": "ARIMAX(1, 0, 1) on price_index, promo, no media",
     "models": { "meridian": { "verdict": "better", "mape_improvement": 0.379, "...": "..." }, "...": "..." } } },
   "mta": { "mta": { "...": "as get_mta_crosscheck" } },
-  "summary": "The models agree on search and social. meridian and robyn agree on tv; pymc is the outlier (meridian 1.20 (0.77 to 1.83); pymc 2.80 (2.29 to 3.47); robyn 1.30, range 0.76–1.91 across 15 models). Their budget advice conflicts on tv: meridian would decrease it, pymc would increase it, robyn would decrease it. Search and social conflicts follow from tv (meridian would increase them, pymc would decrease them, robyn would increase them): the models rate them alike, but with the same total budget, moving money into or out of tv means taking it from or giving it to the other channels. They rank channels differently (meridian: search > social > tv; pymc: search > tv > social; robyn: search > social > tv). Before moving budget on tv, run a lift test there (for example a geo holdout) and add the result to every model's calibration, then compare again. Other evidence, not part of the verdicts: Against arima's no-media forecast, meridian, pymc and robyn predict held-out weeks better (meridian 38%, pymc 44%, robyn 41% lower MAPE); MTA credits search more (1.5–2.1× the MMMs' ROI) and credits social less (0.1–0.7×); tv is not measurable by MTA."
+  "summary": "The models agree on search and social. meridian and robyn agree on tv; pymc is the outlier (meridian 1.35 (0.92 to 1.98); pymc 2.80 (2.29 to 3.47); robyn 1.30, range 0.76–1.91 across 15 models). Their budget advice conflicts on tv: meridian would decrease it, pymc would increase it, robyn would decrease it. Search and social conflicts follow from tv (meridian would increase them, pymc would decrease them, robyn would increase them): the models rate them alike, but with the same total budget, moving money into or out of tv means taking it from or giving it to the other channels. They rank channels differently (meridian: search > social > tv; pymc: search > tv > social; robyn: search > social > tv). Before moving budget on tv, run a lift test there (for example a geo holdout) and add the result to every model's calibration, then compare again. Other evidence, not part of the verdicts: Against arima's no-media forecast, meridian and pymc predict held-out weeks better (meridian 38%, pymc 44% lower MAPE); robyn does not beat arima's no-media forecast; MTA credits search more (1.4–2.1× the MMMs' ROI) and credits social less (0.1–0.7×); tv is not measurable by MTA."
 }
 ```
 
@@ -385,8 +421,14 @@ names it and the summary says so.
 
 A few rules keep the comparison fair:
 
-- **Channel curves only.** Synergy comes from outside the models, so it's left
-  out, including from each model's optimiser run.
+- **Switch-off ROI, each model as loaded.** Every model's ROI rows and its
+  optimiser run use the model as loaded, synergy included. Engines without a
+  synergy term absorb any synergy into their channel effects, so switch-off
+  ROI with synergy is the like-for-like quantity. `synergy` lists each
+  model's synergies and whether they were estimated or supplied, and a
+  warning names any supplied one. A model whose ROI uses another definition
+  is refused, not compared. `curves_only: true` adds a secondary view on
+  channel curves alone, without synergy, labelled as not the verdict.
 - **Same holdout window.** Holdout fit is shown side by side only when every
   model held out the same weeks; otherwise you get a warning instead of
   numbers that look comparable but aren't.
@@ -430,10 +472,11 @@ A few rules keep the comparison fair:
     { "channel": "search", "measurable": true,
       "mta": { "last_click": { "spend": 100000, "roas": 7.12 }, "linear": { "roas": 6.08 },
                "markov": { "roas": 5.43 }, "shapley": { "roas": 6.80 } },
-      "mmm": { "meridian": { "roi": 3.5, "roi_ci": [2.88, 4.13] }, "...": "..." },
-      "ratio": { "last_click": { "meridian": 2.03 }, "linear": { "meridian": 1.74 },
-                 "markov": { "meridian": 1.55 }, "shapley": { "meridian": 1.94 } },
-      "reading": { "last_click": { "meridian": "MTA credits more" }, "...": "..." } },
+      "mmm": { "meridian": { "roi": 3.8, "roi_definition": "switch_off", "roi_ci": [3.18, 4.43] }, "...": "..." },
+      "ratio": { "last_click": { "meridian": 1.87 }, "linear": { "meridian": 1.60 },
+                 "markov": { "meridian": 1.43 }, "shapley": { "meridian": 1.79 } },
+      "reading": { "last_click": { "meridian": "MTA credits more" },
+                   "markov": { "meridian": "similar" }, "...": "MTA credits more" } },
     { "channel": "social", "measurable": true,
       "mta": { "last_click": { "roas": 0.11 }, "linear": { "roas": 0.90 },
                "markov": { "roas": 1.38 }, "shapley": { "roas": 0.38 } },
@@ -441,10 +484,10 @@ A few rules keep the comparison fair:
                  "markov": { "meridian": 0.69 }, "shapley": { "meridian": 0.19 } },
       "reading": { "markov": { "meridian": "similar" }, "...": "MTA credits less" } },
     { "channel": "tv", "measurable": false,
-      "mmm": { "meridian": { "roi": 1.2 }, "pymc": { "roi": 2.8 }, "robyn": { "roi": 1.3 } },
+      "mmm": { "meridian": { "roi": 1.35 }, "pymc": { "roi": 2.8 }, "robyn": { "roi": 1.3 } },
       "note": "not measurable by MTA: no tracked touchpoints, as is usual for offline media. This is not evidence of zero effect." }
   ],
-  "summary": "Compared with the MMMs, for search, MTA ROAS is 1.5–2.1× the MMMs' ROI across methods (MTA credits more); for social, MTA ROAS is 0.1–0.7× the MMMs' ROI across methods (MTA credits less). tv is not measurable by MTA. MTA is correlational and over-credits lower-funnel channels, so read this as a cross-check, not a verdict.",
+  "summary": "Compared with the MMMs, for search, MTA ROAS is 1.4–2.1× the MMMs' ROI across methods (MTA credits more); for social, MTA ROAS is 0.1–0.7× the MMMs' ROI across methods (MTA credits less). tv is not measurable by MTA. MTA is correlational and over-credits lower-funnel channels, so read this as a cross-check, not a verdict.",
   "note": "Ratio = MTA ROAS / MMM ROI (...). Above 1.5: MTA credits more; below 0.67: MTA credits less. Cross-check evidence only: never part of the models' agreement verdicts."
 }
 ```

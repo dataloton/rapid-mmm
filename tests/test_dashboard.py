@@ -215,7 +215,7 @@ def test_names_are_labelled_but_data_keeps_export_names(site):
     assert list(data["per_model"]) == ["meridian", "pymc", "robyn"]
     assert set(data["per_model"]["pymc"]["roi"]) == {"search", "social", "tv"}
     shown = data["compare_summary"]
-    assert "Meridian and Robyn agree on TV; PyMC is the outlier (Meridian 1.20" in shown
+    assert "Meridian and Robyn agree on TV; PyMC is the outlier (Meridian 1.35" in shown
     assert "PyMC 2.80" in shown
     assert not re.search(r"(meridian|pymc|robyn|tv)", shown)
     # Only the names changed.

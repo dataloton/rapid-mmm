@@ -127,6 +127,47 @@ sample business C (`data/business_c/`): simulated geo history with its
 true TV ROI and seeds fixed before any fit, fitted for real before and
 after calibration. Sample A stays as it is for the README conversation.
 
+## ROI means switch-off ROI, for every engine
+
+*2026-12-08, v0.9. Changes the v0.4 decision that `compare_models` compares
+channel curves only.*
+
+An additive engine (Meridian, PyMC-Marketing, Robyn) has no synergy term, so
+whatever synergy the data holds is absorbed into its channel effects: its
+ROI is the outcome lost if the channel were switched off. hb models a TV ×
+search synergy separately, so its channel curve is the channel's *own*
+effect, which excludes the synergy. Comparing hb's own effect with the
+others' ROI compared two different quantities. The like-for-like quantity is
+switch-off ROI with synergy, so it's now the one definition for ROI, mROI,
+`compare_models` (ROI rows and optimiser alike, each model as loaded), the MTA
+cross-check, the dashboard and budget decisions.
+
+- `channel_roi` computes switch-off from the scenario model itself: own
+  effect plus every synergy the channel is in (a synergy is zero when either
+  channel is off); mROI is the change in `_total` per extra unit. hb also
+  exports `switch_off_*` columns, which take precedence for point values.
+- A channel with no synergy keeps its exported ROI exactly, so nothing moves
+  for engines without synergy unless one was supplied.
+- `own_effect` stays alongside, labelled "not comparable with other engines".
+- Switch-off can be *lower* than own effect: a negative estimated synergy is
+  removed too (hb sample B, TV north: 1.06 against 1.15).
+- A supplied synergy (`interactions.csv` with source `input`) counts as part
+  of the model as loaded. `compare_models` warns about it and lists every
+  model's synergies with their source. `curves_only: true` keeps the old view
+  as a labelled secondary one.
+- Every answer carries `roi_definition`; `compare_models` refuses rows with
+  mixed definitions, and run history marks a definition change instead of
+  flagging drift.
+
+## Contributions stay additive; switch-off outcomes are never summed
+
+*2026-12-08, v0.9.* Switching TV off loses the TV × search synergy, and so
+does switching search off, so the two switch-off outcomes overlap by the
+synergy. Revenue splits (`get_channel_contribution`, the summary's totals,
+the dashboard's contribution table) keep each channel's own effect plus one
+synergy line, so contributions, synergy and baseline add up to the total.
+`tests/test_roi_definition.py` checks both.
+
 ## Meridian with national controls needs fewer knots
 
 *2026-12-08, v0.9.* On business C, Meridian failed to build: `promo` doesn't

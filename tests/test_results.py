@@ -30,7 +30,11 @@ def test_list_channels(results):
 
 def test_channel_roi(results):
     roi = results.channel_roi("search")
-    assert roi["roi"] == 3.5
+    # Switch-off ROI (v0.9): own 350,000 plus the supplied tv x search synergy
+    # 30,000, over spend 100,000. The own effect stays alongside, labelled.
+    assert roi["roi"] == pytest.approx(3.8) and roi["roi_definition"] == "switch_off"
+    assert roi["own_effect"]["roi"] == 3.5
+    assert roi["own_effect"]["label"].startswith("Own effect only")
     assert roi["spend"] == 100000
 
 
@@ -231,5 +235,5 @@ def test_server_tools_registered():
         "recommend_next_measurement",
         "analyze_experiment",
     }
-    assert server.get_channel_roi("search")["roi"] == 3.5
+    assert server.get_channel_roi("search")["roi"] == pytest.approx(3.8)  # switch-off ROI since v0.9: own 3.5 + supplied tv x search synergy 30,000 / 100,000
     assert server.optimize_budget(max_change_pct=0.3)["total_change"] > 0

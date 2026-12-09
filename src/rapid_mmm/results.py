@@ -200,6 +200,22 @@ def quantile(values: list[float], q: float) -> float:
     return s[lo] + (s[hi] - s[lo]) * (pos - lo)
 
 
+def _opt_float(v) -> float | None:
+    return float(v) if v not in (None, "") else None
+
+
+ROI_DEFINITION_KEY = "switch_off"
+ROI_DEFINITION = (
+    "Switch-off ROI: the outcome lost if the channel were switched off for the whole "
+    "period, per unit of its spend. It includes every synergy the channel is part of, so "
+    "it means the same for every engine: Meridian, PyMC-Marketing and Robyn have no synergy "
+    "term and report exactly this counterfactual; for hb (and any model given a synergy) the "
+    "synergy is added to the channel's own effect. mROI is the return on one more unit, with "
+    "synergies scaled as budget scenarios scale them.")
+OWN_EFFECT_LABEL = ("Own effect only: the channel's own response curve, synergy excluded "
+                    "(hb's own-effect ROI). Not comparable with other engines' ROI.")
+
+
 @dataclass(frozen=True)
 class Channel:
     name: str
@@ -213,6 +229,10 @@ class Channel:
     draws: tuple[Points, ...] = ()
     # "pchip" (monotone cubic) or "linear" between curve points.
     interpolation: str = "pchip"
+    # Switch-off outcome and mROI as the exporter computed them (hb, which
+    # has synergy terms); None means compute from the curve and synergies.
+    switch_off_outcome: float | None = None
+    switch_off_mroi: float | None = None
 
     def predict(self, spend: float, draw: int | None = None) -> float:
         """Incremental outcome at a spend level (point curve, or one draw)."""
@@ -390,6 +410,8 @@ class MMMResults:
                 response_curve=tuple(sorted(curves.get(name, []))),
                 draws=tuple(tuple(sorted(by_draw[d])) for d in sorted(by_draw)),
                 interpolation=method,
+                switch_off_outcome=_opt_float(row.get("switch_off_outcome")),
+                switch_off_mroi=_opt_float(row.get("switch_off_mroi")),
             )
             if channel.draws and not channel.response_curve:
                 channel = _with_mean_curve(channel)
@@ -562,27 +584,66 @@ class MMMResults:
                            "estimated by it.")
         return out
 
+    def _synergies_of(self, name: str) -> list[Interaction]:
+        return [i for i in self.interactions if name in (i.channel_a, i.channel_b)]
+
+    def _switch_off(self, c: Channel, draw: int | None) -> tuple[float, float | None]:
+        """Outcome lost if channel ``c`` were off for the whole period, and the
+        return on one more unit, both as budget scenarios compute them
+        (``_total``): its own effect plus every synergy it's part of, since a
+        synergy falls to zero when either channel is off. With no synergy
+        these are the exported incremental outcome and mROI, unchanged."""
+        syn = self._synergies_of(c.name)
+        if draw is None and not syn:
+            return c.incremental_outcome, c.mroi
+        own = c.incremental_outcome if draw is None else c.predict(c.spend, draw)
+        lost = own + sum(i.lift_at(draw) for i in syn)
+        if draw is None and c.switch_off_outcome is not None:
+            return c.switch_off_outcome, c.switch_off_mroi
+        if draw is None and not c.response_curve:
+            return lost, None
+        cur = self._current_spend()
+        new = {**cur, c.name: c.spend * (1 + MROI_STEP)}
+        marg = (self._total(new, draw) - self._total(cur, draw)) / (c.spend * MROI_STEP)
+        return lost, marg
+
     def channel_roi(self, name: str) -> dict:
+        """ROI by one definition for every engine: switch-off (see ROI_DEFINITION).
+        A model with synergies also gets ``own_effect``: the channel's own
+        curve alone, synergy excluded (hb's own-effect ROI)."""
         c = self._channel(name)
+        syn = self._synergies_of(c.name)
+        lost, mroi = self._switch_off(c, None)
         out = {
             "channel": c.name,
             "spend": c.spend,
-            "incremental_outcome": c.incremental_outcome,
-            "roi": c.roi,
-            "mroi": c.mroi,
+            "incremental_outcome": lost,
+            # No synergy: the exported ROI is already switch-off ROI, kept exactly.
+            "roi": (lost / c.spend if c.spend else float("nan")) if syn else c.roi,
+            "mroi": mroi if syn else c.mroi,
+            "roi_definition": ROI_DEFINITION_KEY,
             "currency": self.currency,
             "period": self.period,
         }
+        own = {"incremental_outcome": c.incremental_outcome, "roi": c.roi, "mroi": c.mroi}
         if self.n_draws and c.spend > 0:
             draws = range(self.n_draws)
-            inc = [c.predict(c.spend, d) for d in draws]
-            bump = c.spend * (1 + MROI_STEP)
-            mroi = [(c.predict(bump, d) - c.predict(c.spend, d)) / (c.spend * MROI_STEP)
-                    for d in draws]
+            pairs = [self._switch_off(c, d) for d in draws]
+            inc = [v for v, _ in pairs]
             out["incremental_outcome_ci"] = self._ci(inc)
             out["roi_ci"] = self._ci([v / c.spend for v in inc])
-            out["mroi_ci"] = self._ci(mroi)
+            out["mroi_ci"] = self._ci([m for _, m in pairs])
             out.update(self._share([v > c.spend for v in inc], "roi_above_1"))
+            if syn:
+                own_inc = [c.predict(c.spend, d) for d in draws]
+                bump = c.spend * (1 + MROI_STEP)
+                own["incremental_outcome_ci"] = self._ci(own_inc)
+                own["roi_ci"] = self._ci([v / c.spend for v in own_inc])
+                own["mroi_ci"] = self._ci(
+                    [(c.predict(bump, d) - c.predict(c.spend, d)) / (c.spend * MROI_STEP)
+                     for d in draws])
+        if syn:
+            out["own_effect"] = {"label": OWN_EFFECT_LABEL, **own}
         out.update(self._uncertainty())
         if self.calibration_recorded:
             out["calibration"] = self._calibration_for(c.name)
@@ -598,8 +659,11 @@ class MMMResults:
                 {"with": i.channel_b if i.channel_a == c.name else i.channel_a,
                  **self.synergy(i)} for i in syn]
             out["synergy_note"] = (
-                "ROI above is the channel's own effect. Synergy is the extra outcome it "
-                "produces together with the other channel, counted once for the pair.")
+                "ROI above is switch-off ROI: it includes the whole of each synergy the "
+                "channel is part of, since switching either channel off loses it, so the two "
+                "channels' switch-off outcomes overlap by the synergy and don't add up to the "
+                "total. own_effect is the channel's own curve alone; contribution shares "
+                "count each synergy once, for the pair.")
         return out
 
     def curve_shape(self, name: str) -> dict | None:

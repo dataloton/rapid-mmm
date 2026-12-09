@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp.results import MMMResults, quantile
+from rapid_mmm.results import MMMResults, quantile
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "meridian_sample"
 
@@ -209,7 +209,7 @@ def test_optimizer_infeasible_constraints(results):
 # ------------------------------------------------------------------ server
 
 def test_server_tools_registered():
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     names = {t.name for t in asyncio.run(server.mcp.list_tools())}
     assert names == {

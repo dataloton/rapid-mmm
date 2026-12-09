@@ -1,6 +1,6 @@
 """MCP server exposing marketing mix model (MMM) results as tools.
 
-Run with:  meridian-mcp   (stdio transport)
+Run with:  rapid-mmm-server   (stdio transport; meridian-mcp still works)
 
 Models are found via MMM_MODELS (a models.json path, or name=folder pairs),
 else MMM_DATA_DIR (one export folder, or a folder with models.json), else the

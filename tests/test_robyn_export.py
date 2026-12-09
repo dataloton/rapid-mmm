@@ -9,9 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp import robyn_export as rx
-from meridian_mcp.export_common import write_export
-from meridian_mcp.results import MMMResults
+from rapid_mmm import robyn_export as rx
+from rapid_mmm.export_common import write_export
+from rapid_mmm.results import MMMResults
 
 from fit_data import CHANNELS, WEEKS, config_for, write_weekly_csv
 

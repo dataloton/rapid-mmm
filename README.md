@@ -110,13 +110,14 @@ pytest
 On macOS or Linux, use `python3.12 -m venv .venv` and
 `source .venv/bin/activate` instead.
 
-The install adds a `meridian-mcp` command that runs the server over stdio. You
-normally don't run it yourself; your MCP client starts it.
+The install adds a `rapid-mmm-server` command that runs the server over stdio
+(the pre-v0.9 name, `meridian-mcp`, still works). You normally don't run it
+yourself; your MCP client starts it.
 
 **Connect it to Claude Code:**
 
 ```powershell
-claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\meridian-mcp.exe
+claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\rapid-mmm-server.exe
 ```
 
 **Or Claude Desktop**, in `claude_desktop_config.json`:
@@ -125,7 +126,7 @@ claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\meridian-mcp.exe
 {
   "mcpServers": {
     "mmm": {
-      "command": "C:\\path\\to\\rapid-mmm\\.venv\\Scripts\\meridian-mcp.exe"
+      "command": "C:\\path\\to\\rapid-mmm\\.venv\\Scripts\\rapid-mmm-server.exe"
     }
   }
 }

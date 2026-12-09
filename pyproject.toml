@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "meridian-mcp"
+name = "rapid-mmm"
 version = "0.8.0"
 description = "MCP server exposing marketing mix model (MMM) results as tools"
 readme = "README.md"
@@ -24,21 +24,23 @@ arima = ["statsmodels>=0.14"]
 hb = ["pymc>=5.10", "arviz>=0.17"]
 
 [project.scripts]
-meridian-mcp = "meridian_mcp.server:main"
-rapid-mmm-fit = "meridian_mcp.meridian_export:main_fit"
-rapid-mmm-export = "meridian_mcp.meridian_export:main_export"
-rapid-mmm-fit-pymc = "meridian_mcp.pymc_export:main_fit"
-rapid-mmm-export-pymc = "meridian_mcp.pymc_export:main_export"
-rapid-mmm-fit-robyn = "meridian_mcp.robyn_export:main_fit"
-rapid-mmm-export-robyn = "meridian_mcp.robyn_export:main_export"
-rapid-mmm-fit-hb = "meridian_mcp.hb_export:main_fit"
-rapid-mmm-export-hb = "meridian_mcp.hb_export:main_export"
-rapid-mmm-benchmark-arima = "meridian_mcp.arima_benchmark:main"
-rapid-mmm-import-mta = "meridian_mcp.mta:main"
-rapid-mmm-dashboard = "meridian_mcp.dashboard:main"
+rapid-mmm-server = "rapid_mmm.server:main"
+# Old name, kept as a working alias.
+meridian-mcp = "rapid_mmm.server:main"
+rapid-mmm-fit = "rapid_mmm.meridian_export:main_fit"
+rapid-mmm-export = "rapid_mmm.meridian_export:main_export"
+rapid-mmm-fit-pymc = "rapid_mmm.pymc_export:main_fit"
+rapid-mmm-export-pymc = "rapid_mmm.pymc_export:main_export"
+rapid-mmm-fit-robyn = "rapid_mmm.robyn_export:main_fit"
+rapid-mmm-export-robyn = "rapid_mmm.robyn_export:main_export"
+rapid-mmm-fit-hb = "rapid_mmm.hb_export:main_fit"
+rapid-mmm-export-hb = "rapid_mmm.hb_export:main_export"
+rapid-mmm-benchmark-arima = "rapid_mmm.arima_benchmark:main"
+rapid-mmm-import-mta = "rapid_mmm.mta:main"
+rapid-mmm-dashboard = "rapid_mmm.dashboard:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/meridian_mcp"]
+packages = ["src/rapid_mmm", "src/meridian_mcp"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

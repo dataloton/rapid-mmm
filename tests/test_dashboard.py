@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp import dashboard
-from meridian_mcp.dashboard import CHART_JS_SRI, CHART_JS_URL, build, label, main, money
+from rapid_mmm import dashboard
+from rapid_mmm.dashboard import CHART_JS_SRI, CHART_JS_URL, build, label, main, money
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
@@ -29,7 +29,7 @@ def site(tmp_path_factory):
 
 @pytest.fixture
 def server(monkeypatch):
-    from meridian_mcp import server
+    from rapid_mmm import server
     monkeypatch.delenv("MMM_MODELS", raising=False)
     monkeypatch.delenv("MMM_DATA_DIR", raising=False)
     server.get_models.cache_clear()
@@ -119,8 +119,8 @@ def test_embedded_numbers_match_the_tools(site, server):
 
 
 def test_curve_bands_come_from_the_draws(site):
-    from meridian_mcp.models import ModelSet
-    from meridian_mcp.results import quantile
+    from rapid_mmm.models import ModelSet
+    from rapid_mmm.results import quantile
 
     r = ModelSet.from_env({"MMM_DATA_DIR": str(DATA)}).get("meridian")
     band = embedded(site)["per_model"]["meridian"]["curves"]["tv"]
@@ -137,7 +137,7 @@ def test_curve_bands_come_from_the_draws(site):
 
 
 def test_robyn_band_is_the_range_across_models(site):
-    from meridian_mcp.models import ModelSet
+    from rapid_mmm.models import ModelSet
 
     r = ModelSet.from_env({"MMM_DATA_DIR": str(DATA)}).get("robyn")
     pm = embedded(site)["per_model"]["robyn"]
@@ -302,7 +302,7 @@ def test_page_with_a_dataset_switcher(two_datasets):
 
 
 def test_geo_payload_is_the_geo_model(two_datasets):
-    from meridian_mcp.results import MMMResults
+    from rapid_mmm.results import MMMResults
 
     b = two_datasets["datasets"][1]["payload"]
     north = MMMResults.load(DATA / "hb" / "hb_sample").for_geo("north")
@@ -314,7 +314,7 @@ def test_geo_payload_is_the_geo_model(two_datasets):
 
 
 def test_creatives_and_synergy_are_embedded(two_datasets):
-    from meridian_mcp.results import MMMResults
+    from rapid_mmm.results import MMMResults
 
     hb = MMMResults.load(DATA / "hb" / "hb_sample")
     pm = two_datasets["datasets"][1]["payload"]["per_model"]["hb"]

@@ -15,9 +15,9 @@ import pytest
 pytest.importorskip("pymc_marketing")
 np = pytest.importorskip("numpy")
 
-from meridian_mcp import pymc_export as px  # noqa: E402
-from meridian_mcp.export_common import write_export  # noqa: E402
-from meridian_mcp.results import MMMResults  # noqa: E402
+from rapid_mmm import pymc_export as px  # noqa: E402
+from rapid_mmm.export_common import write_export  # noqa: E402
+from rapid_mmm.results import MMMResults  # noqa: E402
 
 from fit_data import CHANNELS, config_for, write_weekly_csv  # noqa: E402
 
@@ -103,7 +103,7 @@ def test_holdout_predictions_match_the_holdout_metrics(fitted):
     the data, and R², MAPE and wMAPE recomputed from it equal to the export's."""
     import csv as _csv
 
-    from meridian_mcp.export_common import fit_stats
+    from rapid_mmm.export_common import fit_stats
 
     _, export, out = fitted
     with (out / "holdout_predictions.csv").open(newline="", encoding="utf-8") as f:

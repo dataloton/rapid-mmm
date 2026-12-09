@@ -21,6 +21,7 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.8 · Compute changes item by item so an unchanged budget gives exactly zero (Python and `mmm.js`). [→](learnings/engines.md#an-unchanged-budget-must-give-exactly-zero)
 - 2026-12-06 · v0.8 · hb on simulated data: 2% noise is a best case, sample B is 19%; synergy units differ slightly from the generator; align geo order. [→](learnings/engines.md#hb-on-simulated-data)
 - 2026-12-06 · v0.8 · Sample B: `target_accept` 0.95 cut divergences from 64 to 19; health stays REVIEW. [→](learnings/engines.md#hb-on-simulated-data)
+- 2026-12-08 · v0.9 · Sample A is made-up exports with no weekly data, so calibration demos run on sample business C. [→](learnings/engines.md#sample-business-a-cant-be-recalibrated)
 
 ## Holdout & leakage
 
@@ -74,3 +75,6 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.8 · Coverage study: environment, speed (local about 6× faster than Colab's free CPU) and history. [→](learnings/tooling.md#history-of-the-coverage-study)
 - 2026-12-07 · v0.8 · GitHub shrinks Mermaid to the column width and wraps labels at 200 px: use `flowchart TB` with `wrappingWidth` 400, and preview in GitHub's own viewer. [→](learnings/tooling.md#mermaid-diagrams-on-github-top-to-bottom-wider-wrapping)
 - 2026-12-06 · v0.8 · A new `.claude/settings.json` hook works from the next session; read hook fields from the installed version. [→](learnings/tooling.md#claude-code-hooks-need-a-new-session)
+- 2026-12-08 · v0.9 · CausalPy 0.9.0 needs PyMC < 6, so it has its own `.venv-causalpy` and runs in a separate process; PyFixest fits in `.venv-pymc`. [→](learnings/tooling.md#causalpy-needs-its-own-environment)
+- 2026-12-08 · v0.9 · JAX needs AVX2, so NumPyro cannot run here: test its fallback locally, time it on Linux. [→](learnings/tooling.md#no-jax-here-so-no-numpyro)
+- 2026-12-08 · v0.9 · Rename a package with a shim whose meta-path finder aliases old submodules; reinstall the editable package in every environment. [→](learnings/tooling.md#renaming-a-package-without-breaking-old-imports)

@@ -4,7 +4,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const MMM = require(path.join(__dirname, "..", "..", "src", "meridian_mcp", "dashboard_assets", "mmm.js"));
+const MMM = require(path.join(__dirname, "..", "..", "src", "rapid_mmm", "dashboard_assets", "mmm.js"));
 
 const fixture = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 const models = {};

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp.models import ModelSet, model_folders, parse_models_spec
+from rapid_mmm.models import ModelSet, model_folders, parse_models_spec
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 MERIDIAN = DATA / "meridian_sample"
@@ -77,7 +77,7 @@ def test_describe():
 # ------------------------------------------------------------------ server
 
 def test_tools_default_to_first_model_and_accept_model():
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     roi = server.get_channel_roi("search")
     assert roi["model"] == "meridian" and roi["roi"] == 3.5
@@ -94,7 +94,7 @@ def test_tools_default_to_first_model_and_accept_model():
 
 
 def test_single_model_answers_have_no_model_field(monkeypatch):
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     monkeypatch.setenv("MMM_DATA_DIR", str(MERIDIAN))
     monkeypatch.delenv("MMM_MODELS", raising=False)
@@ -109,7 +109,7 @@ def test_single_model_answers_have_no_model_field(monkeypatch):
 
 
 def test_tool_schemas_make_model_optional():
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     for tool in asyncio.run(server.mcp.list_tools()):
         props = tool.input_schema.get("properties", {})

@@ -3,13 +3,13 @@ the file writer round trip and the fit config's holdout/calibration parsing."""
 
 import pytest
 
-from meridian_mcp.meridian_export import (
+from rapid_mmm.meridian_export import (
     calibration_record,
     parse_calibration,
     parse_holdout,
     write_export,
 )
-from meridian_mcp.results import MMMResults
+from rapid_mmm.results import MMMResults
 
 
 def _export():

@@ -7,9 +7,9 @@ of the four engines. Back to the [README](../README.md).
 
 - **Fit offline, serve instantly.** Fitting an MMM takes minutes to
   hours and needs TensorFlow, PyMC or R. That happens once, in
-  [`meridian_export.py`](../src/meridian_mcp/meridian_export.py),
-  [`pymc_export.py`](../src/meridian_mcp/pymc_export.py) or
-  [`robyn_export.py`](../src/meridian_mcp/robyn_export.py), wherever the library
+  [`meridian_export.py`](../src/rapid_mmm/meridian_export.py),
+  [`pymc_export.py`](../src/rapid_mmm/pymc_export.py) or
+  [`robyn_export.py`](../src/rapid_mmm/robyn_export.py), wherever the library
   runs (a laptop, a GPU box or Colab). The server only reads the exported
   files, so it starts instantly, has a single dependency (the MCP SDK) and
   works with any MMM that can produce the same files.
@@ -36,9 +36,9 @@ of the four engines. Back to the [README](../README.md).
   it into account. The hb engine estimates synergy for pairs you declare,
   with its uncertainty carried draw by draw (see
   [the hb engine](#fit-with-rapid-mmms-own-hierarchical-bayesian-engine-hb)).
-- **[`results.py`](../src/meridian_mcp/results.py)** holds all the logic and has
+- **[`results.py`](../src/rapid_mmm/results.py)** holds all the logic and has
   no MCP dependency, so it is tested on its own.
-  **[`server.py`](../src/meridian_mcp/server.py)** is a thin layer that registers
+  **[`server.py`](../src/rapid_mmm/server.py)** is a thin layer that registers
   each function as an MCP tool, using the official
   [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk).
 
@@ -377,7 +377,7 @@ config parsing and builds an export from that run's saved output.
 ### Fit with rapid-mmm's own hierarchical Bayesian engine (hb)
 
 The fourth engine is a model written directly in PyMC
-([`hb_export.py`](../src/meridian_mcp/hb_export.py)), for what the other three
+([`hb_export.py`](../src/rapid_mmm/hb_export.py)), for what the other three
 leave out: geo-level curves, synergies estimated from the data, and creative
 effectiveness.
 
@@ -493,7 +493,7 @@ scripts/
   generate_synthetic_data.py  sample business A
   generate_hb_data.py         sample business B and the recovery datasets (seeds fixed)
   hb_coverage.py              the coverage study the notebook runs
-src/meridian_mcp/
+src/rapid_mmm/
   results.py                  loading, intervals, scenarios, optimiser, health
   models.py                   finding and loading one or several models
   compare.py                  compare_models

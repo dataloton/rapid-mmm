@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp.compare import (
+from rapid_mmm.compare import (
     channel_verdict,
     compare_models,
     direction,
     is_inconclusive,
     overlap_share,
 )
-from meridian_mcp.models import ModelSet
-from meridian_mcp.results import MMMResults
+from rapid_mmm.models import ModelSet
+from rapid_mmm.results import MMMResults
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -221,7 +221,7 @@ def test_needs_two_models(samples):
 
 
 def test_compare_tool():
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     out = server.compare_models(models=["pymc", "meridian"])
     assert [m["model"] for m in out["models"]] == ["pymc", "meridian"]

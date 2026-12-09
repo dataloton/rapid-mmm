@@ -15,13 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp import arima_benchmark as ab
-from meridian_mcp import mta
-from meridian_mcp.compare import compare_models
-from meridian_mcp.evidence import (NOT_MEASURABLE, Benchmark, MTAEvidence, media_adds,
+from rapid_mmm import arima_benchmark as ab
+from rapid_mmm import mta
+from rapid_mmm.compare import compare_models
+from rapid_mmm.evidence import (NOT_MEASURABLE, Benchmark, MTAEvidence, media_adds,
                                    mta_crosscheck)
-from meridian_mcp.export_common import fit_stats
-from meridian_mcp.models import ModelSet
+from rapid_mmm.export_common import fit_stats
+from rapid_mmm.models import ModelSet
 
 from fit_data import WEEKS, config_for, perturb_holdout, write_weekly_csv
 
@@ -351,7 +351,7 @@ def test_evidence_never_enters_verdicts(ms):
 
 
 def test_channel_tools_refuse_evidence(ms, monkeypatch):
-    from meridian_mcp import server
+    from rapid_mmm import server
 
     assert ms.names == ["meridian", "pymc", "robyn"] and ms.default == "meridian"
     for name, word in (("arima", "benchmark"), ("mta", "attribution")):
@@ -520,8 +520,8 @@ def _check_forecast_metrics(folder: Path) -> None:
 
 
 def test_every_holdout_file_matches_its_metrics(tmp_path):
-    from meridian_mcp import robyn_export as rx
-    from meridian_mcp.export_common import write_export
+    from rapid_mmm import robyn_export as rx
+    from rapid_mmm.export_common import write_export
 
     preds = sorted(DATA.glob("*/holdout_predictions.csv"))
     assert {p.parent.name for p in preds} == {"meridian_sample", "pymc_sample", "robyn_sample"}

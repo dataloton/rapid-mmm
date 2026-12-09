@@ -36,9 +36,9 @@ if importlib.util.find_spec("pymc") is None:  # pragma: no cover
 
 import generate_hb_data as gen  # noqa: E402
 
-from meridian_mcp import hb_export  # noqa: E402
-from meridian_mcp.export_common import write_export  # noqa: E402
-from meridian_mcp.results import MMMResults  # noqa: E402
+from rapid_mmm import hb_export  # noqa: E402
+from rapid_mmm.export_common import write_export  # noqa: E402
+from rapid_mmm.results import MMMResults  # noqa: E402
 
 N_GEOS = 4
 

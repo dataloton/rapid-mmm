@@ -248,7 +248,7 @@ def build_payload(ms: ModelSet) -> dict:
     comparison = (compare_models(ms.models, evidence=ms.evidence)
                   if len(ms.names) > 1 else None)
     try:
-        pkg = version("meridian-mcp")
+        pkg = version("rapid-mmm")
     except PackageNotFoundError:  # pragma: no cover
         pkg = "dev"
     payload = {

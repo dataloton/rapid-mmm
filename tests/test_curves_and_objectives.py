@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from meridian_mcp.results import MMMResults, curve_shape, interpolate, quantile
+from rapid_mmm.results import MMMResults, curve_shape, interpolate, quantile
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -214,7 +214,7 @@ def test_model_selection_spread_is_a_range_and_a_count():
 
 
 def test_inconclusive_rule_uses_the_range():
-    from meridian_mcp.compare import is_inconclusive
+    from rapid_mmm.compare import is_inconclusive
 
     r = MMMResults.load(DATA / "robyn_sample")
     tv = r.channel_roi("tv")

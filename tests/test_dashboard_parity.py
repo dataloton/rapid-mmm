@@ -18,9 +18,9 @@ from dataclasses import replace
 
 import pytest
 
-from meridian_mcp.dashboard import scenario_inputs
-from meridian_mcp.models import ModelSet
-from meridian_mcp.results import MMMResults, interpolate, quantile
+from rapid_mmm.dashboard import scenario_inputs
+from rapid_mmm.models import ModelSet
+from rapid_mmm.results import MMMResults, interpolate, quantile
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNNER = ROOT / "tests" / "js" / "run_scenarios.js"

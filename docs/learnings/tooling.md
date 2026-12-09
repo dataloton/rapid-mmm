@@ -170,3 +170,32 @@ existed when a session started, so a hook added in a new
 output fields were read from the installed version (2.1.335): a Stop
 hook gets `stop_hook_active` and `last_assistant_message`, and blocks
 with `{"decision": "block", "reason": ...}`.
+
+## CausalPy needs its own environment
+
+*2026-12-08, v0.9.* CausalPy 0.9.0, the latest, requires `pymc<6`,
+`pytensor<3` and `arviz<1.0`. PyMC-Marketing 1.5.0 runs on PyMC 6.4,
+PyTensor 3.3 and ArviZ 1.3 (`.venv-pymc`), so the two can't share an
+environment. CausalPy lives in `.venv-causalpy`, and the server runs it
+in a separate process (`RAPID_MMM_CAUSALPY_PYTHON`). PyFixest 0.70.1
+has no PyMC dependency and installs into `.venv-pymc`.
+
+## No JAX here, so no NumPyro
+
+*2026-12-08, v0.9.* NumPyro needs JAX, and JAX, like TensorFlow, needs
+AVX2, which the FX-9590 lacks (`IsProcessorFeaturePresent(40)` is 0; AVX
+is present). The NumPyro sampler option is built and its fallback tested
+here; its timings come from a Linux environment
+(`scripts/numpyro_timing.py`).
+
+## Renaming a package without breaking old imports
+
+*2026-12-08, v0.9.* `meridian_mcp` became `rapid_mmm`. A one-file shim
+package keeps `meridian_mcp` importable: its `__init__` warns
+(`DeprecationWarning`) and adds a meta-path finder that maps
+`meridian_mcp.<x>` onto the already-importable `rapid_mmm.<x>`, so both
+names give the same module objects (class identity holds). A plain
+`from rapid_mmm import *` would have missed `import meridian_mcp.results`.
+The editable install has to be reinstalled under the new distribution
+name (`pip uninstall meridian-mcp`, then `pip install -e .`) in every
+environment that had it.

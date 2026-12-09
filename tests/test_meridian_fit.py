@@ -19,8 +19,8 @@ import pytest
 pytest.importorskip("meridian")
 np = pytest.importorskip("numpy")
 
-from meridian_mcp import meridian_export as mx  # noqa: E402
-from meridian_mcp.results import MMMResults  # noqa: E402
+from rapid_mmm import meridian_export as mx  # noqa: E402
+from rapid_mmm.results import MMMResults  # noqa: E402
 
 pytestmark = pytest.mark.meridian
 
@@ -151,7 +151,7 @@ def test_holdout_predictions(fitted):
     set): the 8 held-out weeks, national actual equal to the data, and holdout
     error close to the exported metrics (Meridian's predictive_accuracy
     computes those itself, so they may differ slightly)."""
-    from meridian_mcp.export_common import fit_stats
+    from rapid_mmm.export_common import fit_stats
 
     _, export, out = fitted
     with (out / "holdout_predictions.csv").open(newline="", encoding="utf-8") as f:

@@ -116,3 +116,13 @@ library; a test checks it. Fitting happens in the exporters, wherever
 their library runs, and the exporters import numpy lazily (inside
 functions, *2026-12-05, v0.2*), so the server and the stdlib-only test
 suite run without it.
+
+## Sample business A can't be recalibrated
+
+*2026-12-08, v0.9.* Sample A's three models are made-up exports
+(`scripts/generate_synthetic_data.py`, 26 national weeks), with no weekly
+data behind them. They can't be refitted with a lift test, and 26 weeks
+is too short for placebo-in-time folds. The v0.9 experiment loop runs on
+sample business C (`data/business_c/`): simulated geo history with its
+true TV ROI and seeds fixed before any fit, fitted for real before and
+after calibration. Sample A stays as it is for the README conversation.

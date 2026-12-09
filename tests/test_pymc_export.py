@@ -2,13 +2,13 @@
 
 import pytest
 
-from meridian_mcp.export_common import write_export
-from meridian_mcp.pymc_export import (
+from rapid_mmm.export_common import write_export
+from rapid_mmm.pymc_export import (
     calibration_record,
     parse_pymc_calibration,
     parse_pymc_holdout,
 )
-from meridian_mcp.results import MMMResults
+from rapid_mmm.results import MMMResults
 
 
 def _lift(**overrides):

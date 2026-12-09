@@ -281,8 +281,21 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Rejected:** more tuning rounds.
 - **Where:** `docs/fitting_plans/business_d.md` (ground rules, gates).
 
+### The Meridian plan fits are recorded: business D not judged, business E judged
+- **Date:** 2026-12-09 (Youssef)
+- **Decision:** the two Meridian fits run off this laptop are recorded and committed with their run records.
+  - **Business D's plan refit fails health and isn't judged.** R-hat 8.14 on `mu_t`, 0.35% divergent. Every chain agrees on media (TV carryover 0.93–0.94, TV ROI 1.13–1.35, OLV 0.71–0.83, search about 18, audio about 2.5), so the first fit's TV/OLV swap is gone and the non-convergence is in the baseline.
+  - **Business E's fit is REVIEW ("usable with caution") and is judged.** R-hat 1.038, 0.25% divergent. M1 and M2 are met: 8 of 10 intervals cover direct ROI. The misses are TV 8.12 (6.93–9.56) against 1.36, with carryover 0.76 above its prior mean of 0.56, and radio/print 3.52 against 1.16.
+  - No refit runs until the proposals written after them are decided (business D point 11, business E point 8).
+- **Reason:** a failing refit isn't retuned (above); the fixes are proposed first, each with what would show it worked.
+- **Rejected:** refitting business D at once with more draws or tuning.
+- **Where:** `data/business_d/meridian_plan/`, `data/business_e/meridian_fit/`, both datasets' `runs/`; the plans' Results sections.
+
 ## Open (no decision yet)
 
 - **R22:** absolute local paths remain in the published v0.9.0 history (fixed on `main`). The reviewer suggests leaving the history; Youssef's call.
 - **R27:** what of business E to commit: generator, seed and CSVs with the workbooks attached to a release, Git LFS, or everything (built as the first, see above).
 - **Business E plan:** the grouping rule and its thresholds, organic search as a control, CTV's carryover type and criteria M1/M2 await the reviewer.
+- **Seasonality and the baseline (business D point 11A, business E point 8):** yearly Fourier terms (K = 2, every engine) with a 4-knot baseline. 13 knots reproduce the yearly cycle (R² 0.99), so the proposal reverses the 12.9-week spacing (R23). The alternative is 13 knots and no Fourier terms.
+- **Business D's baseline split (point 11B):** distribution relative to the other regions in every engine. Its national rise is fitted by the baseline with R² 0.99.
+- **Business E's calibrated Meridian fit (point 6):** the four experiments are registry records. Meridian would take the TV go-dark as an ROI prior, which the knowledge base flags (an in-window readout is not switch-off ROI). Run it labelled, or wait for calibration against each model's prediction of the experiment.

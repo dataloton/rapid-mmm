@@ -289,3 +289,22 @@ noise estimates (null sd), not FPR or assurance: those can be fractions
 of a percent, so a relative difference blows up. On business C the two
 noise estimates agree within 17% in every cell, and the decision doesn't
 change.
+
+## A regional test changes only the regional buy
+
+*2026-12-09, v0.9.1.* In business E, national buys are allocated to every
+region and kept running during regional tests. Atlantic's TV in the data
+is still about 4k a week while its regional TV is off, and West keeps
+about 3.3k a week of national brand search while product and regional
+search pause. A spend change read from the region's totals is wrong.
+
+`scripts/business_e_experiments.py` takes it from the campaigns instead:
+
+- a go-dark: the region's ratio to the other regions' regional spend
+  over the 26 weeks before, times their spend in the test weeks;
+- a doubling: half the doubled regional spend;
+- a heavy-up: the booked test campaign.
+
+Check the implied return (lift ÷ spend change) against the models before
+calibrating. Business E's social doubling implies 19 per dollar (5.6–32),
+far above every model; it is used as measured.

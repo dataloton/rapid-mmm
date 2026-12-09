@@ -417,3 +417,32 @@ max-scaled revenue (a geo's mean is 0.58–0.67 of its maximum), in place of
 Normal(0, 2), which allowed negative intercepts. `model_spec.intercept_prior`
 needs geo pooling, because the centre assumes each geo is scaled by its own
 maximum; a test draws the built model's prior.
+
+## A 12.9-week baseline already carries the year
+
+*2026-12-09, v0.9.1.* A 13-knot piecewise-linear baseline over 156 weeks
+(knots 12.9 weeks apart) reproduces the yearly cycle: it fits sin1, cos1,
+sin2 and cos2 of the day of year with R² 0.99, 0.99, 0.16 and 0.97. So
+yearly Fourier terms beside it are nearly collinear with it. hb's and
+PyMC-Marketing's plan configs carry both (`yearly_seasonality: 2` and the
+smooth baseline).
+
+The baseline must be about a year coarse to leave the cycle to the
+Fourier terms: with 4 knots (51.7 weeks) R² is at most 0.12, while with 9
+knots (19.4 weeks) it is still 0.89–0.91 on the first pair. Proposed for
+both plans (business D point 11A, business E point 8), not built.
+
+## Meridian's baseline absorbs a control that moves nationally
+
+*2026-12-09, v0.9.1.* Business D's Meridian plan refit: every chain
+agrees on media, but R-hat is 8.1 on `mu_t`, the national time effects.
+Half of `distribution_acv`'s within-region movement is a national rise
+that the 13-knot baseline fits with R² 0.99 (0.90 with a straight line).
+So nothing separates distribution's coefficient from the baseline.
+
+The proposed fix keeps only the regional part (each region-week minus that
+week's mean across regions). The Quebec step still identifies it, and the
+baseline takes the national rise. This is a hypothesis until the saved
+model's per-chain distribution coefficient and `mu_t` confirm the split.
+Check a control's national share against the baseline before fitting
+(business D point 11B).

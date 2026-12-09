@@ -1,0 +1,54 @@
+{
+ "schema_version": 1,
+ "id": "e-search-pause-west",
+ "revision": 1,
+ "design_type": "go_dark",
+ "channel": "search",
+ "outcome": "revenue",
+ "currency": "CAD",
+ "start_date": "2026-05-11",
+ "end_date": "2026-06-29",
+ "weeks": 8,
+ "geos": {
+  "treatment": [
+   "west"
+  ],
+  "control": [
+   "atlantic",
+   "ontario",
+   "quebec"
+  ]
+ },
+ "spend": {
+  "x": {
+   "west": 23478.0
+  },
+  "delta_x": {
+   "west": -20188.08
+  }
+ },
+ "lift": {
+  "estimate": -933257.0,
+  "se": 250103.01,
+  "ci": [
+   -1367330.02,
+   -544564.34
+  ],
+  "ci_level": 0.9,
+  "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+  "pct": {
+   "estimate": -4.73,
+   "ci": [
+    -6.93,
+    -2.76
+   ],
+   "test_sales": 18779356
+  }
+ },
+ "source": "simulated",
+ "notes": [
+  "Business E test 'Paid search paused': Product and regional paid search paused in West; national brand search kept running.",
+  "Only product and regional search paused; national brand search kept running, so only the paused part is the treatment. Its spend is estimated as West's share of the other regions' regional search over the 26 weeks before (0.4739) times their regional search in each test week.",
+  "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit."
+ ]
+}

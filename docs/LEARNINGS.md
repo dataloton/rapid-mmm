@@ -43,6 +43,8 @@ alternatives rejected, where implemented) are in
 - 2026-12-09 · v0.9.1 · The ROI-scaled prior is exact in hb, approximate in PyMC-Marketing (through lam's prior median: 5–15% under); report the implied ROI prior per channel. [→](learnings/engines.md#the-roi-scaled-prior-is-exact-in-hb-approximate-in-pymc-marketing)
 - 2026-12-09 · v0.9.1 · PyMC-Marketing's intercept lengthscale is in weeks on weekly data; its default (90% 1.2–13.7) is finer than the 12.9-week knots, so set `intercept_lengthscale`; don't name dims after its variables. [→](learnings/engines.md#pymc-marketings-time-varying-intercept-the-lengthscale-is-in-weeks)
 - 2026-12-09 · v0.9.1 · Under a time-varying intercept, PyMC-Marketing's `intercept` prior is the prior on `intercept_baseline`; the plan's Normal(0.5, 0.5) per geo needs per-geo max scaling (geo pooling). [→](learnings/engines.md#pymc-marketings-intercept-prior-under-a-time-varying-intercept)
+- 2026-12-09 · v0.9.1 · A 13-knot (12.9-week) baseline reproduces the yearly cycle (R² 0.99): yearly Fourier terms beside it are nearly collinear; leave the year to them only with knots about a year apart. [→](learnings/engines.md#a-129-week-baseline-already-carries-the-year)
+- 2026-12-09 · v0.9.1 · Meridian's national baseline absorbs a control that moves nationally (business D distribution, R² 0.99): R-hat 8 on `mu_t` while media agree; use the control relative to the regions (a hypothesis until per-chain checks). [→](learnings/engines.md#meridians-baseline-absorbs-a-control-that-moves-nationally)
 
 ## Experiments
 
@@ -67,6 +69,7 @@ alternatives rejected, where implemented) are in
 - 2026-12-09 · v0.9 · The most pessimistic engine doesn't bound the truth when engines share a bias (PyMC-Marketing 1.27–2.22× the true TV lift in every cell); size under the truth too where it's known. [→](learnings/experiments.md#the-most-pessimistic-model-doesnt-bound-the-truth)
 - 2026-12-09 · v0.9 · A flag must be able to fire: count the placebo windows the history supports (`windows_available`), not the folds asked for; rerun on every window as a sensitivity. [→](learnings/experiments.md#a-flag-must-count-what-the-history-supports)
 - 2026-12-09 · v0.9 · Grid error uses every overlapping placebo window with the likelihood weighted by separate ÷ overlapping; report the separate count, its sensitivity, and flag null-sd differences > 25% (Youssef's decision). [→](learnings/experiments.md#use-every-placebo-window-weighted-to-the-separate-count)
+- 2026-12-09 · v0.9.1 · A regional test changes only the regional buy (national buys keep running): take the spend change from the campaigns, and check the implied return before calibrating. [→](learnings/experiments.md#a-regional-test-changes-only-the-regional-buy)
 
 ## Holdout & leakage
 

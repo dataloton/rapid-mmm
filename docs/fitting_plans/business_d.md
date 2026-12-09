@@ -638,6 +638,96 @@ on 2026-12-09 before any fit used it. A
 test checks the quantiles and that the built model's lengthscale draws
 match the configured prior (it fails when the option isn't applied).
 
+### 11. Proposed after the Meridian plan refit (2026-12-09, before any refit; not built)
+
+*Proposals for the reviewer, written after seeing the Meridian plan refit
+(Results below): its media agree across chains, its baseline (`mu_t`)
+doesn't. Nothing here is built or applied. Business E's plan point 8 makes
+proposal A for business E.*
+
+| Proposal | Meant to fix | Shows it worked if |
+|---|---|---|
+| A. Yearly Fourier terms, the same in every engine, with a baseline too coarse to carry the year | search and audio, flighted in the warm, high-demand season, taking seasonal demand (search 18.0, audio 2.50 against true direct 1.50 and 0.65) | R-hat on `mu_t` and the seasonal terms 1.05 or below; search's and audio's spend correlate less with the model's residuals than with the plan refit's |
+| B. Distribution relative to the other regions | the baseline split: R-hat 8.1 on `mu_t` | R-hat on `mu_t` 1.05 or below, and the chains agree on distribution's coefficient |
+
+**A. Yearly Fourier terms (K = 2, every engine).**
+
+- **Terms:** sine and cosine of 2πk·(day of year / 365.25) for k = 1, 2,
+  four columns, as hb builds them now (`hb_export.prepare`).
+  - hb and PyMC-Marketing already carry `yearly_seasonality: 2`.
+  - Meridian has none: the four columns would be added to its data as
+    national controls.
+  - Before any refit, a test checks that PyMC-Marketing's terms are the
+    same basis.
+- **The problem it runs into:** the 13-knot baseline (point 4) already
+  reproduces the yearly cycle. A 13-knot piecewise-linear basis fits
+  sin1, cos1, sin2 and cos2 with R² 0.99, 0.99, 0.16 and 0.97 (business
+  D's 156 weeks; business E's are the same). So the hb and PyMC-Marketing
+  plan configs give the year to two near-collinear terms. Adding Fourier
+  terms to Meridian beside 13 knots would do the same there, where `mu_t`
+  has already failed to converge.
+- **Proposal:** Fourier K = 2 in every engine, with the baseline widened
+  to 4 knots, 51.7 weeks apart. That baseline fits the four terms with R²
+  0.12, 0.00, 0.03 and 0.00, so the year belongs to the Fourier terms and
+  the baseline keeps only movement slower than a year.
+
+  | Knots (spacing) | 13 (12.9 wk) | 9 (19.4) | 7 (25.8) | 5 (38.8) | 4 (51.7) |
+  |---|---|---|---|---|---|
+  | Baseline's R² on sin1 / cos1 / sin2 / cos2 | .99 / .99 / .16 / .97 | .91 / .89 / .15 / .01 | .26 / .98 / .06 / .00 | .28 / .01 / .04 / .01 | .12 / .00 / .03 / .00 |
+
+  This reverses point 4's 12.9-week spacing, a decided plan change (R23),
+  so it is the reviewer's call. In the same change:
+  - Meridian `knots: 4`;
+  - hb's spline on the same 4 positions;
+  - PyMC-Marketing's lengthscale prior moved from 5% at 12.9 weeks to 5%
+    at 51.7.
+
+  The alternative that keeps 13 knots is no Fourier terms anywhere,
+  leaving the year to the baseline. But then the aim (separate seasonal
+  demand from flighted media) isn't met.
+- **Aim, stated before any refit:** search and audio. Expectation, not a
+  criterion: their ROIs fall if they took seasonal demand. Search's
+  over-credit is mostly demand the controls can't see (point 8B), so a
+  large fall isn't expected.
+
+**B. The baseline split: how much distribution and price vary, and a fix.**
+
+Measured on `meridian_weekly.csv` (18 regions × 156 weeks), within each
+region:
+
+| | Within-region sd | Common to all regions (share of within-region variance) | National part fitted by the 13-knot baseline (R²) | Smooth (13-week mean) share |
+|---|---|---|---|---|
+| `distribution_acv` | 2.6 points (mean 80.6) | 0.50 | 0.99 | 0.95 |
+| `price` | 0.18 (5.7% of 3.15) | 0.53 | 0.72 | 0.39 |
+
+- **Distribution is almost all slow movement.** Half of it is a national
+  rise (77.6 to 82.9 points over the three years) that the national
+  baseline reproduces exactly (R² 0.99, and still 0.95 with 4 knots, 0.90
+  with a straight line). The other half is regional, mostly a Quebec step
+  of about 8 points in the second half of 2024 (Quebec 88.8–90.8 against
+  80.4–80.7 elsewhere).
+  - So nothing in the data says whether the national rise is
+    distribution's effect or the baseline's. That fits R-hat 8.1 on
+    `mu_t` while every chain agrees on media.
+  - This is a hypothesis: the per-chain distribution coefficient and
+    `mu_t` in the saved model (off this laptop) would confirm it.
+- **Price moves week to week** (39% smooth). Its weekly variation
+  identifies its coefficient. Its national rise (2.92 to 3.28) is partly
+  baseline-like (R² 0.72), less than distribution's.
+- **Proposed fix (K, every engine):** replace `distribution_acv` with
+  distribution relative to the other regions: each region-week minus that
+  week's mean across the 18 regions.
+  - The baseline then takes the national rise.
+  - Distribution keeps the regional variation that identifies it, the
+    Quebec step included.
+  - Price stays as it is. Its relative form is a sensitivity only if the
+    refit's chains still split on it.
+- **Rejected:**
+  - Dropping distribution: the Quebec step would go to media or the
+    residuals.
+  - Fewer knots alone: the national distribution trend stays
+    baseline-like at every spacing.
+
 ## Refit order
 
 1. **The "before" record:** hb, then PyMC-Marketing, each once with the
@@ -694,7 +784,7 @@ Recorded as they come in; the plan above is unchanged by them.
 | Covers direct ROI | 3 of 7 (display, influencer, social) | 0 of 7 |
 | P1 / P2 against direct | not met / not met | not met / not met (reported, not judged) |
 
-### Meridian plan fit (point 7; fitted off this laptop)
+### Meridian first fit (point 7; fitted off this laptop)
 
 13 knots (12.9 weeks apart), `max_lag` 12 (13 weights), default ROI
 prior, anomaly indicators; 4 chains × 1,000 kept draws, 40 minutes.
@@ -724,6 +814,58 @@ repo).
   hb. Whether PyMC-Marketing shows it too is checked when its plan refit
   runs (per-chain TV and OLV carryover for hb and PyMC-Marketing).
 
+### Meridian plan refit (point 8's changes; fitted off this laptop)
+
+Config `configs/meridian_plan.json`: carryover priors by channel type (8A),
+13 knots, the ROI prior, anomaly indicators. 4 chains × 1,000 kept draws,
+seed 1, the float64 carryover-prior fix (`meridian_export.build_model`).
+Exports in `data/business_d/meridian_plan/` with `recovery.json`, and the
+run record in `runs/`. The run record's config hash matches the committed
+config, and its data fingerprint matches `meridian_weekly.csv`.
+
+- **Convergence standard: FAIL, not judged.** R-hat 8.14 on `mu_t` (the
+  baseline's time effects). 14 of 4,000 transitions are divergent (0.35%,
+  review band).
+- **The media agree across chains; the baseline doesn't.** Per-chain
+  figures are from the user's read of the saved model; the export pools
+  the chains:
+  - TV carryover 0.93–0.94;
+  - TV ROI 1.13–1.35;
+  - OLV ROI 0.71–0.83;
+  - search about 18, audio about 2.5.
+
+  The TV/OLV swap of the first fit is gone. The non-convergence moved to
+  `mu_t`; plan point 11B gives the likely cause and a fix.
+- **Point 8A's checks:**
+  1. *Does the prior pin OLV?* No. OLV's carryover 95th percentile is
+     0.19, not within 0.05 of the prior's 0.30. The data push it shorter
+     still: mean 0.06, the expected prior-bound-short outcome. TV's
+     carryover is 0.935 (0.88–0.97), above the prior's 95th percentile
+     (0.80; median 0.56), so the data decide TV's long carryover, not the
+     prior.
+  2. *Likelihood:* per-chain log-likelihood isn't in this export; it
+     needs the saved model (off this laptop).
+  3. *Video view:* not computed yet.
+- **8B, search and audio:** unchanged, as expected for search. Search is
+  18.0 (13.8–21.6) against true direct 1.50; audio is 2.50 (1.93–3.44)
+  against 0.65.
+- **Recovery, reported and not judged** (fit failed health; pooled
+  chains):
+
+  | | ROI (90%) | True direct | True switch-off | Covers direct |
+  |---|---|---|---|---|
+  | TV | 1.23 (0.72–1.92) | 0.80 | 1.57 | yes |
+  | OLV | 0.76 (0.34–1.24) | 0.70 | 1.32 | yes |
+  | Search | 17.99 (13.75–21.61) | 1.50 | 1.50 | no |
+  | Social | 0.78 (0.18–1.89) | 1.40 | 1.81 | yes |
+  | Display | 1.34 (0.22–4.25) | 0.45 | 0.45 | yes |
+  | Audio | 2.50 (1.93–3.44) | 0.65 | 1.24 | no |
+  | Influencer | 0.63 (0.19–1.24) | 1.10 | 1.68 | yes |
+
+  5 of 7 cover direct ROI, TV and social among them. P1 and P2 would be
+  met, but they aren't judged on a failed fit. Unlike the first fit,
+  this isn't two pooled modes: the media agree across chains.
+
 ## Open questions for the reviewer
 
 1. Is the ROI-scaled effect prior acceptable, given that it pulls search
@@ -736,3 +878,6 @@ repo).
    option?
 4. hb's smooth baseline: a national spline with per-geo trends (as
    proposed), or per-geo splines (more freedom, slower)?
+5. Point 11A: yearly Fourier terms with a 4-knot baseline, reversing the
+   12.9-week spacing, or keep 13 knots and no Fourier terms?
+6. Point 11B: distribution relative to the other regions in every engine?

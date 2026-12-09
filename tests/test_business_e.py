@@ -140,3 +140,34 @@ def test_anomaly_check_records_the_planted_results():
     assert "threshold 5, unchanged" in a["rule"]
     ids = {x["id"] for x in a["planted_issue_types"]}
     assert ids == {f"DQ{i:03d}" for i in range(1, 15)}
+
+
+def test_experiment_records_match_the_readouts_and_reach_the_calibrated_fit():
+    """Plan point 6: one registry record per geo experiment, written from
+    experiment_results.json by scripts/business_e_experiments.py, pulled by
+    the calibrated configs."""
+    from rapid_mmm import calibrate, registry
+
+    recs = {r["id"]: r for r in registry.load_all(D / "experiments")}
+    results = {r["region"].lower(): r for r in
+               json.loads((D / "source" / "truth" / "experiment_results.json").read_text(encoding="utf-8"))}
+    want = {"e-tv-go-dark-atlantic": ("tv", "go_dark", "atlantic"),
+            "e-search-pause-west": ("search", "go_dark", "west"),
+            "e-social-double-quebec": ("social", "scale_up", "quebec"),
+            "e-olv-heavy-up-ontario": ("olv", "scale_up", "ontario")}
+    assert set(recs) == set(want)
+    for rid, (channel, design, geo) in want.items():
+        r, res = recs[rid], results[geo]
+        assert (r["channel"], r["design_type"], r["geos"]["treatment"]) == (channel, design, [geo])
+        assert sorted(r["geos"]["control"]) == sorted({"atlantic", "ontario", "quebec", "west"} - {geo})
+        assert (r["start_date"], r["end_date"], r["weeks"]) == (res["start_week"], res["end_week"], res["weeks"])
+        assert r["lift"]["estimate"] == res["incremental_sales"]
+        per_pct = res["incremental_sales"] / res["lift_pct"]
+        assert sorted(r["lift"]["ci"]) == pytest.approx(sorted([res["lo"] * per_pct, res["hi"] * per_pct]), abs=0.01)
+        dx = r["spend"]["delta_x"][geo]
+        assert (dx < 0) == (design == "go_dark") and r["spend"]["x"][geo] > 0
+    cfg_path = D / "configs" / "meridian_calibrated.json"
+    cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    cfg["csv_path"] = str(ROOT / cfg["csv_path"])
+    _, pulled = calibrate.pull_for_fit("meridian", cfg, cfg_path, D / "meridian_calibrated")
+    assert sorted(u["id"] for u in pulled["used"]) == sorted(want)

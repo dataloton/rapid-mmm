@@ -107,6 +107,7 @@ link to the entry that replaces it.
 - 2026-12-06 · v0.8 · Reload with a fresh query (`?v=2`) when checking a rebuilt page.
 - 2026-12-08 · v0.9 · Flag extrapolation by the implied average weekly spend against the training weeks' weekly range, never period totals. [→](learnings/dashboard.md#extrapolation-compares-weekly-spend-with-weekly-spend)
 - 2026-12-08 · v0.9 · Model splits compare magnitudes (go-dark effects are negative); opposite signs always count. [→](learnings/dashboard.md#model-splits-compare-magnitudes-and-opposite-signs-always-count) [→](learnings/dashboard.md#the-page-is-cached)
+- 2026-12-09 · v0.9 · Restyles name web fonts without downloading them (offline page, strict CSP) and keep every colour variable hex (app.js appends alpha); charts keep Okabe-Ito. [→](learnings/dashboard.md#restyling-no-downloaded-fonts-hex-colours-only)
 
 ## Tooling
 

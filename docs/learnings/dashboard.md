@@ -64,3 +64,15 @@ just outside it.
 scale-up effects positive, so a split check that only looked at positive
 values never fired for go-dark tests. Compare sizes when the models agree on
 the sign; flag any disagreement on the sign (the strongest kind).
+
+## Restyling: no downloaded fonts, hex colours only
+
+*2026-12-09, v0.9.* The page runs offline under a strict Content-Security-Policy
+(`style-src 'unsafe-inline'`, no `font-src`), so a design's web fonts (DM Sans,
+DM Mono) are named first in the font stack but never downloaded: installed
+copies are used, otherwise Inter / system fonts and Consolas-style monospace.
+Loading them would mean widening the CSP and sending every reader's request to
+a font host. Keep every colour variable in `style.css` a six-digit hex value:
+`app.js` reads them for Chart.js and appends an alpha (`css("--muted") + "99"`),
+which breaks silently with `rgb()` or named colours. Charts keep the Okabe-Ito
+channel palette for colour-blind readers; a restyle changes the page around them.

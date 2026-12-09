@@ -121,4 +121,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    import checkout_guard
+    checkout_guard.require(__file__)
     main()

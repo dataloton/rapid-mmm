@@ -95,6 +95,7 @@ link to the entry that replaces it.
 - 2026-12-08 · v0.9 · A recovery criterion failing under both priors is a model limitation at that noise, unless the criterion is shown flawed. [→](learnings/testing.md#a-recovery-criterion-that-fails-under-both-priors-is-a-model-limitation)
 - 2026-12-09 · v0.9 · A commit that brings in a data file a strict xfail waits on removes the marker in that commit (read the reason first), then reruns the default suite and any output hashed from that file. [→](learnings/testing.md#a-strict-xfail-waiting-on-a-data-file-breaks-the-run-when-the-file-lands)
 - 2026-12-06 · v0.4 · Changing sample data to fit a rule is a data change; say so. [→](learnings/testing.md#changing-the-sample-data-to-fit-a-rule-is-a-data-change)
+- 2026-12-09 · v0.9.1 · `or True` in an assert twice: `tests/test_no_vacuous_asserts.py` fails on any always-true assert in tests/. [→](learnings/testing.md#an-assert-must-be-able-to-fail-a-guard-scans-for-always-true-ones)
 
 ## Dashboard
 
@@ -136,6 +137,7 @@ link to the entry that replaces it.
 - 2026-12-09 · v0.9 · Release steps live in `docs/RELEASING.md` (linked from CLAUDE.md); scan for >50 MB files after staging; the user tags. [→](learnings/tooling.md#the-release-checklist-lives-in-docsreleasingmd)
 - 2026-12-09 · v0.9 · Never name a client in a committed file, even as an example; the release scan reads names from the git-ignored `.client-names.txt`. [→](learnings/tooling.md#client-names-live-only-in-a-git-ignored-file)
 - 2026-12-09 · v0.9.1 · CI installs only `.[dev]` in another folder: dev extras list every test import (numpy), saved models store paths relative to their folder, and a test scans committed data for absolute paths; merge only with CI green on a pull request. [→](learnings/tooling.md#ci-runs-elsewhere-with-only-dev-installed)
+- 2026-12-09 · v0.9.1 · The venv imports the checkout it was installed from: fit commands and fit scripts stop unless `rapid_mmm` comes from the config's or script's checkout; until merged, use `PYTHONPATH=src`. [→](learnings/tooling.md#a-fit-must-run-this-checkouts-code)
 
 ## Datasets
 

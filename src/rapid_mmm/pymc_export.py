@@ -845,6 +845,8 @@ def main_fit(argv: list[str] | None = None) -> None:
     p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
     _common_args(p)
     args = p.parse_args(argv)
+    from .checkout import require_checkout
+    require_checkout(args.config)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     config, registry_cal = pull_for_fit("pymc", config, Path(args.config), Path(args.out))
     for note in registry_cal["notes"]:

@@ -730,6 +730,8 @@ def main_fit(argv: list[str] | None = None) -> None:
                                     "(default: RETICULATE_PYTHON or reticulate's choice)")
     _common_args(p)
     args = p.parse_args(argv)
+    from .checkout import require_checkout
+    require_checkout(args.config)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
     config, registry_cal = pull_for_fit("robyn", config, Path(args.config), Path(args.out))
     for note in registry_cal["notes"]:

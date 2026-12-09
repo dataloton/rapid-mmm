@@ -177,3 +177,12 @@ judges a fit only when none is FAIL and the verdict isn't a failure,
 listing the reasons when it isn't judged.
 `tests/test_business_d.py` failed with the old rule and passes with the
 new one.
+
+## An assert must be able to fail: a guard scans for always-true ones
+
+*2026-12-09, v0.9.1.* Twice a test was written with `assert ... or True`,
+which passes whatever the code does. `tests/test_no_vacuous_asserts.py`
+parses every test file and fails on an assert whose condition is a truthy
+constant, an `or` with one, a non-empty tuple (`assert (x, "msg")`) or a
+comparison of an expression with itself; it was shown to fail on a
+planted `or True`. It doesn't replace making each new test fail once.

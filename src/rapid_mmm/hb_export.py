@@ -1393,6 +1393,8 @@ def main_fit(argv: list[str] | None = None) -> None:
     p.add_argument("--model-dir", help="where to keep the posterior (default: OUT/hb_model)")
     _common(p)
     args = p.parse_args(argv)
+    from .checkout import require_checkout
+    require_checkout(args.config)
     cfg_path = Path(args.config)
     config = json.loads(cfg_path.read_text(encoding="utf-8"))
     config, registry_cal = pull_for_fit("hb", config, cfg_path, Path(args.out))

@@ -314,3 +314,19 @@ anywhere else; Robyn's `job.json` (`python`) and `RobynModel-*.json`
   run from a copy of the repo in another folder.
 - `docs/RELEASING.md` now has the same scan, and requires CI to be green
   on a pull request before merging.
+
+## A fit must run this checkout's code
+
+*2026-12-09, v0.9.1.* The venvs have rapid-mmm installed editable from the
+datalton checkout, so a fit started in a worktree without
+`PYTHONPATH=src` imports datalton's package; two runs did on 2026-12-09.
+Every `main_fit` (hb, PyMC-Marketing, Meridian, Robyn) now calls
+`rapid_mmm.checkout.require_checkout(config)`, which stops when the config
+sits in a rapid-mmm checkout that the imported package isn't in (a config
+outside any checkout isn't checked). The fit scripts (business C and D
+Meridian, hb coverage, NumPyro timing) call the standalone
+`scripts/checkout_guard.py` at start-up, which works even against another
+checkout's older code. Limit: the commands' check lives in the package, so
+it protects only once the imported checkout has it (after merging and
+reinstalling); until then, run fits with `PYTHONPATH=src` or through the
+scripts.

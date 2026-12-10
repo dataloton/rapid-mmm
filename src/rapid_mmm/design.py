@@ -54,7 +54,18 @@ DEFAULT_PRE_WEEKS = 26
 SMD_GOOD, SMD_POOR = 0.10, 0.25
 MIN_SERIES_CORR = 0.80
 TARGET_ASSURANCE = 0.80
-MAX_FPR = 0.10
+MAX_FPR = 0.05                    # v0.10.0 (decided for v0.9.1, moved; was 0.10)
+# Placebo windows: every overlapping window, weighted to the separate count
+# (decided 2026-12-09; the default from v0.10.0). "random" (6 random
+# windows) reproduces v0.9's designs.
+DEFAULT_FOLD_STRATEGY = "all"
+# A rule of thumb, not a derived limit: a false positive rate resting on
+# fewer than 20 effective (non-overlapping) placebo windows is too rough to
+# tell 5% from 10% (1/20 = 5%). The rate itself comes from simulations of
+# the null model fitted to those windows, so it is continuous; the cutoff
+# only says how little history it rests on. Set 2026-12-10 (Youssef's
+# example: 9 windows). v0.11: measure the rate's own uncertainty instead.
+FPR_RESOLUTION_WINDOWS = 20
 GROUPS4 = ("a_on_b_on", "a_on_b_off", "a_off_b_on", "a_off_b_off")
 
 
@@ -501,7 +512,7 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                       n_folds: int = placebo.DEFAULT_FOLDS, pre_weeks: int = DEFAULT_PRE_WEEKS,
                       seed: int = 0, effect_prior: Mapping | None = None,
                       n_sims: int = 4000, suggest: bool = True,
-                      fold_strategy: str = "random",
+                      fold_strategy: str = DEFAULT_FOLD_STRATEGY,
                       planned_on_air: Sequence[bool] | None = None,
                       planned_weekly_spend: Mapping[str, float] | None = None,
                       cooldown_weeks: int = 0,
@@ -534,6 +545,15 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
     geo data): the planned flighting's spend. It replaces the history proxy
     (the channel's last 13 on-air weeks) for the spend saved, the treated
     share and the spend level the models' curves are read at.
+
+    ``fold_strategy``: the placebo windows behind the test's error.
+    ``"all"`` (the default from v0.10.0): every eligible window,
+    overlapping, each window's likelihood weighted to the count of
+    non-overlapping windows the history holds (``effective_windows``).
+    ``"random"``: ``n_folds`` (6) windows drawn at random, to reproduce
+    v0.9's designs. The false positive rate is reported with its effective
+    windows; under ``FPR_RESOLUTION_WINDOWS`` (20, a rule of thumb) the
+    summary says they're too few to tell 5% from 10%.
     """
     if planned_weekly_spend is not None:
         if design not in ("go_dark", "scale_up"):
@@ -858,6 +878,7 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         n_win = len(reliability["folds"])
         reliability["placebo_windows"] = n_win
         reliability["fold_strategy"] = fold_strategy
+        reliability.update(fpr_resolution(rel, fold_strategy))
         # The error's two parts, so a longer window's extra noise can be shown:
         # the spread of the simulated null effect and the folds' own sds.
         th = rel["_theta_new"]
@@ -865,10 +886,17 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         reliability["null_predictive_sd"] = round(
             math.sqrt(sum((x - mt) ** 2 for x in th) / max(len(th) - 1, 1)), 2)
         reliability["median_fold_sd"] = round(sorted(rel["_fold_sds"])[len(rel["_fold_sds"]) // 2], 2)
+        k = reliability["effective_windows"]
+        where = (f"{n_win} overlapping placebo windows in this data's history (no test running), "
+                 f"worth about {k} non-overlapping {'one' if k == 1 else 'ones'}"
+                 if fold_strategy == "all" and n_win != k else
+                 f"{n_win} placebo window{'s' if n_win != 1 else ''} in this data's history (no test running)")
         reliability["caveat"] = (
-            f"The test's error comes from {n_win} placebo window{'s' if n_win != 1 else ''} in "
-            "this data's history (no test running), so the assurance and false positive rate "
-            f"rest on {n_win} draws of how matched geos drift apart: treat them as approximate.")
+            f"The test's error comes from {where}, so the assurance and false positive rate "
+            f"rest on {k} draw{'s' if k != 1 else ''} of how matched geos drift apart: treat them "
+            "as approximate.")
+        if not reliability["fpr_can_tell_target"]:
+            reliability["caveat"] += " " + reliability["fpr_note"]
         if alt:
             reliability["assurance_by_effect"] = _by_effect(rel, alt, rope, threshold, seed)
             reliability["separation"] = _separation(per_model, rel, seed) if len(per_model) > 1 else None
@@ -879,7 +907,8 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                 "cool-downs instead (see design.carryover_grid).")
         elif suggest and alt:
             suggestions = _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds,
-                                       seed, n_sims, design, spend_change_pct, len(geos), oc)
+                                       seed, n_sims, design, spend_change_pct, len(geos), oc,
+                                       fold_strategy)
     except ValueError as e:
         warnings.append(f"Reliability check not run: {e}")
         oc = None
@@ -888,7 +917,7 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                                  (reliability or {}).get("folds") or [], anomalies or [])
     warnings += [a["warning"] for a in in_design]
 
-    verdict, verdict_text = _verdict(oc, alt)
+    verdict, verdict_text = _verdict(oc, alt, (reliability or {}).get("effective_windows"))
     if design == "factorial" and oc and (oc.get("assurance") or 0) < TARGET_ASSURANCE:
         verdict_text += (" With only the geos available, a 2x2 test is unlikely to pin the "
                          "synergy down; the suggestions say what would.")
@@ -1024,7 +1053,7 @@ def _separation(per_model, rel, seed):
 
 
 def _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds, seed, n_sims,
-                 design, pct, n_geos, oc):
+                 design, pct, n_geos, oc, fold_strategy=DEFAULT_FOLD_STRATEGY):
     if oc["assurance"] is not None and oc["assurance"] >= TARGET_ASSURANCE and \
             oc["false_positive_rate"] <= MAX_FPR:
         return []
@@ -1034,7 +1063,7 @@ def _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds, seed, n_
         try:
             rel = placebo.reliability(est, end, length, [a * effect_scale * length / weeks for a in alt],
                                       rope * length / weeks, n_folds=n_folds, threshold=threshold,
-                                      seed=seed, n_sims=n_sims)
+                                      seed=seed, n_sims=n_sims, strategy=fold_strategy)
         except ValueError as e:
             out.append({"change": what, "possible": False, "reason": str(e)})
             return
@@ -1046,7 +1075,8 @@ def _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds, seed, n_
                 threshold, seed)
         out.append({"change": what, "possible": True,
                     "assurance": round(o["assurance"], 3),
-                    "false_positive_rate": round(o["false_positive_rate"], 3)})
+                    "false_positive_rate": round(o["false_positive_rate"], 3),
+                    **fpr_resolution(rel, fold_strategy)})
     run(weeks * 2, what=f"run it for {weeks * 2} weeks instead of {weeks}")
     if design == "scale_up":
         run(weeks, effect_scale=2.0, what=f"double the spend change (+{pct * 2:.0%})")
@@ -1061,23 +1091,57 @@ def _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds, seed, n_
     return out
 
 
-def _verdict(oc, alt):
+def effective_windows(rel: Mapping, strategy: str) -> int:
+    """How many non-overlapping windows the false positive rate rests on:
+    the history's separate windows under ``all`` (each overlapping window
+    is weighted to that count), at most that under ``random`` (its windows
+    may overlap). When the history holds no separate window, that is 0,
+    whatever the strategy: never the number of windows drawn."""
+    n_win, n_sep = len(rel["folds"]), rel.get("separate_windows")
+    if n_sep is None:                      # an older result without the count
+        return n_win
+    return n_sep if strategy == "all" else min(n_win, n_sep)
+
+
+def windows_text(k: int) -> str:
+    return f"{k} effective window{'' if k == 1 else 's'}"
+
+
+def fpr_resolution(rel: Mapping, strategy: str) -> dict:
+    """The effective windows, and whether they're enough to tell MAX_FPR
+    from twice it (FPR_RESOLUTION_WINDOWS, a rule of thumb)."""
+    k = effective_windows(rel, strategy)
+    ok = k >= FPR_RESOLUTION_WINDOWS
+    out = {"effective_windows": k, "fpr_can_tell_target": ok}
+    if not ok:
+        out["fpr_note"] = (
+            f"The false positive rate rests on {windows_text(k)}, too few to tell "
+            f"{MAX_FPR:.0%} from {2 * MAX_FPR:.0%} (a rule of thumb asks for "
+            f"{FPR_RESOLUTION_WINDOWS}).")
+    return out
+
+
+def _fpr_text(fpr: float, k: int | None) -> str:
+    return f"{fpr:.0%} false positive rate" + (f" (from {windows_text(k)})" if k else "")
+
+
+def _verdict(oc, alt, k: int | None = None):
     if oc is None:
         return "not assessed", "The reliability check couldn't run, so it's unknown whether this test can give a clear answer."
     fpr, a = oc["false_positive_rate"], oc["assurance"]
     if a is None:
         return "not assessed", (f"Without an expected effect, only the false positive rate is "
-                                f"known ({fpr:.0%}).")
+                                f"known ({_fpr_text(fpr, k)}).")
     if a >= TARGET_ASSURANCE and fpr <= MAX_FPR:
         return "clear answer likely", (f"The history says this test should give a clear answer: "
-                                       f"{a:.0%} assurance, {fpr:.0%} false positive rate.")
+                                       f"{a:.0%} assurance, {_fpr_text(fpr, k)}.")
     if a < 0.5:
         return "unlikely to give a clear answer", (
             f"The history says this test is unlikely to give a clear answer: only {a:.0%} "
             f"assurance (the chance of an Actionable result if the effect is as the models "
-            f"expect), with a {fpr:.0%} false positive rate.")
+            f"expect), with a {_fpr_text(fpr, k)}.")
     return "risky", (f"This test could give a clear answer, but not reliably: {a:.0%} assurance "
-                     f"(target {TARGET_ASSURANCE:.0%}) and a {fpr:.0%} false positive rate "
+                     f"(target {TARGET_ASSURANCE:.0%}) and a {_fpr_text(fpr, k)} "
                      f"(target at most {MAX_FPR:.0%}).")
 
 

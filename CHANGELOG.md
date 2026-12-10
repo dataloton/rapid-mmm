@@ -44,10 +44,6 @@ Promised during v0.9.0 for v0.9.1, listed in
 shipped the CI fix only, so they moved here. Each item moves to Fixed or
 Changed when it lands.
 
-- **Placebo error:** the weighted all-windows error becomes the default
-  for `design_experiment` and the server's `design_experiment` tool
-  (decided 2026-12-09). It will move sample A's design figures, which this
-  entry will list.
 - **hb's holdout window:** hb's exported window lines up with the other
   engines when there's a holdout (a code fix; the strict xfail
   `test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout`
@@ -60,7 +56,6 @@ Changed when it lands.
   - `ubuntu-latest`, 4 vCPU;
   - the timing JSON uploaded as an artifact;
   - documented in `docs/RELEASING.md` (added 2026-12-10, Youssef).
-- **The false positive rate:** the default becomes 5% (`MAX_FPR`, now 10%).
 - **Curves over short windows:** the places that still read a curve as a
   sustained level over a short window (see v0.9.0's known issues).
 - **A "too little spend variation" data check** (worked example in
@@ -305,6 +300,37 @@ Changed when it lands.
 
 ### Changed
 
+- **A clear answer needs a false positive rate of at most 5%**
+  (`design.MAX_FPR`, was 10%). Assurance stays at 80%.
+- **Test designs use every placebo window by default**
+  (`fold_strategy="all"`, decided 2026-12-09): `design_experiment`,
+  `recommend_next_measurement` and both server tools, as the carryover
+  grid already did. `fold_strategy="random"` (6 random windows, v0.9's
+  default) stays, to reproduce v0.9's designs; it's no longer faster.
+  - Each false positive rate now comes with its **effective windows**
+    (the non-overlapping windows it rests on). Below 20 (a rule of
+    thumb, not a derived limit) the caveat and summary say the rate rests
+    on too few windows to tell 5% from 10%. On business C, 8-week designs
+    rest on 9.
+  - The server rejects an unknown `fold_strategy` with an error listing
+    "all", "random" and "sequential"; before, a typo came back as a quiet
+    "not assessed" design.
+  - Sample A's figures (its models on business C's geo panel, 8-week
+    go-dark, before → after): TV assurance 99.8% → 99.95%, FPR 0.3% →
+    0.03%; search 99.4% → 99.75%, 1.5% → 0.4%; social 62.2% → 55.0%, 4.8%
+    → 1.9%. Verdicts unchanged (TV and search "clear answer likely",
+    social "risky"), and the 5% rule alone changes none.
+    `recommend_next_measurement` still ranks TV first; search now ranks
+    above social. Details in
+    [docs/experiments.md](docs/experiments.md#the-v0100-defaults-5-and-every-placebo-window).
+  - **The placebo null model's grid is 20–80 times faster:** the same
+    sum, regrouped per tau, equal to v0.9's loop within 1e-12 (the loop is
+    kept as the test's reference). With every window,
+    `recommend_next_measurement` takes 4.4 s on business D's plan fits
+    (75 s before the speedup) and 2.0 s on business C.
+  - The test that pinned the old basis
+    (`test_go_dark_counts_only_on_air_weeks`, "6 placebo windows") now
+    asserts the new one: a test change.
 - **hb's creative-scores message** says numeric creative scores come in
   v0.11 (was v0.10), after the renumbering (`hb_export.SCORE_NOTE`; the
   test that reads it changed with it).
@@ -333,6 +359,12 @@ Changed when it lands.
 
 The v0.10 plan before 2026-12-10: the experiment loop with an in-model
 likelihood, brand-to-demand attribution and a new sizing rule.
+
+- **The false positive rate's own uncertainty** instead of the below-20
+  rule of thumb (e.g. a bootstrap over placebo windows), and **one "too
+  few windows" rule**: the carryover grid's below-6 flag aligned with
+  designs' below-20 flag (2026-12-10, Youssef;
+  [docs/experiments.md](docs/experiments.md#planned-for-v011)).
 
 - **Holdout over-coverage on the 50% interval** (decided 2026-12-10,
   Youssef). v0.10 keeps the approved rule: the 90% interval, a 2.5% tail,

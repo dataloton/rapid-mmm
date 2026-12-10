@@ -35,7 +35,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 
-from .design import design_experiment
+from .design import DEFAULT_FOLD_STRATEGY, MAX_FPR, design_experiment, windows_text
 from .geo_data import GeoPanel
 
 
@@ -140,7 +140,8 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
                                channels: Sequence[str] | None = None,
                                objective: str = "disagreement", fixed_cost: float = 0.0,
                                include_factorial: bool = True, seed: int = 0,
-                               n_sims: int = 2000) -> dict:
+                               n_sims: int = 2000,
+                               fold_strategy: str = DEFAULT_FOLD_STRATEGY) -> dict:
     if objective not in ("disagreement", "uncertainty"):
         raise ValueError("objective must be disagreement or uncertainty")
     common = set.intersection(*(set(r.channels) for r in models.values()))
@@ -161,7 +162,7 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
     for kw in specs:
         try:
             d = design_experiment(models, panel, weeks=weeks, seed=seed, n_sims=n_sims,
-                                  suggest=False, **kw)
+                                  suggest=False, fold_strategy=fold_strategy, **kw)
         except ValueError as e:
             notes.append(f"{kw.get('channel') or ' x '.join(kw['channels'])}: {e}")
             continue
@@ -191,6 +192,8 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             "channel": d.get("channel"), "channels": d.get("channels"), "weeks": weeks,
             "geos": {k: len(v) for k, v in d["geos"].items()},
             "assurance": oc.get("assurance"), "false_positive_rate": oc["false_positive_rate"],
+            "effective_windows": rel.get("effective_windows"),
+            "fpr_can_tell_target": rel.get("fpr_can_tell_target"),
             "test_se_per_unit_spend": round(se_test, 4),
             "disagreement_roi": _pair(pp["disagreement_before"], pp["disagreement_after"]),
             "uncertainty_roi": _pair(pp["uncertainty_before"], pp["uncertainty_after"]),
@@ -234,7 +237,13 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             f"Best next test for {objective}: {top['test']} ({top['weeks']} weeks). It is "
             f"expected to cut {objective} in ROI from {_f(top[f'{objective}_roi']['before'])} "
             f"to {_f(top[f'{objective}_roi']['after'])} for a cost of about "
-            f"{top['cost']:,.0f}, with {_pct(top['assurance'])} assurance.")
+            f"{top['cost']:,.0f}, with {_pct(top['assurance'])} assurance and a "
+            f"{_pct(top['false_positive_rate'])} false positive rate"
+            + (f" (from {windows_text(top['effective_windows'])})" if top.get("effective_windows") else "")
+            + ".")
+    if top and top.get("fpr_can_tell_target") is False:
+        text += (f" Its false positive rate rests on {windows_text(top['effective_windows'] or 0)}, "
+                 f"too few to tell {MAX_FPR:.0%} from {2 * MAX_FPR:.0%}.")
     if top and len(cands) > 1:
         nxt = cands[1]
         if (nxt["reduction_per_1000_cost"] or 0) >= 0.5 * (top["reduction_per_1000_cost"] or 0):

@@ -103,18 +103,22 @@ PyMC-Marketing); none fully converged"**. The sizing rule (the user's,
 2026-12-08): the shortest test with assurance of at least 80% under the
 more pessimistic usable engine (PyMC-Marketing, ROI 1.04) **and a false
 positive rate of at most 5%**. Robyn's 0.70 is a separate scenario.
-General designs keep `MAX_FPR` at 10%; this rule is stricter because the
-test's result calibrates every engine's TV estimate and so steers TV's
-budget, so a false "TV pays back" would spread to all of them. Making 5%
-the default is on the [v0.10 list](#planned-for-v010).
+In v0.9 general designs kept `MAX_FPR` at 10%; this rule was stricter
+because the test's result calibrates every engine's TV estimate and so
+steers TV's budget, so a false "TV pays back" would spread to all of
+them. From v0.10.0, 5% is the default for every design
+([below](#the-v0100-defaults-5-and-every-placebo-window)).
 Treatment and control are 8 matched geos each (g01, g03, g08, g09, g10,
 g12, g13, g16 treated); the placebo-in-time check ran as usual (seed 0,
 4,000 simulations).
 
-**The error rests on 6 placebo windows.** Every assurance and false
-positive figure below comes from 6 pre-period windows of business C's
-history, so treat them as approximate. The design output says so
-(`reliability.placebo_windows`, `reliability.caveat` and the summary).
+**The error rests on 6 placebo windows** (v0.9's default). Every
+assurance and false positive figure below comes from 6 pre-period windows
+of business C's history, so treat them as approximate. The design output
+says so (`reliability.placebo_windows`, `reliability.caveat` and the
+summary). From v0.10.0 the default uses every window, worth 9
+non-overlapping ones here
+([below](#the-v0100-defaults-5-and-every-placebo-window)).
 
 **This test answers "does TV pay back?", not "is TV's ROI 1.04 or
 1.33?"** The chance that its 90% interval excludes the other engine's
@@ -189,9 +193,9 @@ with the paired adstock draw (`rapid_mmm.carryover`; each engine's own
 convention). The truth is the generator's (SEED 9101, noise-free, its own
 functions; the generator is unchanged).
 
-**Placebo windows (decided 2026-12-09).** In v0.9 this applies to the
-grid only; `design_experiment` and the server tool still default to 6
-random windows until [v0.10](#planned-for-v010). Each cell's error comes from
+**Placebo windows (decided 2026-12-09).** In v0.9 this applied to the
+grid only; from v0.10.0 `design_experiment`, `recommend_next_measurement`
+and their server tools use it by default too. Each cell's error comes from
 **every eligible placebo window** of the full measured length: every start
 after the training share (placebo windows can't start in the first 30% of
 the history, week 32 here), stride 1, ending before the test. That's 73
@@ -434,17 +438,81 @@ best-identified quantity".
 The placebo spread itself was right; the understated effect made it look
 as large as the effect.
 
+## The v0.10.0 defaults: 5% and every placebo window
+
+- **A clear answer needs a false positive rate of at most 5%**
+  (`design.MAX_FPR`, 10% in v0.9). Assurance stays at 80%.
+- **The placebo error uses every eligible window** (`fold_strategy="all"`,
+  `design.DEFAULT_FOLD_STRATEGY`), each window's likelihood weighted to
+  the number of non-overlapping windows the history holds, as the
+  carryover grid has since 2026-12-09. `fold_strategy="random"` (6 random
+  windows) stays available in `design_experiment`,
+  `recommend_next_measurement` and both server tools, to reproduce v0.9's
+  designs. It's no longer faster (see Speed below).
+- **Each false positive rate comes with its effective windows**
+  (`reliability.effective_windows`, and `effective_windows` on each
+  candidate and suggestion): the separate windows under "all", at most
+  the separate windows under "random".
+- **When they're too few to tell 5% from 10%, the output says so.** The
+  cutoff is a **rule of thumb, not a derived limit: K ≥ 20** effective
+  windows (`design.FPR_RESOLUTION_WINDOWS`; 1/20 = 5%), fixed on
+  2026-12-10 from Youssef's example (9 windows) before it was applied.
+  The rate itself is continuous: it comes from simulations of the null
+  model fitted to the windows, not from counting false positives among
+  them. The cutoff only says how little history it rests on. Below 20,
+  `reliability.fpr_can_tell_target` is false, and both the caveat and the
+  summary say, for example, "The false positive rate rests on 9 effective
+  windows, too few to tell 5% from 10%". With no separate window at all
+  the count is 0 for every strategy. v0.11 replaces the cutoff with a
+  measure of the rate's own uncertainty
+  ([below](#planned-for-v011)).
+  `recommend_next_measurement`'s summary says it for the top test. The 5%
+  threshold itself doesn't change. **Business C's 104 weeks give 9
+  separate 8-week windows**, so every 8-week design on it carries this
+  note: its false positive rates are rougher than the 5% line they're
+  compared with.
+- **Speed.** Every window made each design about 7 times slower (75 s for
+  `recommend_next_measurement` on business D's plan fits). The null
+  model's grid now regroups the same sum per tau (20 to 80 times faster,
+  equal to the v0.9 loop within 1e-12 on eight business C designs; the
+  v0.9 loop is kept as the test's reference). End to end, after a warm-up,
+  the median of three runs (two for business D before the speedup) on
+  this laptop (AMD, 8 logical cores, Windows):
+
+  | `recommend_next_measurement` | "all" | "random" |
+  |---|---|---|
+  | Business C (sample A's models), before the speedup | 18.2 s | 3.5 s |
+  | Business C (sample A's models), now | 2.0 s | 1.9 s |
+  | Business D (plan fits), before the speedup | 75.2–75.5 s | 9.1–9.2 s |
+  | Business D (plan fits), now | 4.4 s | 4.5 s |
+
+  The two strategies now cost about the same, because the rest of a design
+  (curves, matching, simulation) dominates.
+- **Sample A's figures** (sample A's models on business C's geo panel,
+  8-week go-dark tests, seed 0, 4,000 simulations). The verdicts don't
+  change, and the 5% rule alone changes none of them:
+
+  | Test | v0.9: 6 random windows | v0.10.0: 65 windows, 9 effective |
+  |---|---|---|
+  | TV | assurance 99.8%, FPR 0.3%: clear answer likely | 99.95%, 0.03%: clear answer likely |
+  | Search | 99.4%, 1.5%: clear answer likely | 99.75%, 0.4%: clear answer likely |
+  | Social | 62.2%, 4.8%: risky | 55.0%, 1.9%: risky |
+
+  `recommend_next_measurement` (disagreement) still ranks go-dark TV
+  first; go-dark search now ranks above go-dark social, and the 2x2
+  search × TV test's false positive rate goes from 7.7% to 9.1%.
+
 ## Planned for v0.10
 
 Promised during v0.9.0 for v0.9.1. v0.9.1 shipped the CI fix only
 (decided 2026-12-10), so these moved to v0.10.0.
 
-- Make a 5% false positive rate the default (`MAX_FPR`, now 10%).
-- Make the weighted all-windows placebo error the default for
+- ~~Make a 5% false positive rate the default (`MAX_FPR`, now 10%).~~
+  Done in v0.10.0 ([above](#the-v0100-defaults-5-and-every-placebo-window)).
+- ~~Make the weighted all-windows placebo error the default for
   `design_experiment` and the server's `design_experiment` tool (decided
-  2026-12-09). In v0.9 only the carryover grid uses it; everything else
-  still uses 6 random windows (`fold_strategy="random"`). The change will
-  move sample A's design figures, and the CHANGELOG will list them.
+  2026-12-09).~~ Done in v0.10.0, for `recommend_next_measurement` too
+  ([above](#the-v0100-defaults-5-and-every-placebo-window)).
 - Align hb's exported window with the other engines: with a holdout, hb's
   totals and ROI cover its analysis period, holdout weeks included (a code
   fix; `test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout`
@@ -517,6 +585,16 @@ test.
 - **Meridian's TV carryover sits below the generator's**: `alpha_m` 0.52
   (90% 0.41 to 0.62) against 0.6, so Meridian keeps more of a short
   go-dark's effect inside the window than the truth.
+- **The false positive rate's own uncertainty** (2026-12-10, Youssef).
+  v0.10.0 flags a rate resting on fewer than 20 effective windows by a
+  rule of thumb. Measure the rate's uncertainty instead (e.g. a bootstrap
+  over placebo windows), and judge the 5% line against that interval.
+- **One "too few windows" rule** (2026-12-10, Youssef). The carryover
+  grid flags `few_separate_windows` below 6 (`MIN_PLACEBO_WINDOWS`) and
+  doesn't carry v0.10.0's below-20 flag (`fpr_can_tell_target`), so a grid
+  cell can meet the sizing rule on 9 windows while a design on the same
+  history says 9 can't tell 5% from 10%. Align the two; unchanged in
+  v0.10.0.
 
 ## PyFixest: CRV3 instead of the wild cluster bootstrap
 

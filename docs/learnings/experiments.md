@@ -395,3 +395,46 @@ was built for.
 - The point is outside three of the four models' 90%.
 - The difference's interval includes 0 for all four: there is no
   contradiction.
+
+## A false positive rate needs enough windows behind it
+
+*2026-12-10, v0.10.0.* With every placebo window the default, each
+design's false positive rate rests on its **effective windows**: the
+non-overlapping windows the history holds (the overlapping ones are
+weighted down to that count). Below **20** (`design.FPR_RESOLUTION_WINDOWS`)
+the output says the rate rests on too few windows to tell 5% from 10%.
+Youssef's example: 9 windows. The cutoff was fixed from that example
+before it was applied, and the 5% line itself didn't change.
+
+- **20 is a rule of thumb, not a derived limit.** The first wording, "one
+  false positive would be 11%", read the rate as a count. It isn't: it
+  comes from simulations of the null model fitted to the windows, so it's
+  continuous (0.3%, say). A review caught this; the note now says "rests
+  on 9 effective windows, too few to tell 5% from 10%". v0.11 is to
+  measure the rate's own uncertainty (e.g. a bootstrap over windows)
+  instead.
+- Every rate is reported with its K (`effective_windows`) in designs,
+  suggestions and recommendation candidates.
+- With no separate window (possible once windows can be excluded), K is
+  0 for every strategy; "random" must not claim its 6 drawn windows.
+- Business C (104 weeks, no placebo window in the first 30%) holds 9 separate 8-week
+  windows, so every 8-week design on it carries the note.
+
+## Profile before cutting work: the null model's grid
+
+*2026-12-10, v0.10.0.* The every-window default took
+`recommend_next_measurement` from 9 s to 75 s on business D's plan fits,
+over the 60 s limit. Screening with random windows was the fallback plan,
+but a profile came first: `placebo.null_posterior` took 18.6 of a
+design's 19.3 s, summing every window's normal log-density at each of
+240 × 240 grid cells (5.9 million calls).
+
+- The windows' log-likelihood at (mu, tau) is a quadratic in mu whose
+  coefficients depend only on tau. Computing them once per tau gives the
+  same sum, regrouped: 20 to 80 times faster.
+- It matches the v0.9 loop within 1e-12 on the real folds of eight
+  business C designs (channels, window lengths 4 to 12, both strategies,
+  several seeds). The loop is kept verbatim in
+  `tests/test_placebo_reference.py` as the reference.
+- End to end: 4.4 s on business D, 2.0 s on business C, so no screening
+  step was needed.

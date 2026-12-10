@@ -532,9 +532,16 @@ def test_go_dark_counts_only_on_air_weeks(panel_c):
     want = sum(per_calendar_week) / len(per_calendar_week) * 104 / 45
     assert d["expected_effect"]["by_model"]["pymc"]["mean"] == pytest.approx(want, abs=0.01)
     assert any("on air in 45 of 104 weeks" in a for a in d["assumptions"])
-    # The error's basis is stated: 6 placebo windows.
-    assert d["reliability"]["placebo_windows"] == 6
-    assert "6 placebo windows" in d["reliability"]["caveat"] and "6 placebo windows" in d["summary"]
+    # The error's basis is stated: every overlapping window (v0.10.0
+    # default), worth the 9 separate ones the history holds, and too few to
+    # tell a 5% false positive rate from 10%.
+    rel = d["reliability"]
+    assert rel["fold_strategy"] == "all" and rel["placebo_windows"] == 65
+    assert rel["effective_windows"] == 9 and rel["fpr_can_tell_target"] is False
+    for text in (rel["caveat"], d["summary"]):
+        assert "65 overlapping placebo windows" in text and "about 9 non-overlapping" in text
+        assert "rests on 9 effective windows, too few to tell 5% from 10%" in text
+    assert "from 9 effective windows" in d["summary"]
     # Independently of how the period's length is read: the treated share of
     # the period response, per on-air week (45), over 8 weeks.
     ch = r.channels["tv"]
@@ -790,3 +797,117 @@ def test_reliability_weights_all_windows_by_the_separate_count():
     seq = placebo.reliability(lambda s, n: (float((s * 37) % 11 - 5), 3.0), 104, 4,
                               [10.0], 2.0, strategy="sequential", n_folds=18, n_sims=200)
     assert seq["likelihood_weight"] == 1.0 and seq["n_folds"] == 18
+
+
+# ------------------------------------------- v0.10.0: 5% and every window
+
+def test_the_default_uses_every_window_and_reports_the_effective_count(models, panel_c):
+    """design_experiment's default is every overlapping window, worth the
+    history's separate windows; "random" stays available (6 windows)."""
+    from rapid_mmm import design as dz
+
+    assert dz.DEFAULT_FOLD_STRATEGY == "all"
+    full = design_experiment(models, panel_c, channel="tv", weeks=8, n_sims=200, suggest=False)
+    fast = design_experiment(models, panel_c, channel="tv", weeks=8, n_sims=200, suggest=False,
+                             fold_strategy="random")
+    rf, rr = full["reliability"], fast["reliability"]
+    assert rf["fold_strategy"] == "all" and rf["placebo_windows"] == rf["n_folds"] > 6
+    assert rf["effective_windows"] == rf["separate_windows"] == 9
+    assert rr["fold_strategy"] == "random" and rr["placebo_windows"] == 6
+    assert rr["effective_windows"] == 6
+
+
+def test_the_false_positive_rate_says_when_its_windows_cant_tell_5_from_10():
+    """A rule of thumb: a rate resting on fewer than 20 effective windows is
+    too rough to tell 5% from 10% (Youssef's example: 9 windows)."""
+    from rapid_mmm import design as dz
+
+    assert dz.MAX_FPR == 0.05 and dz.FPR_RESOLUTION_WINDOWS == 20
+    nine = dz.fpr_resolution({"folds": [{}] * 65, "separate_windows": 9}, "all")
+    assert nine["effective_windows"] == 9 and nine["fpr_can_tell_target"] is False
+    assert nine["fpr_note"].startswith(
+        "The false positive rate rests on 9 effective windows, too few to tell 5% from 10%")
+    assert "one false positive" not in nine["fpr_note"]       # it's not a count
+    assert dz.fpr_resolution({"folds": [{}] * 80, "separate_windows": 19}, "all")["fpr_can_tell_target"] is False
+    twenty = dz.fpr_resolution({"folds": [{}] * 80, "separate_windows": 20}, "all")
+    assert twenty["fpr_can_tell_target"] is True and "fpr_note" not in twenty
+    # random: its windows, never more than the separate ones the history holds
+    assert dz.effective_windows({"folds": [{}] * 6, "separate_windows": 9}, "random") == 6
+    assert dz.effective_windows({"folds": [{}] * 6, "separate_windows": 4}, "random") == 4
+
+
+def test_no_separate_window_means_zero_effective_windows_for_every_strategy():
+    """With exclusions the history can hold overlapping windows but no
+    separate one: then nothing claims windows it doesn't have, and nothing
+    divides by zero; one window reads in the singular."""
+    from rapid_mmm import design as dz
+
+    for strategy in ("all", "random", "sequential"):
+        rel = {"folds": [{}] * 6, "separate_windows": 0}
+        assert dz.effective_windows(rel, strategy) == 0, strategy
+        res = dz.fpr_resolution(rel, strategy)
+        assert res["effective_windows"] == 0 and res["fpr_can_tell_target"] is False
+        assert "rests on 0 effective windows" in res["fpr_note"]
+    one = dz.fpr_resolution({"folds": [{}] * 7, "separate_windows": 1}, "all")
+    assert "rests on 1 effective window, too few" in one["fpr_note"]
+    assert dz._verdict({"assurance": 0.9, "false_positive_rate": 0.01}, [1.0], 1)[1].endswith(
+        "1% false positive rate (from 1 effective window).")
+
+
+def test_a_clear_answer_needs_a_false_positive_rate_of_at_most_5_percent():
+    from rapid_mmm.design import _verdict
+
+    oc = {"assurance": 0.9, "false_positive_rate": 0.05}
+    assert _verdict(oc, [1.0])[0] == "clear answer likely"
+    oc["false_positive_rate"] = 0.06
+    verdict, text = _verdict(oc, [1.0], 9)
+    assert verdict == "risky" and "target at most 5%" in text and "from 9 effective windows" in text
+
+
+def test_recommend_reports_effective_windows_and_keeps_the_v09_option(models, panel_c):
+    from rapid_mmm.recommend import recommend_next_measurement
+
+    out = recommend_next_measurement(models, panel_c, n_sims=200, channels=["tv"])
+    top = out["candidates"][0]
+    assert top["effective_windows"] == 9 and top["fpr_can_tell_target"] is False
+    assert "from 9 effective windows" in out["summary"]
+    assert "rests on 9 effective windows, too few to tell 5% from 10%" in out["summary"]
+    fast = recommend_next_measurement(models, panel_c, n_sims=200, channels=["tv"],
+                                      fold_strategy="random")
+    assert fast["candidates"][0]["effective_windows"] == 6
+
+
+def test_server_tools_take_the_fold_strategy_and_name_the_fast_option():
+    import inspect
+
+    from rapid_mmm import server
+
+    tools = {t.name: t for t in asyncio_run(server.mcp.list_tools())}
+    for name in ("design_experiment", "recommend_next_measurement"):
+        props = tools[name].input_schema["properties"]
+        assert props["fold_strategy"]["default"] == "all", name
+        assert '"random"' in tools[name].description and "v0.9" in tools[name].description, name
+        assert "fast" not in tools[name].description, name
+    for fn in (server.design_experiment, server.recommend_next_measurement):
+        assert inspect.signature(fn).parameters["fold_strategy"].default == "all"
+
+
+def test_server_rejects_an_unknown_fold_strategy_naming_every_valid_value():
+    """A typo must not come back as a quiet "not assessed" design."""
+    from rapid_mmm import placebo, server
+
+    assert set(placebo.STRATEGIES) == {"all", "random", "sequential"}
+    for fn in (server.design_experiment, server.recommend_next_measurement):
+        out = fn(fold_strategy="All")
+        assert set(out) == {"error"}, fn.__name__
+        assert "unknown fold_strategy 'All'" in out["error"]
+        for s in placebo.STRATEGIES:
+            assert repr(s) in out["error"]
+    with pytest.raises(ValueError, match="'all', 'random', 'sequential'"):
+        placebo.choose_folds(80, 8, strategy="every")
+
+
+def asyncio_run(coro):
+    import asyncio
+
+    return asyncio.run(coro)

@@ -294,6 +294,19 @@ def _panel():
     return load_workspace_panel(_workspace())
 
 
+def _bad_fold_strategy(fold_strategy: str) -> dict | None:
+    """An error naming every valid value, or None. Checked up front: inside
+    the design an unknown value would only make the reliability check
+    quietly "not assessed"."""
+    from .placebo import STRATEGIES
+
+    if fold_strategy in STRATEGIES:
+        return None
+    return {"error": f"unknown fold_strategy {fold_strategy!r}: use one of "
+                     f"{', '.join(repr(s) for s in STRATEGIES)} (\"all\" is the default, "
+                     "\"random\" reproduces v0.9's designs)"}
+
+
 @mcp.tool()
 def design_experiment(design: str = "go_dark", channel: str | None = None,
                       channels: list[str] | None = None, creatives: dict[str, str] | None = None,
@@ -302,7 +315,8 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
                       seed: int = 0, register_as: str | None = None,
                       planned_on_air: list[bool] | None = None,
                       planned_weekly_spend: dict[str, float] | None = None,
-                      cooldown_weeks: int = 0, diagnosis_config: str | None = None) -> dict:
+                      cooldown_weeks: int = 0, diagnosis_config: str | None = None,
+                      fold_strategy: str = "all") -> dict:
     """Propose a geo test and say how likely it is to give a clear answer.
 
     `diagnosis_config` (a fit config, as for diagnose_data): its anomaly
@@ -331,7 +345,17 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     `cooldown_weeks` (weeks after the test still measured, so carryover
     counts). Models whose export records the adstock have the spend change
     run through it; others are then left out, with the reason in warnings.
+
+    The placebo check uses every past window by default (`fold_strategy`
+    "all", each weighted to the non-overlapping count, reported as
+    `effective_windows` beside the false positive rate; by a rule of thumb,
+    under 20 the rate is too rough to tell 5% from 10%, and the summary
+    says so). "random" uses 6 random windows, to reproduce v0.9's designs.
+    "sequential" uses the last non-overlapping windows.
     """
+    bad = _bad_fold_strategy(fold_strategy)
+    if bad:
+        return bad
     from . import design as _design
     out = _design.design_experiment(get_models().models, _panel(), design=design,
                                     channel=channel, channels=channels, creatives=creatives,
@@ -339,7 +363,8 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
                                     rope=rope, seed=seed, planned_on_air=planned_on_air,
                                     planned_weekly_spend=planned_weekly_spend,
                                     cooldown_weeks=cooldown_weeks,
-                                    anomalies=_anomaly_events(diagnosis_config))
+                                    anomalies=_anomaly_events(diagnosis_config),
+                                    fold_strategy=fold_strategy)
     if register_as:
         from . import analysis, registry
         rec = registry.register(registry.registry_dir(workspace=_workspace()),
@@ -352,16 +377,21 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
 @mcp.tool()
 def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
                                channels: list[str] | None = None,
-                               fixed_cost: float = 0.0) -> dict:
+                               fixed_cost: float = 0.0, fold_strategy: str = "all") -> dict:
     """Which test to run next: candidate geo tests ranked by how much they'd
     cut the models' disagreement (objective "disagreement") or uncertainty
     ("uncertainty") about ROI, per unit of cost (net outcome given up, plus
     `fixed_cost` per test). Each candidate comes from design_experiment,
-    with its assurance and false positive rate.
+    with its assurance and false positive rate and the effective windows
+    that rate rests on. `fold_strategy` "random" (6 random placebo windows
+    per candidate instead of every window) reproduces v0.9's designs.
     """
+    bad = _bad_fold_strategy(fold_strategy)
+    if bad:
+        return bad
     from .recommend import recommend_next_measurement as _rec
     return _rec(get_models().models, _panel(), weeks=weeks, objective=objective,
-                channels=channels, fixed_cost=fixed_cost)
+                channels=channels, fixed_cost=fixed_cost, fold_strategy=fold_strategy)
 
 
 @mcp.tool()

@@ -82,6 +82,8 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-09 · v0.10 · A go-dark calibrates Meridian only through its converted prior (ROI draws × measured ÷ the fit's own prediction of that experiment, draw by draw; refused if the ratio is positive on < 90% of draws); lift ÷ spend as ROI only when named. [→](learnings/experiments.md#convert-a-go-dark-into-a-meridian-roi-prior-through-the-models-own-prediction)
 - 2026-12-10 · v0.10 · A prior can't override strong confounded evidence (business E's TV 8.12 → 8.24 under a prior with median 4.09): the experiment goes in as a likelihood (v0.11); check a fitted prior's quantiles against its own parameters (4.79 was the draws' median). [→](learnings/experiments.md#a-prior-cant-override-strong-confounded-evidence)
 - 2026-12-09 · v0.10 · A regional test changes only the regional buy (national buys keep running): take the spend change from the campaigns, and check the implied return before calibrating. [→](learnings/experiments.md#a-regional-test-changes-only-the-regional-buy)
+- 2026-12-10 · v0.10.0 · Report a false positive rate's effective windows beside it and say when they're too few to tell 5% from 10% (under 20: a rule of thumb, not a derived limit; the rate is simulated, not a count; business C's 8-week designs: 9). [→](learnings/experiments.md#a-false-positive-rate-needs-enough-windows-behind-it)
+- 2026-12-10 · v0.10.0 · Profile before cutting work: the null model's grid was 96% of a design; regrouping its sum per tau made every-window designs fast (75 s → 4.4 s on business D), checked against the old loop kept as a test reference (1e-12). [→](learnings/experiments.md#profile-before-cutting-work-the-null-models-grid)
 
 ## Holdout & leakage
 

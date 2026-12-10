@@ -1616,12 +1616,17 @@ def main_fit(argv: list[str] | None = None) -> None:
                                             "in PyMC and export it.")
     p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
     p.add_argument("--model-dir", help="where to keep the posterior (default: OUT/hb_model)")
+    p.add_argument("--strict-data", action="store_true",
+                   help="diagnose the data first and refuse to fit data that is not ready")
     _common(p)
     args = p.parse_args(argv)
     from .checkout import require_checkout
     require_checkout(args.config)
     cfg_path = Path(args.config)
     config = json.loads(cfg_path.read_text(encoding="utf-8"))
+    if args.strict_data or config.get("data_readiness") == "strict":
+        from .diagnose import require_ready
+        require_ready(cfg_path, args.out, currency=getattr(args, "currency", None))
     config, registry_cal = pull_for_fit("hb", config, cfg_path, Path(args.out))
     for note in registry_cal["notes"]:
         print(f"Note: {note}")

@@ -1,0 +1,36 @@
+{
+  "csv_path": "../weekly.csv",
+  "date_column": "date",
+  "target_column": "revenue",
+  "geo_column": "geo",
+  "currency": "CAD",
+  "channel_columns": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "streaming_video_spend": "streaming_video",
+    "social_spend": "social",
+    "search_spend": "search",
+    "pmax_spend": "pmax",
+    "display_programmatic_spend": "display_programmatic",
+    "radio_print_spend": "radio_print",
+    "ooh_dooh_spend": "ooh_dooh",
+    "crm_spend": "crm"
+  },
+  "control_columns": [
+    "price",
+    "discount",
+    "feature_share",
+    "display_share",
+    "osa",
+    "distribution",
+    "competitor_spend",
+    "competitor_promo",
+    "temperature",
+    "holiday",
+    "app_penetration",
+    "organic_search_clicks"
+  ],
+  "diagnosis": {
+    "mediators": ["brand_awareness", "brand_consideration"]
+  }
+}

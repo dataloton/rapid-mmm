@@ -1066,11 +1066,16 @@ def main_fit(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(
         description="Fit a PyMC-Marketing MMM from a CSV and export it for rapid-mmm.")
     p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
+    p.add_argument("--strict-data", action="store_true",
+                   help="diagnose the data first and refuse to fit data that is not ready")
     _common_args(p)
     args = p.parse_args(argv)
     from .checkout import require_checkout
     require_checkout(args.config)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    if args.strict_data or config.get("data_readiness") == "strict":
+        from .diagnose import require_ready
+        require_ready(args.config, args.out, currency=getattr(args, "currency", None))
     config, registry_cal = pull_for_fit("pymc", config, Path(args.config), Path(args.out))
     for note in registry_cal["notes"]:
         print(f"Note: {note}")

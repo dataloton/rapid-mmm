@@ -406,6 +406,21 @@ def demand_following(data_checks: Mapping, *, min_seasonal_share: float = 0.85) 
                    detail=", ".join(f"{c}: {s:.0%} of spend follows the season" for c, s in hit.items()))
 
 
+def mediator_controls(r_squared: Mapping[str, float | None], *, declared: Sequence[str] = (),
+                      min_r_squared: float = 0.3) -> dict:
+    """A control whose within-geo variation the channels' adstocked, lagged
+    spend explains with R² of ``min_r_squared`` or more (``r_squared``, from
+    rapid_mmm.diagnose's mediator check) and that the user hasn't declared a
+    mediator: it may sit between media and sales, or be planned alongside
+    media. Declared mediators never fire (the user has weighed them)."""
+    if not r_squared:
+        return _na("no controls")
+    hit = {c: r for c, r in r_squared.items()
+           if r is not None and r >= min_r_squared and c not in set(declared)}
+    return _result(bool(hit), kind="mediator_control", values={"r_squared": hit},
+                   detail=", ".join(f"{c}: media explain {r:.0%} of it within geo" for c, r in hit.items()))
+
+
 def vif_misses_pairs(data_checks: Mapping, *, max_vif: float = 10.0,
                      min_pair_correlation: float = 0.7) -> dict:
     """No VIF above ``max_vif`` (``data_checks`` ``vif_over_10``), yet a
@@ -504,7 +519,7 @@ SIGNALS: dict[str, Callable[..., dict]] = {f.__name__: f for f in (
     design_partial_capture, placebo_draw_dependent, calibration_targets_switch_off, prior_overridden,
     readout_confounded,
     converged_but_wrong, split_chains, level_tradeoff, indicator_controls, carryover_swap, prior_edge, prior_gate,
-    demand_following, vif_misses_pairs, raw_controls, baseline_speed, flight_timing,
+    demand_following, mediator_controls, vif_misses_pairs, raw_controls, baseline_speed, flight_timing,
     anomalies_at_low_driver)}
 
 

@@ -12,8 +12,12 @@ dependencies = ["mcp>=2.3,<3"]
 
 [project.optional-dependencies]
 # numpy: test_shape_identification, test_carryover, test_experiments and
-# test_health import it (the server itself never does).
-dev = ["pytest>=8", "numpy"]
+# test_health import it (the server itself never does); pandas: the data
+# diagnosis tests (test_diagnose).
+dev = ["pytest>=8", "numpy", "pandas>=2"]
+# Only for diagnose_data and rapid-mmm-diagnose (the data-readiness checks);
+# the server imports them inside the tool.
+diagnose = ["numpy", "pandas>=2"]
 # Only for fitting/exporting with Google Meridian; the server never needs it.
 meridian = ["google-meridian[schema]>=2.0"]
 # Only for fitting/exporting with PyMC-Marketing; the server never needs it.
@@ -45,6 +49,7 @@ rapid-mmm-benchmark-arima = "rapid_mmm.arima_benchmark:main"
 rapid-mmm-import-mta = "rapid_mmm.mta:main"
 rapid-mmm-dashboard = "rapid_mmm.dashboard:main"
 rapid-mmm-analyze-experiment = "rapid_mmm.analysis:main"
+rapid-mmm-diagnose = "rapid_mmm.diagnose:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rapid_mmm", "src/meridian_mcp"]

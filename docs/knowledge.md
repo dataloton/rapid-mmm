@@ -72,6 +72,7 @@ D's and business E's plan fits show it, and none has run yet.
 | `collinear-channels-swap-a-brand-effect` | Channels bought together trade a slow brand effect between chains | observed | `carryover_swap` | hb, PyMC-Marketing, Meridian |
 | `converged-but-wrong` | A model passes health and is still wrong | observed | `converged_but_wrong` | any |
 | `demand-following-channel-over-credited` | A channel whose spend follows demand is over-credited | observed | `demand_following` | any |
+| `control-is-a-mediator` | A control may sit between media and sales | hypothesis | `mediator_controls` | any |
 | `experiment-readout-confounded` | An experiment readout measures more than the test | observed | `readout_confounded` | any |
 | `flighted-channels-run-in-high-weeks` | Flighted channels run in high-sales weeks | observed | `flight_timing` | any |
 | `go-dark-partial-capture` | A short go-dark test captures only part of a carryover channel's effect | observed | `design_partial_capture` | any |
@@ -156,7 +157,7 @@ clean bill.
 | `get_model_health` | `stuck-chain-or-competing-modes`, `converged-but-wrong` (against the registry's lift tests for the model's channels), `calibration-must-target-the-experiment`, `priors-imply-absurd-media-share`, `benchmark-prior-pins-carryover` | Built: exporters write `model_info.chains` (see above). Still needed: keep `prior_check.json` beside the export, and write the prior-versus-posterior table (R23 c4) into `model_info.json` |
 | `compare_models` | `baseline-speed-differs-across-engines`, `converged-but-wrong` across models | Exporters write `notes.baseline_timescale_weeks` from the fit config |
 | `design_experiment` | `go-dark-partial-capture`, `placebo-draw-dependent` | Nothing: both read today's output |
-| A new data-diagnosis tool (Phase 2) | `demand-following-channel-over-credited`, `vif-passes-but-pairs-are-inseparable`, `raw-controls-act-as-a-second-intercept`, `flighted-channels-run-in-high-weeks`, `low-osa-weeks-flagged-as-anomalies`, `collinear-channels-swap-a-brand-effect` (with a fit's chains) | The tool itself: `scripts/data_checks.py`'s checks, the flighting statistics, controls' within-geo variation, and the anomaly rule with drivers controlled (business E's Phase 2 requirements), and readout validation before calibration (`experiment-readout-confounded`), with a placebo-in-time grade of a flagged readout (same region and window length at untested times) so the check gives a verdict without the truth |
+| `diagnose_data` (built 2026-12-10, Phase 2) | `demand-following-channel-over-credited`, `vif-passes-but-pairs-are-inseparable`, `collinear-channels-swap-a-brand-effect`, `flighted-channels-run-in-high-weeks`, `low-osa-weeks-flagged-as-anomalies`, `control-is-a-mediator`, `experiment-readout-confounded` | Still to build: `raw-controls-act-as-a-second-intercept` (needs the fit engine's config), and a placebo-in-time grade of a flagged readout (same region and window length at untested times), so the readout check gives a verdict without the truth |
 
 ### 2. An `advise` tool
 

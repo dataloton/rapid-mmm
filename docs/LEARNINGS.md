@@ -170,6 +170,14 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-09 · v0.9.1 · Scans of `git ls-files` don't see new data until it's committed (business E's absolute paths passed every pre-commit run): run the suite after the last commit in a dry-run clone, or with `git add -N`. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
 - 2026-12-09 · v0.9.1 · A received original that must change (a name, an absolute path) is changed in place, keeps its received hash (`sha256_received`), and the test lists exactly those files; never narrow a scan to pass it. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
 
+## Data diagnosis
+
+- 2026-12-10 · v0.9.1 · The data checks live in `rapid_mmm.diagnose`; the scripts wrap them and a test holds their committed outputs unchanged. [→](learnings/diagnosis.md#the-checks-live-in-the-package-the-scripts-wrap-them)
+- 2026-12-10 · v0.9.1 · The mediator rule (adstock 0.5, lags 0-4, R² ≥ 0.3) misses business D's slow awareness stock (0.13): silence on brand health isn't a clean bill. [→](learnings/diagnosis.md#a-short-adstock-mediator-rule-misses-a-slow-brand-stock)
+- 2026-12-10 · v0.9.1 · A readout's pre-trend flag depends on its pre-period rule (business E search: -2.37% on its own rule, -0.01% on holiday weeks). [→](learnings/diagnosis.md#the-readouts-pre-period-rule-decides-the-drift)
+- 2026-12-10 · v0.9.1 · Only a declared driver explains an anomaly, and only a low one; the first version explained business D's spike away. [→](learnings/diagnosis.md#only-a-declared-driver-explains-an-anomaly-and-only-a-low-one)
+- 2026-12-10 · v0.9.1 · hb resolves `csv_path` against the config's folder, PyMC-Marketing and Meridian against the working folder. [→](learnings/diagnosis.md#fit-configs-resolve-csv_path-differently)
+
 ## Datasets
 
 - 2026-12-09 · v0.9.1 · Business D's truth has three ROIs: direct, switch-off (brand effects within the 156 weeks; compare fits with this) and long-term (plus a 104-week tail). [→](learnings/datasets.md#business-d-has-three-rois)

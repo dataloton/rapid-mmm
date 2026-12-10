@@ -42,9 +42,36 @@ moves to Fixed or Changed when it lands.
 
 ### Added
 
+- **`diagnose_data`: is the data ready for a mix model?** (Phase 2;
+  [plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP tool
+  and the `rapid-mmm-diagnose` command run six groups of checks on a fit
+  config's weekly panel:
+  - structure: cadence, history tiers, currency, gaps, duplicates, values,
+    long dark runs;
+  - anomalies, after the known drivers;
+  - identifiability per channel;
+  - collinearity, in plain words;
+  - confounding (demand-following channels, controls that may sit between
+    media and sales);
+  - registered experiments' readouts.
+
+  Each check gives a status, a plain finding and the knowledge-base
+  entries it matches. Above them sit a verdict (ready, ready with caution,
+  not ready) and a short summary.
+  - `--strict-data` (or `"data_readiness": "strict"`) makes the hb,
+    PyMC-Marketing and Meridian fit commands refuse "not ready" data before
+    sampling, writing `diagnosis.json`.
+  - The checks moved from `scripts/data_checks.py`, the anomaly rule and
+    business E's readout checks into `rapid_mmm.diagnose`. The scripts
+    wrap them, and a test holds their committed outputs unchanged.
+  - New `diagnose` extra (numpy, pandas); `dev` gains pandas.
+  - Known misses: business D's undeclared awareness, and business E's
+    search pre-trend (see the plan's results).
+
 - **A modelling knowledge base** (`src/rapid_mmm/knowledge/`, packaged
-  with the library; [docs/knowledge.md](docs/knowledge.md)). It holds 18
-  entries, none validated.
+  with the library; [docs/knowledge.md](docs/knowledge.md)). It holds 19
+  entries, none validated (`control-is-a-mediator` added with
+  `diagnose_data`).
   - Each entry has a machine-checkable symptom (a pure-Python signal
     naming the tool output it reads, with thresholds), a plain-language
     diagnosis, ranked fixes, the engines, evidence and links to the

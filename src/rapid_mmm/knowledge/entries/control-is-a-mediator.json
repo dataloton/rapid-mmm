@@ -1,0 +1,66 @@
+{
+  "id": "control-is-a-mediator",
+  "title": "A control may sit between media and sales",
+  "status": "hypothesis",
+  "status_note": "Built as a data check (diagnose_data, 2026-12-10). On business E it flags organic search clicks and app penetration; on business D it misses the planted awareness pathway (R² 0.13, under the 0.3 fixed before it was computed). No fit has yet compared a model with and without a flagged control against the truth.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "mediator_controls",
+    "reads": [
+      "rapid_mmm.diagnose confounding.mediators: details.r_squared (within-geo R² of each control on the channels' adstocked spend, decay 0.5, lags 0-4) and details.declared"
+    ],
+    "fires_when": "An undeclared control's within-geo variation is explained min_r_squared or more by the channels' adstocked, lagged spend. Declared mediators never fire.",
+    "thresholds": {
+      "min_r_squared": 0.3
+    },
+    "thresholds_chosen": "Proposed by Claude and fixed by Youssef on 2026-12-10, before it was computed on business D's awareness. The adstock decay (0.5) and lags (0-4) are short: a slow brand stock like business D's awareness is not caught (R² 0.13), so silence isn't a clean bill for brand health."
+  },
+  "diagnosis": "Brand health and organic search respond to media and drive sales. As a control, such a column takes the credit for media's effect through it (brand building, searches media prompted), so media are under-credited; left out, its other causes (word of mouth, PR, competitors) can bias media up. A control planned alongside media (price, promotions, distribution timed with campaigns) shows the same statistical pattern without being a pathway, so the check asks the user to decide.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Leave the control out and report total effects (media's direct effect plus the effect through the control).",
+      "kind": "config",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 2,
+      "action": "Keep it, declare it under diagnosis.mediators, and report the channels' effects as direct effects only.",
+      "kind": "reporting",
+      "built": true,
+      "shown_to_work": false,
+      "where": "rapid_mmm.diagnose (declared mediators are explained, not flagged)"
+    },
+    {
+      "rank": 3,
+      "action": "Model the pathway (media to brand health to sales), as business D's generator does.",
+      "kind": "model",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business E",
+      "run": "data/business_e/diagnosis/config.json via rapid_mmm.diagnose",
+      "shows": "Organic search clicks (R² 0.51) and app penetration (0.70) are flagged; so are price (0.61) and distribution (0.48), planned alongside media.",
+      "test": "tests/test_diagnose.py::test_mediators_flag_business_e_organic_search"
+    },
+    {
+      "dataset": "business D",
+      "run": "data/business_d/diagnosis/config.json via rapid_mmm.diagnose (awareness added as a control)",
+      "shows": "The planted awareness pathway is missed by the automatic rule (R² 0.13); declared, it is explained.",
+      "test": "tests/test_diagnose.py::test_business_d_awareness_as_a_mediator"
+    }
+  ],
+  "decisions": [
+    "docs/fitting_plans/phase2_diagnosis.md#decisions-at-approval-2026-12-10-youssef"
+  ],
+  "learnings": [
+    "docs/learnings/diagnosis.md#a-short-adstock-mediator-rule-misses-a-slow-brand-stock"
+  ],
+  "added": "2026-12-10"
+}

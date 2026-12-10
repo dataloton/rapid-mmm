@@ -71,8 +71,8 @@ def _data_checks(config_path: Path) -> dict:
 
 def test_every_entry_loads_and_follows_the_schema():
     es = knowledge.entries()
-    assert len(es) == 18
-    assert len({e["id"] for e in es}) == 18
+    assert len(es) == 19
+    assert len({e["id"] for e in es}) == 19
     assert {e["symptom"]["signal"] for e in es} == set(signals.SIGNALS)
     for e in es:
         assert e["status"] in knowledge.STATUSES
@@ -156,7 +156,7 @@ def test_entries_ship_inside_the_package():
 
     found = [p.name for p in (files("rapid_mmm.knowledge") / "entries").iterdir()
              if p.name.endswith(".json")]
-    assert len(found) == 18
+    assert len(found) == 19
 
 
 # ---------------------------------------------------- sample A (clean case)
@@ -190,6 +190,7 @@ def test_no_entry_fires_on_sample_a(monkeypatch):
             "benchmark-prior-pins-carryover": (({},), {}),
             "priors-imply-absurd-media-share": (({},), {}),
             "demand-following-channel-over-credited": (({},), {}),
+            "control-is-a-mediator": (({},), {}),
             "vif-passes-but-pairs-are-inseparable": (({},), {}),
             "raw-controls-act-as-a-second-intercept": (({}, {}), {"engine": name}),
             "baseline-speed-differs-across-engines": (({},), {}),

@@ -413,6 +413,34 @@ def get_run_history(channel: str | None = None, model: str | None = None) -> dic
     return run_history(runs, channel=channel, model=model)
 
 
+@mcp.tool()
+def diagnose_data(config: str, experiments: str | None = None, currency: str | None = None,
+                  strict: bool = False) -> dict:
+    """Is this data ready for a marketing mix model? Run before any fit.
+
+    `config` is a fit config (hb, PyMC-Marketing or Meridian format; an
+    optional "diagnosis" block names drivers such as OSA, declared mediators
+    and monthly columns). Six groups of checks: structure (weekly cadence,
+    history length, currency, gaps, duplicates, long dark runs), anomalies
+    after the known drivers, identifiability per channel, collinearity in
+    plain words, confounding risks (demand-following channels, controls that
+    sit between media and sales) and registered experiments' readouts. Each
+    check gives a status (pass, warn, block, not applicable), a plain
+    finding and the knowledge-base entries that explain it. Returns the
+    verdict (ready, ready with caution, not ready), a short summary a
+    marketer can read, and the checks. `strict` adds whether a strict-mode
+    fit would run (`--strict-data` on the fit commands refuses "not ready").
+    """
+    try:
+        from .diagnose import diagnose
+    except ImportError as e:              # numpy and pandas are the "diagnose" extra
+        return {"error": f"diagnose_data needs numpy and pandas: pip install 'rapid-mmm[diagnose]' ({e})"}
+    res = diagnose(config, experiments=experiments, currency=currency)
+    if strict:
+        res["strict"] = {"fit_allowed": res["verdict"] != "not ready"}
+    return res
+
+
 def main() -> None:
     mcp.run()
 

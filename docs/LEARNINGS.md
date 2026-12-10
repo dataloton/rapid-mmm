@@ -177,6 +177,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-09 · v0.10 · Meridian's dtypes are NumPy types under its JAX backend (no `as_numpy_dtype`): read `getattr(d.dtype, "as_numpy_dtype", d.dtype)`; never assume TensorFlow types. [→](learnings/tooling.md#meridian-only-code-needs-a-cloud-check-before-a-fit-is-planned-on-it)
 - 2026-12-09 · v0.10 · Scans of `git ls-files` don't see new data until it's committed (business E's absolute paths passed every pre-commit run): run the suite after the last commit in a dry-run clone, or with `git add -N`. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
 - 2026-12-09 · v0.10 · A received original that must change (a name, an absolute path) is changed in place, keeps its received hash (`sha256_received`), and the test lists exactly those files; never narrow a scan to pass it. [→](learnings/tooling.md#scans-of-committed-files-dont-see-new-data-until-its-committed)
+- 2026-12-10 · v0.10.0 · A `workflow_dispatch` workflow can run only once its file is on the default branch: land the NumPyro timing workflow on `main` alone first, never add a push trigger to register it; pass inputs through `env`; pin the v0.9 timing's versions; commit the run as a new file (`numpyro_timing_gha.json`), never over the old record. [→](learnings/tooling.md#a-hand-started-workflow-must-be-on-the-default-branch-first)
 
 ## Data diagnosis
 

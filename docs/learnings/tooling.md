@@ -413,3 +413,31 @@ to import `Benchmark` and `_fp`.
 - **The rule:** before creating a file, list the target path (`git
   ls-files <path>`, or `ls`). Run the full suite, not only the new tests,
   before reporting a new module done.
+
+## A hand-started workflow must be on the default branch first
+
+*2026-12-10, v0.10.0.* The NumPyro timing moved to a GitHub runner
+(`.github/workflows/timing.yml`), because this laptop has no AVX2 for
+JAX. GitHub's manual-run page says "your workflow must be in the default
+branch" for a `workflow_dispatch` workflow. Once it is there, `gh
+workflow run <file> --ref <branch>` runs it on another branch.
+
+- **The rule:** a new hand-started workflow reaches `main` alone, through
+  a small pull request, before its first run. Never add a push or
+  pull_request trigger just to register it. `tests/test_timing_workflow.py`
+  fails on any trigger other than `workflow_dispatch`.
+- Dispatch inputs reach the shell through `env`, never as `${{ inputs.x }}`
+  inside a `run` line: a free-text input would be pasted into the command.
+- The workflow pins the library versions recorded in the partial v0.9
+  timing (the test checks the pins against its `machine.versions`). Two
+  timings then differ only in the machine.
+- Committed timings are historical records: the GitHub run is written as
+  `numpyro_timing_gha.json` (the artifact already has that name) beside
+  the v0.9 `numpyro_timing.json`, which is never overwritten (Youssef's
+  decision). The script's default output was that committed file; it is
+  now the git-ignored `results/numpyro_timing.json`, and
+  `test_the_default_output_is_git_ignored_and_outside_data` fails if the
+  default points under `data/`, at a tracked file or at a path git
+  doesn't ignore. The script records AVX2 and the runner
+  (image, run link, commit), so a NumPyro fallback or the wrong commit
+  shows in the file.

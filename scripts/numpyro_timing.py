@@ -14,12 +14,16 @@ per second (at the median time).
 
     python scripts/numpyro_timing.py                       # both engines, both samplers
     python scripts/numpyro_timing.py --engine hb --draws 500 --tune 500
-    python scripts/numpyro_timing.py --repeats 5 --out numpyro_timing.json
+    python scripts/numpyro_timing.py --repeats 5 --out results/timing_5_repeats.json
 
 Needs PyMC (and PyMC-Marketing for the pymc engine); NumPyro needs
 pip install "pymc[jax]" (JAX with AVX2). Writes the results as JSON
-(default: data/business_c/numpyro_timing.json), with the machine: CPU
-model, logical and physical cores, RAM, OS and library versions.
+(default: results/numpyro_timing.json, git-ignored: committed timings are
+never written over), with the machine: CPU
+model, AVX2, logical and physical cores, RAM, OS and library versions, and
+under GitHub Actions the runner image, run link and commit. The manually
+started workflow .github/workflows/timing.yml runs it on a GitHub runner
+(docs/RELEASING.md).
 """
 
 from __future__ import annotations
@@ -35,6 +39,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 C = ROOT / "data" / "business_c"
+# Committed timings are historical records, so a run never writes over one
+# by default: it goes to the git-ignored results/ folder, and a run to keep
+# is committed under a new name (docs/RELEASING.md).
+DEFAULT_OUT = ROOT / "results" / "numpyro_timing.json"
 ENGINES = ("hb", "pymc")
 SAMPLERS = ("pymc", "numpyro")
 THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
@@ -175,11 +183,41 @@ def _ram_gb() -> float | None:
     return None
 
 
+def _avx2() -> bool | None:
+    """Whether the CPU has AVX2 (JAX, so NumPyro, needs it); None if unknown."""
+    try:
+        for line in Path("/proc/cpuinfo").read_text().splitlines():
+            if line.startswith("flags"):
+                return "avx2" in line.split(":", 1)[1].split()
+    except OSError:
+        pass
+    return None
+
+
+def github_runner(env=None) -> dict | None:
+    """The GitHub Actions run this timing came from, or None outside Actions."""
+    env = os.environ if env is None else env
+    if env.get("GITHUB_ACTIONS") != "true":
+        return None
+    run = None
+    if env.get("GITHUB_REPOSITORY") and env.get("GITHUB_RUN_ID"):
+        run = (f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/"
+               f"{env['GITHUB_REPOSITORY']}/actions/runs/{env['GITHUB_RUN_ID']}")
+    return {"runner_os": env.get("RUNNER_OS"), "runner_arch": env.get("RUNNER_ARCH"),
+            "image": env.get("ImageOS"), "image_version": env.get("ImageVersion"),
+            "workflow": env.get("GITHUB_WORKFLOW"), "run": run,
+            "ref": env.get("GITHUB_REF_NAME"), "commit": env.get("GITHUB_SHA")}
+
+
 def machine() -> dict:
-    return {"cpu": _cpu_model(), "logical_cores": os.cpu_count(),
-            "physical_cores": _physical_cores(), "ram_gb": _ram_gb(),
-            "os": platform.platform(), "python": platform.python_version(),
-            "versions": versions()}
+    out = {"cpu": _cpu_model(), "avx2": _avx2(), "logical_cores": os.cpu_count(),
+           "physical_cores": _physical_cores(), "ram_gb": _ram_gb(),
+           "os": platform.platform(), "python": platform.python_version(),
+           "versions": versions()}
+    runner = github_runner()
+    if runner:
+        out["github_actions"] = runner
+    return out
 
 
 # ------------------------------------------------------------- the timing
@@ -240,7 +278,9 @@ def main() -> None:
                         "the libraries' defaults, to time the pinning itself")
     p.add_argument("--no-warmup", action="store_true",
                    help="skip the untimed warm-up fit per engine")
-    p.add_argument("--out", default=str(C / "numpyro_timing.json"))
+    p.add_argument("--out", default=str(DEFAULT_OUT),
+                   help="where to write the JSON (default: results/numpyro_timing.json, "
+                        "git-ignored)")
     a = p.parse_args()
     if a.repeats < 1:
         p.error("--repeats must be at least 1")
@@ -265,6 +305,7 @@ def main() -> None:
     print(json.dumps(results["machine"], indent=2), flush=True)
 
     def save():
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
         Path(a.out).write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8",
                                newline="\n")
     for engine in (ENGINES if a.engine == "all" else (a.engine,)):

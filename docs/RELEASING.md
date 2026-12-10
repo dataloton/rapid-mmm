@@ -114,7 +114,91 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
     Check it in a real browser with a fresh query (`?v=2`).
 - [ ] Screenshots that show figures are retaken if those figures changed.
 
-## 5. Hand over
+## 5. The NumPyro timing (when the release reruns it)
+
+NumPyro needs JAX, and JAX needs AVX2, which this laptop lacks, so the
+timing runs on a GitHub runner: `.github/workflows/timing.yml`. It is
+started by hand only (`workflow_dispatch`); it never runs on push or on
+a pull request (`tests/test_timing_workflow.py` checks). It installs the
+library versions of the committed timing, runs
+`scripts/numpyro_timing.py` (warm-up, 3 repeats per configuration, hb
+and PyMC-Marketing, each with PyMC and NumPyro), and uploads the folder
+`timing/` as the artifact `numpyro-timing`: `numpyro_timing_gha.json`
+and the runner's `lscpu.txt`.
+
+Committed timings are historical records, never overwritten.
+`data/business_c/numpyro_timing.json` is the partial v0.9 run (a 2-core
+Linux machine: hb on PyMC and NumPyro, PyMC-Marketing on PyMC only, and
+NumPyro's chains ran one after another). The GitHub run is committed
+beside it as `data/business_c/numpyro_timing_gha.json`. A later rerun
+gets a new name too (for example `numpyro_timing_gha_<version>.json`).
+
+`gh` isn't on PATH here, so set it once per shell:
+
+```powershell
+$gh = "C:\Program Files\GitHub CLI\gh.exe"
+```
+
+In order:
+
+1. [ ] **The first time only: the workflow on `main`.** GitHub can start
+   a `workflow_dispatch` workflow only once its file is on the default
+   branch. Open a pull request into `main` holding only
+   `.github/workflows/timing.yml`, byte-identical to the release
+   branch's copy (same blob), with no CHANGELOG or doc change. The
+   release PR brings the same file, so it merges cleanly.
+2. [ ] **Wait for CI on that pull request, then merge it.** Nothing
+   else depends on it until it is merged. `tests.yml` runs on it;
+   `timing.yml` doesn't. Don't start the timing until the merge is on
+   `main`: before that, `gh workflow run` can't find the workflow.
+3. [ ] **Start it on the release branch**, so it times the release's
+   code (the run uses that branch's copy of the script and the
+   workflow):
+
+   ```powershell
+   & $gh workflow run timing.yml --ref flagship-data -f engine=all -f repeats=3
+   ```
+
+   Or in the browser: Actions → numpyro-timing → Run workflow, then
+   pick `flagship-data`.
+4. [ ] **List the run and wait for it** (the timeout is 4 hours). Check
+   that the run's branch is `flagship-data` and its commit is the
+   branch's head:
+
+   ```powershell
+   & $gh run list --workflow timing.yml --branch flagship-data --limit 3
+   & $gh run watch <run id>
+   ```
+
+5. [ ] **Download the artifact** into a git-ignored folder, outside
+   `data/`:
+
+   ```powershell
+   & $gh run download <run id> -n numpyro-timing -D results/timing-<run id>
+   ```
+
+6. [ ] **Check it** before it replaces the committed file:
+   - `machine.github_actions.run` is this run, `ref` is `flagship-data`
+     and `commit` the branch's head; `machine.cpu`, `avx2`, cores and
+     RAM are the runner's (`lscpu.txt` has the full CPU details);
+   - every configuration has `sampler_used` equal to
+     `sampler_requested` (a NumPyro fallback is never a NumPyro
+     timing), no `failed_runs`, and `same_draws_every_run` true;
+   - `machine.versions` equals the workflow's pins
+     (`tests/test_timing_workflow.py` fails otherwise).
+7. [ ] **Commit the result** on the release branch as a new file: copy
+   `results/timing-<run id>/numpyro_timing_gha.json` to
+   `data/business_c/numpyro_timing_gha.json`. Leave
+   `data/business_c/numpyro_timing.json` as it is. Point the docs that
+   quote a timing (the CHANGELOG, `docs/experiments.md`,
+   `docs/learnings/tooling.md`) at the new file, and say there what the
+   old one is. `tests/test_timing_workflow.py` skips its check of the
+   GitHub run while the file is absent; in this commit, make that check
+   require the file. Run the clean-clone suite, commit and push. CI on
+   the release PR must be green again before it merges. `lscpu.txt`
+   stays out of the repo; its CPU model and flags are in the JSON.
+
+## 6. Hand over
 
 - [ ] Commit with the user's identity (noreply email, no Claude
   attribution lines) and push the release branch when the user asks.

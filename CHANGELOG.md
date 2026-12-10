@@ -47,11 +47,24 @@ Changed when it lands.
 - **The full NumPyro timing rerun on Linux:** the committed
   `data/business_c/numpyro_timing.json` is partial and has no
   PyMC-Marketing on NumPyro. It runs in a manually triggered GitHub
-  Actions workflow, `.github/workflows/timing.yml`:
-  - `workflow_dispatch` only;
-  - `ubuntu-latest`, 4 vCPU;
-  - the timing JSON uploaded as an artifact;
-  - documented in `docs/RELEASING.md` (added 2026-12-10, Youssef).
+  Actions workflow, `.github/workflows/timing.yml` (added 2026-12-10,
+  Youssef). **The workflow is built; the run and its result are still
+  to come.**
+  - `workflow_dispatch` only, checked by `tests/test_timing_workflow.py`;
+  - `ubuntu-latest` (4 vCPU on a public repository), with the library
+    versions of the committed partial run pinned;
+  - the timing JSON and the runner's `lscpu` uploaded as an artifact,
+    even after a failed run;
+  - the result is committed as a new file,
+    `data/business_c/numpyro_timing_gha.json`; the partial v0.9 run
+    stays as recorded;
+  - the script now records AVX2 and, under GitHub Actions, the runner
+    image, run link and commit. Its default output moved from
+    `data/business_c/numpyro_timing.json` to the git-ignored
+    `results/numpyro_timing.json`, so a run with no `--out` can't write
+    over a committed timing (a test checks);
+  - how to start it, download the artifact and commit the result:
+    [docs/RELEASING.md](docs/RELEASING.md#5-the-numpyro-timing-when-the-release-reruns-it).
 - **Curves over short windows:** the places that still read a curve as a
   sustained level over a short window (see v0.9.0's known issues).
 - **A "too little spend variation" data check** (worked example in

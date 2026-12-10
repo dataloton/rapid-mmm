@@ -112,11 +112,68 @@ def test_curve_grade_is_lower_for_channels_without_spend_levels(graded):
     assert olv["curve_grade"] == {"A": "B", "B": "C", "C": "D", "D": "D"}[olv["roi_grade"]]
 
 
-def test_prior_contraction_is_not_assessed_and_listed(graded):
+MERIDIAN = {"business_d": {"meridian_plan_11c"}, "business_e": {"meridian_fit", "meridian_calibrated"}}
+
+
+def test_contraction_is_listed_not_assessed_only_without_prior_draws(graded):
+    """hb and PyMC-Marketing exports carry prior draws; Meridian's four wait
+    for their re-export off this laptop."""
+    for name, res in graded.items():
+        assert set(res["not_assessed"]["prior_contraction"]) == MERIDIAN[name]
+        for m, v in res["models"].items():
+            for ch, c in v["channels"].items():
+                part = c["components"]["identifiability"]["value"]["prior_part"]
+                assert (part["level"] is None) == (m in MERIDIAN[name]), (name, m, ch)
+
+
+def test_contraction_matches_an_independent_calculation():
+    import numpy as np
+
+    d = ROOT / "data/business_d/hb_plan"
+    info = json.loads((d / "model_info.json").read_text(encoding="utf-8"))
+    res = MMMResults.load(d)
+    part = grading.prior_part(res, info, "social")
+
+    def width(xs):
+        logs = np.log([x for x in xs if x > 0])
+        return np.quantile(logs, 0.95) - np.quantile(logs, 0.05)
+
+    expected = 1 - width(res.roi_draws("social")) / width(info["prior_roi"]["channels"]["social"])
+    assert part["contraction"] == pytest.approx(expected, abs=1e-4)
+    assert part["prior_width_from"] == "200 prior draws"
+    assert part["level"] == ("A" if expected >= 0.5 else "B" if expected >= 0.2
+                             else "C" if expected >= 0.05 else "D")
+
+
+def test_prior_part_uses_a_lognormal_sigma_and_notes_a_shift():
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    post = list(np.exp(rng.normal(3.0, 0.1, 4000)))     # log width 0.33; far above the prior
+
+    class Res:
+        def roi_draws(self, ch):
+            return post
+
+    info = {"prior_roi": {"channels": {"tv": [1.0, 2.0]},
+                          "roi_prior": {"tv": {"distribution": "LogNormal", "mu": 0.0, "sigma": 0.5}}}}
+    part = grading.prior_part(Res(), info, "tv")
+    assert part["prior_width_from"] == "the LogNormal prior's sigma"
+    assert part["contraction"] == pytest.approx(1 - 0.329 / (2 * 1.645 * 0.5), abs=0.01)
+    assert part["level"] == "A" and "disagree" in part["note"]
+    assert grading.prior_part(Res(), {}, "tv")["level"] is None
+    assert grading.prior_part(Res(), info, "tv", robyn=True)["level"] is None
+
+
+def test_identifiability_is_the_lower_of_the_data_and_prior_parts(graded):
+    from rapid_mmm import grades
+
     for res in graded.values():
-        assert set(res["not_assessed"]["prior_contraction"]) == set(res["models"])
-        any_ch = next(iter(next(iter(res["models"].values()))["channels"].values()))
-        assert any_ch["components"]["identifiability"]["value"]["prior_part"] == "not assessed"
+        for v in res["models"].values():
+            for c in v["channels"].values():
+                comp = c["components"]["identifiability"]
+                parts = [comp["value"]["data_part"], comp["value"]["prior_part"]["level"]]
+                assert comp["level"] == grades.worst([p for p in parts if p])
 
 
 @pytest.mark.parametrize("eid,cap,shared", [

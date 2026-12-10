@@ -114,6 +114,17 @@ Changed when it lands.
     (`mediator_shares`). Its identifiability and confounding checks list
     the channels they flag (`flagged`).
   - Knowledge-base entries carry `grade_cap` and `shared_blind_spot`.
+- **Prior ROI draws in every exporter, and the contraction component**
+  (Phase 3 decision 4).
+  - hb, PyMC-Marketing and Meridian write `prior_roi`: ROI draws sampled
+    from the fit's priors with no refit, on the exported posterior's draw
+    count. Meridian also records each channel's LogNormal `roi_m` prior.
+  - Business D's and E's hb and PyMC-Marketing exports were re-exported.
+    Every committed file came back unchanged; only `prior_roi` was added.
+  - Meridian's four fits are re-exported off this laptop.
+  - The grader computes log-scale contraction as approved.
+  - D's social stays B. D's display and E's social, search, PMax and CRM
+    move to D: PyMC-Marketing's posterior there is its prior.
 
 - **`diagnose_data`: is the data ready for a mix model?** (Phase 2;
   [plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP tool

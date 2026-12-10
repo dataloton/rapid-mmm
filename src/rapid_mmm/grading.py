@@ -16,6 +16,7 @@ The rules and thresholds are in docs/fitting_plans/phase3_evidence.md
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Mapping
 
@@ -90,6 +91,44 @@ def mediator_entries(diag: Mapping, model_controls) -> dict[str, list]:
             if s >= MEDIATOR_SHARE:
                 out.setdefault(ch, []).append(
                     ("control-is-a-mediator", f"{s:.0%} of {ctrl}'s explained variance ({sh['method']})"))
+    return out
+
+
+Z90 = 1.6448536269514722
+
+
+def prior_part(results, model_info: Mapping, ch: str, *, robyn: bool = False) -> dict:
+    """Identifiability's prior part: log-scale contraction of the channel's
+    ROI from the export's ``prior_roi`` block (approved 2026-12-10). The
+    prior width comes from the LogNormal sigma where the export records the
+    ROI prior as LogNormal, else from the prior draws. A posterior median
+    outside the prior's central 90% is a note only."""
+    if robyn:
+        return {"level": None, "reason": "Robyn has no prior"}
+    block = model_info.get("prior_roi")
+    if not block:
+        return {"level": None, "reason": "no prior ROI draws in this export"}
+    post = results.roi_draws(ch)
+    lognormal = (block.get("roi_prior") or {}).get(ch)
+    draws = (block.get("channels") or {}).get(ch) or []
+    try:
+        if lognormal and lognormal.get("distribution") == "LogNormal":
+            c = grades.log_contraction(post, prior_log_sigma=float(lognormal["sigma"]))
+            lo = math.exp(lognormal["mu"] - Z90 * lognormal["sigma"])
+            hi = math.exp(lognormal["mu"] + Z90 * lognormal["sigma"])
+            width_from = "the LogNormal prior's sigma"
+        else:
+            c = grades.log_contraction(post, prior=draws)
+            lo, hi = grades._quantile(draws, 0.05), grades._quantile(draws, 0.95)
+            width_from = f"{len(draws)} prior draws"
+    except ValueError as e:
+        return {"level": None, "reason": f"contraction not computable: {e}"}
+    med = grades._quantile(post, 0.5)
+    out = {"level": grades.contraction_level(c), "contraction": round(c, 4),
+           "prior_width_from": width_from, "prior_90": [lo, hi], "posterior_median": med,
+           "posterior_draws": len(post), "prior_draws": len(draws)}
+    if not lo <= med <= hi:
+        out["note"] = "the data disagree with the prior: the posterior median is outside its central 90%"
     return out
 
 
@@ -224,10 +263,14 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 conv = _comp(None, "Robyn has no posterior")
             data_lv = grades.data_level(on_air_share=f["on_air_share"] if f["on_air_share"] is not None else 1.0,
                                         within_geo_cv=f["within_geo_cv"], in_flagged_pair=bool(f["pairs"]))
-            ident = _comp(data_lv, "data part only: no prior ROI draws in this export, so the prior part "
-                                   "(log-scale contraction) is not assessed; prior sensitivity not run",
+            prior = prior_part(r, mi, ch, robyn=robyn)
+            ident_lv = grades.worst([data_lv, prior["level"]]) if prior["level"] else data_lv
+            ident = _comp(ident_lv,
+                          ("lower of the data part and the prior part" if prior["level"] else
+                           f"data part only: prior part not assessed ({prior['reason']})")
+                          + "; prior sensitivity not run",
                           on_air_share=f["on_air_share"], within_geo_cv=f["within_geo_cv"], pairs=f["pairs"],
-                          prior_part="not assessed")
+                          data_part=data_lv, prior_part=prior)
             if m in healthy and len(healthy) >= 2:
                 rows = {h: _channel_row(loaded[h], ch) for h in healthy if ch in loaded[h].channels}
                 v = channel_verdict(rows) if len(rows) >= 2 else {}
@@ -277,8 +320,9 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
     refs = [x["id"] for x in records if x.get("design_type") not in ("go_dark", "factorial")
             and not x.get("exclude_from_calibration")]
     not_assessed = {
-        "prior_contraction": sorted(models),
-        "prior_contraction_reason": "no exporter writes prior ROI draws yet (decision 4, build step 5)",
+        "prior_contraction": sorted(m for m in models if not info[m].get("prior_roi")),
+        "prior_contraction_reason": "these exports have no prior ROI draws (prior_roi) yet: "
+                                    "re-export them (decision 4)",
         "prior_sensitivity": "not run",
         "predictive_check": sorted(m for m in models if out_models[m]["predictive_check"]["level"] is None),
         "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",

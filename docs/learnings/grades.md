@@ -88,6 +88,11 @@ ModelReviewer, whose R-hat limit is looser than the repo's.
 - **The other exporters:** hb and PyMC-Marketing already built their
   status from `sampler_checks`. Robyn has no MCMC, so it is unchanged.
 
+The explanation goes in `status_standard`, not `health.notes`: notes
+record parts of an export that failed, and the Meridian fit test asserts
+there are none. A first version appended it to `notes`. The full suite
+passed (that test is `-m meridian`), but the cloud run would have failed.
+
 `export_common.regrade_status` re-graded the four lenient exports in place,
 without refitting, and wrote a `health.regraded` note to each.
 `model_health` already applied the standard on load, so no verdict
@@ -96,3 +101,36 @@ before.
 
 Business C's meridian_before is still lenient. Its data is frozen, so
 there is a strict xfail on it.
+
+## Prior ROI draws take the posterior's path
+
+Prior ROI draws are only comparable with the posterior's if they're read
+the same way. Each exporter samples the prior with no refit and sends
+the draws through its own ROI code:
+
+- **hb:** `pm.sample_prior_predictive` on the fit's graph, then `extract`
+  and `MMMResults`, as one chain. hb's chain block assumes the fit's 4
+  chains: 50 prior draws split 4 ways failed.
+- **PyMC-Marketing:** `Incrementality(model=mmm, idata=…)` with the prior
+  as the posterior group. It's the counterfactual the exporter uses.
+- **Meridian:** `sample_prior`, then
+  `incremental_outcome(use_posterior=False)`. The fit's own prior group
+  is put back afterwards.
+
+The tests feed the *posterior* through the same path and require the
+committed export's draws back: hb exactly (`-m hb`), PyMC-Marketing
+exactly. The re-exports reproduced every committed file and added only
+`prior_roi`.
+
+## Contraction has sampling noise
+
+With 200 prior and 200 posterior draws, a bootstrap gives the log-scale
+contraction an SD of 0.06–0.11. A value within about 0.1 of a level
+boundary can land on either side:
+
+- hb's D display (0.21) is C in 55% of resamples;
+- D's social (0.37 and 0.34) is B in about 95%.
+
+PyMC-Marketing's slightly negative values (posterior wider than the
+prior) are this noise around zero: the data barely moved its prior on
+those channels.

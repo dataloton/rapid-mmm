@@ -191,11 +191,13 @@
    "binding": {
     "hb_plan": [
      "convergence",
+     "identifiability",
      "agreement",
      "no experiment backing"
     ],
     "pymc_plan": [
      "convergence",
+     "identifiability",
      "agreement",
      "no experiment backing"
     ],
@@ -214,16 +216,10 @@
   },
   {
    "channel": "display",
-   "headline": "C",
+   "headline": "D",
    "curve": "D",
    "binding": {
-    "hb_plan": [
-     "identifiability"
-    ],
     "pymc_plan": [
-     "identifiability"
-    ],
-    "meridian_plan_11c": [
      "identifiability"
     ]
    },

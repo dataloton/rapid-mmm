@@ -273,6 +273,50 @@ def adstock_settings(attrs: Mapping) -> tuple[str, int, bool]:
 
 # ---------------------------------------------------------------- extract
 
+def increment(incr, factor: float, channels, dims):
+    """(sample, channel) increment at a spend factor from an Incrementality
+    tool, signed as PyMC does: f(x) - f(a x) for a <= 1, f(a x) - f(x) for
+    a > 1. Over the whole fitted period, carryover included."""
+    import numpy as np
+
+    v = incr.compute_incremental_contribution(
+        frequency="all_time", counterfactual_spend_factor=float(factor))
+    if dims:
+        v = v.sum(list(dims))
+    v = v.stack(sample=("chain", "draw")).transpose("sample", "channel")
+    return np.asarray(v.sel(channel=channels).values, dtype=float)
+
+
+PRIOR_ROI_METHOD = ("ROI draws from the model's priors, no refit: pm.sample_prior_predictive on "
+                    "the fitted model's graph, then the same counterfactual as the posterior "
+                    "(compute_incremental_contribution, spend factor 0, whole period).")
+
+
+def prior_roi(mmm, n_draws: int, seed: int = 0) -> dict:
+    """model_info's ``prior_roi`` block: ``n_draws`` ROI draws per channel
+    sampled from the fitted model's priors (no refit), each read exactly as
+    the posterior's ROI (switch-off; PyMC-Marketing has no synergy)."""
+    import numpy as np
+    import pymc as pm
+    import xarray as xr
+    from pymc_marketing.mmm.incrementality import Incrementality
+
+    channels = [str(c) for c in mmm.channel_columns]
+    names = [n for n in mmm.idata.posterior.data_vars if n in mmm.model.named_vars]
+    with mmm.model:
+        prior = pm.sample_prior_predictive(draws=n_draws, var_names=names, random_seed=seed).prior
+    shadow = mmm.idata.copy()
+    shadow["posterior"] = xr.DataTree(prior.to_dataset() if hasattr(prior, "to_dataset") else prior)
+    base = increment(Incrementality(model=mmm, idata=shadow), 0.0, channels, _custom_dims(mmm))
+    fit_data = mmm.idata["fit_data"].to_dataset()
+    out = {}
+    for j, c in enumerate(channels):
+        s = float(fit_data[c].sum())
+        out[c] = [float(v) for v in base[:, j] / s] if s else []
+    return {"draws": int(n_draws), "seed": int(seed), "method": PRIOR_ROI_METHOD,
+            "roi_definition": "switch_off", "channels": out}
+
+
 def extract(
     mmm,
     n_draws: int = 200,
@@ -286,6 +330,7 @@ def extract(
     calibration_notes: list[str] | None = None,
     include_health: bool = True,
     fit_seed: int | None = None,
+    include_prior: bool = True,
 ) -> dict:
     """Turn a fitted PyMC-Marketing MMM into plain data for write_export.
 
@@ -305,15 +350,10 @@ def extract(
     fit_data = mmm.idata["fit_data"].to_dataset()
     spend = {c: float(fit_data[c].sum()) for c in channels}
 
+    incr = mmm.incrementality
+
     def inc(factor: float) -> np.ndarray:
-        """(sample, channel) increment at a spend factor, signed as PyMC does:
-        f(x) - f(a x) for a <= 1, f(a x) - f(x) for a > 1."""
-        v = mmm.incrementality.compute_incremental_contribution(
-            frequency="all_time", counterfactual_spend_factor=float(factor))
-        if dims:
-            v = v.sum(list(dims))
-        v = v.stack(sample=("chain", "draw")).transpose("sample", "channel")
-        return np.asarray(v.sel(channel=channels).values, dtype=float)
+        return increment(incr, factor, channels, dims)
 
     base = inc(0.0)  # f(x) - f(0): what current spend adds over none
 
@@ -378,6 +418,9 @@ def extract(
     model_info["carryover"] = pymc_carryover(mmm.idata.posterior,
                                              *adstock_settings(mmm.idata.attrs), channels, keep)
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
+    if include_prior:
+        # As many prior draws as exported posterior draws (Phase 3 decision 4).
+        model_info["prior_roi"] = prior_roi(mmm, len(keep), seed)
     model_info["chains"] = pymc_chains(mmm.idata, channels, base,
                                        [spend[c] for c in channels])
     sampler = json.loads(mmm.idata.attrs.get(ATTR_SAMPLER) or "null")

@@ -1596,10 +1596,50 @@ def shape_identification(data: dict, post: dict) -> dict:
     return out
 
 
+PRIOR_ROI_METHOD = ("ROI draws from the model's priors, no refit: pm.sample_prior_predictive on "
+                    "the fit's model graph, then the exporter's own extract on those draws, so "
+                    "switch-off ROI (synergy included) is read as for the posterior.")
+
+
+def prior_roi(data: dict, post: dict, meta: dict, spec: dict, n_draws: int, seed: int = 0) -> dict:
+    """model_info's ``prior_roi`` block: ``n_draws`` switch-off ROI draws
+    per channel sampled from the fit's priors (no refit). The prior draws go
+    through ``extract`` and ``MMMResults`` exactly as the posterior's do."""
+    pm, _ = check_pymc()
+    model = build_model(data)
+    names = [k for k in post if k in model.named_vars]
+    with model:
+        pr = pm.sample_prior_predictive(draws=n_draws, var_names=names, random_seed=seed).prior
+    prior_post = {k: pr[k].values.reshape(-1, *pr[k].shape[2:]) for k in names}
+    one_chain = {**spec, "sampling": {**spec["sampling"], "chains": 1}}   # prior draws: one chain
+    return {"draws": int(n_draws), "seed": int(seed), "method": PRIOR_ROI_METHOD,
+            "roi_definition": "switch_off",
+            "channels": roi_draws_of(data, prior_post, meta, one_chain, n_draws, seed)}
+
+
+def roi_draws_of(data: dict, params: dict, meta: dict, spec: dict, n_draws: int,
+                 seed: int = 0) -> dict[str, list[float]]:
+    """Switch-off ROI per draw and channel for any parameter draws, read
+    through ``extract`` and ``MMMResults`` exactly as an export's are."""
+    import tempfile
+
+    from .export_common import write_export
+    from .results import MMMResults
+
+    export = extract(data, params, meta, spec, n_draws=n_draws, seed=seed)
+    with tempfile.TemporaryDirectory() as tmp:
+        res = MMMResults.load(write_export(export, tmp))
+        return {c: res.roi_draws(c) for c in res.channels}
+
+
 def _export(model_dir, args) -> Path:
     data, post, meta, spec = load_saved(model_dir)
     export = extract(data, post, meta, spec, n_draws=args.draws, currency=args.currency,
                      model_name=args.model_name, outcome=args.outcome)
+    n_post = export["model_info"].get("notes", {}).get("posterior_draws_exported") or min(
+        args.draws, next(iter(post.values())).shape[0])
+    # As many prior draws as exported posterior draws (Phase 3 decision 4).
+    export["model_info"]["prior_roi"] = prior_roi(data, post, meta, spec, int(n_post))
     out = write_export(export, args.out)
     if meta.get("config", {}).get("calibration_experiments"):
         stamp(out, meta["config"]["calibration_experiments"])

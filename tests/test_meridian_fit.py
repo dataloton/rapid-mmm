@@ -149,6 +149,35 @@ def test_exported_roi_matches_meridian_analyzer(fitted):
         assert rows[ch]["mroi"] == pytest.approx(mroi[j], rel=1e-3), ch
 
 
+def test_prior_roi_is_exported_on_the_posteriors_draw_count(fitted):
+    """Phase 3 decision 4: prior ROI draws, no refit, as many as the
+    exported posterior draws, with each channel's LogNormal roi_m prior."""
+    _, export, _ = fitted
+    info = export["model_info"]
+    block = info["prior_roi"]
+    assert block["draws"] == info["notes"]["posterior_draws_exported"] == 40
+    assert block["roi_definition"] == "switch_off"
+    assert set(block["channels"]) == set(CHANNELS)
+    for c, draws in block["channels"].items():
+        assert len(draws) == 40 and all(math.isfinite(x) and x > 0 for x in draws), c
+    assert set(block["roi_prior"]) == set(CHANNELS), block.get("roi_prior_note")
+    assert all(p["distribution"] == "LogNormal" and p["sigma"] > 0
+               for p in block["roi_prior"].values())
+
+
+def test_prior_roi_follows_roi_m_and_puts_the_fits_prior_back(fitted):
+    """Meridian's ROI is roi_m, so the prior ROI draws follow its LogNormal;
+    sampling them leaves the fit's own prior group as it was."""
+    mmm, _, _ = fitted
+    before = mmm.inference_data.prior.sizes["draw"]        # the fit's n_prior
+    block = mx.prior_roi(mmm, 400, seed=5)
+    assert mmm.inference_data.prior.sizes["draw"] == before
+    for c, p in block["roi_prior"].items():
+        logs = np.log(block["channels"][c])
+        assert np.median(logs) == pytest.approx(p["mu"], abs=0.2), c
+        assert np.std(logs) == pytest.approx(p["sigma"], rel=0.15), c
+
+
 def test_holdout_predictions(fitted):
     """holdout_predictions.csv (from Analyzer.expected_vs_actual_data, the Test
     set): the 8 held-out weeks, national actual equal to the data, and holdout
@@ -173,7 +202,7 @@ def test_holdout_predictions(fitted):
 
 NEW_HEALTH_FIELDS = {"divergences", "draws", "divergence_field"}
 NEW_INFO_FIELDS = {"spend_range", "spend_range_geo", "spend_range_weeks", "carryover",
-                   "period_weeks"}
+                   "period_weeks", "prior_roi"}
 NEW_NOTES = {"exported_draw_indices"}
 
 

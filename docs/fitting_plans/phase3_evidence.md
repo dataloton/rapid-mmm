@@ -451,3 +451,55 @@ was changed. Read with the failure:
 - **A readout flagged for review always fires
   `experiment-readout-confounded` (C).** The B of decision 11 then can't
   set a channel above C. It is reported, not changed.
+
+## Results with prior contraction (2026-12-10, uncommitted)
+
+**What was added:**
+- **hb and PyMC-Marketing exports:** each now carries `prior_roi`: 200
+  ROI draws per channel, sampled from the fit's priors with no refit
+  (decision 4), on the exported posterior's draw count. They are read
+  exactly as the posterior's ROI is: switch-off, through the exporter's
+  own counterfactual.
+- **The four re-exports** (D hb_plan and pymc_plan, E hb_fit and
+  pymc_fit) reproduced every committed file byte for byte. Only
+  `prior_roi` was added.
+- **Meridian:** its exporter now writes the same block, plus each
+  channel's LogNormal `roi_m` prior, but it can't run here. Its fits are
+  re-exported in the cloud. Until then the three graded ones (D
+  meridian_plan_11c, E meridian_fit and meridian_calibrated) have their
+  contraction *not assessed*.
+- **Contraction is wired as approved:**
+  - on the log scale, from the prior draws (or a LogNormal ROI prior's
+    σ);
+  - A ≥ 0.5, B 0.2–0.5, C 0.05–0.2, D < 0.05;
+  - a shift outside the prior's central 90% is a note only;
+  - identifiability is the lower of the data part and the prior part.
+- No rule or threshold changed.
+
+**Business D's social stays B.**
+- Contraction is 0.37 for hb and 0.34 for PyMC-Marketing, both B. The
+  data part is A.
+- So identifiability is B, and the grade is unchanged: convergence B,
+  agreement B, no experiment (B cap).
+- A bootstrap gives B in 95% and 97% of resamples.
+
+**What moved:**
+- **D's display: C → D.** PyMC-Marketing's contraction is −0.03, so the
+  posterior is its prior.
+- **E's social, search, PMax and CRM: C → D.** PyMC-Marketing's
+  contraction is −0.04, −0.09, 0.05 and −0.18: the data barely moved its
+  prior on these channels.
+- **E's TV** was already D, from agreement.
+
+**Validation** is unchanged. The A/B set is still D's social × 3 models:
+- criterion 1 passed;
+- criterion 2 failed (A/B 0.49 against C/D 0.40, 3 units);
+- criteria 3 and 4 passed.
+
+The minimum count (decision 2026-12-10) applies from the next round.
+
+**Contraction has sampling noise.** With 200 prior and 200 posterior
+draws, a bootstrap gives an SD of 0.06–0.11. Levels near a boundary
+flip: hb's D display (0.21, B) is C in 55% of resamples, and E's hb
+search (0.06, C) is D in 34%. Reported, not changed: the draw count was
+set to the posterior's.

@@ -196,6 +196,9 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.10 · On D and E the caps put 48 of 51 healthy units at C or D, so criterion 2 (A/B err less than C/D) failed on 3 units; reported, rules unchanged. [→](learnings/grades.md#the-first-validation-failed-criterion-2)
 - 2026-12-10 · v0.10 · A validation criterion needs a minimum count before it is judged (e.g. ≥ 8 A/B results); from the next validation round, not this one (Youssef's decision). [→](learnings/grades.md#a-criterion-needs-a-minimum-count-before-it-is-judged)
 - 2026-12-10 · v0.10 · Every export's health status follows the shared convergence standard (`health_rules.apply_standard`); Meridian's review said PASS at R-hat 1.057; lenient exports re-graded in place with a `regraded` note. [→](learnings/grades.md#export-status-follows-the-shared-standard)
+- 2026-12-10 · v0.10 · Prior ROI draws go through the exporter's own ROI path (hb: `extract`, PyMC-Marketing: `Incrementality` handed a prior idata, Meridian: `use_posterior=False`) and are checked by feeding the posterior through the same path. [→](learnings/grades.md#prior-roi-draws-take-the-posteriors-path)
+- 2026-12-10 · v0.10 · Health `notes` record parts of an export that failed; a status explanation goes in its own field (`status_standard`), or the Meridian test asserting no notes breaks. [→](learnings/grades.md#export-status-follows-the-shared-standard)
+- 2026-12-10 · v0.10 · Contraction from 200 + 200 draws has a bootstrap SD of 0.06–0.11: levels near a boundary can flip; read them with that in mind. [→](learnings/grades.md#contraction-has-sampling-noise)
 
 ## Datasets
 

@@ -9,12 +9,10 @@
  ],
  "not_assessed": {
   "prior_contraction": [
-   "hb_fit",
    "meridian_calibrated",
-   "meridian_fit",
-   "pymc_fit"
+   "meridian_fit"
   ],
-  "prior_contraction_reason": "no exporter writes prior ROI draws yet (decision 4, build step 5)",
+  "prior_contraction_reason": "these exports have no prior ROI draws (prior_roi) yet: re-export them (decision 4)",
   "prior_sensitivity": "not run",
   "predictive_check": [
    "hb_fit",
@@ -72,13 +70,26 @@
        }
       },
       "identifiability": {
-       "level": "A",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "level": "B",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.43,
         "pairs": [],
-        "prior_part": "not assessed"
+        "data_part": "A",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2523,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.3863765138269127,
+          5.0648537412435815
+         ],
+         "posterior_median": 31.409091824209135,
+         "posterior_draws": 200,
+         "prior_draws": 200,
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        }
        }
       },
       "agreement": {
@@ -143,7 +154,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.622,
         "within_geo_cv": 0.791,
@@ -156,7 +167,19 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2548,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.21666157237843148,
+          4.267460383244381
+         ],
+         "posterior_median": 0.681856984525463,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -226,7 +249,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.564,
         "within_geo_cv": 0.663,
@@ -237,7 +260,19 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2337,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.20533156304869382,
+          5.621656208248162
+         ],
+         "posterior_median": 1.6903277655016342,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -312,7 +347,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.397,
         "within_geo_cv": 0.73,
@@ -321,7 +356,19 @@
          "olv",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3637,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.23956124471029483,
+          4.480029452709831
+         ],
+         "posterior_median": 0.484330308764783,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -386,7 +433,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
         "within_geo_cv": 0.408,
@@ -394,7 +441,19 @@
          "display_programmatic",
          "social"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2317,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.26832918816793294,
+          5.774371251342847
+         ],
+         "posterior_median": 1.209599501471002,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -477,12 +536,25 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.212,
         "within_geo_cv": 1.312,
         "pairs": [],
-        "prior_part": "not assessed"
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8805,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.14262144210683586,
+          3.1843711439051257
+         ],
+         "posterior_median": 3.485475380970016,
+         "posterior_draws": 200,
+         "prior_draws": 200,
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        }
        }
       },
       "agreement": {
@@ -542,7 +614,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.329,
@@ -550,7 +622,19 @@
          "display_programmatic",
          "social"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.0573,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.24336777488815042,
+          5.295919905927221
+         ],
+         "posterior_median": 1.7727531942815253,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -596,12 +680,10 @@
      }
     },
     "social": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "kb",
-      "a shared blind spot"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -619,8 +701,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.541,
@@ -632,7 +714,19 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": 0.0392,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.2573334372098143,
+          5.259096143124993
+         ],
+         "posterior_median": 1.2013568687904286,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -707,7 +801,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.449,
         "within_geo_cv": 0.739,
@@ -717,7 +811,19 @@
          "social",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.5938,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.2000682275338109,
+          4.790977459819223
+         ],
+         "posterior_median": 1.1063299697528661,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -785,7 +891,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.474,
         "within_geo_cv": 0.571,
@@ -796,7 +902,20 @@
          "social",
          "streaming_video"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8758,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.25419176101562246,
+          5.27043098721101
+         ],
+         "posterior_median": 6.130384788393904,
+         "posterior_draws": 200,
+         "prior_draws": 200,
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        }
        }
       },
       "agreement": {
@@ -915,7 +1034,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.474,
         "within_geo_cv": 0.571,
@@ -926,7 +1045,19 @@
          "social",
          "streaming_video"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7878,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.1530082370201822,
+          6.661961551196257
+         ],
+         "posterior_median": 6.125745266413677,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1023,7 +1154,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.564,
         "within_geo_cv": 0.663,
@@ -1034,7 +1165,19 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3185,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.16456010140891902,
+          6.094268994204755
+         ],
+         "posterior_median": 0.8095562393970371,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1109,7 +1252,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.449,
         "within_geo_cv": 0.739,
@@ -1119,7 +1262,19 @@
          "social",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2974,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.18438915027991154,
+          4.513969613486104
+         ],
+         "posterior_median": 0.6183746679547908,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1165,12 +1320,10 @@
      }
     },
     "social": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "kb",
-      "a shared blind spot"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1188,8 +1341,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.541,
@@ -1201,7 +1354,19 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.0439,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.20252330734292656,
+          4.526609332571838
+         ],
+         "posterior_median": 0.9500619885741661,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1252,12 +1417,10 @@
      }
     },
     "search": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "kb",
-      "a shared blind spot"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1275,8 +1438,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.329,
@@ -1284,7 +1447,19 @@
          "display_programmatic",
          "social"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.0948,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.22880705684368305,
+          4.5639949653937455
+         ],
+         "posterior_median": 1.381096134752436,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1330,12 +1505,10 @@
      }
     },
     "pmax": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "kb",
-      "a shared blind spot"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1353,8 +1526,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
         "within_geo_cv": 0.408,
@@ -1362,7 +1535,19 @@
          "display_programmatic",
          "social"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": 0.0494,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.1961333255385785,
+          5.9139079244417845
+         ],
+         "posterior_median": 0.8273783651731558,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1447,7 +1632,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.622,
         "within_geo_cv": 0.791,
@@ -1460,7 +1645,19 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.1571,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.2009441298300419,
+          4.768697302704526
+         ],
+         "posterior_median": 0.5186849510890101,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1528,12 +1725,24 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.212,
         "within_geo_cv": 1.312,
         "pairs": [],
-        "prior_part": "not assessed"
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7646,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.19813330927905393,
+          4.967024880437755
+         ],
+         "posterior_median": 2.6601087901607605,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1593,7 +1802,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.397,
         "within_geo_cv": 0.73,
@@ -1602,7 +1811,19 @@
          "olv",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.4378,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.2060572114965467,
+          4.012793406438151
+         ],
+         "posterior_median": 1.3887376144620838,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1643,11 +1864,10 @@
      }
     },
     "crm": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "kb",
-      "a shared blind spot"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1665,13 +1885,25 @@
        }
       },
       "identifiability": {
-       "level": "A",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.43,
         "pairs": [],
-        "prior_part": "not assessed"
+        "data_part": "A",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.1808,
+         "prior_width_from": "200 prior draws",
+         "prior_90": [
+          0.18541283200259673,
+          4.063716320669874
+         ],
+         "posterior_median": 1.4860184591048327,
+         "posterior_draws": 200,
+         "prior_draws": 200
+        }
        }
       },
       "agreement": {
@@ -1770,7 +2002,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.474,
         "within_geo_cv": 0.571,
@@ -1781,7 +2013,11 @@
          "social",
          "streaming_video"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -1884,7 +2120,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.564,
         "within_geo_cv": 0.663,
@@ -1895,7 +2131,11 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -1976,7 +2216,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.449,
         "within_geo_cv": 0.739,
@@ -1986,7 +2226,11 @@
          "social",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2062,7 +2306,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.541,
@@ -2074,7 +2318,11 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2155,7 +2403,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.329,
@@ -2163,7 +2411,11 @@
          "display_programmatic",
          "social"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2239,7 +2491,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
         "within_geo_cv": 0.408,
@@ -2247,7 +2499,11 @@
          "display_programmatic",
          "social"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2338,7 +2594,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.622,
         "within_geo_cv": 0.791,
@@ -2351,7 +2607,11 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2425,12 +2685,16 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.212,
         "within_geo_cv": 1.312,
         "pairs": [],
-        "prior_part": "not assessed"
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2496,7 +2760,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.397,
         "within_geo_cv": 0.73,
@@ -2505,7 +2769,11 @@
          "olv",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2575,12 +2843,16 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.43,
         "pairs": [],
-        "prior_part": "not assessed"
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2681,7 +2953,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.474,
         "within_geo_cv": 0.571,
@@ -2692,7 +2964,11 @@
          "social",
          "streaming_video"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2796,7 +3072,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.564,
         "within_geo_cv": 0.663,
@@ -2807,7 +3083,11 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2884,7 +3164,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.449,
         "within_geo_cv": 0.739,
@@ -2894,7 +3174,11 @@
          "social",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -2966,7 +3250,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.541,
@@ -2978,7 +3262,11 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -3055,7 +3343,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.329,
@@ -3063,7 +3351,11 @@
          "display_programmatic",
          "social"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -3135,7 +3427,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
         "within_geo_cv": 0.408,
@@ -3143,7 +3435,11 @@
          "display_programmatic",
          "social"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -3230,7 +3526,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.622,
         "within_geo_cv": 0.791,
@@ -3243,7 +3539,11 @@
          "streaming_video",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -3315,12 +3615,16 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.212,
         "within_geo_cv": 1.312,
         "pairs": [],
-        "prior_part": "not assessed"
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -3382,7 +3686,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 0.397,
         "within_geo_cv": 0.73,
@@ -3391,7 +3695,11 @@
          "olv",
          "tv"
         ],
-        "prior_part": "not assessed"
+        "data_part": "C",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -3458,12 +3766,16 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "data part only: no prior ROI draws in this export, so the prior part (log-scale contraction) is not assessed; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.43,
         "pairs": [],
-        "prior_part": "not assessed"
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        }
        }
       },
       "agreement": {
@@ -3576,8 +3888,8 @@
    }
   },
   "social": {
-   "roi_grade": "C",
-   "curve_grade": "C",
+   "roi_grade": "D",
+   "curve_grade": "D",
    "models": [
     "hb_fit",
     "pymc_fit",
@@ -3585,71 +3897,38 @@
    ],
    "set_by": {
     "hb_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ],
     "pymc_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
-    "meridian_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    }
   },
   "search": {
-   "roi_grade": "C",
-   "curve_grade": "C",
+   "roi_grade": "D",
+   "curve_grade": "D",
    "models": [
     "hb_fit",
     "pymc_fit",
     "meridian_fit"
    ],
    "set_by": {
-    "hb_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
     "pymc_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
-    "meridian_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    }
   },
   "pmax": {
-   "roi_grade": "C",
-   "curve_grade": "C",
+   "roi_grade": "D",
+   "curve_grade": "D",
    "models": [
     "hb_fit",
     "pymc_fit",
     "meridian_fit"
    ],
    "set_by": {
-    "hb_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
     "pymc_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
-    "meridian_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    }
   },
@@ -3726,25 +4005,16 @@
    }
   },
   "crm": {
-   "roi_grade": "C",
-   "curve_grade": "C",
+   "roi_grade": "D",
+   "curve_grade": "D",
    "models": [
     "hb_fit",
     "pymc_fit",
     "meridian_fit"
    ],
    "set_by": {
-    "hb_fit": [
-     "kb",
-     "a shared blind spot"
-    ],
     "pymc_fit": [
-     "kb",
-     "a shared blind spot"
-    ],
-    "meridian_fit": [
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    }
   }

@@ -663,6 +663,14 @@ class MMMResults:
         marg = (self._total(new, draw) - self._total(cur, draw)) / (c.spend * MROI_STEP)
         return lost, marg
 
+    def roi_draws(self, name: str) -> list[float]:
+        """Switch-off ROI per exported draw (what ``channel_roi``'s interval
+        is taken from); empty without draws or spend."""
+        c = self._channel(name)
+        if not (self.n_draws and c.spend > 0):
+            return []
+        return [self._switch_off(c, d)[0] / c.spend for d in range(self.n_draws)]
+
     def channel_roi(self, name: str) -> dict:
         """ROI by one definition for every engine: switch-off (see ROI_DEFINITION).
         A model with synergies also gets ``own_effect``: the channel's own

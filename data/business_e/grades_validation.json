@@ -177,23 +177,14 @@
   },
   {
    "channel": "social",
-   "headline": "C",
-   "curve": "C",
+   "headline": "D",
+   "curve": "D",
    "binding": {
     "hb_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ],
     "pymc_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
-    "meridian_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    },
    "estimates": {
@@ -205,23 +196,11 @@
   },
   {
    "channel": "search",
-   "headline": "C",
-   "curve": "C",
+   "headline": "D",
+   "curve": "D",
    "binding": {
-    "hb_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
     "pymc_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
-    "meridian_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    },
    "estimates": {
@@ -233,23 +212,11 @@
   },
   {
    "channel": "pmax",
-   "headline": "C",
-   "curve": "C",
+   "headline": "D",
+   "curve": "D",
    "binding": {
-    "hb_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
     "pymc_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
-    ],
-    "meridian_fit": [
-     "identifiability",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    },
    "estimates": {
@@ -339,20 +306,11 @@
   },
   {
    "channel": "crm",
-   "headline": "C",
-   "curve": "C",
+   "headline": "D",
+   "curve": "D",
    "binding": {
-    "hb_fit": [
-     "kb",
-     "a shared blind spot"
-    ],
     "pymc_fit": [
-     "kb",
-     "a shared blind spot"
-    ],
-    "meridian_fit": [
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    },
    "estimates": {

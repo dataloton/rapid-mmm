@@ -213,6 +213,67 @@ LOG_DENSITY_MISSING = ("Meridian's saved model has no target_log_prob in sample_
 
 # ------------------------------------------------------------------ extract
 
+PRIOR_ROI_METHOD = ("ROI draws from the model's priors, no refit: Meridian's sample_prior, then "
+                    "Analyzer.incremental_outcome(use_posterior=False) with the posterior's "
+                    "settings (spend factor 0 to 1, whole period), divided by spend. The fit's "
+                    "own prior group is put back afterwards.")
+
+
+def roi_prior_lognormal(mmm, channels) -> dict:
+    """{channel: {"distribution": "LogNormal", "mu", "sigma"}} for media
+    channels whose ``roi_m`` prior is LogNormal; {} otherwise."""
+    import numpy as np
+
+    dist = getattr(getattr(mmm, "prior_broadcast", None), "roi_m", None)
+    if dist is None or "LogNormal" not in type(dist).__name__:
+        return {}
+    loc = np.broadcast_to(np.asarray(dist.parameters["loc"], dtype=float), (len(channels),))
+    scale = np.broadcast_to(np.asarray(dist.parameters["scale"], dtype=float), (len(channels),))
+    media = [str(c) for c in mmm.input_data.media_channel.values] \
+        if getattr(mmm.input_data, "media_channel", None) is not None else []
+    return {c: {"distribution": "LogNormal", "mu": float(loc[j]), "sigma": float(scale[j])}
+            for j, c in enumerate(media) if c in channels}
+
+
+def prior_roi(mmm, n_draws: int, seed: int = 0) -> dict:
+    """model_info's ``prior_roi`` block: ``n_draws`` ROI draws per channel
+    from the fitted model's priors (no refit), read as the posterior's ROI
+    is, plus each media channel's LogNormal ``roi_m`` prior (the approved
+    contraction rule takes the prior width from its sigma)."""
+    import arviz as az
+    import numpy as np
+    from meridian.analysis import analyzer
+
+    data = mmm.input_data
+    channels = [str(c) for c in data.get_all_paid_channels()]
+    n_ch = len(channels)
+    spend = np.asarray(data.get_total_spend(), dtype=float).reshape(-1, n_ch).sum(axis=0)
+    idata = mmm.inference_data
+    old = idata.prior if "prior" in idata.groups() else None
+    try:
+        mmm.sample_prior(n_draws, seed=seed)
+        io = analyzer.Analyzer(mmm).incremental_outcome(
+            use_posterior=False, scaling_factor0=0.0, scaling_factor1=1.0,
+            include_non_paid_channels=False, use_kpi=data.revenue_per_kpi is None)
+        io = np.asarray(io, dtype=float).reshape(-1, n_ch)
+    finally:
+        if old is not None:
+            idata.extend(az.InferenceData(prior=old), join="right")
+        elif "prior" in idata.groups():
+            delattr(idata, "prior")
+    out = {c: [float(v) for v in io[:, j] / spend[j]] if spend[j] else []
+           for j, c in enumerate(channels)}
+    block = {"draws": int(io.shape[0]), "seed": int(seed), "method": PRIOR_ROI_METHOD,
+             "roi_definition": "switch_off", "channels": out}
+    try:
+        lognormal = roi_prior_lognormal(mmm, channels)
+        if lognormal:
+            block["roi_prior"] = lognormal
+    except Exception as e:  # the draws still stand; the width then comes from them
+        block["roi_prior_note"] = f"roi_m prior not read: {e}"
+    return block
+
+
 def extract(
     mmm,
     n_draws: int = 200,
@@ -223,6 +284,7 @@ def extract(
     seed: int = 0,
     calibration_tests: list[dict] | None = None,
     include_health: bool = True,
+    include_prior: bool = True,
 ) -> dict:
     """Turn a fitted Meridian model into plain Python data for write_export.
 
@@ -312,6 +374,9 @@ def extract(
             "carryover": meridian_carryover(mmm, channels, keep),
     }
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
+    if include_prior:
+        # As many prior draws as exported posterior draws (Phase 3 decision 4).
+        model_info["prior_roi"] = prior_roi(mmm, len(keep), seed)
     model_info["chains"] = meridian_chains(mmm, channels, by_mult[1.0], spend)
     preds = None
     if include_health:

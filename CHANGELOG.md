@@ -7,6 +7,31 @@ before v0.9.0 are short summaries of the
 [GitHub Releases](https://github.com/dataloton/rapid-mmm/releases), which
 have the details. All data in the repo is synthetic.
 
+## [0.9.1] - 2026-12-10
+
+A fix release: CI on `main` failed after the v0.9.0 merge (PR #1). No
+model, data values or results changed.
+
+### Fixed
+
+- **CI installs only `.[dev]`, which didn't list numpy**, so collecting
+  the tests that import it aborted the run. numpy is now in the dev
+  extras.
+- **Saved models stored absolute local paths**, so they loaded only on
+  the machine that fitted them. hb saves `base_dir` relative to the model
+  folder and resolves it on load (an older save falls back to the
+  longest tail of its path found under the model folder's parents);
+  Robyn's fit blanks `python` in `job.json` and keeps only
+  `plot_folder`'s last folder name. Business C's three saved files were
+  rewritten the same way, with no refit.
+
+### Added
+
+- `tests/test_portable_paths.py`: loads a saved hb model copied to a
+  temp folder, and scans committed data for absolute local paths.
+- `docs/RELEASING.md` has the same scan, and requires CI to be green on
+  a pull request before merging.
+
 ## [0.9.0] - 2026-12-09
 
 "Close the loop": design and analyse experiments, remember them, and feed

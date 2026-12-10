@@ -91,6 +91,8 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-06 · v0.8 · ARIMA and PyMC-Marketing are clean; Robyn and Meridian leak inside the engine. [→](learnings/holdout-leakage.md#audit-of-the-other-engines)
 - 2026-12-06 · v0.8 · Label leaky holdouts wherever their figures appear; Robyn reports only its test half; strict xfails watch for a fix. [→](learnings/holdout-leakage.md#labelling-the-leaks-we-cant-fix)
 - 2026-12-06 · v0.8 · Check a perturbation test fails with the leak put back, mutating through a statistic. [→](learnings/holdout-leakage.md#a-perturbation-test-must-be-able-to-fail)
+- 2026-12-10 · v0.10.0 · hb's totals and ROI cover the analysis period's training weeks only (`export_weeks`); check a window fix by re-exporting with old and new code (C, D, E: identical), and keep an export with no saved model as published (hb_sample, labelled v0.9). [→](learnings/holdout-leakage.md#hbs-exported-window-leaves-the-holdout-out)
+- 2026-12-10 · v0.10.0 · Robyn 3.12.1 has no predict function and recomputes Prophet over the whole input, so its holdout stays "not clean" (v0.11). A rebuild from saved parameters matches its fit to 2e-12 once the Hill inflexion is Robyn's max(x)·γ, not the range interpolation (1.1% off). [→](learnings/holdout-leakage.md#robyn-3121-cant-predict-outside-its-window)
 
 ## Reproducibility
 

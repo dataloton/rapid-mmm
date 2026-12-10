@@ -804,6 +804,16 @@ every graded model. Meridian's prior width comes from its LogNormal σ.
   streaming video, programmatic display and OOH/DOOH), so the summary
   shows "not mapped: identifiability's data part" there. Map it to an
   action (recorded 2026-12-10, Youssef).
+- **Robyn's holdout (moved to v0.11, 2026-12-10, Youssef):** 3.12.1 has
+  no predict function, and its Prophet terms aren't saved: they're
+  recomputed over the whole input, holdout included. A rebuild from the
+  saved parameters on business C was 1.1% off with the range-interpolated
+  Hill inflexion (gammaTrans) and matches to 2e-12 with 3.12.1's
+  `max(x) · gamma`. The fallback (drop holdout rows, extend a
+  training-only Prophet fit, predict from the exported parameters,
+  accepted at 1e-6 on the training fit) is proposed, not built; the
+  holdout stays labelled "not clean"
+  ([details](../learnings/holdout-leakage.md#robyn-3121-cant-predict-outside-its-window)).
 - **Discrimination:** C/D intervals cover the truth 71% of the time
   against a nominal 90% (56–83%), so the intervals run narrow. The misses
   are mostly biases all engines share. See

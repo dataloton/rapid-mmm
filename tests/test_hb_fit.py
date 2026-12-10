@@ -163,10 +163,6 @@ def _holdout_predictions(folder: Path, cfg: dict) -> list[dict]:
     return hb_export.extract(data, post, meta, spec, n_draws=100)["holdout_predictions"]
 
 
-@pytest.mark.xfail(strict=True, reason=(
-    "hb's totals and ROI cover its analysis period, which here contains the 8 holdout "
-    "weeks; the other engines export training weeks only. Aligning hb's window is a "
-    "v0.9.1 code fix; period_weeks already follows hb's totals (20 weeks, not 12)."))
 def test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout(tmp_path):
     """With a holdout, the totals cover the training weeks only, and
     period_weeks counts exactly those weeks."""

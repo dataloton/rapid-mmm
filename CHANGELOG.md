@@ -44,10 +44,6 @@ Promised during v0.9.0 for v0.9.1, listed in
 shipped the CI fix only, so they moved here. Each item moves to Fixed or
 Changed when it lands.
 
-- **hb's holdout window:** hb's exported window lines up with the other
-  engines when there's a holdout (a code fix; the strict xfail
-  `test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout`
-  waits on it).
 - **The full NumPyro timing rerun on Linux:** the committed
   `data/business_c/numpyro_timing.json` is partial and has no
   PyMC-Marketing on NumPyro. It runs in a manually triggered GitHub
@@ -266,6 +262,22 @@ Changed when it lands.
 
 ### Fixed
 
+- **hb's exported window leaves the holdout out** (a code fix,
+  `hb_export.export_weeks`). With a holdout inside the analysis period,
+  hb's totals, ROI, contributions, curves, `period` and `period_weeks`
+  covered every week, held-out ones included; they now cover the
+  training weeks only, as every other engine's do. The strict xfail
+  `test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout`
+  (`-m hb`) is removed and passes (a test change); a fast test checks the
+  window without sampling.
+  - Business C, D and E's hb fits have no holdout, so their exports are
+    unaffected: re-exported from their saved models with the old and the
+    new code, every file comes back byte-identical. The committed exports
+    aren't rewritten.
+  - **`data/hb/hb_sample` stays the v0.9 export:** its totals cover every
+    week of its period (2026-01-05 to 2026-06-29), including the 8
+    holdout weeks from 2026-05-11. It has no saved model to re-export from
+    ([docs/engines.md](docs/engines.md)).
 - **Export health status follows the shared convergence standard.**
   - The bug: Meridian's exporter took `status` from Meridian's own review,
     which said PASS at R-hat 1.025, 1.038 and 1.057 (the last one is a
@@ -365,6 +377,16 @@ likelihood, brand-to-demand attribution and a new sizing rule.
   few windows" rule**: the carryover grid's below-6 flag aligned with
   designs' below-20 flag (2026-12-10, Youssef;
   [docs/experiments.md](docs/experiments.md#planned-for-v011)).
+
+- **A clean Robyn holdout** (probed 2026-12-10, moved by Youssef). Robyn
+  3.12.1 has no predict function and recomputes its Prophet terms over
+  the whole input, so its holdout stays labelled "not clean" and
+  `test_no_holdout_leakage` (`-m robyn`) stays a strict xfail. A possible
+  fallback (drop the holdout rows before fitting, extend a Prophet fit on
+  the training weeks, predict from the exported coefficients and
+  transform parameters, accepted only if it reproduces Robyn's fitted
+  training values within 1e-6) is recorded, not built:
+  [learnings](docs/learnings/holdout-leakage.md#robyn-3121-cant-predict-outside-its-window).
 
 - **Holdout over-coverage on the 50% interval** (decided 2026-12-10,
   Youssef). v0.10 keeps the approved rule: the 90% interval, a 2.5% tail,

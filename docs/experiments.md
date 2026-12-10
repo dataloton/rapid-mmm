@@ -513,10 +513,11 @@ Promised during v0.9.0 for v0.9.1. v0.9.1 shipped the CI fix only
   `design_experiment` and the server's `design_experiment` tool (decided
   2026-12-09).~~ Done in v0.10.0, for `recommend_next_measurement` too
   ([above](#the-v0100-defaults-5-and-every-placebo-window)).
-- Align hb's exported window with the other engines: with a holdout, hb's
+- ~~Align hb's exported window with the other engines: with a holdout, hb's
   totals and ROI cover its analysis period, holdout weeks included (a code
   fix; `test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout`
-  is a strict xfail until then).
+  is a strict xfail until then).~~ Done in v0.10.0: hb exports cover
+  training weeks only (`data/hb/hb_sample` stays the v0.9 export).
 - ~~Calibrate from a go-dark test against each model's prediction of the
   same experiment; the approach per engine is still to be decided.~~
   *Superseded 2026-12-09:* decided and moved to v0.11 (below).

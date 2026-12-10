@@ -1029,6 +1029,16 @@ def hb_chains(post: dict, meta: dict, spec: dict, channels, keep, loglik, roi_by
     return out
 
 
+def export_weeks(data: dict):
+    """The weeks an export's totals, ROI, contributions and curves cover:
+    the analysis period's training weeks. Held-out weeks are left out, as
+    every other engine does (v0.10.0; up to v0.9 hb's totals covered the
+    whole analysis period, holdout included)."""
+    import numpy as np
+
+    return np.asarray(data["period"], bool) & np.asarray(data["train"], bool)
+
+
 def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
             multipliers=DEFAULT_MULTIPLIERS, ci_level: float = 0.9, currency: str = "",
             model_name: str = "hb-mmm", outcome: str = "revenue", seed: int = 0) -> dict:
@@ -1040,7 +1050,9 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     keep = np.sort(rng.choice(total_draws, size=min(n_draws, total_draws), replace=False))
     geos, channels = data["geos"], data["channels"]
     G, C = len(geos), len(channels)
-    per = data["period"]
+    per = export_weeks(data)
+    if not per.any():
+        raise ValueError("the analysis period has no training weeks: every week is held out")
     ym = data["ymean"][:, None]
     mults = sorted({float(m) for m in multipliers if m > 0} | {1.0, MROI_MULTIPLIER})
     tail = (1 - ci_level) / 2

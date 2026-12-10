@@ -61,7 +61,27 @@ def test_committed_files_are_what_the_generator_writes(tmp_path):
     gd.write_geos(tmp_path / "g.csv")
     for new, old in ((tmp_path / "w.csv", D / "weekly.csv"), (tmp_path / "g.csv", D / "geos.csv")):
         assert new.read_bytes().replace(b"\r\n", b"\n") == old.read_bytes().replace(b"\r\n", b"\n")
-    assert json.loads(json.dumps(gd.truth(sim))) == TRUTH
+    _same_truth(json.loads(json.dumps(gd.truth(sim))), TRUTH)
+
+
+def _same_truth(new, old, path="truth"):
+    """truth.json as the generator writes it now: same keys, lengths,
+    strings and ints exactly; floats to rel 1e-9 (abs 1e-12), since their
+    last digits move across numpy/pandas versions (finite-difference mROIs
+    by about 1e-12). Fails naming the path that differs."""
+    if isinstance(old, dict):
+        assert isinstance(new, dict) and sorted(new) == sorted(old), (path, sorted(set(new) ^ set(old)))
+        for k in old:
+            _same_truth(new[k], old[k], f"{path}.{k}")
+    elif isinstance(old, list):
+        assert isinstance(new, list) and len(new) == len(old), (path, "length")
+        for i, (a, b) in enumerate(zip(new, old)):
+            _same_truth(a, b, f"{path}[{i}]")
+    elif isinstance(old, float) or isinstance(new, float):
+        assert not isinstance(old, bool) and not isinstance(new, bool), path
+        assert new == pytest.approx(old, rel=1e-9, abs=1e-12), (path, new, old)
+    else:
+        assert type(new) is type(old) and new == old, (path, new, old)
 
 
 def test_seed_is_the_one_the_docs_state():
@@ -228,7 +248,7 @@ def test_truth_json_rois_are_switch_off_over_all_weeks_and_geos(roi):
                 "mroi_switch_off"):
         for c in gd.CHANNELS:
             assert TRUTH[f"roi_{key}" if not key.startswith("mroi") else key][c] == \
-                pytest.approx(roi[key][c], rel=1e-12), (key, c)
+                pytest.approx(roi[key][c], rel=1e-9), (key, c)   # mROIs are finite differences
     for c in gd.CHANNELS:
         assert TRUTH["spend_history"][c] == pytest.approx(_grid(f"{c}_spend").sum(), rel=1e-12)
     assert TRUTH["revenue_history"] == pytest.approx(_grid("revenue").sum(), rel=1e-8)

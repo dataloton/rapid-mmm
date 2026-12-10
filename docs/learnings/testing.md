@@ -241,3 +241,33 @@ commit, where git-ignored files are absent (as in CI, which installs only
 Three more tests failed only in an archive copy with no `.git`: the
 repository-relative registry path and both checkout-guard tests. They pass
 in a real clone, which is what CI has, so they were left as they are.
+
+## Compare generated floats to 1e-9, not exactly
+
+*2026-12-10, v0.9.1.* CI on the pull request failed two tests in
+`tests/test_business_d.py`. A clean `.[dev]` install (numpy 2.5.5,
+pandas 3.1.2) reproduced the failures.
+
+**Cause.** The generated CSVs were byte-identical, but truth.json's floats
+differed in their last digits:
+
+- 534.3217059660988 against …986;
+- `mroi_switch_off.social` by 1.4e-12, because it is a finite difference.
+
+**Fix (a test change, not loosened in substance).**
+
+- `test_committed_files_are_what_the_generator_writes` compares truth.json
+  recursively:
+  - keys, lengths, strings and ints exactly;
+  - floats to `rel=1e-9, abs=1e-12`;
+  - on failure, it names the path.
+- The data files are still compared byte for byte.
+- `test_truth_json_rois_are_switch_off_over_all_weeks_and_geos` compares
+  ROIs and mROIs at `rel=1e-9`.
+
+**Checks.**
+
+- A CI-like install gives 572 passed, 0 failed.
+- Nudging `roi_direct.tv` by 0.1%, a string, or an mROI by 1e-6 still
+  fails, naming the path.
+- A 1.4e-12 difference passes.

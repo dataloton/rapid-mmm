@@ -410,32 +410,28 @@ likelihood, brand-to-demand attribution and a new sizing rule.
 
 ## [0.9.1] - 2026-12-10
 
-The CI fix only (decided 2026-12-10, Youssef). The items promised for
-v0.9.1 moved to v0.10.0.
+A fix release: CI on `main` failed after the v0.9.0 merge (PR #1). No
+model, data values or results changed.
 
 ### Fixed
 
-- **CI on `main`** (failing after the v0.9.0 merge; fixed in pull request
-  #1, merged as 559ca7f):
-  - **numpy is in the `dev` extras.** `test_shape_identification`,
-    `test_carryover`, `test_experiments` and `test_health` import it, and
-    collecting `test_shape_identification` aborted CI's dev-only run.
-  - **Saved models are portable.**
-    - hb's `meta.json` stores `base_dir` relative to the model folder and
-      resolves it on load. An older save whose absolute path doesn't
-      exist falls back to the longest part of that path found above the
-      model folder.
-    - The Robyn fit blanks `job.json`'s `python` and keeps only the last
-      folder of `plot_folder`.
-    - Business C's hb `meta.json` and two Robyn files were rewritten the
-      same way (a metadata change, no refit).
-  - `tests/test_portable_paths.py` loads a saved hb model copied to
-    another folder and scans committed data for absolute local paths.
-  - `docs/RELEASING.md` adds the same scan and "CI green on a pull request
-    before merging".
-  - Verified in a fresh venv with only `pip install -e ".[dev]"`: 420
-    passed, 17 skipped, from the checkout and from a copy in another
-    folder.
+- **CI installs only `.[dev]`, which didn't list numpy**, so collecting
+  the tests that import it aborted the run. numpy is now in the dev
+  extras.
+- **Saved models stored absolute local paths**, so they loaded only on
+  the machine that fitted them. hb saves `base_dir` relative to the model
+  folder and resolves it on load (an older save falls back to the
+  longest tail of its path found under the model folder's parents);
+  Robyn's fit blanks `python` in `job.json` and keeps only
+  `plot_folder`'s last folder name. Business C's three saved files were
+  rewritten the same way, with no refit.
+
+### Added
+
+- `tests/test_portable_paths.py`: loads a saved hb model copied to a
+  temp folder, and scans committed data for absolute local paths.
+- `docs/RELEASING.md` has the same scan, and requires CI to be green on
+  a pull request before merging.
 
 ## [0.9.0] - 2026-12-09
 

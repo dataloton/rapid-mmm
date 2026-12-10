@@ -246,6 +246,25 @@ minutes. `numpyro.set_host_device_count(chains)` (or
 loads; the timing script's child sets it first, and `resolve_nuts_sampler`
 sets the flag, or notes that JAX was already loaded.
 
+*2026-12-10, v0.10.0.* The full run on a GitHub runner
+(`data/business_c/numpyro_timing_gha.json`, run 48647847791; 4 vCPU on
+2 cores) measured hb at 54.0 s with PyMC and 39.8 s with NumPyro, and
+PyMC-Marketing at 124.0 s and 225.3 s (medians). These are measurements,
+not a speed comparison: NumPyro's chains may have run sequentially.
+
+- Both NumPyro rows carry the "JAX was already loaded" note. It fires
+  whenever `jax` is imported, even when the timing child has already
+  set the device count with `numpyro.set_host_device_count`. So the note
+  doesn't show sequential chains.
+- The job log doesn't show parallel ones either. It has no chain_method
+  line, and no NumPyro warning about running chains sequentially; the
+  absence of a warning isn't proof.
+- PyMC ran 2 chains at a time on the runner's 2 physical cores: its log
+  says "4 chains in 2 jobs".
+- **The rule:** don't state that either backend is faster until the
+  chain mode is recorded. Recording `jax.local_device_count()` and the
+  chain method in a NumPyro fit's diagnostics is proposed for v0.11.
+
 
 ## Edit code with the Edit tool, not scripted replacements
 

@@ -523,9 +523,15 @@ Promised during v0.9.0 for v0.9.1. v0.9.1 shipped the CI fix only
   *Superseded 2026-12-09:* decided and moved to v0.11 (below).
 - Places that still read a curve as a sustained level over a short window
   (listed in the CHANGELOG's known issues).
-- Rerun `scripts/numpyro_timing.py` in full on Linux: the committed
+- ~~Rerun `scripts/numpyro_timing.py` in full on Linux: the committed
   `data/business_c/numpyro_timing.json` is partial and lacks PyMC-Marketing
-  on NumPyro.
+  on NumPyro.~~ Done in v0.10.0 on a GitHub runner:
+  `data/business_c/numpyro_timing_gha.json`, with timings in the
+  CHANGELOG (v0.10.0). They are measured, but NumPyro's chains may have
+  run sequentially, so they don't show either backend to be faster. The
+  v0.9 file stays as the partial run it is. Proposed for v0.11, not
+  decided: record JAX's device count in each NumPyro fit, so how its
+  chains ran is shown rather than inferred.
 
 ## Planned for v0.11
 

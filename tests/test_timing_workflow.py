@@ -74,9 +74,8 @@ def test_pinned_versions_match_the_v09_timing():
 
 
 def test_the_committed_github_run_used_the_pins_and_records_its_runner():
-    if not GHA_JSON.exists():
-        import pytest
-        pytest.skip(f"{GHA_JSON.name} isn't committed yet (it comes from the timing run)")
+    # Committed with v0.10.0 (run 48647847791); required from then on.
+    assert GHA_JSON.exists(), f"{GHA_JSON.name} is missing"
     d = json.loads(GHA_JSON.read_text(encoding="utf-8"))
     m = d["machine"]
     assert {k: m["versions"][k] for k in _pins()} == _pins()

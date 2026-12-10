@@ -230,3 +230,16 @@ They would be flagged if the rule didn't also require
 writes it from the JSON text it has just written, and the future grades
 tool will return the same function's output. A test regenerates the
 summary from the committed JSON and compares it with the committed file.
+
+## One action per channel
+
+A channel's grade can be held down by several binding reasons, each
+with its own action. Listing them all made the "where to start" list
+hard to read: business E's PMax had four, three of which ended in "or a
+test". Every mapped action now ends in the same "or run a test", so a
+test lifts every mapped cap. A channel gets:
+- the mapped action, when all its binding reasons share it;
+- "run a test", when they differ.
+
+Reasons with no mapped action are named beside it rather than dropped,
+so the list doesn't promise that the action alone lifts the grade.

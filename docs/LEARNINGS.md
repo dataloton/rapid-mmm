@@ -205,6 +205,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.10 · Round 2's pair rule (r ≥ 0.7 after carryover and regions_cannot_separate, or a swap) flags no pair on D or E: no pair has regions_cannot_separate (E's video shares 0.68–0.71 < 0.9) and no graded fit swaps. [→](learnings/grades.md#the-r3-pair-rule-flags-nothing-on-d-or-e)
 - 2026-12-10 · v0.10 · Generate a summary from the data file it summarises with one function the tool also uses, and test the committed file against it. [→](learnings/grades.md#a-summary-that-cant-disagree-with-the-data)
 - 2026-12-10 · v0.10 · Graded-down intervals run narrow: C/D intervals covered the true direct ROI 71% of the time against 90% nominal, mostly from biases all engines share; judge coverage per channel group. [→](validation.md#evidence-grades-cd-intervals-cover-the-truth-71-of-the-time)
+- 2026-12-10 · v0.10 · One action per channel: write every mapped action as "X, or run a test"; merge differing actions into "run a test" and name the reasons nothing maps to. [→](learnings/grades.md#one-action-per-channel)
 - 2026-12-10 · v0.10 · A status raised by the shared standard rewrites the summary too (R36), keeping the engine's text as `engine_summary`, even when it is None, so a second pass doesn't nest. [→](learnings/grades.md#export-status-follows-the-shared-standard)
 
 ## Datasets

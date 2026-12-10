@@ -120,29 +120,43 @@ MERIDIAN = {"business_d": {"meridian_plan_11c"}, "business_e": {"meridian_fit", 
 
 
 def test_contraction_needs_1000_draws(graded):
-    """Round 2 R4: hb and PyMC-Marketing carry 1,000 prior and posterior
-    draws and are assessed; Meridian's exports have 200 posterior draws until
-    the cloud re-export, so its contraction is not assessed, with the reason."""
+    """Round 2 R4: every graded export now carries 1,000 prior and posterior
+    draws (Meridian's since the cloud re-export, 2026-12-10), so contraction
+    is assessed everywhere. Meridian's prior width comes from its roi_m sigma."""
     for name, res in graded.items():
-        assert set(res["not_assessed"]["prior_contraction"]) == MERIDIAN[name]
+        assert res["not_assessed"]["prior_contraction"] == []
         for m, v in res["models"].items():
             for ch, c in v["channels"].items():
                 part = c["components"]["identifiability"]["value"]["prior_part"]
-                if m in MERIDIAN[name]:
-                    assert part["level"] is None and "1,000 draws" in part["reason"], (m, ch)
-                    assert "200 posterior draws" in part["reason"]
-                else:
-                    assert part["level"] in "ABCD", (name, m, ch)
-                    assert part["posterior_draws"] == part["prior_draws"] == 1000
-                    assert part["prior_width_from"] == "1000 prior draws"
+                assert part["level"] in "ABCD", (name, m, ch)
+                assert part["posterior_draws"] == part["prior_draws"] == 1000
+                assert part["prior_width_from"] == ("the LogNormal prior's sigma" if m in MERIDIAN[name]
+                                                    else "1000 prior draws"), (m, ch)
 
 
-def test_meridian_contraction_waits_for_1000_posterior_draws():
+def test_contraction_is_not_assessed_under_1000_posterior_draws():
+    """The rule Meridian waited on: an export with only its own 200 draws
+    (the block's posterior removed) is not assessed, with the reason, and a
+    sigma prior needs no prior draws."""
     d = ROOT / "data/business_d/meridian_plan_11c"
     info = json.loads((d / "model_info.json").read_text(encoding="utf-8"))
+    assert grading.prior_part(MMMResults.load(d), info, "social")["level"] in "ABCD"
+    del info["prior_roi"]["posterior"]
     part = grading.prior_part(MMMResults.load(d), info, "social")
     assert part["level"] is None and part["posterior_draws"] == 200
+    assert "200 posterior draws" in part["reason"]
     assert "prior draws" not in part["reason"]          # the width comes from sigma: no prior draws needed
+
+
+def test_meridian_crm_is_wider_than_its_prior_in_both_fits(graded):
+    """R5 after the re-export: the note fires on E's Meridian CRM (-0.45 and
+    -0.48 from 1,000 draws) and nowhere else."""
+    fired = sorted((m, ch) for m, v in graded["business_e"]["models"].items()
+                   for ch, c in v["channels"].items()
+                   if c["components"]["identifiability"]["value"]["prior_part"].get("wider_than_prior"))
+    assert fired == [("meridian_calibrated", "crm"), ("meridian_fit", "crm")]
+    assert not any(c["components"]["identifiability"]["value"]["prior_part"].get("wider_than_prior")
+                   for v in graded["business_d"]["models"].values() for c in v["channels"].values())
 
 
 def test_contraction_matches_an_independent_calculation():

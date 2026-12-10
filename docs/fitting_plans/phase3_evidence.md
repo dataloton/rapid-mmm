@@ -604,7 +604,7 @@ failed. Two readings (R34) are context, not an excuse:
   - With fewer draws, contraction is *not assessed*, with the reason.
   - Meridian's three graded fits have 200 draws until they are
     re-exported in the cloud, so their contraction is not assessed until
-    then.
+    then. *(Re-exported 2026-12-10: see "After Meridian's re-export".)*
 - **The bootstrap:** 1,000 resamples, seed 0.
   - Each resample draws the posterior draws (and the prior draws, when
     the width comes from them) with replacement. It recomputes the
@@ -742,6 +742,53 @@ headline's share of the 1,000 bootstrap resamples.
   now maps to "run flights in off-peak weeks, or test".
 - Radio and print had no mapped action; it now has that one.
 - Grades are unchanged.
+
+### After Meridian's re-export (2026-12-10)
+
+Meridian's three graded fits were re-exported in the cloud with 1,000
+prior and 1,000 posterior ROI draws and each channel's `roi_m` prior.
+Each file is identical to the committed one apart from `prior_roi`, and
+`-m meridian` gives 12 passed, 1 xfailed. Contraction is now assessed for
+every graded model. Meridian's prior width comes from its LogNormal σ.
+
+| Meridian contraction | Business D (plan 11C) | Business E (fit) | Business E (calibrated, fails health) |
+|---|---|---|---|
+| TV | 0.67 A | 0.87 A | 0.86 A |
+| OLV | 0.53 A | 0.14 C | 0.17 C |
+| Streaming video | — | 0.42 B | 0.44 B |
+| Social | 0.23 B | −0.00 D | −0.02 D |
+| Search | 0.84 A | −0.02 D | 0.03 D |
+| PMax | — | −0.01 D | 0.04 D |
+| Display | 0.11 C | 0.27 B | 0.28 B |
+| Audio | 0.81 A | — | — |
+| Influencer | 0.38 B | — | — |
+| Radio and print | — | 0.77 A | 0.77 A |
+| OOH/DOOH | — | 0.37 B | 0.35 B |
+| CRM | — | **−0.45 D** | **−0.48 D** |
+
+**What changed:**
+- **Business D's headlines are unchanged.**
+- **Business E's social, search and PMax go back to D / D,** set by
+  Meridian's identifiability. They are no longer borderline: they hold
+  in 0.97, 1.00 and 0.98 of the resamples.
+- **`posterior-wider-than-prior` fires on Meridian's CRM in both fits**
+  and nowhere else. 200 draws gave −0.44 and −0.37; 1,000 give −0.45 and
+  −0.48. CRM was D already.
+- **Validation is unchanged:**
+  - no criterion fails;
+  - criterion 2 is not judged (0 A/B units);
+  - C/D coverage is still 71%, because intervals don't depend on
+    contraction.
+
+**One action per channel (Youssef, 2026-12-10).**
+- Every mapped action is "X, or run a test", so a test lifts every
+  mapped cap.
+- When every binding reason of a headline maps to the same action, that
+  action is shown. When they differ, "run a test" is shown.
+- Binding reasons with no mapped action are named after it ("not
+  mapped: …"). The common one is identifiability's data part: on D's TV,
+  OLV, audio and influencer, and E's OLV, streaming, display and OOH.
+- `grades.json` keeps every reason's own action under `binding`.
 
 ### For round 3 (recorded 2026-12-10; not decided)
 

@@ -375,11 +375,23 @@ def headline(per_model: Mapping[str, Mapping], healthy: Iterable[str]) -> dict:
 
 # --- What would raise this grade (round 2, R6) ---------------------------
 
+# Every mapped action is "X, or run a test" (or a test alone), so a test
+# lifts every mapped cap: that is how a channel's actions merge into one.
 ACTION_TEST = "run a test"
-ACTION_PROXY = "add a demand proxy, or run a test"
-ACTION_VARIATION = "more spend variation, or a test"
-ACTION_FLIGHTS = "run flights in off-peak weeks, or test"
+ACTION_PROXY = f"add a demand proxy, or {ACTION_TEST}"
+ACTION_VARIATION = f"more spend variation, or {ACTION_TEST}"
+ACTION_FLIGHTS = f"run flights in off-peak weeks, or {ACTION_TEST}"
 FLIGHTED = "flighted-channels-run-in-high-weeks"
+
+
+def merge_actions(actions: Iterable[str | None]) -> str | None:
+    """One action for a channel: the mapped action when every binding cap
+    maps to the same one, otherwise a test, the one action that lifts them
+    all. None when nothing is mapped."""
+    distinct = list(dict.fromkeys(a for a in actions if a))
+    if not distinct:
+        return None
+    return distinct[0] if len(distinct) == 1 else ACTION_TEST
 
 
 def binding_actions(unit: Mapping) -> list[dict]:
@@ -414,22 +426,24 @@ def binding_actions(unit: Mapping) -> list[dict]:
 
 
 def raise_grade(headline_entry: Mapping, per_model: Mapping[str, Mapping]) -> dict:
-    """The binding reasons of a channel's headline (the models that set it)
-    and the distinct actions, in the order they first appear."""
-    binding, actions = [], []
+    """The binding reasons of a channel's headline (the models that set it),
+    each with its mapped action, the one merged ``action`` (merge_actions),
+    and the binding reasons no action is mapped to (``unmapped``)."""
+    binding = []
     for m in (headline_entry.get("set_by") or {}):
         for b in binding_actions(per_model[m]):
             binding.append({"model": m, **b})
-            if b["action"] and b["action"] not in actions:
-                actions.append(b["action"])
-    return {"actions": actions, "binding": binding}
+    unmapped = list(dict.fromkeys(b["reason"] for b in binding if not b["action"]))
+    return {"action": merge_actions(b["action"] for b in binding), "unmapped": unmapped,
+            "binding": binding}
 
 
 def raise_ranking(raise_by_channel: Mapping[str, Mapping], spend_share: Mapping[str, float],
                   grades_by_channel: Mapping[str, str | None]) -> list[dict]:
-    """Channels by spend share, largest first, with their grade and actions."""
+    """Channels by spend share, largest first, with their grade and action."""
     rows = [{"channel": c, "spend_share": round(spend_share.get(c, 0.0), 4),
-             "roi_grade": grades_by_channel.get(c), "actions": r["actions"]}
+             "roi_grade": grades_by_channel.get(c), "action": r["action"],
+             "unmapped": r["unmapped"]}
             for c, r in raise_by_channel.items()]
     return sorted(rows, key=lambda r: (-r["spend_share"], r["channel"]))
 
@@ -442,6 +456,14 @@ def _grade_text(h: Mapping, key: str) -> str:
         return h.get("note") or "not graded"
     lab = (h.get("stability") or {}).get(key, {}).get("label")
     return lab or g
+
+
+def _action_text(r: Mapping) -> str:
+    """A channel's one action, then any binding reason without one."""
+    text = r.get("action") or "no mapped action"
+    if r.get("action") and r.get("unmapped"):
+        text += f"; not mapped: {', '.join(r['unmapped'])}"
+    return text
 
 
 def summary_markdown(g: Mapping) -> str:
@@ -457,17 +479,15 @@ def summary_markdown(g: Mapping) -> str:
              "|---|---|---|---|---|"]
     for ch, h in head.items():
         sb = sorted({s for v in (h.get("set_by") or {}).values() for s in v})
-        acts = (h.get("raise_grade") or {}).get("actions") or []
         lines.append(f"| {ch} | {_grade_text(h, 'roi_grade')} | {_grade_text(h, 'curve_grade')} | "
-                     f"{'; '.join(sb) or '-'} | {'; '.join(acts) or 'no mapped action'} |")
+                     f"{'; '.join(sb) or '-'} | {_action_text(h.get('raise_grade') or {})} |")
     lines += ["", "\"borderline X/Y\": the grade is X but holds in fewer than "
               f"{STABLE_SHARE:.0%} of {BOOTSTRAP_RESAMPLES:,} bootstrap resamples of the "
               "contraction; Y is the most frequent alternative.", "",
               "## Where to start", "", "Channels by share of media spend, largest first.", ""]
     for i, r in enumerate(g.get("raise_ranking") or [], 1):
         lines.append(f"{i}. **{r['channel']}** ({r['spend_share']:.0%} of spend, grade "
-                     f"{r['roi_grade'] or 'not graded'}): "
-                     + ("; ".join(r["actions"]) if r["actions"] else "no mapped action"))
+                     f"{r['roi_grade'] or 'not graded'}): {_action_text(r)}")
     left = [m for m in (g.get("models") or {}) if m not in (g.get("healthy_models") or [])]
     if left:
         lines += ["", "## Models left out of the headline (failed health)", ""]
@@ -478,7 +498,7 @@ def summary_markdown(g: Mapping) -> str:
     if na:
         lines += ["", "## Not assessed", ""]
         for k, v in na.items():
-            if v in ([], None, ""):
+            if not v:                    # nothing left out ([], {}, None, "")
                 continue
             lines.append(f"- {k.replace('_', ' ')}: {', '.join(v) if isinstance(v, list) else v}")
     return "\n".join(lines) + "\n"

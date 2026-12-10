@@ -54,7 +54,12 @@ Changed when it lands.
   waits on it).
 - **The full NumPyro timing rerun on Linux:** the committed
   `data/business_c/numpyro_timing.json` is partial and has no
-  PyMC-Marketing on NumPyro.
+  PyMC-Marketing on NumPyro. It runs in a manually triggered GitHub
+  Actions workflow, `.github/workflows/timing.yml`:
+  - `workflow_dispatch` only;
+  - `ubuntu-latest`, 4 vCPU;
+  - the timing JSON uploaded as an artifact;
+  - documented in `docs/RELEASING.md` (added 2026-12-10, Youssef).
 - **The false positive rate:** the default becomes 5% (`MAX_FPR`, now 10%).
 - **Curves over short windows:** the places that still read a curve as a
   sustained level over a short window (see v0.9.0's known issues).
@@ -144,18 +149,24 @@ Changed when it lands.
   - **Stability.** Contraction uses 1,000 prior and posterior draws per
     channel, with borderline labels from a bootstrap.
   - **New KB entry:** `posterior-wider-than-prior` (20 entries).
-  - **What would raise each grade,** ranked by spend share. A channel
-    capped for flighting in high-sales weeks gets "run flights in
-    off-peak weeks, or test".
+  - **What would raise each grade,** ranked by spend share: one action
+    per channel. A cap with its own action keeps it (e.g. "run flights in
+    off-peak weeks, or run a test" for flighting in high-sales weeks).
+    Several different ones merge into "run a test", which lifts them all.
+    Binding reasons with no mapped action are named beside it.
   - **`grades_summary.md`** per business, from the same function the
     grades tool will use.
   - **R36:** a health status raised by the shared standard now says so in
     its summary; the four re-graded exports' summaries were rewritten in
     place (no refit).
   - The four hb and PyMC-Marketing exports gained the 1,000-draw blocks
-    (their own draws are unchanged). Meridian's three graded fits need a
-    cloud re-export for it, so their contraction is not assessed until
-    then.
+    (their own draws are unchanged). Meridian's three graded fits were
+    re-exported in the cloud with them; only `prior_roi` changed.
+  - **After the Meridian re-export:** business D is unchanged. Business
+    E's social, search and PMax go back to D: Meridian's contraction is
+    −0.00, −0.02 and −0.01. `posterior-wider-than-prior` fires on
+    Meridian's CRM: −0.45, and −0.48 calibrated. No criterion fails, and
+    criterion 2 is still not judged (no A/B units).
 
 - **`diagnose_data`: is the data ready for a mix model?** (Phase 2;
   [plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP tool

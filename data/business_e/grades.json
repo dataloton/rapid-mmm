@@ -8,14 +8,8 @@
   "meridian_fit"
  ],
  "not_assessed": {
-  "prior_contraction": [
-   "meridian_calibrated",
-   "meridian_fit"
-  ],
-  "prior_contraction_reason": {
-   "meridian_fit": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-   "meridian_calibrated": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)"
-  },
+  "prior_contraction": [],
+  "prior_contraction_reason": {},
   "prior_sensitivity": "not run",
   "predictive_check": [
    "hb_fit",
@@ -2807,7 +2801,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.474,
         "within_geo_cv": 0.571,
@@ -2820,10 +2814,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "A",
+         "contraction": 0.8697,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 8.091457558705397,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
         },
         "notes": []
        }
@@ -2922,6 +2930,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "olv": {
@@ -2955,7 +2973,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.564,
         "within_geo_cv": 0.663,
@@ -2968,10 +2986,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "C",
+         "contraction": 0.1431,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 1.6429426015775237,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:olv",
+          "levels": {
+           "B": 11,
+           "C": 989
+          }
+         }
         },
         "notes": []
        }
@@ -3048,6 +3080,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "streaming_video": {
@@ -3081,7 +3123,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.449,
         "within_geo_cv": 0.739,
@@ -3093,10 +3135,23 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "B",
+         "contraction": 0.4192,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.8433795609414623,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:streaming_video",
+          "levels": {
+           "B": 1000
+          }
+         }
         },
         "notes": []
        }
@@ -3163,16 +3218,23 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "social": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "kb",
-      "a shared blind spot"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -3196,8 +3258,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.541,
@@ -3211,10 +3273,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "D",
+         "contraction": -0.0036,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 1.7047885781139174,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:social",
+          "levels": {
+           "C": 34,
+           "D": 966
+          }
+         }
         },
         "notes": []
        }
@@ -3296,15 +3372,23 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.966,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.966,
+       "resamples": 1000
+      }
      }
     },
     "search": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "kb"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -3328,8 +3412,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.329,
@@ -3339,10 +3423,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "D",
+         "contraction": -0.0158,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 2.0956182198441677,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:search",
+          "levels": {
+           "C": 3,
+           "D": 997
+          }
+         }
         },
         "notes": []
        }
@@ -3399,16 +3497,23 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.997,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.997,
+       "resamples": 1000
+      }
      }
     },
     "pmax": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "kb",
-      "a shared blind spot"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -3432,8 +3537,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
         "within_geo_cv": 0.408,
@@ -3443,10 +3548,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "D",
+         "contraction": -0.0064,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 1.7935231577276372,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:pmax",
+          "levels": {
+           "C": 32,
+           "D": 968
+          }
+         }
         },
         "notes": []
        }
@@ -3518,6 +3637,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.968,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.968,
+       "resamples": 1000
+      }
      }
     },
     "display_programmatic": {
@@ -3551,7 +3680,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.622,
         "within_geo_cv": 0.791,
@@ -3566,10 +3695,23 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "B",
+         "contraction": 0.2707,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.6234726401102549,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:display_programmatic",
+          "levels": {
+           "B": 1000
+          }
+         }
         },
         "notes": []
        }
@@ -3651,6 +3793,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "radio_print": {
@@ -3682,17 +3834,30 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.212,
         "within_geo_cv": 1.312,
         "pairs": [],
         "data_part": "A",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "A",
+         "contraction": 0.7728,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 3.5056834144638365,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:radio_print",
+          "levels": {
+           "A": 1000
+          }
+         }
         },
         "notes": []
        }
@@ -3733,6 +3898,16 @@
         "notes": []
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "ooh_dooh": {
@@ -3765,7 +3940,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.397,
         "within_geo_cv": 0.73,
@@ -3776,10 +3951,23 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "B",
+         "contraction": 0.3699,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.43186745391347486,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:ooh_dooh",
+          "levels": {
+           "B": 1000
+          }
+         }
         },
         "notes": []
        }
@@ -3836,15 +4024,23 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "crm": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "agreement",
-      "kb",
-      "a shared blind spot"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -3868,20 +4064,42 @@
        }
       },
       "identifiability": {
-       "level": "A",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.43,
         "pairs": [],
         "data_part": "A",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "D",
+         "contraction": -0.4499,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 3.1205039130163525,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:crm",
+          "levels": {
+           "D": 1000
+          }
+         },
+         "wider_than_prior": {
+          "id": "posterior-wider-than-prior",
+          "why": "contraction -0.45 is below -0.2: the posterior's 90% log width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"
+         }
         },
-        "notes": []
+        "notes": [
+         {
+          "id": "posterior-wider-than-prior",
+          "why": "contraction -0.45 is below -0.2: the posterior's 90% log width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"
+         }
+        ]
        }
       },
       "agreement": {
@@ -3924,6 +4142,16 @@
         ],
         "notes": []
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     }
@@ -3989,7 +4217,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.474,
         "within_geo_cv": 0.571,
@@ -4002,10 +4230,23 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "A",
+         "contraction": 0.8595,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          1.1452233841728554,
+          14.61204643323858
+         ],
+         "posterior_median": 8.244580078215094,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
         },
         "notes": []
        }
@@ -4100,6 +4341,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "olv": {
@@ -4133,7 +4384,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.564,
         "within_geo_cv": 0.663,
@@ -4146,10 +4397,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "C",
+         "contraction": 0.174,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.6196263032232239,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:olv",
+          "levels": {
+           "B": 85,
+           "C": 915
+          }
+         }
         },
         "notes": []
        }
@@ -4217,6 +4482,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "streaming_video": {
@@ -4250,7 +4525,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.449,
         "within_geo_cv": 0.739,
@@ -4262,10 +4537,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "B",
+         "contraction": 0.4405,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 0.8183188889538677,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:streaming_video",
+          "levels": {
+           "A": 5,
+           "B": 995
+          }
+         }
         },
         "notes": []
        }
@@ -4323,6 +4612,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "social": {
@@ -4330,6 +4629,7 @@
      "curve_grade": "D",
      "set_by": [
       "convergence",
+      "identifiability",
       "kb",
       "the model failed health"
      ],
@@ -4355,8 +4655,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.541,
@@ -4370,10 +4670,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "D",
+         "contraction": -0.0225,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.6518050025352946,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:social",
+          "levels": {
+           "C": 25,
+           "D": 975
+          }
+         }
         },
         "notes": []
        }
@@ -4446,6 +4760,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "search": {
@@ -4453,6 +4777,7 @@
      "curve_grade": "D",
      "set_by": [
       "convergence",
+      "identifiability",
       "kb",
       "the model failed health"
      ],
@@ -4478,8 +4803,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.329,
@@ -4489,10 +4814,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "D",
+         "contraction": 0.0341,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.9758954563992264,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:search",
+          "levels": {
+           "C": 237,
+           "D": 763
+          }
+         }
         },
         "notes": []
        }
@@ -4540,6 +4879,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "pmax": {
@@ -4547,6 +4896,7 @@
      "curve_grade": "D",
      "set_by": [
       "convergence",
+      "identifiability",
       "kb",
       "the model failed health"
      ],
@@ -4572,8 +4922,8 @@
        }
       },
       "identifiability": {
-       "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
         "within_geo_cv": 0.408,
@@ -4583,10 +4933,24 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "D",
+         "contraction": 0.0365,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.8108883833378044,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:pmax",
+          "levels": {
+           "C": 304,
+           "D": 696
+          }
+         }
         },
         "notes": []
        }
@@ -4649,6 +5013,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "display_programmatic": {
@@ -4682,7 +5056,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.622,
         "within_geo_cv": 0.791,
@@ -4697,10 +5071,23 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "B",
+         "contraction": 0.2818,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 0.6257255442063884,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:display_programmatic",
+          "levels": {
+           "B": 1000
+          }
+         }
         },
         "notes": []
        }
@@ -4773,6 +5160,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "radio_print": {
@@ -4806,17 +5203,30 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.212,
         "within_geo_cv": 1.312,
         "pairs": [],
         "data_part": "A",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "A",
+         "contraction": 0.7715,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 3.50243200134914,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:radio_print",
+          "levels": {
+           "A": 1000
+          }
+         }
         },
         "notes": []
        }
@@ -4847,6 +5257,16 @@
         ],
         "notes": []
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -4881,7 +5301,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.397,
         "within_geo_cv": 0.73,
@@ -4892,10 +5312,23 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "B",
+         "contraction": 0.3482,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 0.4440472362727872,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:ooh_dooh",
+          "levels": {
+           "B": 1000
+          }
+         }
         },
         "notes": []
        }
@@ -4943,6 +5376,16 @@
         ]
        }
       }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
      }
     },
     "crm": {
@@ -4950,6 +5393,7 @@
      "curve_grade": "D",
      "set_by": [
       "convergence",
+      "identifiability",
       "kb",
       "the model failed health"
      ],
@@ -4975,20 +5419,42 @@
        }
       },
       "identifiability": {
-       "level": "A",
-       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.43,
         "pairs": [],
         "data_part": "A",
         "prior_part": {
-         "level": null,
-         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
-         "posterior_draws": 200,
-         "prior_draws": 200
+         "level": "D",
+         "contraction": -0.4807,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 3.1394279442861572,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:crm",
+          "levels": {
+           "D": 1000
+          }
+         },
+         "wider_than_prior": {
+          "id": "posterior-wider-than-prior",
+          "why": "contraction -0.48 is below -0.2: the posterior's 90% log width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"
+         }
         },
-        "notes": []
+        "notes": [
+         {
+          "id": "posterior-wider-than-prior",
+          "why": "contraction -0.48 is below -0.2: the posterior's 90% log width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"
+         }
+        ]
        }
       },
       "agreement": {
@@ -5022,6 +5488,16 @@
         ],
         "notes": []
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     }
@@ -5059,9 +5535,8 @@
     }
    },
    "raise_grade": {
-    "actions": [
-     "run a test"
-    ],
+    "action": "run a test",
+    "unmapped": [],
     "binding": [
      {
       "model": "hb_fit",
@@ -5117,16 +5592,15 @@
     }
    },
    "raise_grade": {
-    "actions": [
-     "more spend variation, or a test",
-     "run a test",
-     "run flights in off-peak weeks, or test"
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
     ],
     "binding": [
      {
       "model": "hb_fit",
       "reason": "low contraction",
-      "action": "more spend variation, or a test"
+      "action": "more spend variation, or run a test"
      },
      {
       "model": "hb_fit",
@@ -5136,7 +5610,7 @@
      {
       "model": "hb_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "pymc_fit",
@@ -5151,12 +5625,12 @@
      {
       "model": "pymc_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "meridian_fit",
-      "reason": "identifiability's data part",
-      "action": null
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
      },
      {
       "model": "meridian_fit",
@@ -5166,7 +5640,7 @@
      {
       "model": "meridian_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      }
     ]
    }
@@ -5207,9 +5681,9 @@
     }
    },
    "raise_grade": {
-    "actions": [
-     "run a test",
-     "run flights in off-peak weeks, or test"
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
     ],
     "binding": [
      {
@@ -5225,7 +5699,7 @@
      {
       "model": "hb_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "pymc_fit",
@@ -5240,7 +5714,7 @@
      {
       "model": "pymc_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "meridian_fit",
@@ -5255,321 +5729,112 @@
      {
       "model": "meridian_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      }
     ]
    }
   },
   "social": {
-   "roi_grade": "C",
-   "curve_grade": "C",
+   "roi_grade": "D",
+   "curve_grade": "D",
    "models": [
     "hb_fit",
     "pymc_fit",
     "meridian_fit"
    ],
    "set_by": {
-    "hb_fit": [
-     "identifiability",
-     "agreement",
-     "kb",
-     "a shared blind spot"
-    ],
-    "pymc_fit": [
-     "identifiability",
-     "agreement",
-     "kb",
-     "a shared blind spot"
-    ],
     "meridian_fit": [
-     "identifiability",
-     "agreement",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    },
    "stability": {
     "roi_grade": {
-     "holds": 0.863,
+     "holds": 0.966,
      "resamples": 1000
     },
     "curve_grade": {
-     "holds": 0.863,
+     "holds": 0.966,
      "resamples": 1000
     }
    },
    "raise_grade": {
-    "actions": [
-     "more spend variation, or a test",
-     "run a test",
-     "add a demand proxy, or run a test"
-    ],
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
     "binding": [
      {
-      "model": "hb_fit",
+      "model": "meridian_fit",
       "reason": "low contraction",
-      "action": "more spend variation, or a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "kb",
-      "action": null
-     },
-     {
-      "model": "hb_fit",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "kb",
-      "action": null
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "kb",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
+      "action": "more spend variation, or run a test"
      }
     ]
    }
   },
   "search": {
-   "roi_grade": "C",
-   "curve_grade": "C",
+   "roi_grade": "D",
+   "curve_grade": "D",
    "models": [
     "hb_fit",
     "pymc_fit",
     "meridian_fit"
    ],
    "set_by": {
-    "hb_fit": [
-     "identifiability",
-     "agreement",
-     "kb"
-    ],
-    "pymc_fit": [
-     "identifiability",
-     "agreement",
-     "kb"
-    ],
     "meridian_fit": [
-     "identifiability",
-     "agreement",
-     "kb"
+     "identifiability"
     ]
    },
    "stability": {
     "roi_grade": {
-     "holds": 0.477,
-     "resamples": 1000,
-     "alternative": "D",
-     "label": "borderline C/D"
+     "holds": 0.998,
+     "resamples": 1000
     },
     "curve_grade": {
-     "holds": 0.477,
-     "resamples": 1000,
-     "alternative": "D",
-     "label": "borderline C/D"
+     "holds": 0.998,
+     "resamples": 1000
     }
    },
    "raise_grade": {
-    "actions": [
-     "more spend variation, or a test",
-     "run a test"
-    ],
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
     "binding": [
      {
-      "model": "hb_fit",
+      "model": "meridian_fit",
       "reason": "low contraction",
-      "action": "more spend variation, or a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "kb",
-      "action": null
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "kb",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "kb",
-      "action": null
+      "action": "more spend variation, or run a test"
      }
     ]
    }
   },
   "pmax": {
-   "roi_grade": "C",
-   "curve_grade": "C",
+   "roi_grade": "D",
+   "curve_grade": "D",
    "models": [
     "hb_fit",
     "pymc_fit",
     "meridian_fit"
    ],
    "set_by": {
-    "hb_fit": [
-     "identifiability",
-     "agreement",
-     "kb",
-     "a shared blind spot"
-    ],
-    "pymc_fit": [
-     "identifiability",
-     "agreement",
-     "kb",
-     "a shared blind spot"
-    ],
     "meridian_fit": [
-     "identifiability",
-     "agreement",
-     "kb",
-     "a shared blind spot"
+     "identifiability"
     ]
    },
    "stability": {
     "roi_grade": {
-     "holds": 0.789,
-     "resamples": 1000,
-     "alternative": "D",
-     "label": "borderline C/D"
+     "holds": 0.976,
+     "resamples": 1000
     },
     "curve_grade": {
-     "holds": 0.789,
-     "resamples": 1000,
-     "alternative": "D",
-     "label": "borderline C/D"
+     "holds": 0.976,
+     "resamples": 1000
     }
    },
    "raise_grade": {
-    "actions": [
-     "more spend variation, or a test",
-     "run a test",
-     "run flights in off-peak weeks, or test",
-     "add a demand proxy, or run a test"
-    ],
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
     "binding": [
      {
-      "model": "hb_fit",
+      "model": "meridian_fit",
       "reason": "low contraction",
-      "action": "more spend variation, or a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
+      "action": "more spend variation, or run a test"
      }
     ]
    }
@@ -5610,10 +5875,9 @@
     }
    },
    "raise_grade": {
-    "actions": [
-     "run a test",
-     "run flights in off-peak weeks, or test",
-     "more spend variation, or a test"
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
     ],
     "binding": [
      {
@@ -5629,12 +5893,12 @@
      {
       "model": "hb_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "pymc_fit",
       "reason": "low contraction",
-      "action": "more spend variation, or a test"
+      "action": "more spend variation, or run a test"
      },
      {
       "model": "pymc_fit",
@@ -5644,7 +5908,7 @@
      {
       "model": "pymc_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "meridian_fit",
@@ -5659,7 +5923,7 @@
      {
       "model": "meridian_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      }
     ]
    }
@@ -5694,24 +5958,23 @@
     }
    },
    "raise_grade": {
-    "actions": [
-     "run flights in off-peak weeks, or test"
-    ],
+    "action": "run flights in off-peak weeks, or run a test",
+    "unmapped": [],
     "binding": [
      {
       "model": "hb_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "pymc_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "meridian_fit",
       "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or test"
+      "action": "run flights in off-peak weeks, or run a test"
      }
     ]
    }
@@ -5749,8 +6012,9 @@
     }
    },
    "raise_grade": {
-    "actions": [
-     "run a test"
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
     ],
     "binding": [
      {
@@ -5797,27 +6061,34 @@
    "set_by": {
     "pymc_fit": [
      "identifiability"
+    ],
+    "meridian_fit": [
+     "identifiability"
     ]
    },
    "stability": {
     "roi_grade": {
-     "holds": 0.989,
+     "holds": 1.0,
      "resamples": 1000
     },
     "curve_grade": {
-     "holds": 0.989,
+     "holds": 1.0,
      "resamples": 1000
     }
    },
    "raise_grade": {
-    "actions": [
-     "more spend variation, or a test"
-    ],
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
     "binding": [
      {
       "model": "pymc_fit",
       "reason": "low contraction",
-      "action": "more spend variation, or a test"
+      "action": "more spend variation, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
      }
     ]
    }
@@ -5828,92 +6099,79 @@
    "channel": "streaming_video",
    "spend_share": 0.1985,
    "roi_grade": "C",
-   "actions": [
-    "run a test",
-    "run flights in off-peak weeks, or test"
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
    ]
   },
   {
    "channel": "tv",
    "spend_share": 0.1424,
    "roi_grade": "D",
-   "actions": [
-    "run a test"
-   ]
+   "action": "run a test",
+   "unmapped": []
   },
   {
    "channel": "pmax",
    "spend_share": 0.1266,
-   "roi_grade": "C",
-   "actions": [
-    "more spend variation, or a test",
-    "run a test",
-    "run flights in off-peak weeks, or test",
-    "add a demand proxy, or run a test"
-   ]
+   "roi_grade": "D",
+   "action": "more spend variation, or run a test",
+   "unmapped": []
   },
   {
    "channel": "display_programmatic",
    "spend_share": 0.1147,
    "roi_grade": "C",
-   "actions": [
-    "run a test",
-    "run flights in off-peak weeks, or test",
-    "more spend variation, or a test"
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
    ]
   },
   {
    "channel": "search",
    "spend_share": 0.0992,
-   "roi_grade": "C",
-   "actions": [
-    "more spend variation, or a test",
-    "run a test"
-   ]
+   "roi_grade": "D",
+   "action": "more spend variation, or run a test",
+   "unmapped": []
   },
   {
    "channel": "social",
    "spend_share": 0.0908,
-   "roi_grade": "C",
-   "actions": [
-    "more spend variation, or a test",
-    "run a test",
-    "add a demand proxy, or run a test"
-   ]
+   "roi_grade": "D",
+   "action": "more spend variation, or run a test",
+   "unmapped": []
   },
   {
    "channel": "ooh_dooh",
    "spend_share": 0.0894,
    "roi_grade": "C",
-   "actions": [
-    "run a test"
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
    ]
   },
   {
    "channel": "olv",
    "spend_share": 0.0787,
    "roi_grade": "C",
-   "actions": [
-    "more spend variation, or a test",
-    "run a test",
-    "run flights in off-peak weeks, or test"
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
    ]
   },
   {
    "channel": "radio_print",
    "spend_share": 0.0419,
    "roi_grade": "C",
-   "actions": [
-    "run flights in off-peak weeks, or test"
-   ]
+   "action": "run flights in off-peak weeks, or run a test",
+   "unmapped": []
   },
   {
    "channel": "crm",
    "spend_share": 0.0178,
    "roi_grade": "D",
-   "actions": [
-    "more spend variation, or a test"
-   ]
+   "action": "more spend variation, or run a test",
+   "unmapped": []
   }
  ],
  "flagged_pairs": []

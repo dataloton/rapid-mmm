@@ -365,11 +365,40 @@ def test_binding_reasons_map_to_actions(unit, expected):
 
 
 def test_raise_ranking_orders_channels_by_spend_share():
-    rows = ev.raise_ranking({"tv": {"actions": [ev.ACTION_TEST]}, "crm": {"actions": []},
-                             "search": {"actions": [ev.ACTION_PROXY]}},
+    rows = ev.raise_ranking({"tv": {"action": ev.ACTION_TEST, "unmapped": []},
+                             "crm": {"action": None, "unmapped": ["kb"]},
+                             "search": {"action": ev.ACTION_PROXY, "unmapped": []}},
                             {"tv": 0.5, "crm": 0.1, "search": 0.4}, {"tv": "C", "crm": "D", "search": "D"})
     assert [r["channel"] for r in rows] == ["tv", "search", "crm"]
-    assert rows[0] == {"channel": "tv", "spend_share": 0.5, "roi_grade": "C", "actions": [ev.ACTION_TEST]}
+    assert rows[0] == {"channel": "tv", "spend_share": 0.5, "roi_grade": "C", "action": ev.ACTION_TEST,
+                       "unmapped": []}
+
+
+@pytest.mark.parametrize("actions, merged", [
+    ([], None),
+    ([None], None),
+    ([ev.ACTION_FLIGHTS, ev.ACTION_FLIGHTS, None], ev.ACTION_FLIGHTS),    # one mapped action stays
+    ([ev.ACTION_TEST, ev.ACTION_FLIGHTS], ev.ACTION_TEST),                # different ones: a test lifts both
+    ([ev.ACTION_VARIATION, ev.ACTION_PROXY], ev.ACTION_TEST),
+])
+def test_a_channels_actions_merge_into_one(actions, merged):
+    assert ev.merge_actions(actions) == merged
+
+
+def test_every_action_offers_the_same_test():
+    for a in (ev.ACTION_PROXY, ev.ACTION_VARIATION, ev.ACTION_FLIGHTS):
+        assert a.endswith(", or " + ev.ACTION_TEST), a
+
+
+def test_raise_grade_gives_one_action_and_names_the_unmapped_reasons():
+    unit = {"set_by": ["identifiability", "kb"],
+            "components": {"identifiability": {"level": "C", "value": {"prior_part": {"level": "A"}}},
+                           "kb": {"level": "C", "value": {"entries": [
+                               {"id": "flighted-channels-run-in-high-weeks", "grade_cap": "C"}]}}}}
+    r = ev.raise_grade({"set_by": {"hb": [], "pymc": []}}, {"hb": unit, "pymc": unit})
+    assert r["action"] == ev.ACTION_FLIGHTS and r["unmapped"] == ["identifiability's data part"]
+    assert len(r["binding"]) == 4
+    assert ev._action_text(r) == ev.ACTION_FLIGHTS + "; not mapped: identifiability's data part"
 
 
 def test_headline_stability_takes_the_lowest_model_in_each_resample():
@@ -397,3 +426,10 @@ def test_prior_draws_are_resampled_when_the_width_comes_from_them():
     from_sigma = ev.bootstrap_contraction_levels(post, prior_log_sigma=sigma)
     assert len(set(from_sigma)) == 1
     assert set(from_draws) == {"A", "B"}
+
+
+def test_the_summary_leaves_out_empty_not_assessed_entries():
+    g = {"dataset": "x", "headline": {}, "not_assessed": {"prior_contraction": [], "prior_contraction_reason": {},
+                                                          "prior_sensitivity": "not run"}}
+    text = ev.summary_markdown(g)
+    assert "- prior sensitivity: not run" in text and "prior contraction" not in text

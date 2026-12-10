@@ -51,23 +51,23 @@ def test_committed_exports_carry_prior_draws_on_the_posteriors_count(folder):
     info = json.loads((d / "model_info.json").read_text(encoding="utf-8"))
     block = info["prior_roi"]
     res = MMMResults.load(d)
-    # Round 2 R4: hb and PyMC-Marketing carry 1,000 prior and 1,000 posterior
-    # draws; Meridian's still have the export's 200 until the cloud re-export.
-    n = 200 if folder in MERIDIAN else 1000
+    # Round 2 R4: every engine carries 1,000 prior and 1,000 posterior draws
+    # (Meridian's since the cloud re-export); the export's own draws stay 200.
+    n = 1000
     assert block["draws"] == n and res.n_draws == 200
     assert block["roi_definition"] == "switch_off" and block["method"]
     assert set(block["channels"]) == set(res.channels)
     for c, draws in block["channels"].items():
         assert len(draws) == n and all(math.isfinite(x) for x in draws), c
         assert draws != res.roi_draws(c), c                       # the prior, not the posterior
-    if folder not in MERIDIAN:
-        assert block["posterior_draws"] == 1000 and block["posterior_method"]
-        for c, draws in block["posterior"].items():
-            assert len(draws) == 1000 and all(math.isfinite(x) for x in draws), c
-            assert draws != block["channels"][c], c
-            # the same posterior: its median within the export's 90% interval
-            lo, hi = res.channel_roi(c)["roi_ci"]
-            assert lo <= float(np.median(draws)) <= hi, c
+    assert block["posterior_draws"] == 1000 and block["posterior_method"]
+    assert set(block["posterior"]) == set(res.channels)
+    for c, draws in block["posterior"].items():
+        assert len(draws) == 1000 and all(math.isfinite(x) for x in draws), c
+        assert draws != block["channels"][c], c
+        # the same posterior: its median within the export's 90% interval
+        lo, hi = res.channel_roi(c)["roi_ci"]
+        assert lo <= float(np.median(draws)) <= hi, c
 
 
 @pytest.mark.parametrize("folder", ["business_d/hb_plan", "business_d/pymc_plan",

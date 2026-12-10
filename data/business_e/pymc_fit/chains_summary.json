@@ -1,0 +1,165 @@
+{
+  "export": "data/business_e/pymc_fit",
+  "chains": {
+    "n_chains": 4,
+    "note": "Per-chain means, for telling a stuck chain from competing modes (rapid_mmm.knowledge): carryover is the adstock decay's mean per channel (averaged over geos where it varies by geo); roi is each channel's switch-off ROI over the draws noted in roi_draws; log_density is the per-draw log-likelihood or target log-probability named in its kind.",
+    "roi": {
+      "tv": [
+        6.0273,
+        6.0688,
+        6.084,
+        6.3721
+      ],
+      "olv": [
+        1.0066,
+        0.9599,
+        1.0039,
+        0.9581
+      ],
+      "streaming_video": [
+        0.726,
+        0.7264,
+        0.6983,
+        0.6865
+      ],
+      "social": [
+        1.5601,
+        1.5345,
+        1.3876,
+        1.3124
+      ],
+      "search": [
+        1.7464,
+        1.8802,
+        1.8898,
+        1.9496
+      ],
+      "pmax": [
+        1.2713,
+        1.2689,
+        1.2423,
+        1.3108
+      ],
+      "display_programmatic": [
+        0.6344,
+        0.644,
+        0.6576,
+        0.7232
+      ],
+      "radio_print": [
+        2.713,
+        2.7012,
+        2.738,
+        2.7198
+      ],
+      "ooh_dooh": [
+        1.4675,
+        1.4874,
+        1.4695,
+        1.4425
+      ],
+      "crm": [
+        2.74,
+        2.3805,
+        2.7305,
+        2.4751
+      ]
+    },
+    "roi_draws": "every posterior draw",
+    "carryover": {
+      "parameter": "adstock_alpha",
+      "mean": {
+        "tv": [
+          0.6991,
+          0.701,
+          0.6989,
+          0.7066
+        ],
+        "olv": [
+          0.112,
+          0.109,
+          0.107,
+          0.1091
+        ],
+        "streaming_video": [
+          0.1609,
+          0.1595,
+          0.1462,
+          0.1492
+        ],
+        "social": [
+          0.1129,
+          0.123,
+          0.1158,
+          0.1127
+        ],
+        "search": [
+          0.111,
+          0.1117,
+          0.1013,
+          0.1072
+        ],
+        "pmax": [
+          0.108,
+          0.1185,
+          0.1069,
+          0.1098
+        ],
+        "display_programmatic": [
+          0.1195,
+          0.1198,
+          0.1137,
+          0.1194
+        ],
+        "radio_print": [
+          0.1718,
+          0.1764,
+          0.1725,
+          0.1691
+        ],
+        "ooh_dooh": [
+          0.2325,
+          0.2374,
+          0.2254,
+          0.2273
+        ],
+        "crm": [
+          0.1006,
+          0.1009,
+          0.096,
+          0.102
+        ]
+      }
+    },
+    "log_density": {
+      "kind": "target log-probability (sample_stats.lp)",
+      "mean": [
+        246.93,
+        246.41,
+        245.34,
+        245.2
+      ],
+      "sd": [
+        30.08,
+        29.41,
+        29.21,
+        27.46
+      ]
+    },
+    "divergences": [
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "signals": {
+    "split_chains": {
+      "fired": false,
+      "applicable": true,
+      "kind": null,
+      "values": {},
+      "detail": "R-hat 1.015 is within 1.05"
+    }
+  }
+}

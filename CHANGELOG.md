@@ -43,7 +43,7 @@ moves to Fixed or Changed when it lands.
 ### Added
 
 - **A modelling knowledge base** (`src/rapid_mmm/knowledge/`, packaged
-  with the library; [docs/knowledge.md](docs/knowledge.md)). It holds 17
+  with the library; [docs/knowledge.md](docs/knowledge.md)). It holds 18
   entries, none validated.
   - Each entry has a machine-checkable symptom (a pure-Python signal
     naming the tool output it reads, with thresholds), a plain-language
@@ -85,6 +85,20 @@ moves to Fixed or Changed when it lands.
     (`exclude_from_calibration`, which the registry honours).
 
 ### Fixed
+
+- **Masked region-weeks are no longer scored as a test set.** Meridian's
+  holdout carries them, so business D's 11C fit was graded "Not reliable"
+  on 4 anomaly weeks (R² −2.19). Fit metrics now keep the fitted weeks
+  (`meridian_export.regrade_masked`, `results.masked_fit`). Saved exports
+  are re-graded without refitting (`regrade_export`), which records it in
+  `health.regraded`.
+- **Exports record the registry relative to the repository**
+  (`calibrate.portable_path`), not by absolute local path.
+- **The converted prior's quantiles are the fitted LogNormal's** (median
+  4.09 on business E's TV), with the product draws' kept apart. 4.79 had
+  been the draws' median.
+- **Meridian's per-chain block says when it has no log-density**
+  (`log_density_missing`): saved models carry no `target_log_prob`.
 
 - **CI on `main`** (failing after the v0.9.0 merge; fixed in pull request
   #1, merged as 559ca7f):
@@ -136,6 +150,15 @@ moves to Fixed or Changed when it lands.
 - Brand attribution to media: crediting each channel with the
   awareness-mediated part of its effect, which business D's truth reports
   as `roi_split.<channel>.brand_in_window`.
+- **The converted prior's LogNormal, fitted by quantiles** (decided
+  2026-12-10, Youssef): match the product draws' 5th, 50th and 95th
+  percentiles instead of their log mean and sd. Add a test that the prior
+  given to Meridian reproduces the draws' quantiles within a tolerance. On
+  business E's TV the moment fit gives median 4.09 and 90% 1.15–14.6,
+  against the draws' 4.79 and 0.98–9.21.
+- **Calibration as an in-model likelihood** (R13): the experiment as a
+  likelihood on the model's prediction of the test, since a prior can't
+  override strong confounded evidence (business E's TV, 8.12 → 8.24).
 
 ## [0.9.0] - 2026-12-09
 

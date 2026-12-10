@@ -96,6 +96,31 @@ def placebo_draw_dependent(design: Mapping, *, min_separate_windows: int = 6,
                    detail="; ".join(found) or "every window used, weighted to the separate count")
 
 
+def prior_overridden(shifts: Mapping[str, Mapping], *, min_move_share: float = 0.25) -> dict:
+    """A calibration prior the posterior didn't follow.
+
+    ``shifts``: {channel: {"before": ROI of the uncalibrated fit, "after":
+    ROI of the calibrated fit, "prior_median": the calibration prior's
+    median}}. Fires for a channel whose ROI moved less than
+    ``min_move_share`` of the way from ``before`` towards the prior's median
+    (or away from it): the data's evidence, right or confounded, outweighed
+    the prior."""
+    if not shifts:
+        return _na("no calibrated channels to compare")
+    moved = {}
+    for ch, s in shifts.items():
+        gap = s["prior_median"] - s["before"]
+        if gap == 0:
+            continue
+        moved[ch] = round((s["after"] - s["before"]) / gap, 4)
+    found = {c: m for c, m in moved.items() if m < min_move_share}
+    return _result(bool(found), kind="prior_overridden", values={"move_share": moved},
+                   detail=(f"{', '.join(found)}: the posterior moved {', '.join(f'{m:.0%}' for m in found.values())} "
+                           "of the way to the calibration prior's median; strong evidence in the "
+                           "data outweighed it. Add the experiment as a likelihood instead.")
+                   if found else "")
+
+
 def calibration_targets_switch_off(calibration_record: Mapping | None) -> dict:
     """A go-dark experiment used for calibration (``model_info.json``
     ``calibration_experiments.used``) without ``target:
@@ -476,7 +501,8 @@ def anomalies_at_low_driver(run: Mapping, driver: Mapping[tuple, float], *, driv
 
 
 SIGNALS: dict[str, Callable[..., dict]] = {f.__name__: f for f in (
-    design_partial_capture, placebo_draw_dependent, calibration_targets_switch_off, readout_confounded,
+    design_partial_capture, placebo_draw_dependent, calibration_targets_switch_off, prior_overridden,
+    readout_confounded,
     converged_but_wrong, split_chains, level_tradeoff, indicator_controls, carryover_swap, prior_edge, prior_gate,
     demand_following, vif_misses_pairs, raw_controls, baseline_speed, flight_timing,
     anomalies_at_low_driver)}

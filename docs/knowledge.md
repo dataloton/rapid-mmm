@@ -75,6 +75,7 @@ D's and business E's plan fits show it, and none has run yet.
 | `experiment-readout-confounded` | An experiment readout measures more than the test | observed | `readout_confounded` | any |
 | `flighted-channels-run-in-high-weeks` | Flighted channels run in high-sales weeks | observed | `flight_timing` | any |
 | `go-dark-partial-capture` | A short go-dark test captures only part of a carryover channel's effect | observed | `design_partial_capture` | any |
+| `prior-cant-override-confounded-evidence` | A prior can't override strong confounded evidence; add the experiment as a likelihood | observed | `prior_overridden` | Meridian, PyMC-Marketing, hb |
 | `indicator-controls-become-region-intercepts` | Indicator controls become per-region intercepts after scaling | observed | `indicator_controls` | Meridian |
 | `low-osa-weeks-flagged-as-anomalies` | An anomaly rule flags stock-out weeks | observed | `anomalies_at_low_driver` | any |
 | `placebo-draw-dependent` | Placebo error that depends on which windows were drawn | observed | `placebo_draw_dependent` | any |

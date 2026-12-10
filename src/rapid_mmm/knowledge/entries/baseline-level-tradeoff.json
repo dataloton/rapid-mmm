@@ -2,7 +2,7 @@
   "id": "baseline-level-tradeoff",
   "title": "High R-hat on the baseline: the national level and the regions trade a constant",
   "status": "observed",
-  "status_note": "Seen in business D's Meridian plan refit, read per chain from the saved model by the user (off this laptop; not in the export). Its cause there was the anomaly indicator controls (indicator-controls-become-region-intercepts); the masked refit (plan point 11C) will show whether the shift goes.",
+  "status_note": "Seen in business D's Meridian plan refit, read per chain from the saved model by the user (off this laptop; not in the export). Its cause there was the anomaly indicator controls (indicator-controls-become-region-intercepts): the masked refit (plan point 11C, 2026-12-10) converged, mu_t's R-hat 1.015, without the held tau_g prior.",
   "engines": [
     "meridian",
     "hb",

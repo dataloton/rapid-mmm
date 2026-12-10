@@ -486,3 +486,66 @@ def test_meridian_mask_groups_by_geo_and_rejects_unknown_geos():
         mx.mask_groups(weeks, geos=["on_southwest"])
     with pytest.raises(ValueError, match="empty"):
         mx.mask_groups([])
+
+
+def _raw_11c_health() -> dict:
+    """11C's health as the cloud wrote it, before its re-grade: Meridian's
+    Train split (the fitted weeks) and Test split (the 4 masked weeks)."""
+    from rapid_mmm import meridian_export as mx
+
+    info = json.loads((BD / "meridian_plan_11c" / "model_info.json").read_text(encoding="utf-8"))
+    graded = {k: v for k, v in info["health"].items() if k != "regraded"}
+    train = graded["fit"]["national"]["all"]
+    masked = {"r_squared": -2.185539736688171, "mape": 0.6639060715728246,
+              "wmape": 0.5960862852631004}
+    return dict(graded, fit={lvl: {"train": train, "test": masked, "all": dict(train, r_squared=0.9768)}
+                             for lvl in ("geo", "national")},
+                checks=[{k: v for k, v in c.items() if k != "masked_weeks_scored_as_test"}
+                        for c in graded["checks"]],
+                notes=[n for n in graded.get("notes", []) if n != mx.MASKED_FIT_NOTE])
+
+
+def test_regrading_an_export_in_place_records_it(tmp_path):
+    """A re-grade without refitting writes health.regraded: the date, the
+    reason, "no refit", and the verdicts before and after. Once only."""
+    import shutil
+
+    from rapid_mmm import meridian_export as mx
+
+    d = tmp_path / "meridian_plan_11c"
+    shutil.copytree(BD / "meridian_plan_11c", d)
+    info = json.loads((d / "model_info.json").read_text(encoding="utf-8"))
+    info["health"] = _raw_11c_health()
+    (d / "model_info.json").write_text(json.dumps(info), encoding="utf-8")
+    note = mx.regrade_export(d, date="2026-12-10")
+    assert note == {"date": "2026-12-10", "reason": mx.REGRADE_REASON, "refit": "no refit",
+                    "original_verdict": "Not reliable", "new_verdict": "Usable with caution"}
+    saved = json.loads((d / "model_info.json").read_text(encoding="utf-8"))["health"]
+    assert saved["regraded"] == [note] and set(saved["fit"]["national"]) == {"all"}
+    assert mx.regrade_export(d, date="2026-12-11") == {}            # already re-graded
+    assert json.loads((d / "model_info.json").read_text(encoding="utf-8"))["health"]["regraded"] == [note]
+
+
+def test_masked_weeks_are_not_scored_as_a_test_set():
+    """Business D's 11C Meridian fit: the four masked anomaly weeks went
+    through Meridian's holdout, so its fit metrics carried them as Test
+    (R² -2.19, MAPE 66%) and the verdict became "Not reliable". Masked
+    weeks are scored nowhere: fit is judged on the fitted weeks."""
+    from rapid_mmm import meridian_export as mx
+    from rapid_mmm.results import MMMResults
+
+    src = BD / "meridian_plan_11c"
+    raw = _raw_11c_health()
+    assert raw["fit"]["national"]["test"]["r_squared"] < 0          # the bug's input
+    fixed = mx.regrade_masked(raw)
+    assert set(fixed["fit"]["national"]) == {"all"}
+    assert fixed["fit"]["national"]["all"] == raw["fit"]["national"]["train"]
+    assert mx.regrade_masked(fixed) == fixed                          # idempotent
+    with_window = dict(raw, holdout_window={"dates": [["2025-01-06", "2025-03-31"]]})
+    assert mx.regrade_masked(with_window) == with_window              # a real holdout is kept
+    res = MMMResults.load(src)
+    import dataclasses
+    res = dataclasses.replace(res, health=raw)                        # an export written before the fix
+    h = res.model_health()
+    assert h["verdict"] != "Not reliable" and not h["holdout"]
+    assert not any("Holdout R" in w for w in h["warnings"])

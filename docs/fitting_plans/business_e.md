@@ -451,11 +451,21 @@ R16 item 2 and flag C (draw by draw, with the test's uncertainty).
   | Predicted lift, 10 weeks | −335,897 | −297,276 | −247,534 |
   | Ratio, measured ÷ predicted (97.5% of draws positive) | 0.13 | 0.58 | 1.22 |
   | TV ROI before | 6.93 | 8.26 | 9.56 |
-  | Converted prior, LogNormal(1.409, 0.774) | 0.98 | 4.79 | 9.21 |
+  | Product draws (ROI × ratio) | 0.98 | 4.79 | 9.21 |
+  | Converted prior Meridian receives, LogNormal(1.409, 0.774) | 1.15 | 4.09 | 14.61 |
 
   - The prior's median moves towards the true switch-off ROI (3.34). Its
     width comes mostly from the readout's standard error (100,597 on
     177,364).
+  - *Corrected 2026-12-10:* the prior's median was first given as 4.79,
+    the product draws' median. The LogNormal fitted by log mean and sd
+    has median exp(1.409) = 4.09 and a wider upper tail: the draws are
+    skewed on the log scale. The code now reports both, under their own
+    names.
+  - *v0.10 (Youssef, 2026-12-10):* fit the LogNormal by matching the
+    draws' 5th, 50th and 95th percentiles, not their moments, and test
+    that the prior Meridian receives reproduces the draws' quantiles
+    within a tolerance. Not built in v0.9.1.
   - The model over-predicts this test by about 1.7×, close to TV's
     excess over the truth (8.12 against 3.34, plan point 9).
 - **Tests** (`tests/test_converted_prior.py`, each made to fail once):
@@ -466,9 +476,20 @@ R16 item 2 and flag C (draw by draw, with the test's uncertainty).
   
   Plus a Meridian-only test that the prior reaches TV's place in `roi_m`
   (`tests/test_meridian_plan.py`, skipped here).
-- **Not yet:** the calibrated fit itself, and the acceptance read (R16
-  item 4: TV moves towards 3.34, and the naive route moves it less or
-  away).
+- **The calibrated fit (cloud round, 2026-12-10): TV didn't move.**
+  - The converted prior reached `roi_m` as LogNormal(1.409, 0.774).
+  - TV's ROI went from 8.12 to 8.24, against a true switch-off of 3.34.
+  - R16 item 4's acceptance is not met. The naive route wasn't run, since
+    it isn't needed to read this.
+  - TV, OLV and streaming video are collinear, so the data give the video
+    group's effect firmly to TV (point 9). That strong but confounded
+    evidence outweighs a prior this wide.
+  - Knowledge-base entry: `prior-cant-override-confounded-evidence`. The
+    fit supports R13's in-model likelihood (the experiment as a likelihood
+    on the model's prediction of the test) for v0.10.
+- **Registry path:** the export first recorded the registry by its
+  absolute local path (corrected by hand). Exports now record it relative
+  to the repository (`calibrate.portable_path`).
 
 ### 7. Criteria, fixed before any fit (proposal for the reviewer)
 

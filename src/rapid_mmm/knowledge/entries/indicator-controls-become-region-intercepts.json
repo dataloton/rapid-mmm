@@ -2,7 +2,7 @@
   "id": "indicator-controls-become-region-intercepts",
   "title": "Indicator controls become per-region intercepts after scaling",
   "status": "observed",
-  "status_note": "Found by the user in business D's saved Meridian plan refit. The masked refit (plan point 11C, built, fitted off this laptop) will show whether the baseline converges without them.",
+  "status_note": "Found by the user in business D's saved Meridian plan refit. The masked refit (plan point 11C, fitted off this laptop 2026-12-10) converged: raw R-hat 1.025 (from 8.1 on mu_t), identified R-hat 1.006 on ROI and 1.015 on mu_t + tau_g, 0.4% divergent.",
   "engines": [
     "meridian"
   ],

@@ -210,3 +210,34 @@ parses every test file and fails on an assert whose condition is a truthy
 constant, an `or` with one, a non-empty tuple (`assert (x, "msg")`) or a
 comparison of an expression with itself; it was shown to fail on a
 planted `or True`. It doesn't replace making each new test fail once.
+
+## Tests that need git-ignored files skip where they are absent
+
+*2026-12-10, v0.9.1.* Five tests failed in a fresh clone of the Phase 1
+commit, where git-ignored files are absent (as in CI, which installs only
+`.[dev]` in another folder):
+
+- `test_chain_summary.py::test_business_d_fits_read_through_the_block` reads
+  `pymc_model.nc` and `hb_model/`.
+- `test_knowledge.py`:
+  - `test_split_chains_tells_stuck_from_modes_on_business_d` reads the same
+    two.
+  - `test_carryover_swap_fires_on_business_d_hb_fit` reads `posterior.npz`.
+  - `test_low_driver_anomalies_fire_on_business_e` reads E's raw workbook.
+  - `test_links_evidence_and_tests_resolve` asserts that a KB evidence path
+    (`data/business_d/hb_fit/hb_model`) exists.
+
+**The rule:**
+
+- A test reads such files through `_local(path)`, which skips with
+  "… is git-ignored and not in this checkout" when the file is absent.
+- The link check accepts an absent path only when git ignores it **and** its
+  parent folder (the committed export) is there.
+- Git's folder rules (`hb_model/`) match a missing folder only through a
+  path inside it, so the check asks about `path/x` too.
+- Both kinds of typo still fail: a wrong export folder, which the wildcard
+  rule alone would have accepted, and a wrong ignored name.
+
+Three more tests failed only in an archive copy with no `.git`: the
+repository-relative registry path and both checkout-guard tests. They pass
+in a real clone, which is what CI has, so they were left as they are.

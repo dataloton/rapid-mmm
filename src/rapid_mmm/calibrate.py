@@ -40,6 +40,28 @@ from pathlib import Path
 from . import registry
 
 
+def repo_root(start: Path) -> Path | None:
+    """The nearest folder at or above ``start`` holding ``.git`` (a folder,
+    or a file in a git worktree)."""
+    p = Path(start).resolve()
+    for d in (p, *p.parents):
+        if (d / ".git").exists():
+            return d
+    return None
+
+
+def portable_path(path: str | Path) -> str:
+    """A path as an export records it: relative to the repository it sits in,
+    with forward slashes, so committed exports name no local folder. A path
+    outside any repository is kept as given."""
+    p = Path(path)
+    root = repo_root(p if p.exists() else p.parent)
+    try:
+        return p.resolve().relative_to(root).as_posix() if root else str(path)
+    except ValueError:
+        return str(path)
+
+
 def registry_folder(config: Mapping, config_dir: Path, out_dir: Path,
                     env: Mapping[str, str] | None = None) -> Path | None:
     setting = config.get("experiments", "auto")
@@ -95,7 +117,7 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
          env: Mapping[str, str] | None = None) -> tuple[dict, dict]:
     """The config with the registry's matching tests added, and a record of them."""
     folder = registry_folder(config, config_dir, out_dir, env)
-    record = {"registry": str(folder) if folder else None, "used": [], "notes": []}
+    record = {"registry": portable_path(folder) if folder else None, "used": [], "notes": []}
     if folder is None:
         record["notes"].append("Registry calibration is switched off in the fit config.")
         return config, record
@@ -175,7 +197,7 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
     out["roi_priors"] = list(config.get("roi_priors") or []) + priors
     record.update(used=used, notes=notes, mode="converted_roi_prior",
                   target=converted_prior.TARGET, label=converted_prior.LABEL,
-                  predicted_from=str(config["meridian_fit"]), converted=conv)
+                  predicted_from=portable_path(fit), converted=conv)
     return out, record
 
 

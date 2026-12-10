@@ -1,0 +1,64 @@
+{
+  "id": "prior-cant-override-confounded-evidence",
+  "title": "A prior can't override strong confounded evidence; add the experiment as a likelihood",
+  "status": "observed",
+  "status_note": "Seen once, in business E's calibrated Meridian fit (cloud round 2026-12-10). The in-model likelihood (R13) is for v0.10, not built.",
+  "engines": [
+    "meridian",
+    "pymc-marketing",
+    "hb"
+  ],
+  "symptom": {
+    "signal": "prior_overridden",
+    "reads": [
+      "the uncalibrated export's ROI per channel (channel_summary.csv)",
+      "the calibrated export's ROI per channel",
+      "the calibration prior's median (calibration_experiments.converted[].prior, exp(mu))"
+    ],
+    "fires_when": "A calibrated channel's ROI moved less than min_move_share of the way from the uncalibrated ROI towards the calibration prior's median, or away from it.",
+    "thresholds": {
+      "min_move_share": 0.25
+    },
+    "thresholds_chosen": "Set by Claude on 2026-12-10 after seeing business E's calibrated fit (TV moved away from the prior, -3% of the way); not checked on other cases."
+  },
+  "diagnosis": "A prior moves a posterior only where the likelihood is flat. Business E's TV, OLV and streaming video run together, so the data give the video group's effect firmly to TV (ROI 8.12, 90% 6.93-9.56, true switch-off 3.34). The converted TV prior, LogNormal(1.409, 0.774) (median 4.09, 90% 1.15-14.6), was too wide to compete, and TV moved to 8.24. The evidence is strong and wrong, so a wider or centred prior can't fix it.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Add the experiment as a likelihood on the model's own prediction of that test (R13's in-model route), so it weighs against the confounded data directly instead of through a prior.",
+      "kind": "code",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 2,
+      "action": "Until then, report the calibrated fit as a sensitivity that didn't move, with the prior and the posterior side by side.",
+      "kind": "reporting",
+      "built": true,
+      "shown_to_work": false,
+      "where": "docs/fitting_plans/business_e.md point 6"
+    },
+    {
+      "rank": 3,
+      "action": "Don't tighten the prior to force the move: its width carries the readout's standard error.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business E",
+      "run": "data/business_e/meridian_fit and data/business_e/meridian_calibrated (cloud round 2026-12-10)",
+      "shows": "TV ROI 8.12 before, 8.24 after, against a prior median of 4.09 and a true switch-off of 3.34.",
+      "test": "tests/test_knowledge.py::test_prior_overridden_fires_on_business_e_calibrated_meridian"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#the-converted-tv-prior-didnt-move-meridians-tv-add-the-experiment-as-a-likelihood-in-v010"
+  ],
+  "learnings": [
+    "docs/learnings/experiments.md#a-prior-cant-override-strong-confounded-evidence"
+  ],
+  "added": "2026-12-10"
+}

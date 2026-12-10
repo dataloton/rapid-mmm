@@ -535,3 +535,17 @@ PyMC-Marketing already do. Meridian's KPI scaling still includes masked
 weeks (the holdout leak), which is negligible for a few region-weeks. In
 2.2.2 the regions' offsets' prior is `tau_g_excl_baseline` (one region
 fixed at 0), default Normal(0, 5); there is no `tau_g` argument.
+
+## Masked region-weeks are not a test set
+
+*2026-12-10, v0.9.1.* Meridian masks `exclude_geo_weeks` through its
+holdout, so its predictive accuracy and its own goodness-of-fit check score
+the masked anomaly weeks as Test. Business D's 11C fit: test R² −2.19 and
+MAPE 66% on 4 anomaly weeks, and the server's verdict became "Not
+reliable". Masked weeks are scored nowhere: the fit metrics keep the fitted
+weeks (`regrade_masked`, `results.masked_fit`), and a saved export is
+re-graded without refitting (`regrade_export`, which records the date,
+reason, "no refit" and the original verdict in `health.regraded`). Meridian
+2.2.2's saved models also carry no
+`target_log_prob`, so its per-chain block has no log-density
+(`log_density_missing`).

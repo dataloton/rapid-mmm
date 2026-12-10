@@ -2,7 +2,7 @@
   "id": "stuck-chain-or-competing-modes",
   "title": "High R-hat: a stuck chain or competing modes",
   "status": "observed",
-  "status_note": "Both seen on business D (a stuck PyMC-Marketing chain, hb's competing modes). The plan's refits will show whether the fixes work.",
+  "status_note": "Both seen on business D (a stuck PyMC-Marketing chain, hb's competing modes). The plan's refits will show whether the fixes work. Meridian 2.2.2's saved models (business D and E, cloud round 2026-12-10) carry no target_log_prob, so Meridian's per-chain block has no log-density (it says so in log_density_missing): stuck_chain can't fire for Meridian; competing modes are still read from carryover.",
   "engines": [
     "hb",
     "pymc-marketing",
@@ -12,7 +12,7 @@
     "signal": "split_chains",
     "reads": [
       "model_info.json: health.max_r_hat",
-      "model_info.json: chains (every exporter from v0.9.1): log_density mean and sd per chain (PyMC-Marketing sample_stats.lp, Meridian target_log_prob, hb the outcome's log-likelihood at the exported draws), carryover.mean per chain by channel, roi per chain; for an older export, the saved posterior through signals.chain_summary, which adds lag-1 autocorrelation"
+      "model_info.json: chains (every exporter from v0.9.1): log_density mean and sd per chain (PyMC-Marketing sample_stats.lp, Meridian target_log_prob when its saved model has it, hb the outcome's log-likelihood at the exported draws), carryover.mean per chain by channel, roi per chain; for an older export, the saved posterior through signals.chain_summary, which adds lag-1 autocorrelation"
     ],
     "fires_when": "R-hat is above max_r_hat. Kind stuck_chain: a chain's mean log-density is more than stuck_sd pooled within-chain sds below the median of the others. Kind competing_modes: chains mix within themselves (lag-1 below max_lag1; assumed when the export carries no lag-1, and the result says so) while a channel's carryover chain means differ by min_mode_gap or more. Kind unmixed: neither.",
     "thresholds": {

@@ -301,6 +301,28 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Rejected:** a 4-knot baseline with Fourier terms; distribution relative to the regions; the go-dark as a plain ROI prior.
 - **Where:** `docs/fitting_plans/business_d.md` point 11, `docs/fitting_plans/business_e.md` points 6 and 8; `src/rapid_mmm/knowledge/entries/baseline-level-tradeoff.json`.
 
+### The converted TV prior didn't move Meridian's TV: add the experiment as a likelihood in v0.10
+- **Date:** 2026-12-10 (Youssef, from the cloud round)
+- **Finding:** business E's calibrated Meridian fit took the converted TV prior: `roi_m` for TV was LogNormal(1.409, 0.774). TV's ROI went from 8.12 to 8.24, against a true switch-off of 3.34. TV, OLV and streaming video are collinear, and that strong but confounded evidence outweighs a wide prior.
+- **Decision:**
+  - The calibrated fit is reported as a sensitivity that didn't move TV.
+  - The prior isn't tightened to force the move, since its width carries the readout's standard error.
+  - The fit supports R13's in-model likelihood (the experiment as a likelihood on the model's prediction of the test) for v0.10.
+  - Knowledge-base entry: `prior-cant-override-confounded-evidence`.
+- **Correction (Claude, 2026-12-10):** the prior's median was reported as 4.79, the median of the product draws. The LogNormal Meridian received has median exp(1.409) = 4.09, 90% 1.15–14.6 (not 0.98–9.21): the draws are skewed on the log scale, so a LogNormal fitted by log mean and sd sits lower with a wider upper tail. `converted_prior.convert` now reports the LogNormal's quantiles as the prior's and keeps the draws' under `draws_q05_q50_q95`. For v0.10 (Youssef, 2026-12-10): fit the LogNormal by matching the draws' 5th, 50th and 95th percentiles, not their moments, with a test that the prior given to Meridian reproduces the draws' quantiles within a tolerance.
+- **Where:** `data/business_e/meridian_calibrated/`; [plan point 6](fitting_plans/business_e.md); [learnings](learnings/experiments.md#a-prior-cant-override-strong-confounded-evidence).
+
+### Business D's masked Meridian refit (11C) converges and meets P1 and P2; masked weeks aren't a test set
+- **Date:** 2026-12-10 (Youssef, from the cloud round; health fix and re-grade by Claude)
+- **Result:**
+  - `configs/meridian_plan_11c.json` (anomaly weeks masked, no indicator controls, warm-up 1,000 + 1,000, no `tau_g` prior) converged: raw R-hat 1.025 (`knot_values`), 16 divergent of 4,000 (0.4%), identified R-hat 1.006 on ROI and 1.015 on `mu_t` + `tau_g`.
+  - Against direct ROI it meets P1 (TV 1.23, 0.70–1.72; social 0.70, 0.17–1.46) and P2 (5 of 7: display, influencer, OLV, social, TV).
+  - It misses audio (2.56 against 0.65) and search (18.1 against 1.50).
+- **Health bug:** the mask is a Meridian holdout, so the export scored the four masked anomaly weeks as a test set (R² −2.19, MAPE 66%). The server read that as a failed holdout and graded the fit "Not reliable", so it wasn't judged.
+  - Masked weeks are now scored nowhere: the fit metrics keep the fitted weeks (Meridian's Train split), in the exporter (`meridian_export.regrade_masked`) and in the server's verdict (`results.masked_fit`).
+  - 11C was re-graded without refitting: "Usable with caution", judged.
+- **Where:** `data/business_d/meridian_plan_11c/`; `tests/test_plan_changes.py::test_masked_weeks_are_not_scored_as_a_test_set`; [plan point 11C](fitting_plans/business_d.md).
+
 ### Meridian's converted prior is built, as a labelled sensitivity, for TV only
 - **Date:** 2026-12-09 (Youssef's decisions; built by Claude)
 - **Decision:**
@@ -363,6 +385,6 @@ Entries don't get deleted. A reversed decision is struck through with
 - ~~**Seasonality and the baseline (business D point 11A, business E point 8):** yearly Fourier terms (K = 2, every engine) with a 4-knot baseline. 13 knots reproduce the yearly cycle (R² 0.99), so the proposal reverses the 12.9-week spacing (R23). The alternative is 13 knots and no Fourier terms.~~ *Decided 2026-12-09: see "After the Meridian fits" above.*
 - ~~**Business D's baseline split (point 11B):** distribution relative to the other regions in every engine. Its national rise is fitted by the baseline with R² 0.99.~~ *Superseded 2026-12-09: the hypothesis was wrong (see "After the Meridian fits").*
 - ~~**Business D's level trade-off (point 11C):** `n_adapt` and `n_burnin` 1,000, `tau_g` Normal(0, 1), and R-hat on identified quantities (ROI, `mu_t` + `tau_g`) reported beside the raw parameters, the verdict unchanged. These await Youssef.~~ *Decided 2026-12-09: the indicator controls were the cause; see "Business D's Meridian baseline split comes from indicator controls" above.*
-- **Business D's masked refit (point 11C):** fit `configs/meridian_plan_11c.json` off this laptop and re-export D's and E's Meridian fits with the per-chain block; the `tau_g` prior comes back only if the shift remains.
+- ~~**Business D's masked refit (point 11C):** fit `configs/meridian_plan_11c.json` off this laptop and re-export D's and E's Meridian fits with the per-chain block; the `tau_g` prior comes back only if the shift remains.~~ *Done 2026-12-10: converged, meets P1 and P2; the `tau_g` prior isn't needed.*
 - ~~**Business E's calibrated Meridian fit (point 6):** the four experiments are registry records. Meridian would take the TV go-dark as an ROI prior, which the knowledge base flags (an in-window readout is not switch-off ROI). Run it labelled, or wait for calibration against each model's prediction of the experiment.~~ *Decided 2026-12-09: see "After the Meridian fits" above.*
 - **R13's converted prior for Meridian:** the design (business E plan point 6) is reported to Youssef before it is built.

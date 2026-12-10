@@ -25,6 +25,25 @@ BC, BD, BE = DATA / "business_c", DATA / "business_d", DATA / "business_e"
 LOCAL_PATH = re.compile(r"[A-Za-z]:(\\\\|\\|/)Users(\\\\|\\|/)|/Users/|/home/", re.IGNORECASE)
 
 
+def _local(path: Path) -> Path:
+    """Model binaries and E's raw workbook are git-ignored: skip, don't fail,
+    where they aren't (CI, a fresh clone)."""
+    if not path.exists():
+        pytest.skip(f"{path.relative_to(ROOT).as_posix()} is git-ignored and not in this checkout")
+    return path
+
+
+def _git_ignored(rel: str) -> bool:
+    import subprocess
+
+    try:
+        # A folder rule (hb_model/) matches a missing folder only through a path inside it.
+        return any(subprocess.run(["git", "-C", str(ROOT), "check-ignore", "-q", r]).returncode == 0
+                   for r in (rel, rel + "/x"))
+    except OSError:
+        return False
+
+
 def _json(p: Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8"))
 
@@ -52,8 +71,8 @@ def _data_checks(config_path: Path) -> dict:
 
 def test_every_entry_loads_and_follows_the_schema():
     es = knowledge.entries()
-    assert len(es) == 17
-    assert len({e["id"] for e in es}) == 17
+    assert len(es) == 18
+    assert len({e["id"] for e in es}) == 18
     assert {e["symptom"]["signal"] for e in es} == set(signals.SIGNALS)
     for e in es:
         assert e["status"] in knowledge.STATUSES
@@ -100,7 +119,11 @@ def test_links_evidence_and_tests_resolve():
             assert anchor in _anchors(ROOT / path), (e["id"], link)
         for ev in e["evidence"]:
             for token in re.findall(r"(?:data|docs)/[\w./*-]+", ev["run"]):
-                assert (ROOT / token.rstrip(".,;")).exists(), (e["id"], token)
+                rel = token.rstrip(".,;")
+                # A git-ignored path (model binaries) may be absent, in a folder that is
+                # there; a typo may not.
+                assert (ROOT / rel).exists() or ((ROOT / rel).parent.is_dir() and _git_ignored(rel)), \
+                    (e["id"], token)
             file, _, name = ev["test"].partition("::")
             if file == "tests/test_knowledge.py":
                 assert name in here, (e["id"], ev["test"])
@@ -133,7 +156,7 @@ def test_entries_ship_inside_the_package():
 
     found = [p.name for p in (files("rapid_mmm.knowledge") / "entries").iterdir()
              if p.name.endswith(".json")]
-    assert len(found) == 17
+    assert len(found) == 18
 
 
 # ---------------------------------------------------- sample A (clean case)
@@ -162,6 +185,7 @@ def test_no_entry_fires_on_sample_a(monkeypatch):
             "baseline-level-tradeoff": (({"max_r_hat": info["health"].get("max_r_hat")},), {}),
             "experiment-readout-confounded": (({},), {}),
             "indicator-controls-become-region-intercepts": (({},), {"engine": name}),
+            "prior-cant-override-confounded-evidence": (({},), {}),
             "collinear-channels-swap-a-brand-effect": (({}, {}), {}),
             "benchmark-prior-pins-carryover": (({},), {}),
             "priors-imply-absurd-media-share": (({},), {}),
@@ -263,7 +287,7 @@ def test_split_chains_tells_stuck_from_modes_on_business_d():
     np = pytest.importorskip("numpy")
     az = pytest.importorskip("arviz")
     pymc_info = _json(BD / "pymc_before" / "model_info.json")["health"]
-    lp = az.from_netcdf(BD / "pymc_before" / "pymc_model.nc").sample_stats["lp"].values
+    lp = az.from_netcdf(_local(BD / "pymc_before" / "pymc_model.nc")).sample_stats["lp"].values
     stuck = knowledge.check("stuck-chain-or-competing-modes",
                             {"max_r_hat": pymc_info["max_r_hat"], **signals.chain_summary(lp[..., None], lp)})
     assert stuck["kind"] == "stuck_chain" and stuck["values"]["stuck_chain"] == 0
@@ -271,7 +295,7 @@ def test_split_chains_tells_stuck_from_modes_on_business_d():
 
     def hb(folder):
         meta = _json(BD / folder / "hb_model" / "meta.json")["diagnostics"]
-        alpha = np.load(BD / folder / "hb_model" / "posterior.npz")["alpha"]
+        alpha = np.load(_local(BD / folder / "hb_model" / "posterior.npz"))["alpha"]
         return {"max_r_hat": meta["max_r_hat"], **signals.chain_summary(alpha)}
 
     modes = knowledge.check("stuck-chain-or-competing-modes", hb("hb_fit"))
@@ -306,6 +330,27 @@ def test_readout_confounded_fires_on_business_e_social():
         "driver_z": {"brand_consideration": 0.3, "tv_spend": -0.8}})
     assert quiet["applicable"] and not quiet["fired"]
     assert not knowledge.check("experiment-readout-confounded", {})["applicable"]
+
+
+def test_prior_overridden_fires_on_business_e_calibrated_meridian():
+    """Business E's converted TV prior (median exp(1.409) = 4.09) left TV's
+    ROI at 8.24 from 8.12: moved away from the prior. A posterior that
+    follows the prior halfway stays silent."""
+    import math
+
+    def roi(folder):
+        rows = csv.DictReader(open(ROOT / "data" / "business_e" / folder / "channel_summary.csv",
+                                   encoding="utf-8"))
+        return {r["channel"]: float(r["roi"]) for r in rows}
+
+    before, after = roi("meridian_fit"), roi("meridian_calibrated")
+    info = _json(ROOT / "data" / "business_e" / "meridian_calibrated" / "model_info.json")
+    prior = info["calibration_experiments"]["converted"][0]["prior"]
+    s = {"tv": {"before": before["tv"], "after": after["tv"], "prior_median": math.exp(prior["mu"])}}
+    res = knowledge.check("prior-cant-override-confounded-evidence", s)
+    assert res["fired"] and res["values"]["move_share"]["tv"] < 0
+    half = {"tv": dict(s["tv"], after=(s["tv"]["before"] + s["tv"]["prior_median"]) / 2)}
+    assert not knowledge.check("prior-cant-override-confounded-evidence", half)["fired"]
 
 
 def test_indicator_controls_fire_on_business_d_meridian_plan():
@@ -353,7 +398,7 @@ def test_carryover_swap_fires_on_business_d_hb_fit():
     chans = sorted(_json(BD / "configs" / "hb_plan.json")["channel_columns"].values())
 
     def means(folder):
-        a = np.load(BD / folder / "hb_model" / "posterior.npz")["alpha"].mean(axis=1)
+        a = np.load(_local(BD / folder / "hb_model" / "posterior.npz"))["alpha"].mean(axis=1)
         return {c: a[:, i].tolist() for i, c in enumerate(chans)}
 
     res = knowledge.check("collinear-channels-swap-a-brand-effect", means("hb_fit"), checks)
@@ -500,7 +545,7 @@ def test_low_driver_anomalies_fire_on_business_e():
     pd = pytest.importorskip("pandas")
     pytest.importorskip("openpyxl")
     raw = BE / "source" / "data" / "raw" / "Canadian_FMCG_MMM_Synthetic_Dataset_2024-2026_v6.xlsx"
-    s = pd.read_excel(raw, "Sales_Internal", usecols=["week_start", "product_id", "region", "osa_rate"])
+    s = pd.read_excel(_local(raw), "Sales_Internal", usecols=["week_start", "product_id", "region", "osa_rate"])
     s = s.dropna(subset=["osa_rate"])
     osa = {(f"{p}_{r}", pd.Timestamp(w).strftime("%Y-%m-%d")): float(v)
            for w, p, r, v in s[["week_start", "product_id", "region", "osa_rate"]].itertuples(index=False)}

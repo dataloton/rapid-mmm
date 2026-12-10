@@ -2433,6 +2433,144 @@
       ]
     }
   },
+  "chains": {
+    "n_chains": 4,
+    "note": "Per-chain means, for telling a stuck chain from competing modes (rapid_mmm.knowledge): carryover is the adstock decay's mean per channel (averaged over geos where it varies by geo); roi is each channel's switch-off ROI over the draws noted in roi_draws; log_density is the per-draw log-likelihood or target log-probability named in its kind.",
+    "roi": {
+      "tv": [
+        8.08,
+        8.1145,
+        8.1532,
+        8.1356
+      ],
+      "olv": [
+        1.9527,
+        1.8979,
+        1.9326,
+        1.9169
+      ],
+      "streaming_video": [
+        0.8598,
+        0.8413,
+        0.8627,
+        0.8752
+      ],
+      "social": [
+        2.405,
+        2.3979,
+        2.3746,
+        2.3411
+      ],
+      "search": [
+        2.6604,
+        2.6793,
+        2.8777,
+        2.7248
+      ],
+      "pmax": [
+        2.4128,
+        2.459,
+        2.3642,
+        2.4876
+      ],
+      "display_programmatic": [
+        0.742,
+        0.7228,
+        0.7233,
+        0.7227
+      ],
+      "radio_print": [
+        3.5408,
+        3.5265,
+        3.5367,
+        3.4919
+      ],
+      "ooh_dooh": [
+        0.4767,
+        0.4938,
+        0.4917,
+        0.4949
+      ],
+      "crm": [
+        7.9949,
+        8.4616,
+        8.4361,
+        8.4387
+      ]
+    },
+    "roi_draws": "every posterior draw",
+    "carryover": {
+      "parameter": "alpha_m",
+      "mean": {
+        "tv": [
+          0.7583,
+          0.7575,
+          0.7587,
+          0.7591
+        ],
+        "olv": [
+          0.1426,
+          0.1385,
+          0.1365,
+          0.1346
+        ],
+        "streaming_video": [
+          0.1496,
+          0.1575,
+          0.152,
+          0.1602
+        ],
+        "social": [
+          0.1445,
+          0.1436,
+          0.1475,
+          0.1481
+        ],
+        "search": [
+          0.1185,
+          0.1214,
+          0.1213,
+          0.1223
+        ],
+        "pmax": [
+          0.1251,
+          0.1236,
+          0.1174,
+          0.1257
+        ],
+        "display_programmatic": [
+          0.1238,
+          0.1258,
+          0.1252,
+          0.1239
+        ],
+        "radio_print": [
+          0.1344,
+          0.1352,
+          0.1349,
+          0.1361
+        ],
+        "ooh_dooh": [
+          0.2534,
+          0.2498,
+          0.252,
+          0.2512
+        ],
+        "crm": [
+          0.0923,
+          0.0908,
+          0.0911,
+          0.09
+        ]
+      }
+    },
+    "divergences": [
+      3,
+      4,
+      1,
+      2
+    ]
+  },
   "health": {
     "source": "Google Meridian 2.2.2",
     "fit": {
@@ -2453,6 +2591,13 @@
     },
     "max_r_hat": 1.0384434615685896,
     "max_r_hat_parameter": "xi_c",
+    "identified_r_hat": {
+      "roi_m": 1.001,
+      "mu_t": 1.0109,
+      "mu_t_plus_tau_g": 1.0109,
+      "method": "split R-hat, max over elements",
+      "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+    },
     "divergences": 10,
     "draws": 4000,
     "divergence_field": "diverging",

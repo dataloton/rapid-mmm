@@ -360,3 +360,18 @@ LogNormal is fitted to the product.
   carryover's shape.
 - Lift ÷ spend as ROI is refused for go-darks unless named
   (`"lift_over_spend"`).
+
+## A prior can't override strong confounded evidence
+
+*2026-12-10, v0.9.1.* Business E's calibrated Meridian fit took the
+converted TV prior, LogNormal(1.409, 0.774) (median 4.09), and TV's ROI
+moved from 8.12 to 8.24; the true switch-off is 3.34. A prior moves a
+posterior only where the likelihood is flat. Here TV, OLV and streaming
+video run together, and the data give the group's effect firmly to TV. The
+evidence is strong and wrong, so the experiment has to enter as a
+likelihood (R13's in-model route, v0.10) to weigh against it directly.
+
+Also check a fitted prior's stated quantiles against its own parameters.
+The converted prior's median was reported as 4.79, the product draws'
+median. The fitted LogNormal's median is exp(1.409) = 4.09, and its 90%
+range is 1.15–14.6, not 0.98–9.21: the draws are skewed on the log scale.

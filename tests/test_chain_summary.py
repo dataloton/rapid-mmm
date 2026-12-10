@@ -154,6 +154,13 @@ def test_chain_summary_rejects_the_wrong_chain_count():
         chains_first(np.zeros(10), 4)
 
 
+def _local(path):
+    """Model binaries are git-ignored: skip, don't fail, where they aren't (CI)."""
+    if not path.exists():
+        pytest.skip(f"{path.relative_to(BD.parent.parent).as_posix()} is git-ignored and not in this checkout")
+    return path
+
+
 def test_business_d_fits_read_through_the_block():
     """The real evidence, now read from the block the exporters write:
     PyMC-Marketing's stuck chain and hb's competing modes on business D."""
@@ -162,7 +169,7 @@ def test_business_d_fits_read_through_the_block():
     from rapid_mmm import hb_export
     from rapid_mmm.pymc_export import pymc_chains
 
-    idata = az.from_netcdf(BD / "pymc_before" / "pymc_model.nc")
+    idata = az.from_netcdf(_local(BD / "pymc_before" / "pymc_model.nc"))
     chans = [str(c) for c in idata.posterior["adstock_alpha"].coords["channel"].values]
     n = idata.posterior.sizes["chain"] * idata.posterior.sizes["draw"]
     block = pymc_chains(idata, chans, np.ones((n, len(chans))), [1.0] * len(chans))
@@ -170,7 +177,7 @@ def test_business_d_fits_read_through_the_block():
     stuck = knowledge.check("stuck-chain-or-competing-modes", {"health": health, "chains": block})
     assert stuck["kind"] == "stuck_chain" and stuck["values"]["stuck_chain"] == 0
 
-    data, post, meta, spec = hb_export.load_saved(BD / "hb_fit" / "hb_model")
+    data, post, meta, spec = hb_export.load_saved(_local(BD / "hb_fit" / "hb_model" / "posterior.npz").parent)
     info = hb_export.extract(data, post, meta, spec, n_draws=100)["model_info"]
     modes = knowledge.check("stuck-chain-or-competing-modes", info)
     assert modes["kind"] == "competing_modes" and set(modes["values"]["split"]) == {"olv", "tv"}
@@ -197,3 +204,19 @@ def test_identified_r_hat_sees_through_a_planted_level_trade_off():
     split_roi[0] += 1.0                                                 # one chain elsewhere
     assert split_r_hat(split_roi) > 1.5
     assert mx.identified_r_hat({"beta": roi}) is None
+
+
+def test_meridian_block_without_target_log_prob_says_so():
+    """Meridian 2.2.2's saved models (business D and E, cloud round
+    2026-12-10) have no target_log_prob: the block says log-density is
+    missing, and modes are still read from carryover."""
+    from rapid_mmm.meridian_export import LOG_DENSITY_MISSING, meridian_chains
+
+    carry, lp, div, inc = _planted()
+    idata = _idata(carry[..., [0, 2]], lp, div, "alpha_m", "accept_ratio", "media_channel",
+                   channels=["olv", "tv"])
+    block = meridian_chains(SimpleNamespace(inference_data=idata), CHANNELS, inc.reshape(-1, 3),
+                            np.array(SPEND))
+    assert "log_density" not in block or not (block["log_density"] or {}).get("mean")
+    assert block["log_density_missing"] == LOG_DENSITY_MISSING
+    assert knowledge.check("stuck-chain-or-competing-modes", _model_info(block))["kind"] == "competing_modes"

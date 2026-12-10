@@ -918,6 +918,41 @@ config, and its data fingerprint matches `meridian_weekly.csv`.
   met, but they aren't judged on a failed fit. Unlike the first fit,
   this isn't two pooled modes: the media agree across chains.
 
+### Meridian masked refit (point 11C; fitted off this laptop, 2026-12-10)
+
+`configs/meridian_plan_11c.json`: the anomaly weeks masked, no indicator
+controls, warm-up 1,000 + 1,000, no `tau_g` prior. Exports are in
+`data/business_d/meridian_plan_11c/`.
+
+- **Convergence: REVIEW, judged.**
+  - Raw R-hat 1.025 (`knot_values`), down from 8.1 on `mu_t`.
+  - 16 divergent of 4,000 draws (0.4%).
+  - Identified R-hat 1.006 on ROI and 1.015 on `mu_t` + `tau_g`.
+  - So the level shift is gone without the held prior.
+- **Health, re-graded without refitting.** The export first graded the
+  fit "Not reliable": Meridian's holdout carries the masked weeks, so the
+  four anomaly weeks were scored as a test set (R² −2.19, MAPE 66%).
+  Masked weeks are now scored nowhere. Fit on the fitted weeks: national
+  R² 0.977, MAPE 2.3%. The export records the re-grade in `health.regraded`
+  (date, reason, "no refit", original verdict "Not reliable"), written by
+  `meridian_export.regrade_export`.
+- **Recovery against direct ROI: P1 and P2 are met.**
+
+  | Channel | ROI | 90% | Direct | Covered |
+  |---|---|---|---|---|
+  | TV | 1.23 | 0.70–1.72 | 0.80 | yes |
+  | Social | 0.70 | 0.17–1.46 | 1.40 | yes |
+  | OLV | 0.77 | 0.36–1.30 | 0.70 | yes |
+  | Display | 1.31 | 0.23–3.29 | 0.45 | yes |
+  | Influencer | 0.66 | 0.21–1.30 | 1.10 | yes |
+  | Audio | 2.56 | 1.90–3.22 | 0.65 | no |
+  | Search | 18.12 | 13.83–21.86 | 1.50 | no |
+
+  - Against switch-off ROI (the reference): display and TV are covered.
+  - Search and audio stay biased upwards, as in every engine.
+- **Per-chain block:** carryover and ROI per chain. It has no log-density:
+  Meridian 2.2.2's saved models carry no `target_log_prob`.
+
 ## Open questions for the reviewer
 
 1. Is the ROI-scaled effect prior acceptable, given that it pulls search

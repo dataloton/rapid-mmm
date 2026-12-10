@@ -30,7 +30,7 @@ def test_a_prediction_equal_to_the_measured_lift_gives_the_models_own_roi():
     roi = _roi()
     got = cp.convert(_record(-1000.0, 1e-9), np.full(roi.size, -1000.0), roi)
     assert got["ratio"]["q05_q50_q95"] == pytest.approx([1, 1, 1], abs=1e-9)
-    assert got["prior"]["q05_q50_q95"] == pytest.approx(got["roi_before"]["q05_q50_q95"], abs=1e-6)
+    assert got["prior"]["draws_q05_q50_q95"] == pytest.approx(got["roi_before"]["q05_q50_q95"], abs=1e-6)
     assert got["prior"]["mu"] == pytest.approx(float(np.log(roi).mean()), abs=1e-6)   # rounded to 6 places
 
 
@@ -144,3 +144,21 @@ def test_meridian_roi_prior_keeps_meridians_default_for_other_channels():
     assert (mu, sigma) == ([0.2, 1.4], [0.9, 0.77])
     with pytest.raises(ValueError, match="not a media channel"):
         mx.meridian_roi_prior(["olv"], [{"channel": "tv", "roi_prior": {"mu": 1, "sigma": 1}}], (0.2, 0.9))
+
+
+def test_the_priors_stated_quantiles_are_the_fitted_lognormals():
+    """Business E's TV prior was reported with median 4.79, the product
+    draws' median; Meridian received LogNormal(1.409, 0.774), median
+    exp(1.409) = 4.09. The prior's quantiles are the LogNormal's own; the
+    draws' are kept apart under their own name."""
+    import math
+
+    roi = _roi()
+    rng = np.random.default_rng(5)
+    pred = -1000.0 * rng.lognormal(0, 0.6, roi.size)          # skewed ratios, as on business E
+    got = cp.convert(_record(-600.0, 300.0), pred, roi)
+    lo, mid, hi = got["prior"]["q05_q50_q95"]
+    mu, sd = got["prior"]["mu"], got["prior"]["sigma"]
+    assert mid == pytest.approx(math.exp(mu), abs=1e-5)
+    assert (lo, hi) == pytest.approx((math.exp(mu - 1.6448536 * sd), math.exp(mu + 1.6448536 * sd)), abs=1e-5)
+    assert got["prior"]["draws_q05_q50_q95"][1] != pytest.approx(mid, rel=0.01)

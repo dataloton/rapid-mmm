@@ -1,0 +1,129 @@
+{
+  "export": "data/business_d/pymc_plan",
+  "chains": {
+    "n_chains": 4,
+    "note": "Per-chain means, for telling a stuck chain from competing modes (rapid_mmm.knowledge): carryover is the adstock decay's mean per channel (averaged over geos where it varies by geo); roi is each channel's switch-off ROI over the draws noted in roi_draws; log_density is the per-draw log-likelihood or target log-probability named in its kind.",
+    "roi": {
+      "tv": [
+        0.4297,
+        0.4291,
+        0.4386,
+        0.4318
+      ],
+      "olv": [
+        0.6326,
+        0.6331,
+        0.6234,
+        0.6357
+      ],
+      "search": [
+        14.9912,
+        15.1196,
+        14.924,
+        15.0819
+      ],
+      "social": [
+        1.4605,
+        1.4194,
+        1.3432,
+        1.4623
+      ],
+      "display": [
+        1.2603,
+        1.3488,
+        1.4768,
+        1.3673
+      ],
+      "audio": [
+        1.8425,
+        1.8343,
+        1.8713,
+        1.8245
+      ],
+      "influencer": [
+        0.7927,
+        0.7889,
+        0.7922,
+        0.7891
+      ]
+    },
+    "roi_draws": "every posterior draw",
+    "carryover": {
+      "parameter": "adstock_alpha",
+      "mean": {
+        "tv": [
+          0.3483,
+          0.3436,
+          0.3467,
+          0.3455
+        ],
+        "olv": [
+          0.1237,
+          0.113,
+          0.1134,
+          0.1221
+        ],
+        "search": [
+          0.027,
+          0.0244,
+          0.0269,
+          0.0274
+        ],
+        "social": [
+          0.1362,
+          0.129,
+          0.132,
+          0.1374
+        ],
+        "display": [
+          0.109,
+          0.1068,
+          0.1067,
+          0.1044
+        ],
+        "audio": [
+          0.2955,
+          0.291,
+          0.2983,
+          0.2967
+        ],
+        "influencer": [
+          0.0636,
+          0.0668,
+          0.0624,
+          0.06
+        ]
+      }
+    },
+    "log_density": {
+      "kind": "target log-probability (sample_stats.lp)",
+      "mean": [
+        41.86,
+        49.72,
+        43.76,
+        54.07
+      ],
+      "sd": [
+        54.44,
+        53.23,
+        48.24,
+        47.51
+      ]
+    },
+    "divergences": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "signals": {
+    "split_chains": {
+      "fired": false,
+      "applicable": true,
+      "kind": null,
+      "values": {},
+      "detail": "R-hat 1.020 is within 1.05"
+    }
+  }
+}

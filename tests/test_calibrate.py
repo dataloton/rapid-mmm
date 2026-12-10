@@ -195,3 +195,20 @@ def test_hb_synergy_likelihood_pulls_gamma():
         vals.append(float(f(p)))
     assert max(vals) - min(vals) > 1.0
     assert 0 < int(np.argmax(vals)) < 40  # an interior maximum: gamma is pulled to a value
+
+
+def test_the_registry_is_recorded_relative_to_the_repository():
+    """An export's calibration_experiments named the registry by its absolute
+    local path (business E's calibrated Meridian fit, corrected by hand):
+    committed exports must name no local folder."""
+    root = Path(__file__).resolve().parents[1]
+    path = root / "data" / "business_e" / "configs" / "meridian_calibrated.json"
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg["csv_path"] = str(root / cfg["csv_path"])
+    cfg["meridian_fit"] = str(root / cfg["meridian_fit"])
+    pytest.importorskip("numpy")
+    _, rec = calibrate.pull_for_fit("meridian", cfg, path, root / "data" / "business_e" / "meridian_calibrated",
+                                    env={})
+    assert rec["registry"] == "data/business_e/experiments"
+    assert rec["predicted_from"] == "data/business_e/meridian_fit"
+    assert calibrate.portable_path(root / "src") == "src"

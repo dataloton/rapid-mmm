@@ -193,10 +193,21 @@ def meridian_chains(mmm, channels, incremental, spend) -> dict:
         field = next((f for f in DIVERGENCE_FIELDS if f in names), None)
         if field:
             div = np.asarray(stats[field].values)
-    return chain_summary(n, carry_channels, roi=roi, carryover=carry, carryover_parameter="alpha_m",
-                         log_density=lp,
-                         log_density_kind="target log-probability (sample_stats.target_log_prob)",
-                         divergences=div)
+    out = chain_summary(n, carry_channels, roi=roi, carryover=carry, carryover_parameter="alpha_m",
+                        log_density=lp,
+                        log_density_kind="target log-probability (sample_stats.target_log_prob)",
+                        divergences=div)
+    if lp is None:
+        out["log_density_missing"] = LOG_DENSITY_MISSING
+    return out
+
+
+# Meridian 2.2.2's saved models (business D and E, 2026-12-10) carry no
+# target_log_prob in sample_stats, so a stuck chain can't be told by
+# log-density from a re-export; modes are still read from carryover and ROI.
+LOG_DENSITY_MISSING = ("Meridian's saved model has no target_log_prob in sample_stats, so this "
+                       "block has no log-density: a stuck chain can't be told from it; carryover "
+                       "and ROI per chain still show competing modes.")
 
 
 # ------------------------------------------------------------------ extract
@@ -545,7 +556,78 @@ def extract_health(mmm) -> dict:
 
     if notes:
         health["notes"] = notes
-    return health
+    return regrade_masked(health)
+
+
+MASKED_FIT_NOTE = ("Fit metrics cover the fitted region-weeks only (Meridian's Train split): "
+                   "the masked weeks (exclude_geo_weeks) went through Meridian's holdout but "
+                   "are anomalies, not a test set, so they are scored nowhere.")
+
+
+def regrade_masked(health: dict) -> dict:
+    """A Meridian health block whose holdout carries only masked region-weeks
+    (``masked_geo_weeks``, no ``holdout_window``): the fit metrics keep the
+    fitted weeks only, and Meridian's own goodness-of-fit check, which
+    scored the masked weeks as Test, is marked as such. Pure Python, so a
+    saved export can be re-graded without refitting. Idempotent."""
+    from .results import masked_fit
+
+    if not health.get("masked_geo_weeks") or health.get("holdout_window"):
+        return health
+    out = dict(health)
+    if out.get("fit"):
+        out["fit"] = masked_fit(out["fit"])
+    checks = []
+    for c in out.get("checks") or []:
+        c = dict(c)
+        if c.get("name") == "Goodness of fit" and not c.get("masked_weeks_scored_as_test"):
+            c["masked_weeks_scored_as_test"] = True
+            c["message"] = (f"{c.get('message', '')} [Meridian's check scored the masked "
+                            "anomaly weeks as its Test set; read the fitted weeks' figures.]")
+        checks.append(c)
+    if checks:
+        out["checks"] = checks
+    notes = list(out.get("notes") or [])
+    if MASKED_FIT_NOTE not in notes:
+        notes.append(MASKED_FIT_NOTE)
+    out["notes"] = notes
+    return out
+
+
+REGRADE_REASON = ("The masked anomaly weeks (exclude_geo_weeks, carried by Meridian's holdout) "
+                  "were wrongly scored as a test set; health bug fix: "
+                  "meridian_export.regrade_masked and results.masked_fit, committed with this "
+                  "re-grade.")
+
+
+def regrade_export(export_dir: str | Path, *, date: str, reason: str = REGRADE_REASON) -> dict:
+    """Re-grade a saved Meridian export's health in place, without refitting,
+    and record it in ``model_info.json`` ``health.regraded`` (a list: date,
+    reason, "no refit", the verdict before and after). Does nothing, and
+    returns {}, when the export has no masked weeks or is already re-graded."""
+    from dataclasses import replace
+
+    from .results import MMMResults
+
+    export_dir = Path(export_dir)
+    p = export_dir / "model_info.json"
+    info = json.loads(p.read_text(encoding="utf-8"))
+    health = info.get("health") or {}
+    fixed = regrade_masked(health)
+    if fixed == health:
+        return {}
+    res = MMMResults.load(export_dir)
+    # The verdict as graded before the fix: the server's masked-weeks
+    # exemption keys on masked_geo_weeks, so hiding it reproduces the old grade.
+    unexempt = {k: v for k, v in health.items() if k != "masked_geo_weeks"}
+    before = replace(res, health=unexempt).model_health()["verdict"]
+    after = replace(res, health=fixed).model_health()["verdict"]
+    note = {"date": date, "reason": reason, "refit": "no refit",
+            "original_verdict": before, "new_verdict": after}
+    fixed["regraded"] = list(health.get("regraded") or []) + [note]
+    info["health"] = fixed
+    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return note
 
 
 def calibration_from_model(mmm) -> dict:

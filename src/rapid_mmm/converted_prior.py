@@ -116,9 +116,19 @@ def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
             "predicted": {"mean": round(float(pred.mean()), 2), "q05_q50_q95": q(pred)},
             "ratio": {"q05_q50_q95": q(ratio[pos]), "positive_share": round(share, 4)},
             "roi_before": {"q05_q50_q95": q(roi)},
-            "prior": {"distribution": "LogNormal", **{k: round(v, 6) for k, v in _lognormal(prior).items()},
-                      "q05_q50_q95": q(prior)},
+            "prior": {"distribution": "LogNormal", **(ln := {k: round(v, 6) for k, v in _lognormal(prior).items()}),
+                      # What Meridian receives: the fitted LogNormal's own quantiles.
+                      "q05_q50_q95": lognormal_quantiles(ln["mu"], ln["sigma"]),
+                      # The product draws it was fitted to; skewed on the log
+                      # scale, so their median differs from exp(mu).
+                      "draws_q05_q50_q95": q(prior)},
             "seed": seed, "label": LABEL}
+
+
+def lognormal_quantiles(mu: float, sigma: float) -> list[float]:
+    """5%, 50% and 95% of LogNormal(mu, sigma): exp(mu + z sigma)."""
+    z = 1.6448536269514722
+    return [round(math.exp(mu + k * z * sigma), 6) for k in (-1, 0, 1)]
 
 
 def calibration_entry(conv: dict) -> dict:

@@ -188,6 +188,15 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.10 · The readiness questionnaire (`readiness.json` next to the config) is the source of truth for what the data can't say; each answer feeds a diagnose_data input, and without it the verdict can't be "ready". [→](learnings/diagnosis.md#the-readiness-questionnaire-feeds-the-diagnosis)
 - 2026-12-10 · v0.10 · readiness_questionnaire writes nothing if an answer in the call can't be used; problems from earlier answers don't block new ones; its rerun reads the file it just wrote. [→](learnings/diagnosis.md#the-questionnaire-tool-writes-only-usable-answers)
 
+## Evidence grades
+
+- 2026-12-10 · v0.10 · Grades read no truth file (a test blocks any file named "truth"); only `validate_grades.py` reads it, afterwards. [→](learnings/grades.md#grading-never-reads-the-truth)
+- 2026-12-10 · v0.10 · Grade health on the repo's standard (`sampler_checks`), never an export's own `status`: Meridian says PASS at R-hat 1.025. [→](learnings/grades.md#health-comes-from-the-repo-standard)
+- 2026-12-10 · v0.10 · A missing input is "not assessed" and listed, never guessed: no exporter writes prior ROI draws, so contraction is not assessed for all seven fits. [→](learnings/grades.md#missing-inputs-are-not-assessed-and-listed)
+- 2026-12-10 · v0.10 · On D and E the caps put 48 of 51 healthy units at C or D, so criterion 2 (A/B err less than C/D) failed on 3 units; reported, rules unchanged. [→](learnings/grades.md#the-first-validation-failed-criterion-2)
+- 2026-12-10 · v0.10 · A validation criterion needs a minimum count before it is judged (e.g. ≥ 8 A/B results); from the next validation round, not this one (Youssef's decision). [→](learnings/grades.md#a-criterion-needs-a-minimum-count-before-it-is-judged)
+- 2026-12-10 · v0.10 · Every export's health status follows the shared convergence standard (`health_rules.apply_standard`); Meridian's review said PASS at R-hat 1.057; lenient exports re-graded in place with a `regraded` note. [→](learnings/grades.md#export-status-follows-the-shared-standard)
+
 ## Datasets
 
 - 2026-12-09 · v0.10 · Business D's truth has three ROIs: direct, switch-off (brand effects within the 156 weeks; compare fits with this) and long-term (plus a 104-week tail). [→](learnings/datasets.md#business-d-has-three-rois)

@@ -56,9 +56,10 @@
     "checks": [
       {
         "name": "Convergence",
-        "status": "REVIEW",
+        "status": "FAIL",
         "channels": [],
-        "message": "Max R-hat is 3.80 (adstock_alpha); above 1.2, so run longer chains."
+        "message": "Max R-hat is 3.797 (adstock_alpha): above 1.05, so the chains did not converge; the results are unreliable.",
+        "engine_status": "REVIEW"
       },
       {
         "name": "Divergences",
@@ -73,9 +74,22 @@
         "message": "In-sample R\u00b2 0.97, MAPE 2.6%."
       }
     ],
-    "status": "REVIEW",
+    "status": "FAIL",
     "summary": "Passed with reviews: look at the flagged checks.",
-    "channel_warnings": {}
+    "channel_warnings": {},
+    "engine_status": "REVIEW",
+    "status_standard": "The status follows the shared convergence standard (health_rules); the engine's own review was more lenient and is kept as engine_status.",
+    "regraded": [
+      {
+        "date": "2026-12-10",
+        "reason": "The export's health status was more lenient than the shared convergence standard (health_rules: R-hat 1.01/1.05, divergences 0/1%, ESS 400/100); status bug fix: health_rules.apply_standard, called by the Meridian exporter, committed with this re-grade. Only status and checks change; model_health already applied the standard on load.",
+        "refit": "no refit",
+        "original_status": "REVIEW",
+        "new_status": "FAIL",
+        "original_verdict": "Not reliable",
+        "new_verdict": "Not reliable"
+      }
+    ]
   },
   "calibration_experiments": {
     "registry": null,

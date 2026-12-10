@@ -31,7 +31,9 @@ STATUSES = ("validated", "observed", "hypothesis")
 ENGINES = ("any", "hb", "pymc-marketing", "meridian", "robyn")
 FIX_KINDS = ("config", "code", "data", "design", "model", "reporting", "sampler")
 REQUIRED = ("id", "title", "status", "status_note", "engines", "symptom", "diagnosis",
-            "fixes", "evidence", "decisions", "learnings", "added")
+            "fixes", "evidence", "decisions", "learnings", "added", "grade_cap",
+            "shared_blind_spot")
+GRADE_CAPS = ("B", "C", "D", None)   # Phase 3, approved 2026-12-10
 SYMPTOM_REQUIRED = ("signal", "reads", "fires_when", "thresholds", "thresholds_chosen")
 EVIDENCE_REQUIRED = ("dataset", "run", "shows", "test")
 
@@ -62,6 +64,10 @@ def validate(entry: Mapping) -> None:
     need(isinstance(s["reads"], list) and s["reads"], "symptom.reads must name the outputs read")
     need(isinstance(s["thresholds"], dict), "symptom.thresholds must be an object")
     need(bool(entry["diagnosis"].strip()), "diagnosis is empty")
+    need(entry["grade_cap"] in GRADE_CAPS, f"grade_cap must be one of {GRADE_CAPS}")
+    need(isinstance(entry["shared_blind_spot"], bool), "shared_blind_spot is a boolean")
+    need(not entry["shared_blind_spot"] or entry["grade_cap"] == "C",
+         "a shared blind spot caps at C (Phase 3 decision 3)")
     ranks = [f.get("rank") for f in entry["fixes"]]
     need(ranks == list(range(1, len(ranks) + 1)), "fixes must be ranked 1, 2, ...")
     for f in entry["fixes"]:

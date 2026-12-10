@@ -67,5 +67,7 @@
     "docs/learnings/experiments.md#use-every-placebo-window-weighted-to-the-separate-count",
     "docs/learnings/experiments.md#a-flag-must-count-what-the-history-supports"
   ],
+  "grade_cap": null,
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

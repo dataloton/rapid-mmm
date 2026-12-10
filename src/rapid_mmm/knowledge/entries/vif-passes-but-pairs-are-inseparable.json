@@ -62,5 +62,7 @@
     "docs/DECISIONS.md#a-video-view-beside-tv-and-olv-point-8c"
   ],
   "learnings": [],
+  "grade_cap": "B",
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

@@ -28,6 +28,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
+from .health_rules import apply_standard
 from .history import record_run
 from .export_common import (  # noqa: F401  (re-exported for existing imports)
     DEFAULT_MULTIPLIERS,
@@ -556,7 +557,9 @@ def extract_health(mmm) -> dict:
 
     if notes:
         health["notes"] = notes
-    return regrade_masked(health)
+    # Meridian's ModelReviewer passes R-hat up to its own limit (it said PASS
+    # at 1.057): the status follows the shared standard instead.
+    return regrade_masked(apply_standard(health))
 
 
 MASKED_FIT_NOTE = ("Fit metrics cover the fitted region-weeks only (Meridian's Train split): "

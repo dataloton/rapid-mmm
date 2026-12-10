@@ -67,5 +67,7 @@
     "docs/learnings/experiments.md#short-go-dark-tests-capture-only-part-of-the-effect",
     "docs/learnings/experiments.md#leave-out-a-model-without-adstock-never-assume-its-carryover"
   ],
+  "grade_cap": "C",
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

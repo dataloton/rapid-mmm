@@ -2601,15 +2601,16 @@
     "divergences": 10,
     "draws": 4000,
     "divergence_field": "diverging",
-    "status": "PASS",
+    "status": "REVIEW",
     "summary": "Passed: No major quality issues were identified.",
     "health_score": 99.9696181947726,
     "checks": [
       {
         "name": "Convergence",
-        "status": "PASS",
-        "message": "The model has likely converged, as all parameters have R-hat values < 1.2.",
-        "channels": []
+        "status": "REVIEW",
+        "channels": [],
+        "message": "Max R-hat is 1.038 (xi_c): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals.",
+        "engine_status": "PASS"
       },
       {
         "name": "Baseline",
@@ -2652,9 +2653,28 @@
         "status": "PASS",
         "message": "All channels have sufficient correlation with control variables.",
         "channels": []
+      },
+      {
+        "name": "Divergences",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "10 divergent transitions (0.2% of draws): the sampler struggled in part of the posterior, so treat intervals with care."
       }
     ],
-    "channel_warnings": {}
+    "channel_warnings": {},
+    "engine_status": "PASS",
+    "status_standard": "The status follows the shared convergence standard (health_rules); the engine's own review was more lenient and is kept as engine_status.",
+    "regraded": [
+      {
+        "date": "2026-12-10",
+        "reason": "The export's health status was more lenient than the shared convergence standard (health_rules: R-hat 1.01/1.05, divergences 0/1%, ESS 400/100); status bug fix: health_rules.apply_standard, called by the Meridian exporter, committed with this re-grade. Only status and checks change; model_health already applied the standard on load.",
+        "refit": "no refit",
+        "original_status": "PASS",
+        "new_status": "REVIEW",
+        "original_verdict": "Usable with caution",
+        "new_verdict": "Usable with caution"
+      }
+    ]
   },
   "calibration_experiments": {
     "registry": null,

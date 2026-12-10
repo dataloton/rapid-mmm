@@ -63,5 +63,7 @@
     "docs/learnings/experiments.md#health-is-judged-on-sampling-not-on-the-answer",
     "docs/learnings/testing.md#one-convergence-standard-for-every-engine"
   ],
+  "grade_cap": "D",
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

@@ -54,5 +54,7 @@
   "learnings": [
     "docs/learnings/engines.md#a-prior-predictive-gate-tells-the-priors-apart"
   ],
+  "grade_cap": "D",
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

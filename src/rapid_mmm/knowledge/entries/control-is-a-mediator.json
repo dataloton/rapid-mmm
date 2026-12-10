@@ -62,5 +62,7 @@
   "learnings": [
     "docs/learnings/diagnosis.md#a-short-adstock-mediator-rule-misses-a-slow-brand-stock"
   ],
+  "grade_cap": "C",
+  "shared_blind_spot": true,
   "added": "2026-12-10"
 }

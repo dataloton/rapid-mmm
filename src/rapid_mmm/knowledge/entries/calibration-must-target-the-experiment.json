@@ -62,5 +62,7 @@
     "docs/learnings/experiments.md#a-go-dark-test-measures-the-experiment-not-switch-off-roi",
     "docs/learnings/engines.md#robyns-lift-calibration-scopes"
   ],
+  "grade_cap": "C",
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

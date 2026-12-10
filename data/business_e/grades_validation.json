@@ -1,0 +1,369 @@
+{
+ "criteria": {
+  "1_no_confident_miss": {
+   "passed": true,
+   "graded_a_or_b": 3,
+   "violations": []
+  },
+  "2_grades_separate": {
+   "passed": false,
+   "n_ab": 3,
+   "n_cd": 48,
+   "median_rel_error_ab": 0.4856297160830455,
+   "median_rel_error_cd": 0.39620817738394354
+  },
+  "3_e_tv_and_d_search_at_most_c": {
+   "passed": true,
+   "business_e_tv": "D",
+   "business_d_search": "C"
+  },
+  "4_planted_cases": {
+   "passed": true,
+   "business_d_tv_olv": {
+    "tv": "C",
+    "olv": "C"
+   },
+   "business_e_social_experiment_levels": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "stuck_chains": [
+    [
+     "business_e",
+     "meridian_calibrated",
+     "tv",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "olv",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "streaming_video",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "social",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "search",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "pmax",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "display_programmatic",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "radio_print",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "ooh_dooh",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "crm",
+     "D"
+    ]
+   ]
+  }
+ },
+ "failed": [
+  "2_grades_separate"
+ ],
+ "table": [
+  {
+   "channel": "tv",
+   "headline": "D",
+   "curve": "D",
+   "binding": {
+    "hb_fit": [
+     "agreement"
+    ],
+    "pymc_fit": [
+     "agreement"
+    ],
+    "meridian_fit": [
+     "agreement"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 6.165,
+    "pymc_fit": 6.138,
+    "meridian_fit": 8.121
+   },
+   "true_direct": 1.364
+  },
+  {
+   "channel": "olv",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 1.743,
+    "pymc_fit": 0.982,
+    "meridian_fit": 1.925
+   },
+   "true_direct": 1.456
+  },
+  {
+   "channel": "streaming_video",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 1.136,
+    "pymc_fit": 0.709,
+    "meridian_fit": 0.86
+   },
+   "true_direct": 1.174
+  },
+  {
+   "channel": "social",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 1.627,
+    "pymc_fit": 1.449,
+    "meridian_fit": 2.38
+   },
+   "true_direct": 1.66
+  },
+  {
+   "channel": "search",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 2.323,
+    "pymc_fit": 1.867,
+    "meridian_fit": 2.736
+   },
+   "true_direct": 2.392
+  },
+  {
+   "channel": "pmax",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 1.461,
+    "pymc_fit": 1.273,
+    "meridian_fit": 2.431
+   },
+   "true_direct": 2.105
+  },
+  {
+   "channel": "display_programmatic",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 0.747,
+    "pymc_fit": 0.665,
+    "meridian_fit": 0.728
+   },
+   "true_direct": 0.701
+  },
+  {
+   "channel": "radio_print",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "kb"
+    ],
+    "pymc_fit": [
+     "kb"
+    ],
+    "meridian_fit": [
+     "kb"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 3.457,
+    "pymc_fit": 2.718,
+    "meridian_fit": 3.524
+   },
+   "true_direct": 1.161
+  },
+  {
+   "channel": "ooh_dooh",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 0.526,
+    "pymc_fit": 1.467,
+    "meridian_fit": 0.489
+   },
+   "true_direct": 0.759
+  },
+  {
+   "channel": "crm",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_fit": [
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_fit": [
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 30.637,
+    "pymc_fit": 2.582,
+    "meridian_fit": 8.333
+   },
+   "true_direct": 24.28
+  }
+ ],
+ "failing_models": [
+  "meridian_calibrated"
+ ]
+}

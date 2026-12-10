@@ -58,5 +58,7 @@
   "learnings": [
     "docs/learnings/engines.md#robyns-theta-is-each-engines-alpha-truncated"
   ],
+  "grade_cap": "B",
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

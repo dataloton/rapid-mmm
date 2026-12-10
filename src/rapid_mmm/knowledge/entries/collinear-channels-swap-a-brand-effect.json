@@ -83,5 +83,7 @@
   "learnings": [
     "docs/learnings/engines.md#tell-a-stuck-chain-from-a-competing-mode"
   ],
+  "grade_cap": "C",
+  "shared_blind_spot": true,
   "added": "2026-12-09"
 }

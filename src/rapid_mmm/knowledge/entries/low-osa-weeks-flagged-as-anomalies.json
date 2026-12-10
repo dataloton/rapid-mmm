@@ -64,5 +64,7 @@
   "learnings": [
     "docs/learnings/testing.md#an-anomaly-rule-without-the-known-drivers-flags-them"
   ],
+  "grade_cap": null,
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

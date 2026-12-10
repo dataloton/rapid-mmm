@@ -60,5 +60,7 @@
   "learnings": [
     "docs/learnings/experiments.md#a-prior-cant-override-strong-confounded-evidence"
   ],
+  "grade_cap": "D",
+  "shared_blind_spot": false,
   "added": "2026-12-10"
 }

@@ -321,14 +321,15 @@ def identifiability(p: Panel, dc: dict) -> list[dict]:
                    + " (needs 4 levels spanning 2x). Its curve shape will come from the prior; "
                      "set a prior on it or vary its spend.") if bad
                   else "Every channel runs at 4 or more spend levels spanning 2x or more.",
-                  spend_levels={c: v["spend_levels"] for c, v in ch.items()}))
+                  spend_levels={c: v["spend_levels"] for c, v in ch.items()}, flagged=list(bad)))
     rare = {c: round(v["national_weeks_on"] / v["weeks"], 3) for c, v in ch.items()
             if v["national_weeks_on"] / v["weeks"] < MIN_ON_AIR_SHARE}
     out.append(_c("identifiability.weeks_on_air", "warn" if rare else "pass",
                   ("Rarely on air: " + ", ".join(f"{_label(c)} in {s:.0%} of weeks" for c, s in rare.items())
                    + f" (under {MIN_ON_AIR_SHARE:.0%}). Its effect rests on a handful of weeks.") if rare
                   else f"Every channel is on air in {MIN_ON_AIR_SHARE:.0%} of weeks or more.",
-                  on_air_share={c: round(v["national_weeks_on"] / v["weeks"], 3) for c, v in ch.items()}))
+                  on_air_share={c: round(v["national_weeks_on"] / v["weeks"], 3) for c, v in ch.items()},
+                  flagged=list(rare)))
     flat = {c: v["within_geo_cv_on_air"] for c, v in ch.items()
             if v["within_geo_cv_on_air"] == v["within_geo_cv_on_air"]
             and v["within_geo_cv_on_air"] < MIN_WITHIN_GEO_CV}
@@ -337,7 +338,7 @@ def identifiability(p: Panel, dc: dict) -> list[dict]:
                    + ", ".join(f"{_label(c)} (cv {v:.2f})" for c, v in flat.items())
                    + f" (under {MIN_WITHIN_GEO_CV:.2f}). Its effect is learnt from on/off switches only.")
                   if flat else "Every channel varies within regions while on air.",
-                  within_geo_cv={c: v["within_geo_cv_on_air"] for c, v in ch.items()}))
+                  within_geo_cv={c: v["within_geo_cv_on_air"] for c, v in ch.items()}, flagged=list(flat)))
     stats = signals.flighting_stats(p.df.to_dict("records"), date=p.date, outcome=p.outcome,
                                     spend_columns=p.channels)
     ft = signals.flight_timing(stats)
@@ -348,7 +349,8 @@ def identifiability(p: Panel, dc: dict) -> list[dict]:
                    + ". A model may credit the flight with sales the season brought.") if ft["fired"]
                   else "No flighted channel runs mainly in high-sales weeks.",
                   ["flighted-channels-run-in-high-weeks"] if ft["fired"] else [],
-                  outcome_ratio={c: s["outcome_ratio"] for c, s in stats.items()}))
+                  outcome_ratio={c: s["outcome_ratio"] for c, s in stats.items()},
+                  flagged=list(ft["values"]["outcome_ratio"]) if ft["fired"] else []))
     return out
 
 
@@ -443,6 +445,31 @@ def collinearity(p: Panel, dc: dict) -> list[dict]:
 
 # ------------------------------------------------------------- 5. confounding
 
+def mediator_shares(df: pd.DataFrame, p: Panel, control: str, design: tuple) -> dict:
+    """Each channel's Shapley share of the control's explained variance in the
+    mediator regression (Phase 3 decision 12): a channel is one player (all
+    its lag columns), a coalition is worth the R² of the within-region fit on
+    its columns. Exact up to 12 channels, sampled above (2,000 orders, seed 0)."""
+    from .. import grades
+
+    ok, X, lags = design
+    y = df.loc[ok, control].astype(float)
+    y = (y - y.groupby(df.loc[ok, p.geo]).transform("mean")).to_numpy()
+    cols = {c: [X.columns.get_loc(f"{c}_l{k}") for k in range(lags + 1)] for c in p.channels}
+    Xn = X.to_numpy(float)
+
+    def value(coalition) -> float:
+        idx = [i for c in coalition for i in cols[c]]
+        return panel.r2(y, Xn[:, idx])
+
+    res = grades.shapley_shares(list(p.channels), value)
+    out = {"r_squared": round(res["r2"], 4), "method": res["method"],
+           "share": {c: round(v, 4) for c, v in res["share"].items()}}
+    if "share_se" in res:
+        out["share_se"] = {c: round(v, 4) for c, v in res["share_se"].items()}
+    return out
+
+
 def confounding(p: Panel, dc: dict) -> list[dict]:
     df, out = p.df.sort_values([p.geo, p.date]), []
     df_ = signals.demand_following(dc, min_seasonal_share=SEASONAL_SHARE)
@@ -466,11 +493,13 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
                   else "No channel's spend mainly follows the season or temperature.",
                   ["demand-following-channel-over-credited"] if found else [],
                   seasonal_share={c: v["seasonal_share"] for c, v in dc["channels"].items()},
-                  temperature_r=temp_hit))
+                  temperature_r=temp_hit,
+                  flagged=list(hit) + [c for c in temp_hit if c not in hit]))
 
     # Each memory: media adstocked at `decay`, lagged 0..`lags` weeks; the best
     # R² over the memories is the control's.
     by_memory: dict[str, dict] = {}
+    designs: dict[str, tuple] = {}
     for decay, lags in MEDIATOR_MEMORIES:
         ad = _adstock(df, p.channels, p.geo, p.date, decay)
         lagged = pd.concat([ad.groupby(df[p.geo]).shift(k).add_suffix(f"_l{k}") for k in range(lags + 1)],
@@ -478,6 +507,7 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
         ok = lagged.notna().all(axis=1)
         X = lagged[ok] - lagged[ok].groupby(df.loc[ok, p.geo]).transform("mean")
         key = f"decay {decay:g}, lags 0-{lags}"
+        designs[key] = (ok, X, lags)
         by_memory[key] = {}
         for c in p.controls:
             y = df.loc[ok, c].astype(float)
@@ -491,6 +521,8 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
     declared = [c for c in p.controls if c in p.mediators]
     sig = signals.mediator_controls(r2s, declared=declared, min_r_squared=MEDIATOR_R2)
     found = list((sig["values"].get("r_squared") or {}) if sig["fired"] else {})
+    shares = {c: mediator_shares(df, p, c, designs[best_memory[c]])
+              for c in dict.fromkeys(found + declared) if best_memory.get(c)}
     trade = ("With it as a control, media's effect through it (brand building, searches media prompted) is "
              "credited to the control and media are under-credited; left out, its other causes can bias "
              "media up. Options: leave it out and report total effects, keep it and report direct effects "
@@ -508,7 +540,8 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
                   else "No control looks like a step between media and sales.",
                   ["control-is-a-mediator"] if parts else [],
                   r_squared=r2s, best_memory=best_memory, r_squared_by_memory=by_memory,
-                  declared=declared, undeclared=found, threshold=MEDIATOR_R2))
+                  declared=declared, undeclared=found, threshold=MEDIATOR_R2,
+                  mediator_shares=shares))
 
     # What the readiness questionnaire says about how media is bought.
     al = p.readiness.aligned

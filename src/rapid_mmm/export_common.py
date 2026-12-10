@@ -202,6 +202,42 @@ CARRY_FORWARD = ("calibration", "calibration_experiments", "data_fingerprint",
                  "spend_range", "spend_range_geo", "spend_range_weeks")
 
 
+STATUS_REGRADE_REASON = (
+    "The export's health status was more lenient than the shared convergence standard "
+    "(health_rules: R-hat 1.01/1.05, divergences 0/1%, ESS 400/100); status bug fix: "
+    "health_rules.apply_standard, called by the Meridian exporter, committed with this re-grade. "
+    "Only status and checks change; model_health already applied the standard on load.")
+
+
+def regrade_status(export_dir: str | Path, *, date: str, reason: str = STATUS_REGRADE_REASON) -> dict:
+    """Put a saved export's health status on the shared convergence standard
+    in place, without refitting, and record it in ``model_info.json``
+    ``health.regraded`` (date, reason, "no refit", the status and verdict
+    before and after). Returns {} and writes nothing when the status already
+    follows the standard."""
+    from dataclasses import replace
+
+    from .health_rules import apply_standard
+    from .results import MMMResults
+
+    export_dir = Path(export_dir)
+    p = export_dir / "model_info.json"
+    info = json.loads(p.read_text(encoding="utf-8"))
+    health = info.get("health") or {}
+    fixed = apply_standard(health)
+    if fixed == health:
+        return {}
+    res = MMMResults.load(export_dir)
+    note = {"date": date, "reason": reason, "refit": "no refit",
+            "original_status": health.get("status"), "new_status": fixed["status"],
+            "original_verdict": replace(res, health=health).model_health()["verdict"],
+            "new_verdict": replace(res, health=fixed).model_health()["verdict"]}
+    fixed["regraded"] = list(health.get("regraded") or []) + [note]
+    info["health"] = fixed
+    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return note
+
+
 def read_info(out_dir: str | Path) -> dict | None:
     """The model_info.json already in an export folder, if any."""
     path = Path(out_dir) / "model_info.json"

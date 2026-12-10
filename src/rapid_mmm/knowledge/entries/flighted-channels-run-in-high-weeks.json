@@ -58,5 +58,7 @@
   "learnings": [
     "docs/learnings/testing.md#design-roi-isnt-realised-roi-for-flighted-channels"
   ],
+  "grade_cap": "C",
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

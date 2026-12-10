@@ -1,8 +1,9 @@
 # Phase 3 plan: evidence grades
 
 **Status: thresholds approved 2026-12-10 (reviewer check R33, Youssef's
-decisions). Build started 2026-12-10. Nothing graded on business D or E
-yet.**
+decisions). Wired to the real exports and run on businesses D and E
+(2026-12-10). Validation criterion 2 failed: see Results. Stopped there; no
+rule or threshold was changed.**
 
 Every threshold here is fixed. Each is marked with where it came from:
 - *existing*: approved before Phase 3;
@@ -353,3 +354,100 @@ A failed criterion is reported as it is.
    and the dashboard.
 7. **Validation on D and E,** with the prior sensitivity refits, reported
    against the criteria above.
+
+## Results (2026-12-10)
+
+`rapid_mmm.grading` builds each component from committed outputs, and
+`scripts/grade_businesses.py` writes `data/<business>/grades.json`. No
+grade input reads `truth.json`; a test runs grading with every file named
+"truth" blocked. `scripts/validate_grades.py` is the only step that reads
+the truth, and it writes `grades_validation.json`.
+
+### How the inputs were built
+
+- **Health** on the repo's one standard (`health_rules.sampler_checks`),
+  not the export's own `status`.
+  - Meridian's exports say PASS. On the standard, D's 11C and E's
+    meridian_fit are REVIEW.
+  - E's meridian_calibrated FAILs (R-hat 1.057, verdict "Not reliable").
+    It is D and left out of agreement and the headline.
+- **Not assessed, everywhere:**
+  - prior contraction: no exporter writes prior ROI draws yet (build
+    step 5);
+  - prior sensitivity: not run;
+  - the predictive check: no export has a holdout;
+  - `priors-imply-absurd-media-share`: `prior_check.json` isn't
+    committed;
+  - `converged-but-wrong`: no usable registry reference.
+- **Mediator shares** come from Shapley in `diagnose_data`'s mediator
+  check (`details.mediator_shares`). For D's temperature: search 34%,
+  audio 28%, OLV 17%, TV 16%.
+- **The `prior-edge` entry** of the plan's B list is
+  `benchmark-prior-pins-carryover` (signal `prior_edge`). It is not
+  assessed: there are no prior draws.
+
+### Grades and the truth
+
+The headline is the lowest grade over the healthy models. Estimates are
+switch-off ROI, against true direct ROI.
+
+**Business D** (hb_plan, pymc_plan, meridian_plan_11c; all healthy):
+
+| Channel | Headline (ROI / curve) | Set by | Estimates | True direct |
+|---|---|---|---|---|
+| TV | C / C | shared blind spot (TV–OLV pair); identifiability; agreement; KB | 0.45, 0.43, 1.23 | 0.80 |
+| OLV | C / D | shared blind spot; identifiability; KB | 0.58, 0.63, 0.77 | 0.70 |
+| Search | C / C | shared blind spot (demand-following, OLV–search pair); KB | 17.03, 15.03, 18.12 | 1.50 |
+| Social | B / B | convergence (REVIEW); agreement (inconclusive); no experiment | 0.72, 1.42, 0.70 | 1.40 |
+| Display | C / D | identifiability (within-region cv 0.04) | 1.21, 1.36, 1.31 | 0.45 |
+| Audio | C / D | shared blind spot (temperature mediator, 28%); identifiability; KB | 1.92, 1.84, 2.56 | 0.65 |
+| Influencer | C / D | identifiability; KB (flights in high weeks) | 0.67, 0.79, 0.66 | 1.10 |
+
+**Business E** (hb_fit, pymc_fit, meridian_fit healthy; meridian_calibrated
+fails health):
+
+| Channel | Headline | Set by | Estimates (hb, pymc, meridian) | True direct |
+|---|---|---|---|---|
+| TV | D / D | agreement (the engines disagree, no single outlier) | 6.17, 6.14, 8.12 | 1.36 |
+| OLV | C / C | shared blind spot; identifiability; KB | 1.74, 0.98, 1.93 | 1.46 |
+| Streaming video | C / C | shared blind spot; identifiability; KB | 1.14, 0.71, 0.86 | 1.17 |
+| Social | C / C | shared blind spot; identifiability; KB | 1.63, 1.45, 2.38 | 1.66 |
+| Search | C / C | shared blind spot; identifiability; KB | 2.32, 1.87, 2.74 | 2.39 |
+| Performance Max | C / C | shared blind spot; identifiability; KB | 1.46, 1.27, 2.43 | 2.10 |
+| Programmatic display | C / C | shared blind spot; identifiability; KB | 0.75, 0.67, 0.73 | 0.70 |
+| Radio and print | C / C | KB (flights in high weeks) | 3.46, 2.72, 3.52 | 1.16 |
+| OOH/DOOH | C / C | shared blind spot; identifiability; KB | 0.53, 1.47, 0.49 | 0.76 |
+| CRM | C / C | shared blind spot (mediator); KB | 30.64, 2.58, 8.33 | 24.28 |
+
+**E's TV go-dark** is flagged for review. The combined test finds no
+contradiction for any model, so the experiment component is B. TV's D
+comes from agreement.
+
+### Validation
+
+| Criterion | Result |
+|---|---|
+| 1. No confident miss (A/B within 50% of direct, no 90% miss > 25% off) | **passed, narrowly**: 3 A/B units, all D's social (true direct 1.40). hb 0.72 is 48.6% low and Meridian 11C's 0.70 is 49.6% low, both inside 50% and with 90% intervals covering the truth; PyMC-Marketing's 1.42 is 1.6% high |
+| 2. Grades separate (median error A/B < C/D) | **failed**: A/B 0.49 (n = 3) against C/D 0.40 (n = 48) |
+| 3. E's TV and D's search at most C | passed: D and C |
+| 4. Planted cases | passed: D's TV and OLV C; E's social experiment not A; meridian_calibrated's stuck chains D |
+
+**Criterion 2 failed, so the work stopped there.** No rule or threshold
+was changed. Read with the failure:
+
+- **Only 3 of 51 healthy units reach B**, all on one channel (D's social).
+  The median over 3 is one unit, hb's 0.72 against 1.40.
+- **The caps put nearly everything at C.**
+  - E has 17 collinear pairs and 4 mediator controls, so the shared
+    blind-spot cap reaches 9 of 10 channels.
+  - With no experiment backing, nothing can pass B.
+  - So C/D holds both the engines' close channels (E's display 0.67–0.75
+    against 0.70) and their wild ones (CRM, search on D).
+- **Criterion 2 stays failed for this round.** Decision (2026-12-10,
+  Youssef): from the next validation round, a criterion is judged only
+  with a minimum count (e.g. at least 8 A/B results). Below it, the
+  criterion is "not judged: too few results". This round is not
+  re-judged.
+- **A readout flagged for review always fires
+  `experiment-readout-confounded` (C).** The B of decision 11 then can't
+  set a channel above C. It is reported, not changed.

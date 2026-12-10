@@ -93,6 +93,28 @@ Changed when it lands.
   and approved thresholds:
   [docs/fitting_plans/phase3_evidence.md](docs/fitting_plans/phase3_evidence.md).
 
+- **Evidence grades on businesses D and E (Phase 3).**
+  - `rapid_mmm.grading` builds each component from committed outputs:
+    health on the repo's standard, the per-chain block, `diagnose_data`'s
+    checks, the knowledge base's caps, the registry readouts with the
+    combined contradiction test.
+  - `scripts/grade_businesses.py` writes `data/<business>/grades.json`.
+    Every component's value is in it, with the cap that set each grade.
+  - Grading reads no truth file. `scripts/validate_grades.py` is the only
+    step that does.
+  - Validation criterion 2 (A/B channels err less than C/D) **fails**: 3
+    A/B units, median error 0.49, against 0.40 for C/D. Criteria 1, 3 and
+    4 pass. No rule or threshold was changed
+    ([results](docs/fitting_plans/phase3_evidence.md#results-2026-12-10)).
+  - **Not assessed:**
+    - prior contraction, on every model: no exporter writes prior ROI
+      draws yet;
+    - the predictive check: no export has a holdout.
+  - `diagnose_data`'s mediator check reports Shapley shares per control
+    (`mediator_shares`). Its identifiability and confounding checks list
+    the channels they flag (`flagged`).
+  - Knowledge-base entries carry `grade_cap` and `shared_blind_spot`.
+
 - **`diagnose_data`: is the data ready for a mix model?** (Phase 2;
   [plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP tool
   and the `rapid-mmm-diagnose` command run six groups of checks on a fit
@@ -183,6 +205,24 @@ Changed when it lands.
     (`exclude_from_calibration`, which the registry honours).
 
 ### Fixed
+
+- **Export health status follows the shared convergence standard.**
+  - The bug: Meridian's exporter took `status` from Meridian's own review,
+    which said PASS at R-hat 1.025, 1.038 and 1.057 (the last one is a
+    FAIL on the standard).
+  - The fix: `health_rules.apply_standard` raises `status` to the worst
+    of the engine's status and the shared checks. The engine's status is
+    kept as `engine_status`. The Meridian exporter calls it; hb and
+    PyMC-Marketing already used the shared checks.
+  - Four saved exports were re-graded in place without refitting
+    (`export_common.regrade_status`, recorded in `health.regraded`):
+    business D's meridian_plan_11c (now REVIEW) and pymc_fit (an older
+    export: REVIEW → FAIL at R-hat 3.8); business E's meridian_fit
+    (REVIEW) and meridian_calibrated (FAIL).
+  - No verdict changed: `model_health` already applied the standard on
+    load.
+  - Business C's meridian_before stays lenient: its data is frozen. A
+    strict xfail marks it.
 
 - **Masked region-weeks are no longer scored as a test set.** Meridian's
   holdout carries them, so business D's 11C fit was graded "Not reliable"

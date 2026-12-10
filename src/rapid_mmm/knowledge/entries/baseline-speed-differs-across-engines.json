@@ -42,5 +42,7 @@
   "learnings": [
     "docs/learnings/engines.md#pymc-marketings-time-varying-intercept-the-lengthscale-is-in-weeks"
   ],
+  "grade_cap": "B",
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

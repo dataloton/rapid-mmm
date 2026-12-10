@@ -51,5 +51,7 @@
   "learnings": [
     "docs/learnings/engines.md#indicator-controls-become-per-region-intercepts-after-scaling"
   ],
+  "grade_cap": null,
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

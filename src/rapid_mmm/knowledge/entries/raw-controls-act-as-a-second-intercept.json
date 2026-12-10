@@ -52,5 +52,7 @@
     "docs/learnings/engines.md#unscaled-controls-make-a-second-intercept",
     "docs/learnings/engines.md#pymc-marketings-intercept-prior-under-a-time-varying-intercept"
   ],
+  "grade_cap": null,
+  "shared_blind_spot": false,
   "added": "2026-12-09"
 }

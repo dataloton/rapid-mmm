@@ -62,5 +62,7 @@
   "learnings": [
     "docs/learnings/experiments.md#agreement-isnt-evidence-under-a-shared-confounder"
   ],
+  "grade_cap": "C",
+  "shared_blind_spot": true,
   "added": "2026-12-09"
 }

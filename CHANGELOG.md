@@ -156,6 +156,18 @@ Changed when it lands.
     Binding reasons with no mapped action are named beside it.
   - **`grades_summary.md`** per business, from the same function the
     grades tool will use.
+- **`grade_models`, an MCP tool for evidence grades**
+  ([docs/tools.md](docs/tools.md#grade_models)).
+  - It grades a dataset (a folder with a `grading.json`) or a list of
+    export folders with their fit configs and the diagnosis config.
+  - It writes `grades.json` and `grades_summary.md`, by default into a
+    git-ignored `grades_output/` inside the folder given, never over a
+    dataset's committed files unless asked.
+  - It returns the summary text and the "where to start" list, with
+    paths relative to the folder given. It never reads a truth file.
+  - `scripts/grade_businesses.py` writes the committed grades through
+    the same code, from each business's new `grading.json`. Its output
+    is unchanged byte for byte.
   - **R36:** a health status raised by the shared standard now says so in
     its summary; the four re-graded exports' summaries were rewritten in
     place (no refit).

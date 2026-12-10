@@ -20,6 +20,7 @@ sample models. Back to the [README](../README.md).
 | `get_creative_effectiveness(channel?)` | hb only: each creative's effect per unit of spend against its channel's average, with interval, P(above average) and a plain reading; flagged creatives; attribute effects (such as 15s vs 30s) |
 | `diagnose_data(config, experiments?, currency?, strict?, readiness?)` | Before any fit: is the data ready? Six groups of checks plus the readiness questionnaire, each with a status, a plain finding and knowledge-base entries; a verdict (ready, ready with caution, not ready) and a short summary |
 | `readiness_questionnaire(config, answers?, group?)` | The questions about what the data can't say, one group at a time; given answers, checks them, writes `readiness.json` next to the config and returns the rerun diagnosis's verdict and summary |
+| `grade_models(dataset?, exports?, configs?, diagnosis_config?, uncalibrated?, out_dir?)` | Evidence grades A–D per model and channel and each channel's headline; writes `grades.json` and `grades_summary.md` (by default into `grades_output/`) and returns the summary and where to start: channels by spend share, each with the one action that would raise its grade |
 
 Every tool except `list_models`, `compare_models` and `get_mta_crosscheck`
 also takes an optional `model`, the name of a loaded MMM; it defaults to the
@@ -590,6 +591,76 @@ A column that isn't in the data is refused:
 ```json
 {"status": "rejected", "problems": ["brand_metrics: brand_love is not in the data"],
  "note": "Nothing was written: fix these answers and send them again."}
+```
+
+## `grade_models`
+
+How far can each channel's numbers be trusted? The tool grades every
+model × channel from A to D on five components:
+- convergence;
+- identifiability (the data, and how far the posterior narrowed the
+  prior);
+- agreement between engines;
+- experiment backing;
+- knowledge-base caps.
+
+Each channel's headline is the lowest grade over the models that pass
+health. The rules are in
+[phase3_evidence.md](fitting_plans/phase3_evidence.md), and
+[evidence.md](evidence.md) explains them. **The tool never reads a truth
+file:** grades must be computable for a real client.
+
+**What to give it,** one of:
+- `dataset`: a folder with a `grading.json` naming its diagnosis config
+  and the models to grade. Business D and E each have one.
+- `exports`: export folders, with `configs` (each one's fit config, in
+  the same order: its controls feed the mediator check) and
+  `diagnosis_config` (the dataset's `diagnose_data` config). Models are
+  named by their folders. `uncalibrated` maps a calibrated export to the
+  export it was converted from.
+
+**What it writes:** `grades.json` and `grades_summary.md`.
+- **By default** they go into `grades_output/` inside the folder given
+  (the dataset folder, or the export folders' common parent). That
+  folder is git-ignored at any depth.
+- **A dataset's own `grades.json` is replaced only if you pass that
+  folder as `out_dir`.** The committed ones are written by
+  `scripts/grade_businesses.py`, through the same code.
+- **Paths** in the files and the answer are relative to the folder
+  given. The dataset's label is that folder's name.
+
+**What it returns:**
+- the summary: the same text as `grades_summary.md`, made by one
+  function from the file's own data, so the answer, the file and the
+  summary can't disagree;
+- `where_to_start`: channels by spend share, each with the one action
+  that would raise its grade and any binding reason no action is mapped
+  to;
+- the headline grades, with their bootstrap stability.
+
+Bad arguments return an `error` and write nothing.
+
+Real output on business E (`dataset="data/business_e"`), with the
+summary and most of the list left out:
+
+```json
+{"written": ["grades_output/grades.json", "grades_output/grades_summary.md"],
+ "paths_relative_to": "business_e", "reads_truth": false,
+ "healthy_models": ["hb_fit", "pymc_fit", "meridian_fit"],
+ "where_to_start": [{"channel": "streaming_video", "spend_share": 0.1985, "roi_grade": "C",
+                     "action": "run a test", "unmapped": ["identifiability's data part"]},
+                    {"channel": "tv", "spend_share": 0.1424, "roi_grade": "D",
+                     "action": "run a test", "unmapped": []}],
+ "headline": {"search": {"roi_grade": "D", "curve_grade": "D",
+                         "stability": {"roi_grade": {"holds": 0.998, "resamples": 1000}, "...": "..."}}}}
+```
+
+The summary's "Where to start" for the same call begins:
+
+```
+1. **streaming_video** (20% of spend, grade C): run a test; not mapped: identifiability's data part
+2. **tv** (14% of spend, grade D): run a test
+3. **pmax** (13% of spend, grade D): more spend variation, or run a test
 ```
 
 ## Smooth response curves

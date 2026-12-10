@@ -486,6 +486,40 @@ def readiness_questionnaire(config: str, answers: dict | None = None, group: str
         return {"error": str(e)}
 
 
+@mcp.tool()
+def grade_models(dataset: str | None = None, exports: list[str] | None = None,
+                 configs: list[str] | None = None, diagnosis_config: str | None = None,
+                 uncalibrated: dict[str, str] | None = None, out_dir: str | None = None) -> dict:
+    """How far can each channel's numbers be trusted? Evidence grades A-D.
+
+    Give `dataset`, a folder with a grading.json (its diagnosis config and
+    the models to grade), or `exports`: export folders, with `configs` (each
+    one's fit config, in the same order) and `diagnosis_config` (the
+    dataset's diagnose_data config); `uncalibrated` maps a calibrated
+    export to the export it was converted from. Grades every model x
+    channel on convergence, identifiability, agreement between engines,
+    experiment backing and knowledge-base caps, then each channel's
+    headline (the lowest over the models that pass health). Writes
+    grades.json and grades_summary.md into `out_dir`, by default a
+    `grades_output` folder inside the folder given (the dataset folder, or
+    the export folders' common parent): a dataset's own grades.json is
+    replaced only if you pass that folder as `out_dir`. Returns the
+    summary, the same text as the file, with "where to start": channels by
+    spend share, each with the one action that would raise its grade.
+    Paths in the answer and the files are relative to the folder given.
+    Never reads a truth file.
+    """
+    try:
+        from .grading import grade_models as _grade
+    except ImportError as e:              # numpy and pandas are the "diagnose" extra
+        return {"error": f"grade_models needs numpy and pandas: pip install 'rapid-mmm[diagnose]' ({e})"}
+    try:
+        return _grade(dataset=dataset, exports=exports, configs=configs, diagnosis_config=diagnosis_config,
+                      uncalibrated=uncalibrated, out_dir=out_dir)
+    except (ValueError, OSError, KeyError) as e:
+        return {"error": str(e)}
+
+
 def main() -> None:
     mcp.run()
 

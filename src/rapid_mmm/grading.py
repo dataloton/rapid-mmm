@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 from typing import Mapping
 
@@ -462,3 +463,142 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
             "flagged_pairs": sorted([sorted(p) + [w] for p, w in {
                 frozenset((a, b)): why for a, fl in flags.items() for b, why in fl["flagged_pairs"].items()
             }.items()])}
+
+
+# --- Writing grades (the script and the grade_models tool share this) ------
+
+MANIFEST = "grading.json"
+DEFAULT_OUT = "grades_output"    # grade_models' default, inside the folder it was given
+
+
+def _label(path: str | Path, root: Path | None) -> str:
+    """A path as written into grades.json: relative to ``root`` when it is
+    inside it (committed files carry no local paths), else absolute."""
+    p = Path(path).resolve()
+    if root is not None:
+        try:
+            return p.relative_to(Path(root).resolve()).as_posix()
+        except ValueError:
+            try:                         # outside root: "../..." on the same drive
+                return Path(os.path.relpath(p, Path(root).resolve())).as_posix()
+            except ValueError:           # another drive (Windows): no relative path exists
+                pass
+    return p.as_posix()
+
+
+def load_manifest(dataset: str | Path) -> tuple[Path, dict]:
+    """A dataset folder's grading.json: the diagnosis config and the models
+    to grade ({name: {"export", "config", optional "uncalibrated"}}), with
+    paths resolved against the folder."""
+    d = Path(dataset)
+    f = d / MANIFEST
+    if not f.is_file():
+        raise ValueError(f"{d} has no {MANIFEST}: give the export folders, their fit configs "
+                         "and the diagnosis config instead")
+    man = json.loads(f.read_text(encoding="utf-8"))
+    models = {}
+    for name, spec in man["models"].items():
+        models[name] = {"export": d / spec["export"], "config": d / spec["config"]}
+        if spec.get("uncalibrated"):
+            models[name]["uncalibrated"] = d / man["models"][spec["uncalibrated"]]["export"] \
+                if spec["uncalibrated"] in man["models"] else d / spec["uncalibrated"]
+    return d / man["diagnosis_config"], models
+
+
+def models_from_exports(exports: list[str], configs: list[str],
+                        uncalibrated: Mapping[str, str] | None = None) -> dict:
+    """Models named by their export folder's name. ``configs[i]`` is the fit
+    config of ``exports[i]`` (its controls feed the mediator check);
+    ``uncalibrated`` maps a calibrated export (folder or name) to the export
+    it was converted from."""
+    if not exports:
+        raise ValueError("give a dataset folder or at least one export folder")
+    if len(configs or []) != len(exports):
+        raise ValueError(f"give one fit config per export folder ({len(exports)} exports, "
+                         f"{len(configs or [])} configs)")
+    models: dict = {}
+    for e, c in zip(exports, configs):
+        name = Path(e).name
+        if name in models:
+            raise ValueError(f"two export folders are named {name}: model names come from folder names")
+        for p, what in ((Path(e) / "model_info.json", "export folder"), (Path(c), "fit config")):
+            if not p.is_file():
+                raise ValueError(f"no {what} at {p.parent if what == 'export folder' else p}")
+        models[name] = {"export": Path(e), "config": Path(c)}
+    for cal, unc in (uncalibrated or {}).items():
+        name = Path(cal).name
+        if name not in models:
+            raise ValueError(f"uncalibrated: {cal} is not one of the export folders")
+        models[name]["uncalibrated"] = Path(unc)
+    return models
+
+
+def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], out_dir: str | Path, *,
+                 root: str | Path | None = None, dataset_label: str | None = None) -> tuple[dict, str]:
+    """Grade, write grades.json and grades_summary.md into ``out_dir``, and
+    return (the grades as written, the summary). The summary is
+    ``grades.summary_markdown`` of the file's own text, so the file, the
+    summary and the tool's answer can't disagree. Paths are written relative
+    to ``root`` when inside it."""
+    res = grade_dataset(diagnosis_config, models)
+    res["dataset"] = dataset_label or _label(Path(diagnosis_config).parent.parent, root)
+    for m in res["models"].values():
+        m["export"] = _label(m["export"], root)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(res, indent=1, default=float) + "\n"
+    (out / "grades.json").write_text(text, encoding="utf-8", newline="\n")
+    written = json.loads(text)
+    summary = grades.summary_markdown(written)
+    (out / "grades_summary.md").write_text(summary, encoding="utf-8", newline="\n")
+    return written, summary
+
+
+def grade_models(dataset: str | None = None, exports: list[str] | None = None,
+                 configs: list[str] | None = None, diagnosis_config: str | None = None,
+                 uncalibrated: Mapping[str, str] | None = None, out_dir: str | None = None) -> dict:
+    """The grade_models tool: grade a dataset (a folder with grading.json)
+    or a list of export folders, write grades.json and grades_summary.md,
+    and return the summary text with the "where to start" list. Never reads
+    a truth file.
+
+    The files go to ``out_dir``, by default ``grades_output/`` inside the
+    folder given (the dataset folder, or the export folders' common
+    parent), so a dataset's own grades.json is replaced only when the
+    caller passes that folder as ``out_dir``. Every path in the files and
+    the answer is relative to the folder given, the dataset's label is that
+    folder's name, and an ``out_dir`` with no relative path to it (another
+    drive) is returned as the caller wrote it."""
+    if dataset and exports:
+        raise ValueError("give a dataset folder or export folders, not both")
+    if not dataset and not exports:
+        raise ValueError("give a dataset folder or at least one export folder")
+    if dataset:
+        diag_cfg, models = load_manifest(dataset)
+        if diagnosis_config:
+            diag_cfg = Path(diagnosis_config)
+        given = Path(dataset).resolve()
+    else:
+        if not diagnosis_config:
+            raise ValueError("with export folders, give the dataset's diagnosis config (diagnose_data's config)")
+        models = models_from_exports(exports or [], configs or [], uncalibrated)
+        diag_cfg = Path(diagnosis_config)
+        given = Path(os.path.commonpath([str(Path(e).resolve().parent) for e in exports]))
+    if not Path(diag_cfg).is_file():
+        raise ValueError(f"no diagnosis config at {diag_cfg}")
+    out = Path(out_dir) if out_dir else given / DEFAULT_OUT
+
+    def shown(f: str) -> str:
+        label = _label(out / f, given)
+        return label if not Path(label).is_absolute() else str(Path(out_dir) / f).replace("\\", "/")
+
+    written, summary = write_grades(diag_cfg, models, out, root=given, dataset_label=given.name)
+    return {"summary": summary,
+            "where_to_start": written["raise_ranking"],
+            "headline": {c: {"roi_grade": h.get("roi_grade"), "curve_grade": h.get("curve_grade"),
+                             "stability": h.get("stability")}
+                         for c, h in written["headline"].items()},
+            "healthy_models": written["healthy_models"],
+            "written": [shown("grades.json"), shown("grades_summary.md")],
+            "paths_relative_to": given.name,
+            "reads_truth": written["reads_truth"]}

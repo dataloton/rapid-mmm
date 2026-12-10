@@ -236,6 +236,7 @@ def test_server_tools_registered():
         "analyze_experiment",
         "diagnose_data",
         "readiness_questionnaire",
+        "grade_models",
     }
     assert server.get_channel_roi("search")["roi"] == pytest.approx(3.8)  # switch-off ROI since v0.9: own 3.5 + supplied tv x search synergy 30,000 / 100,000
     assert server.optimize_budget(max_change_pct=0.3)["total_change"] > 0

@@ -799,6 +799,11 @@ every graded model. Meridian's prior width comes from its LogNormal σ.
   pairs.
 - **Ranking actions:** rank by spend share *and* by the grade's distance
   from B, not by spend share alone.
+- **An action for identifiability's data part:** it binds with no mapped
+  action on 8 channels (D's TV, OLV, audio and influencer; E's OLV,
+  streaming video, programmatic display and OOH/DOOH), so the summary
+  shows "not mapped: identifiability's data part" there. Map it to an
+  action (recorded 2026-12-10, Youssef).
 - **Discrimination:** C/D intervals cover the truth 71% of the time
   against a nominal 90% (56–83%), so the intervals run narrow. The misses
   are mostly biases all engines share. See

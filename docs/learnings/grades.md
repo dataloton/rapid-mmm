@@ -243,3 +243,24 @@ test lifts every mapped cap. A channel gets:
 
 Reasons with no mapped action are named beside it rather than dropped,
 so the list doesn't promise that the action alone lifts the grade.
+
+## A tool that writes files
+
+`grade_models` writes `grades.json` and `grades_summary.md`. Two risks:
+- **Overwriting committed results.** A call on `data/business_d` would
+  replace the committed grades, so by default the tool writes into a
+  `grades_output/` folder inside the folder given. That folder is
+  git-ignored at any depth, with a test using `git check-ignore`. The
+  committed files are replaced only when the caller passes the dataset
+  folder as `out_dir`. The script writes them through the same
+  `write_grades`.
+- **Leaking local paths** into the answer or the files. Paths are made
+  relative to the folder given, with `../` when outside it. A test scans
+  the answer and both files for the temporary folder, the repository, the
+  home folder and any drive letter.
+
+The no-truth test runs the tool on a copy of business D's grading inputs
+without `truth.json`. Any read of a file named like a truth file is also
+refused, so the test fails both when the tool needs the file and when it
+merely opens it. Apart from the paths, the copy's output equals the
+committed files.

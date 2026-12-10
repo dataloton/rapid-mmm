@@ -99,3 +99,6 @@ data/business_e/*/hb_model/
 data/business_e/*/pymc_model.nc
 data/business_e/*.zip
 data/business_e/**/*.log
+# grade_models' default output folder, at any depth (the committed grades are written by
+# scripts/grade_businesses.py, not into this folder)
+grades_output/

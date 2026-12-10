@@ -72,9 +72,30 @@ def by_check(res: dict) -> dict:
     return {c["check"]: c for c in res["checks"]}
 
 
+# The clean panel's readiness questionnaire: every question answered, nothing
+# that feeds a warning (added 2026-12-10 with the questionnaire, a test change:
+# without it the questionnaire check warns, so "ready" needs an answered file).
+CLEAN_READINESS = {"schema_version": 1, "answers": {
+    "kpi": {"column": "revenue", "currency": "USD"},
+    "decision": "next year's budget split",
+    "brand_metrics": "none", "known_drivers": "none", "business_events": "none",
+    "media_buying": {"how": "planned quarterly, flights not tied to promotions"},
+    "experiments": "none", "seasonality": "a yearly cycle, in the data",
+    "competitor_data": "none", "data_quirks": "none"}}
+
+
 @pytest.fixture(scope="module")
 def clean(tmp_path_factory):
-    return dg.diagnose(write(tmp_path_factory.mktemp("clean"), clean_panel()))
+    config = write(tmp_path_factory.mktemp("clean"), clean_panel())
+    (config.parent / "readiness.json").write_text(json.dumps(CLEAN_READINESS), encoding="utf-8")
+    return dg.diagnose(config)
+
+
+def test_clean_panel_without_a_questionnaire_warns_only_about_it(tmp_path):
+    res = dg.diagnose(write(tmp_path, clean_panel()))
+    flagged = {c["check"] for c in res["checks"] if c["status"] in ("warn", "block")}
+    assert flagged == {"readiness.questionnaire"} and res["verdict"] == "ready with caution"
+    assert "metrics the marketing aims to move are not declared" in by_check(res)["readiness.questionnaire"]["finding"]
 
 
 @pytest.fixture(scope="module")
@@ -136,21 +157,65 @@ def test_business_d_awareness_as_a_mediator(tmp_path):
 
 @pytest.mark.xfail(strict=True, reason=(
     "Known miss, reported 2026-12-10: undeclared, business D's awareness scores R² 0.13 on "
-    "media adstocked at 0.5 with lags 0-4, under the 0.3 fixed before it was computed. A slow "
-    "brand stock needs a longer memory; changing the rule is Youssef's decision."))
+    "media adstocked at 0.5 with lags 0-4, under the 0.3 fixed before it was computed. Long "
+    "memories (0.8 and 0.95, lags 0-13) were tried after the miss and failed their guard "
+    "(test_long_mediator_memories_fail_their_guard). The route for such metrics is the "
+    "readiness questionnaire's brand_metrics answer, which declares them as mediators "
+    "(tests/test_questionnaire.py; plan change (e)). Flips only if the clean panel stays "
+    "silent and awareness reaches 0.3."))
 def test_business_d_awareness_is_found_undeclared(d_res):
     assert "awareness" in d_res["confounding.mediators"]["details"]["undeclared"]
+
+
+def test_long_mediator_memories_fail_their_guard(tmp_path, monkeypatch):
+    """Why the check keeps the short memory (plan, change (a)): with the long
+    memories added, the clean panel's temperature is flagged, and business
+    D's awareness still isn't. If either changes, revisit the decision."""
+    monkeypatch.setattr(ck, "MEDIATOR_MEMORIES", ck.MEDIATOR_MEMORIES + ck.LONG_MEMORIES_REJECTED)
+    clean = by_check(dg.diagnose(write(tmp_path, clean_panel())))["confounding.mediators"]
+    assert clean["status"] == "warn" and "temperature" in clean["details"]["undeclared"]
+    d = by_check(dg.diagnose(BD / "diagnosis" / "config.json"))["confounding.mediators"]["details"]
+    assert d["r_squared"]["awareness"] < ck.MEDIATOR_R2
+    assert d["best_memory"]["awareness"].startswith("decay 0.95")
 
 
 # ------------------------------------------------------------- business E
 
 def test_business_e_social_and_search_readouts_are_flagged(e_res):
     for test, kinds in (("e-social-double-quebec", {"driver_moved"}),
-                        ("e-search-pause-west", {"driver_moved"})):
+                        ("e-search-pause-west", {"driver_moved", "pre_trend"})):
         c = e_res[f"experiments.{test}"]
         assert c["status"] == "warn" and c["entries"] == ["experiment-readout-confounded"]
         assert kinds <= set(c["details"]["found"])
+        assert c["details"]["pre_period_source"] == "record"
+    # The record's pre-period gives the dataset's own readout figure.
+    assert e_res["experiments.e-search-pause-west"]["details"]["pre_gap_drift_pct"] == -2.37
     assert "brand_consideration" in e_res["experiments.e-social-double-quebec"]["details"]["driver_z"]
+
+
+def test_readout_falls_back_to_the_generic_pre_period(tmp_path):
+    """A record without pre_period gets the generic rule, and says so."""
+    import shutil
+
+    exp = tmp_path / "experiments"
+    shutil.copytree(BE / "experiments", exp)
+    for f in exp.glob("*.json"):
+        r = json.loads(f.read_text(encoding="utf-8"))
+        r.pop("pre_period")
+        f.write_text(json.dumps(r), encoding="utf-8")
+    c = by_check(dg.diagnose(BE / "diagnosis" / "config.json", experiments=exp))["experiments.e-search-pause-west"]
+    assert c["details"]["pre_period_source"].startswith("generic")
+    assert "pre_trend" not in c["details"]["found"]                  # -0.01% on the generic pre-period
+
+
+def test_registry_checks_the_pre_period():
+    from rapid_mmm import registry
+
+    rec = json.loads((BE / "experiments" / "e-search-pause-west.json").read_text(encoding="utf-8"))
+    bad = dict(rec, pre_period={"start_date": rec["start_date"], "end_date": rec["end_date"]})
+    with pytest.raises(ValueError, match="before the test starts"):
+        registry.validate(bad)
+    assert registry.validate(rec)["pre_period"] == rec["pre_period"]
 
 
 def test_mediators_flag_business_e_organic_search(e_res):
@@ -370,3 +435,30 @@ def test_moved_checks_still_write_the_committed_outputs(tmp_path):
         os.chdir(cwd)
     assert json.loads((tmp_path / "ec.json").read_text(encoding="utf-8")) == \
         json.loads((BE / "checks.json").read_text(encoding="utf-8"))["main"]
+
+
+# ------------------------------------------------------------- design_experiment and anomalies
+
+def test_design_warns_when_d_outage_falls_in_what_it_leans_on():
+    """Business D's outage (Southwest Ontario, 2024-09-02 to 09-16): with a
+    70-week matching pre-period it falls inside it; with the default 26 it
+    doesn't, and only the Calgary spike (2025-07-07) does."""
+    from rapid_mmm.design import design_experiment
+    from rapid_mmm.geo_data import load_workspace_panel
+    from rapid_mmm.results import MMMResults
+
+    panel = load_workspace_panel(BD)
+    models = {"hb": MMMResults.load(BD / "hb_plan")}
+    events = dg.anomaly_events(BD / "diagnosis" / "config.json")
+    assert {(e["geo"], e["first_week"]) for e in events} == {("on_southwest", "2024-09-02"),
+                                                              ("ab_calgary", "2025-07-07")}
+    kw = dict(design="go_dark", channel="tv", weeks=8, n_sims=300, suggest=False, seed=0, anomalies=events)
+    long = design_experiment(models, panel, pre_weeks=70, **kw)
+    hit = {a["geo"]: a for a in long["anomalies_in_design"]}
+    assert "the matching pre-period" in hit["on_southwest"]["in"]
+    assert any("on_southwest" in w and "2024-09-02 to 2024-09-16" in w for w in long["warnings"])
+    short = design_experiment(models, panel, **kw)
+    pre = {a["geo"] for a in short["anomalies_in_design"] if "the matching pre-period" in a["in"]}
+    assert pre == {"ab_calgary"}
+    none = design_experiment(models, panel, **{**kw, "anomalies": None})
+    assert none["anomalies_in_design"] == []

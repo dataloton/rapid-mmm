@@ -178,6 +178,11 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.9.1 · A readout's pre-trend flag depends on its pre-period rule (business E search: -2.37% on its own rule, -0.01% on holiday weeks). [→](learnings/diagnosis.md#the-readouts-pre-period-rule-decides-the-drift)
 - 2026-12-10 · v0.9.1 · Only a declared driver explains an anomaly, and only a low one; the first version explained business D's spike away. [→](learnings/diagnosis.md#only-a-declared-driver-explains-an-anomaly-and-only-a-low-one)
 - 2026-12-10 · v0.9.1 · hb resolves `csv_path` against the config's folder, PyMC-Marketing and Meridian against the working folder. [→](learnings/diagnosis.md#fit-configs-resolve-csv_path-differently)
+- 2026-12-10 · v0.9.1 · Long mediator memories (0.8/0.95, lags 0-13) failed their guard (clean panel's temperature 0.34; D's awareness 0.17): keep the short one, ask for brand-health columns instead. [→](learnings/diagnosis.md#long-mediator-memories-fit-seasonal-controls-by-chance)
+- 2026-12-10 · v0.9.1 · A readout's pre-period belongs in its registry record (`pre_period`); the generic rule is the fallback and says so. [→](learnings/diagnosis.md#the-readouts-pre-period-belongs-in-its-record)
+- 2026-12-10 · v0.9.1 · design_experiment names anomaly events in its matching pre-period or placebo windows; the overlap is checked on the weeks the design leans on, not the test weeks (they lie ahead). [→](learnings/diagnosis.md#a-design-leans-on-past-weeks-check-them-for-anomalies)
+- 2026-12-10 · v0.9.1 · Data templates are tested through the diagnosis (merge, structure checks, documented columns, thresholds quoted from the constants). [→](learnings/diagnosis.md#data-templates-are-tested-through-the-diagnosis)
+- 2026-12-10 · v0.9.1 · The readiness questionnaire (`readiness.json` next to the config) is the source of truth for what the data can't say; each answer feeds a diagnose_data input, and without it the verdict can't be "ready". [→](learnings/diagnosis.md#the-readiness-questionnaire-feeds-the-diagnosis)
 
 ## Datasets
 

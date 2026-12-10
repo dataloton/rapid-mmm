@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "questions": {
+    "kpi": "Which column is the KPI the model explains, and in what currency is money recorded? Answer {\"column\": ..., \"currency\": ...}.",
+    "decision": "What decision will the model support (for example next year's budget split, whether to keep a channel)?",
+    "brand_metrics": "Which brand-health, awareness, consideration or other metrics is the marketing meant to move? Name the data columns, or \"none\".",
+    "known_drivers": "Which non-media drivers are known to move sales (price, promotion, distribution, stock-outs)? Name the data columns, or \"none\".",
+    "business_events": "Which business events had dates (launches, outages, strikes, recalls)? A list of {\"what\", \"first_week\", \"last_week\", \"geos\"}, or \"none\".",
+    "media_buying": "How is media bought, and do flights line up with promotions or seasons? Answer {\"how\": ..., \"aligned\": {channel: [\"promotions\" | \"season\" | a column]}}.",
+    "experiments": "Which experiments have already run? The path of an experiments.csv (templates/data/experiments.csv), or \"none\".",
+    "seasonality": "What seasonality is known (peaks, holidays)? Text, or {\"notes\": ..., \"columns\": [...]} naming the columns that carry it.",
+    "competitor_data": "Which competitor data is available? Name the data columns, or \"none\".",
+    "data_quirks": "Any definition changes, tracking breaks or missing periods? A list of {\"what\", \"kind\" (definition_change, tracking_break, missing_period), \"first_week\", \"last_week\", \"geos\", \"columns\"}, or \"none\"."
+  },
+  "answers": {
+    "kpi": null,
+    "decision": null,
+    "brand_metrics": null,
+    "known_drivers": null,
+    "business_events": null,
+    "media_buying": null,
+    "experiments": null,
+    "seasonality": null,
+    "competitor_data": null,
+    "data_quirks": null
+  }
+}

@@ -65,8 +65,25 @@ moves to Fixed or Changed when it lands.
     business E's readout checks into `rapid_mmm.diagnose`. The scripts
     wrap them, and a test holds their committed outputs unchanged.
   - New `diagnose` extra (numpy, pandas); `dev` gains pandas.
-  - Known misses: business D's undeclared awareness, and business E's
-    search pre-trend (see the plan's results).
+  - Known miss: business D's undeclared awareness. Longer mediator
+    memories were tried and failed their guard (the plan's change (a)).
+  - A registry record's `pre_period` sets the readout check's pre-period.
+    Business E's records carry theirs (revision 3), so E's search
+    pre-trend is caught.
+  - `design_experiment` (tool argument `diagnosis_config`) names anomaly
+    events that fall in its matching pre-period or placebo windows.
+- **Readiness questionnaire** (`readiness.json` next to the config;
+  `--readiness`, the `readiness` argument of `diagnose_data`). Ten questions
+  are answered in a file, and each answer feeds the diagnosis: brand
+  metrics, known drivers, dated events and quirks, media buying,
+  experiments, seasonality and competitor data. A new
+  `readiness.questionnaire` check reports unanswered and unusable answers.
+  An MCP tool that asks the questions comes next.
+- **Data requirements and templates**
+  ([docs/data_requirements.md](docs/data_requirements.md),
+  `templates/data/`): what each weekly file and the experiments file
+  need, tested against `diagnose_data`. `registry.records_from_csv` reads
+  the experiments template.
 
 - **A modelling knowledge base** (`src/rapid_mmm/knowledge/`, packaged
   with the library; [docs/knowledge.md](docs/knowledge.md)). It holds 19

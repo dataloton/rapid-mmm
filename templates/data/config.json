@@ -1,0 +1,18 @@
+{
+  "csv_path": "weekly.csv",
+  "date_column": "date",
+  "geo_column": "geo",
+  "target_column": "sales",
+  "currency": "CAD",
+  "channel_columns": {
+    "tv_spend": "tv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "control_columns": ["price", "promo_share", "temperature", "holiday"],
+  "diagnosis": {
+    "mediators": ["awareness", "consideration"],
+    "drivers": ["price", "promo_share"],
+    "monthly": []
+  }
+}

@@ -35,12 +35,14 @@ def summary(v: str, checks: list[dict]) -> list[str]:
 
 
 def diagnose(config: str | Path, *, experiments: str | Path | None = None,
-             currency: str | None = None) -> dict:
+             currency: str | None = None, readiness: str | Path | None = None) -> dict:
+    """``readiness``: the readiness questionnaire's file (default:
+    readiness.json in the config's folder)."""
     from ..calibrate import portable_path
     from . import checks as ck
     from . import panel
 
-    p = ck.load(config, experiments=experiments, currency=currency)
+    p = ck.load(config, experiments=experiments, currency=currency, readiness=readiness)
     out = ck.structure(p)
     if any(c["status"] == "block" for c in out):
         rest = [ck._c(g, "not applicable", "Fix the blocking structure findings first.")
@@ -50,11 +52,22 @@ def diagnose(config: str | Path, *, experiments: str | Path | None = None,
         dc = panel.checks(p.df, p.date, p.geo, p.channels, list(p.controls))
         allc = (out + ck.anomaly_check(p) + ck.identifiability(p, dc) + ck.collinearity(p, dc)
                 + ck.confounding(p, dc) + ck.experiments(p))
+    allc += ck.readiness_check(p)
     v = verdict(allc)
     return {"verdict": v, "summary": summary(v, allc), "checks": allc,
             "data": {"config": portable_path(config), "geos": int(p.df[p.geo].nunique()),
                      "weeks": len(p.dates), "channels": p.channels, "controls": p.controls,
-                     "experiments": portable_path(p.experiments) if p.experiments else None}}
+                     "experiments": portable_path(p.experiments) if p.experiments else None,
+                     "readiness": portable_path(p.readiness.path) if p.readiness.path else None}}
+
+
+def anomaly_events(config: str | Path) -> list[dict]:
+    """The anomaly events diagnose_data flags (not those a declared driver
+    explains), for design_experiment's check."""
+    from . import checks as ck
+
+    p = ck.load(config)
+    return ck.anomaly_check(p)[0]["details"].get("events") or []
 
 
 class DataNotReady(SystemExit):
@@ -82,9 +95,10 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("config")
     ap.add_argument("--experiments")
     ap.add_argument("--currency")
+    ap.add_argument("--readiness", help="the readiness questionnaire (default: readiness.json next to the config)")
     ap.add_argument("--out")
     a = ap.parse_args(argv)
-    res = diagnose(a.config, experiments=a.experiments, currency=a.currency)
+    res = diagnose(a.config, experiments=a.experiments, currency=a.currency, readiness=a.readiness)
     text = json.dumps(res, indent=1, default=str) + "\n"
     if a.out:
         Path(a.out).write_text(text, encoding="utf-8", newline="\n")

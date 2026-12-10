@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "answers": {
+    "kpi": {"column": "sales", "currency": "CAD"},
+    "decision": "Next year's budget split across TV, search and social",
+    "brand_metrics": ["awareness", "consideration"],
+    "known_drivers": ["price", "promo_share"],
+    "business_events": [
+      {"what": "Warehouse strike cut deliveries in the north", "first_week": "2025-01-13",
+       "last_week": "2025-01-20", "geos": ["north"]}
+    ],
+    "media_buying": {
+      "how": "TV bought quarterly through an agency; search and social bought weekly in-house",
+      "aligned": {"tv": ["season"], "social": ["promo_share"]}
+    },
+    "experiments": "experiments.csv",
+    "seasonality": {"notes": "Peaks before the winter holidays; holiday weeks are flagged", "columns": ["holiday"]},
+    "competitor_data": "none",
+    "data_quirks": [
+      {"what": "Sales switched from gross to net of returns", "kind": "definition_change",
+       "first_week": "2025-02-03", "columns": ["sales"]}
+    ]
+  }
+}

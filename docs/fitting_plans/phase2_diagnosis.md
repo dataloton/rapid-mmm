@@ -364,3 +364,162 @@ awareness out.
   moving (z 3.48). That move may be the test's own effect.
 - **Stock-outs** are untestable on region-level data (see the corrections
   above).
+
+## Changes after the first results (2026-12-10, Youssef)
+
+Each change below was decided **after seeing the results above**, and is
+recorded here before its first run.
+
+### (a) The mediator check also tries long carryovers
+
+- **Why:** the change is a response to business D's miss (awareness R² 0.13
+  at decay 0.5, lags 0–4).
+- **What:** the check now fits three memories and takes the best R²:
+  - decay 0.5 with lags 0–4 (as before);
+  - decay 0.8 with lags 0–13;
+  - decay 0.95 with lags 0–13.
+- **Threshold:** stays at 0.3.
+- **Guard:** the clean panel must stay silent on every check. The strict
+  xfail `test_business_d_awareness_is_found_undeclared` flips to a normal
+  test only if both hold: the clean panel stays silent, and D's undeclared
+  awareness reaches R² ≥ 0.3.
+- **Risk, stated beforehand:** 14 lags of up to 10 channels is up to 140
+  regressors. On business E's 624 geo-weeks, chance alone can lift R²
+  towards 0.2, so more controls may be flagged there. That is a reported
+  result, not a reason to change the threshold afterwards.
+- **Result (2026-12-10): both guard conditions fail, so the long memories
+  are not used.**
+  - With them, the clean panel warns: its temperature reaches R² 0.34 at
+    decay 0.8, lags 0–13. It is seasonal, and slow sums of media fit it by
+    chance.
+  - Business D's undeclared awareness reaches only 0.17 (decay 0.95).
+  - Other controls are flagged too: D's price, promo ACV and distribution
+    (0.40–0.56), and nine of E's twelve.
+  - The check keeps the short memory (`MEDIATOR_MEMORIES`). The long ones
+    stay recorded in `LONG_MEMORIES_REJECTED`.
+  - `test_long_mediator_memories_fail_their_guard` pins this evidence. The
+    strict xfail stays.
+  - Declaring a brand-health column remains the way to handle it.
+
+### (b) Readout pre-period from the record
+
+- **The field:** a registry record can carry
+  `pre_period: {start_date, end_date}`, the weeks its readout compared
+  against.
+- **The check:** the readout check uses that pre-period when present, and
+  the generic rule (holiday-control weeks skipped) only when it isn't,
+  saying which it used.
+- **Business E:** its four records get the pre-periods their readouts used,
+  from the dataset's own readout rule (`data/business_e/readout_checks.json`
+  `readout_weeks.pre`), as a new revision of each record.
+
+- **Result (2026-12-10):** E's four records are now at revision 3 with
+  their pre-periods.
+  - Search's drift is −2.37% (pre-trend flagged), and TV go-dark's is +3.11%
+    (flagged).
+  - OLV's is −0.49% and social's −2.20%, against lifts of −2.91% and
+    +4.43%: not flagged.
+  - Without the field, the check falls back to the generic rule and says so.
+
+### (c) design_experiment warns about anomaly weeks
+
+- **The input:** given anomaly events (from `diagnose_data`, or the tool's
+  new `diagnosis_config`), `design_experiment` warns when one falls in what
+  the design leans on:
+  - the matching pre-period, in a test geo;
+  - a placebo-in-time window, in any geo of the test.
+- **The test:** business D's outage.
+- **Result (2026-12-10):** a proposed test's own weeks lie after the data,
+  so the check covers only the weeks the design is built from.
+  - With a 70-week pre-period, D's Southwest Ontario outage is named in the
+    matching pre-period.
+  - With the default 26 weeks, only the Calgary spike is.
+
+### (d) Data requirements
+
+- `docs/data_requirements.md` and CSV templates for weekly media, sales,
+  controls, brand health and experiments.
+- They are consistent with what `diagnose_data` checks: a test reads each
+  template through the diagnosis.
+- **Result (2026-12-10):** built as described, with
+  `registry.records_from_csv` for the experiments CSV.
+
+### (e) Readiness questionnaire
+
+**Decided 2026-12-10 (Youssef).**
+
+- **Order of work.** First a file next to the config, which is the source
+  of truth, then an MCP tool that asks the questions and writes that file.
+  This round builds the file format and its wiring into `diagnose_data`.
+  The tool comes after.
+- **The route for brand health.** This is the route for the
+  undeclared-mediator miss. The strict xfail stays, since the automatic
+  rule still misses it, and its reason points here.
+
+**The file.** `readiness.json` sits in the config's folder, or is passed
+with `readiness=PATH` (`--readiness` on the command line). It looks like
+`{"schema_version": 1, "answers": {question id: answer}}`.
+
+- A missing or `null` answer is unanswered.
+- `"none"` is an answer, for list questions.
+- `rapid_mmm.diagnose.questionnaire.QUESTIONS` holds each question's id,
+  its wording and what it feeds, so the future tool asks the same questions
+  the file stores.
+
+**The questions, and what each answer feeds:**
+
+| id | Question | Feeds |
+|---|---|---|
+| `kpi` | The KPI column and its currency | Checked against the config's target; the currency fills a config without one, and a mismatch warns |
+| `decision` | The decision the model supports | Recorded in the diagnosis |
+| `brand_metrics` | Brand-health, awareness, consideration or other metrics the marketing aims to move (columns) | Declared mediators (merged with `diagnosis.mediators`) |
+| `known_drivers` | Known non-media drivers (columns) | Declared drivers (merged with `diagnosis.drivers`): the ones that can explain a low anomaly |
+| `business_events` | Business events with dates (and geos) | Expected anomalies: a flagged event that overlaps one is marked expected, with what it was |
+| `media_buying` | How media is bought, and whether flights align with promotions or seasons | A `confounding.declared_alignment` warning per aligned channel, with the measured within-geo correlation where a column is named |
+| `experiments` | Experiments already run (an `experiments.csv`, read by `registry.records_from_csv`) | Registry records for the experiments' readout check |
+| `seasonality` | Known seasonality (text, optional columns) | Recorded; named columns must exist, and a warning if they aren't controls |
+| `competitor_data` | Competitor data (columns) | Named columns must exist, and a warning if they aren't controls |
+| `data_quirks` | Definition changes, tracking breaks, missing periods (dates, geos, columns) | Dated quirks join the expected anomalies; all are listed in the finding |
+
+**The check.** `readiness.questionnaire` reports the file, the
+unanswered questions and any problems: a column not in the data, a
+malformed answer, an unreadable experiments file.
+
+- Its status is pass or warn, never block.
+- With no file, it warns that the metrics the marketing aims to move
+  aren't declared, and that the automatic mediator rule misses slow brand
+  stocks (business D's awareness).
+
+**Tests** (`tests/test_questionnaire.py`), each made to fail once:
+
+- business D:
+  - awareness named as a brand metric becomes a declared mediator;
+  - the outage named as a business event is marked expected;
+  - a known driver is declared;
+  - the questionnaire's currency fills the config's gap;
+  - a KPI mismatch warns;
+- a column not in the data warns;
+- with no file, the check warns;
+- the experiments CSV feeds the readout check;
+- a declared alignment warns;
+- competitor columns that aren't controls warn;
+- dated data quirks become expected anomalies;
+- the template's questions match `QUESTIONS` and the docs.
+
+**Result (2026-12-10): the file format and its wiring are built; the MCP
+tool is not.**
+
+- The pieces:
+  - `rapid_mmm.diagnose.questionnaire`;
+  - `templates/data/readiness_blank.json` and the answered
+    `templates/data/readiness.json`;
+  - `--readiness` and `diagnose_data(readiness=...)`.
+- Business D with awareness named as a brand metric:
+  - awareness is declared;
+  - the outage is marked expected (the Calgary spike is not);
+  - the currency is filled from the questionnaire;
+  - both declared alignments warn.
+- Each of 14 breaks failed a test.
+- **Not foreseen in the plan:** without a file, a dataset can't be "ready".
+  The clean-panel test now writes an answered file, a test change. A new
+  test shows that, without one, only the readiness check warns.

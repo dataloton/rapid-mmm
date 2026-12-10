@@ -302,8 +302,12 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
                       seed: int = 0, register_as: str | None = None,
                       planned_on_air: list[bool] | None = None,
                       planned_weekly_spend: dict[str, float] | None = None,
-                      cooldown_weeks: int = 0) -> dict:
+                      cooldown_weeks: int = 0, diagnosis_config: str | None = None) -> dict:
     """Propose a geo test and say how likely it is to give a clear answer.
+
+    `diagnosis_config` (a fit config, as for diagnose_data): its anomaly
+    events are checked against the design, with a warning for each that
+    falls in the matching pre-period or a placebo window of the test's geos.
 
     design: go_dark (switch `channel` off in treated geos), scale_up (raise
     it by `spend_change_pct`, default 0.5), creative_swap (move `channel`'s
@@ -334,7 +338,8 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
                                     weeks=weeks, spend_change_pct=spend_change_pct, geos=geos,
                                     rope=rope, seed=seed, planned_on_air=planned_on_air,
                                     planned_weekly_spend=planned_weekly_spend,
-                                    cooldown_weeks=cooldown_weeks)
+                                    cooldown_weeks=cooldown_weeks,
+                                    anomalies=_anomaly_events(diagnosis_config))
     if register_as:
         from . import analysis, registry
         rec = registry.register(registry.registry_dir(workspace=_workspace()),
@@ -413,9 +418,16 @@ def get_run_history(channel: str | None = None, model: str | None = None) -> dic
     return run_history(runs, channel=channel, model=model)
 
 
+def _anomaly_events(config: str | None) -> list[dict] | None:
+    if not config:
+        return None
+    from .diagnose import anomaly_events
+    return anomaly_events(config)
+
+
 @mcp.tool()
 def diagnose_data(config: str, experiments: str | None = None, currency: str | None = None,
-                  strict: bool = False) -> dict:
+                  strict: bool = False, readiness: str | None = None) -> dict:
     """Is this data ready for a marketing mix model? Run before any fit.
 
     `config` is a fit config (hb, PyMC-Marketing or Meridian format; an
@@ -430,12 +442,16 @@ def diagnose_data(config: str, experiments: str | None = None, currency: str | N
     verdict (ready, ready with caution, not ready), a short summary a
     marketer can read, and the checks. `strict` adds whether a strict-mode
     fit would run (`--strict-data` on the fit commands refuses "not ready").
+    `readiness` is the readiness questionnaire's file (default:
+    readiness.json next to the config): brand metrics become declared
+    mediators, known drivers declared drivers, dated business events and
+    data quirks expected anomalies, listed experiments readout checks.
     """
     try:
         from .diagnose import diagnose
     except ImportError as e:              # numpy and pandas are the "diagnose" extra
         return {"error": f"diagnose_data needs numpy and pandas: pip install 'rapid-mmm[diagnose]' ({e})"}
-    res = diagnose(config, experiments=experiments, currency=currency)
+    res = diagnose(config, experiments=experiments, currency=currency, readiness=readiness)
     if strict:
         res["strict"] = {"fit_allowed": res["verdict"] != "not ready"}
     return res

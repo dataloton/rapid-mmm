@@ -504,8 +504,14 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                       fold_strategy: str = "random",
                       planned_on_air: Sequence[bool] | None = None,
                       planned_weekly_spend: Mapping[str, float] | None = None,
-                      cooldown_weeks: int = 0) -> dict:
+                      cooldown_weeks: int = 0,
+                      anomalies: Sequence[Mapping] | None = None) -> dict:
     """Propose a geo test and say how likely it is to give a clear answer.
+
+    ``anomalies`` (events from diagnose_data: ``geo``, ``first_week``,
+    ``last_week``): each one in the test's geos that falls in the matching
+    pre-period or a placebo window (its weeks or the pre-period it compares
+    against) is named in ``anomalies_in_design`` and the warnings.
 
     ``cooldown_weeks`` (go_dark and scale_up): weeks after the spend change
     ends, back at the old spend, that the analysis still measures, so
@@ -878,6 +884,10 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         warnings.append(f"Reliability check not run: {e}")
         oc = None
 
+    in_design = anomaly_overlaps(panel, groups, end, pre_weeks, measured,
+                                 (reliability or {}).get("folds") or [], anomalies or [])
+    warnings += [a["warning"] for a in in_design]
+
     verdict, verdict_text = _verdict(oc, alt)
     if design == "factorial" and oc and (oc.get("assurance") or 0) < TARGET_ASSURANCE:
         verdict_text += (" With only the geos available, a 2x2 test is unlikely to pin the "
@@ -922,12 +932,45 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
             f"on an effect beyond ±{_fmt(rope)}, Practically null when it puts that much inside, "
             "and Indeterminate otherwise (Kruschke 2018; Bugaev & Trujillo)."],
         "warnings": warnings,
+        "anomalies_in_design": in_design,
     }
     out["summary"] = _summary(out, verdict_text)
     if calendar:
         out["summary"] += " Test calendar: " + calendar["note"]
     if reliability and reliability.get("caveat"):
         out["summary"] += " " + reliability["caveat"]
+    return out
+
+
+def anomaly_overlaps(panel: GeoPanel, groups: Mapping[str, Sequence[str]], end: int, pre_weeks: int,
+                     measured: int, folds: Sequence[Mapping], anomalies: Sequence[Mapping]) -> list[dict]:
+    """Anomaly events (diagnose_data's ``geo``, ``first_week``, ``last_week``)
+    in the weeks a design leans on, in the test's geos: the matching
+    pre-period (the ``pre_weeks`` before ``end``) and each placebo window
+    (its ``measured`` weeks and the ``pre_weeks`` before them)."""
+    in_test = {g for gs in groups.values() for g in gs}
+    pos = {str(d): i for i, d in enumerate(panel.dates)}
+    spans = [("the matching pre-period", max(0, end - pre_weeks), end)]
+    spans += [(f"the placebo window starting {panel.dates[f['start']]}",
+               max(0, f["start"] - pre_weeks), f["start"] + measured) for f in folds]
+    out = []
+    for a in anomalies:
+        if a.get("geo") not in in_test or a.get("first_week") not in pos:
+            continue
+        lo = pos[a["first_week"]]
+        hi = pos.get(a.get("last_week") or a["first_week"], lo)
+        hits = [name for name, s, e in spans if lo < e and hi >= s]
+        if not hits:
+            continue
+        span = a["first_week"] + (f" to {a['last_week']}" if a.get("last_week") not in (None, a["first_week"]) else "")
+        group = next(k for k, gs in groups.items() if a["geo"] in gs)
+        out.append({"geo": a["geo"], "first_week": a["first_week"], "last_week": a.get("last_week"),
+                    "group": group, "in": hits,
+                    "warning": (f"An anomaly ({a['geo']}, {group} group, {span}"
+                                + (f", {a['direction']}" if a.get("direction") else "")
+                                + f") falls in {'; '.join(hits)}. It moves the groups' matching or the "
+                                  "placebo error: mask those geo-weeks or check it is real before "
+                                  "trusting the design.")})
     return out
 
 

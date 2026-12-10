@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 
 from ..knowledge import signals
-from . import anomalies, panel, readout
+from . import anomalies, panel, questionnaire, readout
 
 # ------------------------------------------------------------- thresholds
 HISTORY_BLOCK, HISTORY_RECOMMENDED, HISTORY_IDEAL = 52, 104, 156   # given in the request
@@ -30,7 +30,13 @@ MAX_CONDITION = 30.0           # new
 SEASONAL_SHARE = 0.85          # existing (signals.demand_following)
 TEMPERATURE_R = 0.5            # new
 MEDIATOR_R2 = 0.3              # fixed 2026-12-10 before it was computed on business D
-MEDIATOR_LAGS = 4
+# (decay, lags) memories tried; the best R² over them is the control's. Only the
+# short memory is used: the long ones (0.8 and 0.95, lags 0-13), tried 2026-12-10
+# after business D's miss, failed their guard (the clean panel's temperature
+# reached 0.34, and D's awareness only 0.17). See the plan's "Changes after the
+# first results".
+MEDIATOR_MEMORIES = ((0.5, 4),)
+LONG_MEMORIES_REJECTED = ((0.8, 13), (0.95, 13))
 DRIVER_LOW_QUANTILE = 0.05     # plan: a driver at its lowest 5% explains an event
 
 OPTIONS = ("group them into one channel; set priors on their ratio; or test one of them "
@@ -69,6 +75,7 @@ class Panel:
     monthly: list[str] = field(default_factory=list)
     experiments: Path | None = None
     source: str = ""
+    readiness: questionnaire.Readiness = field(default_factory=questionnaire.Readiness)
 
     @property
     def dates(self) -> list:
@@ -76,12 +83,13 @@ class Panel:
 
 
 def load(config: str | Path, *, experiments: str | Path | None = None,
-         currency: str | None = None) -> Panel:
+         currency: str | None = None, readiness: str | Path | None = None) -> Panel:
     """An hb-style config: csv_path (relative to the config), date_column,
     geo_column, target_column, channel_columns (column -> channel, or a
     list), control_columns, optional creatives.spend_columns (summed into
     their channel), currency, and a "diagnosis" block (drivers, mediators,
-    monthly)."""
+    monthly). ``readiness`` (default: readiness.json in the config's folder)
+    is the readiness questionnaire; its answers are merged in."""
     cfg_path = Path(config)
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     if "coord_to_columns" in cfg:                       # a Meridian config
@@ -108,13 +116,29 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     if experiments is None:
         cand = cfg_path.parent.parent / "experiments"
         experiments = cand if cand.is_dir() else None
+    # The readiness questionnaire (readiness.json in the config's folder) adds
+    # what the business knows: mediators, drivers, currency, expected events.
+    rpath = Path(readiness) if readiness else cfg_path.parent / questionnaire.FILE_NAME
+    rd = questionnaire.apply(rpath if rpath.exists() else None,
+                             columns=list(df.columns), channels=list(groups), controls=controls,
+                             outcome=cfg["target_column"], weeks=[str(d) for d in df[cfg["date_column"]]],
+                             geos=[str(g) for g in df[cfg["geo_column"]]])
+    if readiness and not rpath.exists():
+        rd.problems.append(f"the readiness file {rpath.as_posix()} doesn't exist")
+    cfg_currency = currency or cfg.get("currency") or diag.get("currency")
+    if cfg_currency and rd.currency and rd.currency != cfg_currency:
+        rd.problems.append(f"kpi: the questionnaire's currency is {rd.currency}, but the config's is {cfg_currency}")
+    merge = lambda a, b: list(dict.fromkeys(list(a) + list(b)))  # noqa: E731
+    base_drivers = list(diag.get("drivers") or controls)
     return Panel(df=df, date=cfg["date_column"], geo=cfg["geo_column"], outcome=cfg["target_column"],
                  channels=list(groups), controls=controls,
-                 currency=currency or cfg.get("currency") or diag.get("currency"),
-                 drivers=list(diag.get("drivers") or controls),
-                 declared_drivers=list(diag.get("drivers") or []),
-                 mediators=list(diag.get("mediators") or []), monthly=list(diag.get("monthly") or []),
-                 experiments=Path(experiments) if experiments else None, source=cfg_path.as_posix())
+                 currency=cfg_currency or rd.currency,
+                 drivers=merge(base_drivers, rd.drivers),
+                 declared_drivers=merge(diag.get("drivers") or [], rd.drivers),
+                 mediators=merge(diag.get("mediators") or [], rd.mediators),
+                 monthly=list(diag.get("monthly") or []),
+                 experiments=Path(experiments) if experiments else None, source=cfg_path.as_posix(),
+                 readiness=rd)
 
 
 # ------------------------------------------------------------- 1. structure
@@ -256,6 +280,12 @@ def anomaly_check(p: Panel) -> list[dict]:
                                                 "largest_residual_pct": max((w["residual_pct"] for w in e["weeks"]),
                                                                             key=abs),
                                                 **({"explained_by": why} if why else {})})
+    # Events the readiness questionnaire expected (business events, dated data
+    # quirks) stay flagged, since they still need masking, but are named as expected.
+    for e in flagged:
+        why = questionnaire.expected_for(e, p.readiness.expected)
+        if why:
+            e["expected"] = why
     entries = ["low-osa-weeks-flagged-as-anomalies"] if explained else []
     details = dict(rule=run["rule"], drivers=drivers, events=flagged, explained=explained,
                    largest_unflagged_abs_z=run["largest_unflagged_abs_z"])
@@ -265,11 +295,17 @@ def anomaly_check(p: Panel) -> list[dict]:
         return [_c("anomalies", "pass", "No unexplained anomalous geo-weeks." + note, entries, **details)]
     words = "; ".join(f"{e['geo']} {e['first_week']}"
                       + (f" to {e['last_week']}" if e["weeks"] > 1 else "")
-                      + f" ({e['direction']}, {e['largest_residual_pct']:+.0f}%)" for e in flagged)
+                      + f" ({e['direction']}, {e['largest_residual_pct']:+.0f}%"
+                      + (f"; expected: {', '.join(e['expected'])}" if e.get("expected") else "") + ")"
+                      for e in flagged)
+    n_exp = sum(bool(e.get("expected")) for e in flagged)
+    advice = ("Check each against the business's records; if it is a data error or a one-off, mask those "
+              "geo-weeks" if n_exp < len(flagged) else
+              "The readiness questionnaire expected every one: mask those geo-weeks")
     return [_c("anomalies", "warn",
-               f"{len(flagged)} anomalous event(s) the known drivers don't explain: {words}. Check each "
-               "against the business's records; if it is a data error or a one-off, mask those geo-weeks "
-               "(exclude_geo_weeks) rather than let the model explain them with media.", entries, **details)]
+               f"{len(flagged)} anomalous event(s) the known drivers don't explain: {words}. {advice} "
+               "(exclude_geo_weeks) rather than let the model explain them with media.",
+               entries, expected=n_exp, **details)]
 
 
 # ------------------------------------------------------------- 3. identifiability
@@ -431,16 +467,26 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
                   seasonal_share={c: v["seasonal_share"] for c, v in dc["channels"].items()},
                   temperature_r=temp_hit))
 
-    ad = _adstock(df, p.channels, p.geo, p.date, ADSTOCK_DECAY)
-    lagged = pd.concat([ad.groupby(df[p.geo]).shift(k).add_suffix(f"_l{k}") for k in range(MEDIATOR_LAGS + 1)],
-                       axis=1)
-    ok = lagged.notna().all(axis=1)
-    X = lagged[ok] - lagged[ok].groupby(df.loc[ok, p.geo]).transform("mean")
-    r2s = {}
+    # Each memory: media adstocked at `decay`, lagged 0..`lags` weeks; the best
+    # R² over the memories is the control's.
+    by_memory: dict[str, dict] = {}
+    for decay, lags in MEDIATOR_MEMORIES:
+        ad = _adstock(df, p.channels, p.geo, p.date, decay)
+        lagged = pd.concat([ad.groupby(df[p.geo]).shift(k).add_suffix(f"_l{k}") for k in range(lags + 1)],
+                           axis=1)
+        ok = lagged.notna().all(axis=1)
+        X = lagged[ok] - lagged[ok].groupby(df.loc[ok, p.geo]).transform("mean")
+        key = f"decay {decay:g}, lags 0-{lags}"
+        by_memory[key] = {}
+        for c in p.controls:
+            y = df.loc[ok, c].astype(float)
+            y = y - y.groupby(df.loc[ok, p.geo]).transform("mean")
+            by_memory[key][c] = round(panel.r2(y.to_numpy(), X.to_numpy(float)), 3) if y.std() > 0 else None
+    r2s, best_memory = {}, {}
     for c in p.controls:
-        y = df.loc[ok, c].astype(float)
-        y = y - y.groupby(df.loc[ok, p.geo]).transform("mean")
-        r2s[c] = round(panel.r2(y.to_numpy(), X.to_numpy(float)), 3) if y.std() > 0 else None
+        vals = {k: v[c] for k, v in by_memory.items() if v[c] is not None}
+        r2s[c] = max(vals.values()) if vals else None
+        best_memory[c] = max(vals, key=vals.get) if vals else None
     declared = [c for c in p.controls if c in p.mediators]
     sig = signals.mediator_controls(r2s, declared=declared, min_r_squared=MEDIATOR_R2)
     found = list((sig["values"].get("r_squared") or {}) if sig["fired"] else {})
@@ -460,8 +506,36 @@ def confounding(p: Panel, dc: dict) -> list[dict]:
                   (". ".join(parts) + ". " + trade) if parts
                   else "No control looks like a step between media and sales.",
                   ["control-is-a-mediator"] if parts else [],
-                  r_squared=r2s, declared=declared, undeclared=found, threshold=MEDIATOR_R2,
-                  adstock_decay=ADSTOCK_DECAY, lags=MEDIATOR_LAGS))
+                  r_squared=r2s, best_memory=best_memory, r_squared_by_memory=by_memory,
+                  declared=declared, undeclared=found, threshold=MEDIATOR_R2))
+
+    # What the readiness questionnaire says about how media is bought.
+    al = p.readiness.aligned
+    if al:
+        w = panel.within(df, p.channels + [c for c in p.df.columns if c in
+                                           {x for v in al.values() for x in v}], p.geo)
+        parts, measured = [], {}
+        for ch, with_ in al.items():
+            bits = []
+            for x in with_:
+                if x == "season":
+                    s = (dc["channels"].get(ch) or {}).get("seasonal_share")
+                    bits.append("the season" + (f" ({s:.0%} of its spend follows it)" if s is not None else ""))
+                elif x == "promotions":
+                    bits.append("promotions")
+                else:
+                    r = float(np.corrcoef(w[ch], w[x])[0, 1]) if w[ch].std() > 0 and w[x].std() > 0 else 0.0
+                    measured[f"{ch}~{x}"] = round(r, 3)
+                    bits.append(f"{_label(x)} (r {r:.2f} within regions)")
+            if bits:
+                parts.append(f"{_label(ch)} with {' and '.join(bits)}")
+        if parts:
+            out.append(_c("confounding.declared_alignment", "warn",
+                          "Flights planned alongside demand (readiness questionnaire): " + "; ".join(parts)
+                          + ". The model can credit the channel with what the promotion or season did: keep "
+                            "those drivers as controls, and treat the channel's estimate as an upper bound "
+                            "until a test confirms it.",
+                          ["demand-following-channel-over-credited"], aligned=al, within_geo_r=measured))
     return out
 
 
@@ -471,6 +545,9 @@ def experiments(p: Panel) -> list[dict]:
     folder = p.experiments
     recs = [json.loads(f.read_text(encoding="utf-8")) for f in sorted(folder.glob("*.json"))] \
         if folder and folder.is_dir() else []
+    # Experiments listed in the readiness questionnaire, unless registered already.
+    have = {r["id"] for r in recs}
+    recs += [r for r in p.readiness.records if r["id"] not in have]
     if not recs:
         return [_c("experiments", "not applicable", "No experiments are registered.")]
     dates = [str(d) for d in p.dates]
@@ -504,6 +581,13 @@ def experiments(p: Panel) -> list[dict]:
             continue
         pre, post = readout.readout_weeks(tests, start, weeks, extra=measured - weeks,
                                           skip=lambda t: t in skip_weeks)
+        pp = r.get("pre_period")
+        if pp and pp.get("start_date") in pos and pp.get("end_date") in pos:
+            pre, pre_source = list(range(pos[pp["start_date"]], pos[pp["end_date"]] + 1)), "record"
+        else:
+            pre_source = ("generic: the last 8 weeks in the 40 before the test, outside holiday weeks "
+                          "and other tests' windows" + ("" if not pp else
+                                                        " (the record's pre_period isn't in the data's weeks)"))
         own = r.get("channel")
         drivers = [c for c in p.channels if c != own] + p.controls + \
                   [m for m in p.mediators if m in p.df.columns and m not in p.controls]
@@ -530,5 +614,56 @@ def experiments(p: Panel) -> list[dict]:
                        + ". Check the readout before calibrating with it.") if found
                       else f"{name}: no sign that the readout measures more than the test.",
                       ["experiment-readout-confounded"] if found else [],
-                      readout_weeks={"pre": pre, "post": post}, **chk, found=found))
+                      readout_weeks={"pre": pre, "post": post}, pre_period_source=pre_source,
+                      **chk, found=found))
     return out
+
+
+# ------------------------------------------------------------- 7. readiness questionnaire
+
+NO_QUESTIONNAIRE = ("No readiness questionnaire (readiness.json next to the config): the metrics the marketing "
+                    "aims to move are not declared. The automatic mediator rule misses slow brand stocks "
+                    "(business D's awareness), so a silent mediator check isn't a clean bill. Answer the "
+                    "questionnaire, at least its brand metrics, known drivers and business events.")
+
+
+def readiness_check(p: Panel) -> list[dict]:
+    rd = p.readiness
+    if rd.path is None:
+        return [_c("readiness.questionnaire", "warn", NO_QUESTIONNAIRE + (" " + "; ".join(rd.problems) + "."
+                                                                         if rd.problems else ""),
+                   problems=rd.problems, unanswered=rd.unanswered)]
+    parts = []
+    if rd.problems:
+        parts.append("Answers that can't be used: " + "; ".join(rd.problems))
+    if rd.unanswered:
+        parts.append("Unanswered: " + ", ".join(q.replace("_", " ") for q in rd.unanswered)
+                     + ("; brand metrics matter most, since the automatic mediator rule misses slow brand "
+                        "stocks" if "brand_metrics" in rd.unanswered else ""))
+    for q, cols in rd.not_controls.items():
+        parts.append(f"{', '.join(map(_label, cols))} ({q.replace('_', ' ')}) "
+                     f"{'is' if len(cols) == 1 else 'are'} not among the model's controls: add "
+                     f"{'it' if len(cols) == 1 else 'them'}, or say why not")
+    defs = [q for q in rd.quirks if q.get("kind") == "definition_change"]
+    if defs:
+        parts.append("Definition changes to handle before fitting: " + "; ".join(
+            q["what"] + (f" ({q['first_week']})" if q.get("first_week") else "") for q in defs))
+    used = []
+    if rd.mediators:
+        used.append(f"brand metrics {', '.join(map(_label, rd.mediators))} declared as mediators")
+    if rd.drivers:
+        used.append(f"known drivers {', '.join(map(_label, rd.drivers))} declared")
+    if rd.expected:
+        used.append(f"{len(rd.expected)} dated event(s) expected")
+    if rd.records:
+        used.append(f"{len(rd.records)} experiment(s) read")
+    if rd.answers.get("decision"):
+        used.append(f"decision: {rd.answers['decision']}")
+    finding = ". ".join(parts) if parts else "Every question is answered and usable."
+    if used:
+        finding += ". Used: " + "; ".join(used)
+    return [_c("readiness.questionnaire", "warn" if parts else "pass", finding.rstrip(".") + ".",
+               file=rd.path and Path(rd.path).name, unanswered=rd.unanswered, problems=rd.problems,
+               mediators=rd.mediators, drivers=rd.drivers, expected=rd.expected,
+               experiments=[r["id"] for r in rd.records], not_controls=rd.not_controls,
+               decision=rd.answers.get("decision"), quirks=rd.quirks)]

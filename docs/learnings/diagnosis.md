@@ -76,3 +76,100 @@ stock-out lowers sales. Every control still enters the anomaly regression.
 The diagnosis tries the config's folder first, then the working folder. It
 also reads Meridian's `coord_to_columns` layout, so strict mode works with
 every engine's config.
+
+## Long mediator memories fit seasonal controls by chance
+
+*2026-12-10, v0.9.1.* After business D's miss, the check was given two
+more memories and took the best R²:
+
+- adstock decay 0.8 with lags 0–13;
+- adstock decay 0.95 with lags 0–13.
+
+This was recorded in the plan as a change made after seeing the miss,
+before it was run. Both of its guard conditions failed:
+
+- The clean panel's temperature reached R² 0.34. It is seasonal, and slow,
+  heavily lagged sums of media fit any slow series.
+- Business D's undeclared awareness reached only 0.17.
+
+Most of E's controls were flagged too. The check keeps the short memory.
+`test_long_mediator_memories_fail_their_guard` pins the evidence, so the
+decision is revisited if it changes.
+
+The route for brand health is to ask for it: a readiness question feeding
+`diagnosis.mediators` (planned in the Phase 2 plan, change (e)).
+
+## The readout's pre-period belongs in its record
+
+*2026-12-10, v0.9.1.* The readout check's drift depends on the pre-period
+(see above). A registry record can now carry
+`pre_period: {start_date, end_date}`, validated to end before the test.
+
+- The check uses it and reports `pre_period_source: "record"`.
+- Without it, the check falls back to the generic rule and says so.
+- Business E's four records got the pre-periods their readouts used, as
+  revision 3 of each. On the record's pre-period, search's drift is −2.37%,
+  the dataset's own figure, and its pre-trend flag returns.
+
+## A design leans on past weeks: check them for anomalies
+
+*2026-12-10, v0.9.1.* A proposed test's own weeks lie in the future, so an
+anomaly can't fall in them. It can fall in the weeks the design is built
+from:
+
+- the matching pre-period (the 26 weeks the groups are matched on);
+- each placebo-in-time window, together with the pre-period that window
+  compares against.
+
+`design_experiment(anomalies=...)` names each event in the test's geos that
+falls in those weeks. The tool takes `diagnosis_config` and gets the events
+from `diagnose_data`.
+
+On business D, with a 70-week pre-period, the Southwest Ontario outage
+falls in the matching pre-period. With the default 26 weeks only the
+Calgary spike does.
+
+## Data templates are tested through the diagnosis
+
+*2026-12-10, v0.9.1.* `templates/data/` holds the CSVs, and
+`docs/data_requirements.md` says what goes in them.
+`tests/test_data_templates.py` checks that they agree:
+
+- The templates are merged as the doc says, and pass every structure check
+  but history (they are six weeks long).
+- The brand-health columns arrive as declared mediators.
+- Every template column is documented, and the history and mediator
+  thresholds the doc quotes match the constants.
+- The experiments CSV reads into valid registry records through
+  `registry.records_from_csv`, whose errors name the row.
+
+## The readiness questionnaire feeds the diagnosis
+
+*2026-12-10, v0.9.1, Youssef's decisions.* What the business knows and the
+data can't say goes in `readiness.json`, next to the config.
+
+- **The file comes first.** It is the source of truth. An MCP tool that
+  asks the questions and writes the file comes next.
+- **Ten questions.** They live in `rapid_mmm.diagnose.questionnaire.QUESTIONS`,
+  and each answer feeds a `diagnose_data` input:
+  - brand metrics become declared mediators;
+  - known drivers become declared drivers;
+  - dated business events and data quirks become expected anomalies;
+  - listed experiments go to the readout check;
+  - aligned flights get a confounding warning;
+  - competitor and seasonal columns must be controls;
+  - the KPI and currency are checked against the config.
+- **Bad answers are reported, not raised.** An unusable answer (a column
+  not in the data, a week outside it) is a problem in
+  `readiness.questionnaire`, which warns and never blocks.
+- **Expected anomalies stay flagged.** They still need masking; they are
+  only named.
+
+**Consequence.** Without the file, the questionnaire check warns, so a
+clean dataset is "ready with caution" until it is answered.
+
+- This is a test change: the clean-panel test now writes an answered file.
+- A new test shows that, without one, the readiness check is the only
+  warning.
+- The strict xfail on business D's undeclared awareness stays, and its
+  reason points at the brand-metrics answer.

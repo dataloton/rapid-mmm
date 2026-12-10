@@ -173,8 +173,10 @@ def test_experiment_records_match_the_readouts_and_reach_the_calibrated_fit():
         assert (dx < 0) == (design == "go_dark") and r["spend"]["x"][geo] > 0
         # The readout's post-period runs 2 weeks past the test (05_did_experiments.py).
         assert r["measured_weeks"] == r["weeks"] + 2
-        assert r["revision"] == 2 and r["history"][0]["revision"] == 1
+        # Revision 2 added measured_weeks; revision 3 (2026-12-10) the readout's pre_period.
+        assert r["revision"] == 3 and [h["revision"] for h in r["history"]] == [1, 2]
         assert "measured_weeks" not in r["history"][0]["record"]
+        assert "pre_period" not in r["history"][1]["record"] and r["pre_period"]["end_date"] < r["start_date"]
     excluded = {rid for rid, r in recs.items() if r.get("exclude_from_calibration")}
     assert excluded == {"e-social-double-quebec", "e-olv-heavy-up-ontario", "e-search-pause-west"}
     cfg_path = D / "configs" / "meridian_calibrated.json"

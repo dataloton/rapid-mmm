@@ -7,7 +7,7 @@ developer lessons, and from [DECISIONS.md](DECISIONS.md), which records
 decisions. An entry links to the decision that made its rule, where one
 did.
 
-**Built in v0.9.1 (not committed yet):** the entries, the signals, the
+**Built in v0.10 (not committed yet):** the entries, the signals, the
 loader and their tests. **Not built:** the MCP side (see
 [Phase 2](#phase-2-the-mcp-side-planned-not-built)). No tool reads the
 knowledge base yet.
@@ -37,7 +37,7 @@ Anything that needs draws or a data table is summarised by the caller
 first: `signals.chain_summary`, `signals.flighting_stats` and
 `signals.baseline_timescale`.
 
-The two chain symptoms read an export directly. From v0.9.1 every Bayesian
+The two chain symptoms read an export directly. From v0.10 every Bayesian
 exporter (hb, PyMC-Marketing, Meridian) writes a small `chains` block into
 `model_info.json`. It holds numbers per chain and no draws:
 
@@ -46,7 +46,7 @@ exporter (hb, PyMC-Marketing, Meridian) writes a small `chains` block into
 - log-density mean and sd: PyMC-Marketing's `lp`, Meridian's
   `target_log_prob`, and for hb the outcome's log-likelihood at the
   exported draws, since hb saves no log-probability;
-- divergences. hb fits from before v0.9.1 didn't record them per chain.
+- divergences. hb fits from before v0.10 didn't record them per chain.
 
 `split_chains` and `carryover_swap` take the whole `model_info`
 (`signals.chains_from_model_info`). The block has no lag-1
@@ -142,7 +142,7 @@ Two known gaps:
 
 ## Phase 2: the MCP side (planned, not built)
 
-Part of the v0.9.1 plan ([CHANGELOG](../CHANGELOG.md)). Nothing below
+Part of the v0.10 plan ([CHANGELOG](../CHANGELOG.md)). Nothing below
 exists yet.
 
 ### 1. Outputs attach matching entry ids

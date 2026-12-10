@@ -2,7 +2,7 @@
   "id": "prior-cant-override-confounded-evidence",
   "title": "A prior can't override strong confounded evidence; add the experiment as a likelihood",
   "status": "observed",
-  "status_note": "Seen once, in business E's calibrated Meridian fit (cloud round 2026-12-10). The in-model likelihood (R13) is for v0.10, not built.",
+  "status_note": "Seen once, in business E's calibrated Meridian fit (cloud round 2026-12-10). The in-model likelihood (R13) is for v0.11, not built.",
   "engines": [
     "meridian",
     "pymc-marketing",

@@ -320,7 +320,7 @@ def flag_creatives(spec: dict, panel: dict) -> dict[str, list[str]]:
 SCORE_PREFIX = "score_"
 SCORE_NOTE = ("Numeric creative scores ({columns}) were read but not used: hb v0.9 models "
               "categorical attributes only. Numeric attributes and pretest validation come in "
-              "v0.10, with a recovery test.")
+              "v0.11, with a recovery test.")
 
 
 def attribute_design(spec: dict, panel: dict) -> dict:

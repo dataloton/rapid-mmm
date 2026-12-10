@@ -13,6 +13,12 @@ Entries don't get deleted. A reversed decision is struck through with
 
 ## Repository hygiene
 
+> **2026-12-10: former v0.10 renumbered to v0.11.** Entries below are kept
+> as written. "v0.10" in an entry dated before 2026-12-10 means the
+> experiment-loop release, now v0.11. "v0.9.1" there means the work now
+> released as v0.10.0, except the CI fix, which stays v0.9.1. See "R32:
+> Release numbering" below.
+
 ### R1: Client files never live in the repo folder
 - **Date:** 2026-12-08
 - **Decision:** client deliverables found in the repo folder (untracked) were moved out, and only explicit paths are staged.
@@ -61,6 +67,47 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Reason:** the stash stack is shared by every worktree; the work had been checked to be in the worktree, but the stashes are the fallback.
 - **Rejected:** `git stash clear`; dropping by index.
 - **Where:** git state only.
+
+### R32: Release numbering, v0.9.1 is the CI fix only and this branch is v0.10.0
+- **Date:** 2026-12-10 (Youssef)
+- **Decision:**
+  - v0.9.1 is the CI fix only. It is already on `main`, and Youssef tags it.
+  - The `flagship-data` branch becomes v0.10.0, "Trust the inputs":
+    - businesses D and E, and their plan fits;
+    - the knowledge base;
+    - `diagnose_data`, the questionnaire and the templates;
+    - evidence grades.
+  - The items promised for v0.9.1 move to v0.10.0.
+  - The previous v0.10 plan moves to v0.11: the experiment loop with an
+    in-model likelihood, brand-to-demand attribution and the sizing rule.
+- **Why:** the [0.9.1] section had grown well beyond a patch (reviewer
+  R32).
+- **Where:**
+  - `CHANGELOG.md`: [0.10.0], [0.9.1], "Moved to v0.11".
+  - `docs/experiments.md`: "Planned for v0.10", "Planned for v0.11".
+  - Plans, docs, learnings and knowledge-base text were renumbered:
+    learnings from this branch are tagged v0.10, and old plans for v0.10
+    now say v0.11.
+  - Past DECISIONS entries, run records, fit exports, registry records and
+    data files (`truth.json`, `fit_plan.json`) are kept as written: they
+    are historical. The note at the top of this file says how to read
+    them.
+
+### Phase 3 thresholds: approved, and the over-coverage note for v0.11
+- **Date:** 2026-12-10 (reviewer R33, Youssef)
+- **Decision:**
+  - The thresholds in `docs/fitting_plans/phase3_evidence.md` are fixed,
+    including decisions 14–16:
+    - the combined contradiction test;
+    - convergence on raw R-hat, with identified R-hat reported only;
+    - the rest of R33.
+  - The 26-week over-coverage floor is kept as approved. With a 2.5% tail
+    it can't fail below 36 weeks; this is documented.
+  - For v0.11: test over-coverage on the 50% interval instead.
+- **Where:**
+  - [the plan](fitting_plans/phase3_evidence.md);
+  - `rapid_mmm.grades`;
+  - [learnings](learnings/testing.md#judge-holdout-coverage-by-how-improbable-the-count-is).
 
 ### R21: The v0.9.1 CHANGELOG section lands with the business D commit
 - **Date:** 2026-12-09
@@ -312,8 +359,28 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Correction (Claude, 2026-12-10):** the prior's median was reported as 4.79, the median of the product draws. The LogNormal Meridian received has median exp(1.409) = 4.09, 90% 1.15–14.6 (not 0.98–9.21): the draws are skewed on the log scale, so a LogNormal fitted by log mean and sd sits lower with a wider upper tail. `converted_prior.convert` now reports the LogNormal's quantiles as the prior's and keeps the draws' under `draws_q05_q50_q95`. For v0.10 (Youssef, 2026-12-10): fit the LogNormal by matching the draws' 5th, 50th and 95th percentiles, not their moments, with a test that the prior given to Meridian reproduces the draws' quantiles within a tolerance.
 - **Where:** `data/business_e/meridian_calibrated/`; [plan point 6](fitting_plans/business_e.md); [learnings](learnings/experiments.md#a-prior-cant-override-strong-confounded-evidence).
 
+### Business D: the three engines disagree on TV, and only Meridian 11C meets P1 and P2 (R29, R31)
+- **Date:** 2026-12-10 (reviewer R29 and R31; figures computed by Claude)
+- **Read this before the 11C entry below.**
+- **The plan fits:** hb_plan and pymc_plan agree with each other.
+  - TV ROI is 0.45 and 0.43 against direct 0.80.
+  - P1 and P2 aren't met: 4 of 7 covered.
+  - Meridian 11C meets both with TV at 1.23.
+- **The video total disagrees too, not just the split.** TV + OLV
+  combined ROI is 0.48 and 0.49 for hb and PyMC-Marketing, against 1.05 for
+  11C; the truth is 0.77.
+- **In hb and PyMC-Marketing, OLV's carryover is the prior's.** TV's sits
+  at the prior's 5th percentile.
+- **Where:** [business D Results](fitting_plans/business_d.md#three-engines-on-the-same-plan-they-disagree-on-tv-r29-read-first).
+
 ### Business D's masked Meridian refit (11C) converges and meets P1 and P2; masked weeks aren't a test set
 - **Date:** 2026-12-10 (Youssef, from the cloud round; health fix and re-grade by Claude)
+- **Meridian's third fit, and its first that converged (R30).**
+  - The sequence: meridian_fit (FAIL) → meridian_plan (FAIL) → 11C.
+  - 11C is a tuned refit after a failure, approved by Youssef before it ran.
+  - Ground rules 3 ("each fit runs once") and 4 ("don't tune a failed
+    plan refit") were relaxed for it by that decision.
+  - hb and PyMC-Marketing got no second attempt.
 - **Result:**
   - `configs/meridian_plan_11c.json` (anomaly weeks masked, no indicator controls, warm-up 1,000 + 1,000, no `tau_g` prior) converged: raw R-hat 1.025 (`knot_values`), 16 divergent of 4,000 (0.4%), identified R-hat 1.006 on ROI and 1.015 on `mu_t` + `tau_g`.
   - Against direct ROI it meets P1 (TV 1.23, 0.70–1.72; social 0.70, 0.17–1.46) and P2 (5 of 7: display, influencer, OLV, social, TV).

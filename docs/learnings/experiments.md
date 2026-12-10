@@ -292,7 +292,7 @@ change.
 
 ## A regional test changes only the regional buy
 
-*2026-12-09, v0.9.1.* In business E, national buys are allocated to every
+*2026-12-09, v0.10.* In business E, national buys are allocated to every
 region and kept running during regional tests. Atlantic's TV in the data
 is still about 4k a week while its regional TV is off, and West keeps
 about 3.3k a week of national brand search while product and regional
@@ -311,7 +311,7 @@ far above every model; it is used as measured.
 
 ## Validate a readout against the exact test before calibrating
 
-*2026-12-09, v0.9.1.* Business E's four readouts are the dataset's own
+*2026-12-09, v0.10.* Business E's four readouts are the dataset's own
 difference in differences (`generator/05_did_experiments.py`). Checked
 against the generator's true lift for each exact test (region, weeks,
 spend change; `scripts/business_e_test_truth.py`):
@@ -343,7 +343,7 @@ spend change; `scripts/business_e_test_truth.py`):
 
 ## Convert a go-dark into a Meridian ROI prior through the model's own prediction
 
-*2026-12-09, v0.9.1.* Meridian's ROI prior describes switch-off ROI. A
+*2026-12-09, v0.10.* Meridian's ROI prior describes switch-off ROI. A
 go-dark readout measures the experiment: in window, with carryover after.
 So the uncalibrated fit's export predicts that exact experiment (region,
 weeks at the test's spend, the readout's extra weeks back at x, curve and
@@ -363,15 +363,35 @@ LogNormal is fitted to the product.
 
 ## A prior can't override strong confounded evidence
 
-*2026-12-10, v0.9.1.* Business E's calibrated Meridian fit took the
+*2026-12-10, v0.10.* Business E's calibrated Meridian fit took the
 converted TV prior, LogNormal(1.409, 0.774) (median 4.09), and TV's ROI
 moved from 8.12 to 8.24; the true switch-off is 3.34. A prior moves a
 posterior only where the likelihood is flat. Here TV, OLV and streaming
 video run together, and the data give the group's effect firmly to TV. The
 evidence is strong and wrong, so the experiment has to enter as a
-likelihood (R13's in-model route, v0.10) to weigh against it directly.
+likelihood (R13's in-model route, v0.11) to weigh against it directly.
 
 Also check a fitted prior's stated quantiles against its own parameters.
 The converted prior's median was reported as 4.79, the product draws'
 median. The fitted LogNormal's median is exp(1.409) = 4.09, and its 90%
 range is 1.15–14.6, not 0.98–9.21: the draws are skewed on the log scale.
+
+## A contradiction must count the readout's own error
+
+*2026-12-10, v0.10 (Phase 3 decision 14, R33)*
+
+The first rule compared a readout's point estimate with the model's 90%
+predicted interval. That ignores the readout's standard error, so a noisy
+but validated test can cap a channel at D on noise.
+
+**The rule now:**
+- Measured-lift draws, Normal(estimate, se) (4,000, seed 0), minus the
+  model's predicted draws for that exact test.
+- It is a contradiction only when the difference's 90% interval excludes
+  0 (`grades.contradiction`).
+
+**Business E's TV go-dark** (−177k, se 101k) was the case the old rule
+was built for.
+- The point is outside three of the four models' 90%.
+- The difference's interval includes 0 for all four: there is no
+  contradiction.

@@ -11,7 +11,7 @@
   "symptom": {
     "signal": "carryover_swap",
     "reads": [
-      "model_info.json: chains.carryover.mean, the adstock parameter's mean per chain by channel (hb alpha, PyMC-Marketing adstock_alpha, Meridian alpha_m), written by every exporter from v0.9.1; for an older export, the saved posterior through signals.chain_summary",
+      "model_info.json: chains.carryover.mean, the adstock parameter's mean per chain by channel (hb alpha, PyMC-Marketing adstock_alpha, Meridian alpha_m), written by every exporter from v0.10; for an older export, the saved posterior through signals.chain_summary",
       "scripts/data_checks.py: correlation.within_geo"
     ],
     "fires_when": "For a pair of channels correlated at least min_correlation within geo, one chain's carryover is longer on one and shorter on the other than another chain's, by min_gap or more on both.",

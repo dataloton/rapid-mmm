@@ -18,6 +18,8 @@ sample models. Back to the [README](../README.md).
 | `run_budget_scenario(budget, geo?)` | Predicted change for a new spend per channel, with interval and P(gain) |
 | `optimize_budget(total_budget?, min_spend?, max_spend?, max_change_pct?, objective?, min_prob_gain?, geo?)` | The spend split that maximises predicted outcome (`"mean"`) or the 10th percentile of outcome (`"p10"`), optionally only among plans with P(gain) ≥ `min_prob_gain` |
 | `get_creative_effectiveness(channel?)` | hb only: each creative's effect per unit of spend against its channel's average, with interval, P(above average) and a plain reading; flagged creatives; attribute effects (such as 15s vs 30s) |
+| `diagnose_data(config, experiments?, currency?, strict?, readiness?)` | Before any fit: is the data ready? Six groups of checks plus the readiness questionnaire, each with a status, a plain finding and knowledge-base entries; a verdict (ready, ready with caution, not ready) and a short summary |
+| `readiness_questionnaire(config, answers?, group?)` | The questions about what the data can't say, one group at a time; given answers, checks them, writes `readiness.json` next to the config and returns the rerun diagnosis's verdict and summary |
 
 Every tool except `list_models`, `compare_models` and `get_mta_crosscheck`
 also takes an optional `model`, the name of a loaded MMM; it defaults to the
@@ -525,6 +527,70 @@ only social rarely convert, and even Markov, the most generous to it, gives
 it less. TV leaves no
 clicks, so it's left out rather than shown as zero. When an MMM's outcome
 isn't revenue, the ratio uses MTA conversions per unit of spend.
+
+## `readiness_questionnaire`
+
+Asks what the business knows and the data can't say, and records it in
+`readiness.json` next to the fit config. That file is the source of truth;
+`diagnose_data` reads it (see
+[data requirements](data_requirements.md#readinessjson-what-the-business-knows)).
+
+**The questions** come in four groups:
+- the business: `kpi`, `decision`;
+- what moves sales: `brand_metrics`, `known_drivers`, `business_events`;
+- media and tests: `media_buying`, `experiments`;
+- context and data quirks: `seasonality`, `competitor_data`, `data_quirks`.
+
+**How a call works:**
+- Without `answers`, the tool returns the next group with an unanswered
+  question, or the group named by `group`.
+- With `answers` (one group, or every answer at once), it checks them
+  against the data.
+- If an answer in this call can't be used, nothing is written, and the
+  tool returns the problems with those questions again.
+- Otherwise the answers are merged into the file, `diagnose_data` reruns
+  with it, and the tool returns the verdict, the summary and the next
+  group.
+
+Real outputs on a copy of business D's diagnosis config. The first call
+asks the first group:
+
+```json
+{"status": "asking", "group": "the business",
+ "questions": [{"id": "kpi",
+                "question": "Which column is the KPI the model explains, and in what currency is money recorded? Answer {\"column\": ..., \"currency\": ...}.",
+                "feeds": "checked against the config's target; the currency fills a config without one"},
+               {"id": "decision", "...": "..."}]}
+```
+
+Answering the first two groups at once:
+
+```json
+{"answers": {"kpi": {"column": "revenue", "currency": "CAD"},
+             "decision": "next year's budget split",
+             "brand_metrics": ["awareness"], "known_drivers": ["distribution_acv"],
+             "business_events": [{"what": "store systems outage", "first_week": "2024-09-02",
+                                  "last_week": "2024-09-16", "geos": ["on_southwest"]}]}}
+```
+
+```json
+{"status": "saved", "verdict": "ready with caution",
+ "next": {"group": "media and tests", "questions": ["..."]},
+ "questionnaire_check": {"status": "warn",
+   "finding": "Unanswered: media buying, experiments, seasonality, competitor data, data quirks. Used: brand metrics Awareness declared as mediators; known drivers Distribution ACV declared; 1 dated event(s) expected; decision: next year's budget split."},
+ "summary": ["The data can be modelled with caution: 9 finding(s) to weigh, none blocking.",
+             "...",
+             "2 anomalous event(s) the known drivers don't explain: ab_calgary 2025-07-07 (high, +44%); on_southwest 2024-09-02 to 2024-09-16 (low, -42%; expected: store systems outage). ..."]}
+```
+
+The summary is shortened here.
+
+A column that isn't in the data is refused:
+
+```json
+{"status": "rejected", "problems": ["brand_metrics: brand_love is not in the data"],
+ "note": "Nothing was written: fix these answers and send them again."}
+```
 
 ## Smooth response curves
 

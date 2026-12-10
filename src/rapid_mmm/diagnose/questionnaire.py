@@ -129,15 +129,17 @@ def _dated(r: Readiness, qid: str, items, weeks: set[str], geos: set[str], sourc
 
 
 def apply(path: str | Path | None, *, columns: list[str], channels: list[str], controls: list[str],
-          outcome: str, weeks: list[str], geos: list[str]) -> Readiness:
+          outcome: str, weeks: list[str], geos: list[str], answers: dict | None = None) -> Readiness:
     """Read a readiness file (None: there isn't one) and turn its answers
-    into diagnosis inputs, collecting what is wrong rather than failing."""
+    into diagnosis inputs, collecting what is wrong rather than failing.
+    ``answers`` checks answers not yet written, as if they were the file at
+    ``path`` (relative paths in them resolve against its folder)."""
     r = Readiness()
-    if path is None or not Path(path).exists():
+    if answers is None and (path is None or not Path(path).exists()):
         r.unanswered = list(IDS)
         return r
     path = Path(path)
-    raw = read(path)
+    raw = {"answers": answers} if answers is not None else read(path)
     r.path = path.as_posix()
     a = r.answers = raw["answers"]
     unknown = sorted(set(a) - set(IDS))
@@ -210,3 +212,92 @@ def expected_for(event: dict, expected: list[dict]) -> list[str]:
     return [e["what"] for e in expected
             if (e["geos"] == "all" or event["geo"] in e["geos"])
             and e["first_week"] <= event["last_week"] and event["first_week"] <= e["last_week"]]
+
+
+# ------------------------------------------------------------- asking, one group at a time
+
+GROUPS = (
+    ("the business", ("kpi", "decision")),
+    ("what moves sales", ("brand_metrics", "known_drivers", "business_events")),
+    ("media and tests", ("media_buying", "experiments")),
+    ("context and data quirks", ("seasonality", "competitor_data", "data_quirks")),
+)
+_ASK = {qid: (ask, feeds) for qid, ask, feeds in QUESTIONS}
+
+
+def _answered(answers: dict, qid: str) -> bool:
+    return answers.get(qid) not in (None, "", [], {})
+
+
+def ask(qids) -> list[dict]:
+    return [{"id": q, "question": _ASK[q][0], "feeds": _ASK[q][1]} for q in qids]
+
+
+def next_group(answers: dict) -> tuple[str, tuple[str, ...]] | None:
+    for name, qids in GROUPS:
+        if not all(_answered(answers, q) for q in qids):
+            return name, qids
+    return None
+
+
+def _question_of(problem: str) -> str:
+    return problem.split(":")[0].split("[")[0].split(" (")[0].strip()
+
+
+def session(config: str | Path, answers: dict | None = None, *, group: str | None = None,
+            path: str | Path | None = None) -> dict:
+    """One step of the questionnaire for the readiness_questionnaire tool.
+
+    Without ``answers``: the questions of ``group`` (default: the first group
+    with an unanswered question). With them (any questions, one group or
+    all): validate them against the data, and only if they are usable merge
+    them into the file next to the config, run diagnose_data with it, and
+    return the verdict, the summary and the next group's questions.
+    """
+    from . import checks as ck
+    from . import diagnose                  # the package's diagnose() function
+
+    if answers is not None and not isinstance(answers, dict):
+        raise ValueError("answers must map question ids to answers")
+    config = Path(config)
+    path = Path(path) if path else config.parent / FILE_NAME
+    stored = dict(read(path)["answers"]) if path.exists() else {}
+    names = {name: qids for name, qids in GROUPS}
+    if group is not None and group not in names:
+        raise ValueError(f"group must be one of: {', '.join(names)}")
+
+    def progress(ans):
+        return {"answered": [q for q in IDS if _answered(ans, q)],
+                "unanswered": [q for q in IDS if not _answered(ans, q)]}
+
+    def asking(ans, grp=None):
+        nxt = (grp, names[grp]) if grp else next_group(ans)
+        return None if nxt is None else {"group": nxt[0], "questions": ask(nxt[1])}
+
+    if answers is None:
+        nxt = asking(stored, group)
+        return {"status": "asking" if nxt else "complete", "file": path.name, **progress(stored),
+                **(nxt or {}),
+                "note": None if nxt else "Every question is answered; pass answers to change one."}
+    unknown = sorted(set(answers) - set(IDS))
+    if unknown:
+        return {"status": "rejected", "file": path.name, "problems": [f"unknown question(s): {', '.join(unknown)}"],
+                "questions": ask([q for q in IDS if q in answers]), **progress(stored)}
+    merged = {**stored, **answers}
+    p = ck.load(config)                     # the data's columns, weeks and geos
+    rd = apply(path, answers=merged, columns=list(p.df.columns), channels=p.channels, controls=p.controls,
+               outcome=p.outcome, weeks=[str(d) for d in p.df[p.date]], geos=[str(g) for g in p.df[p.geo]])
+    mine = [x for x in rd.problems if _question_of(x) in answers]
+    if mine:
+        return {"status": "rejected", "file": path.name, "problems": mine,
+                "questions": ask([q for q in IDS if q in answers]),
+                "note": "Nothing was written: fix these answers and send them again.", **progress(stored)}
+    raw = {"schema_version": SCHEMA_VERSION, "questions": {q: _ASK[q][0] for q in IDS},
+           "answers": {q: merged.get(q) for q in IDS}}
+    path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8", newline="\n")
+    res = diagnose(config, readiness=path)
+    rc = next(c for c in res["checks"] if c["check"] == "readiness.questionnaire")
+    nxt = asking(merged)
+    return {"status": "saved", "file": path.name, **progress(merged),
+            "next": nxt, "verdict": res["verdict"], "summary": res["summary"],
+            "questionnaire_check": {"status": rc["status"], "finding": rc["finding"]}}

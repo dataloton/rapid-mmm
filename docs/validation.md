@@ -342,7 +342,7 @@ fits keep `lam` (`model_spec.saturation_prior: "lam"`).
   week to week within a geo (social 23%, TV 116%), so a higher search
   effect and a lower baseline fit almost equally well: hb's per-geo
   intercept and search coefficient correlate at −0.37 (−0.54 to −0.31
-  across geos). This is the worked example for v0.9.1's planned "too little
+  across geos). This is the worked example for v0.10's planned "too little
   spend variation" data check.
 - **Search follows the season.** Its spend tracks national seasonality, so
   models that fit the season differently credit search differently: hb puts

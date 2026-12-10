@@ -1,0 +1,289 @@
+"""Evidence grades, A to D, per model and channel (Phase 3).
+
+The rules and thresholds are fixed in docs/fitting_plans/phase3_evidence.md
+(approved 2026-12-10). This module holds the rules as pure functions on
+outputs the tools already produce; it reads no file, and never the truth:
+grades must be computable for a real client.
+
+Plain Python only (no numpy): the server imports it.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from typing import Iterable, Mapping, Sequence
+
+GRADES = ("A", "B", "C", "D")
+NOT_ASSESSED = None
+
+# Approved 2026-12-10 (R33).
+CONTRACTION_LEVELS = ((0.5, "A"), (0.2, "B"), (0.05, "C"))  # else D
+SENSITIVITY_SHARE = 0.25          # posterior median move / its 90% width
+COVERAGE_P = 0.90                 # nominal coverage of the holdout interval
+COVERAGE_TAIL = 0.025             # binomial tail that fails
+COVERAGE_MIN_WEEKS = 8            # below: not assessed
+OVER_COVERAGE_FROM = 26           # over-coverage tested only from here
+WMAPE_RATIO = 1.5                 # holdout WMAPE / in-sample WMAPE
+CONTRADICTION_DRAWS = 4000
+CONTRADICTION_SEED = 0
+CONTRADICTION_LEVEL = 0.90
+NO_MODEL_PASSES = "Not graded: no model passes health"
+
+
+def _rank(g: str) -> int:
+    return GRADES.index(g)
+
+
+def worst(levels: Iterable[str | None]) -> str | None:
+    """The lowest of the assessed levels; None when none is assessed."""
+    got = [g for g in levels if g is not None]
+    return max(got, key=_rank) if got else None
+
+
+def cap(grade: str, at: str) -> str:
+    """``grade`` lowered to at most ``at``."""
+    return worst([grade, at])
+
+
+def step_down(grade: str) -> str:
+    return GRADES[min(_rank(grade) + 1, len(GRADES) - 1)]
+
+
+def _quantile(xs: Sequence[float], q: float) -> float:
+    """Linear-interpolation quantile (numpy's default)."""
+    s = sorted(xs)
+    if not s:
+        raise ValueError("no draws")
+    h = (len(s) - 1) * q
+    lo = math.floor(h)
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (h - lo) * (s[hi] - s[lo])
+
+
+# --- Component 1: convergence -------------------------------------------
+
+def convergence_level(status: str | None, *, stuck_chains: bool = False) -> str | None:
+    """Health's status on the raw standard: PASS A, REVIEW B, FAIL D; D when
+    chains split on the channel. None (not assessed) without a status
+    (Robyn). Identified R-hat is reported elsewhere and decides nothing."""
+    if stuck_chains:
+        return "D"
+    return {"PASS": "A", "REVIEW": "B", "FAIL": "D"}.get(status or "")
+
+
+# --- Component 2: identifiability ---------------------------------------
+
+def data_level(*, on_air_share: float, within_geo_cv: float | None,
+               in_flagged_pair: bool) -> str:
+    """Phase 2's thresholds (existing)."""
+    if on_air_share < 0.10:
+        return "D"
+    if in_flagged_pair or (within_geo_cv is not None and within_geo_cv < 0.10):
+        return "C"
+    return "A"
+
+
+def log_contraction(posterior: Sequence[float], *, prior: Sequence[float] | None = None,
+                    prior_log_sigma: float | None = None) -> float:
+    """1 - (posterior 90% width of log ROI) / (prior 90% width of log ROI).
+    The prior width is 2 x 1.645 x sigma for a LogNormal prior, otherwise
+    taken from the prior draws."""
+    def width(xs):
+        logs = [math.log(x) for x in xs if x > 0]
+        if len(logs) < 2:
+            raise ValueError("needs positive ROI draws")
+        return _quantile(logs, 0.95) - _quantile(logs, 0.05)
+
+    if prior_log_sigma is not None:
+        pw = 2 * 1.6448536269514722 * prior_log_sigma
+    elif prior is not None:
+        pw = width(prior)
+    else:
+        raise ValueError("needs prior draws or the prior's log-scale sigma")
+    return 1 - width(posterior) / pw
+
+
+def contraction_level(c: float) -> str:
+    for bound, g in CONTRACTION_LEVELS:
+        if c >= bound:
+            return g
+    return "D"
+
+
+def sensitivity_capped(median: float, median_wide: float, width: float) -> bool:
+    """True when doubling the prior's log-scale sigma moves the posterior
+    median by more than 25% of its 90% interval width: cap at C."""
+    return abs(median_wide - median) > SENSITIVITY_SHARE * width
+
+
+# --- Component 3: agreement ---------------------------------------------
+
+def agreement_level(verdict: str | None, n_healthy: int) -> str | None:
+    """compare_models' per-channel verdict among healthy engines."""
+    if n_healthy < 2 or verdict is None:
+        return None
+    return {"agree": "A", "inconclusive": "B", "outlier": "C", "disagree": "D"}[verdict]
+
+
+# --- Component 4: experiment backing ------------------------------------
+
+def contradiction(estimate: float, se: float, predicted: Sequence[float], *,
+                  draws: int = CONTRADICTION_DRAWS, seed: int = CONTRADICTION_SEED,
+                  level: float = CONTRADICTION_LEVEL) -> dict:
+    """Measured-lift draws Normal(estimate, se) minus the model's
+    predicted-lift draws for the same test, paired in turn. A contradiction
+    only when the difference's 90% interval excludes 0 (decision 14)."""
+    if not predicted:
+        raise ValueError("needs the model's predicted draws")
+    rng = random.Random(seed)
+    diff = [rng.gauss(estimate, se) - predicted[i % len(predicted)] for i in range(draws)]
+    a = (1 - level) / 2
+    lo, hi = _quantile(diff, a), _quantile(diff, 1 - a)
+    return {"interval": [lo, hi], "contradicts": lo > 0 or hi < 0,
+            "draws": draws, "seed": seed}
+
+
+def experiment_level(*, validated: bool, contradicts: bool) -> str | None:
+    """A: validated and consistent. D: validated and contradicted (also a
+    cap). B: flagged for review and consistent. Not assessed: flagged and
+    outside (a flagged readout can't contradict the model)."""
+    if validated:
+        return "D" if contradicts else "A"
+    return None if contradicts else "B"
+
+
+# --- Component 5: knowledge-base entries --------------------------------
+
+def kb_level(caps: Iterable[str]) -> str:
+    """The lowest grade_cap among the entries firing; A when none fire."""
+    return worst(caps) or "A"
+
+
+def shapley_shares(players: Sequence[str], value, *, exact_up_to: int = 12,
+                   orders: int = 2000, seed: int = 0) -> dict:
+    """Each player's Shapley share of value(all players), where ``value``
+    maps a frozenset of players to a number (the R² of a least-squares fit
+    on those channels' columns) and value(empty) is 0. Exact up to
+    ``exact_up_to`` players; above, the mean over ``orders`` random orders
+    with ``seed``, with each share's standard error."""
+    n = len(players)
+    cache: dict[frozenset, float] = {}
+
+    def v(s: frozenset) -> float:
+        if s not in cache:
+            cache[s] = 0.0 if not s else float(value(s))
+        return cache[s]
+
+    total = v(frozenset(players))
+    phi = {p: 0.0 for p in players}
+    se = None
+    if n <= exact_up_to:
+        from itertools import combinations
+        w = [math.factorial(k) * math.factorial(n - k - 1) / math.factorial(n) for k in range(n)]
+        for p in players:
+            others = [q for q in players if q != p]
+            for k in range(n):
+                for s in combinations(others, k):
+                    s = frozenset(s)
+                    phi[p] += w[k] * (v(s | {p}) - v(s))
+        method = "exact"
+    else:
+        rng = random.Random(seed)
+        sums = {p: 0.0 for p in players}
+        sq = {p: 0.0 for p in players}
+        order = list(players)
+        for _ in range(orders):
+            rng.shuffle(order)
+            s: frozenset = frozenset()
+            prev = 0.0
+            for p in order:
+                s = s | {p}
+                cur = v(s)
+                m = cur - prev
+                sums[p] += m
+                sq[p] += m * m
+                prev = cur
+        phi = {p: sums[p] / orders for p in players}
+        se = {p: math.sqrt(max(sq[p] / orders - phi[p] ** 2, 0.0) / orders) for p in players}
+        method = f"sampled: {orders} orders, seed {seed}"
+    share = {p: (phi[p] / total if total else 0.0) for p in players}
+    out = {"r2": total, "contribution": phi, "share": share, "method": method}
+    if se is not None:
+        out["share_se"] = {p: (se[p] / total if total else 0.0) for p in players}
+    return out
+
+
+# --- Model-level: predictive check --------------------------------------
+
+def _binom_cdf(k: int, n: int, p: float) -> float:
+    return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(0, k + 1))
+
+
+def coverage_check(n: int, covered: int, *, p: float = COVERAGE_P) -> dict:
+    """The holdout's 90% interval covered ``covered`` of ``n`` weeks.
+    Under-coverage fails when P(X <= covered) < 0.025, X ~ Binomial(n, 0.9).
+    Over-coverage is tested only from 26 weeks: fails when
+    P(X >= covered) < 0.025. Below 8 weeks: not assessed."""
+    if n < COVERAGE_MIN_WEEKS:
+        return {"status": "not assessed", "reason": f"holdout of {n} weeks, under {COVERAGE_MIN_WEEKS}"}
+    if not 0 <= covered <= n:
+        raise ValueError("covered must be between 0 and n")
+    low = _binom_cdf(covered, n, p)
+    high = 1 - _binom_cdf(covered - 1, n, p) if covered > 0 else 1.0
+    if low < COVERAGE_TAIL:
+        return {"status": "fail", "reason": f"{covered} of {n} weeks covered: too few for a 90% interval",
+                "p_low": low, "p_high": high}
+    if n >= OVER_COVERAGE_FROM and high < COVERAGE_TAIL:
+        return {"status": "fail", "reason": f"{covered} of {n} weeks covered: too many for a 90% interval",
+                "p_low": low, "p_high": high}
+    return {"status": "pass", "reason": f"{covered} of {n} weeks covered", "p_low": low, "p_high": high}
+
+
+def wmape_check(holdout: float, in_sample: float) -> dict:
+    ok = holdout <= WMAPE_RATIO * in_sample
+    return {"status": "pass" if ok else "fail",
+            "reason": f"holdout WMAPE {holdout:.3f} against in-sample {in_sample:.3f} (limit {WMAPE_RATIO}x)"}
+
+
+# --- Combining ----------------------------------------------------------
+
+def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = False,
+                  shared_blind_spot: bool = False, ppc_failed: bool = False,
+                  robyn: bool = False, health_failed: bool = False,
+                  curve_identifiable: bool = True) -> dict:
+    """Weakest link over the assessed components, then the caps, then the
+    curve grade. Returns the ROI grade, the curve grade and what set them."""
+    assessed = {k: g for k, g in components.items() if g is not None}
+    grade = worst(assessed.values()) or "A"
+    set_by = [k for k, g in assessed.items() if g == grade] or ["no component assessed"]
+    caps = []
+    rules = [
+        (contradicted, "D", "a validated experiment contradicts the model"),
+        (shared_blind_spot, "C", "a shared blind spot"),
+        (components.get("experiment") is None, "B", "no experiment backing"),
+        (components.get("agreement") is None, "B", "one healthy engine"),
+        (ppc_failed, "C", "the predictive check failed"),
+        (robyn, "C", "Robyn"),
+        (health_failed, "D", "the model failed health"),
+    ]
+    for on, at, why in rules:
+        if on and _rank(at) >= _rank(grade):
+            if _rank(at) > _rank(grade):
+                set_by = []
+            grade = at
+            caps.append(why)
+    curve = grade if curve_identifiable else step_down(grade)
+    return {"roi_grade": grade, "curve_grade": curve,
+            "set_by": set_by + caps, "components": dict(components)}
+
+
+def headline(per_model: Mapping[str, Mapping], healthy: Iterable[str]) -> dict:
+    """Per channel: the lowest of each grade over the models that pass
+    health; failing models are left out."""
+    ok = [m for m in healthy if m in per_model]
+    if not ok:
+        return {"roi_grade": None, "curve_grade": None, "note": NO_MODEL_PASSES, "models": []}
+    return {"roi_grade": worst(per_model[m]["roi_grade"] for m in ok),
+            "curve_grade": worst(per_model[m]["curve_grade"] for m in ok),
+            "models": ok}

@@ -167,7 +167,7 @@ rerun: the TV grid's `inputs_sha256` stopped matching the new export.
 
 ## Judge a fit by the standard's checks, not its label
 
-*2026-12-09, v0.9.1.* Business D's recovery script decided whether a fit
+*2026-12-09, v0.10.* Business D's recovery script decided whether a fit
 was judged from the export's verdict string. The PyMC-Marketing exporter
 at 0813e3a still used Meridian's old limits, so R-hat 3.80 came out
 "Usable with caution" and `recovery.json` said `"judged": true` for a fit
@@ -180,7 +180,7 @@ new one.
 
 ## Design ROI isn't realised ROI for flighted channels
 
-*2026-12-09, v0.9.1.* Business E's answer key plants an ROI per channel as a
+*2026-12-09, v0.10.* Business E's answer key plants an ROI per channel as a
 design value (target share × sales ÷ spend). Realised direct ROI, from
 re-running the generator with the channel's term removed, is within 3% for
 always-on channels (Search −0.5%, Social +1.3%) but 6–56% above for
@@ -194,7 +194,7 @@ together.
 
 ## An anomaly rule without the known drivers flags them
 
-*2026-12-09, v0.9.1.* Business D's rule (robust |z| > 5, unchanged) on
+*2026-12-09, v0.10.* Business D's rule (robust |z| > 5, unchanged) on
 business E's raw sales caught all 12 unit-vs-case rows but missed 8–15%
 restatements (product noise about 13%), and 4 of its 5 unplanted flags
 were low-OSA weeks (0.55–0.59): OSA wasn't a control. The rule and
@@ -204,7 +204,7 @@ check at the grain issues are planted at.
 
 ## An assert must be able to fail: a guard scans for always-true ones
 
-*2026-12-09, v0.9.1.* Twice a test was written with `assert ... or True`,
+*2026-12-09, v0.10.* Twice a test was written with `assert ... or True`,
 which passes whatever the code does. `tests/test_no_vacuous_asserts.py`
 parses every test file and fails on an assert whose condition is a truthy
 constant, an `or` with one, a non-empty tuple (`assert (x, "msg")`) or a
@@ -213,7 +213,7 @@ planted `or True`. It doesn't replace making each new test fail once.
 
 ## Tests that need git-ignored files skip where they are absent
 
-*2026-12-10, v0.9.1.* Five tests failed in a fresh clone of the Phase 1
+*2026-12-10, v0.10.* Five tests failed in a fresh clone of the Phase 1
 commit, where git-ignored files are absent (as in CI, which installs only
 `.[dev]` in another folder):
 
@@ -244,7 +244,7 @@ in a real clone, which is what CI has, so they were left as they are.
 
 ## Compare generated floats to 1e-9, not exactly
 
-*2026-12-10, v0.9.1.* CI on the pull request failed two tests in
+*2026-12-10, v0.10.* CI on the pull request failed two tests in
 `tests/test_business_d.py`. A clean `.[dev]` install (numpy 2.5.5,
 pandas 3.1.2) reproduced the failures.
 
@@ -271,3 +271,26 @@ differed in their last digits:
 - Nudging `roi_direct.tv` by 0.1%, a string, or an mROI by 1e-6 still
   fails, naming the path.
 - A 1.4e-12 difference passes.
+
+## Judge holdout coverage by how improbable the count is
+
+*2026-12-10, v0.10 (Phase 3, R33 item 3)*
+
+A fixed band such as 80–97% fails a well-calibrated 90% interval most of
+the time on short holdouts. At 8 weeks, 8 of 8 covered is the most likely
+outcome. The approved rule is in `grades.coverage_check`:
+- under-coverage fails when P(X ≤ k) < 2.5%, for X ~ Binomial(n, 0.9);
+- over-coverage is tested only from 26 weeks;
+- below 8 weeks the check is not assessed.
+
+**The 26-week floor never changes an outcome.** With a 2.5% tail, even
+every week covered passes until 36 weeks (0.9^35 = 0.025). Over-coverage
+first fails at 36 of 36. The fail-once round found it: removing the floor
+leaves every test passing. A test (`test_over_coverage_can_first_fail_at_36_weeks`)
+records it.
+
+**Decided 2026-12-10 (Youssef):**
+- The approved rule stays for v0.10.
+- For v0.11, test over-coverage on the 50% interval, where a calibrated
+  model's improbable counts arrive on short holdouts: P(X ≥ 19 of 26) =
+  0.014.

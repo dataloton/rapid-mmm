@@ -219,7 +219,7 @@ def split_chains(chains: Mapping, *, max_r_hat: float = 1.05, stuck_sd: float = 
     competing modes.
 
     ``chains`` may instead be an export's model_info (with its ``chains``
-    block, written by every exporter from v0.9.1): see
+    block, written by every exporter from v0.10): see
     ``chains_from_model_info``. That block has no lag-1, so a split with no
     stuck chain is read as competing modes and the result says mixing was
     assumed."""

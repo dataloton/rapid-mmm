@@ -1,6 +1,6 @@
 # Data diagnosis
 
-Lessons from building `diagnose_data` (v0.9.1 Phase 2,
+Lessons from building `diagnose_data` (v0.10 Phase 2,
 [plan](../fitting_plans/phase2_diagnosis.md)).
 
 ## The checks live in the package; the scripts wrap them
@@ -79,7 +79,7 @@ every engine's config.
 
 ## Long mediator memories fit seasonal controls by chance
 
-*2026-12-10, v0.9.1.* After business D's miss, the check was given two
+*2026-12-10, v0.10.* After business D's miss, the check was given two
 more memories and took the best R²:
 
 - adstock decay 0.8 with lags 0–13;
@@ -101,7 +101,7 @@ The route for brand health is to ask for it: a readiness question feeding
 
 ## The readout's pre-period belongs in its record
 
-*2026-12-10, v0.9.1.* The readout check's drift depends on the pre-period
+*2026-12-10, v0.10.* The readout check's drift depends on the pre-period
 (see above). A registry record can now carry
 `pre_period: {start_date, end_date}`, validated to end before the test.
 
@@ -113,7 +113,7 @@ The route for brand health is to ask for it: a readiness question feeding
 
 ## A design leans on past weeks: check them for anomalies
 
-*2026-12-10, v0.9.1.* A proposed test's own weeks lie in the future, so an
+*2026-12-10, v0.10.* A proposed test's own weeks lie in the future, so an
 anomaly can't fall in them. It can fall in the weeks the design is built
 from:
 
@@ -131,7 +131,7 @@ Calgary spike does.
 
 ## Data templates are tested through the diagnosis
 
-*2026-12-10, v0.9.1.* `templates/data/` holds the CSVs, and
+*2026-12-10, v0.10.* `templates/data/` holds the CSVs, and
 `docs/data_requirements.md` says what goes in them.
 `tests/test_data_templates.py` checks that they agree:
 
@@ -145,7 +145,7 @@ Calgary spike does.
 
 ## The readiness questionnaire feeds the diagnosis
 
-*2026-12-10, v0.9.1, Youssef's decisions.* What the business knows and the
+*2026-12-10, v0.10, Youssef's decisions.* What the business knows and the
 data can't say goes in `readiness.json`, next to the config.
 
 - **The file comes first.** It is the source of truth. An MCP tool that
@@ -173,3 +173,20 @@ clean dataset is "ready with caution" until it is answered.
   warning.
 - The strict xfail on business D's undeclared awareness stays, and its
   reason points at the brand-metrics answer.
+
+## The questionnaire tool writes only usable answers
+
+*2026-12-10, v0.10.* `readiness_questionnaire` validates a call's
+answers merged with the stored ones, against the data's columns, weeks and
+geos.
+
+- **Only this call's answers can refuse it.** A problem in an answer given
+  in this call refuses the call, and nothing is written. Problems in
+  answers stored earlier don't refuse a new, good answer; the rerun
+  diagnosis reports them.
+- **The rerun reads the file just written,** by path. With the default
+  name that is the same as the default lookup, so a test writes to another
+  name to show it.
+- **Two breaks first survived.** Two fail-once breaks (replacing the stored
+  answers instead of merging, and rerunning without the path) passed the
+  first tests. Both now have a test.

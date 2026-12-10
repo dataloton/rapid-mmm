@@ -1,6 +1,6 @@
 # Fitting plan: business D (draft for review)
 
-*Drafted 2026-12-09 for v0.9.1, revised the same day with the user's
+*Drafted 2026-12-09 for v0.10, revised the same day with the user's
 decisions, before any refit. Status: **ready for review**, not applied.
 Nothing here has been fitted. The reviewer approves or changes it through
 REVIEW.md first.*
@@ -173,7 +173,7 @@ before the fit. **K** marks a config-only change.
   baseline (point 4), slow movements in sales go to the baseline. The
   brand pathway (awareness built by media, reaching sales months later)
   is one of those, so each channel's ROI estimates its **direct** part.
-  Brand attribution to media is v0.10.
+  Brand attribution to media is v0.11.
 - **The split is in the truth.** `truth.json` now has `roi_split`, written
   by the generator from figures already there. It is documentation:
   `weekly.csv` and every other file are byte-identical. Per channel it
@@ -212,7 +212,7 @@ baseline measures the short-term effect. The decision:
   seen, and before any business D refit. No refit had been judged under
   either target.
 - **Recorded in** `fit_plan.json` (`criteria_revisions`, the original
-  wording kept), the CHANGELOG (v0.9.1) and this plan.
+  wording kept), the CHANGELOG (v0.10) and this plan.
 
 This also applies to the "before" record: it is judged against direct,
 with switch-off alongside.
@@ -827,6 +827,113 @@ region:
 
 Recorded as they come in; the plan above is unchanged by them.
 
+### Three engines on the same plan: they disagree on TV (R29, read first)
+
+Every summary of business D leads with this table, not with Meridian's
+pass. Recovery is judged against direct ROI.
+
+| | Health | TV carryover | TV ROI (90%) | vs direct 0.80 | Covers direct | P1 / P2 |
+|---|---|---|---|---|---|---|
+| hb_plan | REVIEW, judged | 0.35 | 0.45 (0.31–0.63) | below | 4 of 7 | not met / not met |
+| pymc_plan | REVIEW, judged | 0.35 | 0.43 (0.28–0.60) | below | 4 of 7 | not met / not met |
+| Meridian 11C | REVIEW, judged | 0.93 | 1.23 (0.70–1.72) | covers | 5 of 7 | met / met |
+
+- **P1/P2 are met by one engine of three.** hb and PyMC-Marketing agree
+  with each other and both miss TV low.
+- **Meridian 11C is a third fit** (see its section below and R30). hb and
+  PyMC-Marketing got one plan fit each.
+- **Every engine** puts search (15–18 against 1.50) and audio (1.8–2.6
+  against 0.65) far above the truth.
+
+### hb and PyMC-Marketing plan fits (laptop, 2026-12-10)
+
+Configs `configs/hb_plan.json` and `configs/pymc_plan.json`, unchanged
+after the plan; one fit each, threads pinned. Exports in
+`data/business_d/hb_plan/` and `pymc_plan/`, each with `recovery.json`
+and `chains_summary.json`.
+
+- **Convergence:**
+  - hb: REVIEW, judged. R-hat 1.016 (intercept), min bulk ESS 371, no
+    divergences.
+  - PyMC-Marketing: REVIEW, judged. R-hat 1.020
+    (`intercept_latent_process_raw_ls`), no divergences.
+  - The chains agree on every channel's carryover and ROI in both, and
+    `split_chains` is silent. hb's TV/OLV swap is gone.
+- **c1, l_max note** (next to TV): l_max equals the generator's TV lag
+  count; it was chosen first from the truth, and kept on a generic rule (one
+  quarter). No l_max sensitivity was run.
+- **Recovery against direct ROI** (90%):
+
+  | Channel | hb_plan | pymc_plan | True direct | True switch-off |
+  |---|---|---|---|---|
+  | TV | 0.45 (0.31–0.63) | 0.43 (0.28–0.60) | 0.80 | 1.57 |
+  | OLV | 0.58 (0.20–1.10) | 0.63 (0.22–1.18) | 0.70 | 1.32 |
+  | Social | 0.72 (0.22–1.51) | 1.42 (0.41–2.84) | 1.40 | 1.81 |
+  | Display | 1.21 (0.26–2.71) | 1.36 (0.23–5.21) | 0.45 | 0.45 |
+  | Influencer | 0.67 (0.20–1.24) | 0.79 (0.23–1.60) | 1.10 | 1.68 |
+  | Audio | 1.92 (1.31–2.80) | 1.84 (1.19–2.58) | 0.65 | 1.24 |
+  | Search | 17.03 (14.37–19.60) | 15.03 (12.54–17.75) | 1.50 | 1.50 |
+
+  - Both cover display, influencer, OLV and social: 4 of 7.
+  - P1 isn't met: TV is missed low.
+  - P2 isn't met: 4 is fewer than 5.
+- **c4, carryover prior against posterior** (alpha, 5th / median / 95th
+  percentile):
+
+  | | Prior | hb_plan | pymc_plan |
+  |---|---|---|---|
+  | TV | Beta(5.42, 4.31): 0.30 / 0.56 / 0.80 | 0.15 / 0.31 / 0.44 | 0.21 / 0.34 / 0.50 |
+  | OLV | Beta(1, 8.4): 0.01 / 0.08 / 0.30 | 0.01 / 0.08 / 0.30 | 0.01 / 0.10 / 0.31 |
+
+### R25's checks for every plan fit (R31)
+
+**Check 1, does the prior pin the carryover?**
+- **OLV is prior-decided in hb and PyMC-Marketing.** Its posterior equals
+  the prior: 95th percentile 0.30 and 0.31, against the rule's 0.30 ±
+  0.05. hb's three quantiles match the prior's to two decimals. In
+  Meridian 11C, OLV is not pinned (its 95th percentile is 0.19).
+- **TV sits at its prior's lower edge in hb and PyMC-Marketing.** The
+  posterior median (0.31 and 0.34) is at the prior's 5th percentile
+  (0.30). The data pull TV's carryover shorter than the prior allows, and
+  the prior holds it up, so TV's carryover there is bounded by the prior,
+  not decided by the data. In Meridian, TV (0.93) is above the prior's 95th
+  percentile: decided by the data.
+- **So the engines' TV split rests on carryover**, which the prior binds
+  in two engines and the data decide in the third.
+
+**Check 2, likelihood.** hb's per-chain log-likelihood is 4,010–4,013. The
+earlier fits' 3,832–3,843 came from a different baseline model, so the two
+aren't comparable and no conclusion is drawn. PyMC-Marketing's are
+log-probabilities (means 42–54, sd about 50). Meridian 2.2.2's saved models
+carry none.
+
+**Check 3, the video view:** TV + OLV combined ROI, from each export's
+draws, spend-weighted. The true combined direct ROI is 0.77; switch-off is
+1.49.
+
+| Fit | TV + OLV ROI (90%) | Covers direct 0.77 |
+|---|---|---|
+| hb_before | 1.64 (1.11–2.09) | no |
+| hb_plan | 0.48 (0.37–0.64) | no |
+| pymc_before | 0.94 (0.77–1.19) | yes |
+| pymc_plan | 0.49 (0.37–0.65) | no |
+| meridian_fit | 0.86 (0.38–1.52) | yes |
+| meridian_plan | 1.07 (0.72–1.55) | yes |
+| Meridian 11C | 1.05 (0.74–1.41) | yes |
+
+**How R29 reads, given these checks:**
+- **The engines disagree on the video total, not only on its split.** hb
+  and PyMC-Marketing's plan fits put it at 0.48–0.49, and Meridian at 1.05.
+  Their intervals don't overlap.
+- **The plan's priors moved hb's and PyMC-Marketing's total down** (hb
+  1.64 → 0.48, PyMC 0.94 → 0.49). By check 3's rule, a large move means
+  the prior changed the answer, not just the split.
+- **Likely cause** (not tested): with OLV's carryover held short and TV's
+  bounded by its prior's lower edge, carryover-driven video effect goes to
+  the baseline.
+- **This is a model limitation under these priors at this noise.** It is
+  reported, not tuned away (ground rule 4).
+
 ### The "before" record (refit order 1)
 
 | | hb_before | pymc_before |
@@ -919,6 +1026,19 @@ config, and its data fingerprint matches `meridian_weekly.csv`.
   this isn't two pooled modes: the media agree across chains.
 
 ### Meridian masked refit (point 11C; fitted off this laptop, 2026-12-10)
+
+**This is Meridian's third fit on business D, and the first that
+converged (R30).**
+- **The sequence:** meridian_fit (FAIL, the TV/OLV swap) → meridian_plan
+  (FAIL, R-hat 8.1 on `mu_t`) → 11C.
+- **11C is a tuned refit after a failure.** Its changes (masking instead
+  of indicator controls, warm-up 1,000 + 1,000) were chosen after seeing
+  meridian_plan fail. Youssef approved them before 11C ran.
+- **Ground rules 3 ("each fit runs once") and 4 ("if a plan refit fails,
+  don't tune it") were relaxed for it by that decision.**
+- **hb and PyMC-Marketing got no second attempt.** Their plan fits
+  converged, so the rule for a second attempt never came up. The table at
+  the top of Results compares one plan fit each with Meridian's third.
 
 `configs/meridian_plan_11c.json`: the anomaly weeks masked, no indicator
 controls, warm-up 1,000 + 1,000, no `tau_g` prior. Exports are in

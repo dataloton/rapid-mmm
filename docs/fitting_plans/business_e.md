@@ -1,6 +1,6 @@
 # Fitting plan: business E (draft for review)
 
-*Drafted 2026-12-09 for v0.9.1, before any fit on business E. Status: **ready
+*Drafted 2026-12-09 for v0.10, before any fit on business E. Status: **ready
 for review**, not applied. Nothing here has been fitted. The reviewer
 approves or changes it through REVIEW.md first. Fits come after business
 D's (hb, then PyMC-Marketing), on the same code.*
@@ -462,10 +462,10 @@ R16 item 2 and flag C (draw by draw, with the test's uncertainty).
     has median exp(1.409) = 4.09 and a wider upper tail: the draws are
     skewed on the log scale. The code now reports both, under their own
     names.
-  - *v0.10 (Youssef, 2026-12-10):* fit the LogNormal by matching the
+  - *v0.11 (Youssef, 2026-12-10):* fit the LogNormal by matching the
     draws' 5th, 50th and 95th percentiles, not their moments, and test
     that the prior Meridian receives reproduces the draws' quantiles
-    within a tolerance. Not built in v0.9.1.
+    within a tolerance. Not built in v0.10.
   - The model over-predicts this test by about 1.7×, close to TV's
     excess over the truth (8.12 against 3.34, plan point 9).
 - **Tests** (`tests/test_converted_prior.py`, each made to fail once):
@@ -486,7 +486,7 @@ R16 item 2 and flag C (draw by draw, with the test's uncertainty).
     evidence outweighs a prior this wide.
   - Knowledge-base entry: `prior-cant-override-confounded-evidence`. The
     fit supports R13's in-model likelihood (the experiment as a likelihood
-    on the model's prediction of the test) for v0.10.
+    on the model's prediction of the test) for v0.11.
 - **Registry path:** the export first recorded the registry by its
   absolute local path (corrected by hand). Exports now record it relative
   to the repository (`calibrate.portable_path`).
@@ -621,6 +621,20 @@ spend. A re-export with the per-chain block gives exactly these.
 ## Results
 
 Recorded as they come in; the plan above is unchanged by them.
+
+**Read first (R29): M1 and M2 are met, but every engine over-credits TV.**
+- M1 and M2 are met by hb, PyMC-Marketing and Meridian.
+- Every engine puts the video group's effect on TV:
+
+  | Engine | TV ROI (90%) |
+  |---|---|
+  | hb_fit | 6.16 (5.08–7.40) |
+  | pymc_fit | 6.14 (3.74–8.34) |
+  | meridian_fit | 8.12 (6.93–9.56) |
+
+  - The true direct ROI is 1.36, so the engines are 4.5–6 times it.
+  - They are also above the true switch-off ROI, 3.34.
+- Any summary gives this beside the pass.
 
 ### Meridian fit (main inputs, uncalibrated; fitted off this laptop)
 

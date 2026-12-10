@@ -46,7 +46,8 @@ MEDIATOR_WORDING = ("may sit between media and sales, or may be planned alongsid
 
 
 _LABELS = {"olv": "OLV", "ooh_dooh": "OOH/DOOH", "pmax": "Performance Max", "radio_print": "Radio and print",
-           "display_programmatic": "Programmatic display", "crm": "CRM"}
+           "display_programmatic": "Programmatic display", "crm": "CRM",
+           "promo_acv": "Promo ACV", "distribution_acv": "Distribution ACV"}
 MAX_PAIRS_NAMED = 5
 
 

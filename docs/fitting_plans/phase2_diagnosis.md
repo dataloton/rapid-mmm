@@ -523,3 +523,11 @@ tool is not.**
 - **Not foreseen in the plan:** without a file, a dataset can't be "ready".
   The clean-panel test now writes an answered file, a test change. A new
   test shows that, without one, only the readiness check warns.
+
+**The MCP tool (2026-12-10): built.**
+
+- `readiness_questionnaire(config, answers?, group?)` asks the four groups
+  in order, or a named one. Given answers, it checks them, writes
+  `readiness.json` next to the config, and returns the rerun diagnosis.
+- Tests: `tests/test_questionnaire_tool.py`. Each of 10 breaks fails a
+  test; two failed only after their tests were added.

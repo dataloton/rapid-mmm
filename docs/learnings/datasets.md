@@ -4,7 +4,7 @@ Back to the [index](../LEARNINGS.md).
 
 ## Business D has three ROIs
 
-*2026-12-09, v0.9.1.* Business D (`scripts/generate_business_d.py`,
+*2026-12-09, v0.10.* Business D (`scripts/generate_business_d.py`,
 [data card](../datasets/business_d.md)) has a brand pathway: media build
 awareness, which decays with a 19.5-week half-life and lifts sales four
 weeks later. So "the" ROI depends on the window, and truth.json gives
@@ -33,7 +33,7 @@ before the window, so it is baseline, not any channel's effect.
 
 ## Awareness is a mediator, not a control
 
-*2026-12-09, v0.9.1.* Media cause awareness and awareness causes sales.
+*2026-12-09, v0.10.* Media cause awareness and awareness causes sales.
 Putting the `awareness` column in a model's controls takes the brand
 pathway out of the media channels' ROI. Business D's configs leave it out;
 a test fails if a config adds it. Using it on purpose (to separate
@@ -41,7 +41,7 @@ short-term from brand effects) is a different model and needs saying so.
 
 ## Anomalies and the truth
 
-*2026-12-09, v0.9.1.* Business D has a reporting outage (Southwestern
+*2026-12-09, v0.10.* Business D has a reporting outage (Southwestern
 Ontario, three weeks at 55% of actual revenue) and a one-off spike
 (Calgary, a bulk order). The true ROIs use revenue as reported, because
 that is what an engine fits and exports; the outage multiplies both
@@ -52,7 +52,7 @@ media and would have leaked into switch-off ROIs.
 
 ## Check a generator's scale before writing files
 
-*2026-12-09, v0.9.1.* The first business D draft computed each channel's
+*2026-12-09, v0.10.* The first business D draft computed each channel's
 direct term as `beta * base * sat` and then revenue as
 `base * (1 + brand + sum(direct))`, multiplying the baseline twice:
 weekly revenue came out at 42 billion instead of 3 million. Printing
@@ -62,7 +62,7 @@ it; the ROI checks alone (ratios) would not have. The fix is
 
 ## A property test must compute both sides
 
-*2026-12-09, v0.9.1.* The additivity test first compared truth.json's
+*2026-12-09, v0.10.* The additivity test first compared truth.json's
 switch-off losses with a fresh all-media-off simulation. A mutation that
 broke additivity (capping awareness) made it fail, but only because the
 stored JSON no longer matched the mutated generator; any generator change
@@ -75,7 +75,7 @@ constant broken per test).
 
 ## Test truth comes from the generator, not ROI x spend
 
-*2026-12-09, v0.9.1.* A test's true lift is the generator run as it
+*2026-12-09, v0.10.* A test's true lift is the generator run as it
 happened minus the generator run with the change undone, noise-free,
 summed over the treated geos and the measured weeks (changed weeks plus a
 cool-down of the adstock length minus one). Business D's truth.json lists
@@ -90,7 +90,7 @@ the windows differ from the history in those geo-weeks only.
 
 ## First fits on business D didn't converge
 
-*2026-12-09, v0.9.1, engines at 0813e3a.* With the pre-registered configs
+*2026-12-09, v0.10, engines at 0813e3a.* With the pre-registered configs
 (business C's sampler settings, `l_max` 13, five controls, no awareness):
 
 - PyMC-Marketing (4 x 500 draws, 500 tune, 62 minutes): max R-hat 3.80 on
@@ -113,7 +113,7 @@ recording as such.
 
 ## Anomalies come from a rule, not the data card
 
-*2026-12-09, v0.9.1.* The data card describes business D's outage and
+*2026-12-09, v0.10.* The data card describes business D's outage and
 spike. A fitting plan that takes those weeks from it uses knowledge no
 real analyst has. `scripts/business_d_anomalies.py` states a rule and
 writes what it flags to `data/business_d/anomaly_check.json`:
@@ -130,7 +130,7 @@ output lists everything it flags.
 
 ## Judge a short-term model against the direct part
 
-*2026-12-09, v0.9.1.* With a smooth baseline, slow movements in sales,
+*2026-12-09, v0.10.* With a smooth baseline, slow movements in sales,
 the brand pathway included, go to the baseline. Each channel's ROI then
 estimates its direct part. `truth.json` has `roi_split` (direct, brand
 within and after the window, switch-off, long-term), written by the
@@ -139,11 +139,11 @@ generator from figures already there. It is documentation:
 
 The pre-registered P1/P2 name the switch-off ROI. Judging against the
 direct part is a criteria question, so the report shows both, labelled,
-until the reviewer decides. Brand attribution to media is v0.10.
+until the reviewer decides. Brand attribution to media is v0.11.
 
 ## Business D's video view: switch-off adds, because brand is linear in media
 
-*2026-12-09, v0.9.1.* The combined TV + OLV switch-off ROI equals TV's and
+*2026-12-09, v0.10.* The combined TV + OLV switch-off ROI equals TV's and
 OLV's switch-off outcomes summed (1.494): business D's awareness is linear
 in media inputs and brand linear in awareness, so nothing interacts. A
 test first assumed it wouldn't add; the generator showed it does. In

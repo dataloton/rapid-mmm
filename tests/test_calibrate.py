@@ -161,7 +161,7 @@ def test_hb_skips_score_columns_with_a_note(tmp_path):
     spec = parse_hb_config(cfg, hb)
     design = attribute_design(spec, read_panel(spec))
     assert not any(k.startswith("score_") for k, _, _ in design["columns"])
-    assert any("score_recall" in n and "v0.10" in n for n in design["notes"])
+    assert any("score_recall" in n and "v0.11" in n for n in design["notes"])
     plain = parse_hb_config(json.loads((hb / "hb_config.json").read_text(encoding="utf-8")), hb)
     assert attribute_design(plain, read_panel(plain))["columns"] == design["columns"]
 

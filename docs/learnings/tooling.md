@@ -317,7 +317,7 @@ anywhere else; Robyn's `job.json` (`python`) and `RobynModel-*.json`
 
 ## A case-insensitive file system breaks generators that rely on case
 
-*2026-12-09, v0.9.1.* Business E's generator writes `m.pkl` / `s.pkl` (the
+*2026-12-09, v0.10.* Business E's generator writes `m.pkl` / `s.pkl` (the
 seed) and later `M.pkl` / `S.pkl` (the panel) in one folder. On Windows
 the second overwrote the first and step 03 failed with
 `int() argument ... 'Series'`. `fsutil setCaseSensitiveInfo` isn't
@@ -329,7 +329,7 @@ hash manifest (`data/business_e/source_manifest.json`).
 
 ## A fit must run this checkout's code
 
-*2026-12-09, v0.9.1.* The venvs have rapid-mmm installed editable from the
+*2026-12-09, v0.10.* The venvs have rapid-mmm installed editable from the
 datalton checkout, so a fit started in a worktree without
 `PYTHONPATH=src` imports datalton's package; two runs did on 2026-12-09.
 Every `main_fit` (hb, PyMC-Marketing, Meridian, Robyn) now calls
@@ -345,7 +345,7 @@ scripts.
 
 ## The release scan reads tracked files only; scan untracked ones before staging
 
-*2026-12-09, v0.9.1.* `git grep --cached` sees staged and committed files,
+*2026-12-09, v0.10.* `git grep --cached` sees staged and committed files,
 so a name in a new, untracked dataset passes it. Before staging, run the
 same scan with `git grep --untracked`, and check it can fire (a planted
 file was caught). A dataset's supplier name goes in `.client-names.txt`
@@ -355,7 +355,7 @@ place keeps its received hash beside the new one in the manifest
 
 ## Meridian-only code needs a cloud check before a fit is planned on it
 
-*2026-12-09, v0.9.1.* The per-channel carryover prior for Meridian was
+*2026-12-09, v0.10.* The per-channel carryover prior for Meridian was
 written and reviewed here, where Meridian can't import (no AVX2), so only
 its channel ordering was tested. The cloud run then failed at
 `PriorDistribution`: a TF Beta built from Python float lists is float32,
@@ -377,7 +377,7 @@ backend.
 
 ## Scans of committed files don't see new data until it's committed
 
-*2026-12-09, v0.9.1.* `tests/test_portable_paths.py` scans `git ls-files
+*2026-12-09, v0.10.* `tests/test_portable_paths.py` scans `git ls-files
 data`, so business E's new files passed every run before they were
 committed, including the per-commit dry runs (which stopped before the
 dataset's commit). Once committed, the scan found the original authoring
@@ -395,3 +395,21 @@ received hash (`sha256_received`), so the test allows exactly those files
 to differ from the zip, as for the rename. The scan wasn't narrowed. The
 reproduction check (generate, then compare) still passes, since it runs
 the copies and compares outputs, not scripts.
+
+## Check a new module's name is free before writing it
+
+*2026-12-10, v0.10*
+
+The Phase 3 grader was first written as `src/rapid_mmm/evidence.py`, with
+tests in `tests/test_evidence.py`. Both names already existed: the
+benchmark/MTA module and its tests. The write tool replaced them without
+complaint, because both had been read earlier in the session. The new
+tests passed, and the full suite caught it at collection: 7 modules failed
+to import `Benchmark` and `_fp`.
+
+- **The fix:** both files were restored from HEAD (identical blobs, checked
+  against every clean clone in the scratchpad), and the grader moved to
+  `rapid_mmm/grades.py` with `tests/test_grades.py`.
+- **The rule:** before creating a file, list the target path (`git
+  ls-files <path>`, or `ls`). Run the full suite, not only the new tests,
+  before reporting a new module done.

@@ -457,6 +457,35 @@ def diagnose_data(config: str, experiments: str | None = None, currency: str | N
     return res
 
 
+@mcp.tool()
+def readiness_questionnaire(config: str, answers: dict | None = None, group: str | None = None) -> dict:
+    """Ask the readiness questionnaire, record the answers, and rerun diagnose_data.
+
+    What the business knows and the data can't say: the KPI and currency,
+    the decision the model supports, brand metrics the marketing aims to
+    move (declared mediators), known non-media drivers, dated business
+    events (expected anomalies), how media is bought and whether flights
+    line up with promotions or seasons, experiments already run (an
+    experiments.csv), known seasonality, competitor data, and data quirks.
+
+    Without `answers`, returns the next group's questions (the business;
+    what moves sales; media and tests; context and data quirks), or
+    `group`'s. With `answers` ({question id: answer}, one group or all at
+    once), checks them against the data. If any can't be used, nothing is
+    written and the problems are returned. Otherwise they are merged into
+    readiness.json next to `config`, and diagnose_data runs with it; the
+    tool returns the verdict, the summary and the next group's questions.
+    """
+    try:
+        from .diagnose.questionnaire import session
+        return session(config, answers, group=group)
+    except ImportError as e:              # numpy and pandas are the "diagnose" extra
+        return {"error": f"readiness_questionnaire needs numpy and pandas: "
+                         f"pip install 'rapid-mmm[diagnose]' ({e})"}
+    except (ValueError, OSError) as e:
+        return {"error": str(e)}
+
+
 def main() -> None:
     mcp.run()
 

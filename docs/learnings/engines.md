@@ -196,7 +196,7 @@ fix in all three business C Meridian configs.
 - **Low within-geo spend variation trades off against the baseline.**
   Business C's search varies 13% week to week within a geo; hb's per-geo
   intercept and search coefficient correlate at −0.37. This is the worked
-  example for v0.9.1's "too little spend variation" data check.
+  example for v0.10's "too little spend variation" data check.
 - **Confounding with the season splits models in opposite directions.**
   Search tracks the season: hb 1.73 and PyMC-Marketing 7.0 against a true
   3.60. Averaging can't fix that; flag the split (opposite signs always)
@@ -288,7 +288,7 @@ rescaled by liftDays ÷ decompDays).
 - Neither counts the effect after the window ends.
 
 Decision (Youssef, 2026-12-09): neither scope is used by default, and
-Robyn stays an uncalibrated scenario in the v0.10 loop.
+Robyn stays an uncalibrated scenario in the v0.11 loop.
 - `"total"` overstates a go-dark test. The carryover from earlier spend
   keeps arriving while the channel is dark, so it isn't lost.
 - `"immediate"` misses the carryover the dark weeks lose after the window.
@@ -298,7 +298,7 @@ sensitivity, as a lower bound.
 
 ## hb's adstock alpha can underflow to zero
 
-*2026-12-09, v0.9.1.* The first hb fit on business D crashed after 12
+*2026-12-09, v0.10.* The first hb fit on business D crashed after 12
 minutes: "Chain 3 failed with: division by zero". Evaluating the model's
 logp and gradient at extreme values of each free parameter found the
 cause: at an adstock log-odds of about -750 the sigmoid is exactly 0, and
@@ -312,7 +312,7 @@ which has the same function.
 
 ## Unscaled controls make a second intercept
 
-*2026-12-09, v0.9.1, from the saved business D fit (engines at 0813e3a),
+*2026-12-09, v0.10, from the saved business D fit (engines at 0813e3a),
 without sampling.* PyMC-Marketing 1.5 scales the target and the channels
 but passes controls in raw units. Business D's distribution ACV runs 72–94
 with a within-geo sd of only 1.75. With a per-geo Normal(0, 2) coefficient,
@@ -332,7 +332,7 @@ coefficient. The business D fitting plan does the same for PyMC-Marketing
 
 ## Tell a stuck chain from a competing mode
 
-*2026-12-09, v0.9.1.* When R-hat is high, read three things per chain:
+*2026-12-09, v0.10.* When R-hat is high, read three things per chain:
 parameter means, the log-likelihood summed over the observations, and
 mixing within the chain (lag-1 autocorrelation, tree depth).
 
@@ -352,7 +352,7 @@ log-likelihood from the draws with the code the fit was made with.
 
 ## Robyn's theta is each engine's alpha, truncated
 
-*2026-12-09, v0.9.1.* Carryover priors by channel type use Robyn's
+*2026-12-09, v0.10.* Carryover priors by channel type use Robyn's
 reference-manual theta ranges (TV 0.3–0.8, OOH / print / radio 0.1–0.4,
 digital 0–0.3). They are Robyn's documented hyperparameter search bounds,
 a rule of thumb, not empirical estimates: say so wherever they're cited.
@@ -369,7 +369,7 @@ with Meridian's count set to max_lag instead of max_lag + 1).
 
 ## A prior predictive gate tells the priors apart
 
-*2026-12-09, v0.9.1.* Fixed before any plan refit: media's prior share of
+*2026-12-09, v0.10.* Fixed before any plan refit: media's prior share of
 revenue must have a 90% interval inside 1–30%. On business D (no
 sampling, `rapid_mmm.priors`):
 
@@ -389,7 +389,7 @@ the prior to pass.
 
 ## The ROI-scaled prior is exact in hb, approximate in PyMC-Marketing
 
-*2026-12-09, v0.9.1.* hb's prior is on the effect at reference spend, so
+*2026-12-09, v0.10.* hb's prior is on the effect at reference spend, so
 LogNormal(0.2 + log(x_ref · Σ scale / Σ ymean), 0.9) gives exactly
 Meridian's default ROI prior there. PyMC-Marketing's logistic saturation
 has its own lam, so the conversion uses the median of lam's Gamma(3, 1)
@@ -398,7 +398,7 @@ the implied ROI prior per channel (R23 c3) rather than claim the match.
 
 ## PyMC-Marketing's time-varying intercept: the lengthscale is in weeks
 
-*2026-12-09, v0.9.1.* The HSGP time index steps one unit per date, so
+*2026-12-09, v0.10.* The HSGP time index steps one unit per date, so
 weekly data gives a lengthscale in weeks. PyMC-Marketing 1.5's default
 InverseGamma(mu 5, sigma 10) puts 90% within 1.2–13.7 weeks, finer than
 hb's and Meridian's 12.9-week knot spacing. `model_spec.intercept_lengthscale`
@@ -410,7 +410,7 @@ Dimension names must not clash with PyMC-Marketing's own variable names
 
 ## PyMC-Marketing's intercept prior under a time-varying intercept
 
-*2026-12-09, v0.9.1.* `model_config["intercept"]` is the prior on
+*2026-12-09, v0.10.* `model_config["intercept"]` is the prior on
 `intercept_baseline` when `time_varying_intercept` is on (the HSGP
 multiplies it). Business D's plan sets Normal(0.5, 0.5) per geo on per-geo
 max-scaled revenue (a geo's mean is 0.58–0.67 of its maximum), in place of
@@ -420,7 +420,7 @@ maximum; a test draws the built model's prior.
 
 ## Per-chain summaries in every export
 
-*2026-12-09, v0.9.1.* Every Bayesian exporter writes `model_info.chains`.
+*2026-12-09, v0.10.* Every Bayesian exporter writes `model_info.chains`.
 It holds per-chain means of carryover and switch-off ROI by channel,
 log-density mean and sd, and divergences. So the knowledge base can tell a
 stuck chain from competing modes without the saved posterior
@@ -447,7 +447,7 @@ stuck chain from competing modes without the saved posterior
 
 ## A 12.9-week baseline already carries the year
 
-*2026-12-09, v0.9.1.* A 13-knot piecewise-linear baseline over 156 weeks
+*2026-12-09, v0.10.* A 13-knot piecewise-linear baseline over 156 weeks
 (knots 12.9 weeks apart) reproduces the yearly cycle: it fits sin1, cos1,
 sin2 and cos2 of the day of year with R² 0.99, 0.99, 0.16 and 0.97. So
 yearly Fourier terms beside it are nearly collinear with it. hb's and
@@ -463,7 +463,7 @@ both plans (business D point 11A, business E point 8), not built.
 
 *Superseded 2026-12-09 by* [the level trade-off](#a-level-trade-off-between-the-national-baseline-and-the-regions): in the saved model distribution's coefficient agrees across chains (0.25–0.29). The measurements below stand; the explanation was wrong.
 
-*2026-12-09, v0.9.1.* Business D's Meridian plan refit: every chain
+*2026-12-09, v0.10.* Business D's Meridian plan refit: every chain
 agrees on media, but R-hat is 8.1 on `mu_t`, the national time effects.
 Half of `distribution_acv`'s within-region movement is a national rise
 that the 13-knot baseline fits with R² 0.99 (0.90 with a straight line).
@@ -478,7 +478,7 @@ Check a control's national share against the baseline before fitting
 
 ## A level trade-off between the national baseline and the regions
 
-*2026-12-09, v0.9.1.* Business D's Meridian plan refit has R-hat 8.1 on
+*2026-12-09, v0.10.* Business D's Meridian plan refit has R-hat 8.1 on
 `mu_t`. Read per chain in the saved model (by the user, off this laptop):
 
 - distribution's coefficient agrees (0.25–0.29);
@@ -506,7 +506,7 @@ The fix is a mask, not a prior. The σ/√18 figure above assumed a free
 
 ## Check what a channel's own variation moves with before blaming the season
 
-*2026-12-09, v0.9.1.* Business E's Meridian TV ROI is 8.12 against a true
+*2026-12-09, v0.10.* Business E's Meridian TV ROI is 8.12 against a true
 switch-off of 3.34. A seasonal fix (Fourier terms, fewer knots) was
 proposed and not adopted; the diagnosis came first
 (`scripts/business_e_tv_diagnosis.py`). Residualised on the regions and
@@ -520,7 +520,7 @@ controls to add.
 
 ## Indicator controls become per-region intercepts after scaling
 
-*2026-12-09, v0.9.1.* Found by Youssef in business D's saved Meridian plan
+*2026-12-09, v0.10.* Found by Youssef in business D's saved Meridian plan
 refit. Meridian standardises each control column and fits a coefficient
 per region (`gamma_gc`). A 0/1 indicator for one region-week becomes,
 after standardising, a near-constant small offset in every other
@@ -538,7 +538,7 @@ fixed at 0), default Normal(0, 5); there is no `tau_g` argument.
 
 ## Masked region-weeks are not a test set
 
-*2026-12-10, v0.9.1.* Meridian masks `exclude_geo_weeks` through its
+*2026-12-10, v0.10.* Meridian masks `exclude_geo_weeks` through its
 holdout, so its predictive accuracy and its own goodness-of-fit check score
 the masked anomaly weeks as Test. Business D's 11C fit: test R² −2.19 and
 MAPE 66% on 4 anomaly weeks, and the server's verdict became "Not

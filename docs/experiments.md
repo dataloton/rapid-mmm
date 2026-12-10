@@ -16,10 +16,10 @@ reconciliation of a go-dark test with switch-off ROI, and "no practical TV
 design meets the rule". ~~Register the TV test, refit the data-only and
 calibrated arms, and compare the three arms.~~ *Superseded 2026-12-09:*
 the data-only and calibrated arms and the three-arm loop demo
-[move to v0.10](#planned-for-v010), on the flagship business D, after
+[move to v0.11](#planned-for-v011), on the flagship business D, after
 calibration targets what an experiment measures. The committed configs
 `data/business_c/configs/*_data_only.json` and `*_calibrated.json` are
-v0.10 inputs, not run in v0.9.
+v0.11 inputs, not run in v0.9.
 
 ## What the data can't separate
 
@@ -89,7 +89,7 @@ Details and numbers are in
   ranking understates the test, and gives the chance the test would show a
   true ROI of half the models' average. For search that chance is about
   100% (the truth, 3.60, is 43% of their average, 8.34).
-- **Business C is the first test case for v0.10's confounding
+- **Business C is the first test case for v0.11's confounding
   sensitivity**: search's correlation with the season is exactly what that
   check should catch.
 
@@ -106,7 +106,7 @@ positive rate of at most 5%**. Robyn's 0.70 is a separate scenario.
 General designs keep `MAX_FPR` at 10%; this rule is stricter because the
 test's result calibrates every engine's TV estimate and so steers TV's
 budget, so a false "TV pays back" would spread to all of them. Making 5%
-the default is on the [v0.9.1 list](#planned-for-v091).
+the default is on the [v0.10 list](#planned-for-v010).
 Treatment and control are 8 matched geos each (g01, g03, g08, g09, g10,
 g12, g13, g16 treated); the placebo-in-time check ran as usual (seed 0,
 4,000 simulations).
@@ -191,7 +191,7 @@ functions; the generator is unchanged).
 
 **Placebo windows (decided 2026-12-09).** In v0.9 this applies to the
 grid only; `design_experiment` and the server tool still default to 6
-random windows until [v0.9.1](#planned-for-v091). Each cell's error comes from
+random windows until [v0.10](#planned-for-v010). Each cell's error comes from
 **every eligible placebo window** of the full measured length: every start
 after the training share (placebo windows can't start in the first 30% of
 the history, week 32 here), stride 1, ending before the test. That's 73
@@ -434,7 +434,10 @@ best-identified quantity".
 The placebo spread itself was right; the understated effect made it look
 as large as the effect.
 
-## Planned for v0.9.1
+## Planned for v0.10
+
+Promised during v0.9.0 for v0.9.1. v0.9.1 shipped the CI fix only
+(decided 2026-12-10), so these moved to v0.10.0.
 
 - Make a 5% false positive rate the default (`MAX_FPR`, now 10%).
 - Make the weighted all-windows placebo error the default for
@@ -448,14 +451,17 @@ as large as the effect.
   is a strict xfail until then).
 - ~~Calibrate from a go-dark test against each model's prediction of the
   same experiment; the approach per engine is still to be decided.~~
-  *Superseded 2026-12-09:* decided and moved to v0.10 (below).
+  *Superseded 2026-12-09:* decided and moved to v0.11 (below).
 - Places that still read a curve as a sustained level over a short window
   (listed in the CHANGELOG's known issues).
 - Rerun `scripts/numpyro_timing.py` in full on Linux: the committed
   `data/business_c/numpyro_timing.json` is partial and lacks PyMC-Marketing
   on NumPyro.
 
-## Planned (v0.10)
+## Planned for v0.11
+
+Planned as v0.10 until 2026-12-10, when v0.10 became "Trust the inputs"
+(businesses D and E, diagnosis, evidence grades) and this moved to v0.11.
 
 Recorded, not built. Business C's TV test doesn't meet the sizing rule,
 so this is about building and testing the method, not registering that
@@ -476,7 +482,7 @@ test.
     factor can't. `add_lift_test_measurements` is never used for go-dark
     tests: it reads a sustained change with no carryover.
   - Robyn: **not calibrated by default** (Youssef, 2026-12-09). It stays
-    an uncalibrated scenario in the v0.10 loop. Robyn 3.12.1's
+    an uncalibrated scenario in the v0.11 loop. Robyn 3.12.1's
     `lift_calibration` (read from the installed package) compares the
     lift with the channel's decomposed contribution over the lift dates,
     and neither scope matches a go-dark test:

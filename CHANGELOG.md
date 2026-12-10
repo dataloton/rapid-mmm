@@ -7,13 +7,42 @@ before v0.9.0 are short summaries of the
 [GitHub Releases](https://github.com/dataloton/rapid-mmm/releases), which
 have the details. All data in the repo is synthetic.
 
-## [0.9.1] - Unreleased
+> **2026-12-10: former v0.10 renumbered to v0.11.** Released sections
+> below are kept as published. In them, "v0.10" means the experiment-loop
+> release, now v0.11, and "v0.9.1" items other than the CI fix moved to
+> v0.10.0.
+
+## [0.10.0] - Unreleased
+
+"Trust the inputs": check the data before fitting, and say how far each
+channel's numbers can be trusted. Scope (decided 2026-12-10, Youssef):
+- businesses D and E, and their plan fits;
+- the knowledge base;
+- `diagnose_data`, the readiness questionnaire and the data templates;
+- evidence grades.
+
+The experiment loop planned as v0.10 moved to v0.11 (see "Moved to
+v0.11").
+
+**Read first:** on business D the three engines disagree on TV, and only
+Meridian's third fit (11C) meets P1 and P2. hb and PyMC-Marketing agree
+with each other and miss TV low; the TV + OLV total differs too. On
+business E every engine over-credits TV (6.1–8.1 against a true direct
+1.36), though M1 and M2 are met. Details:
+[business D Results](docs/fitting_plans/business_d.md#results),
+[business E Results](docs/fitting_plans/business_e.md#results).
 
 ### Planned for this release (not done yet)
 
-Promised during v0.9.0, listed in
-[docs/experiments.md](docs/experiments.md#planned-for-v091). Each item
-moves to Fixed or Changed when it lands.
+- **Evidence grades on the real exports:** wire `rapid_mmm.grades` to
+  `MMMResults`, `diagnose_data`, the registry and the knowledge base, add
+  prior ROI draws to the exporters, and grade businesses D and E against
+  the approved validation criteria.
+
+Promised during v0.9.0 for v0.9.1, listed in
+[docs/experiments.md](docs/experiments.md#planned-for-v010). v0.9.1
+shipped the CI fix only, so they moved here. Each item moves to Fixed or
+Changed when it lands.
 
 - **Placebo error:** the weighted all-windows error becomes the default
   for `design_experiment` and the server's `design_experiment` tool
@@ -31,9 +60,6 @@ moves to Fixed or Changed when it lands.
   sustained level over a short window (see v0.9.0's known issues).
 - **A "too little spend variation" data check** (worked example in
   [docs/validation.md](docs/validation.md)).
-- **Business D:** the fitting plan and the refits
-  ([docs/fitting_plans/business_d.md](docs/fitting_plans/business_d.md)),
-  after the reviewer's check.
 - **Knowledge base, MCP side (Phase 2 design, not built):** health and
   data-diagnosis outputs attach the ids of matching knowledge-base
   entries, and an `advise` tool matches a run's outputs to entries and
@@ -41,6 +67,31 @@ moves to Fixed or Changed when it lands.
   ([docs/knowledge.md](docs/knowledge.md#phase-2-the-mcp-side-planned-not-built)).
 
 ### Added
+
+- **Businesses D and E** (synthetic, with known truth).
+  - Business D (`scripts/generate_business_d.py`) has a brand pathway
+    through awareness, an outage and a spike. Its `truth.json` gives three
+    ROIs per channel (direct, switch-off, long-term).
+  - Business E is a synthetic FMCG dataset: 156 weeks, 4 regions and 13
+    paid media channels, with planted data issues and four geo
+    experiments. `scripts/business_e_generate.py` rebuilds it from its
+    seed.
+  - Fitting plans, written before the refits:
+    [business D](docs/fitting_plans/business_d.md),
+    [business E](docs/fitting_plans/business_e.md).
+  - Plan fits with hb, PyMC-Marketing and Meridian, each with
+    `recovery.json`. Results are reported against direct ROI.
+- **Evidence grades, the core (Phase 3, building).** `rapid_mmm.grades`
+  holds the approved rules as pure functions:
+  - the holdout coverage check (binomial tail);
+  - the combined contradiction test;
+  - log-scale contraction and prior sensitivity;
+  - Shapley mediator shares (exact up to 12 channels, sampled above);
+  - the caps, the ROI and curve grades, and the headline per channel.
+
+  It reads no file and never the truth. Not wired to the tools yet. Plan
+  and approved thresholds:
+  [docs/fitting_plans/phase3_evidence.md](docs/fitting_plans/phase3_evidence.md).
 
 - **`diagnose_data`: is the data ready for a mix model?** (Phase 2;
   [plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP tool
@@ -78,7 +129,10 @@ moves to Fixed or Changed when it lands.
   metrics, known drivers, dated events and quirks, media buying,
   experiments, seasonality and competitor data. A new
   `readiness.questionnaire` check reports unanswered and unusable answers.
-  An MCP tool that asks the questions comes next.
+  The `readiness_questionnaire` MCP tool asks the questions one group at a
+  time (or takes every answer at once). It refuses unusable answers
+  without writing, writes the file next to the config, and returns the
+  rerun diagnosis's verdict and summary.
 - **Data requirements and templates**
   ([docs/data_requirements.md](docs/data_requirements.md),
   `templates/data/`): what each weekly file and the experiments file
@@ -144,30 +198,11 @@ moves to Fixed or Changed when it lands.
 - **Meridian's per-chain block says when it has no log-density**
   (`log_density_missing`): saved models carry no `target_log_prob`.
 
-- **CI on `main`** (failing after the v0.9.0 merge; fixed in pull request
-  #1, merged as 559ca7f):
-  - **numpy is in the `dev` extras.** `test_shape_identification`,
-    `test_carryover`, `test_experiments` and `test_health` import it, and
-    collecting `test_shape_identification` aborted CI's dev-only run.
-  - **Saved models are portable.**
-    - hb's `meta.json` stores `base_dir` relative to the model folder and
-      resolves it on load. An older save whose absolute path doesn't
-      exist falls back to the longest part of that path found above the
-      model folder.
-    - The Robyn fit blanks `job.json`'s `python` and keeps only the last
-      folder of `plot_folder`.
-    - Business C's hb `meta.json` and two Robyn files were rewritten the
-      same way (a metadata change, no refit).
-  - `tests/test_portable_paths.py` loads a saved hb model copied to
-    another folder and scans committed data for absolute local paths.
-  - `docs/RELEASING.md` adds the same scan and "CI green on a pull request
-    before merging".
-  - Verified in a fresh venv with only `pip install -e ".[dev]"`: 420
-    passed, 17 skipped, from the checkout and from a copy in another
-    folder.
-
 ### Changed
 
+- **hb's creative-scores message** says numeric creative scores come in
+  v0.11 (was v0.10), after the renumbering (`hb_export.SCORE_NOTE`; the
+  test that reads it changed with it).
 - **Meridian reads a go-dark as ROI (lift ÷ spend change) only when
   named** (`calibration_method: "lift_over_spend"`). Otherwise the
   registry skips it with a note pointing to the converted prior.
@@ -189,7 +224,17 @@ moves to Fixed or Changed when it lands.
     with the original wording kept) and in
     `docs/fitting_plans/business_d.md`.
 
-### Moved to v0.10
+### Moved to v0.11
+
+The v0.10 plan before 2026-12-10: the experiment loop with an in-model
+likelihood, brand-to-demand attribution and a new sizing rule.
+
+- **Holdout over-coverage on the 50% interval** (decided 2026-12-10,
+  Youssef). v0.10 keeps the approved rule: the 90% interval, a 2.5% tail,
+  tested from 26 weeks. With that tail it can't fail below 36 weeks
+  (0.9^35 = 0.025). Test over-coverage on the 50% interval instead. For
+  example, 23 or more of 26 weeks covered has probability 0.00004 if the
+  model is calibrated; the 2.5% tail falls at 19 of 26 (0.014).
 
 - Brand attribution to media: crediting each channel with the
   awareness-mediated part of its effect, which business D's truth reports
@@ -203,6 +248,35 @@ moves to Fixed or Changed when it lands.
 - **Calibration as an in-model likelihood** (R13): the experiment as a
   likelihood on the model's prediction of the test, since a prior can't
   override strong confounded evidence (business E's TV, 8.12 → 8.24).
+
+## [0.9.1] - 2026-12-10
+
+The CI fix only (decided 2026-12-10, Youssef). The items promised for
+v0.9.1 moved to v0.10.0.
+
+### Fixed
+
+- **CI on `main`** (failing after the v0.9.0 merge; fixed in pull request
+  #1, merged as 559ca7f):
+  - **numpy is in the `dev` extras.** `test_shape_identification`,
+    `test_carryover`, `test_experiments` and `test_health` import it, and
+    collecting `test_shape_identification` aborted CI's dev-only run.
+  - **Saved models are portable.**
+    - hb's `meta.json` stores `base_dir` relative to the model folder and
+      resolves it on load. An older save whose absolute path doesn't
+      exist falls back to the longest part of that path found above the
+      model folder.
+    - The Robyn fit blanks `job.json`'s `python` and keeps only the last
+      folder of `plot_folder`.
+    - Business C's hb `meta.json` and two Robyn files were rewritten the
+      same way (a metadata change, no refit).
+  - `tests/test_portable_paths.py` loads a saved hb model copied to
+    another folder and scans committed data for absolute local paths.
+  - `docs/RELEASING.md` adds the same scan and "CI green on a pull request
+    before merging".
+  - Verified in a fresh venv with only `pip install -e ".[dev]"`: 420
+    passed, 17 skipped, from the checkout and from a copy in another
+    folder.
 
 ## [0.9.0] - 2026-12-09
 

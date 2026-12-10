@@ -23,7 +23,7 @@
   "fixes": [
     {
       "rank": 1,
-      "action": "Use every eligible window, overlapping, with each window's log-likelihood weighted by separate / overlapping windows. Built for the grid; the server's design_experiment still draws 6 random windows until the v0.9.1 change lands.",
+      "action": "Use every eligible window, overlapping, with each window's log-likelihood weighted by separate / overlapping windows. Built for the grid; the server's design_experiment still draws 6 random windows until the v0.10 change lands.",
       "kind": "code",
       "built": true,
       "shown_to_work": false,

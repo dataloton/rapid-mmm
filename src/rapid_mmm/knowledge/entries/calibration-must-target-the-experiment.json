@@ -2,7 +2,7 @@
   "id": "calibration-must-target-the-experiment",
   "title": "Calibrating against switch-off ROI with a go-dark test",
   "status": "observed",
-  "status_note": "The gap is seen against the truth in business C's TV grid. No fit has been calibrated with a go-dark test yet (R17), and the fix is planned for v0.10.",
+  "status_note": "The gap is seen against the truth in business C's TV grid. No fit has been calibrated with a go-dark test yet (R17), and the fix is planned for v0.11.",
   "engines": [
     "any"
   ],
@@ -19,7 +19,7 @@
   "fixes": [
     {
       "rank": 1,
-      "action": "Calibrate against each model's prediction of the same experiment (geos, weeks, spend, starting state, adstock and curve): an in-model likelihood for hb and PyMC-Marketing (v0.10).",
+      "action": "Calibrate against each model's prediction of the same experiment (geos, weeks, spend, starting state, adstock and curve): an in-model likelihood for hb and PyMC-Marketing (v0.11).",
       "kind": "code",
       "built": false,
       "shown_to_work": false

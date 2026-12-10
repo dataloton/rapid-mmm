@@ -503,3 +503,28 @@ draws, a bootstrap gives an SD of 0.06–0.11. Levels near a boundary
 flip: hb's D display (0.21, B) is C in 55% of resamples, and E's hb
 search (0.06, C) is D in 34%. Reported, not changed: the draw count was
 set to the posterior's.
+
+## Meridian's contraction (2026-12-10, after the cloud re-export)
+
+D's meridian_plan_11c and E's meridian_fit and meridian_calibrated were
+re-exported in the cloud. Only `prior_roi` was added: 200 draws and
+each channel's `roi_m` prior, LogNormal for every channel. Their
+contraction now uses the LogNormal σ (approved rule).
+
+**Nothing is listed as not assessed any more.**
+
+**Headlines are unchanged.**
+- **D's social stays B:** Meridian 11C's contraction is 0.28 (B), next to
+  hb's 0.37 and PyMC-Marketing's 0.34.
+- **Three Meridian units on E move from C to D:** meridian_fit's social
+  (0.05), PMax (0.04) and CRM (−0.44). Those headlines were already D.
+
+**CRM's negative contraction is real, not draw noise.** Meridian's
+posterior is wider than its prior on the log scale: the 90% interval
+runs from 0.45 to 31.6, while the prior's width is 2.96 (σ) or 3.03
+(draws). The truth is 24.3.
+
+**Validation** is unchanged:
+- criterion 1 passed;
+- criterion 2 failed (3 A/B units: 0.49 against 0.40);
+- criteria 3 and 4 passed.

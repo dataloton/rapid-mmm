@@ -29,7 +29,21 @@ def _log_width(xs):
     return float(np.quantile(logs, 0.95) - np.quantile(logs, 0.05))
 
 
-@pytest.mark.parametrize("folder", [f"{b}/{m}" for engine in (HB, PYMC) for b, m in engine.items()])
+MERIDIAN = ("business_d/meridian_plan_11c", "business_e/meridian_fit", "business_e/meridian_calibrated")
+
+
+@pytest.mark.parametrize("folder", MERIDIAN)
+def test_meridian_exports_record_each_channels_roi_prior(folder):
+    """Re-exported in the cloud: every channel's roi_m prior family, with
+    mu and sigma where it is LogNormal (the contraction then uses sigma)."""
+    block = json.loads((ROOT / "data" / folder / "model_info.json").read_text(encoding="utf-8"))["prior_roi"]
+    assert set(block["roi_prior"]) == set(block["channels"])
+    for c, p in block["roi_prior"].items():
+        assert p["distribution"] == "LogNormal" and p["sigma"] > 0, (c, p)
+
+
+@pytest.mark.parametrize("folder", [f"{b}/{m}" for engine in (HB, PYMC) for b, m in engine.items()]
+                         + list(MERIDIAN))
 def test_committed_exports_carry_prior_draws_on_the_posteriors_count(folder):
     from rapid_mmm.results import MMMResults
 

@@ -115,15 +115,29 @@ def test_curve_grade_is_lower_for_channels_without_spend_levels(graded):
 MERIDIAN = {"business_d": {"meridian_plan_11c"}, "business_e": {"meridian_fit", "meridian_calibrated"}}
 
 
-def test_contraction_is_listed_not_assessed_only_without_prior_draws(graded):
-    """hb and PyMC-Marketing exports carry prior draws; Meridian's four wait
-    for their re-export off this laptop."""
+def test_contraction_is_assessed_for_every_graded_model(graded):
+    """Every graded export carries prior draws (Meridian's re-exported in the
+    cloud), so nothing is listed as not assessed; Meridian's prior width comes
+    from its LogNormal roi_m sigma, the others' from their prior draws."""
     for name, res in graded.items():
-        assert set(res["not_assessed"]["prior_contraction"]) == MERIDIAN[name]
+        assert res["not_assessed"]["prior_contraction"] == []
         for m, v in res["models"].items():
             for ch, c in v["channels"].items():
                 part = c["components"]["identifiability"]["value"]["prior_part"]
-                assert (part["level"] is None) == (m in MERIDIAN[name]), (name, m, ch)
+                assert part["level"] in "ABCD", (name, m, ch)
+                assert (part["prior_width_from"] == "the LogNormal prior's sigma") == (m in MERIDIAN[name])
+
+
+def test_meridian_contraction_uses_the_roi_m_sigma():
+    import numpy as np
+
+    d = ROOT / "data/business_d/meridian_plan_11c"
+    info = json.loads((d / "model_info.json").read_text(encoding="utf-8"))
+    res = MMMResults.load(d)
+    sigma = info["prior_roi"]["roi_prior"]["social"]["sigma"]
+    logs = np.log(res.roi_draws("social"))
+    expected = 1 - (np.quantile(logs, 0.95) - np.quantile(logs, 0.05)) / (2 * 1.6448536269514722 * sigma)
+    assert grading.prior_part(res, info, "social")["contraction"] == pytest.approx(expected, abs=1e-4)
 
 
 def test_contraction_matches_an_independent_calculation():

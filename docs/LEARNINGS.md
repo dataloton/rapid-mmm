@@ -199,6 +199,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.10 · Prior ROI draws go through the exporter's own ROI path (hb: `extract`, PyMC-Marketing: `Incrementality` handed a prior idata, Meridian: `use_posterior=False`) and are checked by feeding the posterior through the same path. [→](learnings/grades.md#prior-roi-draws-take-the-posteriors-path)
 - 2026-12-10 · v0.10 · Health `notes` record parts of an export that failed; a status explanation goes in its own field (`status_standard`), or the Meridian test asserting no notes breaks. [→](learnings/grades.md#export-status-follows-the-shared-standard)
 - 2026-12-10 · v0.10 · Contraction from 200 + 200 draws has a bootstrap SD of 0.06–0.11: levels near a boundary can flip; read them with that in mind. [→](learnings/grades.md#contraction-has-sampling-noise)
+- 2026-12-10 · v0.10 · Meridian 2.2.2 wraps each prior in a BatchBroadcast (outer and per component) and a calibrated `roi_m` is an IndependentMultivariateDistribution whose lift-tested component is a Gamma: unwrap every layer, read each component, record non-LogNormal families by name (the grader then uses the prior draws). [→](learnings/grades.md#meridian-wraps-its-priors)
 
 ## Datasets
 

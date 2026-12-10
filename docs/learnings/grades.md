@@ -134,3 +134,30 @@ boundary can land on either side:
 PyMC-Marketing's slightly negative values (posterior wider than the
 prior) are this noise around zero: the data barely moved its prior on
 those channels.
+
+## Meridian wraps its priors
+
+The first `roi_prior_lognormal` read only the outer distribution of
+`prior_broadcast.roi_m`. In Meridian 2.2.2 the prior is wrapped:
+
+- every prior sits in a `(_)BatchBroadcast`, and so does each component
+  inside;
+- a lift-test-calibrated `roi_m` is an `IndependentMultivariateDistribution`
+  with one component per group of channels;
+- the calibrated channel's component is a **Gamma**, not a LogNormal.
+
+So no `roi_prior` was recorded. The bug showed only in the cloud
+(`-m meridian`), since Meridian can't run here.
+
+**The fix** (`meridian_prior_fix.patch`, from the cloud run):
+- unwrap every BatchBroadcast layer;
+- read each component in channel order;
+- record LogNormal channels with `mu` and `sigma`, and any other family as
+  `{"distribution": <family>}`.
+
+For a non-LogNormal channel, the grader takes the prior's width from the
+prior draws, as approved. Business D's and E's graded Meridian fits record
+LogNormal for every channel. E's calibrated TV is a LogNormal converted
+from the experiment, not Meridian's own lift calibration. So their
+contraction uses σ. Meridian's own prior draws agree with σ's width
+(2.96 against 2.98–3.11).

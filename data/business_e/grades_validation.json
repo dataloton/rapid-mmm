@@ -185,6 +185,9 @@
     ],
     "pymc_fit": [
      "identifiability"
+    ],
+    "meridian_fit": [
+     "identifiability"
     ]
    },
    "estimates": {
@@ -216,6 +219,9 @@
    "curve": "D",
    "binding": {
     "pymc_fit": [
+     "identifiability"
+    ],
+    "meridian_fit": [
      "identifiability"
     ]
    },
@@ -310,6 +316,9 @@
    "curve": "D",
    "binding": {
     "pymc_fit": [
+     "identifiability"
+    ],
+    "meridian_fit": [
      "identifiability"
     ]
    },

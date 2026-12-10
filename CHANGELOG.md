@@ -125,6 +125,12 @@ Changed when it lands.
   - The grader computes log-scale contraction as approved.
   - D's social stays B. D's display and E's social, search, PMax and CRM
     move to D: PyMC-Marketing's posterior there is its prior.
+  - Meridian's three graded fits were re-exported in the cloud with
+    `prior_roi`, and their contraction is now graded. The headlines are
+    unchanged.
+  - Fixed: the Meridian exporter read the ROI prior only from the outer
+    BatchBroadcast. It now unwraps every layer and records each channel's
+    family (a lift-test-calibrated channel's prior is a Gamma).
 
 - **`diagnose_data`: is the data ready for a mix model?** (Phase 2;
   [plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP tool

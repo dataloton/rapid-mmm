@@ -221,18 +221,49 @@ PRIOR_ROI_METHOD = ("ROI draws from the model's priors, no refit: Meridian's sam
 
 def roi_prior_lognormal(mmm, channels) -> dict:
     """{channel: {"distribution": "LogNormal", "mu", "sigma"}} for media
-    channels whose ``roi_m`` prior is LogNormal; {} otherwise."""
+    channels whose ``roi_m`` prior is LogNormal, and {"distribution": <family>}
+    for any other family (a lift-test-calibrated channel's prior is a Gamma);
+    {} if the prior can't be read. Unwraps Meridian's BatchBroadcast layers and
+    a calibrated (IndependentMultivariateDistribution) roi_m."""
     import numpy as np
 
     dist = getattr(getattr(mmm, "prior_broadcast", None), "roi_m", None)
-    if dist is None or "LogNormal" not in type(dist).__name__:
-        return {}
-    loc = np.broadcast_to(np.asarray(dist.parameters["loc"], dtype=float), (len(channels),))
-    scale = np.broadcast_to(np.asarray(dist.parameters["scale"], dtype=float), (len(channels),))
     media = [str(c) for c in mmm.input_data.media_channel.values] \
         if getattr(mmm.input_data, "media_channel", None) is not None else []
-    return {c: {"distribution": "LogNormal", "mu": float(loc[j]), "sigma": float(scale[j])}
-            for j, c in enumerate(media) if c in channels}
+    if dist is None or not media:
+        return {}
+    # Meridian 2.2.2 wraps each prior in a (_)BatchBroadcast; the distribution is inside.
+    while "BatchBroadcast" in type(dist).__name__:
+        dist = dist.distribution
+    # A calibrated roi_m is an IndependentMultivariateDistribution (e.g. its
+    # CalibratedDistribution subclass): one component per group of channels,
+    # in channel order. Read each LogNormal component; skip any other family.
+    parts = list(dist.distributions) if hasattr(dist, "distributions") else [dist]
+    locs, scales = [], []
+    for part in parts:
+        n = int(np.prod(part.batch_shape)) if part.batch_shape.rank else 1
+        inner = part
+        while "BatchBroadcast" in type(inner).__name__:   # each component is wrapped too
+            inner = inner.distribution
+        if "LogNormal" in type(inner).__name__:
+            locs += list(np.broadcast_to(np.asarray(inner.parameters["loc"], dtype=float), (n,)))
+            scales += list(np.broadcast_to(np.asarray(inner.parameters["scale"], dtype=float), (n,)))
+        else:   # e.g. a lift-test-calibrated channel's Gamma: record the family only
+            locs += [type(inner).__name__] * n
+            scales += [None] * n
+    if len(parts) == 1 and len(locs) == 1 and len(media) > 1:   # one scalar prior for all
+        locs, scales = locs * len(media), scales * len(media)
+    if len(locs) != len(media):
+        return {}
+    out = {}
+    for j, c in enumerate(media):
+        if c not in channels:
+            continue
+        if isinstance(locs[j], str):   # not LogNormal: the grader takes the width from the draws
+            out[c] = {"distribution": locs[j]}
+        else:
+            out[c] = {"distribution": "LogNormal", "mu": float(locs[j]), "sigma": float(scales[j])}
+    return out
 
 
 def prior_roi(mmm, n_draws: int, seed: int = 0) -> dict:

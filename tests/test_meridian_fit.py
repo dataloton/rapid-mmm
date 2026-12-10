@@ -161,8 +161,11 @@ def test_prior_roi_is_exported_on_the_posteriors_draw_count(fitted):
     for c, draws in block["channels"].items():
         assert len(draws) == 40 and all(math.isfinite(x) and x > 0 for x in draws), c
     assert set(block["roi_prior"]) == set(CHANNELS), block.get("roi_prior_note")
+    # The tiny fit calibrates search with a lift test, which Meridian turns into
+    # a Gamma prior: its family is recorded, the others are LogNormal with a sigma.
+    assert block["roi_prior"]["search"] == {"distribution": "Gamma"}
     assert all(p["distribution"] == "LogNormal" and p["sigma"] > 0
-               for p in block["roi_prior"].values())
+               for c, p in block["roi_prior"].items() if c != "search")
 
 
 def test_prior_roi_follows_roi_m_and_puts_the_fits_prior_back(fitted):
@@ -173,6 +176,8 @@ def test_prior_roi_follows_roi_m_and_puts_the_fits_prior_back(fitted):
     block = mx.prior_roi(mmm, 400, seed=5)
     assert mmm.inference_data.prior.sizes["draw"] == before
     for c, p in block["roi_prior"].items():
+        if p["distribution"] != "LogNormal":
+            continue
         logs = np.log(block["channels"][c])
         assert np.median(logs) == pytest.approx(p["mu"], abs=0.2), c
         assert np.std(logs) == pytest.approx(p["sigma"], rel=0.15), c

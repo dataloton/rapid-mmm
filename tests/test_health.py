@@ -337,6 +337,34 @@ def test_apply_standard_raises_a_lenient_engine_status():
     assert apply_standard(robyn) is robyn
 
 
+def test_a_raised_status_rewrites_the_summary():
+    """R36: Meridian's own summary said 'Passed' under a FAIL status."""
+    from rapid_mmm.health_rules import apply_standard
+
+    own = "Passed: No major quality issues were identified."
+    h = {"status": "PASS", "summary": own, "max_r_hat": 1.057, "divergences": 0, "draws": 4000}
+    out = apply_standard(h)
+    assert out["summary"].startswith("FAIL on the shared convergence standard (Max R-hat is 1.057")
+    assert out["summary"].endswith("The engine's own summary: " + own)
+    assert out["engine_summary"] == own
+    assert apply_standard(out) == out                           # no nesting on a second pass
+    assert apply_standard({**h, "max_r_hat": 1.0})["summary"] == own   # not raised: untouched
+
+
+def test_every_committed_raised_status_says_so_in_its_summary():
+    """Each committed export whose status the standard raised says it in
+    its summary (business C is frozen: it was never re-graded)."""
+    found = 0
+    for p in sorted((ROOT / "data").rglob("model_info.json")):
+        h = json.loads(p.read_text(encoding="utf-8")).get("health") or {}
+        if "business_c" in p.as_posix() or not h.get("engine_status"):
+            continue
+        found += 1
+        assert h["summary"].startswith(f"{h['status']} on the shared convergence standard"), p
+        assert h["engine_summary"] in h["summary"], p
+    assert found == 4
+
+
 def test_meridian_exporter_status_follows_the_standard(monkeypatch):
     """extract_health with stand-in Meridian modules whose review says PASS
     while R-hat is 1.057: the exported status is FAIL."""

@@ -44,6 +44,9 @@ from .export_common import (  # noqa: F401  (re-exported for existing imports)
     fingerprints_differ,
     read_info,
     write_export,
+    CONTRACTION_DRAWS,
+    POSTERIOR_ROI_METHOD,
+    thin_indices,
 )
 
 # Readable names and per-channel explanations for Meridian's review checks.
@@ -266,11 +269,12 @@ def roi_prior_lognormal(mmm, channels) -> dict:
     return out
 
 
-def prior_roi(mmm, n_draws: int, seed: int = 0) -> dict:
+def prior_roi(mmm, n_draws: int = CONTRACTION_DRAWS, seed: int = 0) -> dict:
     """model_info's ``prior_roi`` block: ``n_draws`` ROI draws per channel
     from the fitted model's priors (no refit), read as the posterior's ROI
-    is, plus each media channel's LogNormal ``roi_m`` prior (the approved
-    contraction rule takes the prior width from its sigma)."""
+    is, as many posterior draws (round 2 R4), plus each media channel's
+    ``roi_m`` prior (LogNormal: the contraction takes the prior width from
+    its sigma)."""
     import arviz as az
     import numpy as np
     from meridian.analysis import analyzer
@@ -279,6 +283,14 @@ def prior_roi(mmm, n_draws: int, seed: int = 0) -> dict:
     channels = [str(c) for c in data.get_all_paid_channels()]
     n_ch = len(channels)
     spend = np.asarray(data.get_total_spend(), dtype=float).reshape(-1, n_ch).sum(axis=0)
+    use_kpi = data.revenue_per_kpi is None
+    post_io = analyzer.Analyzer(mmm).incremental_outcome(
+        use_posterior=True, scaling_factor0=0.0, scaling_factor1=1.0,
+        include_non_paid_channels=False, use_kpi=use_kpi)
+    post_io = np.asarray(post_io, dtype=float).reshape(-1, n_ch)
+    post_io = post_io[thin_indices(post_io.shape[0], n_draws, seed)]
+    posterior = {c: [float(v) for v in post_io[:, j] / spend[j]] if spend[j] else []
+                 for j, c in enumerate(channels)}
     idata = mmm.inference_data
     old = idata.prior if "prior" in idata.groups() else None
     try:
@@ -295,7 +307,9 @@ def prior_roi(mmm, n_draws: int, seed: int = 0) -> dict:
     out = {c: [float(v) for v in io[:, j] / spend[j]] if spend[j] else []
            for j, c in enumerate(channels)}
     block = {"draws": int(io.shape[0]), "seed": int(seed), "method": PRIOR_ROI_METHOD,
-             "roi_definition": "switch_off", "channels": out}
+             "roi_definition": "switch_off", "channels": out,
+             "posterior_draws": int(post_io.shape[0]), "posterior_method": POSTERIOR_ROI_METHOD,
+             "posterior": posterior}
     try:
         lognormal = roi_prior_lognormal(mmm, channels)
         if lognormal:
@@ -406,8 +420,8 @@ def extract(
     }
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
     if include_prior:
-        # As many prior draws as exported posterior draws (Phase 3 decision 4).
-        model_info["prior_roi"] = prior_roi(mmm, len(keep), seed)
+        # 1,000 prior and posterior ROI draws for contraction (Phase 3 round 2, R4).
+        model_info["prior_roi"] = prior_roi(mmm, CONTRACTION_DRAWS, seed)
     model_info["chains"] = meridian_chains(mmm, channels, by_mult[1.0], spend)
     preds = None
     if include_health:

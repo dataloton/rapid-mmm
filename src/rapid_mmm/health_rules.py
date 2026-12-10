@@ -111,4 +111,10 @@ def apply_standard(health: dict) -> dict:
         out["engine_status"] = own
         out["status"] = worst
         out["status_standard"] = STANDARD_NOTE
+        # The engine's own summary would contradict the status (R36).
+        engine_summary = health.get("engine_summary", health.get("summary"))
+        why = "; ".join(c["message"].rstrip(".") for c in shared if c["status"] == worst)
+        out["summary"] = (f"{worst} on the shared convergence standard ({why})."
+                          + (f" The engine's own summary: {engine_summary}" if engine_summary else ""))
+        out["engine_summary"] = engine_summary      # None too, so a second pass doesn't nest
     return out

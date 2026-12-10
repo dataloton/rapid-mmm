@@ -71,8 +71,8 @@ def _data_checks(config_path: Path) -> dict:
 
 def test_every_entry_loads_and_follows_the_schema():
     es = knowledge.entries()
-    assert len(es) == 19
-    assert len({e["id"] for e in es}) == 19
+    assert len(es) == 20
+    assert len({e["id"] for e in es}) == 20
     assert {e["symptom"]["signal"] for e in es} == set(signals.SIGNALS)
     for e in es:
         assert e["status"] in knowledge.STATUSES
@@ -156,7 +156,7 @@ def test_entries_ship_inside_the_package():
 
     found = [p.name for p in (files("rapid_mmm.knowledge") / "entries").iterdir()
              if p.name.endswith(".json")]
-    assert len(found) == 19
+    assert len(found) == 20
 
 
 # ---------------------------------------------------- sample A (clean case)
@@ -196,6 +196,8 @@ def test_no_entry_fires_on_sample_a(monkeypatch):
             "baseline-speed-differs-across-engines": (({},), {}),
             "flighted-channels-run-in-high-weeks": (({},), {}),
             "low-osa-weeks-flagged-as-anomalies": (({}, {}), {"driver_name": "osa"}),
+            # Sample A's exports have no prior ROI draws, so no contraction.
+            "posterior-wider-than-prior": (({c: None for c in ms.get(name).channels},), {}),
         }
         assert set(inputs) == {e["id"] for e in knowledge.entries()}
         for eid, (args, kw) in inputs.items():
@@ -391,6 +393,29 @@ def test_level_tradeoff_fires_on_business_d_meridian_plan():
         "max_r_hat": 1.01, "national": [-1.16, -0.75], "combined": [-0.80, -0.87]})
     assert converged["applicable"] and not converged["fired"]
     assert not knowledge.check("baseline-level-tradeoff", {"national": [-1.0]})["applicable"]
+
+
+def test_wider_than_prior_fires_on_business_e_meridian_crm():
+    """Round 2 R5. From the exports' 200 posterior draws and the roi_m
+    sigma (the grader needs 1,000 draws, so it reads this after the cloud
+    re-export): CRM fires in both Meridian fits; hb's CRM is silent."""
+    from rapid_mmm import grades
+    from rapid_mmm.results import MMMResults
+
+    e = knowledge.get("posterior-wider-than-prior")
+    assert e["symptom"]["thresholds"]["max_contraction"] == grades.WIDER_THAN_PRIOR
+    for folder, expected in (("meridian_fit", -0.44), ("meridian_calibrated", -0.37)):
+        d = ROOT / "data" / "business_e" / folder
+        sigma = json.loads((d / "model_info.json").read_text(encoding="utf-8"))["prior_roi"]["roi_prior"]["crm"]["sigma"]
+        c = grades.log_contraction(MMMResults.load(d).roi_draws("crm"), prior_log_sigma=sigma)
+        assert c == pytest.approx(expected, abs=0.005)
+        res = knowledge.check(e, {"crm": c})
+        assert res["fired"] and res["values"]["contraction"] == {"crm": c}
+    hb = json.loads((ROOT / "data/business_e/hb_fit/model_info.json").read_text(encoding="utf-8"))["prior_roi"]
+    c = grades.log_contraction(hb["posterior"]["crm"], prior=hb["channels"]["crm"])
+    assert c > 0 and not knowledge.check(e, {"crm": c})["fired"]
+    assert not knowledge.check(e, {"social": -0.04})["fired"]          # noise doesn't fire
+    assert not knowledge.check(e, {"crm": None})["applicable"]
 
 
 def test_carryover_swap_fires_on_business_d_hb_fit():

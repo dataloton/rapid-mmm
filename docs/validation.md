@@ -354,6 +354,40 @@ fits keep `lam` (`model_spec.saturation_prior: "lam"`).
 
 See [experiments.md](experiments.md) for what this means for the next tests.
 
+## Evidence grades: C/D intervals cover the truth 71% of the time
+
+Phase 3 round 2's discrimination report (2026-12-10,
+[plan](fitting_plans/phase3_evidence.md#round-2-results-2026-12-10-uncommitted-until-youssef-has-seen-them)):
+36 of the 51 healthy model × channel results on businesses D and E have
+a 90% ROI interval covering the true direct ROI. That is **71%**, against
+a nominal 90% (95% Clopper-Pearson interval 56% to 83%). **The intervals
+run narrow.** Every result was graded C or D, so none of them was offered
+as reliable.
+
+**Read it with three caveats:**
+- **The 51 aren't independent.** Three engines fit the same data, and the
+  misses come in channel groups:
+  - D's search: all three engines, around 15–18 against 1.50;
+  - D's audio: all three;
+  - D's TV: hb and PyMC-Marketing;
+  - E's TV: all three, 6.1–8.1 against 1.36;
+  - E's radio and print: all three;
+  - E's CRM: PyMC-Marketing only.
+
+  Most misses are a bias every engine shares (demand-following search,
+  over-credited TV), not noise in one fit.
+- **It compares switch-off ROI with direct ROI.** The intervals are
+  switch-off ROI, and the truth is direct ROI, the businesses' primary
+  target. Part of the gap is that difference in definitions, not
+  narrowness.
+- **The grades already flag most of these channels** as C or D for a
+  shared blind spot, disagreement or KB caps. The report says the
+  intervals of graded-down channels shouldn't be read as 90% intervals.
+  It doesn't say the grades are wrong.
+
+**For round 3:** judge interval coverage per channel group, with the
+shared-bias channels apart, before reading it as a calibration failure.
+
 ## Limitations
 
 - **Holdouts aren't all clean.** Robyn and Meridian use held-out weeks'

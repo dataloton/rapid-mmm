@@ -1,6 +1,6 @@
 {
  "dataset": "data/business_e",
- "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10)",
+ "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)",
  "reads_truth": false,
  "healthy_models": [
   "hb_fit",
@@ -8,8 +8,14 @@
   "meridian_fit"
  ],
  "not_assessed": {
-  "prior_contraction": [],
-  "prior_contraction_reason": "these exports have no prior ROI draws (prior_roi) yet: re-export them (decision 4)",
+  "prior_contraction": [
+   "meridian_calibrated",
+   "meridian_fit"
+  ],
+  "prior_contraction_reason": {
+   "meridian_fit": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
+   "meridian_calibrated": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)"
+  },
   "prior_sensitivity": "not run",
   "predictive_check": [
    "hb_fit",
@@ -37,7 +43,8 @@
      "Convergence": "REVIEW",
      "Divergences": "PASS",
      "Effective sample size": "PASS"
-    }
+    },
+    "summary": "Passed with reviews: look at the flagged checks."
    },
    "predictive_check": {
     "level": null,
@@ -48,6 +55,7 @@
      "roi_grade": "C",
      "curve_grade": "C",
      "set_by": [
+      "agreement",
       "kb",
       "a shared blind spot"
      ],
@@ -76,22 +84,32 @@
         "data_part": "A",
         "prior_part": {
          "level": "B",
-         "contraction": 0.2523,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.3978,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.3863765138269127,
-          5.0648537412435815
+          0.24083826363111893,
+          5.081783630986363
          ],
-         "posterior_median": 31.409091824209135,
-         "posterior_draws": 200,
-         "prior_draws": 200,
+         "posterior_median": 31.127688892068583,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:crm",
+          "levels": {
+           "A": 67,
+           "B": 929,
+           "C": 4
+          }
+         },
          "note": "the data disagree with the prior: the posterior median is outside its central 90%"
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -99,7 +117,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.3646,
+         "pymc_fit": 3.4307,
+         "meridian_fit": 3.7321
+        }
        }
       },
       "experiment": {
@@ -121,8 +144,19 @@
           "grade_cap": "C",
           "why": "28% of app_penetration's explained variance (exact)"
          }
-        ]
+        ],
+        "notes": []
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -131,11 +165,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.7469,
      "roi_ci": [
       0.17964025676623213,
@@ -167,21 +201,30 @@
         "data_part": "C",
         "prior_part": {
          "level": "B",
-         "contraction": 0.2548,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.2365,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.21666157237843148,
-          4.267460383244381
+          0.20979872348083914,
+          4.110262691178751
          ],
-         "posterior_median": 0.681856984525463,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 0.5788915506073204,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:display_programmatic",
+          "levels": {
+           "B": 882,
+           "C": 118
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -189,7 +232,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.9761,
+         "pymc_fit": 2.2622,
+         "meridian_fit": 1.8465
+        }
        }
       },
       "experiment": {
@@ -207,17 +255,59 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -226,11 +316,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 1.7431,
      "roi_ci": [
       0.28152929090377127,
@@ -259,22 +349,32 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.2337,
-         "prior_width_from": "200 prior draws",
+         "level": "C",
+         "contraction": 0.1436,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.20533156304869382,
-          5.621656208248162
+          0.242978482933689,
+          4.810007695421428
          ],
-         "posterior_median": 1.6903277655016342,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.5040310794994864,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:olv",
+          "levels": {
+           "B": 63,
+           "C": 925,
+           "D": 12
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -282,7 +382,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.879,
+         "pymc_fit": 2.1101,
+         "meridian_fit": 1.7495
+        }
        }
       },
       "experiment": {
@@ -300,11 +405,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, ooh_dooh, social, streaming_video, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -314,8 +414,45 @@
           "grade_cap": "C",
           "why": "readout e-olv-heavy-up-ontario flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.988,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.988,
+       "resamples": 1000
       }
      }
     },
@@ -324,11 +461,10 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.5256,
      "roi_ci": [
       0.15341795591730645,
@@ -356,21 +492,29 @@
         "data_part": "C",
         "prior_part": {
          "level": "B",
-         "contraction": 0.3637,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.3551,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.23956124471029483,
-          4.480029452709831
+          0.22546318918798336,
+          4.523709334649177
          ],
-         "posterior_median": 0.484330308764783,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 0.4893840253475872,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:ooh_dooh",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -378,7 +522,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.5896,
+         "pymc_fit": 1.4318,
+         "meridian_fit": 1.8887
+        }
        }
       },
       "experiment": {
@@ -386,22 +535,44 @@
        "reason": "no experiment on the channel"
       },
       "kb": {
-       "level": "C",
+       "level": "B",
        "reason": "lowest grade_cap among the entries firing",
        "value": {
         "entries": [
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, tv"
-         },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -410,6 +581,7 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
+      "agreement",
       "kb",
       "a shared blind spot"
      ],
@@ -440,22 +612,32 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.2317,
-         "prior_width_from": "200 prior draws",
+         "level": "C",
+         "contraction": 0.1698,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.26832918816793294,
-          5.774371251342847
+          0.27119373058943613,
+          5.324584682333097
          ],
-         "posterior_median": 1.209599501471002,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.0215525454014625,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:pmax",
+          "levels": {
+           "B": 112,
+           "C": 887,
+           "D": 1
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -463,7 +645,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.1353,
+         "pymc_fit": 2.8181,
+         "meridian_fit": 2.9476
+        }
        }
       },
       "experiment": {
@@ -479,11 +666,6 @@
           "id": "flighted-channels-run-in-high-weeks",
           "grade_cap": "C",
           "why": "flights in high-sales weeks"
-         },
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, social"
          },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
@@ -505,8 +687,30 @@
           "grade_cap": "C",
           "why": "26% of app_penetration's explained variance (exact)"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.999,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.999,
+       "resamples": 1000
       }
      }
     },
@@ -541,17 +745,24 @@
         "data_part": "A",
         "prior_part": {
          "level": "A",
-         "contraction": 0.8805,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.8844,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.14262144210683586,
-          3.1843711439051257
+          0.15004224690916085,
+          3.498146748998597
          ],
-         "posterior_median": 3.485475380970016,
-         "posterior_draws": 200,
-         "prior_draws": 200,
-         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
-        }
+         "posterior_median": 3.487590204235021,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:radio_print",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -564,7 +775,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3626,
+         "pymc_fit": 0.7314,
+         "meridian_fit": 0.6635
+        }
        }
       },
       "experiment": {
@@ -581,8 +797,19 @@
           "grade_cap": "C",
           "why": "flights in high-sales weeks"
          }
-        ]
+        ],
+        "notes": []
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -591,11 +818,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 2.3229,
      "roi_ci": [
       0.31492928407587967,
@@ -622,21 +849,30 @@
         "data_part": "C",
         "prior_part": {
          "level": "C",
-         "contraction": 0.0573,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.0662,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.24336777488815042,
-          5.295919905927221
+          0.2759694660076796,
+          5.23940222841442
          ],
-         "posterior_median": 1.7727531942815253,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.8207976686712675,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:search",
+          "levels": {
+           "C": 686,
+           "D": 314
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -644,7 +880,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.3375,
+         "pymc_fit": 2.8376,
+         "meridian_fit": 2.2334
+        }
        }
       },
       "experiment": {
@@ -657,11 +898,6 @@
        "value": {
         "entries": [
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, social"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -671,16 +907,45 @@
           "grade_cap": "C",
           "why": "readout e-search-pause-west flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.686,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      },
+      "curve_grade": {
+       "holds": 0.686,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
       }
      }
     },
     "social": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "identifiability"
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -698,7 +963,7 @@
        }
       },
       "identifiability": {
-       "level": "D",
+       "level": "C",
        "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
@@ -713,22 +978,32 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": 0.0392,
-         "prior_width_from": "200 prior draws",
+         "level": "C",
+         "contraction": 0.0893,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.2573334372098143,
-          5.259096143124993
+          0.26051197764971296,
+          5.222491572322833
          ],
-         "posterior_median": 1.2013568687904286,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.1001849462446973,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:social",
+          "levels": {
+           "B": 1,
+           "C": 876,
+           "D": 123
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -736,7 +1011,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.5974,
+         "pymc_fit": 2.6537,
+         "meridian_fit": 2.1689
+        }
        }
       },
       "experiment": {
@@ -748,11 +1028,6 @@
        "reason": "lowest grade_cap among the entries firing",
        "value": {
         "entries": [
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, pmax, search, streaming_video, tv"
-         },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
@@ -768,8 +1043,50 @@
           "grade_cap": "C",
           "why": "readout e-social-double-quebec flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.877,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.877,
+       "resamples": 1000
       }
      }
     },
@@ -778,11 +1095,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 1.1359,
      "roi_ci": [
       0.5077976300379227,
@@ -811,21 +1128,30 @@
         "data_part": "C",
         "prior_part": {
          "level": "A",
-         "contraction": 0.5938,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.5231,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.2000682275338109,
-          4.790977459819223
+          0.20999844091052006,
+          4.364973928109203
          ],
-         "posterior_median": 1.1063299697528661,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.1096969532323746,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:streaming_video",
+          "levels": {
+           "A": 848,
+           "B": 152
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -833,7 +1159,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.1769,
+         "pymc_fit": 1.966,
+         "meridian_fit": 1.5125
+        }
        }
       },
       "experiment": {
@@ -851,17 +1182,44 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, social, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -872,7 +1230,7 @@
       "agreement"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 6.1646,
      "roi_ci": [
       5.080783450047229,
@@ -902,17 +1260,25 @@
         "data_part": "C",
         "prior_part": {
          "level": "A",
-         "contraction": 0.8758,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.87,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.25419176101562246,
-          5.27043098721101
+          0.2662405993326074,
+          5.091854863115428
          ],
-         "posterior_median": 6.130384788393904,
-         "posterior_draws": 200,
-         "prior_draws": 200,
+         "posterior_median": 6.225702001515817,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         },
          "note": "the data disagree with the prior: the posterior median is outside its central 90%"
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -925,7 +1291,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3769,
+         "pymc_fit": 0.7484,
+         "meridian_fit": 0.3231
+        }
        }
       },
       "experiment": {
@@ -965,11 +1336,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, ooh_dooh, social, streaming_video"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -979,8 +1345,45 @@
           "grade_cap": "C",
           "why": "readout e-tv-go-dark-atlantic flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     }
@@ -1001,7 +1404,8 @@
     "checks": {
      "Convergence": "REVIEW",
      "Divergences": "REVIEW"
-    }
+    },
+    "summary": "Passed with reviews: look at the flagged checks."
    },
    "predictive_check": {
     "level": null,
@@ -1015,7 +1419,7 @@
       "agreement"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 6.1381,
      "roi_ci": [
       3.742774010396368,
@@ -1045,16 +1449,25 @@
         "data_part": "C",
         "prior_part": {
          "level": "A",
-         "contraction": 0.7878,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.779,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.1530082370201822,
-          6.661961551196257
+          0.1684425987350475,
+          5.580571291936851
          ],
-         "posterior_median": 6.125745266413677,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 6.147225206746917,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -1067,7 +1480,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3769,
+         "pymc_fit": 0.7484,
+         "meridian_fit": 0.3231
+        }
        }
       },
       "experiment": {
@@ -1107,11 +1525,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, ooh_dooh, social, streaming_video"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -1121,8 +1534,45 @@
           "grade_cap": "C",
           "why": "readout e-tv-go-dark-atlantic flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -1131,11 +1581,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.9821,
      "roi_ci": [
       0.1932375207621626,
@@ -1165,21 +1615,30 @@
         "data_part": "C",
         "prior_part": {
          "level": "B",
-         "contraction": 0.3185,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.2076,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.16456010140891902,
-          6.094268994204755
+          0.1791801075044084,
+          5.384312149075168
          ],
-         "posterior_median": 0.8095562393970371,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 0.7791157457630982,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:olv",
+          "levels": {
+           "B": 632,
+           "C": 368
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -1187,7 +1646,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.879,
+         "pymc_fit": 2.1101,
+         "meridian_fit": 1.7495
+        }
        }
       },
       "experiment": {
@@ -1205,11 +1669,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, ooh_dooh, social, streaming_video, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -1219,8 +1678,45 @@
           "grade_cap": "C",
           "why": "readout e-olv-heavy-up-ontario flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -1229,11 +1725,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.7093,
      "roi_ci": [
       0.16489746394782925,
@@ -1262,21 +1758,29 @@
         "data_part": "C",
         "prior_part": {
          "level": "B",
-         "contraction": 0.2974,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.3364,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.18438915027991154,
-          4.513969613486104
+          0.20176251339074347,
+          4.32404411220674
          ],
-         "posterior_median": 0.6183746679547908,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 0.6439864142938991,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:streaming_video",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -1284,7 +1788,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.1769,
+         "pymc_fit": 1.966,
+         "meridian_fit": 1.5125
+        }
        }
       },
       "experiment": {
@@ -1302,25 +1811,55 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, social, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
     "social": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "identifiability"
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1338,7 +1877,7 @@
        }
       },
       "identifiability": {
-       "level": "D",
+       "level": "C",
        "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
@@ -1353,22 +1892,32 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": -0.0439,
-         "prior_width_from": "200 prior draws",
+         "level": "C",
+         "contraction": 0.1416,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.20252330734292656,
-          4.526609332571838
+          0.1901091644916458,
+          5.86124777734322
          ],
-         "posterior_median": 0.9500619885741661,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.0330626457501821,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:social",
+          "levels": {
+           "B": 63,
+           "C": 922,
+           "D": 15
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -1376,7 +1925,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.5974,
+         "pymc_fit": 2.6537,
+         "meridian_fit": 2.1689
+        }
        }
       },
       "experiment": {
@@ -1388,11 +1942,6 @@
        "reason": "lowest grade_cap among the entries firing",
        "value": {
         "entries": [
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, pmax, search, streaming_video, tv"
-         },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
@@ -1408,19 +1957,63 @@
           "grade_cap": "C",
           "why": "readout e-social-double-quebec flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.985,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.985,
+       "resamples": 1000
       }
      }
     },
     "search": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "identifiability"
+      "identifiability",
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 1.8665,
      "roi_ci": [
       0.20800729463494833,
@@ -1435,7 +2028,7 @@
        }
       },
       "identifiability": {
-       "level": "D",
+       "level": "C",
        "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
@@ -1446,22 +2039,31 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": -0.0948,
-         "prior_width_from": "200 prior draws",
+         "level": "C",
+         "contraction": 0.0581,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.22880705684368305,
-          4.5639949653937455
+          0.188409621369984,
+          4.951162741897449
          ],
-         "posterior_median": 1.381096134752436,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.3621001139223528,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:search",
+          "levels": {
+           "C": 671,
+           "D": 329
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -1469,7 +2071,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.3375,
+         "pymc_fit": 2.8376,
+         "meridian_fit": 2.2334
+        }
        }
       },
       "experiment": {
@@ -1482,11 +2089,6 @@
        "value": {
         "entries": [
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, social"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -1496,16 +2098,45 @@
           "grade_cap": "C",
           "why": "readout e-search-pause-west flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.671,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      },
+      "curve_grade": {
+       "holds": 0.671,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
       }
      }
     },
     "pmax": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "identifiability"
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1523,7 +2154,7 @@
        }
       },
       "identifiability": {
-       "level": "D",
+       "level": "C",
        "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
@@ -1534,22 +2165,31 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": 0.0494,
-         "prior_width_from": "200 prior draws",
+         "level": "C",
+         "contraction": 0.0751,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.1961333255385785,
-          5.9139079244417845
+          0.18838763240373116,
+          5.012838642805589
          ],
-         "posterior_median": 0.8273783651731558,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 0.8850924953880032,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:pmax",
+          "levels": {
+           "C": 790,
+           "D": 210
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -1557,7 +2197,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.1353,
+         "pymc_fit": 2.8181,
+         "meridian_fit": 2.9476
+        }
        }
       },
       "experiment": {
@@ -1573,11 +2218,6 @@
           "id": "flighted-channels-run-in-high-weeks",
           "grade_cap": "C",
           "why": "flights in high-sales weeks"
-         },
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, social"
          },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
@@ -1599,8 +2239,34 @@
           "grade_cap": "C",
           "why": "26% of app_penetration's explained variance (exact)"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.79,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      },
+      "curve_grade": {
+       "holds": 0.79,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
       }
      }
     },
@@ -1609,11 +2275,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.6648,
      "roi_ci": [
       0.11199285951223378,
@@ -1645,21 +2311,31 @@
         "data_part": "C",
         "prior_part": {
          "level": "C",
-         "contraction": 0.1571,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.166,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.2009441298300419,
-          4.768697302704526
+          0.20422585127343568,
+          5.229683105627884
          ],
-         "posterior_median": 0.5186849510890101,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 0.5680855947758182,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:display_programmatic",
+          "levels": {
+           "B": 173,
+           "C": 826,
+           "D": 1
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -1667,7 +2343,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.9761,
+         "pymc_fit": 2.2622,
+         "meridian_fit": 1.8465
+        }
        }
       },
       "experiment": {
@@ -1685,17 +2366,59 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.999,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.999,
+       "resamples": 1000
       }
      }
     },
@@ -1730,16 +2453,24 @@
         "data_part": "A",
         "prior_part": {
          "level": "A",
-         "contraction": 0.7646,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.7683,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.19813330927905393,
-          4.967024880437755
+          0.20301353096890248,
+          5.258663572123415
          ],
-         "posterior_median": 2.6601087901607605,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 2.7334884047779675,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:radio_print",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -1752,7 +2483,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3626,
+         "pymc_fit": 0.7314,
+         "meridian_fit": 0.6635
+        }
        }
       },
       "experiment": {
@@ -1769,8 +2505,19 @@
           "grade_cap": "C",
           "why": "flights in high-sales weeks"
          }
-        ]
+        ],
+        "notes": []
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -1779,11 +2526,10 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 1.4667,
      "roi_ci": [
       0.4876813264866554,
@@ -1811,21 +2557,30 @@
         "data_part": "C",
         "prior_part": {
          "level": "B",
-         "contraction": 0.4378,
-         "prior_width_from": "200 prior draws",
+         "contraction": 0.4875,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.2060572114965467,
-          4.012793406438151
+          0.17794248955893446,
+          5.92199878082285
          ],
-         "posterior_median": 1.3887376144620838,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.3817832106826113,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:ooh_dooh",
+          "levels": {
+           "A": 279,
+           "B": 721
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -1833,7 +2588,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.5896,
+         "pymc_fit": 1.4318,
+         "meridian_fit": 1.8887
+        }
        }
       },
       "experiment": {
@@ -1841,22 +2601,44 @@
        "reason": "no experiment on the channel"
       },
       "kb": {
-       "level": "C",
+       "level": "B",
        "reason": "lowest grade_cap among the entries firing",
        "value": {
         "entries": [
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, tv"
-         },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
       }
      }
     },
@@ -1891,21 +2673,30 @@
         "data_part": "A",
         "prior_part": {
          "level": "D",
-         "contraction": -0.1808,
-         "prior_width_from": "200 prior draws",
+         "contraction": -0.0352,
+         "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.18541283200259673,
-          4.063716320669874
+          0.1775935250070481,
+          5.415411310000278
          ],
-         "posterior_median": 1.4860184591048327,
-         "posterior_draws": 200,
-         "prior_draws": 200
-        }
+         "posterior_median": 1.6178761079366621,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:crm",
+          "levels": {
+           "C": 11,
+           "D": 989
+          }
+         }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -1913,7 +2704,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.3646,
+         "pymc_fit": 3.4307,
+         "meridian_fit": 3.7321
+        }
        }
       },
       "experiment": {
@@ -1935,8 +2731,19 @@
           "grade_cap": "C",
           "why": "28% of app_penetration's explained variance (exact)"
          }
-        ]
+        ],
+        "notes": []
        }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.989,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.989,
+       "resamples": 1000
       }
      }
     }
@@ -1963,7 +2770,8 @@
     "checks": {
      "Convergence": "REVIEW",
      "Divergences": "REVIEW"
-    }
+    },
+    "summary": "REVIEW on the shared convergence standard (Max R-hat is 1.038 (xi_c): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals; 10 divergent transitions (0.2% of draws): the sampler struggled in part of the posterior, so treat intervals with care). The engine's own summary: Passed: No major quality issues were identified."
    },
    "predictive_check": {
     "level": null,
@@ -1977,7 +2785,7 @@
       "agreement"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 8.1208,
      "roi_ci": [
       6.934706705534315,
@@ -1999,7 +2807,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.474,
         "within_geo_cv": 0.571,
@@ -2012,18 +2820,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "A",
-         "contraction": 0.8916,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 8.260590801903428,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
-         "prior_draws": 200,
-         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
-        }
+         "prior_draws": 200
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -2036,7 +2838,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3769,
+         "pymc_fit": 0.7484,
+         "meridian_fit": 0.3231
+        }
        }
       },
       "experiment": {
@@ -2076,11 +2883,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, ooh_dooh, social, streaming_video"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -2089,6 +2891,33 @@
           "id": "experiment-readout-confounded",
           "grade_cap": "C",
           "why": "readout e-tv-go-dark-atlantic flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -2100,11 +2929,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 1.925,
      "roi_ci": [
       0.394354311992852,
@@ -2126,7 +2955,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.564,
         "within_geo_cv": 0.663,
@@ -2139,22 +2968,17 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.2382,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 1.5154495773488867,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -2162,7 +2986,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.879,
+         "pymc_fit": 2.1101,
+         "meridian_fit": 1.7495
+        }
        }
       },
       "experiment": {
@@ -2180,11 +3009,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, ooh_dooh, social, streaming_video, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -2193,6 +3017,33 @@
           "id": "experiment-readout-confounded",
           "grade_cap": "C",
           "why": "readout e-olv-heavy-up-ontario flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -2204,11 +3055,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.8597,
      "roi_ci": [
       0.24641459300007015,
@@ -2230,7 +3081,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.449,
         "within_geo_cv": 0.739,
@@ -2242,22 +3093,17 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.3795,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 0.8841889771571665,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -2265,7 +3111,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.1769,
+         "pymc_fit": 1.966,
+         "meridian_fit": 1.5125
+        }
        }
       },
       "experiment": {
@@ -2283,14 +3134,31 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, social, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -2298,10 +3166,13 @@
      }
     },
     "social": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "identifiability"
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -2325,8 +3196,8 @@
        }
       },
       "identifiability": {
-       "level": "D",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "level": "C",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.541,
@@ -2340,22 +3211,17 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": 0.0488,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 1.5393245804549283,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -2363,7 +3229,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.5974,
+         "pymc_fit": 2.6537,
+         "meridian_fit": 2.1689
+        }
        }
       },
       "experiment": {
@@ -2375,11 +3246,6 @@
        "reason": "lowest grade_cap among the entries firing",
        "value": {
         "entries": [
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, pmax, search, streaming_video, tv"
-         },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
@@ -2395,6 +3261,38 @@
           "grade_cap": "C",
           "why": "readout e-social-double-quebec flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
       }
@@ -2405,11 +3303,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 2.7356,
      "roi_ci": [
       0.3921384643752682,
@@ -2431,7 +3329,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.329,
@@ -2441,22 +3339,17 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "C",
-         "contraction": 0.0516,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 2.0529480152870914,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -2464,7 +3357,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.3375,
+         "pymc_fit": 2.8376,
+         "meridian_fit": 2.2334
+        }
        }
       },
       "experiment": {
@@ -2477,11 +3375,6 @@
        "value": {
         "entries": [
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, social"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -2491,16 +3384,31 @@
           "grade_cap": "C",
           "why": "readout e-search-pause-west flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
         ]
        }
       }
      }
     },
     "pmax": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "identifiability"
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -2524,8 +3432,8 @@
        }
       },
       "identifiability": {
-       "level": "D",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "level": "C",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
         "within_geo_cv": 0.408,
@@ -2535,22 +3443,17 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": 0.042,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 2.190246960420039,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -2558,7 +3461,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 2.1353,
+         "pymc_fit": 2.8181,
+         "meridian_fit": 2.9476
+        }
        }
       },
       "experiment": {
@@ -2574,11 +3482,6 @@
           "id": "flighted-channels-run-in-high-weeks",
           "grade_cap": "C",
           "why": "flights in high-sales weeks"
-         },
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, social"
          },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
@@ -2600,6 +3503,18 @@
           "grade_cap": "C",
           "why": "26% of app_penetration's explained variance (exact)"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
         ]
        }
       }
@@ -2610,11 +3525,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.7277,
      "roi_ci": [
       0.20747254438700313,
@@ -2636,7 +3551,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.622,
         "within_geo_cv": 0.791,
@@ -2651,22 +3566,17 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.3205,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 0.6165032602825187,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -2674,7 +3584,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.9761,
+         "pymc_fit": 2.2622,
+         "meridian_fit": 1.8465
+        }
        }
       },
       "experiment": {
@@ -2692,14 +3607,46 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -2735,24 +3682,19 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.212,
         "within_geo_cv": 1.312,
         "pairs": [],
         "data_part": "A",
         "prior_part": {
-         "level": "A",
-         "contraction": 0.7642,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 3.4952897135651178,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -2765,7 +3707,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3626,
+         "pymc_fit": 0.7314,
+         "meridian_fit": 0.6635
+        }
        }
       },
       "experiment": {
@@ -2782,7 +3729,8 @@
           "grade_cap": "C",
           "why": "flights in high-sales weeks"
          }
-        ]
+        ],
+        "notes": []
        }
       }
      }
@@ -2792,11 +3740,10 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "kb",
-      "a shared blind spot"
+      "agreement"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.4893,
      "roi_ci": [
       0.1570238292522745,
@@ -2818,7 +3765,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.397,
         "within_geo_cv": 0.73,
@@ -2829,22 +3776,17 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.3483,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 0.4518901244611927,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -2852,7 +3794,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.5896,
+         "pymc_fit": 1.4318,
+         "meridian_fit": 1.8887
+        }
        }
       },
       "experiment": {
@@ -2860,19 +3807,31 @@
        "reason": "no experiment on the channel"
       },
       "kb": {
-       "level": "C",
+       "level": "B",
        "reason": "lowest grade_cap among the entries firing",
        "value": {
         "entries": [
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -2880,10 +3839,12 @@
      }
     },
     "crm": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "identifiability"
+      "agreement",
+      "kb",
+      "a shared blind spot"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -2907,30 +3868,25 @@
        }
       },
       "identifiability": {
-       "level": "D",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "level": "A",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.43,
         "pairs": [],
         "data_part": "A",
         "prior_part": {
-         "level": "D",
-         "contraction": -0.4374,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.27793493983261636,
-          5.367532082981994
-         ],
-         "posterior_median": 3.0847085226851387,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
-       "level": "B",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself.",
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -2938,7 +3894,12 @@
          "hb_fit",
          "pymc_fit",
          "meridian_fit"
-        ]
+        ],
+        "relative_widths": {
+         "hb_fit": 1.3646,
+         "pymc_fit": 3.4307,
+         "meridian_fit": 3.7321
+        }
        }
       },
       "experiment": {
@@ -2960,7 +3921,8 @@
           "grade_cap": "C",
           "why": "28% of app_penetration's explained variance (exact)"
          }
-        ]
+        ],
+        "notes": []
        }
       }
      }
@@ -2988,7 +3950,8 @@
     "checks": {
      "Convergence": "FAIL",
      "Divergences": "REVIEW"
-    }
+    },
+    "summary": "FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified."
    },
    "predictive_check": {
     "level": null,
@@ -3004,7 +3967,7 @@
       "the model failed health"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 8.2399,
      "roi_ci": [
       6.881000051326836,
@@ -3026,7 +3989,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.474,
         "within_geo_cv": 0.571,
@@ -3039,17 +4002,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "A",
-         "contraction": 0.8673,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          1.1452233841728554,
-          14.61204643323858
-         ],
-         "posterior_median": 8.339005338803862,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3093,11 +4051,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, ooh_dooh, social, streaming_video"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -3117,6 +4070,33 @@
           "grade_cap": "C",
           "why": "readout e-tv-go-dark-atlantic flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         }
         ]
        }
       }
@@ -3131,7 +4111,7 @@
       "the model failed health"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 1.8641,
      "roi_ci": [
       0.34273357000716975,
@@ -3153,7 +4133,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.564,
         "within_geo_cv": 0.663,
@@ -3166,17 +4146,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "C",
-         "contraction": 0.1625,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 1.5797599606190378,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3198,11 +4173,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, ooh_dooh, social, streaming_video, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -3216,6 +4186,33 @@
           "id": "experiment-readout-confounded",
           "grade_cap": "C",
           "why": "readout e-olv-heavy-up-ontario flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -3231,7 +4228,7 @@
       "the model failed health"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.8654,
      "roi_ci": [
       0.35402361515725655,
@@ -3253,7 +4250,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.449,
         "within_geo_cv": 0.739,
@@ -3265,17 +4262,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.484,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 0.8434777053756053,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3297,11 +4289,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, social, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -3310,6 +4297,28 @@
           "id": "stuck-chain-or-competing-modes",
           "grade_cap": "D",
           "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -3321,7 +4330,6 @@
      "curve_grade": "D",
      "set_by": [
       "convergence",
-      "identifiability",
       "kb",
       "the model failed health"
      ],
@@ -3347,8 +4355,8 @@
        }
       },
       "identifiability": {
-       "level": "D",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "level": "C",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.541,
@@ -3362,17 +4370,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": 0.0498,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 1.4290145737620172,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3388,11 +4391,6 @@
        "reason": "lowest grade_cap among the entries firing",
        "value": {
         "entries": [
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, pmax, search, streaming_video, tv"
-         },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
@@ -3413,6 +4411,38 @@
           "grade_cap": "C",
           "why": "readout e-social-double-quebec flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
         ]
        }
       }
@@ -3423,12 +4453,11 @@
      "curve_grade": "D",
      "set_by": [
       "convergence",
-      "identifiability",
       "kb",
       "the model failed health"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 2.636,
      "roi_ci": [
       0.3159380112961743,
@@ -3449,8 +4478,8 @@
        }
       },
       "identifiability": {
-       "level": "D",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "level": "C",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.329,
@@ -3460,17 +4489,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": -0.0707,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 1.7045145397925419,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3487,11 +4511,6 @@
        "value": {
         "entries": [
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, social"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -3506,6 +4525,18 @@
           "grade_cap": "C",
           "why": "readout e-search-pause-west flagged"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
         ]
        }
       }
@@ -3516,7 +4547,6 @@
      "curve_grade": "D",
      "set_by": [
       "convergence",
-      "identifiability",
       "kb",
       "the model failed health"
      ],
@@ -3542,8 +4572,8 @@
        }
       },
       "identifiability": {
-       "level": "D",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "level": "C",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.885,
         "within_geo_cv": 0.408,
@@ -3553,17 +4583,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "D",
-         "contraction": 0.0129,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 1.7877848812283708,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3583,11 +4608,6 @@
           "id": "flighted-channels-run-in-high-weeks",
           "grade_cap": "C",
           "why": "flights in high-sales weeks"
-         },
-         {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, social"
          },
          {
           "id": "vif-passes-but-pairs-are-inseparable",
@@ -3614,6 +4634,18 @@
           "grade_cap": "D",
           "why": "R-hat is high with no stuck chain or clean mode split found"
          }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
         ]
        }
       }
@@ -3628,7 +4660,7 @@
       "the model failed health"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.7005,
      "roi_ci": [
       0.19984239870938175,
@@ -3650,7 +4682,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.622,
         "within_geo_cv": 0.791,
@@ -3665,17 +4697,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.3101,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 0.5670748687671361,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3697,11 +4724,6 @@
           "why": "flights in high-sales weeks"
          },
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -3710,6 +4732,43 @@
           "id": "stuck-chain-or-competing-modes",
           "grade_cap": "D",
           "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -3747,24 +4806,19 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.212,
         "within_geo_cv": 1.312,
         "pairs": [],
         "data_part": "A",
         "prior_part": {
-         "level": "A",
-         "contraction": 0.8059,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 3.443211554030288,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3790,7 +4844,8 @@
           "grade_cap": "D",
           "why": "R-hat is high with no stuck chain or clean mode split found"
          }
-        ]
+        ],
+        "notes": []
        }
       }
      }
@@ -3804,7 +4859,7 @@
       "the model failed health"
      ],
      "curve_identifiable": true,
-     "shared_blind_spot": true,
+     "shared_blind_spot": false,
      "roi": 0.4827,
      "roi_ci": [
       0.1332973297906621,
@@ -3826,7 +4881,7 @@
       },
       "identifiability": {
        "level": "C",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 0.397,
         "within_geo_cv": 0.73,
@@ -3837,17 +4892,12 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.2906,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 0.4934343786907971,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3864,11 +4914,6 @@
        "value": {
         "entries": [
          {
-          "id": "collinear-channels-swap-a-brand-effect",
-          "grade_cap": "C",
-          "why": "moves with display_programmatic, olv, tv"
-         },
-         {
           "id": "vif-passes-but-pairs-are-inseparable",
           "grade_cap": "B",
           "why": "VIF passes but the pair is inseparable"
@@ -3877,6 +4922,23 @@
           "id": "stuck-chain-or-competing-modes",
           "grade_cap": "D",
           "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
          }
         ]
        }
@@ -3888,7 +4950,6 @@
      "curve_grade": "D",
      "set_by": [
       "convergence",
-      "identifiability",
       "kb",
       "the model failed health"
      ],
@@ -3914,25 +4975,20 @@
        }
       },
       "identifiability": {
-       "level": "D",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "level": "A",
+       "reason": "data part only: prior part not assessed (contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)); prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
         "within_geo_cv": 0.43,
         "pairs": [],
         "data_part": "A",
         "prior_part": {
-         "level": "D",
-         "contraction": -0.3696,
-         "prior_width_from": "the LogNormal prior's sigma",
-         "prior_90": [
-          0.2779349281047075,
-          5.36753227748061
-         ],
-         "posterior_median": 3.2163351670381295,
+         "level": null,
+         "reason": "contraction needs 1,000 draws; the export has 200 posterior draws (re-export it)",
          "posterior_draws": 200,
          "prior_draws": 200
-        }
+        },
+        "notes": []
        }
       },
       "agreement": {
@@ -3963,7 +5019,8 @@
           "grade_cap": "D",
           "why": "R-hat is high with no stuck chain or clean mode split found"
          }
-        ]
+        ],
+        "notes": []
        }
       }
      }
@@ -3990,6 +5047,38 @@
     "meridian_fit": [
      "agreement"
     ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "run a test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     }
+    ]
    }
   },
   "olv": {
@@ -4003,18 +5092,82 @@
    "set_by": {
     "hb_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "pymc_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "meridian_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.988,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.988,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "more spend variation, or a test",
+     "run a test",
+     "run flights in off-peak weeks, or test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     }
     ]
    }
   },
@@ -4029,24 +5182,87 @@
    "set_by": {
     "hb_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "pymc_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "meridian_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "run a test",
+     "run flights in off-peak weeks, or test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     }
     ]
    }
   },
   "social": {
-   "roi_grade": "D",
-   "curve_grade": "D",
+   "roi_grade": "C",
+   "curve_grade": "C",
    "models": [
     "hb_fit",
     "pymc_fit",
@@ -4054,44 +5270,307 @@
    ],
    "set_by": {
     "hb_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
     ],
     "pymc_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
     ],
     "meridian_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.863,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.863,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "more spend variation, or a test",
+     "run a test",
+     "add a demand proxy, or run a test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "kb",
+      "action": null
+     },
+     {
+      "model": "hb_fit",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "kb",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "kb",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     }
     ]
    }
   },
   "search": {
-   "roi_grade": "D",
-   "curve_grade": "D",
+   "roi_grade": "C",
+   "curve_grade": "C",
    "models": [
     "hb_fit",
     "pymc_fit",
     "meridian_fit"
    ],
    "set_by": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
     "pymc_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.477,
+     "resamples": 1000,
+     "alternative": "D",
+     "label": "borderline C/D"
+    },
+    "curve_grade": {
+     "holds": 0.477,
+     "resamples": 1000,
+     "alternative": "D",
+     "label": "borderline C/D"
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "more spend variation, or a test",
+     "run a test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "kb",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "kb",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "kb",
+      "action": null
+     }
     ]
    }
   },
   "pmax": {
-   "roi_grade": "D",
-   "curve_grade": "D",
+   "roi_grade": "C",
+   "curve_grade": "C",
    "models": [
     "hb_fit",
     "pymc_fit",
     "meridian_fit"
    ],
    "set_by": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
+    ],
     "pymc_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
     ],
     "meridian_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.789,
+     "resamples": 1000,
+     "alternative": "D",
+     "label": "borderline C/D"
+    },
+    "curve_grade": {
+     "holds": 0.789,
+     "resamples": 1000,
+     "alternative": "D",
+     "label": "borderline C/D"
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "more spend variation, or a test",
+     "run a test",
+     "run flights in off-peak weeks, or test",
+     "add a demand proxy, or run a test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     }
     ]
    }
   },
@@ -4106,18 +5585,82 @@
    "set_by": {
     "hb_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "pymc_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "meridian_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.999,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.999,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "run a test",
+     "run flights in off-peak weeks, or test",
+     "more spend variation, or a test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     }
     ]
    }
   },
@@ -4139,6 +5682,38 @@
     "meridian_fit": [
      "kb"
     ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "run flights in off-peak weeks, or test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or test"
+     }
+    ]
    }
   },
   "ooh_dooh": {
@@ -4152,18 +5727,62 @@
    "set_by": {
     "hb_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement"
     ],
     "pymc_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement"
     ],
     "meridian_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "run a test"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     }
     ]
    }
   },
@@ -4178,11 +5797,124 @@
    "set_by": {
     "pymc_fit": [
      "identifiability"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.989,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.989,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "actions": [
+     "more spend variation, or a test"
     ],
-    "meridian_fit": [
-     "identifiability"
+    "binding": [
+     {
+      "model": "pymc_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or a test"
+     }
     ]
    }
   }
- }
+ },
+ "raise_ranking": [
+  {
+   "channel": "streaming_video",
+   "spend_share": 0.1985,
+   "roi_grade": "C",
+   "actions": [
+    "run a test",
+    "run flights in off-peak weeks, or test"
+   ]
+  },
+  {
+   "channel": "tv",
+   "spend_share": 0.1424,
+   "roi_grade": "D",
+   "actions": [
+    "run a test"
+   ]
+  },
+  {
+   "channel": "pmax",
+   "spend_share": 0.1266,
+   "roi_grade": "C",
+   "actions": [
+    "more spend variation, or a test",
+    "run a test",
+    "run flights in off-peak weeks, or test",
+    "add a demand proxy, or run a test"
+   ]
+  },
+  {
+   "channel": "display_programmatic",
+   "spend_share": 0.1147,
+   "roi_grade": "C",
+   "actions": [
+    "run a test",
+    "run flights in off-peak weeks, or test",
+    "more spend variation, or a test"
+   ]
+  },
+  {
+   "channel": "search",
+   "spend_share": 0.0992,
+   "roi_grade": "C",
+   "actions": [
+    "more spend variation, or a test",
+    "run a test"
+   ]
+  },
+  {
+   "channel": "social",
+   "spend_share": 0.0908,
+   "roi_grade": "C",
+   "actions": [
+    "more spend variation, or a test",
+    "run a test",
+    "add a demand proxy, or run a test"
+   ]
+  },
+  {
+   "channel": "ooh_dooh",
+   "spend_share": 0.0894,
+   "roi_grade": "C",
+   "actions": [
+    "run a test"
+   ]
+  },
+  {
+   "channel": "olv",
+   "spend_share": 0.0787,
+   "roi_grade": "C",
+   "actions": [
+    "more spend variation, or a test",
+    "run a test",
+    "run flights in off-peak weeks, or test"
+   ]
+  },
+  {
+   "channel": "radio_print",
+   "spend_share": 0.0419,
+   "roi_grade": "C",
+   "actions": [
+    "run flights in off-peak weeks, or test"
+   ]
+  },
+  {
+   "channel": "crm",
+   "spend_share": 0.0178,
+   "roi_grade": "D",
+   "actions": [
+    "more spend variation, or a test"
+   ]
+  }
+ ],
+ "flagged_pairs": []
 }

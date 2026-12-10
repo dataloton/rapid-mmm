@@ -103,8 +103,12 @@ def test_a_flagged_consistent_readout_backs_at_b_and_excluded_ones_are_named(gra
 def test_no_experiment_and_shared_blind_spot_caps_reach_the_grade(graded):
     s = graded["business_d"]["models"]["hb_plan"]["channels"]["search"]
     assert s["shared_blind_spot"] and s["roi_grade"] in ("C", "D")
+    # Round 1 had social at B, set by the no-experiment cap. Round 2's R2 makes
+    # its inconclusive agreement C, which now sets it; the B cap no longer binds.
     social = graded["business_d"]["models"]["hb_plan"]["channels"]["social"]
-    assert social["roi_grade"] == "B" and "no experiment backing" in social["set_by"]
+    assert social["components"]["experiment"]["level"] is None
+    assert social["components"]["agreement"]["level"] == "C"
+    assert social["roi_grade"] == "C" and social["set_by"] == ["agreement"]
 
 
 def test_curve_grade_is_lower_for_channels_without_spend_levels(graded):
@@ -115,29 +119,30 @@ def test_curve_grade_is_lower_for_channels_without_spend_levels(graded):
 MERIDIAN = {"business_d": {"meridian_plan_11c"}, "business_e": {"meridian_fit", "meridian_calibrated"}}
 
 
-def test_contraction_is_assessed_for_every_graded_model(graded):
-    """Every graded export carries prior draws (Meridian's re-exported in the
-    cloud), so nothing is listed as not assessed; Meridian's prior width comes
-    from its LogNormal roi_m sigma, the others' from their prior draws."""
+def test_contraction_needs_1000_draws(graded):
+    """Round 2 R4: hb and PyMC-Marketing carry 1,000 prior and posterior
+    draws and are assessed; Meridian's exports have 200 posterior draws until
+    the cloud re-export, so its contraction is not assessed, with the reason."""
     for name, res in graded.items():
-        assert res["not_assessed"]["prior_contraction"] == []
+        assert set(res["not_assessed"]["prior_contraction"]) == MERIDIAN[name]
         for m, v in res["models"].items():
             for ch, c in v["channels"].items():
                 part = c["components"]["identifiability"]["value"]["prior_part"]
-                assert part["level"] in "ABCD", (name, m, ch)
-                assert (part["prior_width_from"] == "the LogNormal prior's sigma") == (m in MERIDIAN[name])
+                if m in MERIDIAN[name]:
+                    assert part["level"] is None and "1,000 draws" in part["reason"], (m, ch)
+                    assert "200 posterior draws" in part["reason"]
+                else:
+                    assert part["level"] in "ABCD", (name, m, ch)
+                    assert part["posterior_draws"] == part["prior_draws"] == 1000
+                    assert part["prior_width_from"] == "1000 prior draws"
 
 
-def test_meridian_contraction_uses_the_roi_m_sigma():
-    import numpy as np
-
+def test_meridian_contraction_waits_for_1000_posterior_draws():
     d = ROOT / "data/business_d/meridian_plan_11c"
     info = json.loads((d / "model_info.json").read_text(encoding="utf-8"))
-    res = MMMResults.load(d)
-    sigma = info["prior_roi"]["roi_prior"]["social"]["sigma"]
-    logs = np.log(res.roi_draws("social"))
-    expected = 1 - (np.quantile(logs, 0.95) - np.quantile(logs, 0.05)) / (2 * 1.6448536269514722 * sigma)
-    assert grading.prior_part(res, info, "social")["contraction"] == pytest.approx(expected, abs=1e-4)
+    part = grading.prior_part(MMMResults.load(d), info, "social")
+    assert part["level"] is None and part["posterior_draws"] == 200
+    assert "prior draws" not in part["reason"]          # the width comes from sigma: no prior draws needed
 
 
 def test_contraction_matches_an_independent_calculation():
@@ -152,9 +157,10 @@ def test_contraction_matches_an_independent_calculation():
         logs = np.log([x for x in xs if x > 0])
         return np.quantile(logs, 0.95) - np.quantile(logs, 0.05)
 
-    expected = 1 - width(res.roi_draws("social")) / width(info["prior_roi"]["channels"]["social"])
+    block = info["prior_roi"]
+    expected = 1 - width(block["posterior"]["social"]) / width(block["channels"]["social"])
     assert part["contraction"] == pytest.approx(expected, abs=1e-4)
-    assert part["prior_width_from"] == "200 prior draws"
+    assert part["prior_width_from"] == "1000 prior draws"
     assert part["level"] == ("A" if expected >= 0.5 else "B" if expected >= 0.2
                              else "C" if expected >= 0.05 else "D")
 
@@ -236,3 +242,149 @@ def test_committed_grades_match_a_fresh_grading(graded, name):
     for m in fresh["models"].values():
         m["export"] = str(Path(m["export"]).resolve().relative_to(ROOT)).replace("\\", "/")
     _same(fresh, committed)
+
+
+# --- Round 2 wiring (phase3_evidence.md, "Round 2") -----------------------
+
+def test_every_inconclusive_agreement_is_c(graded):
+    """R2: compare_models' inconclusive always has an interval wider than
+    its ROI, so every inconclusive agreement is C, with the widths shown."""
+    seen = 0
+    for res in graded.values():
+        for v in res["models"].values():
+            for c in v["channels"].values():
+                a = c["components"]["agreement"]
+                if (a.get("value") or {}).get("verdict") == "inconclusive":
+                    seen += 1
+                    widths = [w for w in a["value"]["relative_widths"].values() if w is not None]
+                    assert a["level"] == "C" and any(w == "inf" or w > 1 for w in widths)
+    assert seen > 0
+
+
+def test_a_pair_is_flagged_by_correlation_and_regions_or_by_a_swap():
+    q = {"a": "tv", "b": "olv", "after_carryover": {"within_geo": 0.75}, "regions_cannot_separate": True}
+    assert "0.75" in grading.flagged_pair(q, {})
+    assert grading.flagged_pair({**q, "regions_cannot_separate": False}, {}) is None
+    assert grading.flagged_pair({**q, "after_carryover": {"within_geo": -0.69}}, {}) is None
+    assert grading.flagged_pair({**q, "after_carryover": {"within_geo": -0.71}}, {}) is not None
+    swap = {frozenset(("olv", "tv")): ["hb_plan"]}
+    assert "hb_plan" in grading.flagged_pair({**q, "regions_cannot_separate": False}, swap)
+
+
+def test_the_collinear_cap_reaches_only_channels_in_a_flagged_pair(graded):
+    """R3: the shared-blind-spot entry fires only for flagged pairs; other
+    correlated partners are notes with no cap."""
+    for res in graded.values():
+        flagged = {c for p in res["flagged_pairs"] for c in p[:2]}
+        for v in res["models"].values():
+            for ch, c in v["channels"].items():
+                kb = c["components"]["kb"]["value"]
+                fires = any(e["id"] == "collinear-channels-swap-a-brand-effect" for e in kb["entries"])
+                assert fires == (ch in flagged), ch
+                assert all(n["grade_cap"] is None for n in kb["notes"])
+
+
+def test_swap_pairs_find_business_d_hb_plans_chains_or_none(diag_d):
+    infos = {m: json.loads((ROOT / "data/business_d" / m / "model_info.json").read_text(encoding="utf-8"))
+             for m in ("hb_plan", "pymc_plan", "meridian_plan_11c")}
+    swaps = grading.swap_pairs(diag_d, infos)
+    corr = grading.pair_correlations(diag_d)
+    for pair, models in swaps.items():                      # each swap is on a correlated pair
+        a, b = sorted(pair)
+        assert corr[a][b] >= 0.5 and models
+
+
+def test_stability_is_reported_where_contraction_is(graded):
+    from rapid_mmm import grades
+
+    for res in graded.values():
+        for m, v in res["models"].items():
+            for ch, c in v["channels"].items():
+                part = c["components"]["identifiability"]["value"]["prior_part"]
+                assert ("stability" in c) == (part["level"] is not None), (m, ch)
+                if "stability" in c:
+                    st = c["stability"]["roi_grade"]
+                    assert st["resamples"] == grades.BOOTSTRAP_RESAMPLES
+                    assert ("label" in st) == (st["holds"] < grades.STABLE_SHARE)
+                    assert sum(part["bootstrap"]["levels"].values()) == grades.BOOTSTRAP_RESAMPLES
+        for ch, h in res["headline"].items():
+            units = [res["models"][m]["channels"][ch] for m in h["models"]]
+            if all(u.get("stability", {}).get("roi_grade", {}).get("holds", 1.0) == 1.0 for u in units):
+                assert h.get("stability", {}).get("roi_grade", {}).get("holds", 1.0) == 1.0
+
+
+def test_a_posterior_wider_than_its_prior_is_a_note_on_identifiability():
+    import numpy as np
+
+    rng = np.random.default_rng(0)
+    post = list(np.exp(rng.normal(0.0, 1.2, 1000)))     # log width 3.9 against the prior's 2.96
+
+    class Res:
+        def roi_draws(self, ch):
+            return post
+
+    info = {"prior_roi": {"channels": {"crm": []},
+                          "roi_prior": {"crm": {"distribution": "LogNormal", "mu": 0.2, "sigma": 0.9}}}}
+    part = grading.prior_part(Res(), info, "crm")
+    assert part["contraction"] < -0.2 and part["level"] == "D"
+    assert part["wider_than_prior"]["id"] == "posterior-wider-than-prior"
+    narrow = list(np.exp(rng.normal(0.0, 0.85, 1000)))
+    Res.roi_draws = lambda self, ch: narrow
+    assert "wider_than_prior" not in grading.prior_part(Res(), info, "crm")
+
+
+def test_raise_grade_is_the_headlines_binding_reasons_ranked_by_spend(graded):
+    from rapid_mmm import grades
+
+    for res in graded.values():
+        ranking = res["raise_ranking"]
+        assert [r["channel"] for r in ranking] == sorted(
+            (r["channel"] for r in ranking), key=lambda c: -next(x["spend_share"] for x in ranking if x["channel"] == c))
+        assert {r["channel"] for r in ranking} == set(res["headline"])
+        assert sum(r["spend_share"] for r in ranking) == pytest.approx(1.0, abs=1e-3)
+        for ch, h in res["headline"].items():
+            per = {m: res["models"][m]["channels"][ch] for m in h["set_by"]}
+            assert h["raise_grade"] == grades.raise_grade(h, per)
+
+
+@pytest.mark.parametrize("name", ["business_d", "business_e"])
+def test_the_summary_file_is_the_summary_of_grades_json(name):
+    """grades_summary.md is summary_markdown of the committed grades.json:
+    the file and the grades tool can't disagree."""
+    from rapid_mmm.grades import summary_markdown
+
+    g = json.loads((ROOT / f"data/{name}/grades.json").read_text(encoding="utf-8"))
+    text = (ROOT / f"data/{name}/grades_summary.md").read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert text == summary_markdown(g)
+    for r in g["raise_ranking"]:
+        assert f"**{r['channel']}**" in text
+    for m in set(g["models"]) - set(g["healthy_models"]):
+        assert g["models"][m]["health"]["summary"] in text
+
+
+def test_coverage_criterion_is_judged_only_from_8_ab_units():
+    import validate_grades as vg
+
+    unit = lambda g, cov: {"grade": g, "covers": cov, "rel_error": 0.1}
+    crit, disc = vg.coverage_criterion([unit("B", True)] * 3 + [unit("C", False)] * 4)
+    assert crit["judged"] is False and crit["passed"] is None and "not judged" in crit["status"]
+    assert disc["coverage_cd"] == 0.0
+    crit, _ = vg.coverage_criterion([unit("A", True)] * 7 + [unit("B", False)] * 1)
+    assert crit["judged"] and crit["coverage_ab"] == 0.875 and crit["passed"] is True
+    crit, _ = vg.coverage_criterion([unit("A", True)] * 6 + [unit("B", False)] * 2)
+    assert crit["coverage_ab"] == 0.75 and crit["passed"] is False
+
+
+def test_swap_pairs_reads_each_models_chains_on_correlated_pairs():
+    diag = {"checks": [{"check": "collinearity.pairs", "details": {"pairs": [
+        {"a": "tv", "b": "olv", "raw": {"within_geo": 0.57, "national": 0.58}},
+        {"a": "tv", "b": "search", "raw": None}]}}]}
+    swapped = {"chains": {"carryover": {"mean": {"tv": [0.97, 0.22, 0.22], "olv": [0.42, 0.91, 0.91],
+                                                 "search": [0.5, 0.5, 0.5]}}}}
+    agree = {"chains": {"carryover": {"mean": {"tv": [0.3, 0.31, 0.3], "olv": [0.6, 0.6, 0.61],
+                                               "search": [0.5, 0.5, 0.5]}}}}
+    assert grading.swap_pairs(diag, {"hb_fit": swapped, "pymc": agree}) == {frozenset(("olv", "tv")): ["hb_fit"]}
+    assert grading.swap_pairs(diag, {"pymc": agree}) == {}
+    weak = {"checks": [{"check": "collinearity.pairs", "details": {"pairs": [
+        {"a": "tv", "b": "olv", "raw": {"within_geo": 0.45, "national": 0.62}}]}}]}
+    assert grading.swap_pairs(weak, {"hb_fit": swapped}) == {}          # below the signal's 0.5

@@ -202,6 +202,20 @@ CARRY_FORWARD = ("calibration", "calibration_experiments", "data_fingerprint",
                  "spend_range", "spend_range_geo", "spend_range_weeks")
 
 
+CONTRACTION_DRAWS = 1000        # Phase 3 round 2 (R4): prior and posterior ROI draws for contraction
+POSTERIOR_ROI_METHOD = ("Posterior ROI draws for contraction, no refit: draws taken from the saved "
+                        "posterior with the export's seed and read through the same switch-off ROI "
+                        "path as the export's own draws (which stay as they are).")
+
+
+def thin_indices(total: int, n: int, seed: int = 0):
+    """The exporters' draw selection: ``n`` of ``total`` draws without
+    replacement, sorted, from numpy's default_rng(seed)."""
+    import numpy as np
+
+    return np.sort(np.random.default_rng(seed).choice(total, size=min(n, total), replace=False))
+
+
 STATUS_REGRADE_REASON = (
     "The export's health status was more lenient than the shared convergence standard "
     "(health_rules: R-hat 1.01/1.05, divergences 0/1%, ESS 400/100); status bug fix: "

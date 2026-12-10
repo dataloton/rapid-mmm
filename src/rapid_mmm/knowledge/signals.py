@@ -490,6 +490,19 @@ def flight_timing(stats: Mapping[str, Mapping], *, max_on_share: float = 0.9,
                    detail=", ".join(f"{c}: on-air weeks sell {r - 1:.0%} more" for c, r in hit.items()))
 
 
+def wider_than_prior(contractions: Mapping[str, float | None], *, max_contraction: float = -0.2) -> dict:
+    """Channels whose posterior is wider than their prior on the log scale:
+    a contraction (1 - posterior 90% log width / prior's) below
+    ``max_contraction``. ``contractions`` by channel, from grading's prior
+    part; None where it isn't assessed."""
+    known = {c: v for c, v in contractions.items() if v is not None}
+    if not known:
+        return _na("no contraction assessed")
+    hit = {c: v for c, v in known.items() if v < max_contraction}
+    return _result(bool(hit), kind="posterior_wider_than_prior", values={"contraction": hit},
+                   detail=", ".join(f"{c}: contraction {v:.2f}" for c, v in hit.items()))
+
+
 def anomalies_at_low_driver(run: Mapping, driver: Mapping[tuple, float], *, driver_name: str,
                             quantile: float = 0.05, min_share: float = 0.2,
                             min_count: int = 2) -> dict:
@@ -520,7 +533,7 @@ SIGNALS: dict[str, Callable[..., dict]] = {f.__name__: f for f in (
     readout_confounded,
     converged_but_wrong, split_chains, level_tradeoff, indicator_controls, carryover_swap, prior_edge, prior_gate,
     demand_following, mediator_controls, vif_misses_pairs, raw_controls, baseline_speed, flight_timing,
-    anomalies_at_low_driver)}
+    anomalies_at_low_driver, wider_than_prior)}
 
 
 # ------------------------------------------------- helpers (caller-side)

@@ -443,6 +443,18 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Rejected:** per-chain draws (too big), and lag-1 autocorrelation in the block (not asked for: the signal assumes mixing without it and says so).
 - **Where:** `export_common.chain_summary`; `hb_export.hb_chains`, `pymc_export.pymc_chains`, `meridian_export.meridian_chains`; `tests/test_chain_summary.py`. Business D's first Meridian fit gains the block when re-exported from its saved model, off this laptop.
 
+### Phase 3 round 2: validation, agreement, blind spots, stability (2026-12-10, Youssef)
+
+- **Round 1's criterion 2 failed and stays failed** (A/B 0.49 on 3 units against C/D 0.40 on 48). R34's context: 3 units can't separate anything, and the criterion measured point error, which the grades don't claim.
+- **Validation criterion 2 is now interval coverage:** A/B 90% intervals cover the true direct ROI in ≥ 80% of cases, judged only with ≥ 8 A/B units. C/D coverage is reported as discrimination.
+- **An inconclusive agreement is C.** It can't support B when an interval is wider than its estimate, which compare_models' "inconclusive" always means.
+- **The collinear blind-spot cap needs a flagged pair:** r ≥ 0.7 after carryover and regions_cannot_separate, or carryover_swap in a graded model. Demand-following and mediator caps are unchanged.
+- **Stability:** contraction needs ≥ 1,000 draws, and a grade holding in < 80% of 1,000 bootstrap resamples is "borderline X/Y".
+- **New KB entry** `posterior-wider-than-prior`: contraction < −0.2, a note on identifiability.
+- **"What would raise this grade"** maps each binding cap to an action, ranked by spend share, in `grades.json` and `grades_summary.md`, generated from the same data.
+- **R36:** a status raised by the shared standard rewrites the summary.
+- **Where:** [phase3_evidence.md, Round 2](fitting_plans/phase3_evidence.md#round-2-decisions-2026-12-10-youssef-fixed-before-anything-is-computed).
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

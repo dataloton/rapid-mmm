@@ -52,8 +52,10 @@ from pathlib import Path, PureWindowsPath
 from .calibrate import pull_for_fit, stamp
 from .history import record_run
 from .export_common import (
+    CONTRACTION_DRAWS,
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
+    POSTERIOR_ROI_METHOD,
     _parse_date,
     data_fingerprint,
     fit_stats,
@@ -1601,10 +1603,13 @@ PRIOR_ROI_METHOD = ("ROI draws from the model's priors, no refit: pm.sample_prio
                     "switch-off ROI (synergy included) is read as for the posterior.")
 
 
-def prior_roi(data: dict, post: dict, meta: dict, spec: dict, n_draws: int, seed: int = 0) -> dict:
+def prior_roi(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = CONTRACTION_DRAWS,
+              seed: int = 0) -> dict:
     """model_info's ``prior_roi`` block: ``n_draws`` switch-off ROI draws
-    per channel sampled from the fit's priors (no refit). The prior draws go
-    through ``extract`` and ``MMMResults`` exactly as the posterior's do."""
+    per channel sampled from the fit's priors (no refit), and as many
+    posterior draws (round 2 R4: contraction needs 1,000 of each; the
+    export's own draws stay as they are). Both go through ``extract`` and
+    ``MMMResults`` exactly as the export's do."""
     pm, _ = check_pymc()
     model = build_model(data)
     names = [k for k in post if k in model.named_vars]
@@ -1612,9 +1617,12 @@ def prior_roi(data: dict, post: dict, meta: dict, spec: dict, n_draws: int, seed
         pr = pm.sample_prior_predictive(draws=n_draws, var_names=names, random_seed=seed).prior
     prior_post = {k: pr[k].values.reshape(-1, *pr[k].shape[2:]) for k in names}
     one_chain = {**spec, "sampling": {**spec["sampling"], "chains": 1}}   # prior draws: one chain
+    posterior = roi_draws_of(data, post, meta, spec, n_draws, seed)
     return {"draws": int(n_draws), "seed": int(seed), "method": PRIOR_ROI_METHOD,
             "roi_definition": "switch_off",
-            "channels": roi_draws_of(data, prior_post, meta, one_chain, n_draws, seed)}
+            "channels": roi_draws_of(data, prior_post, meta, one_chain, n_draws, seed),
+            "posterior_draws": len(next(iter(posterior.values()), [])),
+            "posterior_method": POSTERIOR_ROI_METHOD, "posterior": posterior}
 
 
 def roi_draws_of(data: dict, params: dict, meta: dict, spec: dict, n_draws: int,
@@ -1636,10 +1644,8 @@ def _export(model_dir, args) -> Path:
     data, post, meta, spec = load_saved(model_dir)
     export = extract(data, post, meta, spec, n_draws=args.draws, currency=args.currency,
                      model_name=args.model_name, outcome=args.outcome)
-    n_post = export["model_info"].get("notes", {}).get("posterior_draws_exported") or min(
-        args.draws, next(iter(post.values())).shape[0])
-    # As many prior draws as exported posterior draws (Phase 3 decision 4).
-    export["model_info"]["prior_roi"] = prior_roi(data, post, meta, spec, int(n_post))
+    # 1,000 prior and posterior ROI draws for contraction (Phase 3 round 2, R4).
+    export["model_info"]["prior_roi"] = prior_roi(data, post, meta, spec, CONTRACTION_DRAWS)
     out = write_export(export, args.out)
     if meta.get("config", {}).get("calibration_experiments"):
         stamp(out, meta["config"]["calibration_experiments"])

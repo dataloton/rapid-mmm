@@ -1,16 +1,26 @@
 {
+ "round": 2,
  "criteria": {
   "1_no_confident_miss": {
    "passed": true,
-   "graded_a_or_b": 3,
+   "graded_a_or_b": 0,
    "violations": []
   },
-  "2_grades_separate": {
-   "passed": false,
-   "n_ab": 3,
-   "n_cd": 48,
-   "median_rel_error_ab": 0.4856297160830455,
-   "median_rel_error_cd": 0.39620817738394354
+  "2_ab_intervals_cover": {
+   "passed": null,
+   "judged": false,
+   "n_ab": 0,
+   "min_n_ab": 8,
+   "coverage_ab": null,
+   "required": 0.8,
+   "uncovered": [],
+   "status": "not judged: 0 A/B units, under 8"
+  },
+  "discrimination": {
+   "n_cd": 51,
+   "coverage_cd": 0.7058823529411765,
+   "median_rel_error_ab": null,
+   "median_rel_error_cd": 0.39640233868259844
   },
   "3_e_tv_and_d_search_at_most_c": {
    "passed": true,
@@ -93,9 +103,15 @@
    ]
   }
  },
- "failed": [
-  "2_grades_separate"
+ "failed": [],
+ "not_judged": [
+  "2_ab_intervals_cover"
  ],
+ "round_1": {
+  "criterion_2_grades_separate": "failed",
+  "result": "median relative error 0.4856 on 3 A/B units against 0.3962 on 48 C/D units",
+  "context": "R34: 3 units can't separate anything, a power problem that should have been fixed before computing, and no evidence that the grades work either; and the criterion used point error, which the grades don't claim (they mostly measure precision). Replaced in round 2 by interval coverage with a minimum count; round 1 stays failed."
+ },
  "table": [
   {
    "channel": "tv",
@@ -126,18 +142,18 @@
    "binding": {
     "hb_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "pymc_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "meridian_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ]
    },
    "estimates": {
@@ -154,18 +170,18 @@
    "binding": {
     "hb_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "pymc_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "meridian_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ]
    },
    "estimates": {
@@ -177,17 +193,26 @@
   },
   {
    "channel": "social",
-   "headline": "D",
-   "curve": "D",
+   "headline": "C",
+   "curve": "C",
    "binding": {
     "hb_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
     ],
     "pymc_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
     ],
     "meridian_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
     ]
    },
    "estimates": {
@@ -199,11 +224,23 @@
   },
   {
    "channel": "search",
-   "headline": "D",
-   "curve": "D",
+   "headline": "C",
+   "curve": "C",
    "binding": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
     "pymc_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
     ]
    },
    "estimates": {
@@ -215,14 +252,26 @@
   },
   {
    "channel": "pmax",
-   "headline": "D",
-   "curve": "D",
+   "headline": "C",
+   "curve": "C",
    "binding": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
+    ],
     "pymc_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
     ],
     "meridian_fit": [
-     "identifiability"
+     "identifiability",
+     "agreement",
+     "kb",
+     "a shared blind spot"
     ]
    },
    "estimates": {
@@ -239,18 +288,18 @@
    "binding": {
     "hb_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "pymc_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ],
     "meridian_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement",
+     "kb"
     ]
    },
    "estimates": {
@@ -289,18 +338,15 @@
    "binding": {
     "hb_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement"
     ],
     "pymc_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement"
     ],
     "meridian_fit": [
      "identifiability",
-     "kb",
-     "a shared blind spot"
+     "agreement"
     ]
    },
    "estimates": {
@@ -316,9 +362,6 @@
    "curve": "D",
    "binding": {
     "pymc_fit": [
-     "identifiability"
-    ],
-    "meridian_fit": [
      "identifiability"
     ]
    },

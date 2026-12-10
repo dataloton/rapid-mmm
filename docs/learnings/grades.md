@@ -161,3 +161,72 @@ LogNormal for every channel. E's calibrated TV is a LogNormal converted
 from the experiment, not Meridian's own lift calibration. So their
 contraction uses σ. Meridian's own prior draws agree with σ's width
 (2.96 against 2.98–3.11).
+
+## A posterior wider than its prior
+
+Round 2 (R5) adds the KB entry `posterior-wider-than-prior`. It fires when
+a channel's contraction is below −0.2, and it is a note on the
+identifiability component, not a cap. −0.2 is about twice the round 1
+bootstrap SD, so draw noise like −0.03 doesn't fire it.
+
+The case that prompted it is business E's Meridian CRM:
+- contraction −0.44 (−0.37 calibrated);
+- a 90% interval from 0.45 to 31.6, against a LogNormal(0.2, 0.9) prior
+  whose 90% runs 0.28 to 5.37;
+- a true direct ROI of 24.3.
+
+The first definition also required the posterior median outside the
+prior's 90%. It didn't fire on CRM: the 8.33 quoted was the posterior
+**mean**. The median is 3.08, inside the prior's range. Read medians from
+the draws, not the export's point ROI, which is a mean.
+
+## Contraction needs 1,000 draws
+
+The exports keep 200 draws. Round 1's contraction used those and 200
+prior draws, which made it noisy. On business E's PyMC-Marketing, moving
+to 1,000 draws of each changed:
+
+| Channel | 200 draws | 1,000 draws |
+|---|---|---|
+| social | −0.04 | +0.14 |
+| search | −0.09 | +0.06 |
+| CRM | −0.18 | −0.04 |
+
+Both widths moved: the prior's 90% log width by up to 0.3, the
+posterior's by up to 0.3. So the exporters now write 1,000 prior and
+1,000 posterior ROI draws in `prior_roi` (R4), through the same path as
+the export's own draws. Checks show the posterior path reproduces each
+export's 200 draws at the export's seed:
+- hb: exactly;
+- PyMC-Marketing: within 1e-9.
+
+With fewer than 1,000 draws, contraction is not assessed. A grade that
+holds in fewer than 80% of 1,000 bootstrap resamples is labelled
+"borderline X/Y".
+
+## The R3 pair rule flags nothing on D or E
+
+R3 flags a collinear pair when either holds:
+- its within-region correlation after carryover is at least 0.7 *and*
+  `regions_cannot_separate`;
+- `carryover_swap` fires on it.
+
+On round 2's data neither holds for any pair:
+- **`regions_cannot_separate` is false for every pair on both
+  businesses.** It needs at least 90% of each channel's variation shared
+  across regions, and business E's video channels share 0.68–0.71.
+- **No graded model shows a carryover swap.** D's TV/OLV swap was in
+  hb_fit, which isn't graded, not in hb_plan.
+
+So no channel is capped by `collinear-channels-swap-a-brand-effect` in
+round 2. Eight of business E's 17 pairs (the TV, OLV, streaming and
+display group, and social with search and display) are at or above 0.7.
+They would be flagged if the rule didn't also require
+`regions_cannot_separate`. That's Youssef's decision, not made here.
+
+## A summary that can't disagree with the data
+
+`grades_summary.md` is `grades.summary_markdown(grades.json)`. The script
+writes it from the JSON text it has just written, and the future grades
+tool will return the same function's output. A test regenerates the
+summary from the committed JSON and compares it with the committed file.

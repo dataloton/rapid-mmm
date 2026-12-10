@@ -2602,7 +2602,7 @@
     "draws": 4000,
     "divergence_field": "diverging",
     "status": "FAIL",
-    "summary": "Passed: No major quality issues were identified.",
+    "summary": "FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.",
     "health_score": 99.97413439848891,
     "checks": [
       {
@@ -2679,8 +2679,18 @@
         "new_status": "FAIL",
         "original_verdict": "Not reliable",
         "new_verdict": "Not reliable"
+      },
+      {
+        "date": "2026-12-10",
+        "reason": "R36: when the shared convergence standard raised the status, the engine's own summary contradicted it; the summary now says so (health_rules.apply_standard) and the engine's text is kept as engine_summary. Status, checks and verdict unchanged.",
+        "refit": "no refit",
+        "original_status": "FAIL",
+        "new_status": "FAIL",
+        "original_verdict": "Not reliable",
+        "new_verdict": "Not reliable"
       }
-    ]
+    ],
+    "engine_summary": "Passed: No major quality issues were identified."
   },
   "calibration_experiments": {
     "registry": "data/business_e/experiments",

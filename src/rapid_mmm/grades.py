@@ -30,6 +30,15 @@ CONTRADICTION_SEED = 0
 CONTRADICTION_LEVEL = 0.90
 NO_MODEL_PASSES = "Not graded: no model passes health"
 
+# Round 2, fixed 2026-12-10 before computing (phase3_evidence.md, "Round 2").
+CONTRACTION_MIN_DRAWS = 1000      # R4: prior and posterior draws behind a contraction
+BOOTSTRAP_RESAMPLES = 1000        # R4
+BOOTSTRAP_SEED = 0                # R4
+STABLE_SHARE = 0.80               # R4: below, a grade is "borderline X/Y"
+WIDER_THAN_PRIOR = -0.2           # R5: contraction below this fires posterior-wider-than-prior
+PAIR_AFTER_CARRYOVER_R = 0.7      # R3: with regions_cannot_separate, a flagged pair
+INCONCLUSIVE_WIDTH = 1.0          # R2: relative 90% width above which inconclusive is C
+
 
 def _rank(g: str) -> int:
     return GRADES.index(g)
@@ -111,6 +120,64 @@ def contraction_level(c: float) -> str:
     return "D"
 
 
+def _log_width_sorted(logs: Sequence[float]) -> float:
+    return _quantile(logs, 0.95) - _quantile(logs, 0.05)
+
+
+def bootstrap_contraction_levels(posterior: Sequence[float], *, prior: Sequence[float] | None = None,
+                                 prior_log_sigma: float | None = None,
+                                 resamples: int = BOOTSTRAP_RESAMPLES,
+                                 seed: int | str = BOOTSTRAP_SEED) -> list[str]:
+    """The contraction level in each of ``resamples`` bootstrap resamples
+    (R4): the posterior draws, and the prior draws when the prior's width
+    comes from them, drawn with replacement. ``seed`` may be a string, so
+    each model x channel gets its own stream."""
+    rng = random.Random(seed)
+    post = [math.log(x) for x in posterior if x > 0]
+    pri = None if prior_log_sigma is not None else [math.log(x) for x in (prior or []) if x > 0]
+    if len(post) < 2 or (pri is not None and len(pri) < 2):
+        raise ValueError("needs positive ROI draws")
+    fixed = 2 * 1.6448536269514722 * prior_log_sigma if prior_log_sigma is not None else None
+    out = []
+    for _ in range(resamples):
+        pw = fixed if fixed is not None else _log_width_sorted([pri[rng.randrange(len(pri))] for _ in pri])
+        w = _log_width_sorted([post[rng.randrange(len(post))] for _ in post])
+        out.append(contraction_level(1 - w / pw))
+    return out
+
+
+def headline_stability(reported: Mapping[str, str], resampled: Mapping[str, Sequence[Sequence[str]] | None],
+                       fixed: Mapping[str, Mapping[str, str]], resamples: int = BOOTSTRAP_RESAMPLES) -> dict:
+    """R4 for a headline: in each resample, the lowest grade over the
+    healthy models (``resampled[m]`` = (ROI grades, curve grades) per
+    resample, or None for a model without a bootstrap, which keeps its
+    ``fixed[m]`` grades). ``reported``: the headline's roi_grade and
+    curve_grade."""
+    out = {}
+    for i, key in enumerate(("roi_grade", "curve_grade")):
+        per = [worst((resampled[m][i][k] if resampled.get(m) else fixed[m][key]) for m in fixed)
+               for k in range(resamples)]
+        out[key] = stability(reported[key], per)
+    return out
+
+
+def stability(reported: str | None, resampled: Sequence[str | None]) -> dict:
+    """How often ``reported`` holds across bootstrap resamples (R4). Below
+    80% the grade is labelled "borderline X/Y": Y is the most frequent other
+    grade (a tie goes to the lower grade)."""
+    n = len(resampled)
+    holds = sum(g == reported for g in resampled) / n if n else 1.0
+    out = {"holds": round(holds, 4), "resamples": n}
+    if n and holds < STABLE_SHARE:
+        others: dict = {}
+        for g in resampled:
+            if g != reported:
+                others[g] = others.get(g, 0) + 1
+        alt = max(others, key=lambda g: (others[g], _rank(g) if g else -1))
+        out.update(alternative=alt, label=f"borderline {reported}/{alt}")
+    return out
+
+
 def sensitivity_capped(median: float, median_wide: float, width: float) -> bool:
     """True when doubling the prior's log-scale sigma moves the posterior
     median by more than 25% of its 90% interval width: cap at C."""
@@ -119,11 +186,28 @@ def sensitivity_capped(median: float, median_wide: float, width: float) -> bool:
 
 # --- Component 3: agreement ---------------------------------------------
 
-def agreement_level(verdict: str | None, n_healthy: int) -> str | None:
-    """compare_models' per-channel verdict among healthy engines."""
+def agreement_level(verdict: str | None, n_healthy: int, *,
+                    max_relative_width: float | None = None) -> str | None:
+    """compare_models' per-channel verdict among healthy engines. An
+    inconclusive verdict supports B only while no compared engine's 90%
+    interval is wider than its estimate; otherwise it doesn't support and
+    is C (round 2, R2). compare_models calls a verdict inconclusive exactly
+    when an interval is wider than its ROI, so in practice every
+    inconclusive verdict whose widths are given is C."""
     if n_healthy < 2 or verdict is None:
         return None
+    if verdict == "inconclusive" and max_relative_width is not None \
+            and max_relative_width > INCONCLUSIVE_WIDTH:
+        return "C"
     return {"agree": "A", "inconclusive": "B", "outlier": "C", "disagree": "D"}[verdict]
+
+
+def relative_width(roi: float, roi_ci: Sequence[float] | None) -> float | None:
+    """(q95 - q05) / ROI; None without an interval, infinite for an ROI at
+    or below 0 (as compare_models' is_inconclusive treats it)."""
+    if not roi_ci or roi is None:
+        return None
+    return (roi_ci[1] - roi_ci[0]) / roi if roi > 0 else math.inf
 
 
 # --- Component 4: experiment backing ------------------------------------
@@ -287,3 +371,114 @@ def headline(per_model: Mapping[str, Mapping], healthy: Iterable[str]) -> dict:
     return {"roi_grade": worst(per_model[m]["roi_grade"] for m in ok),
             "curve_grade": worst(per_model[m]["curve_grade"] for m in ok),
             "models": ok}
+
+
+# --- What would raise this grade (round 2, R6) ---------------------------
+
+ACTION_TEST = "run a test"
+ACTION_PROXY = "add a demand proxy, or run a test"
+ACTION_VARIATION = "more spend variation, or a test"
+ACTION_FLIGHTS = "run flights in off-peak weeks, or test"
+FLIGHTED = "flighted-channels-run-in-high-weeks"
+
+
+def binding_actions(unit: Mapping) -> list[dict]:
+    """Each binding reason of one model x channel grade (its ``set_by``)
+    and the action that would lift it (R6), or None where no action is
+    mapped. ``unit`` is a model's channel entry in grades.json."""
+    comps = unit.get("components") or {}
+    out = []
+    for why in unit.get("set_by") or []:
+        action, reason = None, why
+        if why == "no experiment backing":
+            action = ACTION_TEST
+        elif why == "a shared blind spot":
+            action = ACTION_PROXY
+        elif why == "identifiability":
+            ident = comps.get("identifiability") or {}
+            prior = ((ident.get("value") or {}).get("prior_part") or {}).get("level")
+            if prior is not None and prior == ident.get("level"):
+                action, reason = ACTION_VARIATION, "low contraction"
+            else:
+                reason = "identifiability's data part"
+        elif why == "agreement" and (comps.get("agreement") or {}).get("level") in ("C", "D"):
+            action, reason = ACTION_TEST, "disagreement"
+        elif why == "kb":
+            kb = comps.get("kb") or {}
+            binding = [e["id"] for e in (kb.get("value") or {}).get("entries") or []
+                       if e.get("grade_cap") == kb.get("level")]
+            if FLIGHTED in binding:      # mapped 2026-12-10 (Youssef, after round 2)
+                action, reason = ACTION_FLIGHTS, "flights in high-sales weeks"
+        out.append({"reason": reason, "action": action})
+    return out
+
+
+def raise_grade(headline_entry: Mapping, per_model: Mapping[str, Mapping]) -> dict:
+    """The binding reasons of a channel's headline (the models that set it)
+    and the distinct actions, in the order they first appear."""
+    binding, actions = [], []
+    for m in (headline_entry.get("set_by") or {}):
+        for b in binding_actions(per_model[m]):
+            binding.append({"model": m, **b})
+            if b["action"] and b["action"] not in actions:
+                actions.append(b["action"])
+    return {"actions": actions, "binding": binding}
+
+
+def raise_ranking(raise_by_channel: Mapping[str, Mapping], spend_share: Mapping[str, float],
+                  grades_by_channel: Mapping[str, str | None]) -> list[dict]:
+    """Channels by spend share, largest first, with their grade and actions."""
+    rows = [{"channel": c, "spend_share": round(spend_share.get(c, 0.0), 4),
+             "roi_grade": grades_by_channel.get(c), "actions": r["actions"]}
+            for c, r in raise_by_channel.items()]
+    return sorted(rows, key=lambda r: (-r["spend_share"], r["channel"]))
+
+
+# --- The summary (one text for grades_summary.md and the grades tool) ----
+
+def _grade_text(h: Mapping, key: str) -> str:
+    g = h.get(key)
+    if g is None:
+        return h.get("note") or "not graded"
+    lab = (h.get("stability") or {}).get(key, {}).get("label")
+    return lab or g
+
+
+def summary_markdown(g: Mapping) -> str:
+    """The plain-language summary of a grades.json, built only from its
+    data: grades_summary.md is this text, and the grades tool returns it."""
+    head = g.get("headline") or {}
+    lines = [f"# Evidence grades: {g.get('dataset', '')}", "",
+             f"Rules: {g.get('rules', '')}. Grades never read the truth.", "",
+             "## Headline per channel", "",
+             "The lowest grade over the models that pass health "
+             f"({', '.join(g.get('healthy_models') or []) or 'none'}).", "",
+             "| Channel | ROI grade | Curve grade | Set by | What would raise it |",
+             "|---|---|---|---|---|"]
+    for ch, h in head.items():
+        sb = sorted({s for v in (h.get("set_by") or {}).values() for s in v})
+        acts = (h.get("raise_grade") or {}).get("actions") or []
+        lines.append(f"| {ch} | {_grade_text(h, 'roi_grade')} | {_grade_text(h, 'curve_grade')} | "
+                     f"{'; '.join(sb) or '-'} | {'; '.join(acts) or 'no mapped action'} |")
+    lines += ["", "\"borderline X/Y\": the grade is X but holds in fewer than "
+              f"{STABLE_SHARE:.0%} of {BOOTSTRAP_RESAMPLES:,} bootstrap resamples of the "
+              "contraction; Y is the most frequent alternative.", "",
+              "## Where to start", "", "Channels by share of media spend, largest first.", ""]
+    for i, r in enumerate(g.get("raise_ranking") or [], 1):
+        lines.append(f"{i}. **{r['channel']}** ({r['spend_share']:.0%} of spend, grade "
+                     f"{r['roi_grade'] or 'not graded'}): "
+                     + ("; ".join(r["actions"]) if r["actions"] else "no mapped action"))
+    left = [m for m in (g.get("models") or {}) if m not in (g.get("healthy_models") or [])]
+    if left:
+        lines += ["", "## Models left out of the headline (failed health)", ""]
+        for m in left:
+            h = g["models"][m].get("health") or {}
+            lines.append(f"- **{m}**: {h.get('summary') or h.get('status')}")
+    na = g.get("not_assessed") or {}
+    if na:
+        lines += ["", "## Not assessed", ""]
+        for k, v in na.items():
+            if v in ([], None, ""):
+                continue
+            lines.append(f"- {k.replace('_', ' ')}: {', '.join(v) if isinstance(v, list) else v}")
+    return "\n".join(lines) + "\n"

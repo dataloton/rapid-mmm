@@ -149,17 +149,22 @@ def test_exported_roi_matches_meridian_analyzer(fitted):
         assert rows[ch]["mroi"] == pytest.approx(mroi[j], rel=1e-3), ch
 
 
-def test_prior_roi_is_exported_on_the_posteriors_draw_count(fitted):
-    """Phase 3 decision 4: prior ROI draws, no refit, as many as the
-    exported posterior draws, with each channel's LogNormal roi_m prior."""
+def test_prior_roi_carries_1000_prior_draws_and_the_posteriors(fitted):
+    """Phase 3 round 2 R4: 1,000 prior ROI draws, no refit, and up to 1,000
+    posterior ROI draws (the tiny fit has 2 chains x 60 = 120, so all of
+    them), with each channel's roi_m prior. The export keeps its 40 draws."""
     _, export, _ = fitted
     info = export["model_info"]
     block = info["prior_roi"]
-    assert block["draws"] == info["notes"]["posterior_draws_exported"] == 40
+    assert info["notes"]["posterior_draws_exported"] == 40
+    assert block["draws"] == mx.CONTRACTION_DRAWS == 1000
     assert block["roi_definition"] == "switch_off"
     assert set(block["channels"]) == set(CHANNELS)
     for c, draws in block["channels"].items():
-        assert len(draws) == 40 and all(math.isfinite(x) and x > 0 for x in draws), c
+        assert len(draws) == 1000 and all(math.isfinite(x) and x > 0 for x in draws), c
+    assert block["posterior_draws"] == 120 and block["posterior_method"]
+    for c, draws in block["posterior"].items():
+        assert len(draws) == 120 and all(math.isfinite(x) for x in draws), c
     assert set(block["roi_prior"]) == set(CHANNELS), block.get("roi_prior_note")
     # The tiny fit calibrates search with a lift test, which Meridian turns into
     # a Gamma prior: its family is recorded, the others are LogNormal with a sigma.

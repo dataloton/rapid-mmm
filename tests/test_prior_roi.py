@@ -1,6 +1,6 @@
 """Prior ROI draws in the exporters (Phase 3 decision 4): sampled from each
-fit's priors with no refit, as many as the exported posterior draws, and
-read exactly as the posterior's ROI is.
+fit's priors with no refit, and read exactly as the posterior's ROI is.
+Round 2 (R4): 1,000 prior and 1,000 posterior ROI draws, for contraction.
 
 The saved fits are git-ignored: tests that need one skip without it. hb's
 run only with ``pytest -m hb``. Meridian's are in test_meridian_fit.py
@@ -50,14 +50,24 @@ def test_committed_exports_carry_prior_draws_on_the_posteriors_count(folder):
     d = ROOT / "data" / folder
     info = json.loads((d / "model_info.json").read_text(encoding="utf-8"))
     block = info["prior_roi"]
-    n = info["notes"]["posterior_draws_exported"]
     res = MMMResults.load(d)
-    assert block["draws"] == n == res.n_draws
+    # Round 2 R4: hb and PyMC-Marketing carry 1,000 prior and 1,000 posterior
+    # draws; Meridian's still have the export's 200 until the cloud re-export.
+    n = 200 if folder in MERIDIAN else 1000
+    assert block["draws"] == n and res.n_draws == 200
     assert block["roi_definition"] == "switch_off" and block["method"]
     assert set(block["channels"]) == set(res.channels)
     for c, draws in block["channels"].items():
         assert len(draws) == n and all(math.isfinite(x) for x in draws), c
         assert draws != res.roi_draws(c), c                       # the prior, not the posterior
+    if folder not in MERIDIAN:
+        assert block["posterior_draws"] == 1000 and block["posterior_method"]
+        for c, draws in block["posterior"].items():
+            assert len(draws) == 1000 and all(math.isfinite(x) for x in draws), c
+            assert draws != block["channels"][c], c
+            # the same posterior: its median within the export's 90% interval
+            lo, hi = res.channel_roi(c)["roi_ci"]
+            assert lo <= float(np.median(draws)) <= hi, c
 
 
 @pytest.mark.parametrize("folder", ["business_d/hb_plan", "business_d/pymc_plan",
@@ -128,6 +138,24 @@ def test_pymc_incrementality_on_a_given_idata_matches_the_export(business):
     for j, c in enumerate(channels):
         spend = res._channel(c).spend
         assert list(base[keep, j] / spend) == pytest.approx(res.roi_draws(c), rel=1e-6), c
+
+
+@pytest.mark.parametrize("business", sorted(PYMC))
+def test_pymc_posterior_subset_path_matches_the_export(business):
+    """The contraction's posterior draws (posterior_subset, then the same
+    Incrementality read) give the export's own draws at its draw count and seed."""
+    pytest.importorskip("pymc_marketing")
+    from rapid_mmm import pymc_export as px
+    from rapid_mmm.results import MMMResults
+
+    d = ROOT / "data" / business / PYMC[business]
+    _need(d / "pymc_model.nc")
+    mmm = px.load_model(d / "pymc_model.nc")
+    res = MMMResults.load(d)
+    got = px._roi_on(mmm, px.posterior_subset(mmm.idata.posterior, res.n_draws, 0),
+                     [str(c) for c in mmm.channel_columns])
+    for c in res.channels:
+        assert got[c] == pytest.approx(res.roi_draws(c), rel=1e-6), c
 
 
 def test_pymc_prior_roi_samples_the_priors():

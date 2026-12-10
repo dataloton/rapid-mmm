@@ -1,4 +1,4 @@
-"""Grade businesses D and E (Phase 3) and write grades.json next to each
+"""Grade businesses D and E (Phase 3) and write grades.json and grades_summary.md next to each
 dataset. Reads no truth file; validation is scripts/validate_grades.py.
 
     python scripts/grade_businesses.py [business_d|business_e ...]
@@ -9,6 +9,7 @@ import json
 import sys
 from pathlib import Path
 
+from rapid_mmm.grades import summary_markdown
 from rapid_mmm.grading import grade_dataset
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,7 +48,11 @@ def main(names: list[str]) -> None:
         for m in res["models"].values():
             m["export"] = str(Path(m["export"]).resolve().relative_to(ROOT)).replace("\\", "/")
         out = d / "grades.json"
-        out.write_text(json.dumps(res, indent=1, default=float) + "\n", encoding="utf-8", newline="\n")
+        text = json.dumps(res, indent=1, default=float) + "\n"
+        out.write_text(text, encoding="utf-8", newline="\n")
+        # The summary is built from the file's own data, by the function the grades tool uses.
+        (d / "grades_summary.md").write_text(summary_markdown(json.loads(text)), encoding="utf-8",
+                                             newline="\n")
         print(f"{out.relative_to(ROOT)}: "
               + ", ".join(f"{c} {h.get('roi_grade') or '-'}/{h.get('curve_grade') or '-'}"
                           for c, h in res["headline"].items()))

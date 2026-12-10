@@ -32,14 +32,17 @@ from .calibrate import pull_for_fit, stamp
 from .history import record_run
 from .health_rules import sampler_checks
 from .export_common import (
+    CONTRACTION_DRAWS,
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
+    POSTERIOR_ROI_METHOD,
     _num,
     _parse_date,
     holdout_rows,
     parse_holdout,
     stamp_fingerprint,
     stamp_spend_range,
+    thin_indices,
     write_export,
 )
 
@@ -292,29 +295,51 @@ PRIOR_ROI_METHOD = ("ROI draws from the model's priors, no refit: pm.sample_prio
                     "(compute_incremental_contribution, spend factor 0, whole period).")
 
 
-def prior_roi(mmm, n_draws: int, seed: int = 0) -> dict:
-    """model_info's ``prior_roi`` block: ``n_draws`` ROI draws per channel
-    sampled from the fitted model's priors (no refit), each read exactly as
-    the posterior's ROI (switch-off; PyMC-Marketing has no synergy)."""
-    import numpy as np
-    import pymc as pm
+def _roi_on(mmm, group, channels) -> dict[str, list[float]]:
+    """Switch-off ROI per draw for any draws put in the posterior's place,
+    through the same Incrementality counterfactual as the export's."""
     import xarray as xr
     from pymc_marketing.mmm.incrementality import Incrementality
 
-    channels = [str(c) for c in mmm.channel_columns]
-    names = [n for n in mmm.idata.posterior.data_vars if n in mmm.model.named_vars]
-    with mmm.model:
-        prior = pm.sample_prior_predictive(draws=n_draws, var_names=names, random_seed=seed).prior
     shadow = mmm.idata.copy()
-    shadow["posterior"] = xr.DataTree(prior.to_dataset() if hasattr(prior, "to_dataset") else prior)
+    shadow["posterior"] = xr.DataTree(group.to_dataset() if hasattr(group, "to_dataset") else group)
     base = increment(Incrementality(model=mmm, idata=shadow), 0.0, channels, _custom_dims(mmm))
     fit_data = mmm.idata["fit_data"].to_dataset()
     out = {}
     for j, c in enumerate(channels):
         s = float(fit_data[c].sum())
         out[c] = [float(v) for v in base[:, j] / s] if s else []
+    return out
+
+
+def posterior_subset(posterior, n_draws: int, seed: int = 0):
+    """``n_draws`` of the posterior's (chain, draw) samples, chosen as the
+    exporters choose draws, as one chain."""
+    import numpy as np
+
+    ds = posterior.to_dataset() if hasattr(posterior, "to_dataset") else posterior
+    keep = thin_indices(ds.sizes["chain"] * ds.sizes["draw"], n_draws, seed)
+    st = ds.stack(sample=("chain", "draw")).isel(sample=keep)
+    st = st.drop_vars(["sample", "chain", "draw"]).rename({"sample": "draw"})
+    return st.assign_coords(draw=np.arange(len(keep))).expand_dims(chain=[0]).transpose("chain", "draw", ...)
+
+
+def prior_roi(mmm, n_draws: int = CONTRACTION_DRAWS, seed: int = 0) -> dict:
+    """model_info's ``prior_roi`` block: ``n_draws`` ROI draws per channel
+    sampled from the fitted model's priors (no refit), and as many posterior
+    draws (round 2 R4), each read exactly as the export's ROI (switch-off;
+    PyMC-Marketing has no synergy)."""
+    import pymc as pm
+
+    channels = [str(c) for c in mmm.channel_columns]
+    names = [n for n in mmm.idata.posterior.data_vars if n in mmm.model.named_vars]
+    with mmm.model:
+        prior = pm.sample_prior_predictive(draws=n_draws, var_names=names, random_seed=seed).prior
+    posterior = _roi_on(mmm, posterior_subset(mmm.idata.posterior, n_draws, seed), channels)
     return {"draws": int(n_draws), "seed": int(seed), "method": PRIOR_ROI_METHOD,
-            "roi_definition": "switch_off", "channels": out}
+            "roi_definition": "switch_off", "channels": _roi_on(mmm, prior, channels),
+            "posterior_draws": len(next(iter(posterior.values()), [])),
+            "posterior_method": POSTERIOR_ROI_METHOD, "posterior": posterior}
 
 
 def extract(
@@ -419,8 +444,8 @@ def extract(
                                              *adstock_settings(mmm.idata.attrs), channels, keep)
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
     if include_prior:
-        # As many prior draws as exported posterior draws (Phase 3 decision 4).
-        model_info["prior_roi"] = prior_roi(mmm, len(keep), seed)
+        # 1,000 prior and posterior ROI draws for contraction (Phase 3 round 2, R4).
+        model_info["prior_roi"] = prior_roi(mmm, CONTRACTION_DRAWS, seed)
     model_info["chains"] = pymc_chains(mmm.idata, channels, base,
                                        [spend[c] for c in channels])
     sampler = json.loads(mmm.idata.attrs.get(ATTR_SAMPLER) or "null")

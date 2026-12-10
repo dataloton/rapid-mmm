@@ -131,6 +131,31 @@ Changed when it lands.
   - Fixed: the Meridian exporter read the ROI prior only from the outer
     BatchBroadcast. It now unwraps every layer and records each channel's
     family (a lift-test-calibrated channel's prior is a Gamma).
+- **Evidence grades, round 2** ([plan](docs/fitting_plans/phase3_evidence.md#round-2-decisions-2026-12-10-youssef-fixed-before-anything-is-computed)).
+  Decisions fixed before computing.
+  - **Validation.** Round 1's criterion 2 ("grades separate") **failed**
+    and stays failed: A/B 0.49 on 3 units against C/D 0.40 on 48. Two
+    reasons: 3 units can't separate anything, and the criterion measured
+    point error, which the grades don't claim. Criterion 2 is now A/B
+    interval coverage (≥ 80%, judged from 8 A/B units), and C/D coverage
+    is reported.
+  - **Agreement.** An inconclusive verdict is C, not B.
+  - **Blind spots.** The collinear-pair blind spot needs a flagged pair.
+  - **Stability.** Contraction uses 1,000 prior and posterior draws per
+    channel, with borderline labels from a bootstrap.
+  - **New KB entry:** `posterior-wider-than-prior` (20 entries).
+  - **What would raise each grade,** ranked by spend share. A channel
+    capped for flighting in high-sales weeks gets "run flights in
+    off-peak weeks, or test".
+  - **`grades_summary.md`** per business, from the same function the
+    grades tool will use.
+  - **R36:** a health status raised by the shared standard now says so in
+    its summary; the four re-graded exports' summaries were rewritten in
+    place (no refit).
+  - The four hb and PyMC-Marketing exports gained the 1,000-draw blocks
+    (their own draws are unchanged). Meridian's three graded fits need a
+    cloud re-export for it, so their contraction is not assessed until
+    then.
 
 - **`diagnose_data`: is the data ready for a mix model?** (Phase 2;
   [plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP tool

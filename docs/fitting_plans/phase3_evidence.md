@@ -528,3 +528,232 @@ runs from 0.45 to 31.6, while the prior's width is 2.96 (σ) or 3.03
 - criterion 1 passed;
 - criterion 2 failed (3 A/B units: 0.49 against 0.40);
 - criteria 3 and 4 passed.
+
+## Round 2 (decisions 2026-12-10, Youssef; fixed before anything is computed)
+
+Written before any round 2 grade, contraction or validation number was
+computed. Numbers quoted here come from round 1 or from the plan.
+
+### Round 1's criterion 2: failed
+
+Round 1's criterion 2 ("grades separate": the median error of A/B below
+C/D) **failed**: 0.49 on 3 A/B results against 0.40 on 48 C/D. It stays
+failed. Two readings (R34) are context, not an excuse:
+- 3 results can't separate anything: a power problem that should have
+  been fixed before computing. It is no evidence that the grades work
+  either.
+- It measured point error, which the grades don't claim to measure. The
+  grades mostly measure precision. Several D channels have a lucky point
+  estimate inside a prior-wide interval (E search hb 2.32 against 2.39).
+
+### R1. Validation
+
+- **Criterion 1** (no confident miss, against direct ROI) is kept as it is.
+- **Criterion 2 is replaced by interval coverage.**
+  - It reads the units graded A or B: each healthy model × channel, as in
+    round 1, with its reported ROI grade.
+  - The 90% ROI interval (`roi_ci`) must cover the true direct ROI in at
+    least 80% of those units.
+  - It is judged only with at least 8 such units; otherwise it reads
+    "not judged".
+- **Discrimination is reported, not judged:** the share of C/D units
+  whose 90% interval covers the true direct ROI.
+- **Criteria 3 and 4** are kept.
+- Round 1's criterion 2 is recorded in `grades_validation.json` as
+  failed, with the R34 context.
+
+### R2. Agreement
+
+- An "inconclusive" verdict can't support B when the engines' 90%
+  intervals are wider than the estimate (relative width (q95 − q05) / ROI
+  above 1, for any compared engine). It then counts as **not supporting:
+  level C**.
+- compare_models calls a verdict inconclusive exactly when an engine's
+  interval is wider than its ROI (`is_inconclusive`). So the condition
+  always holds: in practice every inconclusive agreement becomes C.
+
+### R3. Shared blind spots need channel-specific evidence
+
+- **`collinear-channels-swap-a-brand-effect`** caps a channel only when
+  the channel is in a flagged pair. A pair is flagged when either holds:
+  - its within-region correlation after carryover is at least **0.7** in
+    absolute value, *and* `regions_cannot_separate` is true
+    (diagnose_data's `collinearity.pairs`);
+  - the KB entry's `carryover_swap` signal fires on it in any graded
+    model.
+
+  Only the channels of a flagged pair are capped, in every model.
+- 0.7 was fixed by Youssef before computing. A swap alone would miss
+  business E's video group, where the chains agree after the plan fits
+  but every engine gives TV the group's credit. `regions_cannot_separate`
+  alone flags nearly every pair in E.
+- A correlated pair that isn't flagged is still listed in the KB
+  component, as a note with no cap.
+- `demand-following-channel-over-credited` and `control-is-a-mediator`
+  are unchanged: each already names the channel.
+
+### R4. Stability
+
+- **Contraction needs at least 1,000 draws.**
+  - Each exporter writes, in `prior_roi`, 1,000 prior ROI draws and
+    1,000 posterior ROI draws per channel. Both go through the same
+    switch-off ROI path as the export's, with no refit.
+  - The export's own 200 draws and CSVs are unchanged.
+  - The prior width needs 1,000 prior draws only when it is taken from
+    the draws; a LogNormal prior uses its σ.
+  - With fewer draws, contraction is *not assessed*, with the reason.
+  - Meridian's three graded fits have 200 draws until they are
+    re-exported in the cloud, so their contraction is not assessed until
+    then.
+- **The bootstrap:** 1,000 resamples, seed 0.
+  - Each resample draws the posterior draws (and the prior draws, when
+    the width comes from them) with replacement. It recomputes the
+    contraction level, then the unit's ROI and curve grades with every
+    other component fixed. Only contraction is resampled.
+  - Each model × channel gets its own random stream.
+  - A headline is recomputed in every resample as the lowest grade over
+    the healthy models.
+- **The label:** a grade that holds in fewer than 80% of the resamples is
+  reported as **"borderline X/Y"**.
+  - X is the reported grade, from all the draws.
+  - Y is the most frequent other grade among the resamples; a tie goes to
+    the lower grade.
+  - The grade itself isn't changed.
+
+### R5. New KB entry: `posterior-wider-than-prior`
+
+- **Fires** when the contraction is below **−0.2**: the posterior's 90%
+  log width exceeds the prior's by more than 20%. −0.2 is about twice the
+  round 1 bootstrap SD of 0.06–0.11, so noise like −0.03 or −0.04 doesn't
+  fire it. Fixed by Youssef before computing.
+- **The reading:** a prior–data conflict, or a heavy-tailed likelihood.
+- **It is a note on the identifiability component**, with no grade cap and
+  not a shared blind spot.
+- A posterior median outside the prior's central 90% stays a separate
+  note (the existing `*`), not a requirement.
+- **It cites business E's Meridian CRM:** contraction −0.44 (−0.37
+  calibrated), from 200 draws.
+- **Youssef's original definition** also required the median outside the
+  prior's 90%. It didn't fire on CRM: the 8.33 quoted was the posterior
+  mean, and the median is 3.08, inside the prior's 0.28–5.37.
+
+### R6. What would raise this grade
+
+- Each binding reason of a headline grade (the `set_by` of the models
+  that set it) maps to an action:
+  - no experiment backing → run a test;
+  - a shared blind spot → add a demand proxy, or run a test;
+  - low contraction (identifiability binding through its prior part) →
+    more spend variation, or a test;
+  - disagreement (agreement binding at C or D, including R2's "not
+    supporting") → run a test.
+- Any other binding reason (convergence, health, a non-shared KB cap,
+  identifiability's data part, one healthy engine) is listed with **no
+  mapped action**.
+- **Channels are ranked by spend share,** largest first. The share is
+  the channel's spend over the total media spend, from the first healthy
+  model's export in `grade_businesses.py`'s order.
+- **Where it goes:**
+  - `grades.json` gets `raise_grade` per headline and a ranked list.
+  - `grades_summary.md` (per business) is generated from `grades.json`'s
+    data by one function in `rapid_mmm`, which the future grades MCP tool
+    will return as well. So the file, the summary and the tool can't
+    disagree.
+
+### R7. A summary that says what the standard did (R36)
+
+- When `apply_standard` raises an export's status, its `summary` now
+  says so: "FAIL on the shared convergence standard (…); the engine's own
+  summary: …". The engine's text is kept as `engine_summary`.
+- The four exports already re-graded get their summary rewritten in
+  place, with no refit, and a `regraded` note recording it. Their
+  verdicts and grades are unchanged.
+
+**Unchanged:** every other rule and threshold of round 1.
+
+### Round 2 results (2026-12-10, uncommitted until Youssef has seen them)
+
+Grades are written as ROI / curve. Contraction is hb / PyMC-Marketing,
+from 1,000 + 1,000 draws. Meridian's is not assessed until its three
+graded fits are re-exported with 1,000 posterior draws. "Holds" is the
+headline's share of the 1,000 bootstrap resamples.
+
+**Business D:**
+
+| Channel | Round 2 | Round 1 | Holds | Set by | Contraction | What would raise it | True direct |
+|---|---|---|---|---|---|---|---|
+| TV | C / C | C / C | 1.00 | agreement, identifiability, KB | 0.77 A / 0.79 A | run a test | 0.80 |
+| OLV | C / D | C / D | 1.00 | agreement, identifiability, KB | 0.44 B / 0.46 B | run a test | 0.70 |
+| Search | C / C | C / C | 1.00 | shared blind spot, identifiability, KB | 0.89 A / 0.87 A | demand proxy or test | 1.50 |
+| Social | **C / C** | B / B | 1.00 | agreement (R2) | 0.33 B / 0.38 B | run a test | 1.40 |
+| Display | D / D | D / D | 0.89 | identifiability | 0.15 C / −0.02 D | spend variation or test | 0.45 |
+| Audio | C / D | C / D | 1.00 | shared blind spot, identifiability, KB | 0.76 A / 0.78 A | demand proxy or test | 0.65 |
+| Influencer | C / D | C / D | 1.00 | agreement, identifiability, KB | 0.35 B / 0.41 B | run a test | 1.10 |
+
+**Business E** (meridian_calibrated fails health and is left out):
+
+| Channel | Round 2 | Round 1 | Holds | Set by | Contraction | What would raise it | True direct |
+|---|---|---|---|---|---|---|---|
+| TV | D / D | D / D | 1.00 | agreement | 0.87 A / 0.78 A | run a test | 1.36 |
+| OLV | C / C | C / C | 0.99 | agreement, identifiability, KB | 0.14 C / 0.21 B | spend variation or test; test | 1.46 |
+| Streaming video | C / C | C / C | 1.00 | agreement, identifiability, KB | 0.52 A / 0.34 B | run a test | 1.17 |
+| Social | **C / C** | D / D | 0.86 | shared blind spot, agreement, identifiability, KB | 0.09 C / 0.14 C | spend variation or test; test; demand proxy or test | 1.66 |
+| Search | **C / C, borderline C/D** | D / D | 0.48 | agreement, identifiability, KB | 0.07 C / 0.06 C | spend variation or test; test | 2.39 |
+| PMax | **C / C, borderline C/D** | D / D | 0.79 | shared blind spot, agreement, identifiability, KB | 0.17 C / 0.08 C | spend variation or test; test; demand proxy or test | 2.10 |
+| Programmatic display | C / C | C / C | 1.00 | agreement, identifiability, KB | 0.24 B / 0.17 C | test; spend variation or test | 0.70 |
+| Radio and print | C / C | C / C | 1.00 | KB | 0.88 A / 0.77 A | no mapped action | 1.16 |
+| OOH/DOOH | C / C | C / C | 1.00 | agreement, identifiability | 0.36 B / 0.49 B | run a test | 0.76 |
+| CRM | D / D | D / D | 0.99 | identifiability | 0.40 B / −0.04 D | spend variation or test | 24.28 |
+
+**What moved, and why:**
+- **D's social moves from B to C** through R2: its agreement was
+  inconclusive (Meridian's interval 0.17–1.46 is wider than its 0.70).
+  No unit is graded A or B any more.
+- **E's social, search and PMax move from D to C.** Two reasons, both
+  from R4:
+  - With 1,000 draws, PyMC-Marketing's contraction rises (social −0.04 →
+    +0.14, search −0.09 → +0.06): 200 draws under-measured both the
+    prior's and the posterior's widths.
+  - Meridian's contraction (0.05, 0.05, 0.04 in round 1) is not assessed
+    until its re-export.
+
+  Search and PMax are borderline C/D. Meridian's re-export may move them
+  back.
+- **R3 flags no pair on D or E,** so the collinear blind-spot cap is gone
+  everywhere. No headline changes because of it: those channels are C
+  through agreement (R2) anyway.
+  - `regions_cannot_separate` is false for every pair.
+  - No graded fit shows a carryover swap.
+  - Eight of E's pairs reach r ≥ 0.7 after carryover.
+- **`posterior-wider-than-prior` fires nowhere in round 2.** Its case,
+  Meridian's CRM, isn't assessed without 1,000 draws. PyMC-Marketing's
+  CRM is −0.04, above −0.2.
+
+**Validation (round 2):**
+- **Criterion 1** passed (no A/B units).
+- **Criterion 2 is not judged:** there are 0 A/B units, under 8.
+- **Discrimination:** 36 of 51 C/D intervals (71%) cover the true direct
+  ROI.
+- **Criteria 3 and 4** passed. D's TV and OLV are C; E's TV is D.
+- **Round 1's criterion 2** stays failed.
+
+**Accepted 2026-12-10 (Youssef),** with one change before the commit:
+- `flighted-channels-run-in-high-weeks` binding through the KB component
+  now maps to "run flights in off-peak weeks, or test".
+- Radio and print had no mapped action; it now has that one.
+- Grades are unchanged.
+
+### For round 3 (recorded 2026-12-10; not decided)
+
+- **R3's pair rule:** the regions condition flagged nothing.
+  `regions_cannot_separate` is false for every pair: E's video channels
+  share 0.68–0.71 of their variation across regions, under 0.90.
+  Consider r ≥ 0.7 after carryover alone, which would flag eight of E's
+  pairs.
+- **Ranking actions:** rank by spend share *and* by the grade's distance
+  from B, not by spend share alone.
+- **Discrimination:** C/D intervals cover the truth 71% of the time
+  against a nominal 90% (56–83%), so the intervals run narrow. The misses
+  are mostly biases all engines share. See
+  [validation.md](../validation.md#evidence-grades-cd-intervals-cover-the-truth-71-of-the-time).
+

@@ -5,8 +5,11 @@ Criteria (docs/fitting_plans/phase3_evidence.md, approved 2026-12-10):
 1. No confident miss, against direct ROI: no channel graded A or B misses
    its true direct ROI by more than 50%, or has a 90% interval excluding it
    with its point more than 25% off.
-2. Grades separate: the median absolute relative error (against direct) of
-   A/B channels is below that of C/D channels, on D and E pooled.
+2. (Round 2, replacing round 1's "grades separate", which failed and stays
+   failed.) A/B units' 90% ROI intervals cover the true direct ROI in at
+   least 80% of cases, on D and E pooled; judged only with at least 8 A/B
+   units, otherwise "not judged". Discrimination is reported, not judged:
+   the share of C/D units whose interval covers the truth.
 3. Business E's TV and business D's search grade no higher than C.
 4. Planted cases: D's TV/OLV swap C or D; E's social readout's experiment
    backing not A; any channel with stuck-chain-or-competing-modes firing D.
@@ -26,6 +29,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MISS, CONFIDENT_MISS = 0.50, 0.25
 RANK = {"A": 0, "B": 1, "C": 2, "D": 3}
+COVERAGE, MIN_AB = 0.80, 8        # round 2, R1 (fixed 2026-12-10 before computing)
+ROUND_1 = {
+    "criterion_2_grades_separate": "failed",
+    "result": "median relative error 0.4856 on 3 A/B units against 0.3962 on 48 C/D units",
+    "context": ("R34: 3 units can't separate anything, a power problem that should have been fixed "
+                "before computing, and no evidence that the grades work either; and the criterion used "
+                "point error, which the grades don't claim (they mostly measure precision). Replaced in "
+                "round 2 by interval coverage with a minimum count; round 1 stays failed."),
+}
 
 
 def truth_direct(name: str) -> dict[str, float]:
@@ -51,6 +63,26 @@ def rows_for(name: str) -> tuple[list[dict], dict]:
     return rows, g
 
 
+def coverage_criterion(units: list[dict]) -> tuple[dict, dict]:
+    """Round 2's criterion 2 and the discrimination report, on graded units
+    (each with ``grade``, ``covers`` and ``rel_error``)."""
+    ab = [r for r in units if r["grade"] in ("A", "B")]
+    cd = [r for r in units if r["grade"] in ("C", "D")]
+    cover_ab = sum(r["covers"] for r in ab) / len(ab) if ab else None
+    judged = len(ab) >= MIN_AB
+    crit = {"passed": (cover_ab >= COVERAGE) if judged else None,
+            "judged": judged, "n_ab": len(ab), "min_n_ab": MIN_AB, "coverage_ab": cover_ab,
+            "required": COVERAGE,
+            "uncovered": [(r.get("dataset"), r.get("model"), r.get("channel"), r["grade"])
+                          for r in ab if not r["covers"]],
+            **({} if judged else {"status": f"not judged: {len(ab)} A/B units, under {MIN_AB}"})}
+    # Reported, not judged: how often C/D intervals cover the truth.
+    disc = {"n_cd": len(cd), "coverage_cd": sum(r["covers"] for r in cd) / len(cd) if cd else None,
+            "median_rel_error_ab": statistics.median([r["rel_error"] for r in ab]) if ab else None,
+            "median_rel_error_cd": statistics.median([r["rel_error"] for r in cd]) if cd else None}
+    return crit, disc
+
+
 def main() -> int:
     all_rows, failures, report = [], [], {}
     gs = {}
@@ -65,13 +97,8 @@ def main() -> int:
           (r["rel_error"] > MISS or (not r["covers"] and r["rel_error"] > CONFIDENT_MISS))]
     report["1_no_confident_miss"] = {"passed": not c1, "graded_a_or_b": sum(r["grade"] in "AB" for r in healthy),
                                      "violations": c1}
-    # 2. grades separate
-    ab = [r["rel_error"] for r in healthy if r["grade"] in ("A", "B")]
-    cd = [r["rel_error"] for r in healthy if r["grade"] in ("C", "D")]
-    med_ab = statistics.median(ab) if ab else None
-    med_cd = statistics.median(cd) if cd else None
-    report["2_grades_separate"] = {"passed": bool(ab and cd and med_ab < med_cd), "n_ab": len(ab), "n_cd": len(cd),
-                                   "median_rel_error_ab": med_ab, "median_rel_error_cd": med_cd}
+    # 2. (round 2, R1) A/B intervals cover the truth, judged from 8 A/B units
+    report["2_ab_intervals_cover"], report["discrimination"] = coverage_criterion(healthy)
     # 3. E TV and D search at C or below (headline)
     e_tv = gs["business_e"]["headline"]["tv"]["roi_grade"]
     d_search = gs["business_d"]["headline"]["search"]["roi_grade"]
@@ -88,7 +115,7 @@ def main() -> int:
         and all(r["grade"] == "D" for r in stuck),
         "business_d_tv_olv": swap, "business_e_social_experiment_levels": social,
         "stuck_chains": [(r["dataset"], r["model"], r["channel"], r["grade"]) for r in stuck]}
-    failures = [k for k, v in report.items() if not v["passed"]]
+    failures = [k for k, v in report.items() if "passed" in v and v["passed"] is False]
 
     for name in ("business_d", "business_e"):
         g, truth = gs[name], truth_direct(name)
@@ -98,7 +125,9 @@ def main() -> int:
                     if r["dataset"] == name and r["channel"] == ch and r["healthy"]}
             table.append({"channel": ch, "headline": h.get("roi_grade"), "curve": h.get("curve_grade"),
                           "binding": h.get("set_by"), "estimates": ests, "true_direct": round(truth[ch], 3)})
-        out = {"criteria": report, "failed": failures, "table": table,
+        out = {"round": 2, "criteria": report, "failed": failures,
+               "not_judged": [k for k, v in report.items() if v.get("judged") is False],
+               "round_1": ROUND_1, "table": table,
                "failing_models": [m for m in g["models"] if m not in g["healthy_models"]]}
         (ROOT / "data" / name / "grades_validation.json").write_text(
             json.dumps(out, indent=1, default=float) + "\n", encoding="utf-8", newline="\n")
@@ -106,7 +135,9 @@ def main() -> int:
         {"violations": [(r["dataset"], r["model"], r["channel"], r["grade"], round(r["roi"], 2),
                          round(r["true_direct"], 2)) for r in v["violations"]]} if "violations" in v else {})
         for k, v in report.items()}, indent=1, default=float))
-    print("FAILED:" if failures else "All criteria passed.", ", ".join(failures))
+    not_judged = [k for k, v in report.items() if v.get("judged") is False]
+    print("FAILED:" if failures else "No criterion failed.", ", ".join(failures),
+          ("| not judged: " + ", ".join(not_judged)) if not_judged else "")
     return 1 if failures else 0
 
 

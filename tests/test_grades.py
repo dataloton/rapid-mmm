@@ -284,3 +284,116 @@ def test_grades_imports_no_numpy():
     code = "import sys, rapid_mmm.grades; print('numpy' in sys.modules)"
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "False"
+
+
+# --- Round 2 (phase3_evidence.md, "Round 2", fixed 2026-12-10) ------------
+
+def test_round_2_constants_are_the_fixed_ones():
+    assert (ev.CONTRACTION_MIN_DRAWS, ev.BOOTSTRAP_RESAMPLES, ev.BOOTSTRAP_SEED, ev.STABLE_SHARE,
+            ev.WIDER_THAN_PRIOR, ev.PAIR_AFTER_CARRYOVER_R, ev.INCONCLUSIVE_WIDTH) == \
+        (1000, 1000, 0, 0.80, -0.2, 0.7, 1.0)
+
+
+def test_inconclusive_with_an_interval_wider_than_its_estimate_is_c():
+    """R2: it can't support B. compare_models' inconclusive always meets it."""
+    assert ev.agreement_level("inconclusive", 3, max_relative_width=1.29) == "C"
+    assert ev.agreement_level("inconclusive", 3, max_relative_width=0.9) == "B"
+    assert ev.agreement_level("agree", 3, max_relative_width=5.0) == "A"     # only inconclusive
+    assert ev.relative_width(0.70, [0.17, 1.46]) == pytest.approx(1.843, abs=1e-3)
+    assert ev.relative_width(-0.1, [-0.5, 0.2]) == math.inf
+    from rapid_mmm.compare import is_inconclusive
+    for roi, ci in ((0.70, [0.17, 1.46]), (1.42, [0.9, 2.0]), (2.0, [0.5, 2.6])):
+        assert is_inconclusive(roi, ci) == (ev.relative_width(roi, ci) > ev.INCONCLUSIVE_WIDTH)
+
+
+def _lognormal(mu, sd, n, seed):
+    rng = __import__("random").Random(seed)
+    return [math.exp(rng.gauss(mu, sd)) for _ in range(n)]
+
+
+def test_bootstrap_is_reproducible_and_reads_a_clear_contraction_as_stable():
+    post = _lognormal(0.0, 0.2, 1000, 1)                    # contraction about 1 - 0.2/0.9: A
+    a = ev.bootstrap_contraction_levels(post, prior_log_sigma=0.9, seed="0:m:tv")
+    assert a == ev.bootstrap_contraction_levels(post, prior_log_sigma=0.9, seed="0:m:tv")
+    assert a != ev.bootstrap_contraction_levels(post, prior_log_sigma=0.9, seed="0:m:olv") or set(a) == {"A"}
+    assert len(a) == 1000 and set(a) == {"A"}
+    assert ev.stability("A", a) == {"holds": 1.0, "resamples": 1000}
+
+
+def test_a_contraction_on_a_boundary_is_borderline():
+    # Posterior log sd chosen so the contraction sits on the 0.5 line (A/B).
+    post = _lognormal(0.0, 0.45, 1000, 2)
+    lv = ev.bootstrap_contraction_levels(post, prior_log_sigma=0.9)
+    st = ev.stability(ev.contraction_level(ev.log_contraction(post, prior_log_sigma=0.9)), lv)
+    assert st["holds"] < 0.8 and st["label"] in ("borderline A/B", "borderline B/A")
+
+
+def test_stability_label_names_the_most_frequent_alternative_and_ties_go_lower():
+    assert ev.stability("B", ["B"] * 70 + ["C"] * 20 + ["A"] * 10)["label"] == "borderline B/C"
+    assert ev.stability("B", ["B"] * 70 + ["C"] * 15 + ["A"] * 15)["label"] == "borderline B/C"
+    assert "label" not in ev.stability("B", ["B"] * 80 + ["C"] * 20)        # 80% holds
+
+
+def test_bootstrap_resamples_prior_draws_when_the_width_comes_from_them():
+    post, prior = _lognormal(0.0, 0.3, 1000, 3), _lognormal(0.0, 0.9, 1000, 4)
+    lv = ev.bootstrap_contraction_levels(post, prior=prior)
+    assert len(lv) == 1000 and ev.stability("A", lv)["holds"] > 0.8
+
+
+@pytest.mark.parametrize("unit,expected", [
+    ({"set_by": ["no experiment backing"]}, [("no experiment backing", ev.ACTION_TEST)]),
+    ({"set_by": ["a shared blind spot"]}, [("a shared blind spot", ev.ACTION_PROXY)]),
+    ({"set_by": ["identifiability"], "components": {"identifiability": {
+        "level": "D", "value": {"data_part": "A", "prior_part": {"level": "D"}}}}},
+     [("low contraction", ev.ACTION_VARIATION)]),
+    ({"set_by": ["identifiability"], "components": {"identifiability": {
+        "level": "C", "value": {"data_part": "C", "prior_part": {"level": "B"}}}}},
+     [("identifiability's data part", None)]),
+    ({"set_by": ["agreement"], "components": {"agreement": {"level": "C"}}},
+     [("disagreement", ev.ACTION_TEST)]),
+    ({"set_by": ["convergence", "the model failed health"]},
+     [("convergence", None), ("the model failed health", None)]),
+    ({"set_by": ["kb"], "components": {"kb": {"level": "C", "value": {"entries": [
+        {"id": "flighted-channels-run-in-high-weeks", "grade_cap": "C"}]}}}},
+     [("flights in high-sales weeks", ev.ACTION_FLIGHTS)]),
+    ({"set_by": ["kb"], "components": {"kb": {"level": "C", "value": {"entries": [
+        {"id": "experiment-readout-confounded", "grade_cap": "C"}]}}}},
+     [("kb", None)]),
+])
+def test_binding_reasons_map_to_actions(unit, expected):
+    assert [(b["reason"], b["action"]) for b in ev.binding_actions(unit)] == expected
+
+
+def test_raise_ranking_orders_channels_by_spend_share():
+    rows = ev.raise_ranking({"tv": {"actions": [ev.ACTION_TEST]}, "crm": {"actions": []},
+                             "search": {"actions": [ev.ACTION_PROXY]}},
+                            {"tv": 0.5, "crm": 0.1, "search": 0.4}, {"tv": "C", "crm": "D", "search": "D"})
+    assert [r["channel"] for r in rows] == ["tv", "search", "crm"]
+    assert rows[0] == {"channel": "tv", "spend_share": 0.5, "roi_grade": "C", "actions": [ev.ACTION_TEST]}
+
+
+def test_headline_stability_takes_the_lowest_model_in_each_resample():
+    resampled = {"hb": (["B"] * 6 + ["C"] * 4, ["C"] * 10),
+                 "pymc": (["B"] * 3 + ["C"] * 3 + ["B"] * 4, ["C"] * 10), "meridian": None}
+    fixed = {"hb": {"roi_grade": "B", "curve_grade": "C"}, "pymc": {"roi_grade": "B", "curve_grade": "C"},
+             "meridian": {"roi_grade": "B", "curve_grade": "C"}}
+    st = ev.headline_stability({"roi_grade": "B", "curve_grade": "C"}, resampled, fixed, resamples=10)
+    # Both are B only in resamples 0-2 (hb is C in 6-9, pymc in 3-5): 3 of 10
+    assert st["roi_grade"] == {"holds": 0.3, "resamples": 10, "alternative": "C", "label": "borderline B/C"}
+    assert st["curve_grade"] == {"holds": 1.0, "resamples": 10}
+    fixed["meridian"] = {"roi_grade": "D", "curve_grade": "D"}               # a model without a bootstrap
+    st = ev.headline_stability({"roi_grade": "D", "curve_grade": "D"}, resampled, fixed, resamples=10)
+    assert st["roi_grade"]["holds"] == 1.0
+
+
+def test_prior_draws_are_resampled_when_the_width_comes_from_them():
+    # A two-point posterior whose 90% log width is 1 in every resample, and a
+    # prior whose log width is about 2: only resampling the prior moves the
+    # contraction around 0.5 (A/B).
+    post = [1.0] * 500 + [math.e] * 500
+    prior = _lognormal(0.0, 1 / 1.6448536269514722, 1000, 5)
+    from_draws = ev.bootstrap_contraction_levels(post, prior=prior)
+    sigma = 1 / 1.6448536269514722
+    from_sigma = ev.bootstrap_contraction_levels(post, prior_log_sigma=sigma)
+    assert len(set(from_sigma)) == 1
+    assert set(from_draws) == {"A", "B"}

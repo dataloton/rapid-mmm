@@ -8,6 +8,14 @@ Back to the [index](../LEARNINGS.md).
 (`mcp.server.mcpserver`), so the dependency is pinned to `mcp>=2.3,<3`.
 A registered tool's schema is `tool.input_schema`, not `inputSchema`.
 
+*2026-12-11, v0.10.1.* `MCPServer(name)` is what a client sees in the
+handshake's `serverInfo`, and its `version` defaults to "". The server
+kept its first name, "meridian-mmm", through the rename, with no
+version, and Glama showed it. It is now
+`MCPServer("rapid-mmm", version=__version__)`.
+`tests/test_server_handshake.py` checks the real handshake over stdio,
+the way a directory sees it, not the object's attributes.
+
 ## Git identity and attribution
 
 *2026-12-05, v0.1–v0.2.* GitHub rejects a push whose commits expose a
@@ -460,3 +468,40 @@ workflow run <file> --ref <branch>` runs it on another branch.
   doesn't ignore. The script records AVX2 and the runner
   (image, run link, commit), so a NumPyro fallback or the wrong commit
   shows in the file.
+
+## uv resolves every extra together: declare the ones that conflict
+
+*2026-12-11, v0.10.1.* Glama's build ran `uv sync` and failed: uv
+resolves one lockfile for every extra, on every Python version the
+project allows. The engine extras can't all live together:
+- pymc (PyMC-Marketing 1.5, PyMC ≥ 6.4) and causalpy (CausalPy 0.9,
+  PyMC < 6);
+- pymc and meridian (ArviZ ≥ 1.2 against < 0.20).
+
+pip never saw this, because nobody installs every extra at once; each
+engine runs in its own environment.
+
+- **The rule:** declare incompatible extras under `[tool.uv] conflicts`.
+  Check with `uv lock` in a fresh clone, then `uv sync` and
+  `uv run rapid-mmm-server`.
+- **Bounding `requires-python` doesn't fix it.** uv's message named the
+  3.14 split, but `>=3.12,<3.14` failed the same way on 3.12. With the
+  conflicts declared, the lock resolves with or without the bound. The
+  bound stays because it states the versions CI tests.
+- uv isn't installed here: install it into a scratch venv
+  (`py -3.12 -m venv`, then `pip install uv`), with `UV_CACHE_DIR` in the
+  scratchpad.
+
+## Search wrapped prose across line breaks
+
+*2026-12-11, v0.10.1.* A search for "19 entries" missed the CHANGELOG's
+count: the phrase was wrapped, with "It holds 19" at a line end and
+"entries" on the next line. The same section said "(20 entries)"
+elsewhere, so the two numbers disagreed unseen.
+
+- **The rule:** before saying a phrase isn't in hard-wrapped Markdown,
+  search with newlines allowed between the words. Use the Grep tool's
+  `multiline` with `19\s+entries`, or search for the number alone with
+  its context.
+- A count that appears in several places can disagree; check every place
+  that states it, against the source (here, the entry files on disk).

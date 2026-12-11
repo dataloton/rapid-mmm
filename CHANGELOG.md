@@ -12,40 +12,108 @@ have the details. All data in the repo is synthetic.
 > release, now v0.11, and "v0.9.1" items other than the CI fix moved to
 > v0.10.0.
 
+## [0.10.1] - 2026-12-11
+
+Docs and packaging: the 0.10.0 notes were tidied and a broken link in
+0.9.0 was repointed; no wording of 0.9.0 changed. Installing with uv
+works again, and the server introduces itself as "rapid-mmm" with its
+version (see Fixed). No tool's behaviour changed. The version number is
+0.10.1.
+
+### Changed
+
+- **Which extras can share an environment** is documented
+  ([docs/engines.md](docs/engines.md#which-extras-can-share-an-environment),
+  and the README's quick start). Meridian and PyMC-Marketing need
+  separate environments, and so do CausalPy and PyMC-Marketing. pip
+  refuses both pairs (`ResolutionImpossible`), and uv refuses them by
+  their declared conflicts.
+- **The 0.10.0 entry reads as release notes.** The same changes and
+  figures, without the working history; that stays in the fitting plans
+  and [DECISIONS.md](docs/DECISIONS.md).
+
+### Fixed
+
+- **Installing with uv.** rapid-mmm supports Python 3.12 and 3.13; uv
+  sync failed on the unbounded range.
+  - `requires-python` is now `>=3.12,<3.14`, the versions CI tests. The
+    README says so too.
+  - uv resolves every extra together, and two pairs of engine extras
+    can't be installed together on any Python:
+    - pymc and causalpy: PyMC-Marketing 1.5 needs PyMC 6.4 or later,
+      CausalPy 0.9 needs PyMC below 6;
+    - pymc and meridian: PyMC-Marketing 1.5 needs ArviZ 1.2 or later,
+      Meridian needs ArviZ below 0.20.
+
+    They are declared as conflicts (`[tool.uv]`). Each engine already
+    runs in its own environment.
+  - The bound alone didn't fix it: the same conflict failed at 3.12. In
+    a fresh clone, `uv lock` and `uv sync` now resolve (177 packages),
+    and `uv run rapid-mmm-server` starts and lists its 20 tools.
+- **The server's name in the MCP handshake.** It reported the old name
+  "meridian-mmm" with an empty version; it now reports "rapid-mmm" and
+  the package version. Directories such as Glama show both.
+  `tests/test_server_handshake.py` runs the real server over stdio and
+  checks them. The old command, `meridian-mcp`, still starts the server.
+- **The knowledge base's size.** The 0.10.0 entry said 19 entries in one
+  place and 20 in another. It has 20: 17 observed, 3 hypotheses, none
+  validated yet.
+- **A broken link in 0.9.0's entry.** The link to the v0.9.1 list in
+  docs/experiments.md now points to its current heading, "Planned for
+  v0.10", which was renamed when v0.10 was renumbered.
+
+### Next
+
+v0.11, "Learn from experiments":
+- experiments enter hb and PyMC-Marketing as a likelihood on each
+  model's prediction of the test;
+- a readout for tests with one treated region;
+- a test-sizing rule that doesn't rely on any one engine being right;
+- grades round 3;
+- the `advise` tool;
+- a CI step that runs `uv lock`, so an unresolvable range or extra is
+  caught before a release;
+- testing Python 3.14, once CausalPy supports PyMC 6.
+
+Brand-to-demand attribution moves to v0.12.
+
 ## [0.10.0] - 2026-12-11
 
-"Trust the inputs": check the data before fitting, and say how far each
-channel's numbers can be trusted. Scope (decided 2026-12-10, Youssef):
-- businesses D and E, and their plan fits;
-- the knowledge base;
-- `diagnose_data`, the readiness questionnaire and the data templates;
-- evidence grades.
+**Trust the inputs.** Rapid MMM now checks the data before a fit and
+says, after it, how far each channel's numbers can be trusted:
 
-The experiment loop planned as v0.10 moved to v0.11 (see "Moved to
-v0.11").
+- `diagnose_data` and a readiness questionnaire say whether the data is
+  ready for a mix model;
+- `grade_models` grades each channel's ROI from A to D and names the
+  action that would raise it;
+- a knowledge base of modelling problems and their fixes feeds both.
 
-**Read first:** on business D the three engines disagree on TV, and only
-Meridian's third fit (11C) meets P1 and P2. hb and PyMC-Marketing agree
-with each other and miss TV low; the TV + OLV total differs too. On
-business E every engine over-credits TV (6.1–8.1 against a true direct
-1.36), though M1 and M2 are met. Details:
-[business D Results](docs/fitting_plans/business_d.md#results),
-[business E Results](docs/fitting_plans/business_e.md#results).
+Two new synthetic businesses, D and E, test it all against a known
+truth. The experiment loop first planned for this release moved to
+v0.11.
 
-### What happened to the items planned for this release
+**Results on the new businesses.**
+- On business D the three engines disagree on TV, and only Meridian's
+  third fit (11C) meets P1 and P2. hb and PyMC-Marketing agree with each
+  other and miss TV low, and the TV + OLV total differs too.
+- On business E every engine over-credits TV (6.1–8.1 against a true
+  direct ROI of 1.36), though M1 and M2 are met.
 
-Promised during v0.9.0 for v0.9.1
-([docs/experiments.md](docs/experiments.md#planned-for-v010)); v0.9.1
-shipped the CI fix only, so they were planned here.
+Details: [business D](docs/fitting_plans/business_d.md#results),
+[business E](docs/fitting_plans/business_e.md#results).
 
-- **Evidence grades on the real exports:** done (`grade_models`, prior
-  ROI draws in every exporter, businesses D and E graded; see Added).
-- **A "too little spend variation" data check:** done, as
-  `diagnose_data`'s `identifiability.spend_levels` (see Added).
-- **Knowledge base, MCP side:** in part. `diagnose_data` attaches the
-  matching knowledge-base entries to its findings and `grade_models`
-  applies their caps; the `advise` tool moved to v0.11.
-- **Curves over short windows:** not done; moved to v0.11.
+### Promised for this release
+
+v0.9.0 promised these for v0.9.1, which shipped the CI fix only
+([docs/experiments.md](docs/experiments.md#planned-for-v010)).
+
+- **Evidence grades on real exports:** done (see Added).
+- **A "too little spend variation" check:** done, as `diagnose_data`'s
+  `identifiability.spend_levels`.
+- **The knowledge base's MCP side:** in part. `diagnose_data` attaches
+  matching entries to its findings and `grade_models` applies their
+  caps; the `advise` tool moved to v0.11.
+- **Curves over short windows:** moved to v0.11.
 
 ### Added
 
@@ -62,105 +130,87 @@ shipped the CI fix only, so they were planned here.
     [business E](docs/fitting_plans/business_e.md).
   - Plan fits with hb, PyMC-Marketing and Meridian, each with
     `recovery.json`. Results are reported against direct ROI.
-- **Evidence grades, the core (Phase 3, building).** `rapid_mmm.grades`
-  holds the approved rules as pure functions:
-  - the holdout coverage check (binomial tail);
-  - the combined contradiction test;
-  - log-scale contraction and prior sensitivity;
-  - Shapley mediator shares (exact up to 12 channels, sampled above);
-  - the caps, the ROI and curve grades, and the headline per channel.
+- **Evidence grades: `grade_models`**
+  ([docs/tools.md](docs/tools.md#grade_models); rules and thresholds in
+  [phase3_evidence.md](docs/fitting_plans/phase3_evidence.md)).
+  - Every channel's ROI and curve get a grade from A to D, built from:
+    - health, on the repo's convergence standard;
+    - identifiability and agreement between engines;
+    - experiments, through the combined contradiction test;
+    - prior contraction and the knowledge base's caps.
 
-  It reads no file and never the truth. Not wired to the tools yet. Plan
-  and approved thresholds:
-  [docs/fitting_plans/phase3_evidence.md](docs/fitting_plans/phase3_evidence.md).
+    Each grade comes with the cap that set it and the one action that
+    would raise it.
+  - **What you give it:** a dataset (a folder with a `grading.json`), or
+    a list of export folders with their fit configs and the diagnosis
+    config.
+  - **What it writes:** `grades.json` and `grades_summary.md`, by default
+    into a git-ignored `grades_output/` inside the folder given, never
+    over a dataset's committed files unless asked.
+  - **What it returns:** the summary and a "where to start" list, with
+    paths relative to the folder given.
+  - **It never reads a truth file.** Only `scripts/validate_grades.py`
+    does, afterwards.
+  - **The rules are pure functions** in `rapid_mmm.grades`:
+    - holdout coverage (a binomial tail);
+    - the combined contradiction test;
+    - log-scale contraction and prior sensitivity;
+    - Shapley mediator shares (exact up to 12 channels, sampled above);
+    - the caps, the ROI and curve grades, and the headline per channel.
 
-- **Evidence grades on businesses D and E (Phase 3).**
-  - `rapid_mmm.grading` builds each component from committed outputs:
-    health on the repo's standard, the per-chain block, `diagnose_data`'s
-    checks, the knowledge base's caps, the registry readouts with the
-    combined contradiction test.
-  - `scripts/grade_businesses.py` writes `data/<business>/grades.json`.
-    Every component's value is in it, with the cap that set each grade.
-  - Grading reads no truth file. `scripts/validate_grades.py` is the only
-    step that does.
-  - Validation criterion 2 (A/B channels err less than C/D) **fails**: 3
-    A/B units, median error 0.49, against 0.40 for C/D. Criteria 1, 3 and
-    4 pass. No rule or threshold was changed
-    ([results](docs/fitting_plans/phase3_evidence.md#results-2026-12-10)).
-  - **Not assessed:**
-    - prior contraction, on every model: no exporter writes prior ROI
-      draws yet;
-    - the predictive check: no export has a holdout.
-  - `diagnose_data`'s mediator check reports Shapley shares per control
-    (`mediator_shares`). Its identifiability and confounding checks list
-    the channels they flag (`flagged`).
-  - Knowledge-base entries carry `grade_cap` and `shared_blind_spot`.
-- **Prior ROI draws in every exporter, and the contraction component**
-  (Phase 3 decision 4).
-  - hb, PyMC-Marketing and Meridian write `prior_roi`: ROI draws sampled
-    from the fit's priors with no refit, on the exported posterior's draw
-    count. Meridian also records each channel's LogNormal `roi_m` prior.
-  - Business D's and E's hb and PyMC-Marketing exports were re-exported.
-    Every committed file came back unchanged; only `prior_roi` was added.
-  - Meridian's four fits are re-exported off this laptop.
-  - The grader computes log-scale contraction as approved.
-  - D's social stays B. D's display and E's social, search, PMax and CRM
-    move to D: PyMC-Marketing's posterior there is its prior.
-  - Meridian's three graded fits were re-exported in the cloud with
-    `prior_roi`, and their contraction is now graded. The headlines are
-    unchanged.
-  - Fixed: the Meridian exporter read the ROI prior only from the outer
-    BatchBroadcast. It now unwraps every layer and records each channel's
-    family (a lift-test-calibrated channel's prior is a Gamma).
-- **Evidence grades, round 2** ([plan](docs/fitting_plans/phase3_evidence.md#round-2-decisions-2026-12-10-youssef-fixed-before-anything-is-computed)).
-  Decisions fixed before computing.
-  - **Validation.** Round 1's criterion 2 ("grades separate") **failed**
-    and stays failed: A/B 0.49 on 3 units against C/D 0.40 on 48. Two
-    reasons: 3 units can't separate anything, and the criterion measured
-    point error, which the grades don't claim. Criterion 2 is now A/B
-    interval coverage (≥ 80%, judged from 8 A/B units), and C/D coverage
-    is reported against both the true direct ROI (36 of 51, 71%) and the
-    true switch-off ROI (23 of 51, 45%); the criterion still reads direct.
-  - **Agreement.** An inconclusive verdict is C, not B.
-  - **Blind spots.** The collinear-pair blind spot needs a flagged pair.
-  - **Stability.** Contraction uses 1,000 prior and posterior draws per
-    channel, with borderline labels from a bootstrap.
-  - **New KB entry:** `posterior-wider-than-prior` (20 entries).
-  - **What would raise each grade,** ranked by spend share: one action
-    per channel. A cap with its own action keeps it (e.g. "run flights in
-    off-peak weeks, or run a test" for flighting in high-sales weeks).
-    Several different ones merge into "run a test", which lifts them all.
-    Binding reasons with no mapped action are named beside it.
-  - **`grades_summary.md`** per business, from the same function the
-    grades tool will use.
-- **`grade_models`, an MCP tool for evidence grades**
-  ([docs/tools.md](docs/tools.md#grade_models)).
-  - It grades a dataset (a folder with a `grading.json`) or a list of
-    export folders with their fit configs and the diagnosis config.
-  - It writes `grades.json` and `grades_summary.md`, by default into a
-    git-ignored `grades_output/` inside the folder given, never over a
-    dataset's committed files unless asked.
-  - It returns the summary text and the "where to start" list, with
-    paths relative to the folder given. It never reads a truth file.
-  - `scripts/grade_businesses.py` writes the committed grades through
-    the same code, from each business's new `grading.json`. Its output
-    is unchanged byte for byte.
-  - **R36:** a health status raised by the shared standard now says so in
-    its summary; the four re-graded exports' summaries were rewritten in
-    place (no refit).
-  - The four hb and PyMC-Marketing exports gained the 1,000-draw blocks
-    (their own draws are unchanged). Meridian's three graded fits were
-    re-exported in the cloud with them; only `prior_roi` changed.
-  - **After the Meridian re-export:** business D is unchanged. Business
-    E's social, search and PMax go back to D: Meridian's contraction is
-    −0.00, −0.02 and −0.01. `posterior-wider-than-prior` fires on
-    Meridian's CRM: −0.45, and −0.48 calibrated. No criterion fails, and
-    criterion 2 is still not judged (no A/B units).
+    `rapid_mmm.grading` builds each component from committed outputs.
+  - **Contraction** uses 1,000 prior and 1,000 posterior draws per
+    channel. A grade that holds in fewer than 80% of bootstrap resamples
+    is labelled "borderline".
+  - An inconclusive agreement verdict is C, and the collinear-pair blind
+    spot needs a flagged pair.
+  - **Actions** are ranked by spend share, one per channel.
+    - A cap with its own action keeps it, e.g. "run flights in off-peak
+      weeks, or run a test" for flighting in high-sales weeks.
+    - Several different actions merge into "run a test", which lifts
+      them all.
+    - Binding reasons with no mapped action are named beside it.
+- **Grades for businesses D and E.** `scripts/grade_businesses.py` writes
+  each business's `grades.json` and `grades_summary.md` through the
+  tool's own code, from its `grading.json`. Every component's value is
+  in them ([results](docs/fitting_plans/phase3_evidence.md#results-2026-12-10)).
+  - **Validation, first round.** Criterion 2 (A/B channels err less than
+    C/D) **failed**: median error 0.49 on 3 A/B units, against 0.40 on 48
+    C/D units. Criteria 1, 3 and 4 passed, and no rule or threshold was
+    changed.
+  - **Criterion 2 from the second round.** 3 units can't separate
+    anything, and the criterion measured point error, which the grades
+    don't claim. So it is now A/B interval coverage (at least 80%),
+    judged once there are 8 A/B units. There are none yet, so it isn't
+    judged.
+  - **C/D coverage.** C/D intervals cover the true direct ROI 36 times
+    in 51 (71%) and the true switch-off ROI 23 times (45%); the criterion
+    reads direct.
+  - **Contraction.** D's social stays B. D's display and E's social,
+    search, PMax and CRM are graded D: PyMC-Marketing's posterior there
+    is its prior. For E's social, search and PMax, Meridian's contraction
+    is −0.00, −0.02 and −0.01.
+  - `posterior-wider-than-prior` fires on Meridian's CRM: −0.45, and
+    −0.48 calibrated.
+  - **Not assessed:** the predictive check, since no export has a
+    holdout.
+- **Prior ROI draws in every exporter.**
+  - hb, PyMC-Marketing and Meridian write `prior_roi`: 1,000 ROI draws
+    sampled from the fit's priors through the exporter's own ROI path,
+    with no refit.
+  - Meridian also records each channel's `roi_m` prior and its family (a
+    lift-test-calibrated channel's prior is a Gamma).
+  - Business D's and E's exports were re-exported with them, and only
+    `prior_roi` changed. Meridian's three graded fits were re-exported in
+    the cloud; their headlines are unchanged.
+- **Health summaries say when the shared standard raised a status,**
+  keeping the engine's own text as `engine_summary`. The four re-graded
+  exports' summaries were rewritten in place, with no refit.
 
-- **`diagnose_data`: is the data ready for a mix model?** (Phase 2;
-  [plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP tool
-  and the `rapid-mmm-diagnose` command run six groups of checks on a fit
-  config's weekly panel:
+- **`diagnose_data`: is the data ready for a mix model?**
+  ([plan and results](docs/fitting_plans/phase2_diagnosis.md)). An MCP
+  tool and the `rapid-mmm-diagnose` command run six groups of checks on a
+  fit config's weekly panel:
   - structure: cadence, history tiers, currency, gaps, duplicates, values,
     long dark runs;
   - anomalies, after the known drivers;
@@ -174,19 +224,23 @@ shipped the CI fix only, so they were planned here.
   entries it matches. Above them sit a verdict (ready, ready with caution,
   not ready) and a short summary.
   - `--strict-data` (or `"data_readiness": "strict"`) makes the hb,
-    PyMC-Marketing and Meridian fit commands refuse "not ready" data before
-    sampling, writing `diagnosis.json`.
-  - The checks moved from `scripts/data_checks.py`, the anomaly rule and
-    business E's readout checks into `rapid_mmm.diagnose`. The scripts
-    wrap them, and a test holds their committed outputs unchanged.
-  - New `diagnose` extra (numpy, pandas); `dev` gains pandas.
-  - Known miss: business D's undeclared awareness. Longer mediator
-    memories were tried and failed their guard (the plan's change (a)).
-  - A registry record's `pre_period` sets the readout check's pre-period.
-    Business E's records carry theirs (revision 3), so E's search
-    pre-trend is caught.
-  - `design_experiment` (tool argument `diagnosis_config`) names anomaly
+    PyMC-Marketing and Meridian fit commands refuse "not ready" data
+    before sampling, writing `diagnosis.json`.
+  - The mediator check reports Shapley shares per control
+    (`mediator_shares`). The identifiability and confounding checks list
+    the channels they flag (`flagged`).
+  - A registry record's `pre_period` sets the readout check's
+    pre-period. Business E's records carry theirs (revision 3), so E's
+    search pre-trend is caught.
+  - `design_experiment` (argument `diagnosis_config`) names anomaly
     events that fall in its matching pre-period or placebo windows.
+  - The checks that lived in `scripts/data_checks.py`, the anomaly rule
+    and business E's readout checks are now `rapid_mmm.diagnose`. The
+    scripts wrap them, and a test holds their committed outputs
+    unchanged.
+  - New `diagnose` extra (numpy, pandas); `dev` gains pandas.
+  - Business D's undeclared awareness isn't flagged (see Known issues).
+    Longer mediator memories were tried and failed their guard.
 - **Readiness questionnaire** (`readiness.json` next to the config;
   `--readiness`, the `readiness` argument of `diagnose_data`). Ten questions
   are answered in a file, and each answer feeds the diagnosis: brand
@@ -204,13 +258,13 @@ shipped the CI fix only, so they were planned here.
   the experiments template.
 
 - **A modelling knowledge base** (`src/rapid_mmm/knowledge/`, packaged
-  with the library; [docs/knowledge.md](docs/knowledge.md)). It holds 19
-  entries, none validated (`control-is-a-mediator` added with
-  `diagnose_data`).
+  with the library; [docs/knowledge.md](docs/knowledge.md)). It holds 20
+  entries: 17 observed and 3 hypotheses, none validated yet.
   - Each entry has a machine-checkable symptom (a pure-Python signal
     naming the tool output it reads, with thresholds), a plain-language
     diagnosis, ranked fixes, the engines, evidence and links to the
-    decisions that made its rules.
+    decisions that made its rules. Entries also carry `grade_cap` and
+    `shared_blind_spot`, which the grades apply.
   - `tests/test_knowledge.py` checks the schema. It also checks that each
     signal fires on the data or run that showed it and stays silent on a
     clean case, and that no entry fires on sample A.
@@ -224,10 +278,7 @@ shipped the CI fix only, so they were planned here.
   block on a planted two-mode case and business D's fits.
   - hb's log-density is the outcome's log-likelihood at the exported
     draws, since hb saves none.
-  - hb fits record divergences per chain from now on.
-  - Meridian's block is tested here on planted data. Business D's first
-    Meridian fit gains it when re-exported from its saved model, off this
-    laptop.
+  - hb fits record divergences per chain.
 - **Meridian's converted ROI prior** (`rapid_mmm.converted_prior`;
   `calibration_method: "experiment_prediction"`). A go-dark calibrates
   Meridian through the uncalibrated fit's own prediction of that
@@ -240,35 +291,42 @@ shipped the CI fix only, so they were planned here.
 - **R-hat on identified quantities in Meridian's health**
   (`identified_r_hat`: ROI, and `mu_t` + `tau_g` per region), beside the
   raw parameters. The verdict stays on the raw parameters.
-- **Experiment readout checks for business E**
-  (`scripts/business_e_test_truth.py`, `scripts/business_e_readout_checks.py`):
-  - each readout is compared with the generator's true lift for the
-    exact test, and windows and other drivers are checked;
+- **Experiment readouts checked against the exact test, for business E**
+  (`scripts/business_e_test_truth.py`,
+  `scripts/business_e_readout_checks.py`).
+  - Each readout is compared with the generator's true lift for that
+    test, and its window and the drivers the test didn't change are
+    checked.
+  - TV's go-dark matches its true lift (−177,364 against −176,028).
   - OLV, social and search are excluded from calibration with reasons
     (`exclude_from_calibration`, which the registry honours).
-- **The full NumPyro timing, on a GitHub runner** (promised for v0.9.1).
+- **The full NumPyro timing, on a GitHub runner.**
   `data/business_c/numpyro_timing_gha.json` is
   [run 48647847791](https://github.com/dataloton/rapid-mmm/actions/runs/48647847791)
-  of commit a49d303: an AMD EPYC 9V45 with AVX2, 4 vCPU (2 cores), 15.6
-  GB. It ran sample business C with 500 + 500 draws, 4 chains, a warm-up
-  and 3 repeats. Measured median sampling time, min–max in brackets;
-  **NumPyro's chains may have run sequentially**, so the two columns
-  aren't a like-for-like comparison and neither backend is shown to be
-  faster:
+  of commit a49d303.
+  - **The machine:** an AMD EPYC 9V45 with AVX2, 4 vCPU (2 cores) and
+    15.6 GB.
+  - **The run:** sample business C, 500 + 500 draws, 4 chains, a warm-up
+    and 3 repeats.
+  - **The table:** median sampling time, min–max in brackets.
+  - **NumPyro's chains may have run sequentially,** so the two columns
+    aren't a like-for-like comparison, and neither backend is shown to be
+    faster.
 
   | Engine | PyMC | NumPyro |
   |---|---|---|
   | hb | 54.0 s (53.6–54.2) | 39.8 s (38.3–39.9) |
   | PyMC-Marketing | 124.0 s (121.4–124.9) | 225.3 s (222.7–227.2) |
 
-  - How the chains ran isn't settled. PyMC's own log says "4 chains in
-    2 jobs": two chains at a time on the runner's 2 cores. For NumPyro,
-    both rows carry the resolver's note that JAX was already loaded,
-    and the job log has no line saying how its chains ran (no
-    chain_method, and no NumPyro warning about running them
-    sequentially). The timing child sets one JAX device per chain
-    before importing anything else, but the file doesn't record JAX's
-    device count. Recording it is proposed for v0.11, not decided.
+  - **How the chains ran isn't settled.**
+    - PyMC's own log says "4 chains in 2 jobs": two chains at a time on
+      the runner's 2 cores.
+    - For NumPyro, both rows carry the note that JAX was already loaded.
+      The job log doesn't say how its chains ran: there's no
+      chain_method, and no NumPyro warning about running them
+      sequentially.
+    - The timing sets one JAX device per chain before importing anything
+      else, but the file doesn't record JAX's device count.
   - Every fit used the sampler it asked for, and the repeats drew the
     same samples. None of these short fits meets the convergence
     standard (R-hat 1.02–1.06, divergences 5–75): they time the
@@ -291,70 +349,77 @@ shipped the CI fix only, so they were planned here.
 
 ### Fixed
 
-- **hb's exported window leaves the holdout out** (a code fix,
-  `hb_export.export_weeks`). With a holdout inside the analysis period,
-  hb's totals, ROI, contributions, curves, `period` and `period_weeks`
-  covered every week, held-out ones included; they now cover the
-  training weeks only, as every other engine's do. The strict xfail
-  `test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout`
-  (`-m hb`) is removed and passes (a test change); a fast test checks the
-  window without sampling.
-  - Business C, D and E's hb fits have no holdout, so their exports are
-    unaffected: re-exported from their saved models with the old and the
-    new code, every file comes back byte-identical. The committed exports
-    aren't rewritten.
+- **hb's totals leave the holdout out** (`hb_export.export_weeks`).
+  - With a holdout inside the analysis period, hb's totals, ROI,
+    contributions, curves, `period` and `period_weeks` covered every
+    week, held-out ones included. They now cover the training weeks
+    only, as every other engine's do.
+  - The strict xfail that watched for this is removed and passes, and a
+    fast test checks the window without sampling.
+  - Business C's, D's and E's hb fits have no holdout. Re-exported from
+    their saved models with the old and the new code, every file comes
+    back byte-identical, so the committed exports aren't rewritten.
   - **`data/hb/hb_sample` stays the v0.9 export:** its totals cover every
     week of its period (2026-01-05 to 2026-06-29), including the 8
-    holdout weeks from 2026-05-11. It has no saved model to re-export from
-    ([docs/engines.md](docs/engines.md)).
-- **`analyze_experiment` with one treated geo** (a code fix,
-  `analysis.cannot_run`). PyFixest's CRV3 errors leave out one geo at a
-  time, so with a single treated geo it stopped on a raw collinearity
-  error, and that error stopped CausalPy too: every one of business E's
-  tests (one treated region each) failed. PyFixest is now skipped up
-  front with the reason (it needs at least two geos in every group; a
-  single-geo readout is planned for v0.11), CausalPy reads the test
-  alone, and a method that fails never stops the other. If no method can
-  run, the error gives every method's reason. The inference is unchanged.
-- **A result from one analysis method no longer calibrates** (a code fix,
-  `analysis.single_method_note`, `registry.matching`). Calibration needs
-  both methods to agree, but `analyze_experiment` registered a
-  `single_method` result (CausalPy alone, or PyFixest alone when CausalPy
-  wasn't installed) and every engine calibrated on it; only `disagree`
-  was skipped. Such a result is now returned as a readout, not
-  registered, with a `calibration` note; calibration skips any
-  single-method revision; calibrating on one anyway is a manual decision
-  (a record entered by hand). No committed record was affected: none
-  has a single-method analysis.
+    holdout weeks from 2026-05-11. It has no saved model to re-export
+    from ([docs/engines.md](docs/engines.md)).
+- **`analyze_experiment` reads a test with one treated geo**
+  (`analysis.cannot_run`).
+  - **The bug:** PyFixest's CRV3 errors leave out one geo at a time, so
+    with a single treated geo it stopped on a raw collinearity error.
+    That error stopped CausalPy too, so none of business E's tests (one
+    treated region each) could be analysed.
+  - **The fix:** PyFixest is skipped up front with the reason (it needs
+    at least two geos in every group), and CausalPy reads the test alone.
+  - A method that fails never stops the other. If no method can run, the
+    error gives every method's reason.
+  - The inference is unchanged.
+- **A result from one analysis method no longer calibrates**
+  (`analysis.single_method_note`, `registry.matching`).
+  - **The bug:** calibration needs both methods to agree, but
+    `analyze_experiment` registered a `single_method` result (CausalPy
+    alone, or PyFixest alone when CausalPy wasn't installed), and every
+    engine calibrated on it. Only `disagree` was skipped.
+  - **The fix:** such a result is returned as a readout with a
+    `calibration` note, not registered, and calibration skips any
+    single-method revision.
+  - Calibrating on one anyway is a manual decision: a record entered by
+    hand.
+  - No committed record was affected: none has a single-method analysis.
 - **Export health status follows the shared convergence standard.**
-  - The bug: Meridian's exporter took `status` from Meridian's own review,
-    which said PASS at R-hat 1.025, 1.038 and 1.057 (the last one is a
-    FAIL on the standard).
-  - The fix: `health_rules.apply_standard` raises `status` to the worst
-    of the engine's status and the shared checks. The engine's status is
-    kept as `engine_status`. The Meridian exporter calls it; hb and
-    PyMC-Marketing already used the shared checks.
-  - Four saved exports were re-graded in place without refitting
-    (`export_common.regrade_status`, recorded in `health.regraded`):
-    business D's meridian_plan_11c (now REVIEW) and pymc_fit (an older
-    export: REVIEW → FAIL at R-hat 3.8); business E's meridian_fit
-    (REVIEW) and meridian_calibrated (FAIL).
+  - **The bug:** Meridian's exporter took `status` from Meridian's own
+    review, which said PASS at R-hat 1.025, 1.038 and 1.057; the last one
+    is a FAIL on the standard.
+  - **The fix:** `health_rules.apply_standard` raises `status` to the
+    worst of the engine's status and the shared checks, keeping the
+    engine's as `engine_status`. hb and PyMC-Marketing already used the
+    shared checks.
+  - **Four saved exports were re-graded in place,** without refitting
+    (recorded in `health.regraded`):
+    - business D's meridian_plan_11c, now REVIEW;
+    - business D's pymc_fit, an older export, from REVIEW to FAIL at
+      R-hat 3.8;
+    - business E's meridian_fit, REVIEW;
+    - business E's meridian_calibrated, FAIL.
   - No verdict changed: `model_health` already applied the standard on
     load.
-  - Business C's meridian_before stays lenient: its data is frozen. A
-    strict xfail marks it.
-
-- **Masked region-weeks are no longer scored as a test set.** Meridian's
-  holdout carries them, so business D's 11C fit was graded "Not reliable"
-  on 4 anomaly weeks (R² −2.19). Fit metrics now keep the fitted weeks
-  (`meridian_export.regrade_masked`, `results.masked_fit`). Saved exports
-  are re-graded without refitting (`regrade_export`), which records it in
-  `health.regraded`.
+  - Business C's meridian_before stays lenient, because its data is
+    frozen. A strict xfail marks it.
+- **Masked region-weeks are no longer scored as a test set.**
+  - Meridian's holdout carries them, so business D's 11C fit was graded
+    "Not reliable" on 4 anomaly weeks (R² −2.19).
+  - Fit metrics now keep the fitted weeks (`results.masked_fit`). Saved
+    exports are re-graded without refitting, and `health.regraded`
+    records it.
+- **Meridian's ROI prior is read through every layer.** The exporter read
+  it only from the outer BatchBroadcast. It now unwraps every layer and
+  records each channel's family (a lift-test-calibrated channel's prior
+  is a Gamma).
+- **The converted prior's quantiles are the fitted LogNormal's**: median
+  4.09 on business E's TV. The product draws' quantiles are kept apart;
+  4.79 had been the draws' median.
 - **Exports record the registry relative to the repository**
-  (`calibrate.portable_path`), not by absolute local path.
-- **The converted prior's quantiles are the fitted LogNormal's** (median
-  4.09 on business E's TV), with the product draws' kept apart. 4.79 had
-  been the draws' median.
+  (`calibrate.portable_path`), not by absolute path.
 - **Meridian's per-chain block says when it has no log-density**
   (`log_density_missing`): saved models carry no `target_log_prob`.
 
@@ -363,10 +428,11 @@ shipped the CI fix only, so they were planned here.
 - **A clear answer needs a false positive rate of at most 5%**
   (`design.MAX_FPR`, was 10%). Assurance stays at 80%.
 - **Test designs use every placebo window by default**
-  (`fold_strategy="all"`, decided 2026-12-09): `design_experiment`,
-  `recommend_next_measurement` and both server tools, as the carryover
-  grid already did. `fold_strategy="random"` (6 random windows, v0.9's
-  default) stays, to reproduce v0.9's designs; it's no longer faster.
+  (`fold_strategy="all"`).
+  - This covers `design_experiment`, `recommend_next_measurement` and
+    both server tools, as the carryover grid already did.
+  - `fold_strategy="random"` (6 random windows, v0.9's default) stays,
+    to reproduce v0.9's designs. It's no longer faster.
   - Each false positive rate now comes with its **effective windows**
     (the non-overlapping windows it rests on). Below 20 (a rule of
     thumb, not a derived limit) the caveat and summary say the rate rests
@@ -383,37 +449,30 @@ shipped the CI fix only, so they were planned here.
     `recommend_next_measurement` still ranks TV first; search now ranks
     above social. Details in
     [docs/experiments.md](docs/experiments.md#the-v0100-defaults-5-and-every-placebo-window).
-  - **The placebo null model's grid is 20–80 times faster:** the same
-    sum, regrouped per tau, equal to v0.9's loop within 1e-12 (the loop is
-    kept as the test's reference). With every window,
+  - **The placebo null model's grid is 20–80 times faster.** It's the
+    same sum regrouped per tau, equal to v0.9's loop within 1e-12, and
+    the loop is kept as the test's reference. With every window,
     `recommend_next_measurement` takes 4.4 s on business D's plan fits
-    (75 s before the speedup) and 2.0 s on business C.
-  - The test that pinned the old basis
-    (`test_go_dark_counts_only_on_air_weeks`, "6 placebo windows") now
-    asserts the new one: a test change.
-- **hb's creative-scores message** says numeric creative scores come in
-  v0.11 (was v0.10), after the renumbering (`hb_export.SCORE_NOTE`; the
-  test that reads it changed with it).
+    (75 s before) and 2.0 s on business C.
 - **Meridian reads a go-dark as ROI (lift ÷ spend change) only when
   named** (`calibration_method: "lift_over_spend"`). Otherwise the
-  registry skips it with a note pointing to the converted prior.
-- **Business E's experiment records are revision 2**:
+  registry skips it, with a note pointing to the converted prior.
+- **Business E's experiment records are revision 2:**
   - `measured_weeks` is the test plus the readout's 2 extra weeks;
-  - three records are excluded from calibration with reasons.
-- **Business D's pass criteria: a criteria-target change**, decided by the
-  user on 2026-12-09.
-  - The decision came after the first (unconverged, unjudged) fits and
-    before any business D refit.
-  - P1 and P2 keep their thresholds. Their primary target changes from
-    each channel's switch-off ROI to its **direct** ROI
-    (`truth.json` `roi_split`).
+  - three records are excluded from calibration, with reasons.
+- **Business D's pass criteria target direct ROI** (decided 2026-12-09,
+  after the first unconverged fits and before any refit).
+  - P1 and P2 keep their thresholds. Their target changes from each
+    channel's switch-off ROI to its direct ROI (`truth.json`
+    `roi_split`).
   - Switch-off ROI is reported alongside as the upper reference, not as
     pass or fail.
   - **Reason:** the refits give every engine a smooth baseline, so they
     measure media's short-term effect.
   - Recorded in `data/business_d/fit_plan.json` (`criteria_revisions`,
-    with the original wording kept) and in
-    `docs/fitting_plans/business_d.md`.
+    with the original wording kept).
+- **hb's creative-scores message** says numeric creative scores come in
+  v0.11 (`hb_export.SCORE_NOTE`).
 
 ### Known issues
 
@@ -435,59 +494,51 @@ The first three are strict xfails, so the suite fails if one changes.
 
 ### Moved to v0.11
 
-The v0.10 plan before 2026-12-10: the experiment loop with an in-model
-likelihood, brand-to-demand attribution and a new sizing rule.
+As planned at release. The v0.11 plan has since moved brand attribution
+to v0.12 (see 0.10.1).
 
-- **The false positive rate's own uncertainty** instead of the below-20
-  rule of thumb (e.g. a bootstrap over placebo windows), and **one "too
-  few windows" rule**: the carryover grid's below-6 flag aligned with
-  designs' below-20 flag (2026-12-10, Youssef;
-  [docs/experiments.md](docs/experiments.md#planned-for-v011)).
-
-- **A readout for a single treated geo** (2026-12-11, Youssef):
-  difference in differences with its null from placebo assignments over
-  the untreated geos and past windows, reusing `placebo.py`, so a
-  one-region test gets a frequentist reading beside CausalPy's
+- **Experiments as an in-model likelihood:** the experiment enters the
+  fit as a likelihood on the model's prediction of the test. A prior
+  can't override strong confounded evidence: business E's TV moved only
+  from 8.12 to 8.24.
+- **A readout for a single treated geo:** difference in differences with
+  its null from placebo assignments over the untreated geos and past
+  windows, reusing `placebo.py`, so a one-region test gets a frequentist
+  reading beside CausalPy's
   ([docs/experiments.md](docs/experiments.md#planned-for-v011)).
-- **Curves over short windows:** the places that still read a curve as a
-  sustained level over a short window (see v0.9.0's known issues).
+- **A `differ_in_certainty` test calibrates on the wider interval.**
+  Today it calibrates on PyFixest's estimate and se, which the registry
+  takes whenever PyFixest ran.
+- **The converted prior's LogNormal, fitted by quantiles:** match the
+  product draws' 5th, 50th and 95th percentiles, with a test that the
+  prior reproduces them. On business E's TV the moment fit gives median
+  4.09 and 90% 1.15–14.6, against the draws' 4.79 and 0.98–9.21.
+- **The false positive rate's own uncertainty** (e.g. a bootstrap over
+  placebo windows) instead of the below-20 rule of thumb, and **one "too
+  few windows" rule** for the carryover grid (below 6) and designs
+  (below 20).
+- **Holdout over-coverage on the 50% interval.**
+  - The approved rule (the 90% interval, a 2.5% tail, from 26 weeks)
+    can't fail below 36 weeks (0.9^35 = 0.025).
+  - On the 50% interval it can: 23 or more of 26 weeks covered has
+    probability 0.00004 for a calibrated model, and the 2.5% tail falls
+    at 19 of 26 (0.014).
 - **The `advise` tool:** match a run's outputs to knowledge-base entries
   and return their fixes
   ([docs/knowledge.md](docs/knowledge.md#phase-2-the-mcp-side-planned-not-built)).
-- **A `differ_in_certainty` test calibrates on the wider interval**
-  (2026-12-11, Youssef). It still calibrates in v0.10.0, on PyFixest's
-  estimate and se, which the registry takes whenever PyFixest ran; v0.11
-  uses the wider of the two methods' intervals for these tests.
-
-- **A clean Robyn holdout** (probed 2026-12-10, moved by Youssef). Robyn
-  3.12.1 has no predict function and recomputes its Prophet terms over
-  the whole input, so its holdout stays labelled "not clean" and
-  `test_no_holdout_leakage` (`-m robyn`) stays a strict xfail. A possible
-  fallback (drop the holdout rows before fitting, extend a Prophet fit on
-  the training weeks, predict from the exported coefficients and
-  transform parameters, accepted only if it reproduces Robyn's fitted
-  training values within 1e-6) is recorded, not built:
-  [learnings](docs/learnings/holdout-leakage.md#robyn-3121-cant-predict-outside-its-window).
-
-- **Holdout over-coverage on the 50% interval** (decided 2026-12-10,
-  Youssef). v0.10 keeps the approved rule: the 90% interval, a 2.5% tail,
-  tested from 26 weeks. With that tail it can't fail below 36 weeks
-  (0.9^35 = 0.025). Test over-coverage on the 50% interval instead. For
-  example, 23 or more of 26 weeks covered has probability 0.00004 if the
-  model is calibrated; the 2.5% tail falls at 19 of 26 (0.014).
-
-- Brand attribution to media: crediting each channel with the
-  awareness-mediated part of its effect, which business D's truth reports
-  as `roi_split.<channel>.brand_in_window`.
-- **The converted prior's LogNormal, fitted by quantiles** (decided
-  2026-12-10, Youssef): match the product draws' 5th, 50th and 95th
-  percentiles instead of their log mean and sd. Add a test that the prior
-  given to Meridian reproduces the draws' quantiles within a tolerance. On
-  business E's TV the moment fit gives median 4.09 and 90% 1.15–14.6,
-  against the draws' 4.79 and 0.98–9.21.
-- **Calibration as an in-model likelihood** (R13): the experiment as a
-  likelihood on the model's prediction of the test, since a prior can't
-  override strong confounded evidence (business E's TV, 8.12 → 8.24).
+- **Curves over short windows:** the places that still read a curve as a
+  sustained level over a short window (see v0.9.0's known issues).
+- **A clean Robyn holdout.**
+  - Robyn 3.12.1 has no predict function and recomputes its Prophet
+    terms over the whole input, so its holdout stays labelled "not
+    clean".
+  - A fallback is recorded, not built: drop the holdout rows, extend a
+    training-only Prophet fit, and predict from the exported parameters,
+    accepted only if it reproduces Robyn's training fit within 1e-6
+    ([learnings](docs/learnings/holdout-leakage.md#robyn-3121-cant-predict-outside-its-window)).
+- **Brand attribution to media:** crediting each channel with the
+  awareness-mediated part of its effect (business D's
+  `roi_split.<channel>.brand_in_window`).
 
 ## [0.9.1] - 2026-12-10
 
@@ -614,7 +665,7 @@ v0.9; the rest of the loop is in "Moved to v0.10" below.
   `data/business_c/numpyro_timing.json` is **partial**: it has hb on PyMC
   and on NumPyro and PyMC-Marketing on PyMC, but not PyMC-Marketing on
   NumPyro. The full rerun is on the v0.9.1 list
-  ([docs/experiments.md](docs/experiments.md#planned-for-v091)).
+  ([docs/experiments.md](docs/experiments.md#planned-for-v010)).
 - **Sample business C** (`data/business_c/`): 16 geos × 104 weeks simulated
   from known parameters for the loop demo, with true own-effect and
   switch-off ROI in `truth.json`.

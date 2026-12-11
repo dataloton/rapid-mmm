@@ -247,6 +247,11 @@ unless another page is named.
 
 ## Built to be checked
 
+Every marketing mix model faces collinear channels, additive assumptions
+and weakly identified curves. Rapid MMM tells you where they affect your
+results: every limitation is documented, and every grade is tested
+against known answers.
+
 Every engine and every grade is tested on synthetic businesses whose
 true answers are known, and the results are published, including where
 they fall short. The [case study](docs/case-study.md) shows three

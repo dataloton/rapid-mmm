@@ -78,6 +78,44 @@ def single_method_note(analysis: Mapping) -> str | None:
             "reason in its notes.")
 
 
+def planned_weeks(record: Mapping) -> int:
+    """The weeks a record's lift should cover: its measured weeks (test
+    weeks plus cool-down), else its test weeks, or the span of its own
+    dates when that is longer (a hand-entered record whose ``end_date``
+    includes a cool-down it doesn't count)."""
+    import datetime
+    n = int(record.get("measured_weeks")
+            or int(record["weeks"]) + int(record.get("cooldown_weeks") or 0))
+    if record.get("start_date") and record.get("end_date"):
+        span = (datetime.date.fromisoformat(record["end_date"])
+                - datetime.date.fromisoformat(record["start_date"])).days // 7 + 1
+        n = max(n, span)
+    return n
+
+
+def window_note(record: Mapping, analysis: Mapping) -> str | None:
+    """Why an analysis isn't registered because of its window, or None.
+
+    A revision's lift must cover the record's whole measured window, so
+    that calibration compares it with the same weeks of spend change and
+    carryover. A read that found fewer weeks (an interim read, or weeks
+    not yet in the geo data) or a different window is returned as a
+    readout, not registered (v0.11).
+    """
+    res = analysis.get("methods") or {}
+    if not res:
+        return None
+    want = planned_weeks(record)
+    reads = sorted({int(r["weeks"]) for r in res.values()})
+    if reads == [want]:
+        return None
+    read = "/".join(str(n) for n in reads)   # every method must read the whole window
+    return (f"Not registered for calibration: the analysis read {read} weeks and the record's "
+            f"measured window is {want} weeks (its test weeks plus any cool-down). Read this as "
+            "a readout; analyse again once the whole window is in the geo data, over the "
+            "record's own dates.")
+
+
 def cannot_run(method: str, groups: Mapping) -> str | None:
     """Why ``method`` can't analyse a test laid out in ``groups``, or None.
 
@@ -239,6 +277,19 @@ def other_tests_weeks(records: Sequence[Mapping], skip_id: str) -> list[tuple[st
     return out
 
 
+def measured_dates(record: Mapping) -> tuple[str, str]:
+    """A record's start and the end of its measured weeks: the test weeks
+    plus any cool-down (``measured_weeks``), else its own ``end_date``. The
+    window its true lift and phase 2's prediction cover."""
+    import datetime
+    measured = record.get("measured_weeks")
+    if not measured:
+        return record["start_date"], record["end_date"]
+    end = (datetime.date.fromisoformat(record["start_date"])
+           + datetime.timedelta(weeks=int(measured) - 1)).isoformat()
+    return record["start_date"], end
+
+
 def test_dates(after: str, weeks: int) -> tuple[str, str]:
     """The planned window: the week after ``after`` for ``weeks`` weeks."""
     import datetime
@@ -268,7 +319,9 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
     """A registry record from a design and its analysis.
 
     The registered estimate is the frequentist method's when it ran
-    (PyFixest, or ``placebo_did`` for one treated geo; else CausalPy's);
+    (PyFixest, or ``placebo_did`` for one treated geo; else CausalPy's),
+    except under ``differ_in_certainty``: then the method with the wider
+    interval, with ``chosen_because`` saying so (v0.11);
     ``structural_sd`` is the placebo check's spread of null effects (tau),
     so a calibration's se is sqrt(se^2 + tau^2).
     """
@@ -276,24 +329,50 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
     est = None
     if res:
         primary = res.get(PRIMARY) or res.get(SINGLE_GEO) or next(iter(res.values()))
+        why = None
+        if analysis.get("verdict") == "differ_in_certainty":
+            # The methods agree on the size but only one interval excludes
+            # zero: calibrate on the wider interval's numbers (v0.11).
+            primary = max(res.values(), key=lambda r: r["ci"][1] - r["ci"][0])
+            why = "wider interval (differ_in_certainty)"
         est = {k: primary[k] for k in ("estimate", "se", "ci", "ci_level")}
         est["method"] = primary["method"]
+        if why:
+            est["chosen_because"] = why
         tau = (((design.get("reliability") or {}).get("null_model") or {}).get("tau")
                or {}).get("mean")
         if tau is not None:
             est["structural_sd"] = tau
-    weeks = next(iter(res.values()))["weeks"] if res else design["weeks"]
-    cooldown = int(design.get("cooldown_weeks") or 0)
+    # ``weeks`` is always the weeks spend changed: calibration divides the
+    # spend change and the lift by it. A design has ``cooldown_weeks``; a
+    # registered record may have only ``measured_weeks`` (business E's
+    # readouts), which counts the same way. The lift is measured over
+    # ``measured_weeks``, the cool-down included, so carryover counts.
+    spend_weeks = int(design["weeks"])
+    read = int(next(iter(res.values()))["weeks"]) if res else planned_weeks(design)
+    if read < spend_weeks:
+        raise ValueError(f"the analysis read {read} weeks, fewer than the {spend_weeks} weeks "
+                         "spend changed: an interim read is a readout, not a record "
+                         "(analysis.window_note)")
     rec = {"id": exp_id, "design_type": design["design_type"], "start_date": start_date,
-           "end_date": end_date, "weeks": weeks, "geos": design["geos"],
+           "end_date": end_date, "weeks": spend_weeks, "geos": design["geos"],
            "spend": design["spend"], "outcome": outcome, "source": source}
-    if cooldown:
-        # ``weeks`` stays the weeks spend changed (calibration divides the
-        # spend change and the lift by it); the lift is measured over
-        # ``measured_weeks``, the cool-down included, so carryover counts.
-        rec["weeks"] = int(design["weeks"])
-        rec["cooldown_weeks"] = cooldown
-        rec["measured_weeks"] = int(weeks if res else design["weeks"] + cooldown)
+    if read > spend_weeks:
+        rec["cooldown_weeks"] = read - spend_weeks
+        rec["measured_weeks"] = read
+    # A reason to keep the test out of calibration is a person's decision
+    # the analysis can't make, so it stays. The pre-period is this
+    # readout's own: the weeks before the start that the methods compared
+    # against (the record's earlier one described an earlier readout).
+    if design.get("exclude_from_calibration"):
+        rec["exclude_from_calibration"] = design["exclude_from_calibration"]
+    pre = [int(r["pre_weeks"]) for r in res.values() if r.get("pre_weeks")]
+    if pre:
+        import datetime
+        first = datetime.date.fromisoformat(start_date)
+        rec["pre_period"] = {
+            "start_date": (first - datetime.timedelta(weeks=max(pre))).isoformat(),
+            "end_date": (first - datetime.timedelta(weeks=1)).isoformat()}
     if res:
         rec["analysis"] = {"verdict": analysis["verdict"], "summary": analysis["summary"],
                            "methods": res}
@@ -351,7 +430,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(res["summary"])
     if a.output:
         Path(a.output).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8", newline="\n")
-    note = single_method_note(res)
+    note = single_method_note(res) or window_note(design, res)
     if a.register and note:
         print(note)
     elif a.register:

@@ -401,7 +401,8 @@ def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
 def analyze_experiment(experiment_id: str, start_date: str | None = None,
                        end_date: str | None = None, methods: list[str] | None = None,
                        register: bool = True, source: str = "real") -> dict:
-    """Analyse a registered test once its weeks are in the geo data, with
+    """Analyse a registered test once its weeks are in the geo data (by
+    default its measured weeks, cool-down included), with
     PyFixest (difference in differences, cluster-robust by geo) and CausalPy
     (Bayesian synthetic control), and say whether they agree. With
     `register`, the result becomes a new revision of the test, which every
@@ -427,17 +428,22 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     if not found:
         raise ValueError("analyze_experiment needs workspace.json with geo_data")
     spec, base = found
-    start, end = start_date or rec["start_date"], end_date or rec["end_date"]
+    # By default the record's measured weeks, cool-down included (v0.11).
+    m_start, m_end = analysis.measured_dates(rec)
+    start, end = start_date or m_start, end_date or m_end
     res = analysis.analyze(spec, base, rec, start, end, methods or analysis.METHODS,
                            exclude_dates=analysis.other_tests_weeks(registry.load_all(folder),
                                                                      experiment_id))
     out = {"experiment_id": experiment_id, **res}
-    note = analysis.single_method_note(res)
+    note = analysis.single_method_note(res) or analysis.window_note(rec, res)
     if register and note:
         out["registered"], out["calibration"] = None, note
     elif register:
+        # The revision keeps the record's own end date (the test weeks'
+        # end) unless dates were passed: engines read spend up to it.
         new = analysis.build_record(rec, res, exp_id=experiment_id, start_date=start,
-                                    end_date=end, outcome=rec.get("outcome", "revenue"),
+                                    end_date=end_date or rec["end_date"],
+                                    outcome=rec.get("outcome", "revenue"),
                                     currency=rec.get("currency"), source=source,
                                     notes=rec.get("notes", ""))
         saved = registry.register(folder, new)

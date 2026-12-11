@@ -522,3 +522,39 @@ The held-out false-positive check fits one null model per placebo, about
 250 on E. It uses a 120-point grid and 2,000 draws; the readout's own
 interval keeps 240 and 4,000. On the tests' 110-week synthetic panel
 that cut a readout from about 25 s to 10 s.
+
+## A new revision must keep what the analysis doesn't produce
+
+*2026-12-11, v0.11.* `analysis.build_record` rebuilds a record from the
+design and the analysis, and `registry.register` stores that body as the
+next revision. `exclude_from_calibration`, the reason a readout must not
+calibrate, is set only by a person, and every re-analysis lost it.
+
+In v0.10.0 a one-region test was never registered, so business E's
+excluded OLV, social and search records were safe. Once the placebo
+readout made them registrable, re-registering all four on a copy of E's
+registry put all four into calibration. Now the exclusion carries
+forward, and only TV calibrates.
+
+`pre_period` is different. It describes the readout that produced the
+lift, so carrying it forward would label a new readout with an old
+readout's weeks. A new revision now records its own: the weeks before the
+start that its methods compared against.
+
+The same rebuild set a record's `weeks` to the weeks read. That was wrong
+in two ways, the second found by the review of the first fix:
+- E's records have `measured_weeks` but no `cooldown_weeks`, so reading
+  them over their measured weeks would have spread the spend change over
+  10 weeks instead of 8.
+- A read shorter than the window was registered too. An interim read, or
+  one whose cool-down weeks weren't in the data yet, set `weeks` lower
+  for every later revision: 6 of 8 weeks overstates a calibrated ROI by
+  8/6.
+
+`weeks` is now always the spend weeks, and only a read of the whole
+measured window is registered.
+
+Rule: when a change makes a new path reach existing records, run it on a
+copy of the real registry and check what calibration then uses.
+`tests/test_experiments.py::test_business_es_excluded_tests_stay_out_after_a_placebo_readout`
+does this for E.

@@ -406,6 +406,163 @@ def test_an_agreed_result_is_still_registered(monkeypatch, tmp_path):
     assert rec["revision"] == 2 and rec["lift"]["method"] == "pyfixest"
 
 
+@pytest.mark.parametrize("freq", ["pyfixest", "placebo_did"])
+def test_differ_in_certainty_registers_the_wider_interval(freq):
+    """Phase 1 item 2: the methods agree on the size but only one interval
+    excludes zero, so calibration takes the wider interval's numbers, here
+    CausalPy's, and says why. ``agree`` keeps the frequentist method's."""
+    design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
+              "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
+              "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
+    narrow = _res(freq, -100.0, -150.0, -50.0)
+    wide = _res("causalpy", -90.0, -200.0, 20.0)
+    res = {"methods": {freq: narrow, "causalpy": wide}, "summary": ""}
+    v, _ = analysis.verdict(narrow, wide)
+    assert v == "differ_in_certainty"
+    rec = analysis.build_record(design, {**res, "verdict": v}, exp_id="t",
+                                start_date="2026-07-06", end_date="2026-08-24")
+    assert rec["lift"]["method"] == "causalpy" and rec["lift"]["se"] == wide["se"]
+    assert rec["lift"]["ci"] == [-200.0, 20.0]
+    assert rec["lift"]["chosen_because"] == "wider interval (differ_in_certainty)"
+    agreed = analysis.build_record(design, {**res, "verdict": "agree"}, exp_id="t",
+                                   start_date="2026-07-06", end_date="2026-08-24")
+    assert agreed["lift"]["method"] == freq and "chosen_because" not in agreed["lift"]
+
+
+def test_analyze_experiment_reads_a_records_measured_weeks_by_default(monkeypatch, tmp_path):
+    """Phase 1 item 4: a record with a cool-down (``measured_weeks``) is read
+    over those weeks, the window its true lift covers, and the new revision
+    keeps ``weeks`` as the weeks spend changed."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01", "g02"])
+    rec = registry.get(folder, "c-tv-test")
+    rec["measured_weeks"] = 10                      # 8 test weeks plus 2
+    registry.register(folder, rec)
+    seen = []
+
+    def fake(method, spec, env=None):
+        seen.append((spec["start_date"], spec["end_date"]))
+        return {**_res(method, -170000, -330000, -10000), "weeks": 10}
+    monkeypatch.setattr(analysis, "run_method", fake)
+    out = server.analyze_experiment("c-tv-test")
+    assert set(seen) == {("2026-07-06", "2026-09-07")}
+    new = registry.get(folder, "c-tv-test")
+    assert out["registered"]["revision"] == new["revision"] == 3
+    assert (new["weeks"], new["measured_weeks"], new["cooldown_weeks"]) == (8, 10, 2)
+    assert new["end_date"] == rec["end_date"] == "2026-08-24"   # the test weeks' end, kept
+    assert analysis.measured_dates({"start_date": "2026-07-06", "end_date": "2026-08-24"}) == \
+        ("2026-07-06", "2026-08-24")
+
+
+def test_every_method_must_read_the_whole_window():
+    """Second review: the check looked at the first method only, so a
+    CausalPy read of 10 weeks beside a PyFixest read of 8 registered."""
+    rec = {"start_date": "2026-07-06", "end_date": "2026-08-24", "weeks": 8,
+           "measured_weeks": 10}
+    res = {"methods": {"causalpy": {"weeks": 10}, "pyfixest": {"weeks": 8}}}
+    assert "read 8/10 weeks" in analysis.window_note(rec, res)
+    assert analysis.window_note(rec, {"methods": {"causalpy": {"weeks": 10},
+                                                  "pyfixest": {"weeks": 10}}}) is None
+
+
+def test_a_records_own_dates_count_when_they_span_more_than_its_weeks():
+    """A hand-entered record whose end_date covers a cool-down it doesn't
+    count in measured_weeks is read, and registered, over its own dates."""
+    rec = {"start_date": "2026-07-06", "end_date": "2026-09-07", "weeks": 8}
+    assert analysis.planned_weeks(rec) == 10
+    assert analysis.window_note(rec, {"methods": {"pyfixest": {"weeks": 10}}}) is None
+
+
+@pytest.mark.parametrize("read", [6, 8, 9])
+def test_a_read_shorter_than_the_measured_window_is_a_readout_not_a_record(
+        monkeypatch, tmp_path, read):
+    """An interim read, or a window whose last weeks aren't in the geo data
+    yet, comes back as a readout. Registering it would shrink ``weeks``
+    (the spend weeks) or the measured window for every later revision."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01", "g02"])
+    rec = registry.get(folder, "c-tv-test")
+    rec["measured_weeks"] = 10
+    registry.register(folder, rec)
+    weeks = {"n": read}
+
+    def fake(method, spec, env=None):
+        return {**_res(method, -170000, -330000, -10000), "weeks": weeks["n"]}
+    monkeypatch.setattr(analysis, "run_method", fake)
+    out = server.analyze_experiment("c-tv-test")
+    assert out["registered"] is None
+    assert f"read {read} weeks" in out["calibration"] and "10 weeks" in out["calibration"]
+    after = registry.get(folder, "c-tv-test")
+    assert after["revision"] == 2 and (after["weeks"], after["measured_weeks"]) == (8, 10)
+    # The next, complete read still divides by the 8 weeks spend changed.
+    weeks["n"] = 10
+    out = server.analyze_experiment("c-tv-test")
+    full = registry.get(folder, "c-tv-test")
+    assert out["registered"]["revision"] == full["revision"] == 3
+    assert (full["weeks"], full["measured_weeks"], full["cooldown_weeks"]) == (8, 10, 2)
+
+
+def test_build_record_refuses_a_read_shorter_than_the_spend_weeks():
+    design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
+              "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
+              "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
+    res = {"methods": {"pyfixest": {**_res("pyfixest", -1.0, -2.0, -0.5), "weeks": 6}},
+           "verdict": "single_method", "summary": ""}
+    with pytest.raises(ValueError, match="fewer than the 8 weeks spend changed"):
+        analysis.build_record(design, res, exp_id="t", start_date="2026-07-06",
+                              end_date="2026-08-10")
+
+
+def test_a_new_revision_keeps_the_exclusion_and_records_its_own_pre_period(
+        monkeypatch, tmp_path):
+    """Re-analysing a record must not put an excluded test back into
+    calibration: business E's OLV, social and search records carry
+    ``exclude_from_calibration``, and before this fix their next revision
+    dropped it. The pre-period is the new readout's own (the methods' pre
+    weeks before the start), not the earlier readout's."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01"])
+    rec = registry.get(folder, "c-tv-test")
+    rec["exclude_from_calibration"] = "the readout fails its check against the exact test"
+    rec["pre_period"] = {"start_date": "2026-04-06", "end_date": "2026-06-29"}
+    registry.register(folder, rec)
+
+    def fake(method, spec, env=None):
+        return {**_res(method, -170000, -330000, -10000), "pre_weeks": 26}
+    monkeypatch.setattr(analysis, "run_method", fake)
+    out = server.analyze_experiment("c-tv-test")
+    new = registry.get(folder, "c-tv-test")
+    assert out["registered"]["revision"] == new["revision"] == 3 and "lift" in new
+    assert new["exclude_from_calibration"] == rec["exclude_from_calibration"]
+    # 26 weeks before 2026-07-06, through the week before it
+    assert new["pre_period"] == {"start_date": "2026-01-05", "end_date": "2026-06-29"}
+    found, notes = registry.matching(registry.load_all(folder), ["tv"])
+    assert found == [] and any("excluded from calibration" in n for n in notes)
+
+
+def test_business_es_excluded_tests_stay_out_after_a_placebo_readout(tmp_path):
+    """On a copy of business E's registry: every test re-registered from a
+    two-method readout, and still only TV calibrates."""
+    import shutil
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[1] / "data" / "business_e" / "experiments"
+    folder = tmp_path / "experiments"
+    shutil.copytree(src, folder)
+    for rec in registry.load_all(folder):
+        res = {"methods": {m: {**_res(m, -1.0, -2.0, -0.5), "weeks": rec["measured_weeks"]}
+                           for m in ("placebo_did", "causalpy")},
+               "verdict": "agree", "summary": ""}
+        start, end = analysis.measured_dates(rec)
+        registry.register(folder, analysis.build_record(
+            rec, res, exp_id=rec["id"], start_date=start, end_date=end,
+            currency=rec.get("currency"), source="simulated", notes=rec.get("notes", "")))
+    recs = registry.load_all(folder)
+    assert all(r["revision"] == 4 for r in recs if r["id"] == "e-tv-go-dark-atlantic")
+    found, _ = registry.matching(recs, ["tv", "olv", "social", "search"])
+    assert [r["id"] for r in found] == ["e-tv-go-dark-atlantic"]
+    assert all((r["weeks"], r["measured_weeks"]) in {(7, 9), (8, 10)} for r in recs)
+
+
 def test_a_one_geo_test_is_registered_when_the_placebo_readout_and_causalpy_agree(
         monkeypatch, tmp_path):
     """The two-method rule, unchanged: with one treated geo the placebo

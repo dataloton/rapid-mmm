@@ -167,6 +167,21 @@ def test_business_es_committed_readouts_match_the_code():
         r["methods"]["placebo_did"]["false_positive_check"]["passes"] for r in saved["tests"])
 
 
+def test_on_business_e_the_wider_interval_is_also_the_larger_se():
+    """differ_in_certainty registers the wider interval's method, while
+    calibration uses its se. The two rankings could differ when an interval
+    isn't about 3.29 se wide (placebo quantiles, posterior quantiles); on
+    business E's committed readouts they agree for every test."""
+    import json
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[1] / "data" / "business_e" / "placebo_readouts.json"
+    for row in json.loads(path.read_text(encoding="utf-8"))["tests"]:
+        m = row["methods"]
+        by_width = max(m, key=lambda k: m[k]["ci"][1] - m[k]["ci"][0])
+        by_se = max(m, key=lambda k: m[k]["se"])
+        assert by_width == by_se, row["id"]
+
+
 def test_analyze_reads_a_one_geo_test_with_the_real_placebo_readout(tmp_path, monkeypatch):
     """Through analysis.analyze, without faking placebo_did: CausalPy is
     faked (it needs its own environment)."""

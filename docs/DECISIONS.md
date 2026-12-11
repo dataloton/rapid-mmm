@@ -568,6 +568,13 @@ From the plan review on 2026-12-11. The plan is
 - **Validation report:** for each of business E's tests, the number of placebos from space, from time and from space × time (E has only 4 regions).
 - **Where:** [v0.11 plan, phase 1 build plan](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved), item 1.
 
+### No v0.10.2 for the dropped exclusion: a known issue on the v0.10.1 release page (2026-12-11, Youssef)
+- **Finding:** in v0.10.0 and v0.10.1, re-analysing a record with `analyze_experiment` (default `register=true`) builds the new revision without its `exclude_from_calibration` or `pre_period`. An excluded multi-geo test whose methods don't disagree then calibrates every engine's next fit. Reproduced with both releases' code on a two-geo record.
+- **Decision:** no patch release. The v0.10.1 release page lists it as a known issue, with the workaround: `register=false`, or re-add the field after analysing. The fix ships in v0.11, phase 1 item 4.
+- **Reason:** the case needs an exclusion added by hand; no tool or CSV column sets one.
+- **Rejected:** a v0.10.2 carrying only the carry-forward fix.
+- **Where:** `analysis.build_record`; [v0.11 plan, phase 1 item 4](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved); CHANGELOG [Unreleased], Fixed.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

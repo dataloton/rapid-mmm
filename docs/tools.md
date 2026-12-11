@@ -765,8 +765,16 @@ Reads a registered test from the weekly geo data named in
   average as the treated unit and the control geos as donors.
 
 Arguments:
-- `start_date`, `end_date`: the weeks to read; the record's own by
-  default.
+- `start_date`, `end_date`: the weeks to read. By default, the record's
+  measured weeks: its test weeks plus any cool-down (`measured_weeks`,
+  v0.11), else its own dates. Only a read covering that whole window is
+  registered; a shorter one (an interim read, or weeks not yet in the
+  data) comes back as a readout with a `calibration` note saying why.
+  Every method must read the whole window. The registered revision keeps
+  `weeks` as the weeks spend changed, the record's own `end_date` (unless
+  dates were passed), and its `exclude_from_calibration`. Its `pre_period` is the
+  new readout's own: the weeks before the start that the methods
+  compared against.
 - `methods`: `["pyfixest", "causalpy"]` by default.
 - `register` (default true): save the result as the test's next
   revision, with PyFixest's estimate as the registered lift. Every

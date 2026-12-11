@@ -32,6 +32,65 @@ have the details. All data in the repo is synthetic.
     `differ_in_certainty`
     ([experiments](docs/experiments.md#the-placebo-readout-for-one-treated-geo-v011)).
 
+### Changed
+
+- **`differ_in_certainty` registers the wider interval.** When the two
+  methods agree on the size but only one interval excludes zero, the
+  registered lift is the method with the wider interval, with
+  `chosen_because` saying so. It used to be PyFixest's whenever PyFixest
+  ran. `agree` is unchanged.
+- **`analyze_experiment` reads a record's measured weeks by default**:
+  the test weeks plus the cool-down, the window a test's true lift and
+  phase 2's check cover. A new revision always keeps `weeks` as the weeks
+  spend changed.
+- **Only a read of the whole measured window is registered.** A read that
+  found fewer weeks than the record's measured window (an interim read,
+  or cool-down weeks not yet in the geo data) comes back as a readout
+  with the reason, like a single-method result. Before, it was
+  registered with `weeks` set to the weeks read. Every later revision
+  then divided the spend change by too few weeks: an interim 6-of-8-week
+  read would have overstated a calibrated ROI by 8/6.
+- **A new revision records its own pre-period:** the weeks before the
+  start that its methods compared against (26 by default). An earlier
+  revision's `pre_period` described an earlier readout, so it isn't
+  carried forward. On business E that means a re-analysed record's
+  readout checks use the 26 weeks before its start, holiday weeks
+  included, instead of the dataset readout's chosen weeks. Search's
+  pre-trend flag depends on that choice (−2.37% against −0.01%).
+- **Every method must read the whole window**, and a revision keeps the
+  record's own `end_date` (the test weeks' end; engines read spend up to
+  it) unless dates were passed. A hand-entered record whose dates span
+  more weeks than it counts is read and registered over its own dates.
+
+### Fixed
+
+- **A re-analysed record kept out of calibration came back in.** Each new
+  revision from `analyze_experiment` (or `rapid-mmm-analyze-experiment
+  --register`) dropped the record's `exclude_from_calibration`, and
+  recorded no `pre_period`. The exclusion is now carried forward, and the
+  revision records its own pre-period (see Changed).
+  - **In 0.10.0 and 0.10.1** this happens when all of these hold:
+    - a record carries `exclude_from_calibration`, set by hand (no tool
+      or CSV column sets it);
+    - every group has at least two geos;
+    - both PyFixest and CausalPy run;
+    - the verdict isn't `disagree`;
+    - `register` is left at its default (true).
+
+    The new revision then calibrates every engine's next fit. Without a
+    `pre_period`, the readout checks fall back to the generic pre-period
+    rule, and they say so. Reproduced with both releases' code
+    on a two-geo record. There is no v0.10.2: the case needs a hand-added
+    exclusion. It is a known issue noted on the v0.10.1 release page,
+    with the workaround (`register=false`, or re-add the field after
+    analysing).
+  - **Not affected in those releases:** one-region tests (such as
+    business E's), which were never registered. Records without an
+    exclusion only lose `pre_period`.
+  - **In 0.11** the placebo readout made one-region tests registrable,
+    so business E's OLV, social and search records would have
+    calibrated. On a copy of E's registry only TV calibrates now.
+
 ## [0.10.1] - 2026-12-11
 
 Docs and packaging: the 0.10.0 notes were tidied and a broken link in

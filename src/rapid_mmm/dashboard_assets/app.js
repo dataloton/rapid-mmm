@@ -613,9 +613,14 @@
         else if (cal.calibrated) {
           var e = cal.experiments[0];
           var q = e.converted_prior && e.converted_prior.q05_q50_q95;
+          var im = e.in_model;
           var what = e.converted_prior
             ? " converted prior, median " + (q ? num(q[1]) : "n/a")
-            : " lift test ROI " + num(e.experiment_roi);
+            : im
+              ? " test simulated in the model, predicted " +
+                (im.predicted_lift ? num(im.predicted_lift.median) : "n/a") +
+                " vs measured " + num(im.measured_lift)
+              : " lift test ROI " + num(e.experiment_roi);
           row.push(h("span", { title: cal.note }, badge("good", "✓", "calibrated"),
             what + (cal.experiments.length > 1 ? " (+" + (cal.experiments.length - 1) + " more)" : "")));
         } else row.push(badge("neutral", "–", "not calibrated"));

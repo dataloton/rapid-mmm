@@ -717,7 +717,8 @@ each registered one-channel test reaches the fit as an entry in
   `"experiment_holdout_overlap": true` lets it in, and the export then
   marks the holdout as not clean.
 - **Wired:** on a planted test the uncalibrated fit misses by 35.7σ, and
-  the calibrated fit lands within 0.04σ
+  the calibrated fit lands within 0.04σ; not judged on convergence
+  (target_accept 0.9)
   ([learnings](learnings/experiments.md#simulate-a-test-inside-the-model-by-undoing-it)).
 
 ## PyFixest: CRV3 instead of the wild cluster bootstrap

@@ -46,9 +46,46 @@ have the details. All data in the repo is synthetic.
   `"experiment_holdout_overlap": true`, which marks the holdout as not
   clean
   ([decision](docs/DECISIONS.md#hb-simulates-each-test-inside-the-model-2026-12-11)).
+- **PyMC-Marketing simulates a registered test inside the model too,**
+  with the same switch, config list and holdout rule as hb. Its built-in
+  lift calibration ignores when a test ran, so it isn't used for these
+  tests. On two planted checks the experiment brings the fit's
+  prediction of the test to within 0.06σ. On seed 14 both runs failed
+  the convergence standard (1.85% divergent draws at target_accept
+  0.95), so that check isn't judged. On seed 15, where hidden demand
+  drives search, it met all three criteria
+  ([decision](docs/DECISIONS.md#pymc-marketing-simulates-each-test-inside-the-model-too-2026-12-11),
+  [learnings](docs/learnings/experiments.md#pymc-marketing-the-test-graph-must-not-follow-a-data-swap)).
+- **A second planted check: search confounded with hidden demand.** The
+  simulator takes an optional demand driver (off by default; every
+  existing seed gives byte-identical data). On seed 15 hb and
+  PyMC-Marketing both met their written criteria: without the
+  experiment their fits overstate the test's effect by 134% and 200%,
+  and with it they land within 0.05σ. `diagnose_data` didn't flag search
+  on this data, a limitation now in the
+  [limitations table](docs/validation.md#limitations).
+- **Planted checks save their posteriors and sampler statistics** under
+  the git-ignored `results/planted/`, and hb's fit now writes
+  `sample_stats.npz` beside its posterior.
 
 ### Changed
 
+- **hb now samples at target_accept 0.95 by default, matching the shipped
+  configs.** Every shipped hb config already set 0.95; a config without a
+  value got 0.9. PyMC-Marketing's default is now set to 0.95 in rapid-mmm
+  too (PyMC-Marketing 1.5 already applied 0.95, so nothing changes), and
+  the example config moved from 0.9 to 0.95. A test keeps each engine's
+  default and every example and sample config in step.
+- **Stricter R-hat in PyMC-Marketing's health check.** Before, every
+  parameter whose R-hat was undefined (NaN) was dropped, so a one-chain
+  fit had no R-hat check and could pass. Now only elements constant across
+  every draw are left out, and they are listed in `health.r_hat_constant`.
+  An undefined R-hat on an element that varies (one chain, or a chain that
+  didn't move) is listed in `health.r_hat_undefined` and fails the
+  convergence standard, as its own check, "Convergence (undefined
+  R-hat)". The thresholds are unchanged. Where:
+  `pymc_export.rhat_summary`, used by `extract_health` and the planted
+  checks; `health_rules.sampler_checks`.
 - **Meridian's converted prior: the family is a choice, and recorded.**
   `converted_prior_family` in a fit config chooses it:
   - `"lognormal_median"` (the default): a LogNormal with the product

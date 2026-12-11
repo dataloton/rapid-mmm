@@ -667,8 +667,8 @@ fit as a likelihood on the model's own prediction of that test
   geos, noise 0.25, a 6-week search cut in one geo, measured over 9
   weeks with σ 2% of the simulator's true lift (−40,586). Without the
   experiment, hb's median prediction is −69,572 (35.7σ off); with it,
-  −40,618 (0.04σ). So the term is wired, and the data alone don't pin
-  this test.
+  −40,618 (0.04σ); not judged on convergence (target_accept 0.9). So
+  the term is wired, and the data alone don't pin this test.
 - Not built: a channel with creative columns (splitting the change
   across creatives needs an assumption). The test and its cool-down
   must lie inside the data.
@@ -680,3 +680,125 @@ fit as a likelihood on the model's own prediction of that test
   it in and marks the holdout as not clean (`health.holdout_leak`). The
   tests fail with the refusal removed, with the flag ignored, and with
   the mark dropped.
+
+## PyMC-Marketing: the test graph must not follow a data swap
+
+*2026-12-11, v0.11, phase 2.* PyMC-Marketing simulates a registered test
+the way hb does: it predicts the channel's contribution with the data's
+spend, less the same with `delta_x` undone, over the treated geos and
+measured weeks. It does this by cloning the model's own
+`channel_contribution` graph (`graph_replace` of `channel_data`).
+- **Both arms are constants of the fit's own spend.** My first version
+  kept the shared `channel_data` for the actual arm. The fit scores its
+  holdout with `sample_posterior_predictive` on the held-out weeks, which
+  swaps that data for 8 weeks, so the test's 9 measured weeks became an
+  empty selection. A smoke run with 20 draws caught it ("SpecifyShape:
+  dim 0 of input has shape 0, expected 9"). The constants hold every week
+  of the fit's data, so the adstock carries spend from before the test
+  into it. Each fit builds its own constants and scales: the
+  holdout-scoring fit from the training weeks, the exported fit from
+  every week. The fast tests fail with the lead-in zeroed.
+- **Index 0 hides mix-ups.** The reviewer pointed out that my first numpy
+  check tested geo "a" and channel "x1", both index 0, and only scalar
+  target scaling. The check now also runs geo "b" (three times geo "a")
+  with "x2", and geo pooling's per-geo scaling, both on every week and on
+  training weeks whose maxima differ. Treating every geo as index 0
+  fails the three geo-b cases; a mean target scale fails the two pooled
+  cases.
+- **Evaluate a graph at a point through its value variables.** A graph
+  compiled on the random variables draws them afresh on each call and
+  ignores the point passed in. `on_unused_input="ignore"` hid that, and
+  two "identical" models gave different predictions. Call
+  `model.replace_rvs_by_values` first, and check that a parameter comes
+  back at the value set.
+- **PyMC 6's posterior is a DataTree.** Single-variable indexing, `in` and
+  `data_vars` work, but selecting a list of variables raises
+  `NotImplementedError`; convert with `.to_dataset()` first. A tiny real
+  fit with a holdout now runs `experiment_record` on the installed PyMC's
+  posterior in the default suite where PyMC-Marketing is installed.
+- **The planted check uses hb's data, seed and test.** PyMC-Marketing
+  reads tv and social as channel totals (it has no creatives), so its
+  fit of the untested channels differs from hb's. The tested channel
+  (search) and its truth are identical.
+- **First full run (2026-12-11): failed on convergence, so not judged.**
+  Measured −40,586 (σ 812). Without the experiment the median prediction
+  is −86,494 (56.6σ off; 90% interval 279σ wide). With it, it is −40,637
+  (0.06σ; 3.3σ wide). Both fits fail the standard on divergences: 39 of
+  2,000 (2.0%) without, 66 (3.3%) with, against a 1% limit. Max R-hat is
+  1.012 and 1.029, and no R-hat was left out. So the misses go the way
+  the check wants, but under the criteria written before the run neither
+  fit is judged. Nothing was retuned. The 20-draw smoke run's 0.05σ
+  "without" miss was not a fit to judge, and the full fit contradicts it.
+- **Where the first run's divergences sit (diagnosis, nothing changed).**
+  A refit with the same settings reproduced the counts exactly (39 and
+  66). BFMI is 0.78–1.08 per chain, and one draw in 4,000 reached the
+  maximum tree depth, so this is neither an energy nor a tree-depth
+  problem. The divergent draws aren't concentrated in `gamma_fourier`: its
+  largest shift is 0.61 posterior sd without the experiment and 0.29 with
+  it. They gather on north search's `saturation_lam` and `saturation_beta`,
+  the tested cell. Without the experiment they sit at high lam, high beta
+  and high carryover. With it, the test pins the pair to a thin curved
+  ridge: lam explains 97% of log beta's spread (16% without). Beta falls
+  from 0.49 to 0.10 as lam goes from 0.27 to 2.42, then rises to 0.36 at
+  lam 7.3. 36% of the divergences fall in lam's outer 10%, against 10%
+  for an even spread: 12% of draws there diverge, 2.3% elsewhere.
+  Scalar correlations miss the ridge (r = +0.01 with the experiment), so
+  pair plots are what show it.
+- **The planted checks had the wrong sampler setting.** They copied 0.9
+  from hb's code default, while every shipped config of both engines
+  samples at 0.95. Planted checks now use each engine's product default,
+  and a test keeps the code defaults and the configs in step
+  (`tests/test_sampler_defaults.py`).
+- **Seed 14 across engines and runs** (measured −40,586, σ 812; the
+  same criteria in every run). All runs stay on record:
+
+  | Engine, run | target_accept | Miss without | Miss with | Divergences without / with | Max R-hat without / with | Judged |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | hb (on record) | 0.9 | 35.7σ | 0.04σ | not recorded | not recorded | not judged on convergence (not checked at the time) |
+  | hb, reproduction of the recorded run | 0.9 | 32.04σ | 0.00σ | 24 (1.2%) / 58 (2.9%) | 1.012 / 1.021 | no: both FAIL |
+  | hb, run at the product default | 0.95 | 36.26σ | 0.02σ | 0 / 0 | 1.006 / 1.012 | met all three criteria (PASS / REVIEW) |
+  | PyMC-Marketing, run 1 | 0.9 | 56.56σ | 0.06σ | 39 (2.0%) / 66 (3.3%) | 1.012 / 1.029 | no: both FAIL |
+  | PyMC-Marketing, run 2 | 0.95 | 64.52σ | 0.01σ | 10 (0.5%) / 37 (1.85%) | 1.008 / 1.012 | no: with-experiment fit FAILs |
+
+  At 0.95 the with-experiment fit keeps the same ridge: lam explains 97%
+  of log beta's spread on north search, and 51% of its divergences fall
+  in lam's outer 10% (46% at the high end). 9.5% of draws there diverge,
+  against 1.0% elsewhere. BFMI is 0.83–0.93 per chain, with no
+  maximum-depth hits. A higher target_accept roughly halves the
+  divergences but doesn't remove the ridge, so I'm not tuning it further.
+- **hb's reproduction (2026-12-11) isn't identical to the record**
+  (medians −66,591 and −40,586 against −69,572 and −40,618). The
+  settings and data are the same, but the check samples chains in
+  parallel, and PyMC is bit-identical only on one core
+  ([reproducibility](reproducibility.md#pymc-hb)). Its sampler
+  statistics show that at 0.9 both of hb's fits fail the standard on
+  divergences, so hb's seed-14 result on record wouldn't have been
+  judged under the convergence criterion added since. The misses go the
+  same way as the record's.
+- **hb has the same ridge; at 0.95 it stays within the divergence
+  limit.** With the experiment, north search's lam explains 98–99% of
+  log beta's spread in hb too. At 0.9, 69% of that fit's divergences fall
+  in lam's outer 10%. The fit without it diverges somewhere else: at a
+  low intercept against a high search effect. At 0.95 neither hb fit has
+  a divergent draw (BFMI 0.80–1.05), and the check meets all three
+  criteria. The experiment fit is REVIEW (R-hat 1.012), not clean. PyMC-Marketing
+  at 0.95 keeps 1.85% on the same ridge. So the ridge comes from the
+  experiment in both engines, but only PyMC-Marketing's parameterization
+  still breaks the sampler at the product default.
+- **Seed 15: search confounded with hidden demand** (criteria written
+  before any fit; both engines at target_accept 0.95). Measured −35,508
+  (σ 710).
+
+  | Engine | target_accept | Miss without | Miss with | Data-only error | Health without / with | Judged |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | hb | 0.95 | 66.98σ | 0.04σ | +134% (overstates) | REVIEW (1 divergence, R-hat 1.009) / PASS (0, 1.007) | met all three criteria |
+  | PyMC-Marketing | 0.95 | 100.07σ | 0.05σ | +200% (overstates) | REVIEW (4, 1.013) / REVIEW (4, 1.008) | met all three criteria |
+
+  The expected overstatement was about 1.9× from the regression
+  stand-in; the data-only fits predict 2.34× (hb) and 3.00×
+  (PyMC-Marketing) the measured lift. Here the experiment fit stayed
+  under the divergence limit (0.2%), unlike seed 14's, so the ridge
+  doesn't always break the sampler. The
+  experiment brings it to within 0.04σ. `diagnose_data` didn't flag
+  search on this data (seasonal share 0.60), which is the limitation
+  the v0.12 check addresses.

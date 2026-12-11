@@ -63,10 +63,20 @@ from .export_common import (
     parse_holdout,
     write_export,
 )
-from .pymc_export import _checks, calibration_record, parse_pymc_calibration
+from .experiment_config import (
+    calibration_record,
+    parse_experiment_calibration,
+    parse_pymc_calibration,
+    with_experiments,
+)
+from .experiment_config import flag as _flag
+from .health_rules import fit_checks as _checks
 
 SATURATIONS = ("logistic", "hill")
 MIN_PYMC = (5, 10)
+# The sampler's target acceptance when a config gives none: the value every
+# shipped config uses (raised from 0.9 on 2026-12-11; DECISIONS.md).
+DEFAULT_TARGET_ACCEPT = 0.95
 MIN_SPEND_SHARE = 0.02
 MIN_ACTIVE_WEEKS = 8
 MAX_SIBLING_CORR = 0.95
@@ -166,7 +176,8 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
             raise ValueError(f"calibration names unknown channel {t['channel']!r}")
     synergy_tests = parse_synergy_calibration(config.get("synergy_calibration"), pairs)
     experiments = parse_experiment_calibration(config.get("experiment_calibration"), by_channel)
-    sampling = {"chains": 4, "draws": 1000, "tune": 1000, "target_accept": 0.9, "seed": 0,
+    sampling = {"chains": 4, "draws": 1000, "tune": 1000,
+                "target_accept": DEFAULT_TARGET_ACCEPT, "seed": 0,
                 "cores": None, "nuts_sampler": "pymc", **(config.get("sampling") or {})}
     return {
         "csv_path": path(config["csv_path"]),
@@ -197,49 +208,6 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "synergy_calibration": synergy_tests, "experiment_calibration": experiments,
         "experiment_holdout_overlap": _flag(config, "experiment_holdout_overlap"),
     }
-
-
-def _flag(config: dict, key: str) -> bool:
-    v = config.get(key, False)
-    if not isinstance(v, bool):
-        raise ValueError(f"{key} must be true or false, got {v!r}")
-    return v
-
-
-def parse_experiment_calibration(tests: list | None, channels) -> list[dict]:
-    """In-model experiments (v0.11 phase 2): each names a channel, the test's
-    first week (``start_date``), its ``weeks`` with the spend change, the
-    ``measured_weeks`` its lift covers (from the start, cool-down included),
-    the weekly spend change per treated geo (``delta_x``), and the measured
-    ``lift`` (total over the treated geos and measured weeks) with its
-    ``sigma``. The data's spend in those weeks is the spend with the change;
-    the model simulates the test as the data less the change."""
-    out = []
-    for i, t in enumerate(tests or []):
-        where = f"experiment_calibration[{i}]"
-        if not isinstance(t, dict):
-            raise ValueError(f"{where} must be an object")
-        for k in ("channel", "start_date", "weeks", "delta_x", "lift", "sigma"):
-            if k not in t:
-                raise ValueError(f"{where} needs {k!r}")
-        if t["channel"] not in channels:
-            raise ValueError(f"{where} names unknown channel {t['channel']!r}")
-        weeks = int(t["weeks"])
-        measured = int(t.get("measured_weeks", weeks))
-        if weeks < 1 or measured < weeks:
-            raise ValueError(f"{where}: weeks must be >= 1 and measured_weeks >= weeks")
-        dx = {str(g): float(v) for g, v in dict(t["delta_x"]).items() if float(v) != 0}
-        if not dx:
-            raise ValueError(f"{where}: delta_x changes no geo's spend")
-        sigma, lift = float(t["sigma"]), float(t["lift"])
-        if not (math.isfinite(sigma) and sigma > 0 and math.isfinite(lift)):
-            raise ValueError(f"{where}: lift must be finite and sigma positive")
-        out.append({"channel": t["channel"],
-                    "start_date": _parse_date(t["start_date"], f"{where}.start_date"),
-                    "weeks": weeks, "measured_weeks": measured, "delta_x": dx,
-                    "lift": lift, "sigma": sigma,
-                    **{k: t[k] for k in ("experiment", "revision") if k in t}})
-    return out
 
 
 def experiment_arrays(tests: list[dict], data: dict, allow_holdout: bool = False) -> list[dict]:
@@ -941,9 +909,15 @@ POSTERIOR_VARS = ("intercept", "trend", "spline_coef", "event", "season", "contr
                   "beta_channel", "geo_sd", "creative_sd")
 
 
-def sample(model, sampling: dict):
+SAMPLE_STATS = ("diverging", "tree_depth", "reached_max_treedepth", "energy", "step_size",
+                "acceptance_rate", "n_steps")
+
+
+def sample(model, sampling: dict, stats_out: dict | None = None):
     """Sample with the configured sampler; returns (posterior arrays with
-    chain and draw axes, diagnostics)."""
+    chain and draw axes, diagnostics). ``stats_out``, when given, receives
+    the per-draw sampler statistics (``SAMPLE_STATS``, those present), for
+    diagnosing divergences without refitting."""
     import numpy as np
 
     pm, has_sampler = check_pymc()
@@ -973,6 +947,9 @@ def sample(model, sampling: dict):
     diag = diagnostics({v: np.asarray(post[v].values, dtype=float) for v in free if v in post},
                        np.asarray(idata.sample_stats["diverging"].values))
     diag.update({"sampler": nuts, "sampler_note": note, "sampling_seconds": round(seconds, 1)})
+    if stats_out is not None:
+        ss = idata.sample_stats
+        stats_out.update({k: np.asarray(ss[k].values) for k in SAMPLE_STATS if k in ss})
     return arrays, diag
 
 
@@ -1043,9 +1020,11 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
         (out / "prior_check.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         enforce(report)
     model = build_model(data)
-    arrays, diag = sample(model, spec["sampling"])
+    stats: dict = {}
+    arrays, diag = sample(model, spec["sampling"], stats)
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / "posterior.npz", **arrays)
+    np.savez_compressed(out / "sample_stats.npz", **stats)
     meta = {"engine": _engine(), "config": config,
             "base_dir": relative_base_dir(base_dir, out),
             "diagnostics": diag, "data_fingerprint": data_fingerprint(spec["csv_path"])}
@@ -1500,9 +1479,10 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         "geos": geo_info, "synergies": synergy_info,
         "synergy_approximation_error": approx_err if data["interactions"] else None,
         "notes": notes, "health": health, "carryover": carry,
-        "calibration": calibration_record(spec["calibration"], spec["calibration_notes"]) | {
-            "method": "Lift tests as an extra likelihood term in the hb model"}
-        | experiment_record(data, post, keep, ci_level)
+        "calibration": with_experiments(
+            calibration_record(spec["calibration"], spec["calibration_notes"]) | {
+                "method": "Lift tests as an extra likelihood term in the hb model"},
+            experiment_record(data, post, keep, ci_level))
         | ({"synergy": {
             "method": "2x2 factorial interactions as a likelihood on the synergy term: "
                       "gamma * (s_a' - s_a) * (s_b' - s_b) summed over the both-changed geos",

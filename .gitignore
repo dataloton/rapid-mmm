@@ -56,8 +56,9 @@ Thumbs.db
 # Real MMM results: keep them out of git
 data/private/
 
-# Fitted models and exports of real data
-results/
+# Fitted models and exports of real data (root only: a package named
+# results under src/ must not be ignored)
+/results/
 *.pkl
 *.binpb
 

@@ -38,6 +38,7 @@ The slow real fits run only when asked for, with a marker:
 | `-m robyn` | R with Robyn and nevergrad | a tiny real Robyn fit |
 | `-m meridian` | Google Meridian (needs AVX2) | a tiny real Meridian fit |
 | `-m pymc` | PyMC-Marketing | a tiny real PyMC-Marketing fit |
+| `-m pymc_fit` | PyMC-Marketing | the planted check of the in-model experiment: four full fits on simulated data, opt-in even where PyMC-Marketing is installed |
 | `-m pyfixest` | PyFixest | the real difference-in-differences |
 | `-m causalpy` | CausalPy | a real synthetic control fit |
 

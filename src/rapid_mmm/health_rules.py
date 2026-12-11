@@ -67,6 +67,14 @@ def ess_check(ess: float, parameter: str | None = None) -> dict:
 def sampler_checks(h: dict) -> list[dict]:
     """The shared checks for whatever numbers an export's health carries."""
     out = []
+    if h.get("r_hat_undefined"):
+        bad = h["r_hat_undefined"]
+        # Its own name: apply_standard keys checks by name, and the finite
+        # R-hat check below is "Convergence".
+        out.append({"name": "Convergence (undefined R-hat)", "status": "FAIL", "channels": [],
+                    "message": f"R-hat is undefined for {len(bad)} varying parameter "
+                               f"element(s) (e.g. {bad[0]}): one chain, or a chain that "
+                               "didn't move, can't be judged."})
     if h.get("max_r_hat") is not None:
         out.append(rhat_check(float(h["max_r_hat"]), h.get("max_r_hat_parameter")))
     if h.get("divergences") is not None and h.get("draws"):
@@ -74,6 +82,25 @@ def sampler_checks(h: dict) -> list[dict]:
     if h.get("min_ess_bulk") is not None:
         out.append(ess_check(float(h["min_ess_bulk"]), h.get("min_ess_parameter")))
     return out
+
+
+HOLDOUT_MAPE_REVIEW = 0.20
+
+
+def fit_checks(h: dict) -> list[dict]:
+    """The sampler checks plus goodness of fit (holdout when there is one,
+    else in-sample), as hb and PyMC-Marketing exports carry them."""
+    checks = sampler_checks(h)
+    fit = h.get("fit", {}).get("national", {})
+    test, label = (fit.get("test"), "Holdout") if fit.get("test") else (fit.get("all"), "In-sample")
+    if test:
+        r2, mape = test.get("r_squared"), test.get("mape")
+        bad = (r2 is not None and r2 < 0) or (mape is not None and mape > HOLDOUT_MAPE_REVIEW)
+        checks.append({"name": "Goodness of fit", "status": "REVIEW" if bad else "PASS",
+                       "channels": [],
+                       "message": f"{label} R² {r2:.2f}, MAPE {mape:.1%}." if r2 is not None
+                       and mape is not None else f"{label} fit metrics incomplete."})
+    return checks
 
 
 ORDER = {"PASS": 0, "REVIEW": 1, "FAIL": 2}

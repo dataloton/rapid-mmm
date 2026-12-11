@@ -523,3 +523,46 @@ def test_regrading_status_in_place_records_it(tmp_path):
     saved = json.loads((d / "model_info.json").read_text(encoding="utf-8"))["health"]
     assert saved["status"] == "REVIEW" and saved["regraded"][-1] == note
     assert regrade_status(d, date="2026-12-11") == {}            # once only
+
+
+def test_an_undefined_rhat_fail_survives_beside_a_finite_max():
+    """Some varying elements with an undefined R-hat and others finite: the
+    FAIL must stay in the checks list, not be overwritten by the finite
+    R-hat check of the same name (found in review, 2026-12-11)."""
+    from rapid_mmm.health_rules import apply_standard, sampler_checks
+
+    h = {"status": "PASS", "max_r_hat": 1.003, "max_r_hat_parameter": "beta",
+         "r_hat_undefined": ["alpha[0]"], "divergences": 0, "draws": 2000}
+    names = [c["name"] for c in sampler_checks(h)]
+    assert len(names) == len(set(names))
+    out = apply_standard(h)
+    assert out["status"] == "FAIL"
+    assert [c for c in out["checks"] if c["status"] == "FAIL"]
+
+
+def _names_unique(checks) -> list[str]:
+    names = [c.get("name") for c in checks]
+    return sorted({n for n in names if names.count(n) > 1})
+
+
+def test_check_names_are_unique_within_one_health_result():
+    """Checks are matched and replaced by name (apply_standard, the loader's
+    model_health, grading's per-check record), so two checks sharing a name
+    in one health result would lose one of them."""
+    from rapid_mmm.health_rules import apply_standard, fit_checks, sampler_checks
+
+    every = {"max_r_hat": 1.02, "max_r_hat_parameter": "beta", "r_hat_undefined": ["a[0]"],
+             "divergences": 3, "draws": 2000, "min_ess_bulk": 150.0, "min_ess_parameter": "b",
+             "fit": {"national": {"test": {"r_squared": 0.5, "mape": 0.1}}}}
+    assert _names_unique(sampler_checks(every)) == []
+    assert _names_unique(fit_checks(every)) == []
+    root = Path(__file__).resolve().parent.parent
+    seen = 0
+    for p in sorted(root.glob("data/**/model_info.json")):
+        h = json.loads(p.read_text(encoding="utf-8")).get("health") or {}
+        rel = p.relative_to(root).as_posix()
+        assert _names_unique(h.get("checks") or []) == [], rel
+        assert _names_unique(apply_standard(h).get("checks") or []) == [], rel
+        assert _names_unique(apply_standard({**h, **every}).get("checks") or []) == [], rel
+        seen += 1
+    assert seen >= 20

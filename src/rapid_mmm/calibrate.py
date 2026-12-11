@@ -26,7 +26,8 @@ methods that didn't disagree), and adds them to the config's own
   test instead becomes an in-model experiment (``experiment_calibration``):
   the model simulates the test (its geos, weeks and spend change, through
   its adstock and curve, over the measured weeks) and observes that
-  prediction against the measured lift (v0.11 phase 2).
+  prediction against the measured lift (v0.11 phase 2). PyMC-Marketing
+  takes the same switch and the same list, in place of its lift-test rows.
 
 Every standard error is sqrt(se^2 + tau^2): the method's own plus the
 placebo check's structural spread. ``stamp`` then writes what was used
@@ -45,7 +46,8 @@ from pathlib import Path
 
 from . import registry
 
-# hb's in-model experiment route (calibration_method), v0.11 phase 2.
+# hb's and PyMC-Marketing's in-model experiment route (calibration_method),
+# v0.11 phase 2.
 EXPERIMENT_LIKELIHOOD = "experiment_likelihood"
 
 
@@ -143,7 +145,7 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
     if engine == "meridian" and method == "experiment_prediction":
         return _pull_converted(config, records, config_dir=config_dir, channels=channels,
                                period=period, geos=geos, record=record)
-    in_model = engine == "hb" and method == EXPERIMENT_LIKELIHOOD
+    in_model = engine in ("hb", "pymc") and method == EXPERIMENT_LIKELIHOOD
     cal = registry.calibration_for(engine, records, list(channels), period,
                                    list(geos) if geos else None,
                                    meridian_plain=method == registry.PLAIN_ROUTE,

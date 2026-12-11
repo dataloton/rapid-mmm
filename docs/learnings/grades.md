@@ -102,6 +102,16 @@ before.
 Business C's meridian_before is still lenient. Its data is frozen, so
 there is a strict xfail on it.
 
+Checks are matched by name: `apply_standard`, the loader's
+`model_health` and grading's per-check record each key them that way.
+So two checks with one name in a health result lose one of them. The
+undefined-R-hat FAIL (2026-12-11) was first named "Convergence", the
+same as the finite R-hat check. When a fit had both, `apply_standard`
+listed "Convergence PASS" under an overall FAIL (found in review). It
+is now "Convergence (undefined R-hat)", and a test checks that names
+are unique in the builders, in every committed export and after the
+standard is applied.
+
 ## Prior ROI draws take the posterior's path
 
 Prior ROI draws are only comparable with the posterior's if they're read

@@ -21,11 +21,33 @@ Fixed 2026-12-11, before any fit, and not tuned to the results:
 - Pass: with the experiment, the posterior median of the fit's prediction
   of the test is within 1 sigma of the measured lift. Must fail: without
   it, the same median is more than 1 sigma away.
+
+Its result on record is the run at target_accept 0.9, hb's code default
+then. The default became 0.95 on 2026-12-11 (DECISIONS.md, "Planted checks
+sample at each engine's product default"). This check keeps 0.9 so it
+reproduces the recorded run; the seed-15 check runs at 0.95.
+
+Reproduction, 2026-12-11, same settings, with sampler statistics saved
+(the record above is unchanged): without the experiment, median -66,591,
+miss 32.04 sigma, 24 divergences of 2,000 (1.2%), R-hat 1.012; with it,
+median -40,586, miss 0.00 sigma, 58 divergences (2.9%), R-hat 1.021. Both
+fail the shared convergence standard, which this check didn't assert at
+the time. The chains run in parallel, so it isn't bit-identical to the
+record.
+
+Run at the product default, 2026-12-11, target_accept 0.95, everything
+else the same (run from this fixture with only target_accept and the save
+folder changed): met all three criteria. Without the experiment: median
+-70,017, miss 36.26 sigma, no divergences, R-hat 1.006, PASS. With it:
+median -40,602, miss 0.02 sigma, no divergences, R-hat 1.012, REVIEW.
 """
 
 from __future__ import annotations
 
+import datetime
 import importlib.util
+import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -49,6 +71,9 @@ SEED, N_GEOS, NOISE = 14, 4, 0.25
 GEO, T0, WEEKS, MEASURED, CUT = "north", 40, 6, 9, 0.5
 SAMPLING = {"chains": 4, "draws": 500, "tune": 500, "target_accept": 0.9, "seed": 1}
 SIGMA_SHARE = 0.02
+# Runs at 0.9 reproduce the run on record (see the docstring).
+KEEP = (ROOT / "results" / "planted" / "seed14" / "hb" / "reproduction-ta0.9"
+        / datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ"))
 
 
 def _true_lift(ds: dict, dx: float) -> float:
@@ -91,6 +116,13 @@ def planted(tmp_path_factory):
         n = len(next(iter(post.values())))
         medians[arm] = float(np.median(hb_export.predict_experiments(data, post, range(n))[0]))
         medians[arm + "_diagnostics"] = meta["diagnostics"]
+        # The saved fit (posterior and sampler statistics) goes to a
+        # git-ignored folder, so divergences can be diagnosed without refitting.
+        shutil.copytree(model, KEEP / arm)
+    shutil.copytree(folder / "data", KEEP / "data")   # so the saved fits load
+    (KEEP / "summary.json").write_text(json.dumps(
+        {"measured": test["lift"], "sigma": test["sigma"], "sampling": SAMPLING,
+         "medians": medians}, indent=2, default=str) + "\n", encoding="utf-8")
     return test, medians
 
 

@@ -798,6 +798,17 @@ class MMMResults:
                     p += f", converted into an ROI prior with median {q[1]:.2f} (90% {q[0]:.2f} to {q[2]:.2f})"
                 parts.append(p)
                 continue
+            if "in_model" in t:            # hb's and PyMC-Marketing's in-model test
+                im = t["in_model"] or {}
+                p = (f"experiment {t.get('experiment')}, simulated inside the model over its "
+                     f"{im.get('measured_weeks')} measured weeks: measured lift "
+                     f"{im.get('measured_lift', float('nan')):,.0f}")
+                pl = im.get("predicted_lift") or {}
+                if pl.get("ci"):
+                    p += (f", the fit predicts {pl['median']:,.0f} "
+                          f"(90% {pl['ci'][0]:,.0f} to {pl['ci'][1]:,.0f})")
+                parts.append(p)
+                continue
             p = f"lift test ROI {t['experiment_roi']:.2f}"
             if t.get("standard_error") is not None:
                 p += f" (SE {t['standard_error']:.2f})"
@@ -813,6 +824,10 @@ class MMMResults:
                    + ", scaled by the uncalibrated fit's own prediction of the same "
                    "experiment. It is a sensitivity: a prior moves the answer only "
                    "as far as the data allow.")
+        elif all("in_model" in t for t in tests):
+            how = (" The model was fitted with " + ("this test" if one else "these tests")
+                   + " simulated inside it (the regions, weeks and spend change, through its "
+                   "carryover and curve), as an extra observation of the measured lift.")
         elif self.calibration_kind == "likelihood":
             how = (" The model was fitted with " + ("this test" if one else "these tests")
                    + " as extra observations, which pull its response curve toward "

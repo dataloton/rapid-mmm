@@ -77,6 +77,7 @@ markers = [
     "pymc: needs PyMC-Marketing installed; runs a tiny real fit (pytest -m pymc)",
     "robyn: needs R with Robyn and nevergrad; runs a tiny real fit (pytest -m robyn)",
     "hb: needs PyMC; fits the hb engine on simulated data and checks it recovers the truth (pytest -m hb)",
+    "pymc_fit: needs PyMC-Marketing; long real fits on simulated data (pytest -m pymc_fit)",
     "arima: needs statsmodels; runs a real ARIMA benchmark fit (pytest -m arima)",
     "pyfixest: needs PyFixest (here or RAPID_MMM_PYFIXEST_PYTHON); runs the real DiD (pytest -m pyfixest)",
     "causalpy: needs CausalPy (here or RAPID_MMM_CAUSALPY_PYTHON); runs a real synthetic control fit (pytest -m causalpy)",

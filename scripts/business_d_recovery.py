@@ -30,7 +30,8 @@ D = ROOT / "data" / "business_d"
 
 P1_CHANNELS = ("tv", "social")
 P2_MIN_COVERED = 5
-SAMPLING_CHECKS = ("Convergence", "Divergences", "Effective sample size")
+SAMPLING_CHECKS = ("Convergence", "Convergence (undefined R-hat)", "Divergences",
+                   "Effective sample size")
 FAILING_VERDICTS = ("FAIL", "NOT RELIABLE")
 
 

@@ -496,7 +496,7 @@ def synergy_test(r: dict) -> dict:
 
 
 def experiment_test(r: dict) -> dict:
-    """hb's in-model experiment (``experiment_calibration``) for a one-channel
+    """hb's and PyMC-Marketing's in-model experiment (``experiment_calibration``) for a one-channel
     test: the model simulates the test itself (its treated geos, its weeks,
     its weekly spend change) over the measured weeks, and that prediction
     is observed against the measured lift with sqrt(se^2 + tau^2)."""
@@ -520,7 +520,7 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
     ``engine`` is ``meridian``, ``pymc``, ``hb`` or ``robyn``. Returns
     ``{"tests": [...], "synergy": [...], "used": [{"id", "revision"}],
     "notes": [...]}``; ``tests`` are in the shape the engine's own
-    ``calibration`` config list takes, or, for hb with
+    ``calibration`` config list takes, or, for hb and PyMC-Marketing with
     ``experiment_likelihood``, its ``experiment_calibration`` list.
     """
     found, notes = matching(records, channels, period, geos)
@@ -542,7 +542,7 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
                 continue
             tests.append(t)
             notes += n
-        elif engine == "hb" and experiment_likelihood:
+        elif engine in ("hb", "pymc") and experiment_likelihood:
             tests.append(experiment_test(r))
         elif engine in ("pymc", "hb", "robyn"):
             geo_level = engine == "hb" or (engine == "pymc" and geos is not None)

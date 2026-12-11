@@ -495,16 +495,33 @@ def synergy_test(r: dict) -> dict:
             "experiment": r["id"], "revision": r["revision"]}
 
 
+def experiment_test(r: dict) -> dict:
+    """hb's in-model experiment (``experiment_calibration``) for a one-channel
+    test: the model simulates the test itself (its treated geos, its weeks,
+    its weekly spend change) over the measured weeks, and that prediction
+    is observed against the measured lift with sqrt(se^2 + tau^2)."""
+    if r["design_type"] == "factorial":
+        raise ValueError("factorial tests calibrate synergy, not one channel's curve")
+    _, dx = _treated_spend(r, r["channel"])
+    treated = set(r["geos"]["treatment"])
+    return {"channel": r["channel"], "start_date": r["start_date"], "weeks": int(r["weeks"]),
+            "measured_weeks": int(r.get("measured_weeks", r["weeks"])),
+            "delta_x": {g: v for g, v in dx.items() if g in treated and v != 0},
+            "lift": float(r["lift"]["estimate"]), "sigma": calibration_se(r["lift"]),
+            "experiment": r["id"], "revision": r["revision"]}
+
+
 def calibration_for(engine: str, records: list[dict], channels: list[str],
                     period: tuple[str, str] | None = None, geos: list[str] | None = None,
                     national_x: Mapping[str, float] | None = None,
-                    meridian_plain: bool = False) -> dict:
+                    meridian_plain: bool = False, experiment_likelihood: bool = False) -> dict:
     """Everything an engine pulls from the registry, in its own form.
 
     ``engine`` is ``meridian``, ``pymc``, ``hb`` or ``robyn``. Returns
     ``{"tests": [...], "synergy": [...], "used": [{"id", "revision"}],
     "notes": [...]}``; ``tests`` are in the shape the engine's own
-    ``calibration`` config list takes.
+    ``calibration`` config list takes, or, for hb with
+    ``experiment_likelihood``, its ``experiment_calibration`` list.
     """
     found, notes = matching(records, channels, period, geos)
     tests, synergy, used = [], [], []
@@ -525,6 +542,8 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
                 continue
             tests.append(t)
             notes += n
+        elif engine == "hb" and experiment_likelihood:
+            tests.append(experiment_test(r))
         elif engine in ("pymc", "hb", "robyn"):
             geo_level = engine == "hb" or (engine == "pymc" and geos is not None)
             nx = (national_x or {}).get(r["channel"]) if not geo_level else None

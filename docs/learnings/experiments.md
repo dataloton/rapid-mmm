@@ -618,6 +618,13 @@ proof, since Meridian's CPU sampling can't be seeded.
   E). The truncated Normal stays selectable by name.
 - A family becomes a default only after a fit with it passes the
   standard, not when its quantiles match.
+- *Then (same day):* fallback (c)'s own fit (run 48850764190) failed
+  too, on R-hat (1.070 on `gamma_c`; 27 divergences, 0.7%). With the
+  committed LogNormal fit also failing (R-hat 1.057) and the
+  uncalibrated fit at REVIEW, Meridian's prior-based calibration on
+  business E fails the standard regardless of the prior's shape, and TV
+  stays at 8.06–8.24 in every one. The problem is the route, not the
+  family: phase 2 puts the experiment into the likelihood instead.
 
 ## A route around the engine's calibration API must report the calibration itself
 
@@ -638,3 +645,30 @@ report would notice at once.
   exports stay as published and still read correctly.
 - Tests: E's committed export lists TV, and `stamp` fills an empty
   block (both fail on the previous code).
+
+## Simulate a test inside the model by undoing it
+
+*2026-12-11, v0.11, phase 2.* In hb, a registered test now enters the
+fit as a likelihood on the model's own prediction of that test
+(`"calibration_method": "experiment_likelihood"`).
+- **The data's spend already holds the change.** A test inside the
+  data's weeks is in its spend, so the prediction is the channel's
+  effect with the data's spend less the same with `delta_x` undone in
+  the test weeks. It runs through the fit's adstock and curve, over the
+  treated geos and measured weeks, plus any declared synergy with the
+  channel. Adding the change again would count the test twice.
+- **The prediction is checked against the simulator,** not against hb:
+  `generate_hb_data`'s adstock and logistic with the true parameters
+  give the same lift to 1e-9, synergy included. The test fails with the
+  synergy term dropped or the change's sign flipped. My first version of
+  the test compared geos in the simulator's order with hb's sorted order;
+  `hb_export` sorts geos.
+- **The planted check** (criteria fixed before the fits): seed 14, 4
+  geos, noise 0.25, a 6-week search cut in one geo, measured over 9
+  weeks with σ 2% of the simulator's true lift (−40,586). Without the
+  experiment, hb's median prediction is −69,572 (35.7σ off); with it,
+  −40,618 (0.04σ). So the term is wired, and the data alone don't pin
+  this test.
+- Not built: a channel with creative columns (splitting the change
+  across creatives needs an assumption). The test and its cool-down
+  must lie inside the data.

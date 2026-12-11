@@ -571,6 +571,14 @@ test.
       sensitivity: a lower bound on the test's effect.
   - Meridian: a converted ROI prior, shown only as a labelled sensitivity,
     with the conversion's uncertainty carried draw by draw.
+    - *Result (2026-12-11):* Meridian's prior-based calibration on
+      business E fails the convergence standard regardless of prior
+      shape. A LogNormal from the draws' log mean and sd, a Normal
+      truncated at zero and a LogNormal with the median exact all fail
+      (R-hat up to 1.070, or 3.9% divergences), while the uncalibrated
+      fit is REVIEW. TV stays at 8.06–8.24 in each. This is why phase 2
+      puts the test into hb's and PyMC-Marketing's likelihood
+      ([the four fits](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved)).
 - **Acceptance test**: an experiment simulated from the generator
   (TEST_SEED, `source: "simulated"`), calibrated this way, moves each
   engine towards the truth's switch-off ROI; the naive lift ÷ spend method
@@ -680,6 +688,34 @@ windows move about as much as these tests' effects. Social's estimate is
 13 times its true lift under both methods (the readout check found
 other drivers moving in Quebec, [readout checks](learnings/experiments.md#validate-a-readout-against-the-exact-test-before-calibrating)).
 The placebo interval covers it only because it is wide.
+
+## hb: the test simulated inside the model (v0.11)
+
+With `"calibration_method": "experiment_likelihood"` in an hb fit config,
+each registered one-channel test reaches the fit as an entry in
+`experiment_calibration`, in place of lift-test rows:
+
+```json
+{"channel": "tv", "start_date": "2026-07-20", "weeks": 8, "measured_weeks": 10,
+ "delta_x": {"atlantic": -6832.16}, "lift": -177364.0, "sigma": 100597.18,
+ "experiment": "e-tv-go-dark-atlantic", "revision": 3}
+```
+
+- **What the model predicts:** the channel's effect with the data's spend,
+  less the same with the weekly `delta_x` undone in the test weeks. The
+  prediction covers the treated geos and the measured weeks (cool-down
+  included), through the fit's own adstock and curve, plus any declared
+  synergy with the channel. It is observed against `lift` with `sigma`
+  (the registry's `sqrt(se² + tau²)`).
+- **The export** lists each test's measured lift beside the fit's
+  predicted median and interval (`calibration.experiments`). Phase 2's
+  primary check reads it.
+- **Limits:** the test and its cool-down must lie inside the data, and a
+  channel with creative columns is refused. Measured weeks in the holdout
+  are noted.
+- **Wired:** on a planted test the uncalibrated fit misses by 35.7σ, and
+  the calibrated fit lands within 0.04σ
+  ([learnings](learnings/experiments.md#simulate-a-test-inside-the-model-by-undoing-it)).
 
 ## PyFixest: CRV3 instead of the wild cluster bootstrap
 

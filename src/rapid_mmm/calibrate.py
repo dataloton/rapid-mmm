@@ -22,6 +22,11 @@ methods that didn't disagree), and adds them to the config's own
   ROAS through ``add_cost_per_target_calibration``.
 - hb: the same lift-test rows, plus each registered 2x2 factorial test's
   interaction as a likelihood on its synergy term (``synergy_calibration``).
+  With ``"calibration_method": "experiment_likelihood"`` each one-channel
+  test instead becomes an in-model experiment (``experiment_calibration``):
+  the model simulates the test (its geos, weeks and spend change, through
+  its adstock and curve, over the measured weeks) and observes that
+  prediction against the measured lift (v0.11 phase 2).
 
 Every standard error is sqrt(se^2 + tau^2): the method's own plus the
 placebo check's structural spread. ``stamp`` then writes what was used
@@ -39,6 +44,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from . import registry
+
+# hb's in-model experiment route (calibration_method), v0.11 phase 2.
+EXPERIMENT_LIKELIHOOD = "experiment_likelihood"
 
 
 def repo_root(start: Path) -> Path | None:
@@ -135,14 +143,19 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
     if engine == "meridian" and method == "experiment_prediction":
         return _pull_converted(config, records, config_dir=config_dir, channels=channels,
                                period=period, geos=geos, record=record)
+    in_model = engine == "hb" and method == EXPERIMENT_LIKELIHOOD
     cal = registry.calibration_for(engine, records, list(channels), period,
                                    list(geos) if geos else None,
-                                   meridian_plain=method == registry.PLAIN_ROUTE)
+                                   meridian_plain=method == registry.PLAIN_ROUTE,
+                                   experiment_likelihood=in_model)
     out = dict(config)
-    given = list(config.get("calibration") or [])
+    key = "experiment_calibration" if in_model else "calibration"
+    given = list(config.get(key) or [])
     already = {t.get("experiment") for t in given if isinstance(t, dict)}
-    mode = config.get("calibration_mode", "lift")
-    if engine == "pymc" and mode == "roas":
+    mode = EXPERIMENT_LIKELIHOOD if in_model else config.get("calibration_mode", "lift")
+    if in_model:
+        out[key] = given + [t for t in cal["tests"] if t.get("experiment") not in already]
+    elif engine == "pymc" and mode == "roas":
         found, _ = registry.matching(records, list(channels), period, list(geos) if geos else None)
         roas = []
         for r in found:
@@ -155,7 +168,8 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
         out["synergy_calibration"] = list(config.get("synergy_calibration") or []) + cal["synergy"]
     record["used"] = cal["used"]
     record["notes"] = cal["notes"]
-    record["mode"] = mode if engine == "pymc" else "lift" if engine != "meridian" else "roi_prior"
+    record["mode"] = (mode if engine == "pymc" or in_model
+                      else "lift" if engine != "meridian" else "roi_prior")
     return out, record
 
 

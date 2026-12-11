@@ -162,6 +162,7 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         if t["channel"] not in by_channel:
             raise ValueError(f"calibration names unknown channel {t['channel']!r}")
     synergy_tests = parse_synergy_calibration(config.get("synergy_calibration"), pairs)
+    experiments = parse_experiment_calibration(config.get("experiment_calibration"), by_channel)
     sampling = {"chains": 4, "draws": 1000, "tune": 1000, "target_accept": 0.9, "seed": 0,
                 "cores": None, "nuts_sampler": "pymc", **(config.get("sampling") or {})}
     return {
@@ -190,8 +191,112 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "prior_gate": bool(config.get("prior_gate", False)),
         "analysis_period": period, "holdout": holdout,
         "calibration": tests, "calibration_notes": cal_notes, "sampling": sampling,
-        "synergy_calibration": synergy_tests,
+        "synergy_calibration": synergy_tests, "experiment_calibration": experiments,
     }
+
+
+def parse_experiment_calibration(tests: list | None, channels) -> list[dict]:
+    """In-model experiments (v0.11 phase 2): each names a channel, the test's
+    first week (``start_date``), its ``weeks`` with the spend change, the
+    ``measured_weeks`` its lift covers (from the start, cool-down included),
+    the weekly spend change per treated geo (``delta_x``), and the measured
+    ``lift`` (total over the treated geos and measured weeks) with its
+    ``sigma``. The data's spend in those weeks is the spend with the change;
+    the model simulates the test as the data less the change."""
+    out = []
+    for i, t in enumerate(tests or []):
+        where = f"experiment_calibration[{i}]"
+        if not isinstance(t, dict):
+            raise ValueError(f"{where} must be an object")
+        for k in ("channel", "start_date", "weeks", "delta_x", "lift", "sigma"):
+            if k not in t:
+                raise ValueError(f"{where} needs {k!r}")
+        if t["channel"] not in channels:
+            raise ValueError(f"{where} names unknown channel {t['channel']!r}")
+        weeks = int(t["weeks"])
+        measured = int(t.get("measured_weeks", weeks))
+        if weeks < 1 or measured < weeks:
+            raise ValueError(f"{where}: weeks must be >= 1 and measured_weeks >= weeks")
+        dx = {str(g): float(v) for g, v in dict(t["delta_x"]).items() if float(v) != 0}
+        if not dx:
+            raise ValueError(f"{where}: delta_x changes no geo's spend")
+        sigma, lift = float(t["sigma"]), float(t["lift"])
+        if not (math.isfinite(sigma) and sigma > 0 and math.isfinite(lift)):
+            raise ValueError(f"{where}: lift must be finite and sigma positive")
+        out.append({"channel": t["channel"],
+                    "start_date": _parse_date(t["start_date"], f"{where}.start_date"),
+                    "weeks": weeks, "measured_weeks": measured, "delta_x": dx,
+                    "lift": lift, "sigma": sigma,
+                    **{k: t[k] for k in ("experiment", "revision") if k in t}})
+    return out
+
+
+def experiment_arrays(tests: list[dict], data: dict) -> list[dict]:
+    """Per in-model experiment, the arrays its prediction needs: for the
+    channel in the treated geos over the measured weeks, the lagged spend
+    as in the data (L, geos, weeks) and the same with the change undone
+    (the data's spend less ``delta_x`` in the test weeks)."""
+    import numpy as np
+
+    out = []
+    dates, geos, L = data["dates"], data["geos"], data["l_max"]
+    for i, t in enumerate(tests):
+        where = f"experiment {t.get('experiment', i + 1)} ({t['channel']})"
+        c = data["channels"].index(t["channel"])
+        cols = [j for j, col in enumerate(data["spend_cols"])
+                if data["columns"][col][0] == t["channel"]]
+        if any(data["columns"][data["spend_cols"][j]][1] is not None for j in cols):
+            raise ValueError(f"{where}: the channel has creative columns; an in-model "
+                             "experiment on a channel with creatives isn't built")
+        if t["start_date"] not in dates:
+            raise ValueError(f"{where}: start_date {t['start_date']} is not one of the data's weeks")
+        t0 = dates.index(t["start_date"])
+        if t0 + t["measured_weeks"] > len(dates):
+            raise ValueError(f"{where}: its measured weeks run past the data's last week; "
+                             "the data must cover the test and its cool-down")
+        missing = [g for g in t["delta_x"] if g not in geos]
+        if missing:
+            raise ValueError(f"{where}: delta_x names geo(s) {missing} not in the data "
+                             f"({', '.join(geos)})")
+        gi = np.array([geos.index(g) for g in t["delta_x"]])
+        tm = np.arange(t0, t0 + t["measured_weeks"])
+        act = data["lagged"][:, cols].sum(axis=1)[:, gi]                     # L,Gt,T
+        d = np.zeros((len(gi), len(dates)))
+        d[:, t0:t0 + t["weeks"]] = -np.array([t["delta_x"][g] for g in t["delta_x"]])[:, None]
+        lag_d = np.zeros((L, *d.shape))
+        for lag in range(L):
+            lag_d[lag, :, lag:] = d[:, :len(dates) - lag]
+        cf = act + lag_d
+        if np.any(cf[:, :, tm] < -1e-9):
+            raise ValueError(f"{where}: undoing the change gives negative spend; check delta_x's sign "
+                             "(the data's spend is the spend with the change)")
+        out.append({"c": c, "gi": gi, "tm": tm, "lag_act": act[:, :, tm], "lag_cf": cf[:, :, tm],
+                    "sc": data["scale"][c, gi], "lift": t["lift"], "sigma": t["sigma"],
+                    "in_holdout": bool((~np.asarray(data["train"], bool))[tm].any())})
+    return out
+
+
+def experiment_lift(xp, data: dict, params: dict, test: dict, sats=None):
+    """The model's prediction of an experiment's lift, in outcome units: the
+    channel's effect (and any declared synergy with it) with the data's
+    spend, less the same with the change undone, summed over the treated
+    geos and measured weeks. ``sats``: the (C,G,T) saturated series, needed
+    when the channel has a declared synergy. Works on numpy and PyTensor."""
+    c, gi, tm = test["c"], test["gi"], test["tm"]
+    wl = adstock_weights(xp, params["alpha"], data["l_max"])[c]                   # L
+    s = {}
+    for k in ("act", "cf"):
+        x = xp.tensordot(wl, test[f"lag_{k}"], axes=1) / test["sc"][:, None]     # Gt,Tm
+        s[k] = saturate(xp, x, params, data["saturation"], c)
+    diff = s["act"] - s["cf"]
+    lift = params["beta"][gi, c][:, None] * diff
+    for q, (a, b) in enumerate(data["interactions"]):
+        if c in (a, b):
+            if sats is None:
+                raise ValueError("the channel has a declared synergy: pass the saturated series")
+            other = b if a == c else a
+            lift = lift + params["gamma"][q] * diff * sats[other][gi][:, tm]
+    return (data["ymean"][gi][:, None] * lift).sum()
 
 
 def parse_synergy_calibration(tests: list | None, pairs: list[tuple[str, str]]) -> list[dict]:
@@ -567,7 +672,7 @@ def prepare(spec: dict, panel: dict) -> dict:
     share_mat = np.zeros((len(channels), len(creative_names)))
     for k, n in enumerate(creative_names):
         share_mat[creative_chan[k], k] = share[n]
-    return {
+    data = {
         "spend_cols": cols, "lagged": lagged, "col_chan": col_chan,
         "col_chan_mat": col_chan_mat, "plain": plain, "creative_sel": creative_sel,
         "creative_chan": creative_chan, "share_mat": share_mat,
@@ -593,6 +698,9 @@ def prepare(spec: dict, panel: dict) -> dict:
         "synergy_calibration": spec.get("synergy_calibration") or [],
         **plan_arrays(spec, geos, dates, channels, train, x_ref, scale, ymean),
     }
+    data["experiment_calibration"] = spec.get("experiment_calibration") or []
+    data["experiments"] = experiment_arrays(data["experiment_calibration"], data)
+    return data
 
 
 def plan_arrays(spec: dict, geos, dates, channels, train, x_ref, scale, ymean) -> dict:
@@ -774,6 +882,11 @@ def build_model(data: dict):
             lift = data["ymean"][g] * params["beta"][g, c] * (
                 s(test["x"] + test["delta_x"]) - s(test["x"]))
             pm.Normal(f"lift_test_{i}", lift, test["sigma"], observed=test["delta_y"])
+        # In-model experiments (v0.11 phase 2): the model's own simulation of
+        # each test, observed against its measured lift.
+        for i, test in enumerate(data.get("experiments") or []):
+            pm.Normal(f"experiment_{i}", experiment_lift(pt, data, params, test, sats),
+                      test["sigma"], observed=test["lift"])
         # A 2x2 test's interaction contrast, (both - A - B + neither), is
         # gamma * (s_a' - s_a) * (s_b' - s_b) in each geo where both changed.
         for i, test in enumerate(data["synergy_calibration"]):
@@ -976,6 +1089,48 @@ def load_saved(model_dir: str | Path):
 
 
 # ----------------------------------------------------------------- export
+
+def predict_experiments(data: dict, post: dict, keep) -> list:
+    """Per in-model experiment, its predicted lift at each kept draw (the
+    same function the model observes)."""
+    import numpy as np
+
+    preds = [np.zeros(len(keep)) for _ in data.get("experiments") or []]
+    for di, i in enumerate(keep):
+        p = _draw_params(post, i)
+        pp = {**p, "gamma": p.get("gamma", np.zeros(0))}
+        sats = media_terms(np, data, pp, p.get("creative_weight"))[0] if data["interactions"] \
+            else None
+        for k, test in enumerate(data["experiments"]):
+            preds[k][di] = experiment_lift(np, data, pp, test, sats)
+    return preds
+
+
+def experiment_record(data: dict, post: dict, keep, ci_level: float) -> dict:
+    """The export's ``calibration.experiments``: each in-model experiment's
+    measured lift, sigma and the fit's prediction (median and interval)."""
+    import numpy as np
+
+    if not data.get("experiments"):
+        return {}
+    lo, hi = (1 - ci_level) / 2 * 100, (1 + ci_level) / 2 * 100
+    rows = []
+    for t, test, pred in zip(data["experiment_calibration"], data["experiments"],
+                             predict_experiments(data, post, keep)):
+        rows.append({**{k: t[k] for k in ("experiment", "revision") if k in t},
+                     "channel": t["channel"], "start_date": t["start_date"],
+                     "weeks": t["weeks"], "measured_weeks": t["measured_weeks"],
+                     "delta_x": t["delta_x"], "measured_lift": t["lift"], "sigma": t["sigma"],
+                     "predicted_lift": {"median": float(np.median(pred)),
+                                        "ci": [float(np.percentile(pred, lo)),
+                                               float(np.percentile(pred, hi))]},
+                     **({"note": "the measured weeks overlap the holdout"}
+                        if test["in_holdout"] else {})})
+    return {"experiments": rows,
+            "experiments_method": "Each test simulated inside the model (its geos, weeks and "
+                                  "spend change, through the adstock and curve, over the measured "
+                                  "weeks) and observed against the measured lift"}
+
 
 def _draw_params(post: dict, i: int) -> dict:
     return {k: v[i] for k, v in post.items()}
@@ -1312,6 +1467,7 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         "notes": notes, "health": health, "carryover": carry,
         "calibration": calibration_record(spec["calibration"], spec["calibration_notes"]) | {
             "method": "Lift tests as an extra likelihood term in the hb model"}
+        | experiment_record(data, post, keep, ci_level)
         | ({"synergy": {
             "method": "2x2 factorial interactions as a likelihood on the synergy term: "
                       "gamma * (s_a' - s_a) * (s_b' - s_b) summed over the both-changed geos",

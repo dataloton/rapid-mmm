@@ -36,6 +36,13 @@ have the details. All data in the repo is synthetic.
   every installed version, stops without AVX2, runs the `-m meridian`
   checks, fits a committed config and uploads the export
   ([RELEASING](docs/RELEASING.md#6-a-meridian-fit-meridianyml)).
+- **hb simulates a registered test inside the model**
+  (`"calibration_method": "experiment_likelihood"`). The model predicts
+  the test's lift (its treated geos, weeks and spend change, through the
+  fit's adstock and curve, over the measured weeks) and observes it
+  against the measured lift. The export lists each test's measured lift
+  beside the fit's prediction (`calibration.experiments`)
+  ([decision](docs/DECISIONS.md#hb-simulates-each-test-inside-the-model-2026-12-11)).
 
 ### Changed
 

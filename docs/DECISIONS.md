@@ -469,6 +469,89 @@ Entries don't get deleted. A reversed decision is struck through with
 - **`differ_in_certainty` still calibrates in v0.10.0** (the methods agree on the size). Calibration uses PyFixest's interval whenever PyFixest ran, not the wider of the two; v0.11 uses the wider one ([experiments.md](experiments.md#planned-for-v011)).
 - **Where:** `analysis.single_method_note`, `registry.matching`; [tools.md](tools.md#analyze_experiment).
 
+## v0.11 plan
+
+From the plan review on 2026-12-11. The plan is
+[fitting_plans/v0.11_plan.md](fitting_plans/v0.11_plan.md).
+
+### Phase 1's readouts come before phase 2's refits (2026-12-11, Youssef)
+- **Decision:** the single-geo readout (phase 1) lands before any experiment enters a model (phase 2).
+- **Reason:** business E's tests each treat one region, so an automated two-method readout of them needs the single-geo readout first.
+- **Meanwhile:** E's hand-entered records still calibrate, through the manual route (a record with no `analysis` block).
+- **Where:** [v0.11 plan, Order](fitting_plans/v0.11_plan.md#order).
+
+### E's calibrated fits use the hand-entered TV record (2026-12-11, Youssef)
+- **Decision:** phase 2's calibrated fits of business E use the hand-entered TV go-dark record. Phase 1's automated readout of the same test is reported beside it.
+- **Reason:** only the calibration then changes between arms, and the record is already validated against the exact test (−177,364 against a true −176,028).
+- **Rejected:** calibrating on the automated readout.
+- **Where:** [v0.11 plan, phase 2](fitting_plans/v0.11_plan.md#business-e).
+
+### Business D's tests are simulated by its generator in a separate test panel (2026-12-11, Youssef)
+- **Decision:** D's experiments are simulated tests read by `analyze_experiment`, never `truth.json` lifts entered into a registry.
+- **Why a separate panel:** the generator can't put a test inside D's 156 weeks without changing D's committed data, and its weeks past the history are noise-free.
+  - So the test weeks are appended to the history with noise from a separate seed.
+  - The history stays byte-identical to `weekly.csv`, with a test checking it.
+  - This is a generator code change, not a data change.
+- **Truth for the test:** from the generator run with and without it, used only to judge.
+- **Rejected:** entering `planned_windows` lifts from `truth.json` as records; a test inside the history.
+- **Where:** [v0.11 plan, business D](fitting_plans/v0.11_plan.md#business-d).
+
+### D's test is a TV heavy-up whose per-dollar lift is at most half TV's true direct ROI (2026-12-11, Youssef)
+- **Decision:** over the measured weeks, the test's true per-dollar lift is at most half TV's true direct ROI (0.40 or less, against 0.80). The condition is checked with the generator before the test is simulated.
+- **Reason:** lift ÷ spend and the in-model likelihood must predict different outcomes, or the test can't tell them apart (on E they agree by chance). D's 1.6× Quebec flight gave 0.30, so the condition is reachable.
+- **If no detectable design meets it:** stop and ask; it isn't weakened after seeing designs.
+- **Rejected:** a go-dark, whose per-dollar lift with the cool-down sits above direct ROI on D (1.21), because the brand effect counts.
+- **Where:** [v0.11 plan, business D](fitting_plans/v0.11_plan.md#business-d).
+
+### Phase 2's primary check: the prediction of the test against its true lift (2026-12-11, Youssef)
+- **Decision:** a calibrated fit is judged by its prediction of the test (median and 90% interval) against the generator's true lift for that exact test, compared with an arm that differs only by the likelihood: E's current fit, D's data-only refit.
+  - **Helps:** the error falls by at least 25% and the interval covers the true lift.
+  - **Small move:** the error falls by less than that, or without the interval covering.
+  - **Not helping:** the error doesn't fall.
+
+  The current fits' predictions of E's test are recorded before any refit.
+- **ROI movement is reported, not judged.** It is measured against both truths; the 25%-of-gap rule uses direct ROI, as E's and D's plans judge recovery against direct. Switch-off ROI is the upper reference.
+- **Reason:** the likelihood acts on the test's prediction. One test can fix that without moving a 156-week average, as the prior route showed (Meridian's TV 8.12 → 8.24).
+- **Rejected:** judging by ROI movement toward switch-off ROI.
+- **Where:** [v0.11 plan, success criteria](fitting_plans/v0.11_plan.md#success-criteria-fixed-2026-12-11).
+
+### D keeps a data-only arm (2026-12-11, Youssef)
+- **Decision:** D is refitted on the extended panel twice, with and without the test's likelihood.
+- **Reason:** without the data-only arm, a move from the test weeks' own data would be credited to the calibration.
+- **Rejected:** comparing the calibrated refit with the committed plan fits.
+- **Where:** [v0.11 plan, business D](fitting_plans/v0.11_plan.md#business-d).
+
+### The single-geo readout is never registered on its own (2026-12-11, Youssef)
+- **Decision:** the single-geo readout is the frequentist half of the two-method rule. A one-method result stays a readout, as in v0.10.0.
+- **Reason:** calibration needs both methods to agree ("Calibration needs both analysis methods", above).
+- **Where:** [v0.11 plan, phase 1](fitting_plans/v0.11_plan.md#phase-1-better-readouts).
+
+### The sizing rule's breakeven depends on the KPI (2026-12-11, Youssef)
+- **Decision:**
+  - **Revenue KPI:** breakeven ROI 1.0 by default, or the readiness questionnaire's margin when it's answered.
+  - **Unit or lead KPI:** the questionnaire's margin or value per unit.
+  - **Neither given:** the design says the breakeven can't be set and sizes nothing at it.
+
+  The design always says which breakeven it used.
+- **Reason:** an ROI of 1.0 means nothing for units or leads; a default there would size a test at an arbitrary effect.
+- **Rejected:** 1.0 as the default for every KPI (Claude's recommendation, changed).
+- **Where:** [v0.11 plan, phase 3](fitting_plans/v0.11_plan.md#phase-3-a-sizing-rule-that-doesnt-rely-on-one-engine).
+
+### Meridian fits run on GitHub's standard runner first (2026-12-11, Youssef)
+- **Decision:** the hand-started Meridian workflow uses `ubuntu-latest`. If a fit fails on memory, stop and ask before using a paid runner.
+- **Reason:** this laptop has no AVX2; the standard runner costs nothing on a public repository.
+- **Where:** [v0.11 plan, Meridian fits](fitting_plans/v0.11_plan.md#meridian-fits-on-github-actions).
+
+### v0.10.1 is a docs-only release of its own (2026-12-11, Youssef)
+- **Decision:** the CHANGELOG tidy and the 19/20 knowledge-base count fix ship now as v0.10.1, a small pull request to `main`, with short product-style release notes like v0.10.0's.
+- **Reason:** the tidied notes should be what the release page shows, without waiting for v0.11.
+- **Rejected:** folding it into v0.11.
+- **Where:** [v0.11 plan, phase 0](fitting_plans/v0.11_plan.md#phase-0-housekeeping-v0101).
+
+### The advise tool comes after grades round 3 (2026-12-11, Youssef)
+- **Decision:** phase 5 (`advise`) follows phase 4, so it can attach the round 3 grades' entries. It may move earlier if phases 2–4 stall on reviewer decisions.
+- **Where:** [v0.11 plan, phase 5](fitting_plans/v0.11_plan.md#phase-5-the-advise-tool).
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

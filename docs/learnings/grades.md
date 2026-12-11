@@ -112,6 +112,17 @@ is now "Convergence (undefined R-hat)", and a test checks that names
 are unique in the builders, in every committed export and after the
 standard is applied.
 
+hb had its own R-hat loop. It skipped every non-finite value and started
+the maximum at 0.0, so a one-chain hb fit wrote `max_r_hat: 0.0` and
+passed. A default value that is also a passing value hides a check that
+never ran. Both engines now call one function
+(`health_rules.rhat_summary`). It leaves `max_r_hat` out when no element
+has a finite R-hat, and readers treat an absent `max_r_hat` on an MCMC
+fit as a failure (`health_rules.rhat_status`), never as "not checked".
+Older records keep their status because they always carry a finite
+`max_r_hat`. A test reads every committed export and timing to confirm
+it (2026-12-11).
+
 ## Prior ROI draws take the posterior's path
 
 Prior ROI draws are only comparable with the posterior's if they're read

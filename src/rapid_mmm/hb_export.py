@@ -71,6 +71,7 @@ from .experiment_config import (
 )
 from .experiment_config import flag as _flag
 from .health_rules import fit_checks as _checks
+from .health_rules import rhat_summary as shared_rhat_summary
 
 SATURATIONS = ("logistic", "hill")
 MIN_PYMC = (5, 10)
@@ -955,22 +956,25 @@ def sample(model, sampling: dict, stats_out: dict | None = None):
 
 def diagnostics(free: dict, diverging) -> dict:
     """Max R-hat and min bulk ESS over every free parameter's elements,
-    computed on (chain, draw) arrays, which ArviZ 0.x and 1.x both accept."""
+    computed on (chain, draw) arrays, which ArviZ 0.x and 1.x both accept.
+
+    R-hat follows the shared rule (``health_rules.rhat_summary``, as
+    PyMC-Marketing): elements constant across draws are left out and listed
+    in ``r_hat_constant``; a NaN on a varying element (one chain, a chain
+    that didn't move) is listed in ``r_hat_undefined`` and fails health.
+    Before 2026-12-11 every non-finite R-hat was skipped, so a one-chain fit
+    reported R-hat 0.0 and passed."""
     import arviz as az
     import numpy as np
 
-    worst_r, worst_r_name, worst_e, worst_e_name = 0.0, None, math.inf, None
+    worst_e, worst_e_name = math.inf, None
     for name, arr in free.items():
         flat = arr.reshape(arr.shape[0], arr.shape[1], -1)
         for j in range(flat.shape[2]):
-            x = flat[:, :, j]
-            r = float(np.asarray(az.rhat(x)))
-            e = float(np.asarray(az.ess(x, method="bulk")))
-            if math.isfinite(r) and r > worst_r:
-                worst_r, worst_r_name = r, name
+            e = float(np.asarray(az.ess(flat[:, :, j], method="bulk")))
             if math.isfinite(e) and e < worst_e:
                 worst_e, worst_e_name = e, name
-    return {"max_r_hat": worst_r, "max_r_hat_parameter": worst_r_name,
+    return {**shared_rhat_summary(free),
             "min_ess_bulk": worst_e if math.isfinite(worst_e) else None,
             "min_ess_parameter": worst_e_name,
             "divergences": int(np.asarray(diverging).sum()),
@@ -1390,10 +1394,13 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         for lvl in fit.values():
             lvl.pop("test", None)
     diag = meta["diagnostics"]
+    # max_r_hat is absent when no element has a finite R-hat (one chain);
+    # fits saved before 2026-12-11 have no r_hat_constant/r_hat_undefined.
     health = {"source": meta["engine"], **{k: diag[k] for k in (
-        "max_r_hat", "max_r_hat_parameter", "divergences", "draws", "min_ess_bulk",
-        "min_ess_parameter")}, "fit": fit,
-        **{k: diag[k] for k in ("sampler", "sampling_seconds") if k in diag}}
+        "divergences", "draws", "min_ess_bulk", "min_ess_parameter")}, "fit": fit,
+        **{k: diag[k] for k in ("max_r_hat", "max_r_hat_parameter", "r_hat_constant",
+                                "r_hat_undefined", "sampler", "sampling_seconds")
+           if k in diag}}
     health.update(holdout_health(spec, data))
     checks = _checks(health)     # R-hat, divergences and ESS: health_rules
     order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}

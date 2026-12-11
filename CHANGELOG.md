@@ -86,6 +86,19 @@ have the details. All data in the repo is synthetic.
   R-hat)". The thresholds are unchanged. Where:
   `pymc_export.rhat_summary`, used by `extract_health` and the planted
   checks; `health_rules.sampler_checks`.
+- **The same R-hat rule in hb.** hb skipped every non-finite R-hat, so a
+  one-chain hb fit reported R-hat 0.0 and passed health. hb's
+  `diagnostics` now uses the shared rule (`health_rules.rhat_summary`,
+  which PyMC-Marketing's `rhat_summary` also calls): constant elements
+  are left out and listed in `r_hat_constant`, and an undefined R-hat on
+  a varying element is listed in `r_hat_undefined` and fails health as
+  "Convergence (undefined R-hat)". `max_r_hat` is left out when no
+  element has a finite R-hat. It is never written as 0.0. The scripts
+  that read it (`hb_coverage.py`, `numpyro_timing.py`) count an absent
+  or undefined R-hat as a convergence failure
+  (`health_rules.rhat_status`). Committed exports and timings carry
+  `max_r_hat` and none of the new keys, so they load with the status
+  they had. A test checks every one.
 - **Meridian's converted prior: the family is a choice, and recorded.**
   `converted_prior_family` in a fit config chooses it:
   - `"lognormal_median"` (the default): a LogNormal with the product

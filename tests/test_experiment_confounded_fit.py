@@ -34,10 +34,12 @@ Fixed 2026-12-11, before any fit on this scenario, and not tuned to results:
      shown: data-only fit already finds this test (miss X sigma)", never
      as a pass.
   3. Neither arm's fit fails the shared convergence standard (R-hat <= 1.01
-     pass, <= 1.05 review; divergences 0 pass, <= 1% review). R-hat is
-     each engine's own: PyMC-Marketing's leaves out elements constant
-     across draws, lists them, and fails a NaN on a varying one; hb's
-     skips non-finite values (it runs 4 chains here, so none arise).
+     pass, <= 1.05 review; divergences 0 pass, <= 1% review). R-hat
+     follows one rule in both engines (health_rules.rhat_summary, since
+     2026-12-11): elements constant across draws are left out and
+     listed, and a NaN on a varying one fails. The hb runs on record
+     used hb's earlier rule, which skipped non-finite values. With 4
+     chains none arose, so their R-hat is the same under either rule.
 - Reported, not judged: the direction and size of the data-only error
   ((median without - measured) / measured; above 0 overstates the cut's
   effect), each arm's 90% interval, the R-hat elements left out, and

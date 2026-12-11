@@ -39,6 +39,7 @@ from .experiment_config import (  # noqa: F401  (calibration_record: re-exported
 from .history import record_run
 from .health_rules import HOLDOUT_MAPE_REVIEW  # noqa: F401  (re-exported)
 from .health_rules import fit_checks as _checks
+from .health_rules import rhat_summary as shared_rhat_summary
 from .export_common import (
     CONTRACTION_DRAWS,
     DEFAULT_MULTIPLIERS,
@@ -648,33 +649,13 @@ def rhat_summary(mmm) -> dict:
     An element constant across every draw has no R-hat (NaN) and is left
     out, listed in ``r_hat_constant``. A NaN R-hat on an element that
     varies (one chain, say) is not left out: it is listed in
-    ``r_hat_undefined``, and the shared standard fails it."""
-    import arviz as az
-    import numpy as np
-
+    ``r_hat_undefined``, and the shared standard fails it. The rule is
+    ``health_rules.rhat_summary``, which hb uses too."""
     free = [v.name for v in mmm.model.free_RVs]
     post = mmm.idata["posterior"].to_dataset()
-    post = post[[v for v in free if v in post] or list(post.data_vars)]
-    r = az.rhat(post)
-    r = r.to_dataset() if hasattr(r, "to_dataset") else r
-    best, constant, undefined = None, [], []
-    for name in r.data_vars:
-        vals = np.asarray(post[name].transpose("chain", "draw", ...).values, dtype=float)
-        rh = np.asarray(r[name].values, dtype=float).reshape(vals.shape[2:])
-        flat = vals.reshape(vals.shape[0] * vals.shape[1], -1)
-        const = (flat.max(axis=0) == flat.min(axis=0)).reshape(rh.shape)
-        for idx in np.ndindex(rh.shape):
-            label = name + (str(list(idx)) if idx else "")
-            if np.isnan(rh[idx]):
-                (constant if const[idx] else undefined).append(label)
-            elif best is None or rh[idx] > best[0]:
-                best = (float(rh[idx]), name)
-    out: dict = {"r_hat_constant": constant}
-    if best:
-        out["max_r_hat"], out["max_r_hat_parameter"] = best
-    if undefined:
-        out["r_hat_undefined"] = undefined
-    return out
+    names = [v for v in free if v in post] or list(post.data_vars)
+    return shared_rhat_summary({n: post[n].transpose("chain", "draw", ...).values
+                                for n in names})
 
 
 def extract_health(mmm, fit_seed: int | None = None) -> dict:

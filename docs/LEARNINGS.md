@@ -233,6 +233,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.10 · A tool that writes files defaults to a git-ignored folder inside the one it was given, writes paths relative to it, and replaces committed outputs only when that folder is passed explicitly; test it on a copy without the truth file. [→](learnings/grades.md#a-tool-that-writes-files)
 - 2026-12-10 · v0.10 · A status raised by the shared standard rewrites the summary too (R36), keeping the engine's text as `engine_summary`, even when it is None, so a second pass doesn't nest. [→](learnings/grades.md#export-status-follows-the-shared-standard)
 - 2026-12-11 · v0.11 · Health checks are matched by name, so two with one name drop one: the undefined-R-hat FAIL was named "Convergence" and showed as PASS beside a finite R-hat; now "Convergence (undefined R-hat)", and a test keeps names unique. [→](learnings/grades.md#export-status-follows-the-shared-standard)
+- 2026-12-11 · v0.11 · A default that is also a passing value hides a check that never ran: hb's R-hat loop started at 0.0 and skipped NaN, so a one-chain fit passed; both engines now share `health_rules.rhat_summary`, and an absent `max_r_hat` on an MCMC fit reads as FAIL (`rhat_status`). [→](learnings/grades.md#export-status-follows-the-shared-standard)
 
 ## Datasets
 

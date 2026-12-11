@@ -1,0 +1,102 @@
+name: meridian-fit
+
+# Fits Meridian from a committed fit config on a hosted runner (Meridian
+# needs AVX2, which the development laptop lacks) and uploads the export,
+# the saved model, the runner's CPU and the installed package versions as
+# the artifact meridian-<name>. The export is downloaded into the
+# git-ignored results/, diffed against any committed export, and committed
+# under a new name: committed exports are never overwritten. Started by hand
+# only (docs/RELEASING.md says how); it never runs on push or pull_request
+# (tests/test_meridian_workflow.py checks). GitHub lists a workflow_dispatch
+# workflow only once the file is on the default branch; pick the branch with
+# `gh workflow run meridian.yml --ref <branch>`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: "A committed fit config, e.g. data/business_e/configs/meridian_calibrated.json (its sampling.seed is the seed)"
+        type: string
+        required: true
+      name:
+        description: "The export folder's name (letters, digits, _ and -)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  fit:
+    # ubuntu-latest has 4 vCPU and 16 GB on a public repository. A business D
+    # fit took 2,408 s elsewhere (data/business_d/meridian_runs.json); if a fit
+    # runs out of memory, stop and ask before a paid runner (v0.11 plan).
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      # Meridian at the version of the committed fits (their model_info's
+      # engine, and meridian_runs.json's environment). Every other package
+      # is recorded below, not pinned: those fits recorded only Meridian's
+      # and Python's versions.
+      - name: Install
+        run: >-
+          python -m pip install -e ".[dev]"
+          "google-meridian[schema]==2.2.2"
+      - name: Check the inputs
+        env:
+          CONFIG: ${{ inputs.config }}
+          NAME: ${{ inputs.name }}
+        run: |
+          [[ "$NAME" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "name must be letters, digits, _ or -"; exit 1; }
+          git ls-files --error-unmatch -- "$CONFIG" > /dev/null || { echo "config must be a committed file"; exit 1; }
+          mkdir -p out
+      # A fit without AVX2 can't run: stop here rather than fail inside JAX or
+      # TensorFlow. lscpu.txt is uploaded either way.
+      - name: Runner CPU (fails without AVX2)
+        run: |
+          lscpu | tee out/lscpu.txt
+          if grep -qw avx2 /proc/cpuinfo; then echo "AVX2: yes"; else echo "AVX2: no"; exit 1; fi
+      - name: Record installed versions
+        run: |
+          python --version | tee out/versions.txt
+          python -m pip freeze | tee -a out/versions.txt
+      # The Meridian-only code paths (priors in Meridian's own float type and
+      # order) are checked before a fit relies on them (LEARNINGS: tooling).
+      - name: Meridian checks
+        run: python -m pytest -q -m meridian tests/test_meridian_plan.py 2>&1 | tee out/meridian_checks.txt
+        shell: bash -o pipefail {0}
+      - name: Fit
+        env:
+          CONFIG: ${{ inputs.config }}
+          NAME: ${{ inputs.name }}
+        run: |
+          # The export goes to out/, so "experiments": "auto" can't find the
+          # registry beside it: use the config's business folder's registry
+          # (data/<business>/experiments), when it has one.
+          # A config left on "auto" with no registry there would fit
+          # uncalibrated in silence: stop instead.
+          reg="$(dirname "$(dirname "$CONFIG")")/experiments"
+          if [ -d "$reg" ]; then
+            export MMM_EXPERIMENTS="$PWD/$reg"
+          elif python -c 'import json, sys; sys.exit(json.load(open(sys.argv[1])).get("experiments", "auto") != "auto")' "$CONFIG"; then
+            echo "the config takes its registry from the workspace (\"experiments\": \"auto\"), and $reg doesn't exist: name the registry in the config, or set \"experiments\": false"
+            exit 1
+          fi
+          echo "MMM_EXPERIMENTS=${MMM_EXPERIMENTS:-unset}" | tee out/fit_log.txt
+          start=$(date +%s)
+          rapid-mmm-fit --config "$CONFIG" --out "out/$NAME" 2>&1 | tee -a out/fit_log.txt
+          echo "fit_seconds=$(( $(date +%s) - start ))" | tee out/fit_seconds.txt
+        shell: bash -o pipefail {0}
+      # Uploaded even when a step fails, so the CPU, versions and log of a
+      # failed run are kept.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: meridian-${{ inputs.name }}
+          path: out/
+          if-no-files-found: error

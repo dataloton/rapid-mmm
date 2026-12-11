@@ -6,6 +6,11 @@ type: software
 authors:
   - family-names: "Hakim"
     given-names: "Youssef"
+    email: "youssef.hakim.ca@gmail.com"
+contact:
+  - family-names: "Hakim"
+    given-names: "Youssef"
+    email: "youssef.hakim.ca@gmail.com"
 version: "0.10.1"
 date-released: "2026-12-11"
 license: MIT

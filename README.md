@@ -283,3 +283,10 @@ and [RELEASING.md](docs/RELEASING.md) how a release is made.
 ## License
 
 [MIT](LICENSE).
+
+## Contact
+
+Youssef Hakim, youssef.hakim.ca@gmail.com. For bugs and questions,
+please use [issues](https://github.com/dataloton/rapid-mmm/issues) or
+[Discussions](https://github.com/dataloton/rapid-mmm/discussions); for
+security problems, [SECURITY.md](SECURITY.md).

@@ -4,6 +4,11 @@ Thank you for considering a contribution. I maintain Rapid MMM on my own,
 so a clear issue or a small, well-tested pull request helps most. Please
 read this page and the [code of conduct](CODE_OF_CONDUCT.md) first.
 
+- **Conduct reports:** privately, by email to youssef.hakim.ca@gmail.com.
+- **Security problems:** privately, through the Security tab's
+  **Report a vulnerability** ([SECURITY.md](SECURITY.md)), never in a
+  public issue.
+
 ## Setup
 
 Rapid MMM needs Python 3.12 or 3.13.

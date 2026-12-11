@@ -13,13 +13,16 @@ are not tolerated.
 
 ## Reporting
 
-Please report through GitHub's private channels, not in a public thread:
+Please report privately by email to youssef.hakim.ca@gmail.com, not in a
+public thread. Say what happened, where (a link to the comment, issue or
+pull request helps), and when. Only I read these reports.
 
-- **On a comment, issue, pull request or discussion:** use its "..." menu,
-  choose **Report content**, then **Report to repository admins**. Only I
-  see the report.
-- **For anything GitHub itself should act on** (spam, threats, abuse
-  across GitHub): choose **Report to GitHub** in the same menu.
+For anything GitHub itself should act on (spam, threats, abuse across
+GitHub), you can also use the content's "..." menu and choose
+**Report content**, then **Report to GitHub**.
+
+Security problems are not conduct reports: report them through the
+Security tab, as [SECURITY.md](SECURITY.md) explains.
 
 I read every report, keep the reporter's identity private, and act on it
 following the Covenant's enforcement guidelines (correction, warning,

@@ -1,0 +1,64 @@
+{
+  "id": "benchmark-prior-pins-carryover",
+  "title": "A benchmark carryover prior that is wrong for the brand pins the posterior at its edge",
+  "status": "hypothesis",
+  "status_note": "Expected on business E (planted CTV 0.5 and OOH 0.6 lie above Robyn's ranges); no fit with these priors has run yet. The signal's test uses constructed draws.",
+  "engines": [
+    "hb",
+    "pymc-marketing",
+    "meridian"
+  ],
+  "symptom": {
+    "signal": "prior_edge",
+    "reads": [
+      "rapid_mmm.priors.prior_vs_posterior on carryover alpha (or ROI): prior and posterior 90% intervals and medians (the plan's c4 table)"
+    ],
+    "fires_when": "The posterior interval is at least min_narrowing narrower than the prior's, one end lies within tolerance of the prior's same end, and the posterior median has moved towards that end.",
+    "thresholds": {
+      "tolerance": 0.05,
+      "min_narrowing": 0.5
+    },
+    "thresholds_chosen": "0.05 is business E's plan rule (point 4); 0.5 chosen by Claude on 2026-12-09 before any fit."
+  },
+  "diagnosis": "Carryover priors from Robyn's reference ranges (TV 0.3-0.8, digital 0-0.3) are a rule of thumb, not estimates for this brand. Where a brand's carryover lies beyond the range, the posterior piles against the prior's edge: the reported carryover is the prior's, and the effect it can't carry moves to a correlated channel or the baseline.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Label a pinned channel's carryover prior-decided wherever it's shown.",
+      "kind": "reporting",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 2,
+      "action": "Refit with a wider prior for that channel as a labelled sensitivity, if the reviewer asks.",
+      "kind": "config",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 3,
+      "action": "If the totals stay close under the wider prior, say the prior changed the split, not the answer.",
+      "kind": "reporting",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business E",
+      "run": "docs/fitting_plans/business_e.md point 4",
+      "shows": "Planted CTV 0.5 and OOH 0.6 lie above their Robyn bounds; no fit yet.",
+      "test": "tests/test_knowledge.py::test_prior_edge_fires_on_constructed_draws"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#carryover-priors-by-channel-type-point-8a-r25"
+  ],
+  "learnings": [
+    "docs/learnings/engines.md#robyns-theta-is-each-engines-alpha-truncated"
+  ],
+  "grade_cap": "B",
+  "shared_blind_spot": false,
+  "added": "2026-12-09"
+}

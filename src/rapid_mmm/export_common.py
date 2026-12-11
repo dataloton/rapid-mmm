@@ -202,6 +202,56 @@ CARRY_FORWARD = ("calibration", "calibration_experiments", "data_fingerprint",
                  "spend_range", "spend_range_geo", "spend_range_weeks")
 
 
+CONTRACTION_DRAWS = 1000        # Phase 3 round 2 (R4): prior and posterior ROI draws for contraction
+POSTERIOR_ROI_METHOD = ("Posterior ROI draws for contraction, no refit: draws taken from the saved "
+                        "posterior with the export's seed and read through the same switch-off ROI "
+                        "path as the export's own draws (which stay as they are).")
+
+
+def thin_indices(total: int, n: int, seed: int = 0):
+    """The exporters' draw selection: ``n`` of ``total`` draws without
+    replacement, sorted, from numpy's default_rng(seed)."""
+    import numpy as np
+
+    return np.sort(np.random.default_rng(seed).choice(total, size=min(n, total), replace=False))
+
+
+STATUS_REGRADE_REASON = (
+    "The export's health status was more lenient than the shared convergence standard "
+    "(health_rules: R-hat 1.01/1.05, divergences 0/1%, ESS 400/100); status bug fix: "
+    "health_rules.apply_standard, called by the Meridian exporter, committed with this re-grade. "
+    "Only status and checks change; model_health already applied the standard on load.")
+
+
+def regrade_status(export_dir: str | Path, *, date: str, reason: str = STATUS_REGRADE_REASON) -> dict:
+    """Put a saved export's health status on the shared convergence standard
+    in place, without refitting, and record it in ``model_info.json``
+    ``health.regraded`` (date, reason, "no refit", the status and verdict
+    before and after). Returns {} and writes nothing when the status already
+    follows the standard."""
+    from dataclasses import replace
+
+    from .health_rules import apply_standard
+    from .results import MMMResults
+
+    export_dir = Path(export_dir)
+    p = export_dir / "model_info.json"
+    info = json.loads(p.read_text(encoding="utf-8"))
+    health = info.get("health") or {}
+    fixed = apply_standard(health)
+    if fixed == health:
+        return {}
+    res = MMMResults.load(export_dir)
+    note = {"date": date, "reason": reason, "refit": "no refit",
+            "original_status": health.get("status"), "new_status": fixed["status"],
+            "original_verdict": replace(res, health=health).model_health()["verdict"],
+            "new_verdict": replace(res, health=fixed).model_health()["verdict"]}
+    fixed["regraded"] = list(health.get("regraded") or []) + [note]
+    info["health"] = fixed
+    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return note
+
+
 def read_info(out_dir: str | Path) -> dict | None:
     """The model_info.json already in an export folder, if any."""
     path = Path(out_dir) / "model_info.json"
@@ -339,3 +389,112 @@ def _fmt(v):
     if v is None:
         return ""
     return round(v, 4) if isinstance(v, float) else v
+
+
+def anomaly_geo_weeks(anomaly_check: str | Path) -> dict[str, list[list[str]]]:
+    """The fit config's ``exclude_geo_weeks`` and ``event_geo_weeks`` from the
+    anomaly rule's output (business D plan point 1): every week of a low
+    event leaves the likelihood; every week of a high event gets its own
+    indicator. Read from the rule's output, never from a data card."""
+    rule = json.loads(Path(anomaly_check).read_text(encoding="utf-8"))
+    out: dict[str, list[list[str]]] = {"exclude_geo_weeks": [], "event_geo_weeks": []}
+    for ev in rule.get("events") or []:
+        key = {"low": "exclude_geo_weeks", "high": "event_geo_weeks"}.get(ev.get("direction"))
+        if key is None:
+            raise ValueError(f"anomaly event has no direction low/high: {ev!r}")
+        out[key] += [[w["geo"], w["date"]] for w in ev["weeks"]]
+    return out
+
+
+# ------------------------------------------------- per-chain summary
+
+CHAIN_SUMMARY_NOTE = ("Per-chain means, for telling a stuck chain from competing modes "
+                      "(rapid_mmm.knowledge): carryover is the adstock decay's mean per "
+                      "channel (averaged over geos where it varies by geo); roi is each "
+                      "channel's switch-off ROI over the draws noted in roi_draws; "
+                      "log_density is the per-draw log-likelihood or target log-probability "
+                      "named in its kind.")
+
+
+def chain_summary(n_chains: int, channels, *, roi=None, carryover=None,
+                  carryover_parameter: str | None = None, log_density=None,
+                  log_density_kind: str | None = None, divergences=None,
+                  roi_draws: str = "every posterior draw", roi_chain=None) -> dict:
+    """A small per-chain block for model_info.json: numbers per chain, no draws.
+
+    Every array has (chain, draw) as its first two axes; a flattened
+    chain-major array (``stack(sample=("chain", "draw"))``) is reshaped by
+    the caller with ``chains_first``. ``roi`` is (chain, draw, channel), or
+    (draws, channel) for a subset of draws with ``roi_chain`` giving each
+    draw's chain. ``carryover`` is (chain, draw, channel, ...): trailing axes
+    (geo) are averaged. ``log_density`` and ``divergences`` are (chain,
+    draw)."""
+    import numpy as np
+
+    n = int(n_chains)
+    chans = [str(c) for c in channels]
+
+    def check(a, what):
+        a = np.asarray(a, dtype=float)
+        if a.shape[0] != n:
+            raise ValueError(f"{what} has {a.shape[0]} chains, expected {n}")
+        return a
+
+    def rnd(v, d):
+        v = float(v)
+        return round(v, d) if math.isfinite(v) else None
+
+    out: dict = {"n_chains": n, "note": CHAIN_SUMMARY_NOTE}
+    if roi is not None:
+        r = np.asarray(roi, dtype=float)
+        if roi_chain is not None:
+            ch = np.asarray(roi_chain, dtype=int)
+            means = np.array([r[ch == k].mean(axis=0) if (ch == k).any() else np.full(r.shape[1], np.nan)
+                              for k in range(n)])
+        else:
+            means = check(r, "roi").mean(axis=1)
+        out["roi"] = {c: [rnd(v, 4) for v in means[:, j]] for j, c in enumerate(chans)}
+        out["roi_draws"] = roi_draws
+    if carryover is not None:
+        a = check(carryover, "carryover")
+        a = a.reshape(n, a.shape[1], a.shape[2], -1).mean(axis=(1, 3))
+        out["carryover"] = {"parameter": carryover_parameter,
+                            "mean": {c: [rnd(v, 4) for v in a[:, j]] for j, c in enumerate(chans)
+                                     if np.isfinite(a[:, j]).any()}}
+    if log_density is not None:
+        lp = check(log_density, "log_density")
+        out["log_density"] = {"kind": log_density_kind,
+                              "mean": [rnd(v, 2) for v in lp.mean(axis=1)],
+                              "sd": [rnd(v, 2) for v in lp.std(axis=1)]}
+    if divergences is not None:
+        out["divergences"] = [int(v) for v in check(divergences, "divergences").sum(axis=1)]
+    return out
+
+
+def split_r_hat(a) -> float:
+    """The largest split R-hat (Gelman et al.) over a (chain, draw, ...)
+    array's trailing elements: each chain is cut in half, and the
+    between-half variance is compared with the within-half variance."""
+    import numpy as np
+
+    a = np.asarray(a, dtype=float)
+    n = a.shape[1] // 2
+    halves = np.concatenate([a[:, :n], a[:, n:2 * n]], axis=0)       # (2 * chain, n, ...)
+    means = halves.mean(axis=1)
+    within = halves.var(axis=1, ddof=1).mean(axis=0)
+    between = n * means.var(axis=0, ddof=1)
+    var = (n - 1) / n * within + between / n
+    with np.errstate(divide="ignore", invalid="ignore"):
+        r = np.sqrt(var / within)
+    r = r[np.isfinite(r)]
+    return float(r.max()) if r.size else float("nan")
+
+
+def chains_first(a, n_chains: int):
+    """A chain-major flattened (chain * draw, ...) array as (chain, draw, ...)."""
+    import numpy as np
+
+    a = np.asarray(a)
+    if a.shape[0] % int(n_chains):
+        raise ValueError(f"{a.shape[0]} draws don't split into {n_chains} chains")
+    return a.reshape(int(n_chains), a.shape[0] // int(n_chains), *a.shape[1:])

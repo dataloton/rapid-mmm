@@ -53,6 +53,20 @@ MROI_STEP = 0.01
 HOLDOUT_MAPE_CAUTION = 0.20
 
 
+def masked_fit(fit: dict) -> dict:
+    """Fit metrics when the engine's holdout carries only masked region-weeks
+    (exclude_geo_weeks; Meridian): the fitted weeks (its Train split) become
+    the fit, and the masked weeks are scored nowhere. Already-cleaned metrics
+    pass through."""
+    out = {}
+    for level, sets in (fit or {}).items():
+        if isinstance(sets, dict) and "train" in sets:
+            out[level] = {"all": sets["train"]}
+        else:
+            out[level] = sets
+    return out
+
+
 INTERPOLATIONS = ("pchip", "linear")
 UNCERTAINTY_KINDS = ("posterior", "model_selection")
 OBJECTIVES = ("mean", "p10")
@@ -649,6 +663,14 @@ class MMMResults:
         marg = (self._total(new, draw) - self._total(cur, draw)) / (c.spend * MROI_STEP)
         return lost, marg
 
+    def roi_draws(self, name: str) -> list[float]:
+        """Switch-off ROI per exported draw (what ``channel_roi``'s interval
+        is taken from); empty without draws or spend."""
+        c = self._channel(name)
+        if not (self.n_draws and c.spend > 0):
+            return []
+        return [self._switch_off(c, d)[0] / c.spend for d in range(self.n_draws)]
+
     def channel_roi(self, name: str) -> dict:
         """ROI by one definition for every engine: switch-off (see ROI_DEFINITION).
         A model with synergies also gets ``own_effect``: the channel's own
@@ -814,6 +836,12 @@ class MMMResults:
         fit = h.get("fit", {})
         level = "national" if "national" in fit else next(iter(fit), None)
         test = (fit.get(level) or {}).get("test") if level else None
+        if h.get("masked_geo_weeks") and not h.get("holdout_window"):
+            # Masked region-weeks (exclude_geo_weeks) are left out of the
+            # likelihood through the engine's holdout; they are not a test set.
+            # Fit is judged on the fitted weeks only (Meridian's Train split).
+            fit = masked_fit(fit)
+            test = None
         if test:
             if test.get("r_squared") is not None and test["r_squared"] < 0:
                 own.setdefault("Goodness of fit", []).append((True, (

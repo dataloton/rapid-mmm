@@ -1,0 +1,204 @@
+{
+  "machine": {
+    "cpu": "AMD EPYC 9V45 96-Core Processor",
+    "avx2": true,
+    "logical_cores": 4,
+    "physical_cores": 2,
+    "ram_gb": 15.6,
+    "os": "Linux-7.0.0-1020-azure-x86_64-with-glibc2.43",
+    "python": "3.12.16",
+    "versions": {
+      "pymc": "6.4.0",
+      "pymc-marketing": "1.5.0",
+      "pytensor": "3.3.8",
+      "numpy": "2.5.5",
+      "arviz": "1.3.0",
+      "numpyro": "0.22.0",
+      "jax": "0.12.1",
+      "jaxlib": "0.12.1"
+    },
+    "github_actions": {
+      "runner_os": "Linux",
+      "runner_arch": "X64",
+      "image": "ubuntu26",
+      "image_version": "20261129.15.1",
+      "workflow": "numpyro-timing",
+      "run": "https://github.com/dataloton/rapid-mmm/actions/runs/48647847791",
+      "ref": "flagship-data",
+      "commit": "a49d3034b9145e4e6c6701058fa6eeae45b7f5a1"
+    }
+  },
+  "settings": {
+    "draws": 500,
+    "tune": 500,
+    "chains": 4,
+    "repeats": 3,
+    "seed": "the config's sampling seed (1), the same every run",
+    "data": "sample business C, 104 weeks x 16 geos",
+    "threads": "OMP/OPENBLAS/MKL = 1, one fit per process",
+    "warmup": true,
+    "timed": "the sampling call only, wall time"
+  },
+  "fits": [
+    {
+      "engine": "hb",
+      "sampler_requested": "pymc",
+      "runs": [
+        {
+          "sampler_used": "pymc",
+          "note": null,
+          "seconds": 53.6,
+          "max_r_hat": 1.058245143631466,
+          "min_ess_bulk": 51.03942583313212,
+          "divergences": 75
+        },
+        {
+          "sampler_used": "pymc",
+          "note": null,
+          "seconds": 54.2,
+          "max_r_hat": 1.058245143631466,
+          "min_ess_bulk": 51.03942583313212,
+          "divergences": 75
+        },
+        {
+          "sampler_used": "pymc",
+          "note": null,
+          "seconds": 54.0,
+          "max_r_hat": 1.058245143631466,
+          "min_ess_bulk": 51.03942583313212,
+          "divergences": 75
+        }
+      ],
+      "sampler_used": "pymc",
+      "note": null,
+      "seconds_median": 54.0,
+      "seconds_min": 53.6,
+      "seconds_max": 54.2,
+      "max_r_hat": 1.058245143631466,
+      "min_ess_bulk": 51.03942583313212,
+      "divergences": 75,
+      "same_draws_every_run": true,
+      "ess_per_second": 0.945
+    },
+    {
+      "engine": "hb",
+      "sampler_requested": "numpyro",
+      "runs": [
+        {
+          "sampler_used": "numpyro",
+          "note": "JAX was already loaded, so its chains may run one after another; start a new process to run them in parallel.",
+          "seconds": 39.8,
+          "max_r_hat": 1.0594072626162856,
+          "min_ess_bulk": 60.802825064891024,
+          "divergences": 16
+        },
+        {
+          "sampler_used": "numpyro",
+          "note": "JAX was already loaded, so its chains may run one after another; start a new process to run them in parallel.",
+          "seconds": 39.9,
+          "max_r_hat": 1.0594072626162856,
+          "min_ess_bulk": 60.802825064891024,
+          "divergences": 16
+        },
+        {
+          "sampler_used": "numpyro",
+          "note": "JAX was already loaded, so its chains may run one after another; start a new process to run them in parallel.",
+          "seconds": 38.3,
+          "max_r_hat": 1.0594072626162856,
+          "min_ess_bulk": 60.802825064891024,
+          "divergences": 16
+        }
+      ],
+      "sampler_used": "numpyro",
+      "note": "JAX was already loaded, so its chains may run one after another; start a new process to run them in parallel.",
+      "seconds_median": 39.8,
+      "seconds_min": 38.3,
+      "seconds_max": 39.9,
+      "max_r_hat": 1.0594072626162856,
+      "min_ess_bulk": 60.802825064891024,
+      "divergences": 16,
+      "same_draws_every_run": true,
+      "ess_per_second": 1.528
+    },
+    {
+      "engine": "pymc",
+      "sampler_requested": "pymc",
+      "runs": [
+        {
+          "sampler_used": "pymc",
+          "note": null,
+          "seconds": 121.4,
+          "max_r_hat": 1.0163543145510265,
+          "min_ess_bulk": 151.38217180120594,
+          "divergences": 66
+        },
+        {
+          "sampler_used": "pymc",
+          "note": null,
+          "seconds": 124.0,
+          "max_r_hat": 1.0163543145510265,
+          "min_ess_bulk": 151.38217180120594,
+          "divergences": 66
+        },
+        {
+          "sampler_used": "pymc",
+          "note": null,
+          "seconds": 124.9,
+          "max_r_hat": 1.0163543145510265,
+          "min_ess_bulk": 151.38217180120594,
+          "divergences": 66
+        }
+      ],
+      "sampler_used": "pymc",
+      "note": null,
+      "seconds_median": 124.0,
+      "seconds_min": 121.4,
+      "seconds_max": 124.9,
+      "max_r_hat": 1.0163543145510265,
+      "min_ess_bulk": 151.38217180120594,
+      "divergences": 66,
+      "same_draws_every_run": true,
+      "ess_per_second": 1.221
+    },
+    {
+      "engine": "pymc",
+      "sampler_requested": "numpyro",
+      "runs": [
+        {
+          "sampler_used": "numpyro",
+          "note": "JAX was already loaded, so its chains may run one after another; start a new process to run them in parallel.",
+          "seconds": 227.2,
+          "max_r_hat": 1.0635341398713543,
+          "min_ess_bulk": 48.430438125406006,
+          "divergences": 5
+        },
+        {
+          "sampler_used": "numpyro",
+          "note": "JAX was already loaded, so its chains may run one after another; start a new process to run them in parallel.",
+          "seconds": 225.3,
+          "max_r_hat": 1.0635341398713543,
+          "min_ess_bulk": 48.430438125406006,
+          "divergences": 5
+        },
+        {
+          "sampler_used": "numpyro",
+          "note": "JAX was already loaded, so its chains may run one after another; start a new process to run them in parallel.",
+          "seconds": 222.7,
+          "max_r_hat": 1.0635341398713543,
+          "min_ess_bulk": 48.430438125406006,
+          "divergences": 5
+        }
+      ],
+      "sampler_used": "numpyro",
+      "note": "JAX was already loaded, so its chains may run one after another; start a new process to run them in parallel.",
+      "seconds_median": 225.3,
+      "seconds_min": 222.7,
+      "seconds_max": 227.2,
+      "max_r_hat": 1.0635341398713543,
+      "min_ess_bulk": 48.430438125406006,
+      "divergences": 5,
+      "same_draws_every_run": true,
+      "ess_per_second": 0.215
+    }
+  ]
+}

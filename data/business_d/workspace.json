@@ -1,0 +1,17 @@
+{
+  "geo_data": {
+    "csv": "weekly.csv",
+    "date_column": "date",
+    "geo_column": "geo",
+    "outcome_column": "revenue",
+    "spend_columns": {
+      "tv": "tv_spend",
+      "olv": "olv_spend",
+      "search": "search_spend",
+      "social": "social_spend",
+      "display": "display_spend",
+      "audio": "audio_spend",
+      "influencer": "influencer_spend"
+    }
+  }
+}

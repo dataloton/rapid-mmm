@@ -1,0 +1,58 @@
+"""Checks on an experiment readout from the data alone (moved from
+scripts/business_e_readout_checks.py, which now wraps it).
+
+- pre_gap_drift_pct: the test region's log-outcome gap to the controls in the 8
+  weeks just before the test, minus the gap in the readout's pre weeks (x100):
+  a gap that moved before the test started moves the readout;
+- driver_z: for each other driver (other channels' spend, controls, brand
+  health), the difference in differences (test region against the controls'
+  mean, post against pre) over the sd of the weekly region-minus-controls
+  series before the test.
+"""
+from __future__ import annotations
+
+from typing import Callable, Sequence
+
+import numpy as np
+import pandas as pd
+
+EXTRA_WEEKS = 2
+
+
+def business_e_season(t: int) -> bool:
+    """Business E's readouts skip the weeks around year end (week index mod 52
+    outside 2..42)."""
+    return not (1 < t % 52 < 43)
+
+
+def readout_weeks(tests: Sequence[dict], start: int, weeks: int, *, extra: int = EXTRA_WEEKS,
+                  skip: Callable[[int], bool] = business_e_season) -> tuple[list[int], list[int]]:
+    """Post: the test weeks plus ``extra``. Pre: the last 8 weeks in the 40
+    before the test, outside ``skip`` weeks and other tests' windows."""
+    busy = lambda e: set(range(e["start"], e["start"] + e["weeks"] + extra))
+    other = set().union(*[busy(e) for e in tests if e["start"] != start])
+    post = list(range(start, start + weeks + extra))
+    pre = [t for t in range(start - 40, start) if not skip(t) and t not in other][-8:]
+    return pre, post
+
+
+def check(w: pd.DataFrame, *, region: str, start: int, pre: list[int], post: list[int],
+          drivers: Sequence[str], outcome: str = "revenue") -> dict:
+    """``w``: geo-week rows with columns t (week index), geo, ``outcome`` and
+    ``drivers``."""
+    w = w.assign(log_outcome=np.log(w[outcome]))
+
+    def series(col):
+        x = w.pivot(index="t", columns="geo", values=col)
+        return x[region] - x.drop(columns=region).mean(axis=1)
+
+    def z(col):
+        s = series(col)
+        sd = float(s.loc[:start - 1].std())
+        return round(float(s.loc[post].mean() - s.loc[pre].mean()) / sd, 2) if sd > 0 else None
+
+    gap = series("log_outcome")
+    return {
+        "pre_gap_drift_pct": round(float(gap.loc[start - 8:start - 1].mean() - gap.loc[pre].mean()) * 100, 2),
+        "driver_z": {c: z(c) for c in drivers},
+    }

@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "id": "e-olv-heavy-up-ontario",
+  "revision": 3,
+  "registered_at": "2026-12-10T03:18:04Z",
+  "design_type": "scale_up",
+  "channel": "olv",
+  "outcome": "revenue",
+  "currency": "CAD",
+  "start_date": "2026-03-02",
+  "end_date": "2026-04-20",
+  "weeks": 8,
+  "measured_weeks": 10,
+  "geos": {
+    "treatment": [
+      "ontario"
+    ],
+    "control": [
+      "atlantic",
+      "quebec",
+      "west"
+    ]
+  },
+  "spend": {
+    "x": {
+      "ontario": 7848.51
+    },
+    "delta_x": {
+      "ontario": 19325.63
+    }
+  },
+  "lift": {
+    "estimate": -723002.0,
+    "se": 494687.07,
+    "ci": [
+      -1398797.68,
+      228577.95
+    ],
+    "ci_level": 0.9,
+    "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+    "pct": {
+      "estimate": -2.91,
+      "ci": [
+        -5.63,
+        0.92
+      ],
+      "test_sales": 24098620
+    }
+  },
+  "source": "simulated",
+  "notes": [
+    "Business E test 'Brand online video heavy-up': Extra brand online video in Ontario on top of the national plan.",
+    "The added spend is the booked test campaign (BRAND_ONT_TEST) in the clean media table; x is Ontario's weekly OLV in the data less that.",
+    "The readout is negative for added spend and its interval covers zero.",
+    "The readout's post-period is the 8 test weeks plus 2 more (generator/05_did_experiments.py), so measured_weeks is 10; its lift is over those weeks.",
+    "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit.",
+    "pre_period: the readout's pre weeks, by the dataset's own readout rule (the last 8 weeks in the 40 before the test, outside the year-end weeks and other tests' windows; data/business_e/readout_checks.json readout_weeks.pre)."
+  ],
+  "exclude_from_calibration": "the readout is negative for added spend (-723,002, -4.7 per dollar; 90% interval covers zero): no evidence of a positive effect from the heavy-up. It can't scale an ROI prior and isn't a lift to fit to (Youssef, 2026-12-09).",
+  "pre_period": {
+    "start_date": "2025-09-08",
+    "end_date": "2025-10-27"
+  },
+  "history": [
+    {
+      "revision": 1,
+      "registered_at": null,
+      "record": {
+        "schema_version": 1,
+        "id": "e-olv-heavy-up-ontario",
+        "design_type": "scale_up",
+        "channel": "olv",
+        "outcome": "revenue",
+        "currency": "CAD",
+        "start_date": "2026-03-02",
+        "end_date": "2026-04-20",
+        "weeks": 8,
+        "geos": {
+          "treatment": [
+            "ontario"
+          ],
+          "control": [
+            "atlantic",
+            "quebec",
+            "west"
+          ]
+        },
+        "spend": {
+          "x": {
+            "ontario": 7848.51
+          },
+          "delta_x": {
+            "ontario": 19325.63
+          }
+        },
+        "lift": {
+          "estimate": -723002.0,
+          "se": 494687.07,
+          "ci": [
+            -1398797.68,
+            228577.95
+          ],
+          "ci_level": 0.9,
+          "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+          "pct": {
+            "estimate": -2.91,
+            "ci": [
+              -5.63,
+              0.92
+            ],
+            "test_sales": 24098620
+          }
+        },
+        "source": "simulated",
+        "notes": [
+          "Business E test 'Brand online video heavy-up': Extra brand online video in Ontario on top of the national plan.",
+          "The added spend is the booked test campaign (BRAND_ONT_TEST) in the clean media table; x is Ontario's weekly OLV in the data less that.",
+          "The readout is negative for added spend and its interval covers zero: used as measured, not dropped (plan point 6).",
+          "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit."
+        ]
+      }
+    },
+    {
+      "revision": 2,
+      "registered_at": "2026-12-09T23:00:00Z",
+      "record": {
+        "schema_version": 1,
+        "id": "e-olv-heavy-up-ontario",
+        "design_type": "scale_up",
+        "channel": "olv",
+        "outcome": "revenue",
+        "currency": "CAD",
+        "start_date": "2026-03-02",
+        "end_date": "2026-04-20",
+        "weeks": 8,
+        "measured_weeks": 10,
+        "geos": {
+          "treatment": [
+            "ontario"
+          ],
+          "control": [
+            "atlantic",
+            "quebec",
+            "west"
+          ]
+        },
+        "spend": {
+          "x": {
+            "ontario": 7848.51
+          },
+          "delta_x": {
+            "ontario": 19325.63
+          }
+        },
+        "lift": {
+          "estimate": -723002.0,
+          "se": 494687.07,
+          "ci": [
+            -1398797.68,
+            228577.95
+          ],
+          "ci_level": 0.9,
+          "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+          "pct": {
+            "estimate": -2.91,
+            "ci": [
+              -5.63,
+              0.92
+            ],
+            "test_sales": 24098620
+          }
+        },
+        "source": "simulated",
+        "notes": [
+          "Business E test 'Brand online video heavy-up': Extra brand online video in Ontario on top of the national plan.",
+          "The added spend is the booked test campaign (BRAND_ONT_TEST) in the clean media table; x is Ontario's weekly OLV in the data less that.",
+          "The readout is negative for added spend and its interval covers zero.",
+          "The readout's post-period is the 8 test weeks plus 2 more (generator/05_did_experiments.py), so measured_weeks is 10; its lift is over those weeks.",
+          "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit."
+        ],
+        "exclude_from_calibration": "the readout is negative for added spend (-723,002, -4.7 per dollar; 90% interval covers zero): no evidence of a positive effect from the heavy-up. It can't scale an ROI prior and isn't a lift to fit to (Youssef, 2026-12-09)."
+      }
+    }
+  ]
+}

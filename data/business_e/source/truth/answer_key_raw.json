@@ -1,0 +1,311 @@
+{
+ "demand": {
+  "Connected TV": {
+   "planted_roi": 1.4,
+   "target_share_of_sales": 0.01052,
+   "decay": 0.5,
+   "half_saturation": 1.0
+  },
+  "Programmatic Video": {
+   "planted_roi": 0.9,
+   "target_share_of_sales": 0.00429,
+   "decay": 0.4,
+   "half_saturation": 1.0
+  },
+  "Paid Social": {
+   "planted_roi": 2.2,
+   "target_share_of_sales": 0.0124,
+   "decay": 0.3,
+   "half_saturation": 1.1
+  },
+  "Paid Search": {
+   "planted_roi": 3.2,
+   "target_share_of_sales": 0.01987,
+   "decay": 0.1,
+   "half_saturation": 1.4
+  },
+  "P-Max": {
+   "planted_roi": 2.6,
+   "target_share_of_sales": 0.02089,
+   "decay": 0.1,
+   "half_saturation": 1.3
+  },
+  "Display": {
+   "planted_roi": 0.7,
+   "target_share_of_sales": 0.00216,
+   "decay": 0.2,
+   "half_saturation": 0.9
+  },
+  "Programmatic": {
+   "planted_roi": 0.9,
+   "target_share_of_sales": 0.00378,
+   "decay": 0.2,
+   "half_saturation": 0.9
+  },
+  "Radio": {
+   "planted_roi": 1.1,
+   "target_share_of_sales": 0.00252,
+   "decay": 0.4,
+   "half_saturation": 0.9
+  },
+  "Print": {
+   "planted_roi": 0.5,
+   "target_share_of_sales": 0.00064,
+   "decay": 0.3,
+   "half_saturation": 0.8
+  },
+  "Out of Home": {
+   "planted_roi": 0.8,
+   "target_share_of_sales": 0.00209,
+   "decay": 0.6,
+   "half_saturation": 1.0
+  },
+  "Digital Out of Home": {
+   "planted_roi": 0.9,
+   "target_share_of_sales": 0.00266,
+   "decay": 0.5,
+   "half_saturation": 0.9
+  }
+ },
+ "crm": {
+  "CRM - Email": {
+   "target_share_of_sales": 0.015,
+   "decay": 0.3
+  },
+  "CRM - Push Notification": {
+   "target_share_of_sales": 0.006,
+   "decay": 0.1
+  },
+  "CRM - SMS": {
+   "target_share_of_sales": 0.009,
+   "decay": 0.0
+  },
+  "CRM - In-App Message": {
+   "target_share_of_sales": 0.004,
+   "decay": 0.2
+  }
+ },
+ "brand_direct": {
+  "brand_tv_ctv": {
+   "target_share_of_sales": 0.005
+  },
+  "brand_online_video": {
+   "target_share_of_sales": 0.002
+  },
+  "brand_social": {
+   "target_share_of_sales": 0.002
+  },
+  "brand_digital": {
+   "target_share_of_sales": 0.001
+  },
+  "brand_audio_ooh_print": {
+   "target_share_of_sales": 0.001
+  }
+ },
+ "messaging": {
+  "TV": {
+   "Brand story": {
+    "planted_roi": 1.6,
+    "target_share_of_sales": 0.00901,
+    "decay": 0.8,
+    "half_saturation": 1.0,
+    "spend_share_of_channel": 0.636
+   },
+   "Offer-led": {
+    "planted_roi": 1.92,
+    "target_share_of_sales": 0.0062,
+    "decay": 0.05,
+    "half_saturation": 1.0,
+    "spend_share_of_channel": 0.364
+   }
+  },
+  "Video (OLV)": {
+   "Brand story": {
+    "planted_roi": 1.5,
+    "target_share_of_sales": 0.00522,
+    "decay": 0.8,
+    "half_saturation": 1.0,
+    "spend_share_of_channel": 0.689
+   },
+   "Offer-led": {
+    "planted_roi": 1.7999999999999998,
+    "target_share_of_sales": 0.00283,
+    "decay": 0.05,
+    "half_saturation": 1.0,
+    "spend_share_of_channel": 0.311
+   }
+  }
+ },
+ "synergy": {
+  "TV x Paid Search": {
+   "target_share_of_sales": 0.012
+  },
+  "Video (OLV) x Paid Search": {
+   "target_share_of_sales": 0.008
+  }
+ },
+ "story_weight_on_awareness": 0.02,
+ "crm_holdout_truth": {
+  "CRM - Email": 0.015,
+  "CRM - Push Notification": 0.006,
+  "CRM - SMS": 0.009,
+  "CRM - In-App Message": 0.004
+ },
+ "app_penetration_end": {
+  "Ontario": 0.11,
+  "Quebec": 0.08,
+  "West": 0.12,
+  "Atlantic": 0.07
+ },
+ "app_sales_elasticity": 0.9,
+ "feature_lift": 0.1,
+ "display_lift": 0.15,
+ "post_promo_dip": [
+  -0.0035,
+  -0.0015
+ ],
+ "promo_fatigue": -0.25,
+ "layers": {
+  "messaging": true,
+  "app": true,
+  "trade": true,
+  "fatigue": true
+ },
+ "message_decay": {
+  "TV": {
+   "Brand story": 0.8,
+   "Offer-led": 0.05
+  },
+  "Video (OLV)": {
+   "Brand story": 0.8,
+   "Offer-led": 0.05
+  }
+ },
+ "message_roi_multiplier": {
+  "Brand story": 1.0,
+  "Offer-led": 1.2
+ },
+ "brand_weight_on_awareness": {
+  "brand_tv_ctv": 0.06,
+  "brand_online_video": 0.03,
+  "brand_social": 0.022,
+  "brand_digital": 0.012,
+  "brand_audio_ooh_print": 0.026
+ },
+ "brand_decay": 0.9,
+ "consideration_on_awareness": 0.7,
+ "sales_on_consideration": 0.5,
+ "region_sensitivity": {
+  "Ontario": 1.0,
+  "Quebec": 1.2,
+  "West": 0.9,
+  "Atlantic": 0.8
+ },
+ "price_elasticity": -1.2,
+ "groups": {
+  "brand_tv_ctv": [
+   "TV",
+   "Connected TV"
+  ],
+  "brand_online_video": [
+   "Video (OLV)",
+   "Programmatic Video"
+  ],
+  "brand_social": [
+   "Paid Social"
+  ],
+  "brand_digital": [
+   "Paid Search",
+   "P-Max",
+   "Display",
+   "Programmatic"
+  ],
+  "brand_audio_ooh_print": [
+   "Radio",
+   "Print",
+   "Out of Home",
+   "Digital Out of Home"
+  ]
+ },
+ "budget_freeze": "2025 weeks 28-33: flighted channels dark, always-on channels at half budget",
+ "app_launch_week": 20,
+ "sms_launch": "2025 week 1",
+ "pmax_launch": "2024 weeks 19-27 by product-region",
+ "brand_campaigns": [
+  [
+   "2024-05-20",
+   8
+  ],
+  [
+   "2024-10-21",
+   7
+  ],
+  [
+   "2025-03-31",
+   8
+  ],
+  [
+   "2025-10-20",
+   7
+  ],
+  [
+   "2026-02-09",
+   6
+  ],
+  [
+   "2026-07-13",
+   9
+  ],
+  [
+   "2026-10-19",
+   7
+  ]
+ ],
+ "experiments": [
+  {
+   "test": "TV switched off",
+   "channel": "TV",
+   "region": "Atlantic",
+   "start": 132,
+   "weeks": 8,
+   "design": "Regional TV paused in Atlantic while it ran in the other regions",
+   "start_week": "2026-07-20"
+  },
+  {
+   "test": "Paid social doubled",
+   "channel": "Paid Social",
+   "region": "Quebec",
+   "start": 104,
+   "weeks": 7,
+   "design": "Paid social budget doubled in Quebec only",
+   "start_week": "2026-01-05"
+  },
+  {
+   "test": "Paid search paused",
+   "channel": "Paid Search",
+   "region": "West",
+   "start": 122,
+   "weeks": 8,
+   "design": "Product and regional paid search paused in West; national brand search kept running",
+   "start_week": "2026-05-11"
+  },
+  {
+   "test": "Brand online video heavy-up",
+   "channel": "Video (OLV)",
+   "region": "Ontario",
+   "start": 112,
+   "weeks": 8,
+   "design": "Extra brand online video in Ontario on top of the national plan",
+   "start_week": "2026-03-02"
+  }
+ ],
+ "holiday_lift": {
+  "45": 0.06,
+  "46": 0.1,
+  "47": 0.12,
+  "48": 0.14,
+  "49": 0.12,
+  "50": 0.08,
+  "51": -0.04
+ }
+}

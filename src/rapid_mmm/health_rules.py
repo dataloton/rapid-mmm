@@ -74,3 +74,47 @@ def sampler_checks(h: dict) -> list[dict]:
     if h.get("min_ess_bulk") is not None:
         out.append(ess_check(float(h["min_ess_bulk"]), h.get("min_ess_parameter")))
     return out
+
+
+ORDER = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
+STANDARD_NOTE = ("The status follows the shared convergence standard (health_rules); the "
+                 "engine's own review was more lenient and is kept as engine_status.")
+
+
+def apply_standard(health: dict) -> dict:
+    """An export's health block with its status on the shared standard.
+
+    Each shared check replaces the engine's check of the same name (keeping
+    the engine's status as ``engine_status`` where it differs), missing ones
+    are added, and ``status`` becomes the worst of the engine's own status
+    and the shared checks. The engine's status, if more lenient, is kept as
+    ``engine_status``, explained in ``status_standard``. Pure and idempotent; a block without
+    sampler numbers (Robyn, ARIMA) comes back unchanged."""
+    shared = sampler_checks(health)
+    if not shared:
+        return health
+    out = dict(health)
+    by = {c["name"]: c for c in shared}
+    checks = []
+    for c in health.get("checks") or []:
+        s = by.pop(c.get("name"), None)
+        if s is None:
+            checks.append(c)
+            continue
+        own = c.get("engine_status", c.get("status"))
+        checks.append(dict(s, engine_status=own) if own and own != s["status"] else s)
+    out["checks"] = checks + list(by.values())
+    own = (health.get("engine_status") or health.get("status") or "PASS").upper()
+    worst = max([own, *(c["status"] for c in shared)], key=lambda s: ORDER.get(s, 0))
+    if worst != own:
+        # Not in health["notes"]: those record parts of an export that failed.
+        out["engine_status"] = own
+        out["status"] = worst
+        out["status_standard"] = STANDARD_NOTE
+        # The engine's own summary would contradict the status (R36).
+        engine_summary = health.get("engine_summary", health.get("summary"))
+        why = "; ".join(c["message"].rstrip(".") for c in shared if c["status"] == worst)
+        out["summary"] = (f"{worst} on the shared convergence standard ({why})."
+                          + (f" The engine's own summary: {engine_summary}" if engine_summary else ""))
+        out["engine_summary"] = engine_summary      # None too, so a second pass doesn't nest
+    return out

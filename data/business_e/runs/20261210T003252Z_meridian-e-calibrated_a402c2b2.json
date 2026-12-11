@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-10T00:32:52Z",
+  "action": "fit",
+  "model_name": "meridian-e-calibrated",
+  "engine": "meridian",
+  "engine_version": "Google Meridian 2.2.2",
+  "rapid_mmm_version": "0.9.0",
+  "config_sha256": "f927a959db9c38825c778d04ba6a27fb6e98a4a278132382674935e3f5813651",
+  "data_fingerprint": {
+    "sha256": "89cce34a412e406ae4e343736ad6bb461992d56aa7207a83eefa72daf4c636aa",
+    "file": "weekly.csv"
+  },
+  "export_folder": "meridian_calibrated",
+  "period": "2024-01-08/2026-12-28",
+  "outcome": "revenue",
+  "currency": "CAD",
+  "uncertainty_kind": "posterior",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Not reliable",
+    "status": "PASS"
+  },
+  "channels": {
+    "crm": {
+      "spend": 1348906.69,
+      "roi": 8.2488,
+      "mroi": 4.7352,
+      "roi_ci": [
+        0.530983,
+        30.63132
+      ],
+      "mroi_ci": [
+        0.187107,
+        18.720316
+      ],
+      "roi_definition": "switch_off"
+    },
+    "display_programmatic": {
+      "spend": 8672592.9695,
+      "roi": 0.7005,
+      "mroi": 0.2352,
+      "roi_ci": [
+        0.199842,
+        1.540891
+      ],
+      "mroi_ci": [
+        0.064863,
+        0.453241
+      ],
+      "roi_definition": "switch_off"
+    },
+    "olv": {
+      "spend": 5947463.2299,
+      "roi": 1.8641,
+      "mroi": 0.5313,
+      "roi_ci": [
+        0.342734,
+        4.089691
+      ],
+      "mroi_ci": [
+        0.126873,
+        1.169172
+      ],
+      "roi_definition": "switch_off"
+    },
+    "ooh_dooh": {
+      "spend": 6759693.7304,
+      "roi": 0.4827,
+      "mroi": 0.2078,
+      "roi_ci": [
+        0.133297,
+        1.088823
+      ],
+      "mroi_ci": [
+        0.056653,
+        0.47178
+      ],
+      "roi_definition": "switch_off"
+    },
+    "pmax": {
+      "spend": 9573258.0007,
+      "roi": 2.4568,
+      "mroi": 1.0039,
+      "roi_ci": [
+        0.438744,
+        8.15609
+      ],
+      "mroi_ci": [
+        0.173336,
+        2.917754
+      ],
+      "roi_definition": "switch_off"
+    },
+    "radio_print": {
+      "spend": 3170404.36,
+      "roi": 3.4863,
+      "mroi": 1.9521,
+      "roi_ci": [
+        2.46266,
+        4.374814
+      ],
+      "mroi_ci": [
+        1.305647,
+        2.409313
+      ],
+      "roi_definition": "switch_off"
+    },
+    "search": {
+      "spend": 7497975.62,
+      "roi": 2.636,
+      "mroi": 1.3386,
+      "roi_ci": [
+        0.315938,
+        7.522177
+      ],
+      "mroi_ci": [
+        0.110578,
+        4.059199
+      ],
+      "roi_definition": "switch_off"
+    },
+    "social": {
+      "spend": 6863047.9201,
+      "roi": 2.2847,
+      "mroi": 0.996,
+      "roi_ci": [
+        0.36206,
+        6.034606
+      ],
+      "mroi_ci": [
+        0.150938,
+        2.618758
+      ],
+      "roi_definition": "switch_off"
+    },
+    "streaming_video": {
+      "spend": 15008652.9998,
+      "roi": 0.8654,
+      "mroi": 0.2355,
+      "roi_ci": [
+        0.354024,
+        1.63103
+      ],
+      "mroi_ci": [
+        0.092991,
+        0.471424
+      ],
+      "roi_definition": "switch_off"
+    },
+    "tv": {
+      "spend": 10763472.77,
+      "roi": 8.2399,
+      "mroi": 6.1497,
+      "roi_ci": [
+        6.881,
+        9.646554
+      ],
+      "mroi_ci": [
+        5.017552,
+        7.244764
+      ],
+      "roi_definition": "switch_off"
+    }
+  },
+  "calibration_experiments": [
+    {
+      "id": "e-tv-go-dark-atlantic",
+      "revision": 2,
+      "design_type": "go_dark"
+    }
+  ]
+}

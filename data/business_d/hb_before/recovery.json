@@ -1,0 +1,266 @@
+{
+  "export": "data/business_d/hb_before",
+  "health_verdict": "Usable with caution",
+  "health": {
+    "verdict": "Usable with caution",
+    "explanation": "The model passed the critical checks, but some results need a closer look before you act on them.",
+    "warnings": [
+      "Convergence: Max R-hat is 1.017 (control): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals.",
+      "Divergences: 10 divergent transitions (0.5% of draws): the sampler struggled in part of the posterior, so treat intervals with care.",
+      "Effective sample size: Minimum bulk ESS is 319 (intercept); below 400, so draw more samples before trusting the intervals.",
+      "Curve shape: Curve shape not identifiable from this data for audio, display, influencer, olv (too few spend levels): don't trust predictions at other spend levels; a scale-up test would help; weakly identified for search, social, tv: returns near current spend are reliable, large moves rely partly on assumptions."
+    ],
+    "status": "REVIEW",
+    "status_summary": "Passed with reviews: look at the flagged checks.",
+    "health_score": null,
+    "max_r_hat": 1.0166782488765684,
+    "max_r_hat_parameter": "control",
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.9740790303612915,
+          "mape": 0.023831019993086625,
+          "wmape": 0.023550550379823336
+        },
+        "train": {
+          "r_squared": 0.9740790303612915,
+          "mape": 0.023831019993086625,
+          "wmape": 0.023550550379823336
+        }
+      },
+      "geo": {
+        "all": {
+          "r_squared": 0.9908841251391199,
+          "mape": 0.04770101609040706,
+          "wmape": 0.04475214377949321
+        },
+        "train": {
+          "r_squared": 0.9908841251391199,
+          "mape": 0.04770101609040706,
+          "wmape": 0.04475214377949321
+        }
+      }
+    },
+    "holdout": false,
+    "holdout_window": null,
+    "channel_warnings": {
+      "audio": [
+        "Curve shape not identifiable from this data: its on-air weeks sit at 4 distinct spend level(s) spanning 1.73x (needs 4 levels spanning 2x). Don't trust predictions at other spend levels; a scale-up test (spend at a new level in some regions) would show the shape."
+      ],
+      "display": [
+        "Curve shape not identifiable from this data: its on-air weeks sit at 2 distinct spend level(s) spanning 1.15x (needs 4 levels spanning 2x). Don't trust predictions at other spend levels; a scale-up test (spend at a new level in some regions) would show the shape."
+      ],
+      "influencer": [
+        "Curve shape not identifiable from this data: its on-air weeks sit at 2 distinct spend level(s) spanning 1.16x (needs 4 levels spanning 2x). Don't trust predictions at other spend levels; a scale-up test (spend at a new level in some regions) would show the shape."
+      ],
+      "olv": [
+        "Curve shape not identifiable from this data: its on-air weeks sit at 3 distinct spend level(s) spanning 1.42x (needs 4 levels spanning 2x). Don't trust predictions at other spend levels; a scale-up test (spend at a new level in some regions) would show the shape."
+      ],
+      "search": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 201% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ],
+      "social": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 91% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ],
+      "tv": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 93% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ]
+    },
+    "calibrated_channels": [],
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "Max R-hat is 1.017 (control): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals."
+      },
+      {
+        "name": "Divergences",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "10 divergent transitions (0.5% of draws): the sampler struggled in part of the posterior, so treat intervals with care."
+      },
+      {
+        "name": "Effective sample size",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "Minimum bulk ESS is 319 (intercept); below 400, so draw more samples before trusting the intervals."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "channels": [],
+        "message": "In-sample R\u00b2 0.97, MAPE 2.4%."
+      },
+      {
+        "name": "Curve shape",
+        "status": "REVIEW",
+        "channels": [
+          "audio",
+          "display",
+          "influencer",
+          "olv",
+          "search",
+          "social",
+          "tv"
+        ],
+        "message": "Curve shape not identifiable from this data for audio, display, influencer, olv (too few spend levels): don't trust predictions at other spend levels; a scale-up test would help; weakly identified for search, social, tv: returns near current spend are reliable, large moves rely partly on assumptions."
+      }
+    ],
+    "convergence_standard": "R-hat <= 1.01 pass, <= 1.05 review, above fail; divergences none pass, <= 1% of draws review, above fail; minimum bulk ESS >= 400 pass, >= 100 review, below fail.",
+    "source": "rapid-mmm hb (PyMC 6.4.0)"
+  },
+  "ci_level": 0.9,
+  "channels": {
+    "audio": {
+      "roi": 1.755,
+      "roi_ci": [
+        1.3582229362037423,
+        2.2660854762400464
+      ],
+      "mroi": 0.9709,
+      "true_direct": 0.6506904767136422,
+      "true_switch_off": 1.2425756991297234,
+      "true_long_term": 1.4294917793729902,
+      "true_mroi_switch_off": 0.3628961952053115,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 1.69713490946379,
+      "relative_error_switch_off": 0.41238879951472474,
+      "width_over_direct": 1.3952294870235804,
+      "between_direct_and_switch_off": false
+    },
+    "display": {
+      "roi": 1.6617,
+      "roi_ci": [
+        0.07284650797929734,
+        5.893355598147685
+      ],
+      "mroi": 0.6717,
+      "true_direct": 0.44985699232564846,
+      "true_switch_off": 0.4498569923256569,
+      "true_long_term": 0.45010728932577593,
+      "true_mroi_switch_off": 0.14898732025752875,
+      "covers_direct": true,
+      "covers_switch_off": true,
+      "relative_error_direct": 2.6938405501033236,
+      "relative_error_switch_off": 2.6938405501032543,
+      "width_over_direct": 12.938576457548892,
+      "between_direct_and_switch_off": false
+    },
+    "influencer": {
+      "roi": 0.6207,
+      "roi_ci": [
+        0.062219535879948426,
+        1.4960808976645434
+      ],
+      "mroi": 0.5323,
+      "true_direct": 1.1033839967941563,
+      "true_switch_off": 1.680128005641768,
+      "true_long_term": 1.8649462431651085,
+      "true_mroi_switch_off": 0.5182585638691046,
+      "covers_direct": true,
+      "covers_switch_off": false,
+      "relative_error_direct": -0.437457855285719,
+      "relative_error_switch_off": -0.6305638630415498,
+      "width_over_direct": 1.2995125594993484,
+      "between_direct_and_switch_off": false
+    },
+    "olv": {
+      "roi": 4.3054,
+      "roi_ci": [
+        2.697453611043937,
+        5.866236565045802
+      ],
+      "mroi": 3.9829,
+      "true_direct": 0.7004406144572355,
+      "true_switch_off": 1.3221533396722946,
+      "true_long_term": 1.517733223681299,
+      "true_mroi_switch_off": 0.6889758590855906,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 5.146702391517104,
+      "relative_error_switch_off": 2.25635451714483,
+      "width_over_direct": 4.523985172472221,
+      "between_direct_and_switch_off": false
+    },
+    "search": {
+      "roi": 15.8599,
+      "roi_ci": [
+        12.726343092256688,
+        18.798034048689015
+      ],
+      "mroi": 15.5217,
+      "true_direct": 1.5000248189548344,
+      "true_switch_off": 1.5000248189548302,
+      "true_long_term": 1.5004558147701483,
+      "true_mroi_switch_off": 0.6505451381527866,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 9.57309172460935,
+      "relative_error_switch_off": 9.57309172460938,
+      "width_over_direct": 4.0477269973858645,
+      "between_direct_and_switch_off": false
+    },
+    "social": {
+      "roi": 1.1986,
+      "roi_ci": [
+        0.15375779205995188,
+        2.86180411537324
+      ],
+      "mroi": 0.6227,
+      "true_direct": 1.3993809955713,
+      "true_switch_off": 1.8095608937806678,
+      "true_long_term": 1.928062887880469,
+      "true_mroi_switch_off": 0.9811048984468155,
+      "covers_direct": true,
+      "covers_switch_off": true,
+      "relative_error_direct": -0.14347843525581866,
+      "relative_error_switch_off": -0.337629364052073,
+      "width_over_direct": 1.9351744320407347,
+      "between_direct_and_switch_off": false
+    },
+    "tv": {
+      "roi": 0.4357,
+      "roi_ci": [
+        0.31491757753698485,
+        0.5636190310825148
+      ],
+      "mroi": 0.3267,
+      "true_direct": 0.8004662348833312,
+      "true_switch_off": 1.5687618370807006,
+      "true_long_term": 1.7721202998381398,
+      "true_mroi_switch_off": 0.9941914131330066,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": -0.4556922190934091,
+      "relative_error_switch_off": -0.722265043870017,
+      "width_over_direct": 0.31069574543862977,
+      "between_direct_and_switch_off": false
+    }
+  },
+  "pass_criteria": {
+    "target": "direct ROI (truth.json roi_split.<channel>.direct); fit_plan.json criteria_revisions, 2026-12-09",
+    "judged": true,
+    "P1_tv_and_social_covered": false,
+    "P2_at_least_5_of_7_covered": false,
+    "covered": [
+      "display",
+      "influencer",
+      "social"
+    ]
+  },
+  "switch_off_reference": {
+    "note": "the same checks against switch-off ROI: the upper reference, not pass or fail",
+    "P1_tv_and_social_covered": false,
+    "P2_at_least_5_of_7_covered": false,
+    "covered": [
+      "display",
+      "social"
+    ]
+  },
+  "expectations": {
+    "search_point_above_true_switch_off": true,
+    "influencer_interval_wider_than_true_direct": true
+  }
+}

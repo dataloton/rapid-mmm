@@ -52,8 +52,10 @@ from pathlib import Path, PureWindowsPath
 from .calibrate import pull_for_fit, stamp
 from .history import record_run
 from .export_common import (
+    CONTRACTION_DRAWS,
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
+    POSTERIOR_ROI_METHOD,
     _parse_date,
     data_fingerprint,
     fit_stats,
@@ -179,7 +181,13 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "model_spec": {"saturation": sat, "l_max": l_max, "yearly_seasonality": k,
                        "interaction_prior_sd": gsd,
                        "geo_pooling_sd": float(spec_in.get("geo_pooling_sd", 0.2)),
-                       "saturation_prior": _saturation_prior(spec_in, sat)},
+                       "saturation_prior": _saturation_prior(spec_in, sat),
+                       "effect_prior": _effect_prior(spec_in, sat),
+                       "adstock_prior": dict(spec_in.get("adstock_prior") or {}),
+                       "baseline": _baseline(spec_in)},
+        "exclude_geo_weeks": _geo_weeks(config, "exclude_geo_weeks"),
+        "event_geo_weeks": _geo_weeks(config, "event_geo_weeks"),
+        "prior_gate": bool(config.get("prior_gate", False)),
         "analysis_period": period, "holdout": holdout,
         "calibration": tests, "calibration_notes": cal_notes, "sampling": sampling,
         "synergy_calibration": synergy_tests,
@@ -314,7 +322,7 @@ def flag_creatives(spec: dict, panel: dict) -> dict[str, list[str]]:
 SCORE_PREFIX = "score_"
 SCORE_NOTE = ("Numeric creative scores ({columns}) were read but not used: hb v0.9 models "
               "categorical attributes only. Numeric attributes and pretest validation come in "
-              "v0.10, with a recovery test.")
+              "v0.11, with a recovery test.")
 
 
 def attribute_design(spec: dict, panel: dict) -> dict:
@@ -407,7 +415,12 @@ def hb_carryover(post: dict, channels, l_max: int, keep) -> dict:
 
 
 def adstock_weights(xp, alpha, l_max: int):
-    """(C, l_max) normalised geometric carryover weights."""
+    """(C, l_max) normalised geometric carryover weights.
+
+    alpha is clipped at 1e-12: a sigmoid can underflow to exactly 0, and the
+    gradient of 0 ** 0 then divides by zero (PyTensor without a C compiler
+    raises, killing the chain). The clip changes no value above 1e-12."""
+    alpha = xp.clip(alpha, 1e-12, 1.0)
     w = alpha[:, None] ** xp.arange(l_max)[None, :]
     return w / w.sum(axis=1)[:, None]
 
@@ -522,6 +535,7 @@ def prepare(spec: dict, panel: dict) -> dict:
     else:
         period = np.ones(T, dtype=bool)
 
+    x_ref = reference_spend(total, scale, train)
     design = attribute_design(spec, panel)
     flags = flag_creatives(spec, panel)
     creative_names = [n for n, _ in design["creatives"]]
@@ -574,10 +588,53 @@ def prepare(spec: dict, panel: dict) -> dict:
         "interaction_prior_sd": spec["model_spec"]["interaction_prior_sd"],
         "geo_pooling_sd": spec["model_spec"]["geo_pooling_sd"],
         "saturation_prior": spec["model_spec"].get("saturation_prior", "lam"),
-        "x_ref": reference_spend(total, scale, train),
+        "x_ref": x_ref,
         "calibration": spec["calibration"],
         "synergy_calibration": spec.get("synergy_calibration") or [],
+        **plan_arrays(spec, geos, dates, channels, train, x_ref, scale, ymean),
     }
+
+
+def plan_arrays(spec: dict, geos, dates, channels, train, x_ref, scale, ymean) -> dict:
+    """The arrays for the v0.9.1 plan options: the likelihood mask and event
+    indicators (anomalies), the spline baseline, the adstock and effect priors."""
+    import numpy as np
+
+    from .priors import adstock_prior, hb_effect_prior_mu
+
+    G, T = len(geos), len(dates)
+
+    def cell(geo, date, key):
+        if geo not in geos:
+            raise ValueError(f"{key} names geo {geo!r}, not in the data")
+        if date not in dates:
+            raise ValueError(f"{key} names week {date}, not in the data")
+        return geos.index(geo), dates.index(date)
+
+    # Excluded geo-weeks leave the likelihood only; they stay in the data and
+    # in every ROI sum (plan point 1).
+    obs_mask = np.broadcast_to(np.asarray(train, bool), (G, T)).copy()
+    for geo, date in spec.get("exclude_geo_weeks") or []:
+        obs_mask[cell(geo, date, "exclude_geo_weeks")] = False
+    events = spec.get("event_geo_weeks") or []
+    event_x = np.zeros((len(events), G, T))
+    for e, (geo, date) in enumerate(events):
+        event_x[(e, *cell(geo, date, "event_geo_weeks"))] = 1.0
+    ms = spec["model_spec"]
+    base = ms.get("baseline") or {"type": "linear"}
+    if base["type"] == "spline":
+        basis, knot_weeks = spline_basis(T, base["knots"])
+    else:
+        basis, knot_weeks = np.zeros((T, 0)), np.zeros(0)
+    a, b = adstock_prior(ms.get("adstock_prior"), channels, HB_ADSTOCK_DEFAULT)
+    out = {"obs_mask": obs_mask, "event_x": event_x,
+           "event_names": [f"{g} {d}" for g, d in events],
+           "baseline": base, "spline_basis": basis, "spline_knot_weeks": knot_weeks,
+           "adstock_prior": (np.array(a), np.array(b)),
+           "effect_prior": ms.get("effect_prior", "default")}
+    if out["effect_prior"] == "roi":
+        out["effect_prior_mu"] = hb_effect_prior_mu(x_ref, scale, ymean)
+    return out
 
 
 # ----------------------------------------------------------------- PyMC
@@ -614,7 +671,9 @@ def build_model(data: dict):
               "control_column": data["control_names"], "creative": data["creatives"],
               "free_creative": data["free_creatives"],
               "attribute": [f"{k}={v}" for k, v, _ in data["attr_columns"]],
-              "interaction": data["interaction_names"]}
+              "interaction": data["interaction_names"],
+              "event_geo_week": data.get("event_names", []),
+              "spline_increment": list(range(max(data.get("spline_basis", np.zeros((0, 0))).shape[1] - 1, 0)))}
     with pm.Model(coords=coords) as model:
         intercept = pm.Normal("intercept", 1.0, 0.5, dims="geo")
         trend_mu = pm.Normal("trend_mu", 0.0, 0.3)
@@ -622,13 +681,25 @@ def build_model(data: dict):
         trend = pm.Deterministic(
             "trend", trend_mu + trend_sd * pm.Normal("trend_z", 0, 1, dims="geo"), dims="geo")
         mu = intercept[:, None] + trend[:, None] * data["t"][None, :]
+        if data.get("baseline", {}).get("type") == "spline":
+            # National spline, random-walk coefficients; the first is 0 so the
+            # geo intercepts stay identified (plan point 4).
+            steps = pm.Normal("spline_step", 0, data["baseline"]["step_sd"], dims="spline_increment")
+            coef = pt.concatenate([pt.zeros(1), pt.cumsum(steps)])
+            pm.Deterministic("spline_coef", coef)
+            mu = mu + pt.dot(data["spline_basis"], coef)[None, :]
+        if len(data.get("event_names", [])):
+            event = pm.Normal("event", 0, EVENT_PRIOR_SD, dims="event_geo_week")
+            mu = mu + (event[:, None, None] * data["event_x"]).sum(axis=0)
         if data["fourier"].shape[1]:
             season = pm.Normal("season", 0, 0.2, dims="fourier")
             mu = mu + pt.dot(data["fourier"], season)[None, :]
         if data["controls"].shape[-1]:
             control = pm.Normal("control", 0, 0.2, dims="control_column")
             mu = mu + pt.dot(data["controls"], control)
-        params = {"alpha": pm.Beta("alpha", 2, 2, dims="channel")}
+        a_prior, b_prior = data.get("adstock_prior", (np.full(C, HB_ADSTOCK_DEFAULT[0]),
+                                                       np.full(C, HB_ADSTOCK_DEFAULT[1])))
+        params = {"alpha": pm.Beta("alpha", a_prior, b_prior, dims="channel")}
         half = data["saturation"] == "logistic" and data["saturation_prior"] == "half_saturation"
         if half:
             # Half-saturation parameterisation (v0.9): the curve is described by
@@ -645,8 +716,15 @@ def build_model(data: dict):
         else:
             params["kappa"] = pm.LogNormal("kappa", 0, 0.5, dims="channel")
             params["slope"] = pm.Gamma("slope", 3, 2, dims="channel")
-        if half:
+        if half and data.get("effect_prior") == "roi":
+            # ROI-scaled (plan point 3): the national ROI at reference spend is
+            # LogNormal(0.2, 0.9), Meridian's default (priors.hb_effect_prior_mu).
+            from .priors import ROI_PRIOR
+            eff_ref = pm.LogNormal("effect_at_ref", data["effect_prior_mu"], ROI_PRIOR[1],
+                                   dims="channel")
+        elif half:
             eff_ref = pm.HalfNormal("effect_at_ref", EFFECT_AT_REF_SD, dims="channel")
+        if half:
             beta_ch = pm.Deterministic(
                 "beta_channel", eff_ref / pt.tanh(params["lam"] * x_ref / 2), dims="channel")
         else:
@@ -677,8 +755,12 @@ def build_model(data: dict):
         sats, effects, syn = media_terms(pt, data, params, weights)
         mu = mu + effects.sum(axis=0) + (sum(syn) if syn else 0)
         sigma = pm.HalfNormal("sigma", 0.1, dims="geo")
-        train = np.flatnonzero(data["train"])
-        pm.Normal("obs", mu[:, train], sigma[:, None], observed=data["ys"][:, train])
+        # Training weeks, less any excluded geo-week (plan point 1).
+        mask = data.get("obs_mask")
+        if mask is None:
+            mask = np.broadcast_to(np.asarray(data["train"], bool), (G, T))
+        gi, ti = np.nonzero(mask)
+        pm.Normal("obs", mu[gi, ti], sigma[gi], observed=data["ys"][gi, ti])
         for i, test in enumerate(data["calibration"]):
             c = data["channels"].index(test["channel"])
             if len(data["geos"]) > 1 and not test.get("geo"):
@@ -716,7 +798,8 @@ def build_model(data: dict):
     return model
 
 
-POSTERIOR_VARS = ("intercept", "trend", "season", "control", "alpha", "lam", "kappa",
+POSTERIOR_VARS = ("intercept", "trend", "spline_coef", "event", "season", "control", "alpha",
+                  "lam", "kappa",
                   "x_half", "effect_at_ref",
                   "slope", "beta", "gamma", "creative_weight", "theta", "sigma",
                   "beta_channel", "geo_sd", "creative_sd")
@@ -778,7 +861,24 @@ def diagnostics(free: dict, diverging) -> dict:
             "min_ess_bulk": worst_e if math.isfinite(worst_e) else None,
             "min_ess_parameter": worst_e_name,
             "divergences": int(np.asarray(diverging).sum()),
+            "divergences_by_chain": [int(v) for v in np.asarray(diverging).reshape(
+                np.asarray(diverging).shape[0], -1).sum(axis=1)],
             "draws": int(np.asarray(diverging).size)}
+
+
+def log_likelihood(np, data, p) -> float:
+    """The outcome's log-likelihood at one draw: the model's Normal on scaled
+    revenue over the fitted geo-weeks (training weeks less excluded ones),
+    without lift-test terms. hb saves no log-probability, so the per-chain
+    summary computes this from the draws with the model's own mean."""
+    mask = data.get("obs_mask")
+    if mask is None:
+        mask = np.broadcast_to(np.asarray(data["train"], bool), data["ys"].shape)
+    mu = _predict(np, data, p) / data["ymean"][:, None]
+    sd = np.broadcast_to(np.asarray(p["sigma"], dtype=float)[:, None], mu.shape)
+    z = (data["ys"] - mu) / sd
+    ll = -0.5 * z ** 2 - np.log(sd) - 0.5 * np.log(2 * np.pi)
+    return float(ll[mask].sum())
 
 
 # ------------------------------------------------------------ fit and save
@@ -798,9 +898,16 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
     spec = parse_hb_config(config, base_dir)
     panel = read_panel(spec)
     data = prepare(spec, panel)
+    out = Path(model_dir)
+    if spec.get("prior_gate"):
+        # Before any sampling: a failure stops the fit (plan gate 3).
+        from .priors import enforce, hb_prior_check
+        report = hb_prior_check(data, seed=int(spec["sampling"]["seed"]))
+        out.mkdir(parents=True, exist_ok=True)
+        (out / "prior_check.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        enforce(report)
     model = build_model(data)
     arrays, diag = sample(model, spec["sampling"])
-    out = Path(model_dir)
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / "posterior.npz", **arrays)
     meta = {"engine": _engine(), "config": config,
@@ -877,6 +984,10 @@ def _draw_params(post: dict, i: int) -> dict:
 def _predict(np, data, p) -> "np.ndarray":
     """Full model mean in currency, (G,T), for one draw."""
     mu = p["intercept"][:, None] + p["trend"][:, None] * data["t"][None, :]
+    if "spline_coef" in p:
+        mu = mu + (data["spline_basis"] @ p["spline_coef"])[None, :]
+    if "event" in p:
+        mu = mu + (p["event"][:, None, None] * data["event_x"]).sum(axis=0)
     if "season" in p:
         mu = mu + (data["fourier"] @ p["season"])[None, :]
     if "control" in p:
@@ -885,6 +996,47 @@ def _predict(np, data, p) -> "np.ndarray":
     _, effects, syn = media_terms(np, data, pp, p.get("creative_weight"))
     mu = mu + effects.sum(axis=0) + (sum(syn) if syn else 0)
     return mu * data["ymean"][:, None]
+
+
+def hb_chains(post: dict, meta: dict, spec: dict, channels, keep, loglik, roi_by_channel) -> dict:
+    """model_info's per-chain block. Carryover (alpha) over every draw;
+    ROI and the outcome's log-likelihood over the exported draws (``keep``,
+    grouped by chain); divergences per chain where the fit recorded them
+    (fits from v0.9.1 on)."""
+    import numpy as np
+
+    from .export_common import chain_summary, chains_first
+
+    n = int(spec["sampling"]["chains"])
+    total = next(iter(post.values())).shape[0]
+    per = total // n
+    chain_of = np.asarray(keep) // per
+    lp = np.full((n, max(np.bincount(chain_of, minlength=n))), np.nan)
+    fill = np.zeros(n, dtype=int)
+    for k, v in zip(chain_of, loglik):
+        lp[k, fill[k]] = v
+        fill[k] += 1
+    roi = np.column_stack([roi_by_channel[c] for c in range(len(channels))])
+    out = chain_summary(n, channels, roi=roi, roi_chain=chain_of, roi_draws="the exported draws",
+                        carryover=chains_first(post["alpha"], n), carryover_parameter="alpha")
+    out["log_density"] = {
+        "kind": "log-likelihood of the outcome over the fitted geo-weeks, at the exported draws",
+        "mean": [round(float(np.nanmean(lp[k])), 2) for k in range(n)],
+        "sd": [round(float(np.nanstd(lp[k])), 2) for k in range(n)]}
+    by_chain = meta["diagnostics"].get("divergences_by_chain")
+    if by_chain is not None:
+        out["divergences"] = by_chain
+    return out
+
+
+def export_weeks(data: dict):
+    """The weeks an export's totals, ROI, contributions and curves cover:
+    the analysis period's training weeks. Held-out weeks are left out, as
+    every other engine does (v0.10.0; up to v0.9 hb's totals covered the
+    whole analysis period, holdout included)."""
+    import numpy as np
+
+    return np.asarray(data["period"], bool) & np.asarray(data["train"], bool)
 
 
 def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
@@ -898,7 +1050,9 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     keep = np.sort(rng.choice(total_draws, size=min(n_draws, total_draws), replace=False))
     geos, channels = data["geos"], data["channels"]
     G, C = len(geos), len(channels)
-    per = data["period"]
+    per = export_weeks(data)
+    if not per.any():
+        raise ValueError("the analysis period has no training weeks: every week is held out")
     ym = data["ymean"][:, None]
     mults = sorted({float(m) for m in multipliers if m > 0} | {1.0, MROI_MULTIPLIER})
     tail = (1 - ci_level) / 2
@@ -911,9 +1065,11 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     syn_lift = np.zeros((len(keep), len(data["interactions"]), G))
     creative_contrib = defaultdict(lambda: np.zeros(len(keep)))
     approx_err = 0.0
+    loglik = np.zeros(len(keep))
     for di, i in enumerate(keep):
         p = _draw_params(post, i)
         p.setdefault("gamma", np.zeros(0))
+        loglik[di] = log_likelihood(np, data, p)
         w = p.get("creative_weight")
         eff = channel_input(np, data, p, w)                                     # C,G,T
         beta = p["beta"].T[:, :, None]                                          # C,G,1
@@ -1112,6 +1268,13 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     if diag.get("sampler_note"):
         notes["sampler"] = diag["sampler_note"]
     notes["model_version"] = model_version(post, data["saturation"])
+    plan = {"baseline": data.get("baseline", {"type": "linear"}),
+            "effect_prior": data.get("effect_prior", "default"),
+            "adstock_prior": {c: [float(data["adstock_prior"][0][i]), float(data["adstock_prior"][1][i])]
+                              for i, c in enumerate(channels)} if "adstock_prior" in data else None,
+            "excluded_geo_weeks": [list(x) for x in spec.get("exclude_geo_weeks") or []],
+            "event_geo_weeks": [list(x) for x in spec.get("event_geo_weeks") or []]}
+    notes["plan_options"] = plan
     notes["exported_draw_indices"] = [int(k) for k in keep]
     carry = hb_carryover(post, channels, data["l_max"], keep)
     geo_diff = geo_differences(data, post, ci_level)
@@ -1154,6 +1317,10 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
                       "gamma * (s_a' - s_a) * (s_b' - s_b) summed over the both-changed geos",
             "tests": spec["synergy_calibration"]}} if spec.get("synergy_calibration") else {}),
     }
+    model_info["chains"] = hb_chains(post, meta, spec, channels, keep, loglik,
+                                     {c: curve[c][1.0].sum(axis=1) / float(spend_g[c].sum())
+                                      if spend_g[c].sum() else np.full(len(keep), np.nan)
+                                      for c in range(C)})
     preds = holdout_rows(data["dates"], nat_y, nat_p, spec["holdout"])
     return {"model_info": model_info, "channel_summary": summary, "response_curves": curves,
             "response_curve_draws": draws, "interactions": inters,
@@ -1176,6 +1343,8 @@ def _common(p: argparse.ArgumentParser) -> None:
 # 90% from 0.32x to 3.2x the reference spend; effect at x_ref ~ HalfNormal.
 HALF_SAT_SDLOG = 0.7
 EFFECT_AT_REF_SD = 0.25
+HB_ADSTOCK_DEFAULT = (2.0, 2.0)     # alpha ~ Beta(2, 2) unless model_spec.adstock_prior
+EVENT_PRIOR_SD = 0.5                # an event geo-week's shift, scaled outcome units
 
 # A channel's curve shape is learned from the spend levels it was seen at.
 # Rules fixed 2026-12-08, before they were applied to business C or any
@@ -1274,6 +1443,81 @@ def _saturation_prior(spec_in: dict, sat: str) -> str:
     return v
 
 
+def _effect_prior(spec_in: dict, sat: str) -> str:
+    from .priors import effect_prior_kind
+    v = effect_prior_kind(spec_in)
+    if v == "roi" and _saturation_prior(spec_in, sat) != "half_saturation":
+        raise ValueError("effect_prior roi needs the half-saturation logistic model")
+    return v
+
+
+BASELINES = ("linear", "spline")
+
+
+def _baseline(spec_in: dict) -> dict:
+    """model_spec.baseline: {"type": "linear"} (v0.9: a linear trend per geo)
+    or {"type": "spline", "knots": 13, "step_sd": 0.05}: a national cubic
+    B-spline on ``knots`` positions over the weeks, both end weeks included
+    (as Meridian places its knots), whose coefficients follow a random walk
+    with Normal(0, step_sd) steps on the scaled outcome, plus each geo's
+    intercept and linear trend (business D plan point 4)."""
+    b = dict(spec_in.get("baseline") or {"type": "linear"})
+    kind = b.get("type", "linear")
+    if kind not in BASELINES:
+        raise ValueError(f"model_spec.baseline.type must be one of {BASELINES}")
+    if kind == "linear":
+        return {"type": "linear"}
+    knots, step = int(b.get("knots", 13)), float(b.get("step_sd", 0.05))
+    if knots < 2:
+        raise ValueError("model_spec.baseline.knots must be at least 2 (both end weeks)")
+    if step <= 0:
+        raise ValueError("model_spec.baseline.step_sd must be positive")
+    return {"type": "spline", "knots": knots, "step_sd": step}
+
+
+def _geo_weeks(config: dict, key: str) -> list[tuple[str, str]]:
+    """[[geo, date], ...] from the fit config (filled from the anomaly rule's
+    output, never from a data card)."""
+    out = []
+    for item in config.get(key) or []:
+        if not (isinstance(item, (list, tuple)) and len(item) == 2):
+            raise ValueError(f"{key} entries are [geo, date], got {item!r}")
+        out.append((str(item[0]), _parse_date(item[1], key)))
+    if len(set(out)) != len(out):
+        raise ValueError(f"{key} lists a geo-week twice")
+    return out
+
+
+def spline_basis(n_weeks: int, knots: int, degree: int = 3):
+    """(T, knots + degree - 1) cubic B-spline basis on week index 0..T-1,
+    with ``knots`` positions spaced evenly over the first and last week,
+    both included (Meridian 2.2.2 places its knots the same way), and
+    clamped ends. Rows sum to 1."""
+    import numpy as np
+
+    t = np.arange(n_weeks, dtype=float)
+    k = np.linspace(0.0, n_weeks - 1.0, knots)
+    tk = np.concatenate([[k[0]] * degree, k, [k[-1]] * degree])
+    nb = len(tk) - degree - 1
+    # Cox-de Boor; the last week belongs to the last interval.
+    B = np.zeros((n_weeks, len(tk) - 1))
+    for i in range(len(tk) - 1):
+        if tk[i] < tk[i + 1]:
+            B[:, i] = (t >= tk[i]) & (t < tk[i + 1])
+    last = max(i for i in range(len(tk) - 1) if tk[i] < tk[i + 1])
+    B[t == tk[-1], last] = 1.0
+    for d in range(1, degree + 1):
+        nxt = np.zeros((n_weeks, len(tk) - 1 - d))
+        for i in range(len(tk) - 1 - d):
+            a = (t - tk[i]) / (tk[i + d] - tk[i]) * B[:, i] if tk[i + d] > tk[i] else 0.0
+            b = ((tk[i + d + 1] - t) / (tk[i + d + 1] - tk[i + 1]) * B[:, i + 1]
+                 if tk[i + d + 1] > tk[i + 1] else 0.0)
+            nxt[:, i] = a + b
+        B = nxt
+    assert B.shape[1] == nb
+    return B, k
+
+
 def reference_spend(total, scale, train):
     """Each channel's median on-air weekly spend over its geo's mean spend,
     training weeks only: x_ref for the half-saturation prior. Spend only."""
@@ -1366,10 +1610,54 @@ def shape_identification(data: dict, post: dict) -> dict:
     return out
 
 
+PRIOR_ROI_METHOD = ("ROI draws from the model's priors, no refit: pm.sample_prior_predictive on "
+                    "the fit's model graph, then the exporter's own extract on those draws, so "
+                    "switch-off ROI (synergy included) is read as for the posterior.")
+
+
+def prior_roi(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = CONTRACTION_DRAWS,
+              seed: int = 0) -> dict:
+    """model_info's ``prior_roi`` block: ``n_draws`` switch-off ROI draws
+    per channel sampled from the fit's priors (no refit), and as many
+    posterior draws (round 2 R4: contraction needs 1,000 of each; the
+    export's own draws stay as they are). Both go through ``extract`` and
+    ``MMMResults`` exactly as the export's do."""
+    pm, _ = check_pymc()
+    model = build_model(data)
+    names = [k for k in post if k in model.named_vars]
+    with model:
+        pr = pm.sample_prior_predictive(draws=n_draws, var_names=names, random_seed=seed).prior
+    prior_post = {k: pr[k].values.reshape(-1, *pr[k].shape[2:]) for k in names}
+    one_chain = {**spec, "sampling": {**spec["sampling"], "chains": 1}}   # prior draws: one chain
+    posterior = roi_draws_of(data, post, meta, spec, n_draws, seed)
+    return {"draws": int(n_draws), "seed": int(seed), "method": PRIOR_ROI_METHOD,
+            "roi_definition": "switch_off",
+            "channels": roi_draws_of(data, prior_post, meta, one_chain, n_draws, seed),
+            "posterior_draws": len(next(iter(posterior.values()), [])),
+            "posterior_method": POSTERIOR_ROI_METHOD, "posterior": posterior}
+
+
+def roi_draws_of(data: dict, params: dict, meta: dict, spec: dict, n_draws: int,
+                 seed: int = 0) -> dict[str, list[float]]:
+    """Switch-off ROI per draw and channel for any parameter draws, read
+    through ``extract`` and ``MMMResults`` exactly as an export's are."""
+    import tempfile
+
+    from .export_common import write_export
+    from .results import MMMResults
+
+    export = extract(data, params, meta, spec, n_draws=n_draws, seed=seed)
+    with tempfile.TemporaryDirectory() as tmp:
+        res = MMMResults.load(write_export(export, tmp))
+        return {c: res.roi_draws(c) for c in res.channels}
+
+
 def _export(model_dir, args) -> Path:
     data, post, meta, spec = load_saved(model_dir)
     export = extract(data, post, meta, spec, n_draws=args.draws, currency=args.currency,
                      model_name=args.model_name, outcome=args.outcome)
+    # 1,000 prior and posterior ROI draws for contraction (Phase 3 round 2, R4).
+    export["model_info"]["prior_roi"] = prior_roi(data, post, meta, spec, CONTRACTION_DRAWS)
     out = write_export(export, args.out)
     if meta.get("config", {}).get("calibration_experiments"):
         stamp(out, meta["config"]["calibration_experiments"])
@@ -1386,10 +1674,17 @@ def main_fit(argv: list[str] | None = None) -> None:
                                             "in PyMC and export it.")
     p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
     p.add_argument("--model-dir", help="where to keep the posterior (default: OUT/hb_model)")
+    p.add_argument("--strict-data", action="store_true",
+                   help="diagnose the data first and refuse to fit data that is not ready")
     _common(p)
     args = p.parse_args(argv)
+    from .checkout import require_checkout
+    require_checkout(args.config)
     cfg_path = Path(args.config)
     config = json.loads(cfg_path.read_text(encoding="utf-8"))
+    if args.strict_data or config.get("data_readiness") == "strict":
+        from .diagnose import require_ready
+        require_ready(cfg_path, args.out, currency=getattr(args, "currency", None))
     config, registry_cal = pull_for_fit("hb", config, cfg_path, Path(args.out))
     for note in registry_cal["notes"]:
         print(f"Note: {note}")

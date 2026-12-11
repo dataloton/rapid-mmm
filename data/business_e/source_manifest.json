@@ -1,0 +1,163 @@
+{
+ "note": "sha256 of every file in rapid-mmm-v6-data.zip as received 2026-12-09; data/business_e/source holds them byte for byte, except README.md and truth/planted_truth_v6.json, where the dataset's former name was replaced by 'business E' on 2026-12-09 (README: the title and one sentence; planted truth: the 'dataset' value only). On 2026-12-09 the original workspace's absolute paths (a Linux home folder followed by work, work6, work2 or mmm) were also made relative ('../' and the folder: every script runs one level below the workspace root) in the eight generator scripts that had them (03, 04, 06, 07, 08, 09, 10 and pipeline6_original.sh), and README.md's sentence about them was rewritten. For every file changed here, 'sha256' and 'bytes' are the files as kept here and 'sha256_received' / 'bytes_received' the zip's. None of them is compared by the reproduction check (scripts/business_e_compare.py). The raw and clean workbooks are git-ignored and rebuilt by scripts/business_e_generate.py.",
+ "files": {
+  "README.md": {
+   "bytes": 4259,
+   "sha256": "24298c769c68dc4eb7716016f6efaa21b88eb1fabdd9ff612c1ef707c31c4a4a",
+   "bytes_received": 4269,
+   "sha256_received": "21e69aba1b31edc07c965fbcfda8eae69bb5f69bcf3dafd9dd7be084d732d9aa",
+   "crlf": false,
+   "committed": true
+  },
+  "data/clean/Canadian_FMCG_MMM_Clean_2024-2026_v6.xlsx": {
+   "bytes": 11773122,
+   "sha256": "a655c2cf67a4bb5564ac03c5070bda7f0b0a4648e030fed1b9755e0ea88b32cb",
+   "crlf": true,
+   "committed": false
+  },
+  "data/model_ready/mmm_brand_data.csv": {
+   "bytes": 95910,
+   "sha256": "2b50a3f542d010ba6add73abf537f07b79ad6f181fbde13dde1a3d7d29949bd6",
+   "crlf": false,
+   "committed": true
+  },
+  "data/model_ready/mmm_model_data.csv": {
+   "bytes": 2235446,
+   "sha256": "3daffad08ecae65598dd362ee9081372547bec813425a55f6aac14ae5d1c07ad",
+   "crlf": false,
+   "committed": true
+  },
+  "data/raw/Canadian_FMCG_MMM_Synthetic_Dataset_2024-2026_v6.xlsx": {
+   "bytes": 11344072,
+   "sha256": "91211a7dafe9bb7c971291caedadeca905075e69b62681cedeb81ce6a95025f8",
+   "crlf": true,
+   "committed": false
+  },
+  "generator/01_extract_seed.py": {
+   "bytes": 1433,
+   "sha256": "ceaf3fdb713ac21bb9a9d1d8cd04c259adff40bb615acca7f1a46667eb4571d8",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/02_gen_v1_external_factors.py": {
+   "bytes": 12918,
+   "sha256": "2d03efbbe506eb766700530d5412dffd880f9077bbea3105cefb7a921186928a",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/03_gen6.py": {
+   "bytes": 42888,
+   "sha256": "22ce154500e387bc4d6647ea0ccbbd96d85074eadd6993322aff6f765931f6d5",
+   "bytes_received": 42908,
+   "sha256_received": "9d18ca0bb869ef09e6cccc6f68ad0bd987164a8508946add23e0bed5fb49f626",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/04_rescale6.py": {
+   "bytes": 4381,
+   "sha256": "b50aa3f7ada69688ece21eebaedc11a9cbe2fa87562126018d99af90cea69777",
+   "bytes_received": 4431,
+   "sha256_received": "6d9b672bf3058290f75648ff71b465ace939d2859271ef60d9bf6890a5f9b614",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/05_did_experiments.py": {
+   "bytes": 2467,
+   "sha256": "ea2e29c37e0efbc25139af6d2cd3b2de444ed02498a3b674c9957ef23e81d254",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/06_build_raw_workbook.py": {
+   "bytes": 9253,
+   "sha256": "bb656164f35390d10d2332f028b23ac3946acb4dda86423e4e0f69f192269999",
+   "bytes_received": 9273,
+   "sha256_received": "fc4b91836c95b94143f46b7aa80eaafb11b37dd8e8a740822a6001ea5e3e7627",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/07_clean.py": {
+   "bytes": 11554,
+   "sha256": "50612803cb672d817504194579d424abaa7517f9af504d15a050d5b2723e9aa2",
+   "bytes_received": 11594,
+   "sha256_received": "bd7eebc4e3d620a07a602f0a37e6a55626f2d7d5a8d67b30d5fd68bed2f9e1c1",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/08_export_clean_workbook.py": {
+   "bytes": 859,
+   "sha256": "f7a29b009bb1899b9963b1d7b677e3ac48d6d2345e74f34f6ac4841201c57413",
+   "bytes_received": 879,
+   "sha256_received": "5ecbed5327314088278ec05501d659627e5719b8039c9149e300a112ea4c06d9",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/09_model_data.py": {
+   "bytes": 5515,
+   "sha256": "97c57489fdcf7a7977edea223a10fcda781a6400d085a0a4e47a8e9356f09725",
+   "bytes_received": 5535,
+   "sha256_received": "a0ac0516423ef5fc23cd051f375f9338273794737789ffcbc6c2b04388be05c1",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/10_brand_model_data.py": {
+   "bytes": 1577,
+   "sha256": "7341da384955293a8c29b110f2db91a572ba65c3c461926d466bea43e3dd360d",
+   "bytes_received": 1587,
+   "sha256_received": "bd70f79de32b871a4d607021ff4694137ffefd0399419d4bd40776fd7396ea60",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/pipeline6_original.sh": {
+   "bytes": 850,
+   "sha256": "be02bfbffd1721b96dbcc8c896a2084e86125138f872c14ff292dbec74c92d03",
+   "bytes_received": 900,
+   "sha256_received": "660a9f41bc90dcd8c0d4b25047de826f99c39de8fd52d045d490eccc0fe28233",
+   "crlf": false,
+   "committed": true
+  },
+  "generator/seed/Canadian_FMCG_MMM_Synthetic_Dataset_seed.xlsx": {
+   "bytes": 14891758,
+   "sha256": "36273970bc3429b4f6d2965f1866883c57155afb941e853c63cedfccbc612ac4",
+   "crlf": true,
+   "committed": true
+  },
+  "truth/answer_key_raw.json": {
+   "bytes": 6002,
+   "sha256": "6009713610196173c61f8c792d2b245fb73775e4e096b911c7f1ae1a9e116320",
+   "crlf": false,
+   "committed": true
+  },
+  "truth/crm_holdouts.json": {
+   "bytes": 1196,
+   "sha256": "e81143fa2cad083bb0f4639a9429d65792c97436b71a6b8fb229c38dcd3f3620",
+   "crlf": false,
+   "committed": true
+  },
+  "truth/experiment_results.json": {
+   "bytes": 1449,
+   "sha256": "9fea9c4a4afb278f82a755bb0a0368fc8494f1befee67b346a4303f74035cda7",
+   "crlf": false,
+   "committed": true
+  },
+  "truth/experiments.json": {
+   "bytes": 1020,
+   "sha256": "b00a34e86a8573bb867832a066550310f5f2cb6b352a0964d24a515c065f9f3f",
+   "crlf": false,
+   "committed": true
+  },
+  "truth/planted_issue_rows.json": {
+   "bytes": 412944,
+   "sha256": "0b8d25465f139c277298b9a6b2caa2f5c74ac3934f3ab7a724ac0f7ff4d29faa",
+   "crlf": false,
+   "committed": true
+  },
+  "truth/planted_truth_v6.json": {
+   "bytes": 21987,
+   "sha256": "c37d9eba937b2a5d50671d9302f433ac31d080d1a4d81952732f18f1cfb2e74b",
+   "bytes_received": 21984,
+   "sha256_received": "5c98ff1f32a22635fc5f105fae2b4210c6f11a154062a8457a56a17b20b33c53",
+   "crlf": false,
+   "committed": true
+  }
+ }
+}

@@ -1,0 +1,307 @@
+"""Priors shared by the engines, and the prior predictive gate.
+
+- **Effect prior on the ROI scale** (business D plan point 3): each
+  channel's return at its reference spend (median on-air week) has
+  Meridian's published default ROI prior, LogNormal(0.2, 0.9). hb and
+  PyMC-Marketing turn it into their own effect parameter at that spend.
+- **Carryover priors by channel type** (plan point 8A): a Beta on the
+  weekly decay per channel, given in the config as
+  ``model_spec.adstock_prior: {"tv": [5.42, 4.31], ...}``. Robyn's
+  documented theta search bounds by media type are the source (TV 0.3-0.8,
+  OOH / print / radio 0.1-0.4, digital 0-0.3); they are a rule of thumb, not
+  empirical estimates. Theta is each engine's alpha (carryover.from_robyn_theta).
+- **Prior predictive gate** (plan gate 3, fixed before any plan refit):
+  media's share of revenue under the priors must have a 90% interval inside
+  1% to 30%. It also reports each channel's implied ROI prior after the
+  conversion (R23 c3; reported, not a gate), from prior draws through the
+  engine's own curve.
+- **Prior vs posterior** per channel (R23 c4).
+
+numpy is imported inside functions: the server never imports this module.
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+
+ROI_PRIOR = (0.2, 0.9)                  # Meridian's default: LogNormal(mu, sigma) on ROI
+MEDIA_SHARE_GATE = (0.01, 0.30)         # 90% interval of media's share must sit inside
+GATE_LEVEL = 0.90
+
+# Beta(a, b) with 5th and 95th percentiles at Robyn's bounds (digital: lower
+# bound 0, so Beta(1, b) with the 95th at 0.3). Claude's choice of shape,
+# recorded in the plans; tests/test_priors.py checks the quantiles.
+CARRYOVER_BETA = {
+    "tv": (5.42, 4.31),                 # Robyn TV 0.3-0.8
+    "ooh_print_radio": (4.78, 15.56),   # Robyn OOH / print / radio 0.1-0.4
+    "digital": (1.0, 8.40),             # Robyn digital 0-0.3
+}
+ROBYN_THETA_BOUNDS = {"tv": (0.3, 0.8), "ooh_print_radio": (0.1, 0.4), "digital": (0.0, 0.3)}
+
+# PyMC-Marketing's time-varying intercept (R23 c2): InverseGamma lengthscale
+# in weeks with its 5th percentile at hb's and Meridian's knot spacing (155 /
+# 12 = 12.9 weeks over 156 weeks) and its 95th at a year (52 weeks). Claude's
+# choice of the upper end, recorded in the plan; tests/test_plan_changes.py
+# checks the quantiles.
+INTERCEPT_LENGTHSCALE = {"mu": 27.17, "sigma": 13.59}
+KNOT_SPACING_WEEKS = 155 / 12
+
+
+def adstock_prior(spec: Mapping | None, channels: Sequence[str],
+                  default: tuple[float, float]) -> tuple[list[float], list[float]]:
+    """Per-channel Beta(a, b) for the adstock decay, in ``channels`` order.
+    Channels the config doesn't name keep the engine's default."""
+    spec = dict(spec or {})
+    unknown = sorted(set(spec) - set(channels))
+    if unknown:
+        raise ValueError(f"model_spec.adstock_prior names unknown channels: {', '.join(unknown)}")
+    a, b = [], []
+    for c in channels:
+        v = spec.get(c, default)
+        if not (isinstance(v, (list, tuple)) and len(v) == 2) or min(float(v[0]), float(v[1])) <= 0:
+            raise ValueError(f"model_spec.adstock_prior[{c!r}] must be [a, b] with a, b > 0")
+        a.append(float(v[0]))
+        b.append(float(v[1]))
+    return a, b
+
+
+def effect_prior_kind(spec_in: Mapping) -> str:
+    v = spec_in.get("effect_prior", "default")
+    if v not in ("default", "roi"):
+        raise ValueError("model_spec.effect_prior must be 'default' or 'roi'")
+    return v
+
+
+def _q(x, p):
+    import numpy as np
+    return float(np.quantile(x, p))
+
+
+def summarise(draws, level: float = GATE_LEVEL) -> dict:
+    t = (1 - level) / 2
+    return {"median": _q(draws, 0.5), "ci": [_q(draws, t), _q(draws, 1 - t)]}
+
+
+def target_roi_summary(n: int = 200_000, seed: int = 0) -> dict:
+    import numpy as np
+    rng = np.random.default_rng(seed)
+    return summarise(np.exp(rng.normal(ROI_PRIOR[0], ROI_PRIOR[1], n)))
+
+
+# ------------------------------------------------------------------- hb
+
+def hb_effect_prior_mu(x_ref, scale, ymean):
+    """log-mean of hb's effect_at_ref so that the channel's national ROI at
+    reference spend is LogNormal(ROI_PRIOR).
+
+    hb's effect at reference spend, eff_ref (scaled outcome units, before geo
+    offsets), adds eff_ref * ymean[g] of outcome per week in geo g for
+    x_ref * scale[c, g] of spend. Nationally ROI = eff_ref * sum(ymean) /
+    (x_ref * sum(scale)), so eff_ref = ROI * x_ref * sum(scale) / sum(ymean)."""
+    import numpy as np
+    k = np.asarray(x_ref) * np.asarray(scale).sum(axis=1) / float(np.sum(ymean))
+    return ROI_PRIOR[0] + np.log(k)
+
+
+def hb_prior_draws(data: Mapping, n: int, seed: int) -> dict:
+    """Draws from hb's priors for the media part (numpy, the model's own
+    formulas), in the model's parameterisation."""
+    import numpy as np
+    from .hb_export import EFFECT_AT_REF_SD, HALF_SAT_SDLOG
+
+    rng = np.random.default_rng(seed)
+    C, G = len(data["channels"]), len(data["geos"])
+    a, b = data["adstock_prior"]
+    p = {"alpha": rng.beta(a, b, size=(n, C))}
+    if data["saturation"] != "logistic" or data["saturation_prior"] != "half_saturation":
+        raise ValueError("the prior check covers hb's half-saturation logistic model")
+    x_ref = data["x_ref"]
+    x_half = np.exp(rng.normal(np.log(x_ref), HALF_SAT_SDLOG, size=(n, C)))
+    p["lam"] = np.log(3.0) / x_half
+    if data["effect_prior"] == "roi":
+        eff = np.exp(rng.normal(data["effect_prior_mu"], ROI_PRIOR[1], size=(n, C)))
+    else:
+        eff = np.abs(rng.normal(0, EFFECT_AT_REF_SD, size=(n, C)))
+    p["effect_at_ref"] = eff
+    beta_ch = eff / np.tanh(p["lam"] * x_ref / 2)
+    geo_sd = np.abs(rng.normal(0, data["geo_pooling_sd"], size=(n, C)))
+    geo_z = rng.normal(size=(n, G, C))
+    p["beta"] = beta_ch[:, None, :] * np.exp(geo_sd[:, None, :] * geo_z)
+    return p
+
+
+def hb_prior_check(data: Mapping, n: int = 1000, seed: int = 0) -> dict:
+    """The gate and the implied ROI prior per channel, for an hb model."""
+    import numpy as np
+    from .hb_export import media_terms, saturate
+
+    p = hb_prior_draws(data, n, seed)
+    train, ym = data["train"], data["ymean"]
+    revenue = float(data["y"][:, train].sum())
+    G = len(data["geos"])
+    share = np.empty(n)
+    roi_ref = np.empty((n, len(data["channels"])))
+    for i in range(n):
+        q = {"alpha": p["alpha"][i], "lam": p["lam"][i], "beta": p["beta"][i],
+             "gamma": np.zeros(len(data["interactions"]))}
+        _, effects, _ = media_terms(np, data, q)
+        share[i] = float((effects[:, :, train] * ym[None, :, None]).sum()) / revenue
+        # Steady-state effect of the reference week (normalised adstock: the
+        # adstocked level of a constant spend is that spend), through the curve.
+        x = np.broadcast_to(data["x_ref"][:, None, None], (len(data["channels"]), G, 1))
+        s = saturate(np, x, q, data["saturation"])[:, :, 0]                  # C,G
+        out = (q["beta"].T * s * ym[None, :]).sum(axis=1)
+        spend = data["x_ref"] * data["scale"].sum(axis=1)
+        roi_ref[i] = out / spend
+    return _gate_report(share, roi_ref, data["channels"], "hb")
+
+
+# ----------------------------------------------------------- PyMC-Marketing
+
+PYMC_LAM_PRIOR = (3.0, 1.0)     # LogisticSaturation's default lam ~ Gamma(3, 1)
+PYMC_ALPHA_DEFAULT = (1.0, 3.0)  # GeometricAdstock's default alpha ~ Beta(1, 3)
+
+
+def logistic(x, lam):
+    import numpy as np
+    e = np.exp(-lam * x)
+    return (1 - e) / (1 + e)
+
+
+def pymc_reference(spend, target, _unused, train) -> dict:
+    """Per channel and geo, the arrays PyMC-Marketing's geo-pooled model works
+    in: spend and target scaled by each geo's maximum over the fitted weeks.
+    spend: (C, G, T); target: (G, T)."""
+    import numpy as np
+    train = np.asarray(train, bool)
+    smax = spend[:, :, train].max(axis=2)                                     # C,G
+    ymax = target[:, train].max(axis=1)                                       # G
+    xs = spend[:, :, train] / np.where(smax > 0, smax, 1)[:, :, None]
+    x_ref = np.array([[float(np.median(xs[c, g][xs[c, g] > 0])) if (xs[c, g] > 0).any() else 0.0
+                       for g in range(spend.shape[1])] for c in range(spend.shape[0])])
+    return {"smax": smax, "ymax": ymax, "x_ref": x_ref}
+
+
+def pymc_effect_prior_mu(ref: Mapping) -> "list[float]":
+    """mu[channel] for log beta so that the channel's national ROI at its
+    reference spend is about LogNormal(ROI_PRIOR).
+
+    PyMC-Marketing's contribution in geo g is beta[g, c] * logistic(x, lam)
+    * ymax[g] for spend x * smax[c, g]. lam has its own prior, so the
+    conversion uses lam's prior median: the implied ROI is then
+    approximately, not exactly, the target; the gate reports how close
+    (R23 c3). Geos enter through the national ratio of outcome to spend."""
+    import numpy as np
+    from scipy import stats
+
+    lam_med = float(stats.gamma.median(PYMC_LAM_PRIOR[0], scale=1 / PYMC_LAM_PRIOR[1]))
+    out = []
+    for c in range(ref["smax"].shape[0]):
+        xr = ref["x_ref"][c]
+        spend = float((xr * ref["smax"][c]).sum())
+        gain = float((logistic(xr, lam_med) * ref["ymax"]).sum())
+        out.append(ROI_PRIOR[0] + math.log(spend / gain) if gain > 0 else ROI_PRIOR[0])
+    return out
+
+
+def geometric_adstock(np, x, alpha, l_max: int):
+    """PyMC-Marketing's GeometricAdstock(normalize=True) along the last axis."""
+    w = alpha[..., None] ** np.arange(l_max)
+    w = w / w.sum(axis=-1, keepdims=True)
+    out = np.zeros_like(x)
+    T = x.shape[-1]
+    for lag in range(l_max):
+        out[..., lag:] += w[..., lag:lag + 1] * x[..., :T - lag]
+    return out
+
+
+def pymc_prior_check(spend, target, train, channels, *, mu, adstock_ab, l_max: int,
+                     pooling_sd: float, mu_sd: float = ROI_PRIOR[1], n: int = 1000,
+                     seed: int = 0) -> dict:
+    """The gate and implied ROI prior for PyMC-Marketing's geo-pooled model:
+    log beta[g, c] = mu_c + sd_c * z, mu_c ~ Normal(mu[c], mu_sd),
+    sd_c ~ HalfNormal(pooling_sd); lam ~ Gamma(3, 1); alpha ~ Beta(a, b)."""
+    import numpy as np
+
+    rng = np.random.default_rng(seed)
+    ref = pymc_reference(spend, target, None, train)
+    C, G = spend.shape[:2]
+    train = np.asarray(train, bool)
+    xs = spend / np.where(ref["smax"] > 0, ref["smax"], 1)[:, :, None]
+    revenue = float(target[:, train].sum())
+    a, b = adstock_ab
+    share, roi_ref = np.empty(n), np.empty((n, C))
+    for i in range(n):
+        alpha = rng.beta(a, b)
+        lam = rng.gamma(PYMC_LAM_PRIOR[0], 1 / PYMC_LAM_PRIOR[1], size=C)
+        m = rng.normal(np.asarray(mu), mu_sd)
+        sd = np.abs(rng.normal(0, pooling_sd, size=C))
+        beta = np.exp(m[None, :] + sd[None, :] * rng.normal(size=(G, C)))    # G,C
+        ad = geometric_adstock(np, xs, alpha[:, None], l_max)                 # C,G,T
+        contrib = beta.T[:, :, None] * logistic(ad, lam[:, None, None]) * ref["ymax"][None, :, None]
+        share[i] = float(contrib[:, :, train].sum()) / revenue
+        out = (beta.T * logistic(ref["x_ref"], lam[:, None]) * ref["ymax"][None, :]).sum(axis=1)
+        roi_ref[i] = out / (ref["x_ref"] * ref["smax"]).sum(axis=1)
+    return _gate_report(share, roi_ref, list(channels), "pymc")
+
+
+# ------------------------------------------------------------------- report
+
+def _gate_report(share, roi_ref, channels, engine: str) -> dict:
+    import numpy as np
+    s = summarise(share)
+    lo, hi = MEDIA_SHARE_GATE
+    passed = bool(lo <= s["ci"][0] and s["ci"][1] <= hi)
+    target = target_roi_summary()
+    implied = {}
+    for j, c in enumerate(channels):
+        r = summarise(roi_ref[:, j])
+        implied[c] = r | {"median_vs_target": r["median"] / target["median"] - 1}
+    return {
+        "engine": engine, "draws": int(len(share)),
+        "gate": {"rule": f"media's share of revenue under the priors: {GATE_LEVEL:.0%} interval "
+                         f"inside {lo:.0%} to {hi:.0%} (fixed before any plan refit)",
+                 "media_share": s, "passed": passed},
+        "implied_roi_prior": {"target": target | {"distribution": f"LogNormal{ROI_PRIOR}"},
+                              "by_channel": implied,
+                              "note": "ROI at each channel's median on-air spend, from prior "
+                                      "draws through the engine's curve (R23 c3); reported, "
+                                      "not a gate"},
+        "roi_draws": {c: [float(v) for v in roi_ref[:, j]] for j, c in enumerate(channels)},
+        "alpha_note": "adstock priors as configured",
+    } | {"share_draws_mean": float(np.mean(share))}
+
+
+class PriorGateFailed(RuntimeError):
+    """Media's prior share of revenue falls outside the fixed gate."""
+
+
+def enforce(report: Mapping) -> None:
+    if not report["gate"]["passed"]:
+        lo, hi = report["gate"]["media_share"]["ci"]
+        raise PriorGateFailed(f"prior predictive gate failed: media's share of revenue under "
+                              f"the priors is {lo:.1%} to {hi:.1%} (90%), outside "
+                              f"{MEDIA_SHARE_GATE[0]:.0%} to {MEDIA_SHARE_GATE[1]:.0%}; this "
+                              "goes back to the reviewer, the gate is not adjusted")
+
+
+def prior_vs_posterior(prior: Mapping[str, Sequence[float]],
+                       posterior: Mapping[str, Sequence[float]],
+                       small_shift: float = 0.1) -> dict:
+    """Per channel: prior and posterior median and 90% interval, and the
+    shift. ``shift`` = 1 - overlap of the two 90% intervals over the prior's
+    width: near 0 means the data barely moved the estimate, which is then
+    labelled prior-driven (R23 c4)."""
+    out = {}
+    for c in sorted(set(prior) & set(posterior)):
+        p, q = summarise(prior[c]), summarise(posterior[c])
+        (pl, ph), (ql, qh) = p["ci"], q["ci"]
+        width = ph - pl
+        overlap = max(0.0, min(ph, qh) - max(pl, ql))
+        narrowing = 1 - (qh - ql) / width if width > 0 else 0.0
+        shift = 1 - overlap / width if width > 0 else 0.0
+        moved = max(shift, narrowing)
+        out[c] = {"prior": p, "posterior": q, "shift": shift, "narrowing": narrowing,
+                  "prior_driven": bool(moved < small_shift)}
+    return out

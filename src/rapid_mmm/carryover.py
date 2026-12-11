@@ -158,3 +158,35 @@ def decay_at(spec: Mapping, draw: int | None) -> float:
     if draw is None or spec.get("point_estimate_only") or not d:
         return float(spec["mean"])
     return float(d[draw])
+
+
+# Engine lag settings -> number of lag weights, and each engine's decay parameter.
+ENGINE_DECAY = {
+    "pymc": ("alpha", "l_max", 0),        # GeometricAdstock(l_max): l_max weights
+    "hb": ("alpha", "l_max", 0),          # hb_export.adstock_weights: l_max weights
+    "meridian": ("alpha_m", "max_lag", 1),  # adstock_hill._adstock: max_lag + 1 weights
+}
+
+
+def from_robyn_theta(theta: float, engine: str, lag_setting: int) -> dict:
+    """Robyn's geometric theta (weekly decay: theta**l at every lag, infinite,
+    unnormalised) as the same weekly decay in another engine's convention.
+
+    Every engine here decays geometrically, so the parameter carries over
+    unchanged: alpha = theta (Meridian's alpha_m, PyMC-Marketing's and hb's
+    alpha). What differs is the lag count and normalisation: the engine keeps
+    only its first n lags and divides by their sum. So a benchmark range on
+    theta is a range on alpha; the truncated tail share is returned so a plan
+    can say how much of Robyn's carryover the engine's window drops."""
+    if engine not in ENGINE_DECAY:
+        raise UnsupportedCarryover(f"no theta mapping for {engine}")
+    if not 0 <= theta < 1:
+        raise UnsupportedCarryover(f"Robyn theta must be in [0, 1), got {theta}")
+    param, setting, extra = ENGINE_DECAY[engine]
+    n = int(lag_setting) + extra
+    spec = {"convention": engine, "decay_function": "geometric", "n_lags": n, "normalised": True,
+            "engine_lag_setting": {setting: int(lag_setting)}, "parameter": param}
+    robyn = lag_weights({"convention": "robyn", "decay_function": "geometric"}, theta)
+    total = sum(robyn)
+    return {"parameter": param, "value": float(theta), "spec": spec,
+            "tail_share_dropped": sum(robyn[n:]) / total if total else 0.0}

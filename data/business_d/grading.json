@@ -1,0 +1,9 @@
+{
+  "about": "What grade_models grades for this dataset (paths relative to this folder). Used by scripts/grade_businesses.py and the grade_models tool.",
+  "diagnosis_config": "diagnosis/config.json",
+  "models": {
+    "hb_plan": {"export": "hb_plan", "config": "configs/hb_plan.json"},
+    "pymc_plan": {"export": "pymc_plan", "config": "configs/pymc_plan.json"},
+    "meridian_plan_11c": {"export": "meridian_plan_11c", "config": "configs/meridian_plan_11c.json"}
+  }
+}

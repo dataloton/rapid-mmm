@@ -83,3 +83,22 @@ REVIEW.md
 STATUS.md
 # Client names for the release scan (docs/RELEASING.md); never committed
 .client-names.txt
+# Business D fitted posteriors (large; re-export from the fit folders)
+data/business_d/*/hb_model/
+data/business_d/*/pymc_model.nc
+# Transfer zips for fits run off this laptop (Meridian's model.binpb: *.binpb above)
+data/business_d/*.zip
+# Business D fit logs: sampler warnings carry this machine's absolute paths
+data/business_d/**/*.log
+# Business E: the raw and cleaned workbooks (~11 MB each); scripts/business_e_generate.py
+# rebuilds them cell for cell from the committed seed workbook
+data/business_e/source/data/raw/*.xlsx
+data/business_e/source/data/clean/*.xlsx
+# Business E fitted posteriors and transfer zips, as for business D
+data/business_e/*/hb_model/
+data/business_e/*/pymc_model.nc
+data/business_e/*.zip
+data/business_e/**/*.log
+# grade_models' default output folder, at any depth (the committed grades are written by
+# scripts/grade_businesses.py, not into this folder)
+grades_output/

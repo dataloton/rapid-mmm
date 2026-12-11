@@ -1,0 +1,183 @@
+{
+  "schema_version": 1,
+  "id": "e-tv-go-dark-atlantic",
+  "revision": 3,
+  "registered_at": "2026-12-10T03:18:04Z",
+  "design_type": "go_dark",
+  "channel": "tv",
+  "outcome": "revenue",
+  "currency": "CAD",
+  "start_date": "2026-07-20",
+  "end_date": "2026-09-07",
+  "weeks": 8,
+  "measured_weeks": 10,
+  "geos": {
+    "treatment": [
+      "atlantic"
+    ],
+    "control": [
+      "ontario",
+      "quebec",
+      "west"
+    ]
+  },
+  "spend": {
+    "x": {
+      "atlantic": 10818.58
+    },
+    "delta_x": {
+      "atlantic": -6832.16
+    }
+  },
+  "lift": {
+    "estimate": -177364.0,
+    "se": 100597.18,
+    "ci": [
+      -342182.74,
+      -11247.47
+    ],
+    "ci_level": 0.9,
+    "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+    "pct": {
+      "estimate": -4.1,
+      "ci": [
+        -7.91,
+        -0.26
+      ],
+      "test_sales": 4149205
+    }
+  },
+  "source": "simulated",
+  "notes": [
+    "Business E test 'TV switched off': Regional TV paused in Atlantic while it ran in the other regions.",
+    "Only Atlantic's regional TV buy stopped; national TV allocated to the region kept running. The removed spend is estimated as Atlantic's share of the other regions' regional TV over the 26 weeks before (0.0596) times their regional TV in each test week; x is the region's weekly TV in the data plus that.",
+    "A go-dark measures the experiment (in window, with carryover continuing after), not switch-off ROI: calibrate against each model's prediction of this test.",
+    "The readout's post-period is the 8 test weeks plus 2 more (generator/05_did_experiments.py), so measured_weeks is 10; its lift is over those weeks.",
+    "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit.",
+    "pre_period: the readout's pre weeks, by the dataset's own readout rule (the last 8 weeks in the 40 before the test, outside the year-end weeks and other tests' windows; data/business_e/readout_checks.json readout_weeks.pre)."
+  ],
+  "pre_period": {
+    "start_date": "2025-10-13",
+    "end_date": "2025-10-27"
+  },
+  "history": [
+    {
+      "revision": 1,
+      "registered_at": null,
+      "record": {
+        "schema_version": 1,
+        "id": "e-tv-go-dark-atlantic",
+        "design_type": "go_dark",
+        "channel": "tv",
+        "outcome": "revenue",
+        "currency": "CAD",
+        "start_date": "2026-07-20",
+        "end_date": "2026-09-07",
+        "weeks": 8,
+        "geos": {
+          "treatment": [
+            "atlantic"
+          ],
+          "control": [
+            "ontario",
+            "quebec",
+            "west"
+          ]
+        },
+        "spend": {
+          "x": {
+            "atlantic": 10818.58
+          },
+          "delta_x": {
+            "atlantic": -6832.16
+          }
+        },
+        "lift": {
+          "estimate": -177364.0,
+          "se": 100597.18,
+          "ci": [
+            -342182.74,
+            -11247.47
+          ],
+          "ci_level": 0.9,
+          "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+          "pct": {
+            "estimate": -4.1,
+            "ci": [
+              -7.91,
+              -0.26
+            ],
+            "test_sales": 4149205
+          }
+        },
+        "source": "simulated",
+        "notes": [
+          "Business E test 'TV switched off': Regional TV paused in Atlantic while it ran in the other regions.",
+          "Only Atlantic's regional TV buy stopped; national TV allocated to the region kept running. The removed spend is estimated as Atlantic's share of the other regions' regional TV over the 26 weeks before (0.0596) times their regional TV in each test week; x is the region's weekly TV in the data plus that.",
+          "A go-dark measures the experiment (in window, with carryover continuing after), not switch-off ROI: calibrate against each model's prediction of this test.",
+          "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit."
+        ]
+      }
+    },
+    {
+      "revision": 2,
+      "registered_at": "2026-12-09T23:00:00Z",
+      "record": {
+        "schema_version": 1,
+        "id": "e-tv-go-dark-atlantic",
+        "design_type": "go_dark",
+        "channel": "tv",
+        "outcome": "revenue",
+        "currency": "CAD",
+        "start_date": "2026-07-20",
+        "end_date": "2026-09-07",
+        "weeks": 8,
+        "measured_weeks": 10,
+        "geos": {
+          "treatment": [
+            "atlantic"
+          ],
+          "control": [
+            "ontario",
+            "quebec",
+            "west"
+          ]
+        },
+        "spend": {
+          "x": {
+            "atlantic": 10818.58
+          },
+          "delta_x": {
+            "atlantic": -6832.16
+          }
+        },
+        "lift": {
+          "estimate": -177364.0,
+          "se": 100597.18,
+          "ci": [
+            -342182.74,
+            -11247.47
+          ],
+          "ci_level": 0.9,
+          "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)",
+          "pct": {
+            "estimate": -4.1,
+            "ci": [
+              -7.91,
+              -0.26
+            ],
+            "test_sales": 4149205
+          }
+        },
+        "source": "simulated",
+        "notes": [
+          "Business E test 'TV switched off': Regional TV paused in Atlantic while it ran in the other regions.",
+          "Only Atlantic's regional TV buy stopped; national TV allocated to the region kept running. The removed spend is estimated as Atlantic's share of the other regions' regional TV over the 26 weeks before (0.0596) times their regional TV in each test week; x is the region's weekly TV in the data plus that.",
+          "A go-dark measures the experiment (in window, with carryover continuing after), not switch-off ROI: calibrate against each model's prediction of this test.",
+          "The readout's post-period is the 8 test weeks plus 2 more (generator/05_did_experiments.py), so measured_weeks is 10; its lift is over those weeks.",
+          "Written 2026-12-09 from source/truth/experiment_results.json (plan point 6), before the calibrated fit."
+        ]
+      }
+    }
+  ]
+}

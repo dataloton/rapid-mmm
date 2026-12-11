@@ -1,0 +1,504 @@
+"""Evidence grades, A to D, per model and channel (Phase 3).
+
+The rules and thresholds are fixed in docs/fitting_plans/phase3_evidence.md
+(approved 2026-12-10). This module holds the rules as pure functions on
+outputs the tools already produce; it reads no file, and never the truth:
+grades must be computable for a real client.
+
+Plain Python only (no numpy): the server imports it.
+"""
+
+from __future__ import annotations
+
+import math
+import random
+from typing import Iterable, Mapping, Sequence
+
+GRADES = ("A", "B", "C", "D")
+NOT_ASSESSED = None
+
+# Approved 2026-12-10 (R33).
+CONTRACTION_LEVELS = ((0.5, "A"), (0.2, "B"), (0.05, "C"))  # else D
+SENSITIVITY_SHARE = 0.25          # posterior median move / its 90% width
+COVERAGE_P = 0.90                 # nominal coverage of the holdout interval
+COVERAGE_TAIL = 0.025             # binomial tail that fails
+COVERAGE_MIN_WEEKS = 8            # below: not assessed
+OVER_COVERAGE_FROM = 26           # over-coverage tested only from here
+WMAPE_RATIO = 1.5                 # holdout WMAPE / in-sample WMAPE
+CONTRADICTION_DRAWS = 4000
+CONTRADICTION_SEED = 0
+CONTRADICTION_LEVEL = 0.90
+NO_MODEL_PASSES = "Not graded: no model passes health"
+
+# Round 2, fixed 2026-12-10 before computing (phase3_evidence.md, "Round 2").
+CONTRACTION_MIN_DRAWS = 1000      # R4: prior and posterior draws behind a contraction
+BOOTSTRAP_RESAMPLES = 1000        # R4
+BOOTSTRAP_SEED = 0                # R4
+STABLE_SHARE = 0.80               # R4: below, a grade is "borderline X/Y"
+WIDER_THAN_PRIOR = -0.2           # R5: contraction below this fires posterior-wider-than-prior
+PAIR_AFTER_CARRYOVER_R = 0.7      # R3: with regions_cannot_separate, a flagged pair
+INCONCLUSIVE_WIDTH = 1.0          # R2: relative 90% width above which inconclusive is C
+
+
+def _rank(g: str) -> int:
+    return GRADES.index(g)
+
+
+def worst(levels: Iterable[str | None]) -> str | None:
+    """The lowest of the assessed levels; None when none is assessed."""
+    got = [g for g in levels if g is not None]
+    return max(got, key=_rank) if got else None
+
+
+def cap(grade: str, at: str) -> str:
+    """``grade`` lowered to at most ``at``."""
+    return worst([grade, at])
+
+
+def step_down(grade: str) -> str:
+    return GRADES[min(_rank(grade) + 1, len(GRADES) - 1)]
+
+
+def _quantile(xs: Sequence[float], q: float) -> float:
+    """Linear-interpolation quantile (numpy's default)."""
+    s = sorted(xs)
+    if not s:
+        raise ValueError("no draws")
+    h = (len(s) - 1) * q
+    lo = math.floor(h)
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (h - lo) * (s[hi] - s[lo])
+
+
+# --- Component 1: convergence -------------------------------------------
+
+def convergence_level(status: str | None, *, stuck_chains: bool = False) -> str | None:
+    """Health's status on the raw standard: PASS A, REVIEW B, FAIL D; D when
+    chains split on the channel. None (not assessed) without a status
+    (Robyn). Identified R-hat is reported elsewhere and decides nothing."""
+    if stuck_chains:
+        return "D"
+    return {"PASS": "A", "REVIEW": "B", "FAIL": "D"}.get(status or "")
+
+
+# --- Component 2: identifiability ---------------------------------------
+
+def data_level(*, on_air_share: float, within_geo_cv: float | None,
+               in_flagged_pair: bool) -> str:
+    """Phase 2's thresholds (existing)."""
+    if on_air_share < 0.10:
+        return "D"
+    if in_flagged_pair or (within_geo_cv is not None and within_geo_cv < 0.10):
+        return "C"
+    return "A"
+
+
+def log_contraction(posterior: Sequence[float], *, prior: Sequence[float] | None = None,
+                    prior_log_sigma: float | None = None) -> float:
+    """1 - (posterior 90% width of log ROI) / (prior 90% width of log ROI).
+    The prior width is 2 x 1.645 x sigma for a LogNormal prior, otherwise
+    taken from the prior draws."""
+    def width(xs):
+        logs = [math.log(x) for x in xs if x > 0]
+        if len(logs) < 2:
+            raise ValueError("needs positive ROI draws")
+        return _quantile(logs, 0.95) - _quantile(logs, 0.05)
+
+    if prior_log_sigma is not None:
+        pw = 2 * 1.6448536269514722 * prior_log_sigma
+    elif prior is not None:
+        pw = width(prior)
+    else:
+        raise ValueError("needs prior draws or the prior's log-scale sigma")
+    return 1 - width(posterior) / pw
+
+
+def contraction_level(c: float) -> str:
+    for bound, g in CONTRACTION_LEVELS:
+        if c >= bound:
+            return g
+    return "D"
+
+
+def _log_width_sorted(logs: Sequence[float]) -> float:
+    return _quantile(logs, 0.95) - _quantile(logs, 0.05)
+
+
+def bootstrap_contraction_levels(posterior: Sequence[float], *, prior: Sequence[float] | None = None,
+                                 prior_log_sigma: float | None = None,
+                                 resamples: int = BOOTSTRAP_RESAMPLES,
+                                 seed: int | str = BOOTSTRAP_SEED) -> list[str]:
+    """The contraction level in each of ``resamples`` bootstrap resamples
+    (R4): the posterior draws, and the prior draws when the prior's width
+    comes from them, drawn with replacement. ``seed`` may be a string, so
+    each model x channel gets its own stream."""
+    rng = random.Random(seed)
+    post = [math.log(x) for x in posterior if x > 0]
+    pri = None if prior_log_sigma is not None else [math.log(x) for x in (prior or []) if x > 0]
+    if len(post) < 2 or (pri is not None and len(pri) < 2):
+        raise ValueError("needs positive ROI draws")
+    fixed = 2 * 1.6448536269514722 * prior_log_sigma if prior_log_sigma is not None else None
+    out = []
+    for _ in range(resamples):
+        pw = fixed if fixed is not None else _log_width_sorted([pri[rng.randrange(len(pri))] for _ in pri])
+        w = _log_width_sorted([post[rng.randrange(len(post))] for _ in post])
+        out.append(contraction_level(1 - w / pw))
+    return out
+
+
+def headline_stability(reported: Mapping[str, str], resampled: Mapping[str, Sequence[Sequence[str]] | None],
+                       fixed: Mapping[str, Mapping[str, str]], resamples: int = BOOTSTRAP_RESAMPLES) -> dict:
+    """R4 for a headline: in each resample, the lowest grade over the
+    healthy models (``resampled[m]`` = (ROI grades, curve grades) per
+    resample, or None for a model without a bootstrap, which keeps its
+    ``fixed[m]`` grades). ``reported``: the headline's roi_grade and
+    curve_grade."""
+    out = {}
+    for i, key in enumerate(("roi_grade", "curve_grade")):
+        per = [worst((resampled[m][i][k] if resampled.get(m) else fixed[m][key]) for m in fixed)
+               for k in range(resamples)]
+        out[key] = stability(reported[key], per)
+    return out
+
+
+def stability(reported: str | None, resampled: Sequence[str | None]) -> dict:
+    """How often ``reported`` holds across bootstrap resamples (R4). Below
+    80% the grade is labelled "borderline X/Y": Y is the most frequent other
+    grade (a tie goes to the lower grade)."""
+    n = len(resampled)
+    holds = sum(g == reported for g in resampled) / n if n else 1.0
+    out = {"holds": round(holds, 4), "resamples": n}
+    if n and holds < STABLE_SHARE:
+        others: dict = {}
+        for g in resampled:
+            if g != reported:
+                others[g] = others.get(g, 0) + 1
+        alt = max(others, key=lambda g: (others[g], _rank(g) if g else -1))
+        out.update(alternative=alt, label=f"borderline {reported}/{alt}")
+    return out
+
+
+def sensitivity_capped(median: float, median_wide: float, width: float) -> bool:
+    """True when doubling the prior's log-scale sigma moves the posterior
+    median by more than 25% of its 90% interval width: cap at C."""
+    return abs(median_wide - median) > SENSITIVITY_SHARE * width
+
+
+# --- Component 3: agreement ---------------------------------------------
+
+def agreement_level(verdict: str | None, n_healthy: int, *,
+                    max_relative_width: float | None = None) -> str | None:
+    """compare_models' per-channel verdict among healthy engines. An
+    inconclusive verdict supports B only while no compared engine's 90%
+    interval is wider than its estimate; otherwise it doesn't support and
+    is C (round 2, R2). compare_models calls a verdict inconclusive exactly
+    when an interval is wider than its ROI, so in practice every
+    inconclusive verdict whose widths are given is C."""
+    if n_healthy < 2 or verdict is None:
+        return None
+    if verdict == "inconclusive" and max_relative_width is not None \
+            and max_relative_width > INCONCLUSIVE_WIDTH:
+        return "C"
+    return {"agree": "A", "inconclusive": "B", "outlier": "C", "disagree": "D"}[verdict]
+
+
+def relative_width(roi: float, roi_ci: Sequence[float] | None) -> float | None:
+    """(q95 - q05) / ROI; None without an interval, infinite for an ROI at
+    or below 0 (as compare_models' is_inconclusive treats it)."""
+    if not roi_ci or roi is None:
+        return None
+    return (roi_ci[1] - roi_ci[0]) / roi if roi > 0 else math.inf
+
+
+# --- Component 4: experiment backing ------------------------------------
+
+def contradiction(estimate: float, se: float, predicted: Sequence[float], *,
+                  draws: int = CONTRADICTION_DRAWS, seed: int = CONTRADICTION_SEED,
+                  level: float = CONTRADICTION_LEVEL) -> dict:
+    """Measured-lift draws Normal(estimate, se) minus the model's
+    predicted-lift draws for the same test, paired in turn. A contradiction
+    only when the difference's 90% interval excludes 0 (decision 14)."""
+    if not predicted:
+        raise ValueError("needs the model's predicted draws")
+    rng = random.Random(seed)
+    diff = [rng.gauss(estimate, se) - predicted[i % len(predicted)] for i in range(draws)]
+    a = (1 - level) / 2
+    lo, hi = _quantile(diff, a), _quantile(diff, 1 - a)
+    return {"interval": [lo, hi], "contradicts": lo > 0 or hi < 0,
+            "draws": draws, "seed": seed}
+
+
+def experiment_level(*, validated: bool, contradicts: bool) -> str | None:
+    """A: validated and consistent. D: validated and contradicted (also a
+    cap). B: flagged for review and consistent. Not assessed: flagged and
+    outside (a flagged readout can't contradict the model)."""
+    if validated:
+        return "D" if contradicts else "A"
+    return None if contradicts else "B"
+
+
+# --- Component 5: knowledge-base entries --------------------------------
+
+def kb_level(caps: Iterable[str]) -> str:
+    """The lowest grade_cap among the entries firing; A when none fire."""
+    return worst(caps) or "A"
+
+
+def shapley_shares(players: Sequence[str], value, *, exact_up_to: int = 12,
+                   orders: int = 2000, seed: int = 0) -> dict:
+    """Each player's Shapley share of value(all players), where ``value``
+    maps a frozenset of players to a number (the R² of a least-squares fit
+    on those channels' columns) and value(empty) is 0. Exact up to
+    ``exact_up_to`` players; above, the mean over ``orders`` random orders
+    with ``seed``, with each share's standard error."""
+    n = len(players)
+    cache: dict[frozenset, float] = {}
+
+    def v(s: frozenset) -> float:
+        if s not in cache:
+            cache[s] = 0.0 if not s else float(value(s))
+        return cache[s]
+
+    total = v(frozenset(players))
+    phi = {p: 0.0 for p in players}
+    se = None
+    if n <= exact_up_to:
+        from itertools import combinations
+        w = [math.factorial(k) * math.factorial(n - k - 1) / math.factorial(n) for k in range(n)]
+        for p in players:
+            others = [q for q in players if q != p]
+            for k in range(n):
+                for s in combinations(others, k):
+                    s = frozenset(s)
+                    phi[p] += w[k] * (v(s | {p}) - v(s))
+        method = "exact"
+    else:
+        rng = random.Random(seed)
+        sums = {p: 0.0 for p in players}
+        sq = {p: 0.0 for p in players}
+        order = list(players)
+        for _ in range(orders):
+            rng.shuffle(order)
+            s: frozenset = frozenset()
+            prev = 0.0
+            for p in order:
+                s = s | {p}
+                cur = v(s)
+                m = cur - prev
+                sums[p] += m
+                sq[p] += m * m
+                prev = cur
+        phi = {p: sums[p] / orders for p in players}
+        se = {p: math.sqrt(max(sq[p] / orders - phi[p] ** 2, 0.0) / orders) for p in players}
+        method = f"sampled: {orders} orders, seed {seed}"
+    share = {p: (phi[p] / total if total else 0.0) for p in players}
+    out = {"r2": total, "contribution": phi, "share": share, "method": method}
+    if se is not None:
+        out["share_se"] = {p: (se[p] / total if total else 0.0) for p in players}
+    return out
+
+
+# --- Model-level: predictive check --------------------------------------
+
+def _binom_cdf(k: int, n: int, p: float) -> float:
+    return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(0, k + 1))
+
+
+def coverage_check(n: int, covered: int, *, p: float = COVERAGE_P) -> dict:
+    """The holdout's 90% interval covered ``covered`` of ``n`` weeks.
+    Under-coverage fails when P(X <= covered) < 0.025, X ~ Binomial(n, 0.9).
+    Over-coverage is tested only from 26 weeks: fails when
+    P(X >= covered) < 0.025. Below 8 weeks: not assessed."""
+    if n < COVERAGE_MIN_WEEKS:
+        return {"status": "not assessed", "reason": f"holdout of {n} weeks, under {COVERAGE_MIN_WEEKS}"}
+    if not 0 <= covered <= n:
+        raise ValueError("covered must be between 0 and n")
+    low = _binom_cdf(covered, n, p)
+    high = 1 - _binom_cdf(covered - 1, n, p) if covered > 0 else 1.0
+    if low < COVERAGE_TAIL:
+        return {"status": "fail", "reason": f"{covered} of {n} weeks covered: too few for a 90% interval",
+                "p_low": low, "p_high": high}
+    if n >= OVER_COVERAGE_FROM and high < COVERAGE_TAIL:
+        return {"status": "fail", "reason": f"{covered} of {n} weeks covered: too many for a 90% interval",
+                "p_low": low, "p_high": high}
+    return {"status": "pass", "reason": f"{covered} of {n} weeks covered", "p_low": low, "p_high": high}
+
+
+def wmape_check(holdout: float, in_sample: float) -> dict:
+    ok = holdout <= WMAPE_RATIO * in_sample
+    return {"status": "pass" if ok else "fail",
+            "reason": f"holdout WMAPE {holdout:.3f} against in-sample {in_sample:.3f} (limit {WMAPE_RATIO}x)"}
+
+
+# --- Combining ----------------------------------------------------------
+
+def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = False,
+                  shared_blind_spot: bool = False, ppc_failed: bool = False,
+                  robyn: bool = False, health_failed: bool = False,
+                  curve_identifiable: bool = True) -> dict:
+    """Weakest link over the assessed components, then the caps, then the
+    curve grade. Returns the ROI grade, the curve grade and what set them."""
+    assessed = {k: g for k, g in components.items() if g is not None}
+    grade = worst(assessed.values()) or "A"
+    set_by = [k for k, g in assessed.items() if g == grade] or ["no component assessed"]
+    caps = []
+    rules = [
+        (contradicted, "D", "a validated experiment contradicts the model"),
+        (shared_blind_spot, "C", "a shared blind spot"),
+        (components.get("experiment") is None, "B", "no experiment backing"),
+        (components.get("agreement") is None, "B", "one healthy engine"),
+        (ppc_failed, "C", "the predictive check failed"),
+        (robyn, "C", "Robyn"),
+        (health_failed, "D", "the model failed health"),
+    ]
+    for on, at, why in rules:
+        if on and _rank(at) >= _rank(grade):
+            if _rank(at) > _rank(grade):
+                set_by = []
+            grade = at
+            caps.append(why)
+    curve = grade if curve_identifiable else step_down(grade)
+    return {"roi_grade": grade, "curve_grade": curve,
+            "set_by": set_by + caps, "components": dict(components)}
+
+
+def headline(per_model: Mapping[str, Mapping], healthy: Iterable[str]) -> dict:
+    """Per channel: the lowest of each grade over the models that pass
+    health; failing models are left out."""
+    ok = [m for m in healthy if m in per_model]
+    if not ok:
+        return {"roi_grade": None, "curve_grade": None, "note": NO_MODEL_PASSES, "models": []}
+    return {"roi_grade": worst(per_model[m]["roi_grade"] for m in ok),
+            "curve_grade": worst(per_model[m]["curve_grade"] for m in ok),
+            "models": ok}
+
+
+# --- What would raise this grade (round 2, R6) ---------------------------
+
+# Every mapped action is "X, or run a test" (or a test alone), so a test
+# lifts every mapped cap: that is how a channel's actions merge into one.
+ACTION_TEST = "run a test"
+ACTION_PROXY = f"add a demand proxy, or {ACTION_TEST}"
+ACTION_VARIATION = f"more spend variation, or {ACTION_TEST}"
+ACTION_FLIGHTS = f"run flights in off-peak weeks, or {ACTION_TEST}"
+FLIGHTED = "flighted-channels-run-in-high-weeks"
+
+
+def merge_actions(actions: Iterable[str | None]) -> str | None:
+    """One action for a channel: the mapped action when every binding cap
+    maps to the same one, otherwise a test, the one action that lifts them
+    all. None when nothing is mapped."""
+    distinct = list(dict.fromkeys(a for a in actions if a))
+    if not distinct:
+        return None
+    return distinct[0] if len(distinct) == 1 else ACTION_TEST
+
+
+def binding_actions(unit: Mapping) -> list[dict]:
+    """Each binding reason of one model x channel grade (its ``set_by``)
+    and the action that would lift it (R6), or None where no action is
+    mapped. ``unit`` is a model's channel entry in grades.json."""
+    comps = unit.get("components") or {}
+    out = []
+    for why in unit.get("set_by") or []:
+        action, reason = None, why
+        if why == "no experiment backing":
+            action = ACTION_TEST
+        elif why == "a shared blind spot":
+            action = ACTION_PROXY
+        elif why == "identifiability":
+            ident = comps.get("identifiability") or {}
+            prior = ((ident.get("value") or {}).get("prior_part") or {}).get("level")
+            if prior is not None and prior == ident.get("level"):
+                action, reason = ACTION_VARIATION, "low contraction"
+            else:
+                reason = "identifiability's data part"
+        elif why == "agreement" and (comps.get("agreement") or {}).get("level") in ("C", "D"):
+            action, reason = ACTION_TEST, "disagreement"
+        elif why == "kb":
+            kb = comps.get("kb") or {}
+            binding = [e["id"] for e in (kb.get("value") or {}).get("entries") or []
+                       if e.get("grade_cap") == kb.get("level")]
+            if FLIGHTED in binding:      # mapped 2026-12-10 (Youssef, after round 2)
+                action, reason = ACTION_FLIGHTS, "flights in high-sales weeks"
+        out.append({"reason": reason, "action": action})
+    return out
+
+
+def raise_grade(headline_entry: Mapping, per_model: Mapping[str, Mapping]) -> dict:
+    """The binding reasons of a channel's headline (the models that set it),
+    each with its mapped action, the one merged ``action`` (merge_actions),
+    and the binding reasons no action is mapped to (``unmapped``)."""
+    binding = []
+    for m in (headline_entry.get("set_by") or {}):
+        for b in binding_actions(per_model[m]):
+            binding.append({"model": m, **b})
+    unmapped = list(dict.fromkeys(b["reason"] for b in binding if not b["action"]))
+    return {"action": merge_actions(b["action"] for b in binding), "unmapped": unmapped,
+            "binding": binding}
+
+
+def raise_ranking(raise_by_channel: Mapping[str, Mapping], spend_share: Mapping[str, float],
+                  grades_by_channel: Mapping[str, str | None]) -> list[dict]:
+    """Channels by spend share, largest first, with their grade and action."""
+    rows = [{"channel": c, "spend_share": round(spend_share.get(c, 0.0), 4),
+             "roi_grade": grades_by_channel.get(c), "action": r["action"],
+             "unmapped": r["unmapped"]}
+            for c, r in raise_by_channel.items()]
+    return sorted(rows, key=lambda r: (-r["spend_share"], r["channel"]))
+
+
+# --- The summary (one text for grades_summary.md and the grades tool) ----
+
+def _grade_text(h: Mapping, key: str) -> str:
+    g = h.get(key)
+    if g is None:
+        return h.get("note") or "not graded"
+    lab = (h.get("stability") or {}).get(key, {}).get("label")
+    return lab or g
+
+
+def _action_text(r: Mapping) -> str:
+    """A channel's one action, then any binding reason without one."""
+    text = r.get("action") or "no mapped action"
+    if r.get("action") and r.get("unmapped"):
+        text += f"; not mapped: {', '.join(r['unmapped'])}"
+    return text
+
+
+def summary_markdown(g: Mapping) -> str:
+    """The plain-language summary of a grades.json, built only from its
+    data: grades_summary.md is this text, and the grades tool returns it."""
+    head = g.get("headline") or {}
+    lines = [f"# Evidence grades: {g.get('dataset', '')}", "",
+             f"Rules: {g.get('rules', '')}. Grades never read the truth.", "",
+             "## Headline per channel", "",
+             "The lowest grade over the models that pass health "
+             f"({', '.join(g.get('healthy_models') or []) or 'none'}).", "",
+             "| Channel | ROI grade | Curve grade | Set by | What would raise it |",
+             "|---|---|---|---|---|"]
+    for ch, h in head.items():
+        sb = sorted({s for v in (h.get("set_by") or {}).values() for s in v})
+        lines.append(f"| {ch} | {_grade_text(h, 'roi_grade')} | {_grade_text(h, 'curve_grade')} | "
+                     f"{'; '.join(sb) or '-'} | {_action_text(h.get('raise_grade') or {})} |")
+    lines += ["", "\"borderline X/Y\": the grade is X but holds in fewer than "
+              f"{STABLE_SHARE:.0%} of {BOOTSTRAP_RESAMPLES:,} bootstrap resamples of the "
+              "contraction; Y is the most frequent alternative.", "",
+              "## Where to start", "", "Channels by share of media spend, largest first.", ""]
+    for i, r in enumerate(g.get("raise_ranking") or [], 1):
+        lines.append(f"{i}. **{r['channel']}** ({r['spend_share']:.0%} of spend, grade "
+                     f"{r['roi_grade'] or 'not graded'}): {_action_text(r)}")
+    left = [m for m in (g.get("models") or {}) if m not in (g.get("healthy_models") or [])]
+    if left:
+        lines += ["", "## Models left out of the headline (failed health)", ""]
+        for m in left:
+            h = g["models"][m].get("health") or {}
+            lines.append(f"- **{m}**: {h.get('summary') or h.get('status')}")
+    na = g.get("not_assessed") or {}
+    if na:
+        lines += ["", "## Not assessed", ""]
+        for k, v in na.items():
+            if not v:                    # nothing left out ([], {}, None, "")
+                continue
+            lines.append(f"- {k.replace('_', ' ')}: {', '.join(v) if isinstance(v, list) else v}")
+    return "\n".join(lines) + "\n"

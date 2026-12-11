@@ -1,0 +1,456 @@
+{
+ "note": "Business E v6 (synthetic Canadian FMCG, data/business_e/source). Computed by scripts/business_e_truth.py from a generator re-run that reproduces v6 exactly (scripts/business_e_compare.py). Not a real advertiser.",
+ "generator": {
+  "script": "data/business_e/generator/03_gen6.py (path-fixed copy of source/generator/03_gen6.py)",
+  "seeds": {
+   "rng": 20261118,
+   "rng6": 6
+  },
+  "rebuild_check": {
+   "eff_max_abs_error": 0.0,
+   "drive_max_abs_error": 0.0,
+   "story_max_abs_error": 0.0
+  }
+ },
+ "roi_definitions": {
+  "direct": "revenue minus revenue without the channel's own performance term (both message themes for TV and Video (OLV)), everything else as observed and the realised noise kept, / the channel's total spend (every funnel stage). Effects enter sales in log units, so a counterfactual multiplies each product-region-week's revenue by exp(-delta). Revenue and spend are the cleaned data.",
+  "switch_off": "revenue minus revenue with the channel off in every week and region: its own term, the synergy terms it takes part in, the direct brand term of its upper-funnel spend and the brand pathway (awareness -> consideration -> sales) of its upper-funnel and brand-story spend, / total spend: what every engine's ROI means (docs/learnings/engines.md).",
+  "brand_in_window": "switch_off - direct - synergy_in_switch_off: the brand pathway's share.",
+  "synergy_in_switch_off": "the TV x Paid Search and Video (OLV) x Paid Search terms, counted in full in each partner's switch-off (switch-off outcomes are never summed across channels).",
+  "groups": "a group's figures switch every member off together; never the sum of members' figures.",
+  "long_term": "not available: the generator has no weeks after the 156, so brand effects after the window can't be computed.",
+  "recovery_target": "direct, with switch_off as the upper reference (as business D)."
+ },
+ "total_net_sales_cad": 907059535.81,
+ "roi_split": {
+  "channels": {
+   "tv": {
+    "spend_cad": 10763472.77,
+    "direct": 1.36428,
+    "brand_in_window": 0.915887,
+    "synergy_in_switch_off": 1.0585,
+    "switch_off": 3.338667,
+    "direct_share_of_sales": 0.016189,
+    "source_channel": "TV"
+   },
+   "ctv": {
+    "spend_cad": 9112697.64,
+    "direct": 1.288347,
+    "brand_in_window": 0.652666,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 1.941013,
+    "direct_share_of_sales": 0.012943,
+    "source_channel": "Connected TV"
+   },
+   "olv": {
+    "spend_cad": 5947463.23,
+    "direct": 1.455806,
+    "brand_in_window": 0.815938,
+    "synergy_in_switch_off": 1.457622,
+    "switch_off": 3.729366,
+    "direct_share_of_sales": 0.009546,
+    "source_channel": "Video (OLV)"
+   },
+   "programmatic_video": {
+    "spend_cad": 5895955.36,
+    "direct": 1.029437,
+    "brand_in_window": 0.602195,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 1.631632,
+    "direct_share_of_sales": 0.006691,
+    "source_channel": "Programmatic Video"
+   },
+   "social": {
+    "spend_cad": 6863047.92,
+    "direct": 1.660392,
+    "brand_in_window": 1.259675,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 2.920067,
+    "direct_share_of_sales": 0.012563,
+    "source_channel": "Paid Social"
+   },
+   "search": {
+    "spend_cad": 7497975.62,
+    "direct": 2.392022,
+    "brand_in_window": 0.118792,
+    "synergy_in_switch_off": 2.71228,
+    "switch_off": 5.223094,
+    "direct_share_of_sales": 0.019773,
+    "source_channel": "Paid Search"
+   },
+   "pmax": {
+    "spend_cad": 9573258.0,
+    "direct": 2.104885,
+    "brand_in_window": 0.109769,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 2.214654,
+    "direct_share_of_sales": 0.022215,
+    "source_channel": "P-Max"
+   },
+   "display": {
+    "spend_cad": 3481727.24,
+    "direct": 0.608845,
+    "brand_in_window": 0.0824,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 0.691246,
+    "direct_share_of_sales": 0.002337,
+    "source_channel": "Display"
+   },
+   "programmatic": {
+    "spend_cad": 5190865.73,
+    "direct": 0.766822,
+    "brand_in_window": 0.095495,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 0.862317,
+    "direct_share_of_sales": 0.004388,
+    "source_channel": "Programmatic"
+   },
+   "radio": {
+    "spend_cad": 2024373.2,
+    "direct": 1.445806,
+    "brand_in_window": 0.0,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 1.445806,
+    "direct_share_of_sales": 0.003227,
+    "source_channel": "Radio"
+   },
+   "print": {
+    "spend_cad": 1146031.16,
+    "direct": 0.672632,
+    "brand_in_window": 0.0,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 0.672632,
+    "direct_share_of_sales": 0.00085,
+    "source_channel": "Print"
+   },
+   "ooh": {
+    "spend_cad": 3197908.13,
+    "direct": 0.574159,
+    "brand_in_window": 0.988327,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 1.562486,
+    "direct_share_of_sales": 0.002024,
+    "source_channel": "Out of Home"
+   },
+   "dooh": {
+    "spend_cad": 3561785.6,
+    "direct": 0.929585,
+    "brand_in_window": 0.838863,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 1.768448,
+    "direct_share_of_sales": 0.00365,
+    "source_channel": "Digital Out of Home"
+   },
+   "crm_email": {
+    "spend_cad": 994265.26,
+    "direct": 13.999968,
+    "brand_in_window": 0.0,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 13.999968,
+    "direct_share_of_sales": 0.015346,
+    "source_channel": "CRM - Email"
+   },
+   "crm_push": {
+    "spend_cad": 45937.17,
+    "direct": 126.327408,
+    "brand_in_window": 0.0,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 126.327408,
+    "direct_share_of_sales": 0.006398,
+    "source_channel": "CRM - Push Notification"
+   },
+   "crm_sms": {
+    "spend_cad": 154332.56,
+    "direct": 61.077618,
+    "brand_in_window": 0.0,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 61.077618,
+    "direct_share_of_sales": 0.010392,
+    "source_channel": "CRM - SMS"
+   },
+   "crm_inapp": {
+    "spend_cad": 154371.7,
+    "direct": 27.028145,
+    "brand_in_window": 0.0,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 27.028145,
+    "direct_share_of_sales": 0.0046,
+    "source_channel": "CRM - In-App Message"
+   }
+  },
+  "main_model_inputs": {
+   "tv": {
+    "spend_cad": 10763472.77,
+    "direct": 1.36428,
+    "brand_in_window": 0.915887,
+    "synergy_in_switch_off": 1.0585,
+    "switch_off": 3.338667,
+    "direct_share_of_sales": 0.016189,
+    "members": [
+     "tv"
+    ]
+   },
+   "olv": {
+    "spend_cad": 5947463.23,
+    "direct": 1.455806,
+    "brand_in_window": 0.815938,
+    "synergy_in_switch_off": 1.457622,
+    "switch_off": 3.729366,
+    "direct_share_of_sales": 0.009546,
+    "members": [
+     "olv"
+    ]
+   },
+   "streaming_video": {
+    "spend_cad": 15008653.0,
+    "direct": 1.174365,
+    "brand_in_window": 0.620481,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 1.794846,
+    "direct_share_of_sales": 0.019432,
+    "members": [
+     "ctv",
+     "programmatic_video"
+    ]
+   },
+   "social": {
+    "spend_cad": 6863047.92,
+    "direct": 1.660392,
+    "brand_in_window": 1.259675,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 2.920067,
+    "direct_share_of_sales": 0.012563,
+    "members": [
+     "social"
+    ]
+   },
+   "search": {
+    "spend_cad": 7497975.62,
+    "direct": 2.392022,
+    "brand_in_window": 0.118792,
+    "synergy_in_switch_off": 2.71228,
+    "switch_off": 5.223094,
+    "direct_share_of_sales": 0.019773,
+    "members": [
+     "search"
+    ]
+   },
+   "pmax": {
+    "spend_cad": 9573258.0,
+    "direct": 2.104885,
+    "brand_in_window": 0.109769,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 2.214654,
+    "direct_share_of_sales": 0.022215,
+    "members": [
+     "pmax"
+    ]
+   },
+   "display_programmatic": {
+    "spend_cad": 8672592.97,
+    "direct": 0.701312,
+    "brand_in_window": 0.097911,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 0.799223,
+    "direct_share_of_sales": 0.006705,
+    "members": [
+     "display",
+     "programmatic"
+    ]
+   },
+   "radio_print": {
+    "spend_cad": 3170404.36,
+    "direct": 1.161006,
+    "brand_in_window": 0.0,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 1.161006,
+    "direct_share_of_sales": 0.004058,
+    "members": [
+     "radio",
+     "print"
+    ]
+   },
+   "ooh_dooh": {
+    "spend_cad": 6759693.73,
+    "direct": 0.758911,
+    "brand_in_window": 1.089691,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 1.848601,
+    "direct_share_of_sales": 0.005656,
+    "members": [
+     "ooh",
+     "dooh"
+    ]
+   },
+   "crm": {
+    "spend_cad": 1348906.69,
+    "direct": 24.280262,
+    "brand_in_window": 0.0,
+    "synergy_in_switch_off": 0.0,
+    "switch_off": 24.280262,
+    "direct_share_of_sales": 0.036108,
+    "members": [
+     "crm_email",
+     "crm_push",
+     "crm_sms",
+     "crm_inapp"
+    ]
+   }
+  },
+  "video_view": {
+   "spend_cad": 16710936.0,
+   "direct": 1.38477,
+   "brand_in_window": 0.920332,
+   "synergy_in_switch_off": 1.163507,
+   "switch_off": 3.46861,
+   "direct_share_of_sales": 0.025512,
+   "members": [
+    "tv",
+    "olv"
+   ]
+  }
+ },
+ "design_vs_realised": {
+  "note": "The answer key's planted ROI is a design value per performance dollar (target share of sales x sales / performance spend). Realised direct ROI per performance dollar differs: by 0-3% for always-on channels (Paid Search -0.5%, Paid Social +1.3% against the key's own implied check) and by up to 56% for flighted ones (Programmatic Video), because flights run in high-sales weeks: a log-scale effect removes more revenue in those weeks than share x average sales. The README's 5-10% holds for the always-on channels only. Recovery is judged against the realised figures above, never the design values.",
+  "by_channel": {
+   "tv": {
+    "planted_roi_per_performance_dollar": 1.6,
+    "realised_direct_per_performance_dollar": 1.858087,
+    "realised_vs_planted": 0.161305,
+    "planted_implied_roi_check": 1.75,
+    "realised_vs_implied_check": 0.061764,
+    "adstock_decay": {
+     "Brand story": 0.8,
+     "Offer-led": 0.05
+    },
+    "hill_half_saturation": 1.0,
+    "hill_shape": 1.3
+   },
+   "ctv": {
+    "planted_roi_per_performance_dollar": 1.4,
+    "realised_direct_per_performance_dollar": 1.770427,
+    "realised_vs_planted": 0.26459,
+    "planted_implied_roi_check": 1.44,
+    "realised_vs_implied_check": 0.229463,
+    "adstock_decay": 0.5,
+    "hill_half_saturation": 1.0,
+    "hill_shape": 1.3
+   },
+   "olv": {
+    "planted_roi_per_performance_dollar": 1.5,
+    "realised_direct_per_performance_dollar": 1.933516,
+    "realised_vs_planted": 0.289011,
+    "planted_implied_roi_check": 1.63,
+    "realised_vs_implied_check": 0.186206,
+    "adstock_decay": {
+     "Brand story": 0.8,
+     "Offer-led": 0.05
+    },
+    "hill_half_saturation": 1.0,
+    "hill_shape": 1.3
+   },
+   "programmatic_video": {
+    "planted_roi_per_performance_dollar": 0.9,
+    "realised_direct_per_performance_dollar": 1.387554,
+    "realised_vs_planted": 0.541726,
+    "planted_implied_roi_check": 0.89,
+    "realised_vs_implied_check": 0.559049,
+    "adstock_decay": 0.4,
+    "hill_half_saturation": 1.0,
+    "hill_shape": 1.3
+   },
+   "social": {
+    "planted_roi_per_performance_dollar": 2.2,
+    "realised_direct_per_performance_dollar": 2.258482,
+    "realised_vs_planted": 0.026583,
+    "planted_implied_roi_check": 2.23,
+    "realised_vs_implied_check": 0.012772,
+    "adstock_decay": 0.3,
+    "hill_half_saturation": 1.1,
+    "hill_shape": 1.3
+   },
+   "search": {
+    "planted_roi_per_performance_dollar": 3.2,
+    "realised_direct_per_performance_dollar": 3.264349,
+    "realised_vs_planted": 0.020109,
+    "planted_implied_roi_check": 3.28,
+    "realised_vs_implied_check": -0.004772,
+    "adstock_decay": 0.1,
+    "hill_half_saturation": 1.4,
+    "hill_shape": 1.3
+   },
+   "pmax": {
+    "planted_roi_per_performance_dollar": 2.6,
+    "realised_direct_per_performance_dollar": 2.822352,
+    "realised_vs_planted": 0.08552,
+    "planted_implied_roi_check": 2.65,
+    "realised_vs_implied_check": 0.065039,
+    "adstock_decay": 0.1,
+    "hill_half_saturation": 1.3,
+    "hill_shape": 1.3
+   },
+   "display": {
+    "planted_roi_per_performance_dollar": 0.7,
+    "realised_direct_per_performance_dollar": 0.779786,
+    "realised_vs_planted": 0.11398,
+    "planted_implied_roi_check": 0.72,
+    "realised_vs_implied_check": 0.083036,
+    "adstock_decay": 0.2,
+    "hill_half_saturation": 0.9,
+    "hill_shape": 1.3
+   },
+   "programmatic": {
+    "planted_roi_per_performance_dollar": 0.9,
+    "realised_direct_per_performance_dollar": 1.0701,
+    "realised_vs_planted": 0.189,
+    "planted_implied_roi_check": 0.92,
+    "realised_vs_implied_check": 0.163152,
+    "adstock_decay": 0.2,
+    "hill_half_saturation": 0.9,
+    "hill_shape": 1.3
+   },
+   "radio": {
+    "planted_roi_per_performance_dollar": 1.1,
+    "realised_direct_per_performance_dollar": 1.445806,
+    "realised_vs_planted": 0.314369,
+    "planted_implied_roi_check": 1.13,
+    "realised_vs_implied_check": 0.279474,
+    "adstock_decay": 0.4,
+    "hill_half_saturation": 0.9,
+    "hill_shape": 1.3
+   },
+   "print": {
+    "planted_roi_per_performance_dollar": 0.5,
+    "realised_direct_per_performance_dollar": 0.672632,
+    "realised_vs_planted": 0.345265,
+    "planted_implied_roi_check": 0.51,
+    "realised_vs_implied_check": 0.318887,
+    "adstock_decay": 0.3,
+    "hill_half_saturation": 0.8,
+    "hill_shape": 1.3
+   },
+   "ooh": {
+    "planted_roi_per_performance_dollar": 0.8,
+    "realised_direct_per_performance_dollar": 0.806455,
+    "realised_vs_planted": 0.008069,
+    "planted_implied_roi_check": 0.83,
+    "realised_vs_implied_check": -0.028367,
+    "adstock_decay": 0.6,
+    "hill_half_saturation": 1.0,
+    "hill_shape": 1.3
+   },
+   "dooh": {
+    "planted_roi_per_performance_dollar": 0.9,
+    "realised_direct_per_performance_dollar": 1.210691,
+    "realised_vs_planted": 0.345212,
+    "planted_implied_roi_check": 0.88,
+    "realised_vs_implied_check": 0.375785,
+    "adstock_decay": 0.5,
+    "hill_half_saturation": 0.9,
+    "hill_shape": 1.3
+   }
+  }
+ },
+ "brand_pathway": "planted_truth_v6.json brand_pathway (source/truth); upper-funnel spend works through it",
+ "experiments": "source/truth/experiments.json and experiment_results.json (measured readouts, difference in differences); crm_holdouts.json (reported CRM holdouts)"
+}

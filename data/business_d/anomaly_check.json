@@ -1,0 +1,78 @@
+{
+ "rule": "least squares of log revenue on week fixed effects, geo fixed effects and trends, and the five controls; per-geo robust z (1.4826 x MAD); flag |z| > 5; consecutive same-sign weeks in a geo are one event",
+ "threshold": 5.0,
+ "geo_weeks": 2808,
+ "flagged_geo_weeks": 4,
+ "events": [
+  {
+   "geo": "ab_calgary",
+   "weeks": [
+    {
+     "geo": "ab_calgary",
+     "date": "2025-07-07",
+     "z": 8.05,
+     "residual_pct": 43.5
+    }
+   ],
+   "first_week": "2025-07-07",
+   "last_week": "2025-07-07",
+   "direction": "high"
+  },
+  {
+   "geo": "on_southwest",
+   "weeks": [
+    {
+     "geo": "on_southwest",
+     "date": "2024-09-02",
+     "z": -15.43,
+     "residual_pct": -42.4
+    },
+    {
+     "geo": "on_southwest",
+     "date": "2024-09-09",
+     "z": -14.42,
+     "residual_pct": -40.3
+    },
+    {
+     "geo": "on_southwest",
+     "date": "2024-09-16",
+     "z": -14.22,
+     "residual_pct": -39.8
+    }
+   ],
+   "first_week": "2024-09-02",
+   "last_week": "2024-09-16",
+   "direction": "low"
+  }
+ ],
+ "largest_unflagged_abs_z": [
+  3.53,
+  3.51,
+  3.42,
+  3.4,
+  3.37
+ ],
+ "geo_weeks_above_4": 4,
+ "robust_sd_by_geo": {
+  "ab_calgary": 0.0443,
+  "ab_edmonton": 0.0489,
+  "ab_rest": 0.0481,
+  "bc_rest": 0.0436,
+  "bc_vancouver": 0.0499,
+  "mb": 0.0542,
+  "nb": 0.0662,
+  "nl_pe": 0.0604,
+  "ns": 0.0532,
+  "on_hamilton_niagara": 0.049,
+  "on_ottawa": 0.0487,
+  "on_rest": 0.0405,
+  "on_southwest": 0.0362,
+  "on_toronto": 0.041,
+  "qc_montreal": 0.0428,
+  "qc_quebec": 0.0513,
+  "qc_rest": 0.0428,
+  "sk": 0.052
+ },
+ "data": "data/business_d/weekly.csv",
+ "written_by": "scripts/business_d_anomalies.py"
+}

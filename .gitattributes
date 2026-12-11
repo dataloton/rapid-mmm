@@ -8,3 +8,9 @@
 *.txt text eol=lf
 *.png binary
 *.zip binary
+# Business E: git never converts the originals (source_manifest.json), the
+# generator's seed workbook or its reference outputs (truth JSONs, model-ready CSVs)
+data/business_e/source/** -text
+data/business_e/source/generator/seed/** -text
+data/business_e/source/truth/** -text
+data/business_e/source/data/model_ready/** -text

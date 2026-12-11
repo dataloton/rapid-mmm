@@ -1,0 +1,69 @@
+{
+  "id": "posterior-wider-than-prior",
+  "title": "A posterior wider than its prior",
+  "status": "observed",
+  "status_note": "Seen on business E's Meridian CRM (contraction -0.44; -0.37 in the calibrated fit), from the exports' 200 posterior draws. The grades need 1,000 draws (round 2, R4), so the grader reads it there only after the cloud re-export.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "wider_than_prior",
+    "reads": [
+      "grades.json: models.<model>.channels.<channel>.components.identifiability.value.prior_part.contraction (1 - posterior 90% width of log ROI / prior 90% width of log ROI)"
+    ],
+    "fires_when": "The channel's contraction is below max_contraction: the posterior's 90% log width exceeds the prior's by more than 20%. A posterior median outside the prior's central 90% is a separate note, not a requirement.",
+    "thresholds": {
+      "max_contraction": -0.2
+    },
+    "thresholds_chosen": "Fixed by Youssef on 2026-12-10 (Phase 3 round 2, R5), before round 2 was computed: about twice the round 1 bootstrap SD of the contraction (0.06 to 0.11), so noise like PyMC-Marketing's -0.03 and -0.04 doesn't fire it. His first definition also required the posterior median outside the prior's 90%. That didn't fire on the case that prompted it, because the 8.33 he quoted for Meridian's CRM was the posterior mean; the median is 3.08, inside the prior's 0.28 to 5.37."
+  },
+  "diagnosis": "Data should narrow a prior, not widen it. A posterior wider than its prior on the log scale means either the likelihood pulls against the prior (a prior-data conflict: the data want ROI values the prior finds unlikely, and the posterior spreads between them) or the likelihood is heavy-tailed in this direction, so the data add spread instead of information. On business E's CRM, Meridian's 90% interval runs from 0.45 to 31.6 under a LogNormal(0.2, 0.9) prior (0.28 to 5.37), with the truth at 24.3: the data push toward ROIs the prior calls improbable.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Read the channel's ROI as not informed by the data: show the interval, not the point, and don't plan on it.",
+      "kind": "reporting",
+      "built": true,
+      "shown_to_work": false,
+      "where": "rapid_mmm.grading (a note on the identifiability component)"
+    },
+    {
+      "rank": 2,
+      "action": "Check the prior against what the channel is known to return (a CRM channel can return far more than paid media); widen or recentre it before refitting, and say so.",
+      "kind": "model",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 3,
+      "action": "Run a test on the channel: an experiment settles a conflict the prior and the data can't.",
+      "kind": "data",
+      "built": true,
+      "shown_to_work": false,
+      "where": "design_experiment, recommend_next_measurement"
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business E",
+      "run": "data/business_e/meridian_fit and meridian_calibrated (200 posterior draws; roi_m LogNormal sigma 0.9)",
+      "shows": "CRM's contraction is -0.44 (-0.37 calibrated): the signal fires. Its median (3.08) is inside the prior's 90%.",
+      "test": "tests/test_knowledge.py::test_wider_than_prior_fires_on_business_e_meridian_crm"
+    },
+    {
+      "dataset": "business E",
+      "run": "data/business_e/hb_fit (prior_roi, 1,000 + 1,000 draws)",
+      "shows": "hb's CRM contracts (posterior narrower than its prior): silent.",
+      "test": "tests/test_knowledge.py::test_wider_than_prior_fires_on_business_e_meridian_crm"
+    }
+  ],
+  "decisions": [
+    "docs/fitting_plans/phase3_evidence.md#r5-new-kb-entry-posterior-wider-than-prior"
+  ],
+  "learnings": [
+    "docs/learnings/grades.md#a-posterior-wider-than-its-prior"
+  ],
+  "grade_cap": null,
+  "shared_blind_spot": false,
+  "added": "2026-12-10"
+}

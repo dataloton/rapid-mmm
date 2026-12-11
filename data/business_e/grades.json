@@ -1,0 +1,6178 @@
+{
+ "dataset": "data/business_e",
+ "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)",
+ "reads_truth": false,
+ "healthy_models": [
+  "hb_fit",
+  "pymc_fit",
+  "meridian_fit"
+ ],
+ "not_assessed": {
+  "prior_contraction": [],
+  "prior_contraction_reason": {},
+  "prior_sensitivity": "not run",
+  "predictive_check": [
+   "hb_fit",
+   "meridian_calibrated",
+   "meridian_fit",
+   "pymc_fit"
+  ],
+  "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
+  "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)"
+ },
+ "models": {
+  "hb_fit": {
+   "export": "data/business_e/hb_fit",
+   "engine": "rapid-mmm hb (PyMC 6.4.0)",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "max_r_hat": 1.014518222000371,
+    "divergences": 0,
+    "draws": 2000,
+    "min_ess_bulk": 705.0291268629708,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "PASS",
+     "Effective sample size": "PASS"
+    },
+    "summary": "Passed with reviews: look at the flagged checks."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "crm": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "agreement",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 30.6371,
+     "roi_ci": [
+      7.148754428625453,
+      48.956394823762786
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "B",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.43,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3978,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.24083826363111893,
+          5.081783630986363
+         ],
+         "posterior_median": 31.127688892068583,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:crm",
+          "levels": {
+           "A": 67,
+           "B": 929,
+           "C": 4
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.3646,
+         "pymc_fit": 3.4307,
+         "meridian_fit": 3.7321
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "23% of distribution's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of app_penetration's explained variance (exact)"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "display_programmatic": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.7469,
+     "roi_ci": [
+      0.17964025676623213,
+      1.6555782572790083
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.622,
+        "within_geo_cv": 0.791,
+        "pairs": [
+         "olv",
+         "ooh_dooh",
+         "pmax",
+         "search",
+         "social",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2365,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20979872348083914,
+          4.110262691178751
+         ],
+         "posterior_median": 0.5788915506073204,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:display_programmatic",
+          "levels": {
+           "B": 882,
+           "C": 118
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.9761,
+         "pymc_fit": 2.2622,
+         "meridian_fit": 1.8465
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.7431,
+     "roi_ci": [
+      0.28152929090377127,
+      3.5568620041423413
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.564,
+        "within_geo_cv": 0.663,
+        "pairs": [
+         "display_programmatic",
+         "ooh_dooh",
+         "social",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.1436,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.242978482933689,
+          4.810007695421428
+         ],
+         "posterior_median": 1.5040310794994864,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:olv",
+          "levels": {
+           "B": 63,
+           "C": 925,
+           "D": 12
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.879,
+         "pymc_fit": 2.1101,
+         "meridian_fit": 1.7495
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-olv-heavy-up-ontario flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.988,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.988,
+       "resamples": 1000
+      }
+     }
+    },
+    "ooh_dooh": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.5256,
+     "roi_ci": [
+      0.15341795591730645,
+      0.9889100007641081
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.397,
+        "within_geo_cv": 0.73,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3551,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.22546318918798336,
+          4.523709334649177
+         ],
+         "posterior_median": 0.4893840253475872,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:ooh_dooh",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.5896,
+         "pymc_fit": 1.4318,
+         "meridian_fit": 1.8887
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "B",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "pmax": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 1.4608,
+     "roi_ci": [
+      0.3259828302216248,
+      3.4451805784549387
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.885,
+        "within_geo_cv": 0.408,
+        "pairs": [
+         "display_programmatic",
+         "social"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.1698,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.27119373058943613,
+          5.324584682333097
+         ],
+         "posterior_median": 1.0215525454014625,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:pmax",
+          "levels": {
+           "B": 112,
+           "C": 887,
+           "D": 1
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.1353,
+         "pymc_fit": 2.8181,
+         "meridian_fit": 2.9476
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "30% of price's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "27% of distribution's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "26% of app_penetration's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.999,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.999,
+       "resamples": 1000
+      }
+     }
+    },
+    "radio_print": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 3.4566,
+     "roi_ci": [
+      2.7894196313952206,
+      4.042636740351
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.212,
+        "within_geo_cv": 1.312,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8844,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.15004224690916085,
+          3.498146748998597
+         ],
+         "posterior_median": 3.487590204235021,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:radio_print",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3626,
+         "pymc_fit": 0.7314,
+         "meridian_fit": 0.6635
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 2.3229,
+     "roi_ci": [
+      0.31492928407587967,
+      5.744776969378836
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.329,
+        "pairs": [
+         "display_programmatic",
+         "social"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.0662,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.2759694660076796,
+          5.23940222841442
+         ],
+         "posterior_median": 1.8207976686712675,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:search",
+          "levels": {
+           "C": 686,
+           "D": 314
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.3375,
+         "pymc_fit": 2.8376,
+         "meridian_fit": 2.2334
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-search-pause-west)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-search-pause-west flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.686,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      },
+      "curve_grade": {
+       "holds": 0.686,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 1.6265,
+     "roi_ci": [
+      0.2463746448335104,
+      4.470975233762884
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.541,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "pmax",
+         "search",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.0893,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.26051197764971296,
+          5.222491572322833
+         ],
+         "posterior_median": 1.1001849462446973,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:social",
+          "levels": {
+           "B": 1,
+           "C": 876,
+           "D": 123
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.5974,
+         "pymc_fit": 2.6537,
+         "meridian_fit": 2.1689
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-social-double-quebec)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of organic_search_clicks's explained variance (exact)"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-social-double-quebec flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.877,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.877,
+       "resamples": 1000
+      }
+     }
+    },
+    "streaming_video": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.1359,
+     "roi_ci": [
+      0.5077976300379227,
+      1.8446518513442827
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.449,
+        "within_geo_cv": 0.739,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "social",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.5231,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20999844091052006,
+          4.364973928109203
+         ],
+         "posterior_median": 1.1096969532323746,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:streaming_video",
+          "levels": {
+           "A": 848,
+           "B": 152
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.1769,
+         "pymc_fit": 1.966,
+         "meridian_fit": 1.5125
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "tv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 6.1646,
+     "roi_ci": [
+      5.080783450047229,
+      7.404373996093641
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.014518222000371)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.474,
+        "within_geo_cv": 0.571,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "ooh_dooh",
+         "social",
+         "streaming_video"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.87,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.2662405993326074,
+          5.091854863115428
+         ],
+         "posterior_median": 6.225702001515817,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "D",
+       "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "disagree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3769,
+         "pymc_fit": 0.7484,
+         "meridian_fit": 0.3231
+        }
+       }
+      },
+      "experiment": {
+       "level": "B",
+       "reason": "readout flagged for review",
+       "value": {
+        "records": [
+         {
+          "id": "e-tv-go-dark-atlantic",
+          "level": "B",
+          "validated": false,
+          "readout_check": "warn",
+          "estimate": -177364.0,
+          "se": 100597.18,
+          "predicted_q05_q95": [
+           -264065.4656497558,
+           -178383.39293147335
+          ],
+          "difference_90": [
+           -122221.85271182709,
+           223632.6173626649
+          ],
+          "contradicts": false,
+          "used_in_calibration": false
+         }
+        ]
+       }
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-tv-go-dark-atlantic flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  },
+  "pymc_fit": {
+   "export": "data/business_e/pymc_fit",
+   "engine": "PyMC-Marketing 1.5.0",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "max_r_hat": 1.0145895107177034,
+    "divergences": 1,
+    "draws": 2000,
+    "min_ess_bulk": null,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "REVIEW"
+    },
+    "summary": "Passed with reviews: look at the flagged checks."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 6.1381,
+     "roi_ci": [
+      3.742774010396368,
+      8.33646786294606
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.474,
+        "within_geo_cv": 0.571,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "ooh_dooh",
+         "social",
+         "streaming_video"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.779,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.1684425987350475,
+          5.580571291936851
+         ],
+         "posterior_median": 6.147225206746917,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "D",
+       "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "disagree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3769,
+         "pymc_fit": 0.7484,
+         "meridian_fit": 0.3231
+        }
+       }
+      },
+      "experiment": {
+       "level": "B",
+       "reason": "readout flagged for review",
+       "value": {
+        "records": [
+         {
+          "id": "e-tv-go-dark-atlantic",
+          "level": "B",
+          "validated": false,
+          "readout_check": "warn",
+          "estimate": -177364.0,
+          "se": 100597.18,
+          "predicted_q05_q95": [
+           -317945.5046519544,
+           -153410.12330109623
+          ],
+          "difference_90": [
+           -126097.60021606053,
+           248760.85742164118
+          ],
+          "contradicts": false,
+          "used_in_calibration": false
+         }
+        ]
+       }
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-tv-go-dark-atlantic flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.9821,
+     "roi_ci": [
+      0.1932375207621626,
+      2.2655302422544854
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.564,
+        "within_geo_cv": 0.663,
+        "pairs": [
+         "display_programmatic",
+         "ooh_dooh",
+         "social",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2076,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.1791801075044084,
+          5.384312149075168
+         ],
+         "posterior_median": 0.7791157457630982,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:olv",
+          "levels": {
+           "B": 632,
+           "C": 368
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.879,
+         "pymc_fit": 2.1101,
+         "meridian_fit": 1.7495
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-olv-heavy-up-ontario flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "streaming_video": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.7093,
+     "roi_ci": [
+      0.16489746394782925,
+      1.5594090683269097
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.449,
+        "within_geo_cv": 0.739,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "social",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3364,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20176251339074347,
+          4.32404411220674
+         ],
+         "posterior_median": 0.6439864142938991,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:streaming_video",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.1769,
+         "pymc_fit": 1.966,
+         "meridian_fit": 1.5125
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 1.4487,
+     "roi_ci": [
+      0.15618134441779938,
+      4.000662972303697
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.541,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "pmax",
+         "search",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.1416,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.1901091644916458,
+          5.86124777734322
+         ],
+         "posterior_median": 1.0330626457501821,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:social",
+          "levels": {
+           "B": 63,
+           "C": 922,
+           "D": 15
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.5974,
+         "pymc_fit": 2.6537,
+         "meridian_fit": 2.1689
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-social-double-quebec)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of organic_search_clicks's explained variance (exact)"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-social-double-quebec flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.985,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.985,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.8665,
+     "roi_ci": [
+      0.20800729463494833,
+      5.50435307052452
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.329,
+        "pairs": [
+         "display_programmatic",
+         "social"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.0581,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.188409621369984,
+          4.951162741897449
+         ],
+         "posterior_median": 1.3621001139223528,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:search",
+          "levels": {
+           "C": 671,
+           "D": 329
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.3375,
+         "pymc_fit": 2.8376,
+         "meridian_fit": 2.2334
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-search-pause-west)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-search-pause-west flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.671,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      },
+      "curve_grade": {
+       "holds": 0.671,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      }
+     }
+    },
+    "pmax": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 1.2733,
+     "roi_ci": [
+      0.14660515761273502,
+      3.734838122974499
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.885,
+        "within_geo_cv": 0.408,
+        "pairs": [
+         "display_programmatic",
+         "social"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.0751,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.18838763240373116,
+          5.012838642805589
+         ],
+         "posterior_median": 0.8850924953880032,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:pmax",
+          "levels": {
+           "C": 790,
+           "D": 210
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.1353,
+         "pymc_fit": 2.8181,
+         "meridian_fit": 2.9476
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "30% of price's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "27% of distribution's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "26% of app_penetration's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.79,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      },
+      "curve_grade": {
+       "holds": 0.79,
+       "resamples": 1000,
+       "alternative": "D",
+       "label": "borderline C/D"
+      }
+     }
+    },
+    "display_programmatic": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.6648,
+     "roi_ci": [
+      0.11199285951223378,
+      1.615871689901057
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.622,
+        "within_geo_cv": 0.791,
+        "pairs": [
+         "olv",
+         "ooh_dooh",
+         "pmax",
+         "search",
+         "social",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.166,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20422585127343568,
+          5.229683105627884
+         ],
+         "posterior_median": 0.5680855947758182,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:display_programmatic",
+          "levels": {
+           "B": 173,
+           "C": 826,
+           "D": 1
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.9761,
+         "pymc_fit": 2.2622,
+         "meridian_fit": 1.8465
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.999,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.999,
+       "resamples": 1000
+      }
+     }
+    },
+    "radio_print": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 2.718,
+     "roi_ci": [
+      1.752028742224856,
+      3.7399711984451716
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.212,
+        "within_geo_cv": 1.312,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7683,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20301353096890248,
+          5.258663572123415
+         ],
+         "posterior_median": 2.7334884047779675,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:radio_print",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3626,
+         "pymc_fit": 0.7314,
+         "meridian_fit": 0.6635
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "ooh_dooh": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.4667,
+     "roi_ci": [
+      0.4876813264866554,
+      2.587633529221293
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.397,
+        "within_geo_cv": 0.73,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.4875,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.17794248955893446,
+          5.92199878082285
+         ],
+         "posterior_median": 1.3817832106826113,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:ooh_dooh",
+          "levels": {
+           "A": 279,
+           "B": 721
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.5896,
+         "pymc_fit": 1.4318,
+         "meridian_fit": 1.8887
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "B",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "crm": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 2.5815,
+     "roi_ci": [
+      0.23734638468951472,
+      9.093573723409273
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.43,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.0352,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.1775935250070481,
+          5.415411310000278
+         ],
+         "posterior_median": 1.6178761079366621,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:crm",
+          "levels": {
+           "C": 11,
+           "D": 989
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.3646,
+         "pymc_fit": 3.4307,
+         "meridian_fit": 3.7321
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "23% of distribution's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of app_penetration's explained variance (exact)"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.989,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.989,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  },
+  "meridian_fit": {
+   "export": "data/business_e/meridian_fit",
+   "engine": "Google Meridian 2.2.2",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "max_r_hat": 1.0384434615685896,
+    "divergences": 10,
+    "draws": 4000,
+    "min_ess_bulk": null,
+    "identified_r_hat": {
+     "roi_m": 1.001,
+     "mu_t": 1.0109,
+     "mu_t_plus_tau_g": 1.0109,
+     "method": "split R-hat, max over elements",
+     "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+    },
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "REVIEW"
+    },
+    "summary": "REVIEW on the shared convergence standard (Max R-hat is 1.038 (xi_c): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals; 10 divergent transitions (0.2% of draws): the sampler struggled in part of the posterior, so treat intervals with care). The engine's own summary: Passed: No major quality issues were identified."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 8.1208,
+     "roi_ci": [
+      6.934706705534315,
+      9.558468531727888
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.474,
+        "within_geo_cv": 0.571,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "ooh_dooh",
+         "social",
+         "streaming_video"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8697,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 8.091457558705397,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "D",
+       "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "disagree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3769,
+         "pymc_fit": 0.7484,
+         "meridian_fit": 0.3231
+        }
+       }
+      },
+      "experiment": {
+       "level": "B",
+       "reason": "readout flagged for review",
+       "value": {
+        "records": [
+         {
+          "id": "e-tv-go-dark-atlantic",
+          "level": "B",
+          "validated": false,
+          "readout_check": "warn",
+          "estimate": -177364.0,
+          "se": 100597.18,
+          "predicted_q05_q95": [
+           -335896.84411926224,
+           -247533.50217274102
+          ],
+          "difference_90": [
+           -53066.83748889254,
+           294661.74005282315
+          ],
+          "contradicts": false,
+          "used_in_calibration": false
+         }
+        ]
+       }
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-tv-go-dark-atlantic flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.925,
+     "roi_ci": [
+      0.394354311992852,
+      3.7620461951735686
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.564,
+        "within_geo_cv": 0.663,
+        "pairs": [
+         "display_programmatic",
+         "ooh_dooh",
+         "social",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.1431,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 1.6429426015775237,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:olv",
+          "levels": {
+           "B": 11,
+           "C": 989
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.879,
+         "pymc_fit": 2.1101,
+         "meridian_fit": 1.7495
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-olv-heavy-up-ontario flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "streaming_video": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.8597,
+     "roi_ci": [
+      0.24641459300007015,
+      1.5467138139135026
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.449,
+        "within_geo_cv": 0.739,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "social",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.4192,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.8433795609414623,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:streaming_video",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.1769,
+         "pymc_fit": 1.966,
+         "meridian_fit": 1.5125
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 2.3796,
+     "roi_ci": [
+      0.3283933833951957,
+      5.489467924958189
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.541,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "pmax",
+         "search",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.0036,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 1.7047885781139174,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:social",
+          "levels": {
+           "C": 34,
+           "D": 966
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.5974,
+         "pymc_fit": 2.6537,
+         "meridian_fit": 2.1689
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-social-double-quebec)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of organic_search_clicks's explained variance (exact)"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-social-double-quebec flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.966,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.966,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 2.7356,
+     "roi_ci": [
+      0.3921384643752682,
+      6.501846476562685
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.329,
+        "pairs": [
+         "display_programmatic",
+         "social"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.0158,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 2.0956182198441677,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:search",
+          "levels": {
+           "C": 3,
+           "D": 997
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.3375,
+         "pymc_fit": 2.8376,
+         "meridian_fit": 2.2334
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-search-pause-west)"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-search-pause-west flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.997,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.997,
+       "resamples": 1000
+      }
+     }
+    },
+    "pmax": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 2.4309,
+     "roi_ci": [
+      0.44643064361604984,
+      7.6117804341951025
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.885,
+        "within_geo_cv": 0.408,
+        "pairs": [
+         "display_programmatic",
+         "social"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.0064,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 1.7935231577276372,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:pmax",
+          "levels": {
+           "C": 32,
+           "D": 968
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 2.1353,
+         "pymc_fit": 2.8181,
+         "meridian_fit": 2.9476
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "30% of price's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "27% of distribution's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "26% of app_penetration's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.968,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 0.968,
+       "resamples": 1000
+      }
+     }
+    },
+    "display_programmatic": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.7277,
+     "roi_ci": [
+      0.20747254438700313,
+      1.5511627298399064
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.622,
+        "within_geo_cv": 0.791,
+        "pairs": [
+         "olv",
+         "ooh_dooh",
+         "pmax",
+         "search",
+         "social",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2707,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.6234726401102549,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:display_programmatic",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.9761,
+         "pymc_fit": 2.2622,
+         "meridian_fit": 1.8465
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "radio_print": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 3.524,
+     "roi_ci": [
+      2.3144425317264576,
+      4.652476766257033
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.212,
+        "within_geo_cv": 1.312,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7728,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 3.5056834144638365,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:radio_print",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.3626,
+         "pymc_fit": 0.7314,
+         "meridian_fit": 0.6635
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "ooh_dooh": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.4893,
+     "roi_ci": [
+      0.1570238292522745,
+      1.081181246973822
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.397,
+        "within_geo_cv": 0.73,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3699,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.43186745391347486,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:ooh_dooh",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.5896,
+         "pymc_fit": 1.4318,
+         "meridian_fit": 1.8887
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "B",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "crm": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 8.3328,
+     "roi_ci": [
+      0.44735248636063923,
+      31.546119090157358
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0384434615685896)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0109,
+         "mu_t_plus_tau_g": 1.0109,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.43,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.4499,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 3.1205039130163525,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:crm",
+          "levels": {
+           "D": 1000
+          }
+         },
+         "wider_than_prior": {
+          "id": "posterior-wider-than-prior",
+          "why": "contraction -0.45 is below -0.2: the posterior's 90% log width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"
+         }
+        },
+        "notes": [
+         {
+          "id": "posterior-wider-than-prior",
+          "why": "contraction -0.45 is below -0.2: the posterior's 90% log width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"
+         }
+        ]
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 1.3646,
+         "pymc_fit": 3.4307,
+         "meridian_fit": 3.7321
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "23% of distribution's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of app_penetration's explained variance (exact)"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  },
+  "meridian_calibrated": {
+   "export": "data/business_e/meridian_calibrated",
+   "engine": "Google Meridian 2.2.2",
+   "health": {
+    "status": "FAIL",
+    "verdict": "Not reliable",
+    "failed": true,
+    "max_r_hat": 1.0567422000458202,
+    "divergences": 23,
+    "draws": 4000,
+    "min_ess_bulk": null,
+    "identified_r_hat": {
+     "roi_m": 1.0031,
+     "mu_t": 1.0314,
+     "mu_t_plus_tau_g": 1.0314,
+     "method": "split R-hat, max over elements",
+     "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+    },
+    "checks": {
+     "Convergence": "FAIL",
+     "Divergences": "REVIEW"
+    },
+    "summary": "FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 8.2399,
+     "roi_ci": [
+      6.881000051326836,
+      9.646553656638273
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.474,
+        "within_geo_cv": 0.571,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "ooh_dooh",
+         "social",
+         "streaming_video"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8595,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          1.1452233841728554,
+          14.61204643323858
+         ],
+         "posterior_median": 8.244580078215094,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": "B",
+       "reason": "readout flagged for review; the model was calibrated on it, so the match is not independent",
+       "value": {
+        "records": [
+         {
+          "id": "e-tv-go-dark-atlantic",
+          "level": "B",
+          "validated": false,
+          "readout_check": "warn",
+          "estimate": -177364.0,
+          "se": 100597.18,
+          "predicted_q05_q95": [
+           -339398.5953544281,
+           -249689.37604768368
+          ],
+          "difference_90": [
+           -50789.18360951581,
+           295913.726633438
+          ],
+          "contradicts": false,
+          "used_in_calibration": true
+         }
+        ]
+       }
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         },
+         {
+          "id": "prior-cant-override-confounded-evidence",
+          "grade_cap": "D",
+          "why": "tv: the posterior moved -3% of the way to the calibration prior's median; strong evidence in the data outweighed it. Add the experiment as a likelihood instead."
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-tv-go-dark-atlantic flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.8641,
+     "roi_ci": [
+      0.34273357000716975,
+      4.089690787770363
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.564,
+        "within_geo_cv": 0.663,
+        "pairs": [
+         "display_programmatic",
+         "ooh_dooh",
+         "social",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.174,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.6196263032232239,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:olv",
+          "levels": {
+           "B": 85,
+           "C": 915
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario)"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-olv-heavy-up-ontario flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "streaming_video": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.8654,
+     "roi_ci": [
+      0.35402361515725655,
+      1.6310300136841862
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.449,
+        "within_geo_cv": 0.739,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "social",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.4405,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 0.8183188889538677,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:streaming_video",
+          "levels": {
+           "A": 5,
+           "B": 995
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "identifiability",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 2.2847,
+     "roi_ci": [
+      0.36206017974500665,
+      6.034605700700318
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.541,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "pmax",
+         "search",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.0225,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.6518050025352946,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:social",
+          "levels": {
+           "C": 25,
+           "D": 975
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-social-double-quebec)"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of organic_search_clicks's explained variance (exact)"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-social-double-quebec flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "identifiability",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 2.636,
+     "roi_ci": [
+      0.3159380112961743,
+      7.522176804013132
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.329,
+        "pairs": [
+         "display_programmatic",
+         "social"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": 0.0341,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.9758954563992264,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:search",
+          "levels": {
+           "C": 237,
+           "D": 763
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel (excluded from calibration: e-search-pause-west)"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         },
+         {
+          "id": "experiment-readout-confounded",
+          "grade_cap": "C",
+          "why": "readout e-search-pause-west flagged"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "pmax": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "identifiability",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 2.4568,
+     "roi_ci": [
+      0.4387440566694096,
+      8.156089867202025
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.885,
+        "within_geo_cv": 0.408,
+        "pairs": [
+         "display_programmatic",
+         "social"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": 0.0365,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.8108883833378044,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:pmax",
+          "levels": {
+           "C": 304,
+           "D": 696
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "30% of price's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "27% of distribution's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "26% of app_penetration's explained variance (exact)"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "display_programmatic": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.7005,
+     "roi_ci": [
+      0.19984239870938175,
+      1.5408907259215514
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.622,
+        "within_geo_cv": 0.791,
+        "pairs": [
+         "olv",
+         "ooh_dooh",
+         "pmax",
+         "search",
+         "social",
+         "streaming_video",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2818,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 0.6257255442063884,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:display_programmatic",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with ooh_dooh, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with pmax, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with social, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with streaming_video, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "radio_print": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 3.4863,
+     "roi_ci": [
+      2.4626597429420642,
+      4.374814192647653
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.212,
+        "within_geo_cv": 1.312,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7715,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 3.50243200134914,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:radio_print",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "ooh_dooh": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.4827,
+     "roi_ci": [
+      0.1332973297906621,
+      1.0888230016553528
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.397,
+        "within_geo_cv": 0.73,
+        "pairs": [
+         "display_programmatic",
+         "olv",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3482,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 0.4440472362727872,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:ooh_dooh",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "vif-passes-but-pairs-are-inseparable",
+          "grade_cap": "B",
+          "why": "VIF passes but the pair is inseparable"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with display_programmatic, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "crm": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "convergence",
+      "identifiability",
+      "kb",
+      "the model failed health"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 8.2488,
+     "roi_ci": [
+      0.5309829066456775,
+      30.631320027618003
+     ],
+     "components": {
+      "convergence": {
+       "level": "D",
+       "reason": "health FAIL on the repo's standard (raw R-hat 1.0567422000458202)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0031,
+         "mu_t": 1.0314,
+         "mu_t_plus_tau_g": 1.0314,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.43,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.4807,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 3.1394279442861572,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_calibrated:crm",
+          "levels": {
+           "D": 1000
+          }
+         },
+         "wider_than_prior": {
+          "id": "posterior-wider-than-prior",
+          "why": "contraction -0.48 is below -0.2: the posterior's 90% log width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"
+         }
+        },
+        "notes": [
+         {
+          "id": "posterior-wider-than-prior",
+          "why": "contraction -0.48 is below -0.2: the posterior's 90% log width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"
+         }
+        ]
+       }
+      },
+      "agreement": {
+       "level": null,
+       "reason": "the model failed health"
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "D",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "23% of distribution's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of app_penetration's explained variance (exact)"
+         },
+         {
+          "id": "stuck-chain-or-competing-modes",
+          "grade_cap": "D",
+          "why": "R-hat is high with no stuck chain or clean mode split found"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  }
+ },
+ "headline": {
+  "tv": {
+   "roi_grade": "D",
+   "curve_grade": "D",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "agreement"
+    ],
+    "pymc_fit": [
+     "agreement"
+    ],
+    "meridian_fit": [
+     "agreement"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     }
+    ]
+   }
+  },
+  "olv": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.988,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.988,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     }
+    ]
+   }
+  },
+  "streaming_video": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     }
+    ]
+   }
+  },
+  "social": {
+   "roi_grade": "D",
+   "curve_grade": "D",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "meridian_fit": [
+     "identifiability"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.966,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.966,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "meridian_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     }
+    ]
+   }
+  },
+  "search": {
+   "roi_grade": "D",
+   "curve_grade": "D",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "meridian_fit": [
+     "identifiability"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.998,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.998,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "meridian_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     }
+    ]
+   }
+  },
+  "pmax": {
+   "roi_grade": "D",
+   "curve_grade": "D",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "meridian_fit": [
+     "identifiability"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.976,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.976,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "meridian_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     }
+    ]
+   }
+  },
+  "display_programmatic": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.999,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 0.999,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     }
+    ]
+   }
+  },
+  "radio_print": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "kb"
+    ],
+    "pymc_fit": [
+     "kb"
+    ],
+    "meridian_fit": [
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run flights in off-peak weeks, or run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     }
+    ]
+   }
+  },
+  "ooh_dooh": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "identifiability",
+     "agreement"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "agreement"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "disagreement",
+      "action": "run a test"
+     }
+    ]
+   }
+  },
+  "crm": {
+   "roi_grade": "D",
+   "curve_grade": "D",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "pymc_fit": [
+     "identifiability"
+    ],
+    "meridian_fit": [
+     "identifiability"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "pymc_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     }
+    ]
+   }
+  }
+ },
+ "raise_ranking": [
+  {
+   "channel": "streaming_video",
+   "spend_share": 0.1985,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
+   ]
+  },
+  {
+   "channel": "tv",
+   "spend_share": 0.1424,
+   "roi_grade": "D",
+   "action": "run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "pmax",
+   "spend_share": 0.1266,
+   "roi_grade": "D",
+   "action": "more spend variation, or run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "display_programmatic",
+   "spend_share": 0.1147,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
+   ]
+  },
+  {
+   "channel": "search",
+   "spend_share": 0.0992,
+   "roi_grade": "D",
+   "action": "more spend variation, or run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "social",
+   "spend_share": 0.0908,
+   "roi_grade": "D",
+   "action": "more spend variation, or run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "ooh_dooh",
+   "spend_share": 0.0894,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
+   ]
+  },
+  {
+   "channel": "olv",
+   "spend_share": 0.0787,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
+   ]
+  },
+  {
+   "channel": "radio_print",
+   "spend_share": 0.0419,
+   "roi_grade": "C",
+   "action": "run flights in off-peak weeks, or run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "crm",
+   "spend_share": 0.0178,
+   "roi_grade": "D",
+   "action": "more spend variation, or run a test",
+   "unmapped": []
+  }
+ ],
+ "flagged_pairs": []
+}

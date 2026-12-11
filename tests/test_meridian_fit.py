@@ -149,6 +149,45 @@ def test_exported_roi_matches_meridian_analyzer(fitted):
         assert rows[ch]["mroi"] == pytest.approx(mroi[j], rel=1e-3), ch
 
 
+def test_prior_roi_carries_1000_prior_draws_and_the_posteriors(fitted):
+    """Phase 3 round 2 R4: 1,000 prior ROI draws, no refit, and up to 1,000
+    posterior ROI draws (the tiny fit has 2 chains x 60 = 120, so all of
+    them), with each channel's roi_m prior. The export keeps its 40 draws."""
+    _, export, _ = fitted
+    info = export["model_info"]
+    block = info["prior_roi"]
+    assert info["notes"]["posterior_draws_exported"] == 40
+    assert block["draws"] == mx.CONTRACTION_DRAWS == 1000
+    assert block["roi_definition"] == "switch_off"
+    assert set(block["channels"]) == set(CHANNELS)
+    for c, draws in block["channels"].items():
+        assert len(draws) == 1000 and all(math.isfinite(x) and x > 0 for x in draws), c
+    assert block["posterior_draws"] == 120 and block["posterior_method"]
+    for c, draws in block["posterior"].items():
+        assert len(draws) == 120 and all(math.isfinite(x) for x in draws), c
+    assert set(block["roi_prior"]) == set(CHANNELS), block.get("roi_prior_note")
+    # The tiny fit calibrates search with a lift test, which Meridian turns into
+    # a Gamma prior: its family is recorded, the others are LogNormal with a sigma.
+    assert block["roi_prior"]["search"] == {"distribution": "Gamma"}
+    assert all(p["distribution"] == "LogNormal" and p["sigma"] > 0
+               for c, p in block["roi_prior"].items() if c != "search")
+
+
+def test_prior_roi_follows_roi_m_and_puts_the_fits_prior_back(fitted):
+    """Meridian's ROI is roi_m, so the prior ROI draws follow its LogNormal;
+    sampling them leaves the fit's own prior group as it was."""
+    mmm, _, _ = fitted
+    before = mmm.inference_data.prior.sizes["draw"]        # the fit's n_prior
+    block = mx.prior_roi(mmm, 400, seed=5)
+    assert mmm.inference_data.prior.sizes["draw"] == before
+    for c, p in block["roi_prior"].items():
+        if p["distribution"] != "LogNormal":
+            continue
+        logs = np.log(block["channels"][c])
+        assert np.median(logs) == pytest.approx(p["mu"], abs=0.2), c
+        assert np.std(logs) == pytest.approx(p["sigma"], rel=0.15), c
+
+
 def test_holdout_predictions(fitted):
     """holdout_predictions.csv (from Analyzer.expected_vs_actual_data, the Test
     set): the 8 held-out weeks, national actual equal to the data, and holdout
@@ -173,7 +212,7 @@ def test_holdout_predictions(fitted):
 
 NEW_HEALTH_FIELDS = {"divergences", "draws", "divergence_field"}
 NEW_INFO_FIELDS = {"spend_range", "spend_range_geo", "spend_range_weeks", "carryover",
-                   "period_weeks"}
+                   "period_weeks", "prior_roi"}
 NEW_NOTES = {"exported_draw_indices"}
 
 

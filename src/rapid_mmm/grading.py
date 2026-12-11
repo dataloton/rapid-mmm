@@ -1,0 +1,604 @@
+"""Evidence grades on real exports (Phase 3): build each component's input
+from committed outputs and grade every model x channel with ``grades``.
+
+Reads, per dataset: each model's export (``model_info.json`` health and
+per-chain block, ROI and its interval), ``diagnose_data`` on the dataset's
+diagnosis config (identifiability, collinearity, confounding with Shapley
+mediator shares, readout checks), the experiment registry, and the
+knowledge-base entries' ``grade_cap``. It never reads ``truth.json`` or
+``test_truth.json``: grades must be computable for a real client. The truth
+is used only afterwards, by ``scripts/validate_grades.py``.
+
+The rules and thresholds are in docs/fitting_plans/phase3_evidence.md
+(approved 2026-12-10).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+from pathlib import Path
+from typing import Mapping
+
+from . import grades, knowledge, registry
+from .health_rules import sampler_checks
+
+RULES = "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)"
+MEDIATOR_SHARE = 0.20            # decision 10
+_ORDER = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
+
+
+def _comp(level, reason: str, **value) -> dict:
+    return {"level": level, "reason": reason, **({"value": value} if value else {})}
+
+
+def raw_health(results) -> dict:
+    """Health on the repo's one convergence standard (an export's own
+    ``status`` is not used: Meridian's says PASS above R-hat 1.01)."""
+    h = results.health or {}
+    checks = sampler_checks(h)
+    status = max((c["status"] for c in checks), key=_ORDER.get) if checks else None
+    verdict = results.model_health().get("verdict")
+    return {"status": status, "verdict": verdict,
+            "failed": status == "FAIL" or verdict == "Not reliable",
+            "max_r_hat": h.get("max_r_hat"), "divergences": h.get("divergences"),
+            "draws": h.get("draws"), "min_ess_bulk": h.get("min_ess_bulk"),
+            "identified_r_hat": h.get("identified_r_hat"),
+            "checks": {c["name"]: c["status"] for c in checks},
+            "summary": h.get("summary")}
+
+
+def _check(diag: Mapping, name: str) -> dict:
+    return next((c for c in diag["checks"] if c["check"] == name), {"details": {}, "status": None})
+
+
+def pair_correlations(diag: Mapping) -> dict[str, dict[str, float]]:
+    """Raw within-region spend correlations of diagnose_data's correlated
+    pairs (|r| >= 0.5 within regions or 0.6 nationally), symmetric, keyed
+    by channel: the input carryover_swap reads."""
+    out: dict[str, dict[str, float]] = {}
+    for q in (_check(diag, "collinearity.pairs").get("details") or {}).get("pairs") or []:
+        if q.get("raw"):
+            r = float(q["raw"]["within_geo"])
+            out.setdefault(q["a"], {})[q["b"]] = r
+            out.setdefault(q["b"], {})[q["a"]] = r
+    return out
+
+
+def swap_pairs(diag: Mapping, model_infos: Mapping[str, Mapping]) -> dict[frozenset, list[str]]:
+    """Pairs on which the carryover_swap signal fires, with the graded models
+    it fires in (round 2, R3)."""
+    from .knowledge import signals
+
+    corr = pair_correlations(diag)
+    out: dict[frozenset, list[str]] = {}
+    for m, mi in model_infos.items():
+        chans = ((mi.get("chains") or {}).get("carryover") or {}).get("mean") or {}
+        res = signals.carryover_swap(mi, {"correlation": {"within_geo": corr}},
+                                     column_of={c: c for c in chans})
+        for s in (res.get("values") or {}).get("swaps") or [] if res.get("fired") else []:
+            out.setdefault(frozenset(s["pair"]), []).append(m)
+    return out
+
+
+def flagged_pair(q: Mapping, swaps: Mapping[frozenset, list]) -> str | None:
+    """Why a diagnose_data pair counts as flagged under R3, or None: its
+    within-region correlation after carryover is at least 0.7 and the regions
+    can't separate it, or the carryover_swap signal fires on it."""
+    why = []
+    r = abs(float((q.get("after_carryover") or {}).get("within_geo") or 0.0))
+    if r >= grades.PAIR_AFTER_CARRYOVER_R and q.get("regions_cannot_separate"):
+        why.append(f"r {r:.2f} within regions after carryover, and the regions can't separate it")
+    models = swaps.get(frozenset((q["a"], q["b"])))
+    if models:
+        why.append("carryover swaps between chains in " + ", ".join(models))
+    return "; ".join(why) or None
+
+
+def data_flags(diag: Mapping, swaps: Mapping[frozenset, list] | None = None) -> dict:
+    """Per channel, what diagnose_data flagged, and the KB entries (with
+    their grade caps) that name it. The collinear-pair entry fires only for
+    a channel in a flagged pair (round 2, R3); its other correlated pairs
+    are listed as notes, with no cap."""
+    d = lambda n: _check(diag, n).get("details") or {}
+    pairs = d("collinearity.pairs").get("pairs") or []
+    swaps = swaps or {}
+    vif_pairs = "vif-passes-but-pairs-are-inseparable" in (_check(diag, "collinearity.pairs").get("entries") or [])
+    out: dict[str, dict] = {}
+    for ch in diag["data"]["channels"]:
+        mine = [q for q in pairs if ch in (q["a"], q["b"])]
+        partners = sorted({q["b"] if q["a"] == ch else q["a"] for q in mine})
+        flagged = {(q["b"] if q["a"] == ch else q["a"]): flagged_pair(q, swaps) for q in mine}
+        flagged = {p: w for p, w in sorted(flagged.items()) if w}
+        cv = d("identifiability.within_region").get("within_geo_cv", {}).get(ch)
+        out[ch] = {"on_air_share": d("identifiability.weeks_on_air").get("on_air_share", {}).get(ch),
+                   "within_geo_cv": None if cv is None or cv != cv else cv,
+                   "pairs": partners, "flagged_pairs": flagged,
+                   "unflagged_pairs": [p for p in partners if p not in flagged],
+                   "curve_identifiable": ch not in d("identifiability.spend_levels").get("flagged", []),
+                   "entries": []}
+        if ch in d("identifiability.flight_timing").get("flagged", []):
+            out[ch]["entries"].append(("flighted-channels-run-in-high-weeks", "flights in high-sales weeks"))
+        if flagged:
+            out[ch]["entries"].append(("collinear-channels-swap-a-brand-effect",
+                                       "flagged pair with " + "; ".join(f"{p} ({w})" for p, w in flagged.items())))
+        if partners:
+            if vif_pairs:
+                out[ch]["entries"].append(("vif-passes-but-pairs-are-inseparable",
+                                           "VIF passes but the pair is inseparable"))
+        if ch in d("confounding.demand_following").get("flagged", []):
+            out[ch]["entries"].append(("demand-following-channel-over-credited", "spend follows demand"))
+    return out
+
+
+def mediator_entries(diag: Mapping, model_controls) -> dict[str, list]:
+    """Channels explaining at least 20% of a flagged control's explained
+    variance (Shapley), for controls this model uses (decision 10)."""
+    det = _check(diag, "confounding.mediators").get("details") or {}
+    out: dict[str, list] = {}
+    for ctrl, sh in (det.get("mediator_shares") or {}).items():
+        if ctrl not in model_controls:
+            continue
+        for ch, s in sh["share"].items():
+            if s >= MEDIATOR_SHARE:
+                out.setdefault(ch, []).append(
+                    ("control-is-a-mediator", f"{s:.0%} of {ctrl}'s explained variance ({sh['method']})"))
+    return out
+
+
+Z90 = 1.6448536269514722
+
+
+def prior_part(results, model_info: Mapping, ch: str, *, robyn: bool = False,
+               seed: int | str = grades.BOOTSTRAP_SEED) -> dict:
+    """Identifiability's prior part: log-scale contraction of the channel's
+    ROI from the export's ``prior_roi`` block (approved 2026-12-10). The
+    prior width comes from the LogNormal sigma where the export records the
+    ROI prior as LogNormal, else from the prior draws. A posterior median
+    outside the prior's central 90% is a note only."""
+    if robyn:
+        return {"level": None, "reason": "Robyn has no prior"}
+    block = model_info.get("prior_roi")
+    if not block:
+        return {"level": None, "reason": "no prior ROI draws in this export"}
+    # Round 2 (R4): the posterior side is the block's own 1,000 draws; the
+    # export's draws (200) are below the minimum.
+    post = ((block.get("posterior") or {}).get(ch)) or results.roi_draws(ch)
+    lognormal = (block.get("roi_prior") or {}).get(ch)
+    draws = (block.get("channels") or {}).get(ch) or []
+    by_sigma = bool(lognormal and lognormal.get("distribution") == "LogNormal")
+    need = grades.CONTRACTION_MIN_DRAWS
+    short = [f"{len(post)} posterior draws"] if len(post) < need else []
+    if not by_sigma and len(draws) < need:
+        short.append(f"{len(draws)} prior draws")
+    if short:
+        return {"level": None, "reason": f"contraction needs {need:,} draws; the export has "
+                + " and ".join(short) + " (re-export it)", "posterior_draws": len(post),
+                "prior_draws": len(draws)}
+    try:
+        if by_sigma:
+            sigma = float(lognormal["sigma"])
+            c = grades.log_contraction(post, prior_log_sigma=sigma)
+            lo = math.exp(lognormal["mu"] - Z90 * sigma)
+            hi = math.exp(lognormal["mu"] + Z90 * sigma)
+            width_from = "the LogNormal prior's sigma"
+            levels = grades.bootstrap_contraction_levels(post, prior_log_sigma=sigma, seed=seed)
+        else:
+            c = grades.log_contraction(post, prior=draws)
+            lo, hi = grades._quantile(draws, 0.05), grades._quantile(draws, 0.95)
+            width_from = f"{len(draws)} prior draws"
+            levels = grades.bootstrap_contraction_levels(post, prior=draws, seed=seed)
+    except ValueError as e:
+        return {"level": None, "reason": f"contraction not computable: {e}"}
+    med = grades._quantile(post, 0.5)
+    level = grades.contraction_level(c)
+    out = {"level": level, "contraction": round(c, 4),
+           "prior_width_from": width_from, "prior_90": [lo, hi], "posterior_median": med,
+           "posterior_draws": len(post), "prior_draws": len(draws),
+           "bootstrap": {"resamples": len(levels), "seed": str(seed),
+                         "levels": {g: levels.count(g) for g in grades.GRADES if g in levels}},
+           "_levels": levels}
+    if not lo <= med <= hi:
+        out["note"] = "the data disagree with the prior: the posterior median is outside its central 90%"
+    if c < grades.WIDER_THAN_PRIOR:
+        out["wider_than_prior"] = {
+            "id": "posterior-wider-than-prior",
+            "why": f"contraction {c:.2f} is below {grades.WIDER_THAN_PRIOR}: the posterior's 90% log "
+                   "width exceeds the prior's (a prior-data conflict or a heavy-tailed likelihood)"}
+    return out
+
+
+def readout_checks(diag: Mapping) -> dict[str, dict]:
+    return {c["check"].split(".", 1)[1]: c for c in diag["checks"] if c["check"].startswith("experiments.")}
+
+
+def experiment_component(results, model_info: Mapping, ch: str, records, checks: Mapping,
+                         weekly_csv: str | Path | None, geo_col: str, date_col: str) -> tuple[dict, bool]:
+    """Experiment backing for one channel (decisions 11 and 14). Returns the
+    component and whether a validated readout contradicts the model."""
+    from . import converted_prior
+
+    recs = [r for r in records if r.get("channel") == ch and r.get("design_type") != "factorial"
+            and not r.get("exclude_from_calibration")]
+    excluded = [r["id"] for r in records if r.get("channel") == ch and r.get("exclude_from_calibration")]
+    if not recs:
+        why = "no experiment on the channel" + (f" (excluded from calibration: {', '.join(excluded)})"
+                                                 if excluded else "")
+        return _comp(None, why), False
+    used = {u.get("id") for u in (model_info.get("calibration_experiments") or {}).get("used") or []}
+    rows, level, contradicted = [], None, False
+    for rec in recs:
+        chk = checks.get(rec["id"], {})
+        validated = chk.get("status") == "pass"
+        try:
+            hist = converted_prior.region_history(weekly_csv, ch, rec["geos"]["treatment"],
+                                                  period=results.period, geo_col=geo_col, date_col=date_col)
+            pred = converted_prior.predict_experiment(results, rec, hist)
+        except (ValueError, KeyError, OSError) as e:
+            rows.append({"id": rec["id"], "level": None, "reason": f"no prediction: {e}"})
+            continue
+        lift = rec["lift"]
+        test = grades.contradiction(float(lift["estimate"]), float(lift["se"]), pred)
+        lv = grades.experiment_level(validated=validated, contradicts=test["contradicts"])
+        contradicted |= validated and test["contradicts"]
+        rows.append({"id": rec["id"], "level": lv, "validated": validated,
+                     "readout_check": chk.get("status"), "estimate": lift["estimate"], "se": lift["se"],
+                     "predicted_q05_q95": [grades._quantile(pred, 0.05), grades._quantile(pred, 0.95)],
+                     "difference_90": test["interval"], "contradicts": test["contradicts"],
+                     "used_in_calibration": rec["id"] in used})
+        level = grades.worst([level, lv]) if lv else level
+    if level is None:
+        reasons = "; ".join(r.get("reason") or "a flagged readout outside the prediction can't contradict"
+                            for r in rows)
+        return _comp(None, reasons, records=rows), contradicted
+    reason = ("validated readout" if any(r.get("validated") for r in rows) else "readout flagged for review") \
+        + ("; the model was calibrated on it, so the match is not independent"
+           if any(r.get("used_in_calibration") for r in rows) else "")
+    return _comp(level, reason, records=rows), contradicted
+
+
+def model_entries(name: str, results, model_info: Mapping, channels, uncalibrated=None) -> dict[str, list]:
+    """KB entries read from the model's own outputs, per channel."""
+    from .knowledge import signals
+
+    out: dict[str, list] = {}
+    sc = signals.split_chains(model_info)
+    if sc["fired"]:
+        named = list((sc["values"].get("roi_by_chain") or {})) or list(channels)
+        for ch in named:
+            out.setdefault(ch, []).append(("stuck-chain-or-competing-modes", sc["detail"]))
+    cal = model_info.get("calibration_experiments")
+    ct = signals.calibration_targets_switch_off(cal)
+    if ct["fired"]:
+        for conv in cal.get("converted") or []:
+            if conv.get("experiment") in ct["values"]["go_dark_experiments"]:
+                out.setdefault(conv["channel"], []).append(("calibration-must-target-the-experiment", ct["detail"]))
+    if uncalibrated is not None and cal and cal.get("converted"):
+        import math
+        shifts = {c["channel"]: {"before": uncalibrated.channel_roi(c["channel"])["roi"],
+                                 "after": results.channel_roi(c["channel"])["roi"],
+                                 "prior_median": math.exp(c["prior"]["mu"])}
+                  for c in cal["converted"] if c.get("prior", {}).get("distribution") == "LogNormal"}
+        po = signals.prior_overridden(shifts)
+        if po["fired"]:
+            for ch, m in po["values"]["move_share"].items():
+                if m < 0.25:
+                    out.setdefault(ch, []).append(("prior-cant-override-confounded-evidence", po["detail"]))
+    return out
+
+
+def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *,
+                  diagnosis: Mapping | None = None) -> dict:
+    """``models``: name -> {"export": folder, "config": fit config,
+    optional "uncalibrated": the export a calibrated fit was converted from}."""
+    from .compare import _channel_row, channel_verdict
+    from .diagnose import diagnose
+    from .results import MMMResults
+
+    diag = diagnosis or diagnose(str(diagnosis_config))
+    dcfg = json.loads(Path(diagnosis_config).read_text(encoding="utf-8"))
+    base = Path(diagnosis_config).parent
+    weekly = (base / dcfg["csv_path"]).resolve() if "csv_path" in dcfg else None
+    cols = dcfg.get("coord_to_columns") or {}
+    geo_col, date_col = cols.get("geo", dcfg.get("geo_column", "geo")), cols.get("time", dcfg.get("date_column", "date"))
+    exp_dir = diag["data"].get("experiments")
+    records = registry.load_all(exp_dir) if exp_dir else []
+    checks = readout_checks(diag)
+    caps = {e["id"]: (e["grade_cap"], e["shared_blind_spot"]) for e in knowledge.entries()}
+
+    loaded, info, health = {}, {}, {}
+    for m, spec in models.items():
+        loaded[m] = MMMResults.load(spec["export"])
+        info[m] = json.loads((Path(spec["export"]) / "model_info.json").read_text(encoding="utf-8"))
+        health[m] = raw_health(loaded[m])
+    healthy = [m for m in models if not health[m]["failed"]]
+    swaps = swap_pairs(diag, info)
+    flags = data_flags(diag, swaps)
+    boot: dict = {}            # (model, channel) -> resampled (roi grades, curve grades)
+
+    out_models: dict = {}
+    channels = list(diag["data"]["channels"])
+    for m, spec in models.items():
+        r, mi = loaded[m], info[m]
+        fit_cfg = json.loads(Path(spec["config"]).read_text(encoding="utf-8"))
+        controls = fit_cfg.get("control_columns") or (fit_cfg.get("coord_to_columns") or {}).get("controls") or []
+        unc = MMMResults.load(spec["uncalibrated"]) if spec.get("uncalibrated") else None
+        med = mediator_entries(diag, controls)
+        own = model_entries(m, r, mi, r.channels, unc)
+        robyn = "robyn" in (r.engine or "").lower()
+        hf = health[m]
+        per: dict = {}
+        for ch in r.channels:
+            if ch not in flags:
+                continue
+            f = flags[ch]
+            conv = _comp(grades.convergence_level(hf["status"],
+                                                  stuck_chains=any(e[0] == "stuck-chain-or-competing-modes"
+                                                                   for e in own.get(ch, []))),
+                         f"health {hf['status']} on the repo's standard (raw R-hat {hf['max_r_hat']})",
+                         identified_r_hat=hf["identified_r_hat"])
+            if robyn:
+                conv = _comp(None, "Robyn has no posterior")
+            data_lv = grades.data_level(on_air_share=f["on_air_share"] if f["on_air_share"] is not None else 1.0,
+                                        within_geo_cv=f["within_geo_cv"], in_flagged_pair=bool(f["pairs"]))
+            prior = prior_part(r, mi, ch, robyn=robyn, seed=f"{grades.BOOTSTRAP_SEED}:{m}:{ch}")
+            levels = prior.pop("_levels", None)
+            ident_lv = grades.worst([data_lv, prior["level"]]) if prior["level"] else data_lv
+            ident = _comp(ident_lv,
+                          ("lower of the data part and the prior part" if prior["level"] else
+                           f"data part only: prior part not assessed ({prior['reason']})")
+                          + "; prior sensitivity not run",
+                          on_air_share=f["on_air_share"], within_geo_cv=f["within_geo_cv"], pairs=f["pairs"],
+                          data_part=data_lv, prior_part=prior,
+                          notes=[prior["wider_than_prior"]] if prior.get("wider_than_prior") else [])
+            if m in healthy and len(healthy) >= 2:
+                rows = {h: _channel_row(loaded[h], ch) for h in healthy if ch in loaded[h].channels}
+                v = channel_verdict(rows) if len(rows) >= 2 else {}
+                verdict = v.get("verdict")
+                if verdict == "disagree" and v.get("outlier"):
+                    verdict = "outlier"
+                widths = {h: grades.relative_width(x["roi"], x.get("roi_ci")) for h, x in rows.items()}
+                known = [w for w in widths.values() if w is not None]
+                widest = max(known) if known else None
+                lv = grades.agreement_level(verdict, len(rows), max_relative_width=widest)
+                reason = v.get("reason", "one healthy engine")
+                if verdict == "inconclusive" and lv == "C":
+                    reason += (" An interval wider than its estimate (relative width above 1) can't "
+                               "support B, so the agreement doesn't support the estimate (round 2, R2).")
+                agree = _comp(lv, reason, verdict=verdict, outlier=v.get("outlier"), models=list(rows),
+                              relative_widths={h: (None if w is None else (round(w, 4) if w != math.inf else "inf"))
+                                               for h, w in widths.items()})
+            else:
+                agree = _comp(None, "the model failed health" if m not in healthy else "one healthy engine")
+            exp, contradicted = experiment_component(r, mi, ch, records, checks, weekly, geo_col, date_col)
+            fired = [*f["entries"], *med.get(ch, []), *own.get(ch, [])]
+            if ch in {rec.get("channel") for rec in records}:
+                for rid, c in checks.items():
+                    rec = next((x for x in records if x["id"] == rid), {})
+                    if rec.get("channel") == ch and "experiment-readout-confounded" in (c.get("entries") or []):
+                        fired.append(("experiment-readout-confounded", f"readout {rid} flagged"))
+            kb_caps = [caps[e][0] for e, _ in fired if caps.get(e, (None,))[0]]
+            kb = _comp(grades.kb_level(kb_caps), "lowest grade_cap among the entries firing" if kb_caps
+                       else "no capping entry fires",
+                       entries=[{"id": e, "grade_cap": caps.get(e, (None,))[0], "why": w} for e, w in fired],
+                       notes=[{"id": "collinear-channels-swap-a-brand-effect", "grade_cap": None,
+                               "why": f"moves with {p}, a pair not flagged under round 2's R3"}
+                              for p in f["unflagged_pairs"]])
+            shared = any(caps.get(e, (None, False))[1] for e, _ in fired)
+            comps = {"convergence": conv, "identifiability": ident, "agreement": agree,
+                     "experiment": exp, "kb": kb}
+
+            def grade_with(ident_level, comps=comps, shared=shared, contradicted=contradicted,
+                           robyn=robyn, hf=hf, f=f):
+                lv = {k: c["level"] for k, c in comps.items()}
+                lv["identifiability"] = ident_level
+                return grades.grade_channel(lv, contradicted=contradicted, shared_blind_spot=shared,
+                                            ppc_failed=False, robyn=robyn, health_failed=hf["failed"],
+                                            curve_identifiable=f["curve_identifiable"])
+
+            g = grade_with(ident_lv)
+            roi = r.channel_roi(ch)
+            per[ch] = {"roi_grade": g["roi_grade"], "curve_grade": g["curve_grade"], "set_by": g["set_by"],
+                       "curve_identifiable": f["curve_identifiable"], "shared_blind_spot": shared,
+                       "roi": roi["roi"], "roi_ci": roi.get("roi_ci"), "components": comps}
+            if levels:
+                # R4: the grade in each bootstrap resample of the contraction, other components fixed.
+                by_level = {L: grade_with(grades.worst([data_lv, L])) for L in set(levels)}
+                rg = [by_level[L]["roi_grade"] for L in levels]
+                cg = [by_level[L]["curve_grade"] for L in levels]
+                boot[(m, ch)] = (rg, cg)
+                per[ch]["stability"] = {"roi_grade": grades.stability(g["roi_grade"], rg),
+                                        "curve_grade": grades.stability(g["curve_grade"], cg)}
+        out_models[m] = {"export": str(spec["export"]).replace("\\", "/"), "engine": r.engine, "health": hf,
+                         "predictive_check": {"level": None,
+                                              "reason": "not assessed: the export has no holdout"
+                                              if not (r.model_health().get("holdout")) else
+                                              "not assessed: the export has no holdout predictive interval"},
+                         "channels": per}
+    headline = {}
+    for ch in channels:
+        per_model = {m: out_models[m]["channels"][ch] for m in models if ch in out_models[m]["channels"]}
+        h = grades.headline(per_model, [m for m in healthy if m in per_model])
+        if h.get("roi_grade"):
+            worst_m = [m for m in h["models"] if per_model[m]["roi_grade"] == h["roi_grade"]]
+            h["set_by"] = {m: per_model[m]["set_by"] for m in worst_m}
+            # R4: the headline in each resample is the lowest over the healthy models.
+            if any((m, ch) in boot for m in h["models"]):
+                h["stability"] = grades.headline_stability(
+                    h, {m: boot.get((m, ch)) for m in h["models"]},
+                    {m: per_model[m] for m in h["models"]})
+            h["raise_grade"] = grades.raise_grade(h, per_model)
+        headline[ch] = h
+    # R6: rank by spend share, from the first healthy model's export.
+    first = healthy[0] if healthy else next(iter(models))
+    spend = {c: loaded[first]._channel(c).spend for c in channels if c in loaded[first].channels}
+    total = sum(spend.values()) or 1.0
+    ranking = grades.raise_ranking({c: h["raise_grade"] for c, h in headline.items() if "raise_grade" in h},
+                                   {c: s / total for c, s in spend.items()},
+                                   {c: h.get("roi_grade") for c, h in headline.items()})
+    refs = [x["id"] for x in records if x.get("design_type") not in ("go_dark", "factorial")
+            and not x.get("exclude_from_calibration")]
+    no_contraction = {}
+    for m in models:
+        why = sorted({c["components"]["identifiability"]["value"]["prior_part"].get("reason")
+                      for c in out_models[m]["channels"].values()
+                      if c["components"]["identifiability"]["value"]["prior_part"]["level"] is None})
+        if why:
+            no_contraction[m] = "; ".join(w for w in why if w)
+    not_assessed = {
+        "prior_contraction": sorted(no_contraction),
+        "prior_contraction_reason": no_contraction,
+        "prior_sensitivity": "not run",
+        "predictive_check": sorted(m for m in models if out_models[m]["predictive_check"]["level"] is None),
+        "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
+        "converged_but_wrong": (
+            "no registry record usable as a reference (go-darks measure the experiment, not switch-off "
+            "ROI; the others are excluded from calibration or absent)" if not refs else
+            "reference records exist (" + ", ".join(refs) + ") but the ROI reference isn't built: not assessed"),
+    }
+    return {"dataset": diag["data"]["config"], "rules": RULES, "reads_truth": False,
+            "healthy_models": healthy, "not_assessed": not_assessed, "models": out_models,
+            "headline": headline, "raise_ranking": ranking,
+            "flagged_pairs": sorted([sorted(p) + [w] for p, w in {
+                frozenset((a, b)): why for a, fl in flags.items() for b, why in fl["flagged_pairs"].items()
+            }.items()])}
+
+
+# --- Writing grades (the script and the grade_models tool share this) ------
+
+MANIFEST = "grading.json"
+DEFAULT_OUT = "grades_output"    # grade_models' default, inside the folder it was given
+
+
+def _label(path: str | Path, root: Path | None) -> str:
+    """A path as written into grades.json: relative to ``root`` when it is
+    inside it (committed files carry no local paths), else absolute."""
+    p = Path(path).resolve()
+    if root is not None:
+        try:
+            return p.relative_to(Path(root).resolve()).as_posix()
+        except ValueError:
+            try:                         # outside root: "../..." on the same drive
+                return Path(os.path.relpath(p, Path(root).resolve())).as_posix()
+            except ValueError:           # another drive (Windows): no relative path exists
+                pass
+    return p.as_posix()
+
+
+def load_manifest(dataset: str | Path) -> tuple[Path, dict]:
+    """A dataset folder's grading.json: the diagnosis config and the models
+    to grade ({name: {"export", "config", optional "uncalibrated"}}), with
+    paths resolved against the folder."""
+    d = Path(dataset)
+    f = d / MANIFEST
+    if not f.is_file():
+        raise ValueError(f"{d} has no {MANIFEST}: give the export folders, their fit configs "
+                         "and the diagnosis config instead")
+    man = json.loads(f.read_text(encoding="utf-8"))
+    models = {}
+    for name, spec in man["models"].items():
+        models[name] = {"export": d / spec["export"], "config": d / spec["config"]}
+        if spec.get("uncalibrated"):
+            models[name]["uncalibrated"] = d / man["models"][spec["uncalibrated"]]["export"] \
+                if spec["uncalibrated"] in man["models"] else d / spec["uncalibrated"]
+    return d / man["diagnosis_config"], models
+
+
+def models_from_exports(exports: list[str], configs: list[str],
+                        uncalibrated: Mapping[str, str] | None = None) -> dict:
+    """Models named by their export folder's name. ``configs[i]`` is the fit
+    config of ``exports[i]`` (its controls feed the mediator check);
+    ``uncalibrated`` maps a calibrated export (folder or name) to the export
+    it was converted from."""
+    if not exports:
+        raise ValueError("give a dataset folder or at least one export folder")
+    if len(configs or []) != len(exports):
+        raise ValueError(f"give one fit config per export folder ({len(exports)} exports, "
+                         f"{len(configs or [])} configs)")
+    models: dict = {}
+    for e, c in zip(exports, configs):
+        name = Path(e).name
+        if name in models:
+            raise ValueError(f"two export folders are named {name}: model names come from folder names")
+        for p, what in ((Path(e) / "model_info.json", "export folder"), (Path(c), "fit config")):
+            if not p.is_file():
+                raise ValueError(f"no {what} at {p.parent if what == 'export folder' else p}")
+        models[name] = {"export": Path(e), "config": Path(c)}
+    for cal, unc in (uncalibrated or {}).items():
+        name = Path(cal).name
+        if name not in models:
+            raise ValueError(f"uncalibrated: {cal} is not one of the export folders")
+        models[name]["uncalibrated"] = Path(unc)
+    return models
+
+
+def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], out_dir: str | Path, *,
+                 root: str | Path | None = None, dataset_label: str | None = None) -> tuple[dict, str]:
+    """Grade, write grades.json and grades_summary.md into ``out_dir``, and
+    return (the grades as written, the summary). The summary is
+    ``grades.summary_markdown`` of the file's own text, so the file, the
+    summary and the tool's answer can't disagree. Paths are written relative
+    to ``root`` when inside it."""
+    res = grade_dataset(diagnosis_config, models)
+    res["dataset"] = dataset_label or _label(Path(diagnosis_config).parent.parent, root)
+    for m in res["models"].values():
+        m["export"] = _label(m["export"], root)
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(res, indent=1, default=float) + "\n"
+    (out / "grades.json").write_text(text, encoding="utf-8", newline="\n")
+    written = json.loads(text)
+    summary = grades.summary_markdown(written)
+    (out / "grades_summary.md").write_text(summary, encoding="utf-8", newline="\n")
+    return written, summary
+
+
+def grade_models(dataset: str | None = None, exports: list[str] | None = None,
+                 configs: list[str] | None = None, diagnosis_config: str | None = None,
+                 uncalibrated: Mapping[str, str] | None = None, out_dir: str | None = None) -> dict:
+    """The grade_models tool: grade a dataset (a folder with grading.json)
+    or a list of export folders, write grades.json and grades_summary.md,
+    and return the summary text with the "where to start" list. Never reads
+    a truth file.
+
+    The files go to ``out_dir``, by default ``grades_output/`` inside the
+    folder given (the dataset folder, or the export folders' common
+    parent), so a dataset's own grades.json is replaced only when the
+    caller passes that folder as ``out_dir``. Every path in the files and
+    the answer is relative to the folder given, the dataset's label is that
+    folder's name, and an ``out_dir`` with no relative path to it (another
+    drive) is returned as the caller wrote it."""
+    if dataset and exports:
+        raise ValueError("give a dataset folder or export folders, not both")
+    if not dataset and not exports:
+        raise ValueError("give a dataset folder or at least one export folder")
+    if dataset:
+        diag_cfg, models = load_manifest(dataset)
+        if diagnosis_config:
+            diag_cfg = Path(diagnosis_config)
+        given = Path(dataset).resolve()
+    else:
+        if not diagnosis_config:
+            raise ValueError("with export folders, give the dataset's diagnosis config (diagnose_data's config)")
+        models = models_from_exports(exports or [], configs or [], uncalibrated)
+        diag_cfg = Path(diagnosis_config)
+        given = Path(os.path.commonpath([str(Path(e).resolve().parent) for e in exports]))
+    if not Path(diag_cfg).is_file():
+        raise ValueError(f"no diagnosis config at {diag_cfg}")
+    out = Path(out_dir) if out_dir else given / DEFAULT_OUT
+
+    def shown(f: str) -> str:
+        label = _label(out / f, given)
+        return label if not Path(label).is_absolute() else str(Path(out_dir) / f).replace("\\", "/")
+
+    written, summary = write_grades(diag_cfg, models, out, root=given, dataset_label=given.name)
+    return {"summary": summary,
+            "where_to_start": written["raise_ranking"],
+            "headline": {c: {"roi_grade": h.get("roi_grade"), "curve_grade": h.get("curve_grade"),
+                             "stability": h.get("stability")}
+                         for c, h in written["headline"].items()},
+            "healthy_models": written["healthy_models"],
+            "written": [shown("grades.json"), shown("grades_summary.md")],
+            "paths_relative_to": given.name,
+            "reads_truth": written["reads_truth"]}

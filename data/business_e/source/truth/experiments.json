@@ -1,0 +1,42 @@
+[
+ {
+  "test": "TV switched off",
+  "channel": "TV",
+  "region": "Atlantic",
+  "start": 132,
+  "weeks": 8,
+  "design": "Regional TV paused in Atlantic while it ran in the other regions",
+  "start_week": "2026-07-20",
+  "end_week": "2026-09-07"
+ },
+ {
+  "test": "Paid social doubled",
+  "channel": "Paid Social",
+  "region": "Quebec",
+  "start": 104,
+  "weeks": 7,
+  "design": "Paid social budget doubled in Quebec only",
+  "start_week": "2026-01-05",
+  "end_week": "2026-02-16"
+ },
+ {
+  "test": "Paid search paused",
+  "channel": "Paid Search",
+  "region": "West",
+  "start": 122,
+  "weeks": 8,
+  "design": "Product and regional paid search paused in West; national brand search kept running",
+  "start_week": "2026-05-11",
+  "end_week": "2026-06-29"
+ },
+ {
+  "test": "Brand online video heavy-up",
+  "channel": "Video (OLV)",
+  "region": "Ontario",
+  "start": 112,
+  "weeks": 8,
+  "design": "Extra brand online video in Ontario on top of the national plan",
+  "start_week": "2026-03-02",
+  "end_week": "2026-04-20"
+ }
+]

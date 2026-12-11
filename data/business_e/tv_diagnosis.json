@@ -1,0 +1,53 @@
+{
+  "note": "Business E TV diagnosis (no refit): correlations with TV's adstock after geo intercepts and a national 13-knot baseline are removed from both series.",
+  "adstock": {
+    "alpha": 0.76,
+    "max_lag": 12,
+    "source": "the Meridian fit's TV carryover mean"
+  },
+  "tv_variance_left_after_baseline": 0.547,
+  "national_on_air_share": 0.436,
+  "national_revenue_on_off_ratio": 1.299,
+  "log_revenue": 0.612,
+  "in_model": {
+    "price": -0.353,
+    "discount": 0.046,
+    "feature_share": 0.062,
+    "display_share": 0.072,
+    "osa": 0.032,
+    "distribution": -0.14,
+    "competitor_spend": 0.067,
+    "competitor_promo": -0.001,
+    "temperature": -0.036,
+    "holiday": -0.011,
+    "app_penetration": 0.237,
+    "organic_search_clicks": 0.077
+  },
+  "not_in_model": {
+    "promo_share": 0.063,
+    "brand_awareness": 0.717,
+    "brand_consideration": 0.541,
+    "branded_search_volume": 0.476,
+    "referral_clicks": 0.365,
+    "inflation": 0.061,
+    "unemployment": -0.022
+  },
+  "other_media": {
+    "olv_spend": 0.852,
+    "streaming_video_spend": 0.861,
+    "social_spend": 0.627,
+    "search_spend": 0.425,
+    "pmax_spend": 0.447,
+    "display_programmatic_spend": 0.752,
+    "radio_print_spend": 0.199,
+    "ooh_dooh_spend": 0.697,
+    "crm_spend": 0.102
+  },
+  "tv_slope_held_over_alone": {
+    "price": 0.801,
+    "promotion (discount, feature, display, holiday)": 0.966,
+    "other media (adstocked)": 0.727,
+    "Meridian's controls and other media": 0.526,
+    "brand series (not in the model)": 0.493
+  }
+}

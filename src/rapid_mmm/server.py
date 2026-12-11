@@ -294,6 +294,19 @@ def _panel():
     return load_workspace_panel(_workspace())
 
 
+def _bad_fold_strategy(fold_strategy: str) -> dict | None:
+    """An error naming every valid value, or None. Checked up front: inside
+    the design an unknown value would only make the reliability check
+    quietly "not assessed"."""
+    from .placebo import STRATEGIES
+
+    if fold_strategy in STRATEGIES:
+        return None
+    return {"error": f"unknown fold_strategy {fold_strategy!r}: use one of "
+                     f"{', '.join(repr(s) for s in STRATEGIES)} (\"all\" is the default, "
+                     "\"random\" reproduces v0.9's designs)"}
+
+
 @mcp.tool()
 def design_experiment(design: str = "go_dark", channel: str | None = None,
                       channels: list[str] | None = None, creatives: dict[str, str] | None = None,
@@ -302,8 +315,13 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
                       seed: int = 0, register_as: str | None = None,
                       planned_on_air: list[bool] | None = None,
                       planned_weekly_spend: dict[str, float] | None = None,
-                      cooldown_weeks: int = 0) -> dict:
+                      cooldown_weeks: int = 0, diagnosis_config: str | None = None,
+                      fold_strategy: str = "all") -> dict:
     """Propose a geo test and say how likely it is to give a clear answer.
+
+    `diagnosis_config` (a fit config, as for diagnose_data): its anomaly
+    events are checked against the design, with a warning for each that
+    falls in the matching pre-period or a placebo window of the test's geos.
 
     design: go_dark (switch `channel` off in treated geos), scale_up (raise
     it by `spend_change_pct`, default 0.5), creative_swap (move `channel`'s
@@ -327,14 +345,26 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     `cooldown_weeks` (weeks after the test still measured, so carryover
     counts). Models whose export records the adstock have the spend change
     run through it; others are then left out, with the reason in warnings.
+
+    The placebo check uses every past window by default (`fold_strategy`
+    "all", each weighted to the non-overlapping count, reported as
+    `effective_windows` beside the false positive rate; by a rule of thumb,
+    under 20 the rate is too rough to tell 5% from 10%, and the summary
+    says so). "random" uses 6 random windows, to reproduce v0.9's designs.
+    "sequential" uses the last non-overlapping windows.
     """
+    bad = _bad_fold_strategy(fold_strategy)
+    if bad:
+        return bad
     from . import design as _design
     out = _design.design_experiment(get_models().models, _panel(), design=design,
                                     channel=channel, channels=channels, creatives=creatives,
                                     weeks=weeks, spend_change_pct=spend_change_pct, geos=geos,
                                     rope=rope, seed=seed, planned_on_air=planned_on_air,
                                     planned_weekly_spend=planned_weekly_spend,
-                                    cooldown_weeks=cooldown_weeks)
+                                    cooldown_weeks=cooldown_weeks,
+                                    anomalies=_anomaly_events(diagnosis_config),
+                                    fold_strategy=fold_strategy)
     if register_as:
         from . import analysis, registry
         rec = registry.register(registry.registry_dir(workspace=_workspace()),
@@ -347,16 +377,21 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
 @mcp.tool()
 def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
                                channels: list[str] | None = None,
-                               fixed_cost: float = 0.0) -> dict:
+                               fixed_cost: float = 0.0, fold_strategy: str = "all") -> dict:
     """Which test to run next: candidate geo tests ranked by how much they'd
     cut the models' disagreement (objective "disagreement") or uncertainty
     ("uncertainty") about ROI, per unit of cost (net outcome given up, plus
     `fixed_cost` per test). Each candidate comes from design_experiment,
-    with its assurance and false positive rate.
+    with its assurance and false positive rate and the effective windows
+    that rate rests on. `fold_strategy` "random" (6 random placebo windows
+    per candidate instead of every window) reproduces v0.9's designs.
     """
+    bad = _bad_fold_strategy(fold_strategy)
+    if bad:
+        return bad
     from .recommend import recommend_next_measurement as _rec
     return _rec(get_models().models, _panel(), weeks=weeks, objective=objective,
-                channels=channels, fixed_cost=fixed_cost)
+                channels=channels, fixed_cost=fixed_cost, fold_strategy=fold_strategy)
 
 
 @mcp.tool()
@@ -367,10 +402,17 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     PyFixest (difference in differences, cluster-robust by geo) and CausalPy
     (Bayesian synthetic control), and say whether they agree. With
     `register`, the result becomes a new revision of the test, which every
-    engine's calibration then uses (unless the methods disagree). Needs the
+    engine's calibration then uses (unless the methods disagree).
+    Calibration needs both methods: a result from one method alone is
+    returned as a readout, never registered, with a `calibration` note
+    saying why (using it anyway is a manual decision). Needs the
     optional extras rapid-mmm[pyfixest] and rapid-mmm[causalpy] (or
     RAPID_MMM_PYFIXEST_PYTHON / RAPID_MMM_CAUSALPY_PYTHON); CausalPy takes
-    minutes.
+    minutes. PyFixest needs at least two geos in every group (its CRV3
+    errors leave one geo out at a time), so a test with one treated geo is
+    read by CausalPy alone, and `unavailable` says why; a single-geo
+    readout is planned for v0.11. If one method fails, the other still
+    runs; if neither can, the error gives both reasons.
     """
     from . import analysis, registry
     from .geo_data import geo_data_spec
@@ -383,7 +425,10 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     start, end = start_date or rec["start_date"], end_date or rec["end_date"]
     res = analysis.analyze(spec, base, rec, start, end, methods or analysis.METHODS)
     out = {"experiment_id": experiment_id, **res}
-    if register:
+    note = analysis.single_method_note(res)
+    if register and note:
+        out["registered"], out["calibration"] = None, note
+    elif register:
         new = analysis.build_record(rec, res, exp_id=experiment_id, start_date=start,
                                     end_date=end, outcome=rec.get("outcome", "revenue"),
                                     currency=rec.get("currency"), source=source,
@@ -411,6 +456,108 @@ def get_run_history(channel: str | None = None, model: str | None = None) -> dic
     from .history import run_history
     runs = Path(os.environ.get("MMM_RUNS") or (_workspace() / "runs"))
     return run_history(runs, channel=channel, model=model)
+
+
+def _anomaly_events(config: str | None) -> list[dict] | None:
+    if not config:
+        return None
+    from .diagnose import anomaly_events
+    return anomaly_events(config)
+
+
+@mcp.tool()
+def diagnose_data(config: str, experiments: str | None = None, currency: str | None = None,
+                  strict: bool = False, readiness: str | None = None) -> dict:
+    """Is this data ready for a marketing mix model? Run before any fit.
+
+    `config` is a fit config (hb, PyMC-Marketing or Meridian format; an
+    optional "diagnosis" block names drivers such as OSA, declared mediators
+    and monthly columns). Six groups of checks: structure (weekly cadence,
+    history length, currency, gaps, duplicates, long dark runs), anomalies
+    after the known drivers, identifiability per channel, collinearity in
+    plain words, confounding risks (demand-following channels, controls that
+    sit between media and sales) and registered experiments' readouts. Each
+    check gives a status (pass, warn, block, not applicable), a plain
+    finding and the knowledge-base entries that explain it. Returns the
+    verdict (ready, ready with caution, not ready), a short summary a
+    marketer can read, and the checks. `strict` adds whether a strict-mode
+    fit would run (`--strict-data` on the fit commands refuses "not ready").
+    `readiness` is the readiness questionnaire's file (default:
+    readiness.json next to the config): brand metrics become declared
+    mediators, known drivers declared drivers, dated business events and
+    data quirks expected anomalies, listed experiments readout checks.
+    """
+    try:
+        from .diagnose import diagnose
+    except ImportError as e:              # numpy and pandas are the "diagnose" extra
+        return {"error": f"diagnose_data needs numpy and pandas: pip install 'rapid-mmm[diagnose]' ({e})"}
+    res = diagnose(config, experiments=experiments, currency=currency, readiness=readiness)
+    if strict:
+        res["strict"] = {"fit_allowed": res["verdict"] != "not ready"}
+    return res
+
+
+@mcp.tool()
+def readiness_questionnaire(config: str, answers: dict | None = None, group: str | None = None) -> dict:
+    """Ask the readiness questionnaire, record the answers, and rerun diagnose_data.
+
+    What the business knows and the data can't say: the KPI and currency,
+    the decision the model supports, brand metrics the marketing aims to
+    move (declared mediators), known non-media drivers, dated business
+    events (expected anomalies), how media is bought and whether flights
+    line up with promotions or seasons, experiments already run (an
+    experiments.csv), known seasonality, competitor data, and data quirks.
+
+    Without `answers`, returns the next group's questions (the business;
+    what moves sales; media and tests; context and data quirks), or
+    `group`'s. With `answers` ({question id: answer}, one group or all at
+    once), checks them against the data. If any can't be used, nothing is
+    written and the problems are returned. Otherwise they are merged into
+    readiness.json next to `config`, and diagnose_data runs with it; the
+    tool returns the verdict, the summary and the next group's questions.
+    """
+    try:
+        from .diagnose.questionnaire import session
+        return session(config, answers, group=group)
+    except ImportError as e:              # numpy and pandas are the "diagnose" extra
+        return {"error": f"readiness_questionnaire needs numpy and pandas: "
+                         f"pip install 'rapid-mmm[diagnose]' ({e})"}
+    except (ValueError, OSError) as e:
+        return {"error": str(e)}
+
+
+@mcp.tool()
+def grade_models(dataset: str | None = None, exports: list[str] | None = None,
+                 configs: list[str] | None = None, diagnosis_config: str | None = None,
+                 uncalibrated: dict[str, str] | None = None, out_dir: str | None = None) -> dict:
+    """How far can each channel's numbers be trusted? Evidence grades A-D.
+
+    Give `dataset`, a folder with a grading.json (its diagnosis config and
+    the models to grade), or `exports`: export folders, with `configs` (each
+    one's fit config, in the same order) and `diagnosis_config` (the
+    dataset's diagnose_data config); `uncalibrated` maps a calibrated
+    export to the export it was converted from. Grades every model x
+    channel on convergence, identifiability, agreement between engines,
+    experiment backing and knowledge-base caps, then each channel's
+    headline (the lowest over the models that pass health). Writes
+    grades.json and grades_summary.md into `out_dir`, by default a
+    `grades_output` folder inside the folder given (the dataset folder, or
+    the export folders' common parent): a dataset's own grades.json is
+    replaced only if you pass that folder as `out_dir`. Returns the
+    summary, the same text as the file, with "where to start": channels by
+    spend share, each with the one action that would raise its grade.
+    Paths in the answer and the files are relative to the folder given.
+    Never reads a truth file.
+    """
+    try:
+        from .grading import grade_models as _grade
+    except ImportError as e:              # numpy and pandas are the "diagnose" extra
+        return {"error": f"grade_models needs numpy and pandas: pip install 'rapid-mmm[diagnose]' ({e})"}
+    try:
+        return _grade(dataset=dataset, exports=exports, configs=configs, diagnosis_config=diagnosis_config,
+                      uncalibrated=uncalibrated, out_dir=out_dir)
+    except (ValueError, OSError, KeyError) as e:
+        return {"error": str(e)}
 
 
 def main() -> None:

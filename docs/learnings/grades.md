@@ -1,0 +1,289 @@
+# Evidence grades
+
+## Grading never reads the truth
+
+Grades must be computable for a real client, so `rapid_mmm.grading`
+builds every input from the exports, `diagnose_data`, the registry and the
+knowledge base. `tests/test_grading.py` blocks `open` and
+`Path.read_text` on any file whose name contains "truth" while grading
+business E, and the test fails if grading touches one (checked by adding a
+`truth.json` read). `scripts/validate_grades.py` reads `truth.json` after
+grading, as a separate step, and writes `grades_validation.json`.
+
+## Health comes from the repo standard
+
+Meridian's export writes `status: PASS` with R-hat 1.025 (business D 11C)
+and 1.038 (business E). The repo's one standard (R-hat 1.01/1.05,
+divergences 0/1%, ESS 400/100: `health_rules.sampler_checks`) says REVIEW.
+The grader takes the worst status of those checks and the
+`model_health()` verdict. Business E's meridian_calibrated (R-hat 1.057,
+"Not reliable") fails, so it is D and left out of the headline and of
+agreement.
+
+## Missing inputs are not assessed and listed
+
+`grades.json` has a `not_assessed` block:
+
+- **Prior contraction, on all seven fits:** D's hb_plan, pymc_plan and
+  meridian_plan_11c; E's hb_fit, pymc_fit, meridian_fit and
+  meridian_calibrated. No exporter writes prior ROI draws yet, so the
+  identifiability component holds the data part only.
+- **Prior sensitivity:** not run.
+- **The predictive check:** no export has a holdout.
+- **`priors-imply-absurd-media-share`:** `prior_check.json` isn't
+  committed.
+- **`converged-but-wrong`:** no usable registry reference.
+
+A missing component is never given a level. It drops out of the weakest
+link, and where the plan says so it caps (no experiment → B).
+
+## The first validation failed criterion 2
+
+On D and E (2026-12-10):
+
+- 48 of the 51 healthy model × channel units graded C or D;
+- the 3 B units are all D's social (agreement inconclusive, no
+  experiment);
+- their median absolute error against direct ROI is 0.49, against 0.40
+  for C/D, so criterion 2 failed.
+
+Why so few channels reach B:
+
+- the shared blind-spot cap (C) reaches 9 of E's 10 channels: 17
+  collinear pairs and four mediator controls;
+- a flagged readout always fires `experiment-readout-confounded` (C).
+
+Criteria 1, 3 and 4 passed. The plan's rule is to report a failed
+criterion and stop: no threshold or rule was changed.
+
+## A criterion needs a minimum count before it is judged
+
+Criterion 2 compared the median error of 3 A/B units with that of 48 C/D
+units. With 3 units it turns on a single unit: hb's 0.72 against a true
+1.40 on D's social. It stays recorded as **failed** for this round.
+
+Decision (2026-12-10, Youssef):
+
+- from the next validation round, a criterion is judged only when it
+  has a minimum count (e.g. at least 8 A/B results);
+- below the minimum, the criterion is reported "not judged: too few
+  results", not passed;
+- this round is not re-judged under the new rule.
+
+## Export status follows the shared standard
+
+Meridian's exporter took its health `status` from Meridian's
+ModelReviewer, whose R-hat limit is looser than the repo's.
+
+- **The bug:** it wrote PASS at R-hat 1.025 (D's 11C), 1.038 (E's
+  meridian_fit) and 1.057 (E's meridian_calibrated, a FAIL on the
+  standard).
+- **One older export was lenient too:** D's pymc_fit (R-hat 3.8 written
+  as REVIEW), exported before the PyMC-Marketing exporter moved to the
+  shared checks.
+- **The fix:** `health_rules.apply_standard` replaces each sampler check
+  with the shared one and raises `status` to the worst of the engine's
+  status and those checks. The engine's own status is kept as
+  `engine_status`. The Meridian exporter calls it.
+- **The other exporters:** hb and PyMC-Marketing already built their
+  status from `sampler_checks`. Robyn has no MCMC, so it is unchanged.
+
+The explanation goes in `status_standard`, not `health.notes`: notes
+record parts of an export that failed, and the Meridian fit test asserts
+there are none. A first version appended it to `notes`. The full suite
+passed (that test is `-m meridian`), but the cloud run would have failed.
+
+`export_common.regrade_status` re-graded the four lenient exports in place,
+without refitting, and wrote a `health.regraded` note to each.
+`model_health` already applied the standard on load, so no verdict
+changed. Only the stored status did, so readers of `status` were misled
+before.
+
+Business C's meridian_before is still lenient. Its data is frozen, so
+there is a strict xfail on it.
+
+## Prior ROI draws take the posterior's path
+
+Prior ROI draws are only comparable with the posterior's if they're read
+the same way. Each exporter samples the prior with no refit and sends
+the draws through its own ROI code:
+
+- **hb:** `pm.sample_prior_predictive` on the fit's graph, then `extract`
+  and `MMMResults`, as one chain. hb's chain block assumes the fit's 4
+  chains: 50 prior draws split 4 ways failed.
+- **PyMC-Marketing:** `Incrementality(model=mmm, idata=…)` with the prior
+  as the posterior group. It's the counterfactual the exporter uses.
+- **Meridian:** `sample_prior`, then
+  `incremental_outcome(use_posterior=False)`. The fit's own prior group
+  is put back afterwards.
+
+The tests feed the *posterior* through the same path and require the
+committed export's draws back: hb exactly (`-m hb`), PyMC-Marketing
+exactly. The re-exports reproduced every committed file and added only
+`prior_roi`.
+
+## Contraction has sampling noise
+
+With 200 prior and 200 posterior draws, a bootstrap gives the log-scale
+contraction an SD of 0.06–0.11. A value within about 0.1 of a level
+boundary can land on either side:
+
+- hb's D display (0.21) is C in 55% of resamples;
+- D's social (0.37 and 0.34) is B in about 95%.
+
+PyMC-Marketing's slightly negative values (posterior wider than the
+prior) are this noise around zero: the data barely moved its prior on
+those channels.
+
+## Meridian wraps its priors
+
+The first `roi_prior_lognormal` read only the outer distribution of
+`prior_broadcast.roi_m`. In Meridian 2.2.2 the prior is wrapped:
+
+- every prior sits in a `(_)BatchBroadcast`, and so does each component
+  inside;
+- a lift-test-calibrated `roi_m` is an `IndependentMultivariateDistribution`
+  with one component per group of channels;
+- the calibrated channel's component is a **Gamma**, not a LogNormal.
+
+So no `roi_prior` was recorded. The bug showed only in the cloud
+(`-m meridian`), since Meridian can't run here.
+
+**The fix** (`meridian_prior_fix.patch`, from the cloud run):
+- unwrap every BatchBroadcast layer;
+- read each component in channel order;
+- record LogNormal channels with `mu` and `sigma`, and any other family as
+  `{"distribution": <family>}`.
+
+For a non-LogNormal channel, the grader takes the prior's width from the
+prior draws, as approved. Business D's and E's graded Meridian fits record
+LogNormal for every channel. E's calibrated TV is a LogNormal converted
+from the experiment, not Meridian's own lift calibration. So their
+contraction uses σ. Meridian's own prior draws agree with σ's width
+(2.96 against 2.98–3.11).
+
+## A posterior wider than its prior
+
+Round 2 (R5) adds the KB entry `posterior-wider-than-prior`. It fires when
+a channel's contraction is below −0.2, and it is a note on the
+identifiability component, not a cap. −0.2 is about twice the round 1
+bootstrap SD, so draw noise like −0.03 doesn't fire it.
+
+The case that prompted it is business E's Meridian CRM:
+- contraction −0.44 (−0.37 calibrated);
+- a 90% interval from 0.45 to 31.6, against a LogNormal(0.2, 0.9) prior
+  whose 90% runs 0.28 to 5.37;
+- a true direct ROI of 24.3.
+
+The first definition also required the posterior median outside the
+prior's 90%. It didn't fire on CRM: the 8.33 quoted was the posterior
+**mean**. The median is 3.08, inside the prior's range. Read medians from
+the draws, not the export's point ROI, which is a mean.
+
+## Contraction needs 1,000 draws
+
+The exports keep 200 draws. Round 1's contraction used those and 200
+prior draws, which made it noisy. On business E's PyMC-Marketing, moving
+to 1,000 draws of each changed:
+
+| Channel | 200 draws | 1,000 draws |
+|---|---|---|
+| social | −0.04 | +0.14 |
+| search | −0.09 | +0.06 |
+| CRM | −0.18 | −0.04 |
+
+Both widths moved: the prior's 90% log width by up to 0.3, the
+posterior's by up to 0.3. So the exporters now write 1,000 prior and
+1,000 posterior ROI draws in `prior_roi` (R4), through the same path as
+the export's own draws. Checks show the posterior path reproduces each
+export's 200 draws at the export's seed:
+- hb: exactly;
+- PyMC-Marketing: within 1e-9.
+
+With fewer than 1,000 draws, contraction is not assessed. A grade that
+holds in fewer than 80% of 1,000 bootstrap resamples is labelled
+"borderline X/Y".
+
+## The R3 pair rule flags nothing on D or E
+
+R3 flags a collinear pair when either holds:
+- its within-region correlation after carryover is at least 0.7 *and*
+  `regions_cannot_separate`;
+- `carryover_swap` fires on it.
+
+On round 2's data neither holds for any pair:
+- **`regions_cannot_separate` is false for every pair on both
+  businesses.** It needs at least 90% of each channel's variation shared
+  across regions, and business E's video channels share 0.68–0.71.
+- **No graded model shows a carryover swap.** D's TV/OLV swap was in
+  hb_fit, which isn't graded, not in hb_plan.
+
+So no channel is capped by `collinear-channels-swap-a-brand-effect` in
+round 2. Eight of business E's 17 pairs (the TV, OLV, streaming and
+display group, and social with search and display) are at or above 0.7.
+They would be flagged if the rule didn't also require
+`regions_cannot_separate`. That's Youssef's decision, not made here.
+
+## A summary that can't disagree with the data
+
+`grades_summary.md` is `grades.summary_markdown(grades.json)`. The script
+writes it from the JSON text it has just written, and the future grades
+tool will return the same function's output. A test regenerates the
+summary from the committed JSON and compares it with the committed file.
+
+## One action per channel
+
+A channel's grade can be held down by several binding reasons, each
+with its own action. Listing them all made the "where to start" list
+hard to read: business E's PMax had four, three of which ended in "or a
+test". Every mapped action now ends in the same "or run a test", so a
+test lifts every mapped cap. A channel gets:
+- the mapped action, when all its binding reasons share it;
+- "run a test", when they differ.
+
+Reasons with no mapped action are named beside it rather than dropped,
+so the list doesn't promise that the action alone lifts the grade.
+
+## A tool that writes files
+
+`grade_models` writes `grades.json` and `grades_summary.md`. Two risks:
+- **Overwriting committed results.** A call on `data/business_d` would
+  replace the committed grades, so by default the tool writes into a
+  `grades_output/` folder inside the folder given. That folder is
+  git-ignored at any depth, with a test using `git check-ignore`. The
+  committed files are replaced only when the caller passes the dataset
+  folder as `out_dir`. The script writes them through the same
+  `write_grades`.
+- **Leaking local paths** into the answer or the files. Paths are made
+  relative to the folder given, with `../` when outside it. A test scans
+  the answer and both files for the temporary folder, the repository, the
+  home folder and any drive letter.
+
+The no-truth test runs the tool on a copy of business D's grading inputs
+without `truth.json`. Any read of a file named like a truth file is also
+refused, so the test fails both when the tool needs the file and when it
+merely opens it. Apart from the paths, the copy's output equals the
+committed files.
+
+## Switch-off intervals cover the direct truth more often than the switch-off truth
+
+*2026-12-10, v0.10.0.* The exports' ROI is switch-off ROI, so coverage
+against the true switch-off ROI looked like the like-for-like check.
+`validate_grades.py` now reports it beside the direct figure (criterion 2
+still reads direct coverage; no threshold changed). On D and E's 51
+healthy C/D results:
+
+- against the true direct ROI: 36 of 51 covered (71%);
+- against the true switch-off ROI: 23 of 51 (45%); D 6 of 21, E 17 of 30.
+  17 intervals sit below the switch-off truth, 11 above.
+- 14 results cover direct but not switch-off (D's influencer, OLV and
+  social; E's OLV, OOH and streaming video), 1 the reverse (D's audio).
+
+**Why:** a model with a smooth baseline absorbs part of the slow brand
+effect, so its "switch-off" ROI mostly measures the shorter-term part,
+near direct ROI (see
+[judge a short-term model against the direct part](datasets.md#judge-a-short-term-model-against-the-direct-part)).
+A definition label doesn't say which truth an estimate tracks: report
+coverage against both, with the reason, and don't call either one like
+for like without checking. Business E's TV sits above even the
+switch-off truth, so its comparison holds on either.

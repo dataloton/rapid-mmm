@@ -1,0 +1,166 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-09T21:08:55Z",
+  "action": "fit",
+  "model_name": "meridian-e",
+  "engine": "meridian",
+  "engine_version": "Google Meridian 2.2.2",
+  "rapid_mmm_version": "0.9.0",
+  "config_sha256": "b908664c0ba2a05d197326bb9a58bc318e15b2dbac6251c8d4e71a4190e666a0",
+  "data_fingerprint": {
+    "sha256": "89cce34a412e406ae4e343736ad6bb461992d56aa7207a83eefa72daf4c636aa",
+    "file": "weekly.csv"
+  },
+  "export_folder": "meridian_fit",
+  "period": "2024-01-08/2026-12-28",
+  "outcome": "revenue",
+  "currency": "CAD",
+  "uncertainty_kind": "posterior",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Usable with caution",
+    "status": "PASS"
+  },
+  "channels": {
+    "crm": {
+      "spend": 1348906.69,
+      "roi": 8.3328,
+      "mroi": 4.8011,
+      "roi_ci": [
+        0.447352,
+        31.546119
+      ],
+      "mroi_ci": [
+        0.126192,
+        19.30496
+      ],
+      "roi_definition": "switch_off"
+    },
+    "display_programmatic": {
+      "spend": 8672592.9695,
+      "roi": 0.7277,
+      "mroi": 0.2407,
+      "roi_ci": [
+        0.207473,
+        1.551163
+      ],
+      "mroi_ci": [
+        0.055751,
+        0.548881
+      ],
+      "roi_definition": "switch_off"
+    },
+    "olv": {
+      "spend": 5947463.2299,
+      "roi": 1.925,
+      "mroi": 0.5415,
+      "roi_ci": [
+        0.394354,
+        3.762046
+      ],
+      "mroi_ci": [
+        0.113867,
+        1.133022
+      ],
+      "roi_definition": "switch_off"
+    },
+    "ooh_dooh": {
+      "spend": 6759693.7304,
+      "roi": 0.4893,
+      "mroi": 0.2081,
+      "roi_ci": [
+        0.157024,
+        1.081181
+      ],
+      "mroi_ci": [
+        0.058679,
+        0.473532
+      ],
+      "roi_definition": "switch_off"
+    },
+    "pmax": {
+      "spend": 9573258.0007,
+      "roi": 2.4309,
+      "mroi": 0.9971,
+      "roi_ci": [
+        0.446431,
+        7.61178
+      ],
+      "mroi_ci": [
+        0.152501,
+        2.469914
+      ],
+      "roi_definition": "switch_off"
+    },
+    "radio_print": {
+      "spend": 3170404.36,
+      "roi": 3.524,
+      "mroi": 1.9763,
+      "roi_ci": [
+        2.314443,
+        4.652477
+      ],
+      "mroi_ci": [
+        1.273866,
+        2.627139
+      ],
+      "roi_definition": "switch_off"
+    },
+    "search": {
+      "spend": 7497975.62,
+      "roi": 2.7356,
+      "mroi": 1.3907,
+      "roi_ci": [
+        0.392138,
+        6.501846
+      ],
+      "mroi_ci": [
+        0.197501,
+        3.760092
+      ],
+      "roi_definition": "switch_off"
+    },
+    "social": {
+      "spend": 6863047.9201,
+      "roi": 2.3796,
+      "mroi": 1.03,
+      "roi_ci": [
+        0.328393,
+        5.489468
+      ],
+      "mroi_ci": [
+        0.114489,
+        2.38075
+      ],
+      "roi_definition": "switch_off"
+    },
+    "streaming_video": {
+      "spend": 15008652.9998,
+      "roi": 0.8597,
+      "mroi": 0.2356,
+      "roi_ci": [
+        0.246415,
+        1.546714
+      ],
+      "mroi_ci": [
+        0.066292,
+        0.512912
+      ],
+      "roi_definition": "switch_off"
+    },
+    "tv": {
+      "spend": 10763472.77,
+      "roi": 8.1208,
+      "mroi": 6.0671,
+      "roi_ci": [
+        6.934707,
+        9.558469
+      ],
+      "mroi_ci": [
+        5.019477,
+        7.335128
+      ],
+      "roi_definition": "switch_off"
+    }
+  }
+}

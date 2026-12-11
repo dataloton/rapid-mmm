@@ -506,7 +506,11 @@ data/
   mta_paths_sample.csv        synthetic journeys (with mta_spend_sample.csv, mta_mapping_sample.json)
   hb/                         sample business B: simulated geo x week x creative data (weekly.csv,
                               creatives.csv, truth.json, hb_config.json), its hb fit (hb_sample/),
-                              ARIMA benchmark (arima_hb/) and models.json
+                              ARIMA benchmark (arima_hb/) and models.json. hb_sample/ is the v0.9
+                              export, kept as published: its totals, ROI and contributions cover
+                              every week of its period (2026-01-05 to 2026-06-29), holdout
+                              (2026-05-11 to 2026-06-29) included. From v0.10.0 hb exports cover
+                              training weeks only; it has no saved model to re-export.
 docs/images/                 dashboard screenshots
 examples/
   fit_config.example.json     Meridian fit config

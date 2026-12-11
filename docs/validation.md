@@ -342,7 +342,7 @@ fits keep `lam` (`model_spec.saturation_prior: "lam"`).
   week to week within a geo (social 23%, TV 116%), so a higher search
   effect and a lower baseline fit almost equally well: hb's per-geo
   intercept and search coefficient correlate at −0.37 (−0.54 to −0.31
-  across geos). This is the worked example for v0.9.1's planned "too little
+  across geos). This is the worked example for v0.10's planned "too little
   spend variation" data check.
 - **Search follows the season.** Its spend tracks national seasonality, so
   models that fit the season differently credit search differently: hb puts
@@ -353,6 +353,48 @@ fits keep `lam` (`model_spec.saturation_prior: "lam"`).
   the spread across geos is a fixed split of one national plan.
 
 See [experiments.md](experiments.md) for what this means for the next tests.
+
+## Evidence grades: C/D intervals cover the truth 71% of the time
+
+Phase 3 round 2's discrimination report (2026-12-10,
+[plan](fitting_plans/phase3_evidence.md#round-2-results-2026-12-10-uncommitted-until-youssef-has-seen-them)):
+36 of the 51 healthy model × channel results on businesses D and E have
+a 90% ROI interval covering the true direct ROI. That is **71%**, against
+a nominal 90% (95% Clopper-Pearson interval 56% to 83%). Against the true
+switch-off ROI, 23 of the 51 cover it: **45%** (business D 6 of 21,
+business E 17 of 30). **The intervals run narrow either way.** Every
+result was graded C or D, so none of them was offered as reliable.
+
+**Read it with three caveats:**
+- **The 51 aren't independent.** Three engines fit the same data, and the
+  misses come in channel groups:
+  - D's search: all three engines, around 15–18 against 1.50;
+  - D's audio: all three;
+  - D's TV: hb and PyMC-Marketing;
+  - E's TV: all three, 6.1–8.1 against 1.36;
+  - E's radio and print: all three;
+  - E's CRM: PyMC-Marketing only.
+
+  Most misses are a bias every engine shares (demand-following search,
+  over-credited TV), not noise in one fit.
+- **The intervals track the direct return more than the switch-off
+  one.** They are switch-off ROI by definition, yet they cover the true
+  direct ROI (the businesses' primary target) more often than the true
+  switch-off ROI. The models' smooth baselines absorb part of the slow
+  brand effect, so they mostly measure the short-term part, close to
+  the direct return. 14 results cover direct but not switch-off, 1 the
+  reverse; against switch-off, 17 intervals sit below the truth and 11
+  above. Either way the intervals run narrow. Both figures are in
+  `grades_validation.json` (`coverage_cd`, `coverage_cd_switch_off`);
+  criterion 2 still reads direct coverage
+  ([lesson](learnings/grades.md#switch-off-intervals-cover-the-direct-truth-more-often-than-the-switch-off-truth)).
+- **The grades already flag most of these channels** as C or D for a
+  shared blind spot, disagreement or KB caps. The report says the
+  intervals of graded-down channels shouldn't be read as 90% intervals.
+  It doesn't say the grades are wrong.
+
+**For round 3:** judge interval coverage per channel group, with the
+shared-bias channels apart, before reading it as a calibration failure.
 
 ## Limitations
 

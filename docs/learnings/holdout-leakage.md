@@ -57,3 +57,63 @@ putting a leak back: the PyMC-Marketing test catches a scale leak (230,120
 vs 208,467). A cruder mutation (fitting the holdout model on every week)
 was stopped by PyMC-Marketing's own date-overlap check before the test
 could see it, so mutate the way real leaks happen: through a statistic.
+
+## hb's exported window leaves the holdout out
+
+*2026-12-10, v0.10.0.* With a holdout inside the analysis period, hb's
+totals, ROI, contributions and curves summed over the whole period,
+held-out weeks included, while every other engine's export covers its
+training weeks. `hb_export.export_weeks` is now the period's training
+weeks, and `period` and `period_weeks` follow it (a code fix; the strict
+xfail in `test_hb_fit.py` came off and passes).
+
+- **Check a window fix against the old code, not the committed files.**
+  The committed hb exports were made by different code versions (business
+  C's by v0.8's parameterisation), so a byte comparison with them mixes
+  this fix with unrelated changes. Each saved model (business C
+  hb_before; D hb_before, hb_fit, hb_plan; E hb_fit) was re-exported with
+  HEAD's `hb_export.py` and with the fix: every file came back identical,
+  since none of these fits has a holdout. The committed exports weren't
+  touched.
+- **An export with no saved model stays as published.**
+  `data/hb/hb_sample` (holdout 2026-05-11 to 2026-06-29 inside its period)
+  can't be re-exported, so it stays the v0.9 export, labelled in
+  `docs/engines.md` and the CHANGELOG.
+
+## Robyn 3.12.1 can't predict outside its window
+
+*2026-12-10, v0.10.0; moved to v0.11.* Probe of the installed package
+(about 30 minutes, the agreed limit):
+
+- **No predict function.** The exports are `robyn_response` (media
+  response curves only), `robyn_refresh` (refits on new data: a new
+  model), `robyn_recreate`, `model_decomp` and the transforms. Nothing
+  scores weeks outside the fit window.
+- **Prophet's terms aren't saved.** The model JSON
+  (`RobynModel-*.json`) holds the coefficients (about 15 significant
+  digits) and hyperparameters (about 11), not the trend and season
+  values. `robyn_recreate` recomputes them with Prophet over the whole
+  `dt_input`, holdout weeks included: the leak already documented
+  [above](#audit-of-the-other-engines). Reusing those terms for holdout
+  weeks would still leak.
+- **A rebuild from the saved parameters is feasible.** On business C's
+  `robyn_before`, `robyn_recreate` reproduces the saved fit to 2e-13
+  relative. Intercept + coefficients × (Prophet terms, `promo`, and each
+  channel's geometric adstock then Hill saturation) first came out
+  **1.1% off**. The cause: the Hill inflexion. Robyn 3.12.1's
+  `saturation_hill` uses `max(x) · gamma` over the window's adstocked
+  series, not the range interpolation
+  `(1 - gamma) · min + gamma · max` (gammaTrans) the first rebuild used.
+  With
+  `max(x) · gamma` the rebuild matches the saved fit to **2e-12
+  relative**, well inside 1e-6. (The 1.1% check and its fix both ran
+  inside the probe's time limit.)
+- **Proposed fallback for v0.11, not built.** Drop the holdout rows
+  before fitting Robyn; fit Prophet on the training weeks only, with
+  Robyn's settings, and extend it over the holdout weeks; predict those
+  weeks from the exported coefficients and the adstock and saturation
+  parameters (inflexion fixed from the training window). Accept it only
+  if, on the training weeks, it reproduces Robyn's fitted values within
+  1e-6, which needs the refitted Prophet terms to match Robyn's own.
+  Until then the holdout stays labelled "not clean" and
+  `test_no_holdout_leakage` (`-m robyn`) stays a strict xfail.

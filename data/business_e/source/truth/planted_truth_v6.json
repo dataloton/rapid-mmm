@@ -1,0 +1,774 @@
+{
+ "meta": {
+  "dataset": "Canadian FMCG MMM synthetic dataset v6 (business E)",
+  "weeks": "2024-01-08 to 2026-12-28, 156 weeks (52 per year), 8 products x 4 regions",
+  "random_seeds": {
+   "rng": 20261118,
+   "rng6": 6
+  },
+  "generator": "generator/03_gen6.py (re-run verified byte-identical to the v6 output)",
+  "definitions": {
+   "planted_roi": "Incremental revenue per CAD of performance (Mid + Lower funnel) spend on the channel, by design. Upper-funnel spend works through the brand pathway instead.",
+   "target_share_of_sales": "Designed share of total net sales from the effect. Effects enter log units, so realised shares are approximate.",
+   "implied_incremental_revenue_cad": "target_share_of_sales x total clean net sales",
+   "implied_roi_check": "implied_incremental_revenue_cad / clean performance spend; should be close to planted_roi",
+   "adstock": "geometric: stock_t = spend_t + decay x stock_(t-1)",
+   "hill": "x^s / (x^s + k^s), x = stock / mean stock in active weeks, k = half_saturation"
+  }
+ },
+ "scale": {
+  "total_net_sales_cad": 907059535.81,
+  "media_spend_cad_by_funnel": {
+   "Lower": 27414838.16,
+   "Mid": 29620356.8,
+   "Upper": 18570273.33
+  },
+  "sales_to_media_ratio": 12.0
+ },
+ "channels": {
+  "Connected TV": {
+   "planted_roi": 1.4,
+   "adstock_decay": 0.5,
+   "hill_half_saturation": 1.0,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.01052,
+   "implied_incremental_revenue_cad": 9542266.32,
+   "performance_spend_cad": 6631349.37,
+   "implied_roi_check": 1.44
+  },
+  "Programmatic Video": {
+   "planted_roi": 0.9,
+   "adstock_decay": 0.4,
+   "hill_half_saturation": 1.0,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.00429,
+   "implied_incremental_revenue_cad": 3891285.41,
+   "performance_spend_cad": 4374256.82,
+   "implied_roi_check": 0.89
+  },
+  "Paid Social": {
+   "planted_roi": 2.2,
+   "adstock_decay": 0.3,
+   "hill_half_saturation": 1.1,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.0124,
+   "implied_incremental_revenue_cad": 11247538.24,
+   "performance_spend_cad": 5045578.99,
+   "implied_roi_check": 2.23
+  },
+  "Paid Search": {
+   "planted_roi": 3.2,
+   "adstock_decay": 0.1,
+   "hill_half_saturation": 1.4,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.01987,
+   "implied_incremental_revenue_cad": 18023272.98,
+   "performance_spend_cad": 5494302.01,
+   "implied_roi_check": 3.28
+  },
+  "P-Max": {
+   "planted_roi": 2.6,
+   "adstock_decay": 0.1,
+   "hill_half_saturation": 1.3,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.02089,
+   "implied_incremental_revenue_cad": 18948473.7,
+   "performance_spend_cad": 7139650.17,
+   "implied_roi_check": 2.65
+  },
+  "Display": {
+   "planted_roi": 0.7,
+   "adstock_decay": 0.2,
+   "hill_half_saturation": 0.9,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.00216,
+   "implied_incremental_revenue_cad": 1959248.6,
+   "performance_spend_cad": 2718481.17,
+   "implied_roi_check": 0.72
+  },
+  "Programmatic": {
+   "planted_roi": 0.9,
+   "adstock_decay": 0.2,
+   "hill_half_saturation": 0.9,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.00378,
+   "implied_incremental_revenue_cad": 3428685.05,
+   "performance_spend_cad": 3719716.82,
+   "implied_roi_check": 0.92
+  },
+  "Radio": {
+   "planted_roi": 1.1,
+   "adstock_decay": 0.4,
+   "hill_half_saturation": 0.9,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.00252,
+   "implied_incremental_revenue_cad": 2285790.03,
+   "performance_spend_cad": 2024373.2,
+   "implied_roi_check": 1.13
+  },
+  "Print": {
+   "planted_roi": 0.5,
+   "adstock_decay": 0.3,
+   "hill_half_saturation": 0.8,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.00064,
+   "implied_incremental_revenue_cad": 580518.1,
+   "performance_spend_cad": 1146031.16,
+   "implied_roi_check": 0.51
+  },
+  "Out of Home": {
+   "planted_roi": 0.8,
+   "adstock_decay": 0.6,
+   "hill_half_saturation": 1.0,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.00209,
+   "implied_incremental_revenue_cad": 1895754.43,
+   "performance_spend_cad": 2276764.11,
+   "implied_roi_check": 0.83
+  },
+  "Digital Out of Home": {
+   "planted_roi": 0.9,
+   "adstock_decay": 0.5,
+   "hill_half_saturation": 0.9,
+   "hill_shape": 1.3,
+   "target_share_of_sales": 0.00266,
+   "implied_incremental_revenue_cad": 2412778.37,
+   "performance_spend_cad": 2734788.43,
+   "implied_roi_check": 0.88
+  },
+  "TV": {
+   "base_planted_roi": 1.6,
+   "note": "Performance spend on this channel is split by message_theme; each theme has its own carry-over and return (Offer-led return = 1.2x Brand story).",
+   "by_message_theme": {
+    "Brand story": {
+     "planted_roi": 1.6,
+     "adstock_decay": 0.8,
+     "hill_half_saturation": 1.0,
+     "hill_shape": 1.3,
+     "target_share_of_sales": 0.00901,
+     "spend_share_of_channel": 0.636,
+     "implied_incremental_revenue_cad": 8172606.42,
+     "performance_spend_cad": 5027512.76,
+     "implied_roi_check": 1.63
+    },
+    "Offer-led": {
+     "planted_roi": 1.92,
+     "adstock_decay": 0.05,
+     "hill_half_saturation": 1.0,
+     "hill_shape": 1.3,
+     "target_share_of_sales": 0.0062,
+     "spend_share_of_channel": 0.364,
+     "implied_incremental_revenue_cad": 5623769.12,
+     "performance_spend_cad": 2875448.57,
+     "implied_roi_check": 1.96
+    }
+   },
+   "implied_incremental_revenue_cad": 13796375.54,
+   "performance_spend_cad": 7902961.33,
+   "implied_roi_check": 1.75
+  },
+  "Video (OLV)": {
+   "base_planted_roi": 1.5,
+   "note": "Performance spend on this channel is split by message_theme; each theme has its own carry-over and return (Offer-led return = 1.2x Brand story).",
+   "by_message_theme": {
+    "Brand story": {
+     "planted_roi": 1.5,
+     "adstock_decay": 0.8,
+     "hill_half_saturation": 1.0,
+     "hill_shape": 1.3,
+     "target_share_of_sales": 0.00522,
+     "spend_share_of_channel": 0.689,
+     "implied_incremental_revenue_cad": 4734850.78,
+     "performance_spend_cad": 3084960.41,
+     "implied_roi_check": 1.53
+    },
+    "Offer-led": {
+     "planted_roi": 1.8,
+     "adstock_decay": 0.05,
+     "hill_half_saturation": 1.0,
+     "hill_shape": 1.3,
+     "target_share_of_sales": 0.00283,
+     "spend_share_of_channel": 0.311,
+     "implied_incremental_revenue_cad": 2566978.49,
+     "performance_spend_cad": 1393074.28,
+     "implied_roi_check": 1.84
+    }
+   },
+   "implied_incremental_revenue_cad": 7301829.26,
+   "performance_spend_cad": 4478034.69,
+   "implied_roi_check": 1.63
+  }
+ },
+ "crm": {
+  "CRM - Email": {
+   "target_share_of_sales": 0.015,
+   "adstock_decay": 0.3,
+   "implied_incremental_revenue_cad": 13605893.04,
+   "spend_cad": 994265.26,
+   "implied_roi_check": 13.7,
+   "holdout_truth_share": 0.015
+  },
+  "CRM - Push Notification": {
+   "target_share_of_sales": 0.006,
+   "adstock_decay": 0.1,
+   "implied_incremental_revenue_cad": 5442357.21,
+   "spend_cad": 45937.17,
+   "implied_roi_check": 118.5,
+   "holdout_truth_share": 0.006
+  },
+  "CRM - SMS": {
+   "target_share_of_sales": 0.009,
+   "adstock_decay": 0.0,
+   "implied_incremental_revenue_cad": 8163535.82,
+   "spend_cad": 154332.56,
+   "implied_roi_check": 52.9,
+   "holdout_truth_share": 0.009
+  },
+  "CRM - In-App Message": {
+   "target_share_of_sales": 0.004,
+   "adstock_decay": 0.2,
+   "implied_incremental_revenue_cad": 3628238.14,
+   "spend_cad": 154371.7,
+   "implied_roi_check": 23.5,
+   "holdout_truth_share": 0.004
+  }
+ },
+ "synergy": {
+  "TV x Paid Search": {
+   "target_share_of_sales": 0.012,
+   "implied_incremental_revenue_cad": 10884714.43,
+   "form": "extra log-sales = B x hill(adstock(A)) x hill(adstock(B)); only accrues in product-region-weeks where both run"
+  },
+  "Video (OLV) x Paid Search": {
+   "target_share_of_sales": 0.008,
+   "implied_incremental_revenue_cad": 7256476.29,
+   "form": "extra log-sales = B x hill(adstock(A)) x hill(adstock(B)); only accrues in product-region-weeks where both run"
+  }
+ },
+ "brand_pathway": {
+  "description": "Upper-funnel (brand campaign) spend -> awareness -> consideration -> sales. Brand spend is pooled into 5 groups; each group is geometric-adstocked (decay 0.9), normalised by its mean stock, passed through hill(x,k=1,s=1) and weighted into an awareness driver. Brand-story performance media on TV/OLV also feeds awareness (story_weight). Regional log-awareness = region_sensitivity x driver + AR noise; log-consideration = 0.7 x log-awareness + AR noise + promo_fatigue x (trailing 13-week promotion share - mean); log-units += 0.5 x log-consideration. Brand media also has a small direct effect on sales (brand_direct).",
+  "groups": {
+   "brand_tv_ctv": [
+    "TV",
+    "Connected TV"
+   ],
+   "brand_online_video": [
+    "Video (OLV)",
+    "Programmatic Video"
+   ],
+   "brand_social": [
+    "Paid Social"
+   ],
+   "brand_digital": [
+    "Paid Search",
+    "P-Max",
+    "Display",
+    "Programmatic"
+   ],
+   "brand_audio_ooh_print": [
+    "Radio",
+    "Print",
+    "Out of Home",
+    "Digital Out of Home"
+   ]
+  },
+  "upper_funnel_spend_cad_by_channel": {
+   "Connected TV": 2481348.27,
+   "Digital Out of Home": 826997.17,
+   "Display": 763246.07,
+   "Organic Search": 0.0,
+   "Out of Home": 921144.02,
+   "P-Max": 2433607.83,
+   "Paid Search": 2003673.61,
+   "Paid Social": 1817468.93,
+   "Programmatic": 1471148.91,
+   "Programmatic Video": 1521698.54,
+   "Referrals": 0.0,
+   "TV": 2860511.44,
+   "Video (OLV)": 1469428.54
+  },
+  "brand_weight_on_awareness": {
+   "brand_tv_ctv": 0.06,
+   "brand_online_video": 0.03,
+   "brand_social": 0.022,
+   "brand_digital": 0.012,
+   "brand_audio_ooh_print": 0.026
+  },
+  "brand_adstock_decay": 0.9,
+  "awareness_hill": "k=1.0, s=1.0 on stock / mean stock",
+  "story_weight_on_awareness": 0.02,
+  "region_sensitivity": {
+   "Ontario": 1.0,
+   "Quebec": 1.2,
+   "West": 0.9,
+   "Atlantic": 0.8
+  },
+  "consideration_on_awareness": 0.7,
+  "sales_on_consideration": 0.5,
+  "promo_fatigue_on_consideration": -0.25,
+  "brand_direct_share_of_sales": {
+   "brand_tv_ctv": {
+    "target_share_of_sales": 0.005
+   },
+   "brand_online_video": {
+    "target_share_of_sales": 0.002
+   },
+   "brand_social": {
+    "target_share_of_sales": 0.002
+   },
+   "brand_digital": {
+    "target_share_of_sales": 0.001
+   },
+   "brand_audio_ooh_print": {
+    "target_share_of_sales": 0.001
+   }
+  },
+  "brand_campaigns_start_and_weeks": [
+   [
+    "2024-05-20",
+    8
+   ],
+   [
+    "2024-10-21",
+    7
+   ],
+   [
+    "2025-03-31",
+    8
+   ],
+   [
+    "2025-10-20",
+    7
+   ],
+   [
+    "2026-02-09",
+    6
+   ],
+   [
+    "2026-07-13",
+    9
+   ],
+   [
+    "2026-10-19",
+    7
+   ]
+  ]
+ },
+ "other_drivers": {
+  "price_elasticity": -1.2,
+  "holiday_log_lift_by_week_of_year": {
+   "45": 0.06,
+   "46": 0.1,
+   "47": 0.12,
+   "48": 0.14,
+   "49": 0.12,
+   "50": 0.08,
+   "51": -0.04
+  },
+  "trade": {
+   "flyer_feature_log_lift": 0.1,
+   "in_store_display_log_lift": 0.15,
+   "post_promo_dip_per_discount_point_weeks_1_2": [
+    -0.0035,
+    -0.0015
+   ],
+   "off_invoice_share_of_gross": 0.03,
+   "trade_discount_cad": "gross_sales x promotion_depth_pct"
+  },
+  "app": {
+   "launch_week": 20,
+   "penetration_end_2026": {
+    "Ontario": 0.11,
+    "Quebec": 0.08,
+    "West": 0.12,
+    "Atlantic": 0.07
+   },
+   "log_sales_per_unit_app_penetration": 0.9
+  },
+  "product_trend_log_growth_per_year": {
+   "P001": -0.02,
+   "P002": 0.02,
+   "P003": 0.14,
+   "P004": 0.08,
+   "P005": 0.1,
+   "P006": 0.04,
+   "P007": 0.09,
+   "P008": 0.07
+  },
+  "region_trend_tilt_per_year": {
+   "Ontario": 0,
+   "Quebec": 0,
+   "West": 0.012,
+   "Atlantic": -0.012
+  },
+  "osa_supply_events": [
+   "P006 all regions, 2024 weeks 30-35",
+   "P002 Quebec and Atlantic, 2026 weeks 9-12"
+  ]
+ },
+ "events": {
+  "budget_freeze": "2025 weeks 28-33: flighted channels dark, always-on channels at half budget",
+  "pmax_launch": "2024 weeks 19-27 by product-region",
+  "sms_launch": "2025 week 1",
+  "app_launch_week_2024": 20,
+  "geo_experiments": [
+   {
+    "test": "TV switched off",
+    "channel": "TV",
+    "region": "Atlantic",
+    "start": 132,
+    "weeks": 8,
+    "design": "Regional TV paused in Atlantic while it ran in the other regions",
+    "start_week": "2026-07-20",
+    "end_week": "2026-09-07"
+   },
+   {
+    "test": "Paid social doubled",
+    "channel": "Paid Social",
+    "region": "Quebec",
+    "start": 104,
+    "weeks": 7,
+    "design": "Paid social budget doubled in Quebec only",
+    "start_week": "2026-01-05",
+    "end_week": "2026-02-16"
+   },
+   {
+    "test": "Paid search paused",
+    "channel": "Paid Search",
+    "region": "West",
+    "start": 122,
+    "weeks": 8,
+    "design": "Product and regional paid search paused in West; national brand search kept running",
+    "start_week": "2026-05-11",
+    "end_week": "2026-06-29"
+   },
+   {
+    "test": "Brand online video heavy-up",
+    "channel": "Video (OLV)",
+    "region": "Ontario",
+    "start": 112,
+    "weeks": 8,
+    "design": "Extra brand online video in Ontario on top of the national plan",
+    "start_week": "2026-03-02",
+    "end_week": "2026-04-20"
+   }
+  ],
+  "geo_experiment_measured_results": [
+   {
+    "test": "TV switched off",
+    "channel": "TV",
+    "region": "Atlantic",
+    "start": 132,
+    "weeks": 8,
+    "design": "Regional TV paused in Atlantic while it ran in the other regions",
+    "start_week": "2026-07-20",
+    "end_week": "2026-09-07",
+    "lift_pct": -4.1,
+    "lo": -7.91,
+    "hi": -0.26,
+    "incremental_sales": -177364,
+    "test_sales": 4149205
+   },
+   {
+    "test": "Paid social doubled",
+    "channel": "Paid Social",
+    "region": "Quebec",
+    "start": 104,
+    "weeks": 7,
+    "design": "Paid social budget doubled in Quebec only",
+    "start_week": "2026-01-05",
+    "end_week": "2026-02-16",
+    "lift_pct": 4.43,
+    "lo": 1.29,
+    "hi": 7.43,
+    "incremental_sales": 467845,
+    "test_sales": 11036235
+   },
+   {
+    "test": "Paid search paused",
+    "channel": "Paid Search",
+    "region": "West",
+    "start": 122,
+    "weeks": 8,
+    "design": "Product and regional paid search paused in West; national brand search kept running",
+    "start_week": "2026-05-11",
+    "end_week": "2026-06-29",
+    "lift_pct": -4.73,
+    "lo": -6.93,
+    "hi": -2.76,
+    "incremental_sales": -933257,
+    "test_sales": 18779356
+   },
+   {
+    "test": "Brand online video heavy-up",
+    "channel": "Video (OLV)",
+    "region": "Ontario",
+    "start": 112,
+    "weeks": 8,
+    "design": "Extra brand online video in Ontario on top of the national plan",
+    "start_week": "2026-03-02",
+    "end_week": "2026-04-20",
+    "lift_pct": -2.91,
+    "lo": -5.63,
+    "hi": 0.92,
+    "incremental_sales": -723002,
+    "test_sales": 24098620
+   }
+  ],
+  "crm_holdout_tests_reported": [
+   {
+    "medium": "CRM - Email",
+    "test_period": "2026-04-06 to 2026-06-28",
+    "holdout_share_pct": 10,
+    "share_of_sales_pct": 1.504,
+    "lo_pct": 1.053,
+    "hi_pct": 1.955,
+    "design": "10% of the eligible audience did not receive the medium for 12 weeks; purchases compared with recipients"
+   },
+   {
+    "medium": "CRM - Push Notification",
+    "test_period": "2026-04-06 to 2026-06-28",
+    "holdout_share_pct": 10,
+    "share_of_sales_pct": 0.669,
+    "lo_pct": 0.468,
+    "hi_pct": 0.869,
+    "design": "10% of the eligible audience did not receive the medium for 12 weeks; purchases compared with recipients"
+   },
+   {
+    "medium": "CRM - SMS",
+    "test_period": "2026-04-06 to 2026-06-28",
+    "holdout_share_pct": 10,
+    "share_of_sales_pct": 0.887,
+    "lo_pct": 0.621,
+    "hi_pct": 1.153,
+    "design": "10% of the eligible audience did not receive the medium for 12 weeks; purchases compared with recipients"
+   },
+   {
+    "medium": "CRM - In-App Message",
+    "test_period": "2026-04-06 to 2026-06-28",
+    "holdout_share_pct": 10,
+    "share_of_sales_pct": 0.485,
+    "lo_pct": 0.339,
+    "hi_pct": 0.63,
+    "design": "10% of the eligible audience did not receive the medium for 12 weeks; purchases compared with recipients"
+   }
+  ]
+ },
+ "planted_data_issues": {
+  "note": "Every planted row also carries its flag in data_quality_flag in the raw workbook. Row-level list: planted_issue_rows.json.",
+  "vendor_aliases": {
+   "Google Ads": "GoogleAds",
+   "The Trade Desk": "The TradeDesk",
+   "Meta": "Meta Ads",
+   "YouTube": "Youtube",
+   "DV360": "DV 360",
+   "TikTok": "Tik Tok",
+   "PATTISON Onestop": "Pattison Onestop",
+   "Bell Media": "BellMedia",
+   "Salesforce Marketing Cloud": "SFMC"
+  },
+  "issues": [
+   {
+    "issue_id": "DQ001",
+    "table": "Media_Weekly",
+    "challenge": "Missing vendor spend",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": 6,
+     "2025": 6,
+     "2026": 6
+    },
+    "flag_value": "Missing vendor spend",
+    "how_planted": "spend_cad set to null on paid/CRM rows with spend > 200",
+    "planted_count": "6 per year",
+    "recovery": "unknown; reconcile"
+   },
+   {
+    "issue_id": "DQ002",
+    "table": "Media_Weekly",
+    "challenge": "Late vendor delivery",
+    "severity": "Medium",
+    "flagged_rows": {
+     "2024": 8,
+     "2025": 8,
+     "2026": 1050
+    },
+    "flag_value": "Late vendor delivery - provisional impressions",
+    "how_planted": "source_status set to Provisional; values unchanged",
+    "planted_count": "8 random per year + every Paid Social and P-Max row in 2026 weeks 49-52",
+    "recovery": "values are correct"
+   },
+   {
+    "issue_id": "DQ003",
+    "table": "Media_Weekly",
+    "challenge": "Vendor naming inconsistency",
+    "severity": "Medium",
+    "flagged_rows": {
+     "2024": 36,
+     "2025": 36,
+     "2026": 36
+    },
+    "flag_value": "Vendor naming inconsistency",
+    "how_planted": "vendor string replaced by an alias",
+    "planted_count": "4 rows per year for each of 9 vendors",
+    "recovery": "map alias back to canonical vendor"
+   },
+   {
+    "issue_id": "DQ004",
+    "table": "Media_Weekly",
+    "challenge": "Currency mismatch",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": 6,
+     "2025": 6,
+     "2026": 6
+    },
+    "flag_value": "Currency mismatch - USD not converted",
+    "how_planted": "spend_cad multiplied by 0.73",
+    "planted_count": "6 per year",
+    "recovery": "true spend = observed / 0.73"
+   },
+   {
+    "issue_id": "DQ005",
+    "table": "Media_Weekly",
+    "challenge": "Potential duplicate row",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": 10,
+     "2025": 10,
+     "2026": 10
+    },
+    "flag_value": "Potential duplicate row / Potential duplicate row - duplicate record",
+    "how_planted": "original flagged and an exact copy appended (flag \"... - duplicate record\")",
+    "planted_count": "5 pairs per year (10 rows)",
+    "recovery": "drop the \"- duplicate record\" row"
+   },
+   {
+    "issue_id": "DQ006",
+    "table": "Media_Weekly",
+    "challenge": "Spend outlier",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": 5,
+     "2025": 5,
+     "2026": 5
+    },
+    "flag_value": "Unusually high spend outlier",
+    "how_planted": "spend_cad multiplied by U(6,10); not on flat-impression channels or CRM",
+    "planted_count": "5 per year",
+    "recovery": "unknown factor; replace with expected value"
+   },
+   {
+    "issue_id": "DQ007",
+    "table": "Media_Weekly",
+    "challenge": "Zero impressions with spend",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": 6,
+     "2025": 6,
+     "2026": 6
+    },
+    "flag_value": "Zero impressions with spend",
+    "how_planted": "impressions set to 0 (spend kept)",
+    "planted_count": "6 per year",
+    "recovery": "impressions unknown; impute"
+   },
+   {
+    "issue_id": "DQ008",
+    "table": "Sales_Internal",
+    "challenge": "Missing OSA",
+    "severity": "Medium",
+    "flagged_rows": {
+     "2024": 6,
+     "2025": 6,
+     "2026": 6
+    },
+    "flag_value": "Missing OSA week",
+    "how_planted": "osa_rate set to null",
+    "planted_count": "6 per year",
+    "recovery": "impute (generator used the product-region median when missing)"
+   },
+   {
+    "issue_id": "DQ009",
+    "table": "Sales_Internal",
+    "challenge": "Sales restatement",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": 4,
+     "2025": 4,
+     "2026": 4
+    },
+    "flag_value": "Sales restatement / late load",
+    "how_planted": "net_sales_cad set to gross_sales_cad x U(1.08,1.15)",
+    "planted_count": "4 per year",
+    "recovery": "true net < gross; use typical net/gross ratio"
+   },
+   {
+    "issue_id": "DQ010",
+    "table": "Sales_Internal",
+    "challenge": "Unit-vs-case ambiguity",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": 4,
+     "2025": 4,
+     "2026": 4
+    },
+    "flag_value": "Potential unit-vs-case ambiguity",
+    "how_planted": "units_sold divided by 12 (cases)",
+    "planted_count": "4 per year",
+    "recovery": "true units ~= observed x 12"
+   },
+   {
+    "issue_id": "DQ011",
+    "table": "Sales_Internal",
+    "challenge": "Negative adjustment row",
+    "severity": "Medium",
+    "flagged_rows": {
+     "2024": 3,
+     "2025": 3,
+     "2026": 3
+    },
+    "flag_value": "Negative adjustment row",
+    "how_planted": "units_sold replaced by a negative adjustment (-20 to -90 before rescale)",
+    "planted_count": "3 per year",
+    "recovery": "original units lost; treat as correction"
+   },
+   {
+    "issue_id": "DQ012",
+    "table": "Media_Weekly",
+    "challenge": "Cross-vendor reach overlap",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": "n/a (structural)",
+     "2025": "n/a (structural)",
+     "2026": "n/a (structural)"
+    },
+    "how_planted": "structural (no rows altered)"
+   },
+   {
+    "issue_id": "DQ013",
+    "table": "Media_Weekly",
+    "challenge": "Mixed attribution metrics",
+    "severity": "Medium",
+    "flagged_rows": {
+     "2024": "n/a (structural)",
+     "2025": "n/a (structural)",
+     "2026": "n/a (structural)"
+    },
+    "how_planted": "structural (no rows altered)"
+   },
+   {
+    "issue_id": "DQ014",
+    "table": "All",
+    "challenge": "Synthetic data limitation",
+    "severity": "High",
+    "flagged_rows": {
+     "2024": "n/a (structural)",
+     "2025": "n/a (structural)",
+     "2026": "n/a (structural)"
+    },
+    "how_planted": "structural (no rows altered)"
+   }
+  ]
+ }
+}

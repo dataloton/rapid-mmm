@@ -1,0 +1,192 @@
+# Data diagnosis
+
+Lessons from building `diagnose_data` (v0.10 Phase 2,
+[plan](../fitting_plans/phase2_diagnosis.md)).
+
+## The checks live in the package; the scripts wrap them
+
+`scripts/data_checks.py`, the anomaly rule (`scripts/business_d_anomalies.py`)
+and business E's readout checks moved into `rapid_mmm.diagnose` (`panel`,
+`anomalies`, `readout`). The scripts keep their command lines and call the
+package. `tests/test_diagnose.py::test_moved_checks_still_write_the_committed_outputs`
+reruns each and compares with the committed outputs:
+
+- `readout_checks.json` byte for byte;
+- `anomaly_check.json` as text;
+- `checks.json` `main` as JSON.
+
+So a later change to a check can't move a committed number unnoticed. The
+anomaly rule now takes its controls as an argument. Business E's script
+still sets `business_d_anomalies.CONTROLS`, which the wrapper reads when it
+is called.
+
+## A short-adstock mediator rule misses a slow brand stock
+
+The mediator check regresses each control, within geo, on the channels'
+spend, adstocked at decay 0.5 and lagged 0–4 weeks. It warns at R² ≥ 0.3,
+a threshold fixed on 2026-12-10 before it was computed on business D.
+
+- **Business E:** it flags organic search clicks (0.51) and app penetration
+  (0.70). It also flags price (0.61) and distribution (0.48). Those are
+  planned alongside media, not on the path from media to sales, which is
+  why the wording offers both readings.
+- **Business D:** it misses awareness (0.13), the mediator planted there.
+  D's awareness is a slow stock (decay per week well under 0.5, built over
+  months), and a short adstock can't reproduce it.
+
+Silence on brand health isn't a clean bill. A strict xfail
+(`test_business_d_awareness_is_found_undeclared`) records the miss. A
+longer memory is the obvious change, but it is a threshold decision, and
+it was not made after seeing the 0.13.
+
+## The readout's pre-period rule decides the drift
+
+Business E's readout checks use the dataset's own pre-period. That is the
+last 8 weeks of the 40 before the test, skipping the weeks around year end
+(week index mod 52 outside 2–42). The tool has no such rule for an
+arbitrary dataset, so it skips the weeks flagged by the holiday control.
+
+On E's search test, the pre-period drift moved from −2.37% (own rule) to
+−0.01% (holiday weeks), and the pre-trend flag went with it. The readout is
+still flagged for two other reasons:
+- its measured window was revised (8 → 10 weeks);
+- organic search clicks moved (z 3.48).
+
+Organic clicks rising while paid search is paused may be the test's own
+effect rather than a confounder. The check is a screen; read the flagged
+readout before acting on it.
+
+## Only a declared driver explains an anomaly, and only a low one
+
+The first version let any control at its lowest 5% "explain" an event. It
+explained away both of business D's planted anomalies. The +44% Calgary
+spike was "explained" by a low promotion ACV, though a low driver can't
+raise sales.
+
+Now two conditions must hold. The driver must be declared under
+`diagnosis.drivers` (OSA, distribution). The event must be low, as a
+stock-out lowers sales. Every control still enters the anomaly regression.
+
+## Fit configs resolve `csv_path` differently
+
+- hb resolves `csv_path` against the config's folder (`../weekly.csv`).
+- PyMC-Marketing and Meridian resolve it against the working folder
+  (`data/business_d/weekly.csv`).
+
+The diagnosis tries the config's folder first, then the working folder. It
+also reads Meridian's `coord_to_columns` layout, so strict mode works with
+every engine's config.
+
+## Long mediator memories fit seasonal controls by chance
+
+*2026-12-10, v0.10.* After business D's miss, the check was given two
+more memories and took the best R²:
+
+- adstock decay 0.8 with lags 0–13;
+- adstock decay 0.95 with lags 0–13.
+
+This was recorded in the plan as a change made after seeing the miss,
+before it was run. Both of its guard conditions failed:
+
+- The clean panel's temperature reached R² 0.34. It is seasonal, and slow,
+  heavily lagged sums of media fit any slow series.
+- Business D's undeclared awareness reached only 0.17.
+
+Most of E's controls were flagged too. The check keeps the short memory.
+`test_long_mediator_memories_fail_their_guard` pins the evidence, so the
+decision is revisited if it changes.
+
+The route for brand health is to ask for it: a readiness question feeding
+`diagnosis.mediators` (planned in the Phase 2 plan, change (e)).
+
+## The readout's pre-period belongs in its record
+
+*2026-12-10, v0.10.* The readout check's drift depends on the pre-period
+(see above). A registry record can now carry
+`pre_period: {start_date, end_date}`, validated to end before the test.
+
+- The check uses it and reports `pre_period_source: "record"`.
+- Without it, the check falls back to the generic rule and says so.
+- Business E's four records got the pre-periods their readouts used, as
+  revision 3 of each. On the record's pre-period, search's drift is −2.37%,
+  the dataset's own figure, and its pre-trend flag returns.
+
+## A design leans on past weeks: check them for anomalies
+
+*2026-12-10, v0.10.* A proposed test's own weeks lie in the future, so an
+anomaly can't fall in them. It can fall in the weeks the design is built
+from:
+
+- the matching pre-period (the 26 weeks the groups are matched on);
+- each placebo-in-time window, together with the pre-period that window
+  compares against.
+
+`design_experiment(anomalies=...)` names each event in the test's geos that
+falls in those weeks. The tool takes `diagnosis_config` and gets the events
+from `diagnose_data`.
+
+On business D, with a 70-week pre-period, the Southwest Ontario outage
+falls in the matching pre-period. With the default 26 weeks only the
+Calgary spike does.
+
+## Data templates are tested through the diagnosis
+
+*2026-12-10, v0.10.* `templates/data/` holds the CSVs, and
+`docs/data_requirements.md` says what goes in them.
+`tests/test_data_templates.py` checks that they agree:
+
+- The templates are merged as the doc says, and pass every structure check
+  but history (they are six weeks long).
+- The brand-health columns arrive as declared mediators.
+- Every template column is documented, and the history and mediator
+  thresholds the doc quotes match the constants.
+- The experiments CSV reads into valid registry records through
+  `registry.records_from_csv`, whose errors name the row.
+
+## The readiness questionnaire feeds the diagnosis
+
+*2026-12-10, v0.10, Youssef's decisions.* What the business knows and the
+data can't say goes in `readiness.json`, next to the config.
+
+- **The file comes first.** It is the source of truth. An MCP tool that
+  asks the questions and writes the file comes next.
+- **Ten questions.** They live in `rapid_mmm.diagnose.questionnaire.QUESTIONS`,
+  and each answer feeds a `diagnose_data` input:
+  - brand metrics become declared mediators;
+  - known drivers become declared drivers;
+  - dated business events and data quirks become expected anomalies;
+  - listed experiments go to the readout check;
+  - aligned flights get a confounding warning;
+  - competitor and seasonal columns must be controls;
+  - the KPI and currency are checked against the config.
+- **Bad answers are reported, not raised.** An unusable answer (a column
+  not in the data, a week outside it) is a problem in
+  `readiness.questionnaire`, which warns and never blocks.
+- **Expected anomalies stay flagged.** They still need masking; they are
+  only named.
+
+**Consequence.** Without the file, the questionnaire check warns, so a
+clean dataset is "ready with caution" until it is answered.
+
+- This is a test change: the clean-panel test now writes an answered file.
+- A new test shows that, without one, the readiness check is the only
+  warning.
+- The strict xfail on business D's undeclared awareness stays, and its
+  reason points at the brand-metrics answer.
+
+## The questionnaire tool writes only usable answers
+
+*2026-12-10, v0.10.* `readiness_questionnaire` validates a call's
+answers merged with the stored ones, against the data's columns, weeks and
+geos.
+
+- **Only this call's answers can refuse it.** A problem in an answer given
+  in this call refuses the call, and nothing is written. Problems in
+  answers stored earlier don't refuse a new, good answer; the rerun
+  diagnosis reports them.
+- **The rerun reads the file just written,** by path. With the default
+  name that is the same as the default lookup, so a test writes to another
+  name to show it.
+- **Two breaks first survived.** Two fail-once breaks (replacing the stored
+  answers instead of merging, and rerunning without the path) passed the
+  first tests. Both now have a test.

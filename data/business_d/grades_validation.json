@@ -1,0 +1,306 @@
+{
+ "round": 2,
+ "criteria": {
+  "1_no_confident_miss": {
+   "passed": true,
+   "graded_a_or_b": 0,
+   "violations": []
+  },
+  "2_ab_intervals_cover": {
+   "passed": null,
+   "judged": false,
+   "n_ab": 0,
+   "min_n_ab": 8,
+   "coverage_ab": null,
+   "required": 0.8,
+   "uncovered": [],
+   "status": "not judged: 0 A/B units, under 8"
+  },
+  "discrimination": {
+   "n_cd": 51,
+   "coverage_cd": 0.7058823529411765,
+   "median_rel_error_ab": null,
+   "median_rel_error_cd": 0.39640233868259844,
+   "coverage_cd_switch_off": 0.45098039215686275,
+   "coverage_ab_switch_off": null,
+   "coverage_cd_against": "true direct ROI (coverage_cd) and true switch-off ROI (coverage_cd_switch_off); the intervals are switch-off ROI"
+  },
+  "3_e_tv_and_d_search_at_most_c": {
+   "passed": true,
+   "business_e_tv": "D",
+   "business_d_search": "C"
+  },
+  "4_planted_cases": {
+   "passed": true,
+   "business_d_tv_olv": {
+    "tv": "C",
+    "olv": "C"
+   },
+   "business_e_social_experiment_levels": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "stuck_chains": [
+    [
+     "business_e",
+     "meridian_calibrated",
+     "tv",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "olv",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "streaming_video",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "social",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "search",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "pmax",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "display_programmatic",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "radio_print",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "ooh_dooh",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "crm",
+     "D"
+    ]
+   ]
+  }
+ },
+ "failed": [],
+ "not_judged": [
+  "2_ab_intervals_cover"
+ ],
+ "round_1": {
+  "criterion_2_grades_separate": "failed",
+  "result": "median relative error 0.4856 on 3 A/B units against 0.3962 on 48 C/D units",
+  "context": "R34: 3 units can't separate anything, a power problem that should have been fixed before computing, and no evidence that the grades work either; and the criterion used point error, which the grades don't claim (they mostly measure precision). Replaced in round 2 by interval coverage with a minimum count; round 1 stays failed."
+ },
+ "table": [
+  {
+   "channel": "tv",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "estimates": {
+    "hb_plan": 0.448,
+    "pymc_plan": 0.432,
+    "meridian_plan_11c": 1.225
+   },
+   "true_direct": 0.8,
+   "true_switch_off": 1.569
+  },
+  {
+   "channel": "olv",
+   "headline": "C",
+   "curve": "D",
+   "binding": {
+    "hb_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "estimates": {
+    "hb_plan": 0.577,
+    "pymc_plan": 0.631,
+    "meridian_plan_11c": 0.772
+   },
+   "true_direct": 0.7,
+   "true_switch_off": 1.322
+  },
+  {
+   "channel": "search",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_plan": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_plan": 17.03,
+    "pymc_plan": 15.029,
+    "meridian_plan_11c": 18.117
+   },
+   "true_direct": 1.5,
+   "true_switch_off": 1.5
+  },
+  {
+   "channel": "social",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_plan": [
+     "agreement"
+    ],
+    "pymc_plan": [
+     "agreement"
+    ],
+    "meridian_plan_11c": [
+     "agreement"
+    ]
+   },
+   "estimates": {
+    "hb_plan": 0.72,
+    "pymc_plan": 1.421,
+    "meridian_plan_11c": 0.705
+   },
+   "true_direct": 1.399,
+   "true_switch_off": 1.81
+  },
+  {
+   "channel": "display",
+   "headline": "D",
+   "curve": "D",
+   "binding": {
+    "pymc_plan": [
+     "identifiability"
+    ]
+   },
+   "estimates": {
+    "hb_plan": 1.206,
+    "pymc_plan": 1.363,
+    "meridian_plan_11c": 1.311
+   },
+   "true_direct": 0.45,
+   "true_switch_off": 0.45
+  },
+  {
+   "channel": "audio",
+   "headline": "C",
+   "curve": "D",
+   "binding": {
+    "hb_plan": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "estimates": {
+    "hb_plan": 1.916,
+    "pymc_plan": 1.843,
+    "meridian_plan_11c": 2.561
+   },
+   "true_direct": 0.651,
+   "true_switch_off": 1.243
+  },
+  {
+   "channel": "influencer",
+   "headline": "C",
+   "curve": "D",
+   "binding": {
+    "hb_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "estimates": {
+    "hb_plan": 0.666,
+    "pymc_plan": 0.791,
+    "meridian_plan_11c": 0.657
+   },
+   "true_direct": 1.103,
+   "true_switch_off": 1.68
+  }
+ ],
+ "failing_models": []
+}

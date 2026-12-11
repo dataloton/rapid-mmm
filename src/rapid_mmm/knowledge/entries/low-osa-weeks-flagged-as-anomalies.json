@@ -1,0 +1,70 @@
+{
+  "id": "low-osa-weeks-flagged-as-anomalies",
+  "title": "An anomaly rule flags stock-out weeks",
+  "status": "observed",
+  "status_note": "Seen on business E's product-level sales. Controlling for known drivers is a Phase 2 requirement, not built.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "anomalies_at_low_driver",
+    "reads": [
+      "an anomaly run (scripts/business_d_anomalies.py detect(); anomaly_check.json runs.<level>.events)",
+      "the driver at the flags' grain (OSA by product and region)"
+    ],
+    "fires_when": "At least min_count low flags, and min_share of them, fall at or below the driver's quantile.",
+    "thresholds": {
+      "quantile": 0.05,
+      "min_share": 0.2,
+      "min_count": 2
+    },
+    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business E (4 of the revenue run's 5 flags at OSA 0.55-0.59; the 5th percentile is 0.68). By chance about 5% of flags would fall there."
+  },
+  "diagnosis": "An anomaly rule that doesn't control for a known driver flags that driver: 4 of business E's 5 unplanted product-level flags are stock-out weeks (OSA 0.55-0.59). Masking them removes real, explainable sales movement and leaves the driver's effect unmodelled.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Control for known drivers (OSA, distribution, price) before flagging.",
+      "kind": "code",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 2,
+      "action": "Model OSA as a control instead of masking the weeks.",
+      "kind": "config",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 3,
+      "action": "List flags at extreme driver values for review before any is masked.",
+      "kind": "reporting",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business E",
+      "run": "data/business_e/anomaly_check.json (product_region/revenue); the raw workbook's osa_rate",
+      "shows": "4 of 4 low flags at OSA at or below 0.59.",
+      "test": "tests/test_knowledge.py::test_low_driver_anomalies_fire_on_business_e"
+    },
+    {
+      "dataset": "business E",
+      "run": "data/business_e/anomaly_check.json (region/revenue)",
+      "shows": "No flags at region level: silent.",
+      "test": "tests/test_knowledge.py::test_low_driver_anomalies_fire_on_business_e"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#anomalies-come-from-a-rule-fixed-before-it-runs"
+  ],
+  "learnings": [
+    "docs/learnings/testing.md#an-anomaly-rule-without-the-known-drivers-flags-them"
+  ],
+  "grade_cap": null,
+  "shared_blind_spot": false,
+  "added": "2026-12-09"
+}

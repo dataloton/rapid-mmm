@@ -16,6 +16,26 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 
   Record the totals (passed, skipped, xfailed). A strict xfail that starts
   passing fails the run: read its reason before touching it.
+- [ ] **The same suite in a clean clone**, before every set of commits:
+  a working folder can pass on files git doesn't have. Clone the repo
+  into a scratch folder outside it, check out the commit the change
+  goes on, copy the changed files in, and run the suite there with that
+  clone's code:
+
+  ```powershell
+  git clone <repo folder> <scratch>\clone; cd <scratch>\clone
+  git checkout <base commit>
+  # copy the changed files in, then:
+  git add -N <each new file>
+  $env:PYTHONPATH = "src"
+  ..\path\to\.venv-pymc\Scripts\python.exe -c "import rapid_mmm; print(rapid_mmm.__file__)"
+  ..\path\to\.venv-pymc\Scripts\python.exe -m pytest tests -q
+  ```
+
+  The import line must print the clone's `src`, not the working folder's
+  (the venv imports the checkout it was installed from). `git add -N`
+  makes new files visible to the scans that read `git ls-files`
+  (LEARNINGS: tooling).
 - [ ] The opt-in marker suites, each in the environment that has its
   engine ([docs/engines.md](engines.md) gives the setup):
   - [ ] `pytest -m hb` (real hb fits; slow)
@@ -35,11 +55,22 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 - [ ] The release's CHANGELOG section is complete: Added, Changed,
   Fixed, Known issues, and what moved to a later version. Its date
   replaces "Unreleased".
-- [ ] The version is the same in `pyproject.toml` (`version`) and
-  `src/rapid_mmm/__init__.py` (`__version__`), and matches the
-  CHANGELOG heading.
+- [ ] **Bump the version** in one commit, with the Edit tool: `version`
+  in `pyproject.toml`, `__version__` in `src/rapid_mmm/__init__.py`,
+  and the CHANGELOG heading, from `## [X.Y.Z] - Unreleased` to
+  `## [X.Y.Z] - YYYY-MM-DD` (the day the user tags). The three must
+  match:
+
+  ```powershell
+  Select-String -Path pyproject.toml, src\rapid_mmm\__init__.py -Pattern '^(version|__version__) ='
+  Select-String -Path CHANGELOG.md -Pattern '^## \[' | Select-Object -First 2
+  ```
 - [ ] `docs/LEARNINGS.md` has a line for every fix, root cause and
   decision in the release (the Stop hook checks only that it changed).
+- [ ] Move decisions from REVIEW.md into `docs/DECISIONS.md`: one entry
+  per decision (date, decision, reason, alternatives rejected, where it's
+  implemented), with no client names or local paths. REVIEW.md stays
+  git-ignored.
 
 ## 3. No client data, no large files
 
@@ -92,6 +123,20 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   ```
 
 - [ ] Stage explicit paths only, never `git add -A` or `git add .`.
+- [ ] **The guard hooks pass, and nobody loosened them.** On this
+  machine, git runs local guards on every commit and merge:
+  - `pre-commit` and `pre-merge-commit` scan the staged content of each
+    file for absolute local paths, client names and files over 50 MB;
+  - `commit-msg` rejects attribution lines.
+
+  A PreToolUse guard also stops Claude writing tracked files with
+  shell redirection or scripted replacements. The guards live outside
+  the repo and repeat the scans above automatically; they are not a
+  reason to skip them. If one blocks, fix the cause. Never commit
+  with `--no-verify`, and never edit a guard or its allowlist to get a
+  release through. The Stop hook (`.claude/hooks/learnings_check.py`)
+  wants `docs/LEARNINGS.md` changed whenever `src/`, `tests/` or
+  `scripts/` did.
 
 ## 4. Docs figures match the generated outputs
 
@@ -110,15 +155,155 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
     Check it in a real browser with a fresh query (`?v=2`).
 - [ ] Screenshots that show figures are retaken if those figures changed.
 
-## 5. Hand over
+## 5. The NumPyro timing (when the release reruns it)
 
-- [ ] Commit with the user's identity (noreply email, no Claude
-  attribution lines) and push the release branch when the user asks.
-- [ ] Report to the user: test totals per suite, the CHANGELOG section,
-  the scans' results and the regenerated outputs.
-- [ ] **CI is green on a pull request before merging.** The release goes
-  into `main` through a pull request, and CI's runs on it pass. CI
-  installs only `.[dev]` in a clean environment, so it catches what a
-  local run misses (a missing dev dependency, an absolute path in a
-  saved model). v0.9.0 merged with CI red for both reasons.
-- [ ] **The user tags the release** (`git tag vX.Y.Z`) and merges it.
+NumPyro needs JAX, and JAX needs AVX2, which this laptop lacks, so the
+timing runs on a GitHub runner: `.github/workflows/timing.yml`. It is
+started by hand only (`workflow_dispatch`); it never runs on push or on
+a pull request (`tests/test_timing_workflow.py` checks). It installs the
+library versions of the committed timing, runs
+`scripts/numpyro_timing.py` (warm-up, 3 repeats per configuration, hb
+and PyMC-Marketing, each with PyMC and NumPyro), and uploads the folder
+`timing/` as the artifact `numpyro-timing`: `numpyro_timing_gha.json`
+and the runner's `lscpu.txt`.
+
+Committed timings are historical records, never overwritten.
+`data/business_c/numpyro_timing.json` is the partial v0.9 run (a 2-core
+Linux machine: hb on PyMC and NumPyro, PyMC-Marketing on PyMC only, and
+NumPyro's chains ran one after another). The GitHub run is committed
+beside it as `data/business_c/numpyro_timing_gha.json`. A later rerun
+gets a new name too (for example `numpyro_timing_gha_<version>.json`).
+
+`gh` isn't on PATH here, so set it once per shell:
+
+```powershell
+$gh = "C:\Program Files\GitHub CLI\gh.exe"
+```
+
+In order:
+
+1. [ ] **The first time only: the workflow on `main`.** GitHub can start
+   a `workflow_dispatch` workflow only once its file is on the default
+   branch. Open a pull request into `main` holding only
+   `.github/workflows/timing.yml`, byte-identical to the release
+   branch's copy (same blob), with no CHANGELOG or doc change. The
+   release PR brings the same file, so it merges cleanly.
+2. [ ] **Wait for CI on that pull request, then merge it.** Nothing
+   else depends on it until it is merged. `tests.yml` runs on it;
+   `timing.yml` doesn't. Don't start the timing until the merge is on
+   `main`: before that, `gh workflow run` can't find the workflow.
+3. [ ] **Start it on the release branch**, so it times the release's
+   code (the run uses that branch's copy of the script and the
+   workflow):
+
+   ```powershell
+   & $gh workflow run timing.yml --ref flagship-data -f engine=all -f repeats=3
+   ```
+
+   Or in the browser: Actions → numpyro-timing → Run workflow, then
+   pick `flagship-data`.
+4. [ ] **List the run and wait for it** (the timeout is 4 hours). Check
+   that the run's branch is `flagship-data` and its commit is the
+   branch's head:
+
+   ```powershell
+   & $gh run list --workflow timing.yml --branch flagship-data --limit 3
+   & $gh run watch <run id>
+   ```
+
+5. [ ] **Download the artifact** into a git-ignored folder, outside
+   `data/`:
+
+   ```powershell
+   & $gh run download <run id> -n numpyro-timing -D results/timing-<run id>
+   ```
+
+6. [ ] **Check it** before it replaces the committed file:
+   - `machine.github_actions.run` is this run, `ref` is `flagship-data`
+     and `commit` the branch's head; `machine.cpu`, `avx2`, cores and
+     RAM are the runner's (`lscpu.txt` has the full CPU details);
+   - every configuration has `sampler_used` equal to
+     `sampler_requested` (a NumPyro fallback is never a NumPyro
+     timing), no `failed_runs`, and `same_draws_every_run` true;
+   - `machine.versions` equals the workflow's pins
+     (`tests/test_timing_workflow.py` fails otherwise).
+7. [ ] **Commit the result** on the release branch as a new file: copy
+   `results/timing-<run id>/numpyro_timing_gha.json` to
+   `data/business_c/numpyro_timing_gha.json`. Leave
+   `data/business_c/numpyro_timing.json` as it is. Point the docs that
+   quote a timing (the CHANGELOG, `docs/experiments.md`,
+   `docs/learnings/tooling.md`) at the new file, and say there what the
+   old one is. `tests/test_timing_workflow.py` skips its check of the
+   GitHub run while the file is absent; in this commit, make that check
+   require the file. Run the clean-clone suite, commit and push. CI on
+   the release PR must be green again before it merges. `lscpu.txt`
+   stays out of the repo; its CPU model and flags are in the JSON.
+
+## 6. Hand over, merge, tag and publish
+
+Claude gives the commands; the user runs every one that commits,
+pushes, merges, tags or publishes. `$gh` is set as in section 5, and
+`<n>` is the release pull request's number.
+
+1. [ ] **Commit and push.** Commit with the user's identity (noreply
+   email, no attribution lines) and push the release branch.
+2. [ ] **Report** to the user: test totals per suite (clean clone
+   included), the CHANGELOG section, the scans' results and the
+   regenerated outputs.
+3. [ ] **Mark the pull request ready** if it is still a draft, and
+   check it targets `main`:
+
+   ```powershell
+   & $gh pr view <n> --json isDraft,baseRefName,mergeable
+   & $gh pr ready <n>
+   ```
+
+4. [ ] **CI is green on the pull request before merging.** CI installs
+   only `.[dev]` in a clean environment, so it catches what a local run
+   misses (a missing dev dependency, an absolute path in a saved
+   model). v0.9.0 merged with CI red for both reasons.
+
+   ```powershell
+   & $gh pr checks <n> --watch
+   ```
+
+5. [ ] **Merge** with a merge commit, as earlier releases were, then
+   fetch it and note the merge commit:
+
+   ```powershell
+   & $gh pr merge <n> --merge
+   git fetch origin
+   git log origin/main --oneline -1
+   ```
+
+6. [ ] **Tag the merge commit** with an annotated tag (every tag so far
+   is annotated) and push it. Check it reached GitHub from git, not a
+   web page:
+
+   ```powershell
+   git tag -a vX.Y.Z <merge commit> -m "vX.Y.Z: <title>"
+   git push origin vX.Y.Z
+   git ls-remote --tags origin vX.Y.Z
+   ```
+
+7. [ ] **Publish the GitHub release** with the CHANGELOG section as its
+   notes. The section's links are relative to the repo, which a release
+   page doesn't resolve, so they are pointed at the tagged files. The
+   notes go to a git-ignored folder:
+
+   ```powershell
+   $v = "X.Y.Z"
+   $raw = [IO.File]::ReadAllText((Resolve-Path CHANGELOG.md), [Text.Encoding]::UTF8)
+   $m = [regex]::Match($raw, "(?ms)^## \[$([regex]::Escape($v))\][^\n]*\n(.*?)(?=^## \[)")
+   $base = "https://github.com/dataloton/rapid-mmm/blob/v$v/"
+   $notes = [regex]::Replace($m.Groups[1].Value.Trim(), '\]\((?!https?://|#|mailto:)', "]($base")
+   New-Item -ItemType Directory -Force results | Out-Null
+   [IO.File]::WriteAllText("$PWD\results\release-notes-v$v.md", $notes + "`n", (New-Object Text.UTF8Encoding($false)))
+   & $gh release create "v$v" --verify-tag --title "Rapid MMM v$v" --notes-file "results\release-notes-v$v.md"
+   ```
+
+   `$m.Success` must be true; read the notes file before publishing. A
+   release body is limited to 125,000 characters.
+8. [ ] **After the release:** update anything outside the repo that
+   names the version or the project (directory listings), and note it
+   in STATUS.md.

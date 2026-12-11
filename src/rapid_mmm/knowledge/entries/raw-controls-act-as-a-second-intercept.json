@@ -1,0 +1,58 @@
+{
+  "id": "raw-controls-act-as-a-second-intercept",
+  "title": "Controls in raw units act as a second intercept",
+  "status": "observed",
+  "status_note": "Seen in business D's PyMC-Marketing fit. Standardised controls and the intercept prior are built but not yet fitted.",
+  "engines": [
+    "pymc-marketing"
+  ],
+  "symptom": {
+    "signal": "raw_controls",
+    "reads": [
+      "the fit config: control_columns, model_spec.control_scaling",
+      "each control's median within-geo coefficient of variation in the fit's data (a Phase 2 data-diagnosis output; computed by the caller today)"
+    ],
+    "fires_when": "PyMC-Marketing gets controls unscaled and a control's median within-geo coefficient of variation is below max_cv.",
+    "thresholds": {
+      "max_cv": 0.05
+    },
+    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business D (distribution ACV 0.022, price 0.057)."
+  },
+  "diagnosis": "PyMC-Marketing 1.5 scales the target and the channels but passes controls raw. A control that barely moves within a geo (business D's distribution ACV: 72 to 94, within-geo sd 1.75) with a per-geo coefficient is close to a constant per geo, so it trades with the intercept. On business D the intercept went negative in every chain, controls added 653-806 M and media 206-466 M against 514 M of revenue, and price's coefficient changed sign between chains.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Standardise controls on the training weeks and give each one national coefficient, Normal(0, 0.2).",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "model_spec.control_scaling: standardise"
+    },
+    {
+      "rank": 2,
+      "action": "Put a positive intercept prior on per-geo scaled revenue, Normal(0.5, 0.5) per geo.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "model_spec.intercept_prior"
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business D",
+      "run": "data/business_d/configs/pymc_before.json, weekly.csv; data/business_d/pymc_before",
+      "shows": "Raw controls with distribution ACV at 2.2% within-geo variation; every chain's intercept negative.",
+      "test": "tests/test_knowledge.py::test_raw_controls_fires_on_business_d_before_config"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#pymc-marketing-controls-standardised-one-national-coefficient"
+  ],
+  "learnings": [
+    "docs/learnings/engines.md#unscaled-controls-make-a-second-intercept",
+    "docs/learnings/engines.md#pymc-marketings-intercept-prior-under-a-time-varying-intercept"
+  ],
+  "grade_cap": null,
+  "shared_blind_spot": false,
+  "added": "2026-12-09"
+}

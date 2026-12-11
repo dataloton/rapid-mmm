@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-09T16:39:20Z",
+  "action": "fit",
+  "model_name": "pymc-mmm",
+  "engine": "pymc",
+  "engine_version": "PyMC-Marketing 1.5.0",
+  "rapid_mmm_version": "0.9.0",
+  "config_sha256": "cebf052c6e354fffea08a88f4ad11884fb2484d4cf76adb715f6ed1e2eab8a0c",
+  "data_fingerprint": {
+    "sha256": "d04e116929fe4e1b6bfb4282af2b1f66d4609a3909a025d31f59b1a95e4ede3e",
+    "file": "weekly.csv"
+  },
+  "export_folder": "pymc_before",
+  "period": "2023-01-02/2025-12-22",
+  "outcome": "revenue",
+  "currency": "",
+  "uncertainty_kind": "posterior",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Not reliable",
+    "status": "FAIL"
+  },
+  "channels": {
+    "audio": {
+      "spend": 2399999.87,
+      "roi": 1.954,
+      "mroi": 1.7713,
+      "roi_ci": [
+        1.565044,
+        2.314218
+      ],
+      "mroi_ci": [
+        1.408408,
+        2.128733
+      ],
+      "roi_definition": "switch_off"
+    },
+    "display": {
+      "spend": 2250000.12,
+      "roi": 43.1527,
+      "mroi": 22.5974,
+      "roi_ci": [
+        19.023333,
+        84.824686
+      ],
+      "mroi_ci": [
+        14.260051,
+        32.919401
+      ],
+      "roi_definition": "switch_off"
+    },
+    "influencer": {
+      "spend": 449999.95,
+      "roi": 3.9808,
+      "mroi": 3.7322,
+      "roi_ci": [
+        2.568602,
+        5.569691
+      ],
+      "mroi_ci": [
+        2.374804,
+        5.286032
+      ],
+      "roi_definition": "switch_off"
+    },
+    "olv": {
+      "spend": 4199999.99,
+      "roi": 1.7906,
+      "mroi": 1.5305,
+      "roi_ci": [
+        1.285715,
+        2.346926
+      ],
+      "mroi_ci": [
+        1.122479,
+        1.995017
+      ],
+      "roi_definition": "switch_off"
+    },
+    "search": {
+      "spend": 3900000.23,
+      "roi": 33.8105,
+      "mroi": 16.3326,
+      "roi_ci": [
+        13.450197,
+        86.4714
+      ],
+      "mroi_ci": [
+        12.236046,
+        20.071159
+      ],
+      "roi_definition": "switch_off"
+    },
+    "social": {
+      "spend": 4200000.09,
+      "roi": 5.1807,
+      "mroi": 2.44,
+      "roi_ci": [
+        1.89865,
+        14.755655
+      ],
+      "mroi_ci": [
+        1.660954,
+        3.178522
+      ],
+      "roi_definition": "switch_off"
+    },
+    "tv": {
+      "spend": 9599999.94,
+      "roi": 0.5782,
+      "mroi": 0.5571,
+      "roi_ci": [
+        0.421665,
+        0.784139
+      ],
+      "mroi_ci": [
+        0.409535,
+        0.739858
+      ],
+      "roi_definition": "switch_off"
+    }
+  }
+}

@@ -1,0 +1,284 @@
+{
+  "export": "data/business_e/hb_fit",
+  "health_verdict": "Usable with caution",
+  "health": {
+    "verdict": "Usable with caution",
+    "explanation": "The model passed the critical checks, but some results need a closer look before you act on them.",
+    "warnings": [
+      "Convergence: Max R-hat is 1.015 (effect_at_ref): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals.",
+      "Curve shape: Curve shape weakly identified for crm, display_programmatic, ooh_dooh, pmax, radio_print, search, social: returns near current spend are reliable, large moves rely partly on assumptions."
+    ],
+    "status": "REVIEW",
+    "status_summary": "Passed with reviews: look at the flagged checks.",
+    "health_score": null,
+    "max_r_hat": 1.014518222000371,
+    "max_r_hat_parameter": "effect_at_ref",
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.9066884114969925,
+          "mape": 0.05015022193405832,
+          "wmape": 0.0521077253015186
+        },
+        "train": {
+          "r_squared": 0.9066884114969925,
+          "mape": 0.05015022193405832,
+          "wmape": 0.0521077253015186
+        }
+      },
+      "geo": {
+        "all": {
+          "r_squared": 0.9736149192399773,
+          "mape": 0.057642770636293236,
+          "wmape": 0.05988954906758266
+        },
+        "train": {
+          "r_squared": 0.9736149192399773,
+          "mape": 0.057642770636293236,
+          "wmape": 0.05988954906758266
+        }
+      }
+    },
+    "holdout": false,
+    "holdout_window": null,
+    "channel_warnings": {
+      "crm": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 146% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ],
+      "display_programmatic": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 67% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ],
+      "ooh_dooh": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 73% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ],
+      "pmax": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 95% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ],
+      "radio_print": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 271% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ],
+      "search": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 118% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ],
+      "social": [
+        "Curve shape only weakly identified: the half-saturation point's 90% interval is 85% as wide as the prior's (needs at most 50%). Returns near current spend are reliable; large moves rely partly on the model's assumptions about the curve."
+      ]
+    },
+    "calibrated_channels": [],
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "Max R-hat is 1.015 (effect_at_ref): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals."
+      },
+      {
+        "name": "Divergences",
+        "status": "PASS",
+        "channels": [],
+        "message": "No divergent transitions."
+      },
+      {
+        "name": "Effective sample size",
+        "status": "PASS",
+        "channels": [],
+        "message": "Minimum bulk ESS is 705 (effect_at_ref)."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "channels": [],
+        "message": "In-sample R\u00b2 0.91, MAPE 5.0%."
+      },
+      {
+        "name": "Curve shape",
+        "status": "REVIEW",
+        "channels": [
+          "crm",
+          "display_programmatic",
+          "ooh_dooh",
+          "pmax",
+          "radio_print",
+          "search",
+          "social"
+        ],
+        "message": "Curve shape weakly identified for crm, display_programmatic, ooh_dooh, pmax, radio_print, search, social: returns near current spend are reliable, large moves rely partly on assumptions."
+      }
+    ],
+    "convergence_standard": "R-hat <= 1.01 pass, <= 1.05 review, above fail; divergences none pass, <= 1% of draws review, above fail; minimum bulk ESS >= 400 pass, >= 100 review, below fail.",
+    "source": "rapid-mmm hb (PyMC 6.4.0)"
+  },
+  "channels": {
+    "crm": {
+      "roi": 30.6371,
+      "roi_ci": [
+        7.148754428625453,
+        48.956394823762786
+      ],
+      "mroi": 28.407,
+      "true_direct": 24.280262,
+      "true_switch_off": 24.280262,
+      "covers_direct": true,
+      "covers_switch_off": true,
+      "relative_error_direct": 0.26181093103525815,
+      "relative_error_switch_off": 0.26181093103525815
+    },
+    "display_programmatic": {
+      "roi": 0.7469,
+      "roi_ci": [
+        0.17964025676623213,
+        1.6555782572790083
+      ],
+      "mroi": 0.3091,
+      "true_direct": 0.701312,
+      "true_switch_off": 0.799223,
+      "covers_direct": true,
+      "covers_switch_off": true,
+      "relative_error_direct": 0.06500387844497166,
+      "relative_error_switch_off": -0.06546733514926373
+    },
+    "olv": {
+      "roi": 1.7431,
+      "roi_ci": [
+        0.28152929090377127,
+        3.5568620041423413
+      ],
+      "mroi": 0.4828,
+      "true_direct": 1.455806,
+      "true_switch_off": 3.729366,
+      "covers_direct": true,
+      "covers_switch_off": false,
+      "relative_error_direct": 0.1973436021008295,
+      "relative_error_switch_off": -0.5326015199366326
+    },
+    "ooh_dooh": {
+      "roi": 0.5256,
+      "roi_ci": [
+        0.15341795591730645,
+        0.9889100007641081
+      ],
+      "mroi": 0.2992,
+      "true_direct": 0.758911,
+      "true_switch_off": 1.848601,
+      "covers_direct": true,
+      "covers_switch_off": false,
+      "relative_error_direct": -0.30742867081910796,
+      "relative_error_switch_off": -0.7156768821395207
+    },
+    "pmax": {
+      "roi": 1.4608,
+      "roi_ci": [
+        0.3259828302216248,
+        3.4451805784549387
+      ],
+      "mroi": 0.852,
+      "true_direct": 2.104885,
+      "true_switch_off": 2.214654,
+      "covers_direct": true,
+      "covers_switch_off": true,
+      "relative_error_direct": -0.30599533941284196,
+      "relative_error_switch_off": -0.34039357840999085
+    },
+    "radio_print": {
+      "roi": 3.4566,
+      "roi_ci": [
+        2.7894196313952206,
+        4.042636740351
+      ],
+      "mroi": 3.0022,
+      "true_direct": 1.161006,
+      "true_switch_off": 1.161006,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 1.9772455956299968,
+      "relative_error_switch_off": 1.9772455956299968
+    },
+    "search": {
+      "roi": 2.3229,
+      "roi_ci": [
+        0.31492928407587967,
+        5.744776969378836
+      ],
+      "mroi": 1.733,
+      "true_direct": 2.392022,
+      "true_switch_off": 5.223094,
+      "covers_direct": true,
+      "covers_switch_off": true,
+      "relative_error_direct": -0.028896891416550385,
+      "relative_error_switch_off": -0.5552636042927812
+    },
+    "social": {
+      "roi": 1.6265,
+      "roi_ci": [
+        0.2463746448335104,
+        4.470975233762884
+      ],
+      "mroi": 0.9706,
+      "true_direct": 1.660392,
+      "true_switch_off": 2.920067,
+      "covers_direct": true,
+      "covers_switch_off": true,
+      "relative_error_direct": -0.020412047275583135,
+      "relative_error_switch_off": -0.44299223271246857
+    },
+    "streaming_video": {
+      "roi": 1.1359,
+      "roi_ci": [
+        0.5077976300379227,
+        1.8446518513442827
+      ],
+      "mroi": 0.4322,
+      "true_direct": 1.174365,
+      "true_switch_off": 1.794846,
+      "covers_direct": true,
+      "covers_switch_off": true,
+      "relative_error_direct": -0.03275387124105384,
+      "relative_error_switch_off": -0.3671323333589623
+    },
+    "tv": {
+      "roi": 6.1646,
+      "roi_ci": [
+        5.080783450047229,
+        7.404373996093641
+      ],
+      "mroi": 5.136,
+      "true_direct": 1.36428,
+      "true_switch_off": 3.338667,
+      "covers_direct": false,
+      "covers_switch_off": false,
+      "relative_error_direct": 3.518573899785968,
+      "relative_error_switch_off": 0.846425534502243
+    }
+  },
+  "pass_criteria": {
+    "target": "direct ROI (truth.json roi_split.main_model_inputs); plan point 7",
+    "judged": true,
+    "M1_search_and_social_covered": true,
+    "M2_at_least_7_of_10_covered": true,
+    "covered": [
+      "crm",
+      "display_programmatic",
+      "olv",
+      "ooh_dooh",
+      "pmax",
+      "search",
+      "social",
+      "streaming_video"
+    ],
+    "n_inputs": 10
+  },
+  "switch_off_reference": {
+    "note": "upper reference, not pass or fail",
+    "M1_search_and_social_covered": true,
+    "M2_at_least_7_of_10_covered": false,
+    "covered": [
+      "crm",
+      "display_programmatic",
+      "pmax",
+      "search",
+      "social",
+      "streaming_video"
+    ],
+    "n_inputs": 10
+  }
+}

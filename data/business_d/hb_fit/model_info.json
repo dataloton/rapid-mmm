@@ -1,0 +1,188 @@
+{
+  "model_name": "hb-mmm",
+  "engine": "rapid-mmm hb (PyMC 6.4.0)",
+  "outcome": "revenue",
+  "currency": "",
+  "period": "2023-01-02/2025-12-22",
+  "total_outcome": 513717155.34,
+  "baseline_outcome": 421693207.94228965,
+  "ci_level": 0.9,
+  "uncertainty_kind": "posterior",
+  "interpolation": "pchip",
+  "data_fingerprint": {
+    "sha256": "d04e116929fe4e1b6bfb4282af2b1f66d4609a3909a025d31f59b1a95e4ede3e",
+    "file": "weekly.csv"
+  },
+  "geos": {
+    "ab_calgary": {
+      "total_outcome": 24715974.33,
+      "baseline_outcome": 20829398.80337154
+    },
+    "ab_edmonton": {
+      "total_outcome": 21219446.81,
+      "baseline_outcome": 17368990.28641682
+    },
+    "ab_rest": {
+      "total_outcome": 22484503.9,
+      "baseline_outcome": 19152056.461150743
+    },
+    "bc_rest": {
+      "total_outcome": 36358804.260000005,
+      "baseline_outcome": 29831430.47526604
+    },
+    "bc_vancouver": {
+      "total_outcome": 41075467.9,
+      "baseline_outcome": 30681182.798166733
+    },
+    "mb": {
+      "total_outcome": 20744335.17,
+      "baseline_outcome": 17581308.849999253
+    },
+    "nb": {
+      "total_outcome": 9402521.879999999,
+      "baseline_outcome": 7750234.227293491
+    },
+    "nl_pe": {
+      "total_outcome": 8508352.05,
+      "baseline_outcome": 6804303.175806293
+    },
+    "ns": {
+      "total_outcome": 13677987.23,
+      "baseline_outcome": 11018876.296010362
+    },
+    "on_hamilton_niagara": {
+      "total_outcome": 17297751.0,
+      "baseline_outcome": 13890830.120416705
+    },
+    "on_ottawa": {
+      "total_outcome": 16638562.520000003,
+      "baseline_outcome": 13722074.204117963
+    },
+    "on_rest": {
+      "total_outcome": 42815441.26,
+      "baseline_outcome": 36118213.656170845
+    },
+    "on_southwest": {
+      "total_outcome": 33288888.770000003,
+      "baseline_outcome": 27470486.55137441
+    },
+    "on_toronto": {
+      "total_outcome": 85657136.96,
+      "baseline_outcome": 69118105.72578721
+    },
+    "qc_montreal": {
+      "total_outcome": 55121696.800000004,
+      "baseline_outcome": 45298471.027910754
+    },
+    "qc_quebec": {
+      "total_outcome": 10063226.030000001,
+      "baseline_outcome": 8416490.659437511
+    },
+    "qc_rest": {
+      "total_outcome": 38915851.77,
+      "baseline_outcome": 32922823.215255123
+    },
+    "sk": {
+      "total_outcome": 15731206.7,
+      "baseline_outcome": 13717931.408337872
+    }
+  },
+  "synergies": [],
+  "synergy_approximation_error": null,
+  "notes": {
+    "source": "rapid-mmm hb: hierarchical Bayesian MMM in PyMC",
+    "posterior_draws_total": 2000,
+    "posterior_draws_exported": 200,
+    "curve_spend_multipliers": [
+      0.25,
+      0.5,
+      0.75,
+      1.0,
+      1.25,
+      1.5,
+      1.75,
+      2.0,
+      2.5,
+      3.0
+    ],
+    "geo_pooling": "Geo effect sizes are partially pooled around each channel's national effect; geo curves are each geo's own."
+  },
+  "health": {
+    "source": "rapid-mmm hb (PyMC 6.4.0)",
+    "max_r_hat": 1.5289706976016928,
+    "max_r_hat_parameter": "alpha",
+    "divergences": 0,
+    "draws": 2000,
+    "min_ess_bulk": 7.257987499092986,
+    "min_ess_parameter": "alpha",
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.974084686884458,
+          "mape": 0.02365436955961863,
+          "wmape": 0.023430609814235986
+        },
+        "train": {
+          "r_squared": 0.974084686884458,
+          "mape": 0.02365436955961863,
+          "wmape": 0.023430609814235986
+        }
+      },
+      "geo": {
+        "all": {
+          "r_squared": 0.9909415334985079,
+          "mape": 0.04753075797153367,
+          "wmape": 0.04459612184626701
+        },
+        "train": {
+          "r_squared": 0.9909415334985079,
+          "mape": 0.04753075797153367,
+          "wmape": 0.04459612184626701
+        }
+      }
+    },
+    "sampler": "pymc",
+    "sampling_seconds": 1330.9,
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "REVIEW",
+        "channels": [],
+        "message": "Max R-hat is 1.53 (alpha); above 1.2, so run longer chains."
+      },
+      {
+        "name": "Effective sample size",
+        "status": "FAIL",
+        "channels": [],
+        "message": "Minimum bulk ESS is 7 (alpha); below 400, so draw more samples before trusting the intervals."
+      },
+      {
+        "name": "Divergences",
+        "status": "PASS",
+        "channels": [],
+        "message": "No divergent transitions."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "PASS",
+        "channels": [],
+        "message": "In-sample R\u00b2 0.97, MAPE 2.4%."
+      }
+    ],
+    "status": "FAIL",
+    "channel_warnings": {},
+    "summary": "Failed: fix the failed checks before using the model."
+  },
+  "calibration": {
+    "method": "Lift tests as an extra likelihood term in the hb model",
+    "kind": "likelihood",
+    "channels": {}
+  },
+  "calibration_experiments": {
+    "registry": null,
+    "used": [],
+    "notes": [
+      "Registry calibration is switched off in the fit config."
+    ]
+  }
+}

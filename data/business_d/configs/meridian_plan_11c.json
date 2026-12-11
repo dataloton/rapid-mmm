@@ -1,0 +1,115 @@
+{
+  "csv_path": "data/business_d/meridian_weekly.csv",
+  "kpi_type": "revenue",
+  "coord_to_columns": {
+    "time": "date",
+    "geo": "geo",
+    "kpi": "revenue",
+    "population": "population",
+    "controls": [
+      "price",
+      "promo_acv",
+      "distribution_acv",
+      "holiday",
+      "temperature"
+    ],
+    "media": [
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend",
+      "display_spend",
+      "audio_spend",
+      "influencer_spend"
+    ],
+    "media_spend": [
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend",
+      "display_spend",
+      "audio_spend",
+      "influencer_spend"
+    ]
+  },
+  "media_to_channel": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "search_spend": "search",
+    "social_spend": "social",
+    "display_spend": "display",
+    "audio_spend": "audio",
+    "influencer_spend": "influencer"
+  },
+  "media_spend_to_channel": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "search_spend": "search",
+    "social_spend": "social",
+    "display_spend": "display",
+    "audio_spend": "audio",
+    "influencer_spend": "influencer"
+  },
+  "model_spec": {
+    "max_lag": 12,
+    "knots": 13,
+    "media_prior_type": "roi",
+    "adstock_prior": {
+      "tv": [
+        5.42,
+        4.31
+      ],
+      "audio": [
+        4.78,
+        15.56
+      ],
+      "olv": [
+        1.0,
+        8.4
+      ],
+      "search": [
+        1.0,
+        8.4
+      ],
+      "social": [
+        1.0,
+        8.4
+      ],
+      "display": [
+        1.0,
+        8.4
+      ],
+      "influencer": [
+        1.0,
+        8.4
+      ]
+    }
+  },
+  "sampling": {
+    "n_prior": 500,
+    "n_chains": 4,
+    "n_adapt": 1000,
+    "n_burnin": 1000,
+    "n_keep": 1000,
+    "seed": 1
+  },
+  "experiments": false,
+  "exclude_geo_weeks": [
+    [
+      "ab_calgary",
+      "2025-07-07"
+    ],
+    [
+      "on_southwest",
+      "2024-09-02"
+    ],
+    [
+      "on_southwest",
+      "2024-09-09"
+    ],
+    [
+      "on_southwest",
+      "2024-09-16"
+    ]
+  ]
+}

@@ -1,0 +1,353 @@
+{
+ "round": 2,
+ "criteria": {
+  "1_no_confident_miss": {
+   "passed": true,
+   "graded_a_or_b": 0,
+   "violations": []
+  },
+  "2_ab_intervals_cover": {
+   "passed": null,
+   "judged": false,
+   "n_ab": 0,
+   "min_n_ab": 8,
+   "coverage_ab": null,
+   "required": 0.8,
+   "uncovered": [],
+   "status": "not judged: 0 A/B units, under 8"
+  },
+  "discrimination": {
+   "n_cd": 51,
+   "coverage_cd": 0.7058823529411765,
+   "median_rel_error_ab": null,
+   "median_rel_error_cd": 0.39640233868259844,
+   "coverage_cd_switch_off": 0.45098039215686275,
+   "coverage_ab_switch_off": null,
+   "coverage_cd_against": "true direct ROI (coverage_cd) and true switch-off ROI (coverage_cd_switch_off); the intervals are switch-off ROI"
+  },
+  "3_e_tv_and_d_search_at_most_c": {
+   "passed": true,
+   "business_e_tv": "D",
+   "business_d_search": "C"
+  },
+  "4_planted_cases": {
+   "passed": true,
+   "business_d_tv_olv": {
+    "tv": "C",
+    "olv": "C"
+   },
+   "business_e_social_experiment_levels": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "stuck_chains": [
+    [
+     "business_e",
+     "meridian_calibrated",
+     "tv",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "olv",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "streaming_video",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "social",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "search",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "pmax",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "display_programmatic",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "radio_print",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "ooh_dooh",
+     "D"
+    ],
+    [
+     "business_e",
+     "meridian_calibrated",
+     "crm",
+     "D"
+    ]
+   ]
+  }
+ },
+ "failed": [],
+ "not_judged": [
+  "2_ab_intervals_cover"
+ ],
+ "round_1": {
+  "criterion_2_grades_separate": "failed",
+  "result": "median relative error 0.4856 on 3 A/B units against 0.3962 on 48 C/D units",
+  "context": "R34: 3 units can't separate anything, a power problem that should have been fixed before computing, and no evidence that the grades work either; and the criterion used point error, which the grades don't claim (they mostly measure precision). Replaced in round 2 by interval coverage with a minimum count; round 1 stays failed."
+ },
+ "table": [
+  {
+   "channel": "tv",
+   "headline": "D",
+   "curve": "D",
+   "binding": {
+    "hb_fit": [
+     "agreement"
+    ],
+    "pymc_fit": [
+     "agreement"
+    ],
+    "meridian_fit": [
+     "agreement"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 6.165,
+    "pymc_fit": 6.138,
+    "meridian_fit": 8.121
+   },
+   "true_direct": 1.364,
+   "true_switch_off": 3.339
+  },
+  {
+   "channel": "olv",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 1.743,
+    "pymc_fit": 0.982,
+    "meridian_fit": 1.925
+   },
+   "true_direct": 1.456,
+   "true_switch_off": 3.729
+  },
+  {
+   "channel": "streaming_video",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 1.136,
+    "pymc_fit": 0.709,
+    "meridian_fit": 0.86
+   },
+   "true_direct": 1.174,
+   "true_switch_off": 1.795
+  },
+  {
+   "channel": "social",
+   "headline": "D",
+   "curve": "D",
+   "binding": {
+    "meridian_fit": [
+     "identifiability"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 1.627,
+    "pymc_fit": 1.449,
+    "meridian_fit": 2.38
+   },
+   "true_direct": 1.66,
+   "true_switch_off": 2.92
+  },
+  {
+   "channel": "search",
+   "headline": "D",
+   "curve": "D",
+   "binding": {
+    "meridian_fit": [
+     "identifiability"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 2.323,
+    "pymc_fit": 1.867,
+    "meridian_fit": 2.736
+   },
+   "true_direct": 2.392,
+   "true_switch_off": 5.223
+  },
+  {
+   "channel": "pmax",
+   "headline": "D",
+   "curve": "D",
+   "binding": {
+    "meridian_fit": [
+     "identifiability"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 1.461,
+    "pymc_fit": 1.273,
+    "meridian_fit": 2.431
+   },
+   "true_direct": 2.105,
+   "true_switch_off": 2.215
+  },
+  {
+   "channel": "display_programmatic",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 0.747,
+    "pymc_fit": 0.665,
+    "meridian_fit": 0.728
+   },
+   "true_direct": 0.701,
+   "true_switch_off": 0.799
+  },
+  {
+   "channel": "radio_print",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "kb"
+    ],
+    "pymc_fit": [
+     "kb"
+    ],
+    "meridian_fit": [
+     "kb"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 3.457,
+    "pymc_fit": 2.718,
+    "meridian_fit": 3.524
+   },
+   "true_direct": 1.161,
+   "true_switch_off": 1.161
+  },
+  {
+   "channel": "ooh_dooh",
+   "headline": "C",
+   "curve": "C",
+   "binding": {
+    "hb_fit": [
+     "identifiability",
+     "agreement"
+    ],
+    "pymc_fit": [
+     "identifiability",
+     "agreement"
+    ],
+    "meridian_fit": [
+     "identifiability",
+     "agreement"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 0.526,
+    "pymc_fit": 1.467,
+    "meridian_fit": 0.489
+   },
+   "true_direct": 0.759,
+   "true_switch_off": 1.849
+  },
+  {
+   "channel": "crm",
+   "headline": "D",
+   "curve": "D",
+   "binding": {
+    "pymc_fit": [
+     "identifiability"
+    ],
+    "meridian_fit": [
+     "identifiability"
+    ]
+   },
+   "estimates": {
+    "hb_fit": 30.637,
+    "pymc_fit": 2.582,
+    "meridian_fit": 8.333
+   },
+   "true_direct": 24.28,
+   "true_switch_off": 24.28
+  }
+ ],
+ "failing_models": [
+  "meridian_calibrated"
+ ]
+}

@@ -207,3 +207,48 @@ def test_meridians_own_adstock_gives_the_same_share():
         assert co.levels(w, 0.0, dark, cool) == pytest.approx(got.tolist(), rel=1e-5), fn
         share = sum(1 - v for v in got) / dark
         assert co.captured_share(w, dark, cool) == pytest.approx(share, rel=1e-5), fn
+
+
+@pytest.mark.parametrize("engine,setting,n", [("pymc", 13, 13), ("hb", 13, 13), ("meridian", 12, 13)])
+@pytest.mark.parametrize("theta", [0.0, 0.1, 0.3, 0.56, 0.8, 0.95])
+def test_robyn_theta_maps_to_each_engines_alpha(engine, setting, n, theta):
+    """A Robyn theta is the same weekly decay as alpha in PyMC-Marketing and hb
+    and alpha_m in Meridian: the engine's normalised weights equal Robyn's
+    theta**l over the engine's first n lags (Meridian: max_lag + 1), divided by
+    their sum, and the dropped share is Robyn's weight beyond them."""
+    m = co.from_robyn_theta(theta, engine, setting)
+    assert m["value"] == theta and m["spec"]["n_lags"] == n
+    assert m["parameter"] == ("alpha_m" if engine == "meridian" else "alpha")
+    w = co.lag_weights(m["spec"], m["value"])
+    head = [theta ** l for l in range(n)]
+    assert w == pytest.approx([x / sum(head) for x in head], abs=1e-12)
+    expected_tail = theta ** n                     # closed form: sum_{l>=n} / sum_{l>=0}
+    assert m["tail_share_dropped"] == pytest.approx(expected_tail, abs=1e-9)
+
+
+def test_robyn_theta_matches_hb_own_adstock():
+    """hb's own adstock_weights at alpha = theta gives the mapped weights."""
+    np = pytest.importorskip("numpy")
+    from rapid_mmm.hb_export import adstock_weights
+    for theta in (0.1, 0.56, 0.8):
+        m = co.from_robyn_theta(theta, "hb", 13)
+        got = adstock_weights(np, np.array([theta]), 13)[0]
+        assert list(got) == pytest.approx(co.lag_weights(m["spec"], theta), abs=1e-12)
+
+
+@pytest.mark.skipif(importlib.util.find_spec("pymc_marketing") is None, reason="needs pymc-marketing")
+def test_robyn_theta_matches_pymc_marketing_impulse():
+    """PyMC-Marketing's GeometricAdstock(l_max=13, normalize=True) at alpha =
+    theta, applied to a unit impulse, gives the mapped weights."""
+    import numpy as np
+    from pymc_marketing.mmm import GeometricAdstock
+    from pytensor.xtensor import as_xtensor
+    for theta in (0.1, 0.56, 0.8):
+        m = co.from_robyn_theta(theta, "pymc", 13)
+        x = np.zeros(20)
+        x[0] = 1.0
+        y = GeometricAdstock(l_max=13, normalize=True).function(
+            as_xtensor(x, dims=("date",)), alpha=theta, dim="date")
+        got = np.asarray(y.eval())
+        assert list(got[:13]) == pytest.approx(co.lag_weights(m["spec"], theta), abs=1e-9)
+        assert np.all(got[13:] == 0)

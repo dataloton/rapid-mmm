@@ -47,6 +47,50 @@ class MethodUnavailable(RuntimeError):
     pass
 
 
+class AnalysisFailed(RuntimeError):
+    """No method could analyse the test, and not only for want of a library."""
+
+
+def single_method_note(analysis: Mapping) -> str | None:
+    """Why an analysis isn't registered for calibration, or None.
+
+    Calibration needs both methods to have run (and not to disagree). A
+    result from one method alone is a readout: it's returned, not
+    registered, so no engine calibrates on it automatically. Using it
+    anyway is a manual decision: a record entered by hand, with the reason
+    in its notes, as external readouts are.
+    """
+    if analysis.get("verdict") != "single_method":
+        return None
+    ran = ", ".join(analysis.get("methods") or {}) or "one method"
+    return (f"Not registered for calibration: only {ran} ran, and calibration needs both "
+            "methods (pyfixest and causalpy) to agree. Read this as a readout. To calibrate on "
+            "it anyway, make that a manual decision: register the result by hand, with the "
+            "reason in its notes.")
+
+
+def cannot_run(method: str, groups: Mapping) -> str | None:
+    """Why ``method`` can't analyse a test laid out in ``groups``, or None.
+
+    PyFixest's CRV3 errors refit the model leaving out one geo at a time, so
+    every group needs at least two geos: with one treated geo, leaving it out
+    leaves the treatment term nothing to vary over and PyFixest stops on a
+    collinearity error. The inference isn't changed for v0.10.0; a readout
+    for a single treated geo (placebo over the untreated geos) is planned
+    for v0.11.
+    """
+    if method != "pyfixest":
+        return None
+    small = {g: list(v) for g, v in groups.items() if len(v) < 2}
+    if not small:
+        return None
+    named = "; ".join(f"{len(v)} {g.replace('_', ' ')} geo ({', '.join(v) or 'none'})"
+                      for g, v in small.items())
+    return ("pyfixest: not run. Its cluster-robust errors (CRV3, by geo) need at least two "
+            f"geos in every group, and this test has {named}. A readout for a single "
+            "treated geo is planned for v0.11.")
+
+
 def interpreter(method: str, env: Mapping[str, str] | None = None) -> str:
     env = os.environ if env is None else env
     return env.get(_ENV[method]) or sys.executable
@@ -117,18 +161,26 @@ def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end
             "pre_weeks": pre_weeks, "ci_level": ci_level, "seed": seed,
             "sampling": dict(sampling or {})}
     results, errors = {}, {}
+    only_unavailable = True
     for m in methods:
+        why = cannot_run(m, groups)
+        if why:
+            errors[m], only_unavailable = why, False
+            continue
         try:
             results[m] = run_method(m, spec, env)
         except MethodUnavailable as e:
             errors[m] = str(e)
+        except RuntimeError as e:  # one method failing never stops the other
+            errors[m], only_unavailable = str(e), False
     if len(results) == 2:
         v, text = verdict(results["pyfixest"], results["causalpy"])
     elif results:
         v, text = "single_method", (f"Only {next(iter(results))} ran"
                                     + (f": {'; '.join(errors.values())}" if errors else "."))
     else:
-        raise MethodUnavailable("; ".join(errors.values()))
+        cls = MethodUnavailable if only_unavailable else AnalysisFailed
+        raise cls("No method could analyse this test: " + "; ".join(errors.values()))
     return {"methods": results, "unavailable": errors, "verdict": v, "summary": text,
             "measures": next(iter(results.values()))["measures"]}
 
@@ -244,7 +296,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(res["summary"])
     if a.output:
         Path(a.output).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8", newline="\n")
-    if a.register:
+    note = single_method_note(res)
+    if a.register and note:
+        print(note)
+    elif a.register:
         rec = build_record(design, res, exp_id=a.register, start_date=a.start, end_date=a.end,
                            source=a.source, currency=a.currency)
         out = registry.register(registry.registry_dir(workspace=ws), rec)

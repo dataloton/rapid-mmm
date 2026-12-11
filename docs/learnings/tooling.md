@@ -246,6 +246,25 @@ minutes. `numpyro.set_host_device_count(chains)` (or
 loads; the timing script's child sets it first, and `resolve_nuts_sampler`
 sets the flag, or notes that JAX was already loaded.
 
+*2026-12-10, v0.10.0.* The full run on a GitHub runner
+(`data/business_c/numpyro_timing_gha.json`, run 48647847791; 4 vCPU on
+2 cores) measured hb at 54.0 s with PyMC and 39.8 s with NumPyro, and
+PyMC-Marketing at 124.0 s and 225.3 s (medians). These are measurements,
+not a speed comparison: NumPyro's chains may have run sequentially.
+
+- Both NumPyro rows carry the "JAX was already loaded" note. It fires
+  whenever `jax` is imported, even when the timing child has already
+  set the device count with `numpyro.set_host_device_count`. So the note
+  doesn't show sequential chains.
+- The job log doesn't show parallel ones either. It has no chain_method
+  line, and no NumPyro warning about running chains sequentially; the
+  absence of a warning isn't proof.
+- PyMC ran 2 chains at a time on the runner's 2 physical cores: its log
+  says "4 chains in 2 jobs".
+- **The rule:** don't state that either backend is faster until the
+  chain mode is recorded. Recording `jax.local_device_count()` and the
+  chain method in a NumPyro fit's diagnostics is proposed for v0.11.
+
 
 ## Edit code with the Edit tool, not scripted replacements
 
@@ -314,3 +333,130 @@ anywhere else; Robyn's `job.json` (`python`) and `RobynModel-*.json`
   run from a copy of the repo in another folder.
 - `docs/RELEASING.md` now has the same scan, and requires CI to be green
   on a pull request before merging.
+
+## A case-insensitive file system breaks generators that rely on case
+
+*2026-12-09, v0.10.* Business E's generator writes `m.pkl` / `s.pkl` (the
+seed) and later `M.pkl` / `S.pkl` (the panel) in one folder. On Windows
+the second overwrote the first and step 03 failed with
+`int() argument ... 'Series'`. `fsutil setCaseSensitiveInfo` isn't
+supported here. Fix in our copy only: rename the seed pickles `seed_*.pkl`.
+Then it reproduced v6 exactly (`scripts/business_e_compare.py`: JSON and CSV
+byte for byte, both workbooks cell for cell). Reproduce before using a
+third-party generator's output, and keep the originals untouched with a
+hash manifest (`data/business_e/source_manifest.json`).
+
+## A fit must run this checkout's code
+
+*2026-12-09, v0.10.* The venvs have rapid-mmm installed editable from the
+datalton checkout, so a fit started in a worktree without
+`PYTHONPATH=src` imports datalton's package; two runs did on 2026-12-09.
+Every `main_fit` (hb, PyMC-Marketing, Meridian, Robyn) now calls
+`rapid_mmm.checkout.require_checkout(config)`, which stops when the config
+sits in a rapid-mmm checkout that the imported package isn't in (a config
+outside any checkout isn't checked). The fit scripts (business C and D
+Meridian, hb coverage, NumPyro timing) call the standalone
+`scripts/checkout_guard.py` at start-up, which works even against another
+checkout's older code. Limit: the commands' check lives in the package, so
+it protects only once the imported checkout has it (after merging and
+reinstalling); until then, run fits with `PYTHONPATH=src` or through the
+scripts.
+
+## The release scan reads tracked files only; scan untracked ones before staging
+
+*2026-12-09, v0.10.* `git grep --cached` sees staged and committed files,
+so a name in a new, untracked dataset passes it. Before staging, run the
+same scan with `git grep --untracked`, and check it can fire (a planted
+file was caught). A dataset's supplier name goes in `.client-names.txt`
+(business E's former name was added). A received original changed in
+place keeps its received hash beside the new one in the manifest
+(`sha256_received`), and the test allows exactly those files to differ.
+
+## Meridian-only code needs a cloud check before a fit is planned on it
+
+*2026-12-09, v0.10.* The per-channel carryover prior for Meridian was
+written and reviewed here, where Meridian can't import (no AVX2), so only
+its channel ordering was tested. The cloud run then failed at
+`PriorDistribution`: a TF Beta built from Python float lists is float32,
+and Meridian 2.2.2 expects float64. `build_model` now builds it with
+Meridian's own backend (`backend.tfd.Beta`) and float type
+(`backend.np_float_dtype`), and `tests/test_meridian_plan.py` (`-m
+meridian`) builds business D's plan config and checks alpha_m's dtype and
+per-channel prior means. Before planning a fit on a Meridian-only code
+path, run its `-m meridian` test in the cloud environment first.
+
+The test itself then failed there: under Meridian 2.2.2's JAX backend a
+distribution's `dtype` is a NumPy type, which has no `as_numpy_dtype`
+(TensorFlow's `DType` has). The check now reads
+`np.dtype(getattr(dist.dtype, "as_numpy_dtype", dist.dtype))`, which
+accepts either and still rejects float32. This was a test fix (the test
+was wrong, not loosened), and it passes in the cloud (`-m meridian`: 1
+passed). Don't assume TensorFlow types in code meant for any Meridian
+backend.
+
+## Scans of committed files don't see new data until it's committed
+
+*2026-12-09, v0.10.* `tests/test_portable_paths.py` scans `git ls-files
+data`, so business E's new files passed every run before they were
+committed, including the per-commit dry runs (which stopped before the
+dataset's commit). Once committed, the scan found the original authoring
+workspace's absolute paths in the generator copies' annotations and in the
+verbatim source files. Before committing new data, run the suite in a
+dry-run clone after the last commit (or with the files added as
+intent-to-add, `git add -N`), so every scan of tracked files sees them.
+
+Fixed the same day (Youssef's decision, in
+[DECISIONS.md](../DECISIONS.md#business-es-absolute-paths-become-relative-like-the-rename)):
+the copies' comments no longer name the workspace, and the received
+originals' paths became relative (`../` and the folder: each script runs
+one level below the workspace root). Each changed original keeps its
+received hash (`sha256_received`), so the test allows exactly those files
+to differ from the zip, as for the rename. The scan wasn't narrowed. The
+reproduction check (generate, then compare) still passes, since it runs
+the copies and compares outputs, not scripts.
+
+## Check a new module's name is free before writing it
+
+*2026-12-10, v0.10*
+
+The Phase 3 grader was first written as `src/rapid_mmm/evidence.py`, with
+tests in `tests/test_evidence.py`. Both names already existed: the
+benchmark/MTA module and its tests. The write tool replaced them without
+complaint, because both had been read earlier in the session. The new
+tests passed, and the full suite caught it at collection: 7 modules failed
+to import `Benchmark` and `_fp`.
+
+- **The fix:** both files were restored from HEAD (identical blobs, checked
+  against every clean clone in the scratchpad), and the grader moved to
+  `rapid_mmm/grades.py` with `tests/test_grades.py`.
+- **The rule:** before creating a file, list the target path (`git
+  ls-files <path>`, or `ls`). Run the full suite, not only the new tests,
+  before reporting a new module done.
+
+## A hand-started workflow must be on the default branch first
+
+*2026-12-10, v0.10.0.* The NumPyro timing moved to a GitHub runner
+(`.github/workflows/timing.yml`), because this laptop has no AVX2 for
+JAX. GitHub's manual-run page says "your workflow must be in the default
+branch" for a `workflow_dispatch` workflow. Once it is there, `gh
+workflow run <file> --ref <branch>` runs it on another branch.
+
+- **The rule:** a new hand-started workflow reaches `main` alone, through
+  a small pull request, before its first run. Never add a push or
+  pull_request trigger just to register it. `tests/test_timing_workflow.py`
+  fails on any trigger other than `workflow_dispatch`.
+- Dispatch inputs reach the shell through `env`, never as `${{ inputs.x }}`
+  inside a `run` line: a free-text input would be pasted into the command.
+- The workflow pins the library versions recorded in the partial v0.9
+  timing (the test checks the pins against its `machine.versions`). Two
+  timings then differ only in the machine.
+- Committed timings are historical records: the GitHub run is written as
+  `numpyro_timing_gha.json` (the artifact already has that name) beside
+  the v0.9 `numpyro_timing.json`, which is never overwritten (Youssef's
+  decision). The script's default output was that committed file; it is
+  now the git-ignored `results/numpyro_timing.json`, and
+  `test_the_default_output_is_git_ignored_and_outside_data` fails if the
+  default points under `data/`, at a tracked file or at a path git
+  doesn't ignore. The script records AVX2 and the runner
+  (image, run link, commit), so a NumPyro fallback or the wrong commit
+  shows in the file.

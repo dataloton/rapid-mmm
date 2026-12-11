@@ -1,0 +1,2624 @@
+{
+  "note": "Simulated by scripts/generate_business_d.py. Not a real business.",
+  "seed": 9201,
+  "history": {
+    "weeks": 156,
+    "start": "2023-01-02",
+    "end": "2025-12-22",
+    "geos": 18,
+    "date_is": "week start (Monday)"
+  },
+  "roi_definitions": {
+    "roi_direct": "the channel's own term in the outcome equation over the 156 weeks, all geos, / its spend, with the realised noise (hb's own-effect ROI if its term held only the short-term effect)",
+    "roi_direct_target": "the same without noise: exact by construction",
+    "roi_switch_off": "(revenue - revenue with the channel off in every history week and geo, other spend as observed) / spend, realised noise and anomalies: what every engine's ROI means (docs/learnings/engines.md). Includes brand effects that reach sales within the 156 weeks",
+    "roi_brand_in_window": "roi_switch_off - roi_direct: the brand pathway's share",
+    "roi_long_term": "roi_switch_off plus the history's spend's effect in the 104 weeks after it (noise-free; spend in those weeks repeats year 3 in both scenarios). No engine reports this; it is the effect a 156-week window misses",
+    "mroi": "(outcome at 1.01x spend - outcome at 1x) / (0.01 x spend), as the exporters compute it"
+  },
+  "roi_direct_target": {
+    "tv": 0.8,
+    "olv": 0.7,
+    "search": 1.5,
+    "social": 1.4,
+    "display": 0.45,
+    "audio": 0.65,
+    "influencer": 1.1
+  },
+  "roi_direct": {
+    "tv": 0.8004662348833312,
+    "olv": 0.7004406144572355,
+    "search": 1.5000248189548344,
+    "social": 1.3993809955713,
+    "display": 0.44985699232564846,
+    "audio": 0.6506904767136422,
+    "influencer": 1.1033839967941563
+  },
+  "roi_switch_off": {
+    "tv": 1.5687618370807006,
+    "olv": 1.3221533396722946,
+    "search": 1.5000248189548302,
+    "social": 1.8095608937806678,
+    "display": 0.4498569923256569,
+    "audio": 1.2425756991297234,
+    "influencer": 1.680128005641768
+  },
+  "roi_brand_in_window": {
+    "tv": 0.7682956021973694,
+    "olv": 0.6217127252150592,
+    "search": -4.218847493575595e-15,
+    "social": 0.41017989820936784,
+    "display": 8.43769498715119e-15,
+    "audio": 0.5918852224160812,
+    "influencer": 0.5767440088476117
+  },
+  "roi_long_term": {
+    "tv": 1.7721202998381398,
+    "olv": 1.517733223681299,
+    "search": 1.5004558147701483,
+    "social": 1.928062887880469,
+    "display": 0.45010728932577593,
+    "audio": 1.4294917793729902,
+    "influencer": 1.8649462431651085
+  },
+  "roi_split": {
+    "note": "Each channel's ROI split into its direct (short-term, own-term) part and its brand-mediated part (through awareness). The fitted models measure media's short-term effect, so recovery is judged against direct; brand attribution to media is planned for v0.10. direct + brand_in_window = switch_off; brand_after_window = long_term - switch_off. Computed from the figures above, nothing new.",
+    "tv": {
+      "direct": 0.8004662348833312,
+      "brand_in_window": 0.7682956021973694,
+      "switch_off": 1.5687618370807006,
+      "brand_after_window": 0.20335846275743918,
+      "long_term": 1.7721202998381398,
+      "brand_share_of_switch_off": 0.48974648926129283
+    },
+    "olv": {
+      "direct": 0.7004406144572355,
+      "brand_in_window": 0.6217127252150592,
+      "switch_off": 1.3221533396722946,
+      "brand_after_window": 0.1955798840090044,
+      "long_term": 1.517733223681299,
+      "brand_share_of_switch_off": 0.4702273984114091
+    },
+    "search": {
+      "direct": 1.5000248189548344,
+      "brand_in_window": -4.218847493575595e-15,
+      "switch_off": 1.5000248189548302,
+      "brand_after_window": 0.0004309958153181359,
+      "long_term": 1.5004558147701483,
+      "brand_share_of_switch_off": -2.8125184598713203e-15
+    },
+    "social": {
+      "direct": 1.3993809955713,
+      "brand_in_window": 0.41017989820936784,
+      "switch_off": 1.8095608937806678,
+      "brand_after_window": 0.11850199409980133,
+      "long_term": 1.928062887880469,
+      "brand_share_of_switch_off": 0.22667371936425407
+    },
+    "display": {
+      "direct": 0.44985699232564846,
+      "brand_in_window": 8.43769498715119e-15,
+      "switch_off": 0.4498569923256569,
+      "brand_after_window": 0.00025029700011902634,
+      "long_term": 0.45010728932577593,
+      "brand_share_of_switch_off": 1.875639398985498e-14
+    },
+    "audio": {
+      "direct": 0.6506904767136422,
+      "brand_in_window": 0.5918852224160812,
+      "switch_off": 1.2425756991297234,
+      "brand_after_window": 0.18691608024326678,
+      "long_term": 1.4294917793729902,
+      "brand_share_of_switch_off": 0.4763373554066979
+    },
+    "influencer": {
+      "direct": 1.1033839967941563,
+      "brand_in_window": 0.5767440088476117,
+      "switch_off": 1.680128005641768,
+      "brand_after_window": 0.18481823752334048,
+      "long_term": 1.8649462431651085,
+      "brand_share_of_switch_off": 0.3432738499155661
+    }
+  },
+  "views": {
+    "note": "Combined views (plan change C): direct = members' own terms summed / combined spend; switch_off = (revenue - revenue with every member off together) / combined spend.",
+    "video": {
+      "members": [
+        "tv",
+        "olv"
+      ],
+      "spend": 13799999.930000002,
+      "direct": 0.7700236546717134,
+      "switch_off": 1.4937070767978706,
+      "brand_in_window": 0.7236834221261572
+    }
+  },
+  "mroi_direct": {
+    "tv": 0.5082201510856426,
+    "olv": 0.3629516954710849,
+    "search": 0.6505451381525955,
+    "social": 0.7571995734443541,
+    "display": 0.1489873202591534,
+    "audio": 0.19412549986633507,
+    "influencer": 0.34030114581938553
+  },
+  "mroi_switch_off": {
+    "tv": 0.9941914131330066,
+    "olv": 0.6889758590855906,
+    "search": 0.6505451381527866,
+    "social": 0.9811048984468155,
+    "display": 0.14898732025752875,
+    "audio": 0.3628961952053115,
+    "influencer": 0.5182585638691046
+  },
+  "spend_history": {
+    "tv": 9599999.940000001,
+    "olv": 4199999.99,
+    "search": 3900000.23,
+    "social": 4200000.09,
+    "display": 2250000.12,
+    "audio": 2399999.87,
+    "influencer": 449999.95
+  },
+  "revenue_history": 513717155.31898785,
+  "decomposition_history": {
+    "note": "Shares of observed revenue over the 156 weeks. direct + brand_from_media + baseline + spike = 1. brand_from_media is the revenue lost if every channel were off minus the direct terms; brand from the awareness the brand already had at the start is baseline.",
+    "direct": {
+      "tv": 0.014958573462629262,
+      "olv": 0.005726595935635571,
+      "search": 0.011387778427015932,
+      "social": 0.011440926678211151,
+      "display": 0.0019703026777196987,
+      "audio": 0.00303991611600606,
+      "influencer": 0.000966529418469312
+    },
+    "all_media_switch_off": 0.0755548603558767,
+    "brand_from_media": 0.026064237640189714,
+    "spike": 0.00019290686193726759
+  },
+  "adstock": {
+    "tv": {
+      "form": "geometric",
+      "normalised": true,
+      "alpha": 0.7,
+      "n_weights": 13,
+      "weights": [
+        0.30293510828593617,
+        0.21205457580015533,
+        0.14843820306010871,
+        0.10390674214207608,
+        0.07273471949945326,
+        0.05091430364961728,
+        0.03564001255473209,
+        0.024948008788312465,
+        0.017463606151818724,
+        0.012224524306273106,
+        0.008557167014391173,
+        0.005990016910073822,
+        0.0041930118370516745
+      ],
+      "pymc_marketing": {
+        "adstock": "geometric",
+        "l_max": 13,
+        "normalize": true
+      },
+      "meridian": {
+        "max_lag": 12
+      }
+    },
+    "olv": {
+      "form": "geometric",
+      "normalised": true,
+      "alpha": 0.55,
+      "n_weights": 8,
+      "weights": [
+        0.4537998448019421,
+        0.24958991464106817,
+        0.1372744530525875,
+        0.07550094917892314,
+        0.041525522048407724,
+        0.02283903712662425,
+        0.012561470419643339,
+        0.006908808730803837
+      ],
+      "pymc_marketing": {
+        "adstock": "geometric",
+        "l_max": 8,
+        "normalize": true
+      },
+      "meridian": {
+        "max_lag": 7
+      }
+    },
+    "search": {
+      "form": "geometric",
+      "normalised": true,
+      "alpha": 0.1,
+      "n_weights": 3,
+      "weights": [
+        0.9009009009009008,
+        0.09009009009009009,
+        0.00900900900900901
+      ],
+      "pymc_marketing": {
+        "adstock": "geometric",
+        "l_max": 3,
+        "normalize": true
+      },
+      "meridian": {
+        "max_lag": 2
+      }
+    },
+    "social": {
+      "form": "geometric",
+      "normalised": true,
+      "alpha": 0.3,
+      "n_weights": 5,
+      "weights": [
+        0.7017051434987018,
+        0.21051154304961053,
+        0.06315346291488316,
+        0.018946038874464947,
+        0.005683811662339485
+      ],
+      "pymc_marketing": {
+        "adstock": "geometric",
+        "l_max": 5,
+        "normalize": true
+      },
+      "meridian": {
+        "max_lag": 4
+      }
+    },
+    "display": {
+      "form": "geometric",
+      "normalised": true,
+      "alpha": 0.2,
+      "n_weights": 4,
+      "weights": [
+        0.8012820512820513,
+        0.16025641025641027,
+        0.032051282051282055,
+        0.006410256410256412
+      ],
+      "pymc_marketing": {
+        "adstock": "geometric",
+        "l_max": 4,
+        "normalize": true
+      },
+      "meridian": {
+        "max_lag": 3
+      }
+    },
+    "audio": {
+      "form": "geometric",
+      "normalised": true,
+      "alpha": 0.4,
+      "n_weights": 6,
+      "weights": [
+        0.6024677077308656,
+        0.24098708309234623,
+        0.09639483323693851,
+        0.0385579332947754,
+        0.01542317331791016,
+        0.006169269327164065
+      ],
+      "pymc_marketing": {
+        "adstock": "geometric",
+        "l_max": 6,
+        "normalize": true
+      },
+      "meridian": {
+        "max_lag": 5
+      }
+    },
+    "influencer": {
+      "form": "geometric",
+      "normalised": true,
+      "alpha": 0.3,
+      "n_weights": 4,
+      "weights": [
+        0.7057163020465772,
+        0.21171489061397317,
+        0.06351446718419194,
+        0.019054340155257584
+      ],
+      "pymc_marketing": {
+        "adstock": "geometric",
+        "l_max": 4,
+        "normalize": true
+      },
+      "meridian": {
+        "max_lag": 3
+      }
+    }
+  },
+  "adstock_convention": "w[l] = alpha**l / sum_{j<L} alpha**j for l = 0..L-1, L = n_weights; lag 0 is the week of spend; spend before 2023-01-02 is zero (as the engines see it). PyMC-Marketing l_max = L; Meridian max_lag = L - 1 (max_lag + 1 weights).",
+  "saturation": {
+    "tv": {
+      "form": "hill",
+      "half_saturation": 1.1,
+      "slope": 1.6,
+      "x": "adstocked spend / its mean over the 156 weeks in that geo",
+      "reference_by_geo": {
+        "on_toronto": 8543.895485007837,
+        "on_ottawa": 1937.640677616874,
+        "on_hamilton_niagara": 1930.8021249231504,
+        "on_southwest": 3729.115986554909,
+        "on_rest": 4488.855058840952,
+        "qc_montreal": 9093.21207404873,
+        "qc_quebec": 1593.1029301982016,
+        "qc_rest": 7197.87811110496,
+        "bc_vancouver": 4374.430004591006,
+        "bc_rest": 4029.2460689154873,
+        "ab_calgary": 2412.5381986840152,
+        "ab_edmonton": 2354.7792838219866,
+        "ab_rest": 1787.5530819456415,
+        "mb": 2418.648278115542,
+        "sk": 1475.2719347788131,
+        "ns": 1591.0906890017638,
+        "nb": 1218.2973509766769,
+        "nl_pe": 997.1787402045604
+      },
+      "beta": 0.039426515690631374
+    },
+    "olv": {
+      "form": "hill",
+      "half_saturation": 1.0,
+      "slope": 1.2,
+      "x": "adstocked spend / its mean over the 156 weeks in that geo",
+      "reference_by_geo": {
+        "on_toronto": 4025.240398727475,
+        "on_ottawa": 729.8634284436404,
+        "on_hamilton_niagara": 831.9643347434178,
+        "on_southwest": 1709.3098536385903,
+        "on_rest": 2207.7938396024365,
+        "qc_montreal": 3870.4896363247567,
+        "qc_quebec": 725.0917898496019,
+        "qc_rest": 2567.743307554133,
+        "bc_vancouver": 1770.1293558560578,
+        "bc_rest": 1644.1286212355685,
+        "ab_calgary": 1187.6902570471336,
+        "ab_edmonton": 1003.6609733065507,
+        "ab_rest": 1028.4094467198347,
+        "mb": 912.6029697482572,
+        "sk": 822.926483013716,
+        "ns": 705.6490987246045,
+        "nb": 560.3151516210049,
+        "nl_pe": 463.3357813961079
+      },
+      "beta": 0.013262488385630941
+    },
+    "search": {
+      "form": "hill",
+      "half_saturation": 0.8,
+      "slope": 1.0,
+      "x": "adstocked spend / its mean over the 156 weeks in that geo",
+      "reference_by_geo": {
+        "on_toronto": 4219.1014102564095,
+        "on_ottawa": 752.5318520443519,
+        "on_hamilton_niagara": 820.5693549318548,
+        "on_southwest": 1650.6421483021481,
+        "on_rest": 2220.389714137214,
+        "qc_montreal": 2903.677677870178,
+        "qc_quebec": 566.3615448140447,
+        "qc_rest": 2277.273977823978,
+        "bc_vancouver": 1777.0214483714483,
+        "bc_rest": 1611.795368445368,
+        "ab_calgary": 1001.6203407253404,
+        "ab_edmonton": 958.1295893970891,
+        "ab_rest": 913.0217677292676,
+        "mb": 901.533339108339,
+        "sk": 771.6008679833677,
+        "ns": 659.0346107646106,
+        "nb": 530.1944144144143,
+        "nl_pe": 451.3343508893508
+      },
+      "beta": 0.022203486109025197
+    },
+    "social": {
+      "form": "hill",
+      "half_saturation": 1.2,
+      "slope": 1.0,
+      "x": "adstocked spend / its mean over the 156 weeks in that geo",
+      "reference_by_geo": {
+        "on_toronto": 4237.760791554889,
+        "on_ottawa": 751.3378598532896,
+        "on_hamilton_niagara": 693.1391809886485,
+        "on_southwest": 1892.5478578291402,
+        "on_rest": 2091.5505967732356,
+        "qc_montreal": 2932.0931350746414,
+        "qc_quebec": 613.5837142287811,
+        "qc_rest": 2816.7053187315687,
+        "bc_vancouver": 2066.9591728155824,
+        "bc_rest": 1918.8004089276685,
+        "ab_calgary": 1146.9591388233664,
+        "ab_edmonton": 1160.6804956692197,
+        "ab_rest": 851.9397834564915,
+        "mb": 942.3271331656437,
+        "sk": 942.9613958264739,
+        "ns": 634.7601950740299,
+        "nb": 598.6439685204277,
+        "nl_pe": 527.897220725851
+      },
+      "beta": 0.028303101725447408
+    },
+    "display": {
+      "form": "hill",
+      "half_saturation": 0.5,
+      "slope": 1.0,
+      "x": "adstocked spend / its mean over the 156 weeks in that geo",
+      "reference_by_geo": {
+        "on_toronto": 2479.3220101906636,
+        "on_ottawa": 444.09419748520713,
+        "on_hamilton_niagara": 533.0181833497699,
+        "on_southwest": 1279.8435420775807,
+        "on_rest": 1203.3801676528599,
+        "qc_montreal": 1593.9746963346483,
+        "qc_quebec": 328.09620027942145,
+        "qc_rest": 1149.1818113083498,
+        "bc_vancouver": 941.2141629684419,
+        "bc_rest": 893.3511456278765,
+        "ab_calgary": 576.2771297666009,
+        "ab_edmonton": 569.8491514628535,
+        "ab_rest": 479.1908760683762,
+        "mb": 455.5858970249836,
+        "sk": 492.7747509861934,
+        "ns": 345.2790906476003,
+        "nb": 297.05697855029587,
+        "nl_pe": 338.13161941157136
+      },
+      "beta": 0.00321929534365061
+    },
+    "audio": {
+      "form": "hill",
+      "half_saturation": 0.9,
+      "slope": 1.0,
+      "x": "adstocked spend / its mean over the 156 weeks in that geo",
+      "reference_by_geo": {
+        "on_toronto": 2279.1762117324865,
+        "on_ottawa": 449.7541488212642,
+        "on_hamilton_niagara": 467.56411392139125,
+        "on_southwest": 978.1427163569673,
+        "on_rest": 1361.62868959875,
+        "qc_montreal": 2321.1070909522323,
+        "qc_quebec": 355.75632933418353,
+        "qc_rest": 1447.1730994522795,
+        "bc_vancouver": 1057.8828003564138,
+        "bc_rest": 1000.046885557088,
+        "ab_calgary": 616.2922547369409,
+        "ab_edmonton": 663.789335085742,
+        "ab_rest": 534.3217059660986,
+        "mb": 451.87833459388105,
+        "sk": 441.6601143761771,
+        "ns": 382.0503618266573,
+        "nb": 293.4542132204278,
+        "nl_pe": 281.55442284211506
+      },
+      "beta": 0.010106379631087372
+    },
+    "influencer": {
+      "form": "hill",
+      "half_saturation": 1.5,
+      "slope": 1.0,
+      "x": "adstocked spend / its mean over the 156 weeks in that geo",
+      "reference_by_geo": {
+        "on_toronto": 425.5001923076923,
+        "on_ottawa": 96.46871794871794,
+        "on_hamilton_niagara": 95.09608974358973,
+        "on_southwest": 161.87455128205127,
+        "on_rest": 287.54198717948714,
+        "qc_montreal": 350.8736538461538,
+        "qc_quebec": 64.24532051282051,
+        "qc_rest": 275.58480769230766,
+        "bc_vancouver": 227.4444230769231,
+        "bc_rest": 164.71365384615382,
+        "ab_calgary": 125.03134615384614,
+        "ab_edmonton": 120.8951282051282,
+        "ab_rest": 121.65884615384613,
+        "mb": 102.89121794871794,
+        "sk": 87.56737179487179,
+        "ns": 81.36929487179485,
+        "nb": 47.10794871794871,
+        "nl_pe": 48.75051282051282
+      },
+      "beta": 0.006396988336040093
+    }
+  },
+  "outcome_equation": "revenue = B * (1 + brand + sum_c beta_c * sat_c) * exp(noise) * outage + spike; direct_c = B * beta_c * sat_c * exp(noise) * outage",
+  "brand_pathway": {
+    "awareness": "A[t] = floor + (1 - decay) * (A[t-1] - floor) + sum_c eta_c * sat_c[t], per geo, from A[-1] = a0",
+    "sales": "brand[t] = theta * (A[t - lag] - floor), A before week 0 = a0",
+    "channels": [
+      "tv",
+      "olv",
+      "social",
+      "audio",
+      "influencer"
+    ],
+    "share_of_brand_building_at_year1_pressure": {
+      "tv": 0.55,
+      "olv": 0.2,
+      "social": 0.13,
+      "audio": 0.1,
+      "influencer": 0.02
+    },
+    "eta": {
+      "tv": 0.011004603808953052,
+      "olv": 0.0034722290271325946,
+      "social": 0.0022721363731038474,
+      "audio": 0.0029424485122135527,
+      "influencer": 0.0010086782607616532
+    },
+    "decay_per_week": 0.035,
+    "half_life_weeks": 19.455573705631252,
+    "lag_weeks": 4,
+    "theta": 0.15909090909090912,
+    "floor_by_geo": {
+      "on_toronto": 0.2941450378164708,
+      "on_ottawa": 0.3049181524924287,
+      "on_hamilton_niagara": 0.27697019804932715,
+      "on_southwest": 0.31550077387081504,
+      "on_rest": 0.3273100652427632,
+      "qc_montreal": 0.2876386973461932,
+      "qc_quebec": 0.2986114752149205,
+      "qc_rest": 0.30439429241785726,
+      "bc_vancouver": 0.301058880645594,
+      "bc_rest": 0.3029781953568312,
+      "ab_calgary": 0.28862422957284484,
+      "ab_edmonton": 0.30317479121636104,
+      "ab_rest": 0.2919863281789275,
+      "mb": 0.3010108687180338,
+      "sk": 0.276502435011169,
+      "ns": 0.2882269991214878,
+      "nb": 0.28776626089565244,
+      "nl_pe": 0.31264380070347486
+    },
+    "a0_by_geo": {
+      "on_toronto": 0.515139048525171,
+      "on_ottawa": 0.5242126760142756,
+      "on_hamilton_niagara": 0.49830906666475294,
+      "on_southwest": 0.5360591865650512,
+      "on_rest": 0.5471663528351074,
+      "qc_montreal": 0.5010881291864915,
+      "qc_quebec": 0.5119474209085372,
+      "qc_rest": 0.5189687346059906,
+      "bc_vancouver": 0.5215572112136891,
+      "bc_rest": 0.5234340355063984,
+      "ab_calgary": 0.5078779911268259,
+      "ab_edmonton": 0.5221909001316485,
+      "ab_rest": 0.5119932732151454,
+      "mb": 0.5223906438575432,
+      "sk": 0.49855107637225266,
+      "ns": 0.5140089055333946,
+      "nb": 0.511837920945902,
+      "nl_pe": 0.5367289086629754
+    },
+    "steady_state_lift": 0.22,
+    "sales_lift_at_steady_state": 0.035,
+    "observed_series": "awareness column: a 4-week rolling tracker, pooled respondents, about 400 a week nationally split by population (at least 10 a geo)",
+    "survey_n_per_week_by_geo": {
+      "on_toronto": 67,
+      "on_ottawa": 12,
+      "on_hamilton_niagara": 13,
+      "on_southwest": 27,
+      "on_rest": 35,
+      "qc_montreal": 47,
+      "qc_quebec": 10,
+      "qc_rest": 37,
+      "bc_vancouver": 29,
+      "bc_rest": 26,
+      "ab_calgary": 16,
+      "ab_edmonton": 15,
+      "ab_rest": 15,
+      "mb": 15,
+      "sk": 12,
+      "ns": 11,
+      "nb": 10,
+      "nl_pe": 10
+    },
+    "true_awareness_mean_history": 0.51670583591745,
+    "search_link": "search queries (so search spend) rise 2% per awareness point above the floor; switch-off holds search spend as observed, so this path is not in any channel's ROI",
+    "control_warning": "awareness is a mediator: putting it in a model as a control takes the brand pathway out of the media channels' ROI"
+  },
+  "baseline": {
+    "sales_per_head_cad": 0.075,
+    "growth_per_year_mean_sd": [
+      0.025,
+      0.01
+    ],
+    "growth_by_geo": {
+      "on_toronto": 0.008849712772094835,
+      "on_ottawa": 0.022071241386554145,
+      "on_hamilton_niagara": 0.030458213376261905,
+      "on_southwest": 0.019983444996382625,
+      "on_rest": 0.03201828465158246,
+      "qc_montreal": 0.013829684493407171,
+      "qc_quebec": 0.006512337480820626,
+      "qc_rest": 0.036474851775567516,
+      "bc_vancouver": 0.034278398120702255,
+      "bc_rest": 0.0297763448873447,
+      "ab_calgary": 0.03360876819429939,
+      "ab_edmonton": 0.025760086230390205,
+      "ab_rest": 0.04255367590440495,
+      "mb": 0.031030085706100455,
+      "sk": 0.01935553004434182,
+      "ns": 0.010076211411299529,
+      "nb": 0.018385661623395035,
+      "nl_pe": 0.038733760734616436
+    },
+    "season": "1 + 0.2 * cos(2 pi (day of year - 195) / 365.25), mid-week day",
+    "temperature_effect": "exp(0.012 * anomaly in deg C)",
+    "price": {
+      "reference": 2.99,
+      "increases": [
+        [
+          "2023-04-03",
+          0.05
+        ],
+        [
+          "2024-03-04",
+          0.04
+        ],
+        [
+          "2025-03-03",
+          0.03
+        ]
+      ],
+      "elasticity_regular_units": -0.8,
+      "elasticity_promo_units": -2.2,
+      "revenue_factor": "(regular / P0)**(1 + e_regular) * (price / regular)**(1 + e_promo)"
+    },
+    "feature_lift_at_100_acv": 0.15,
+    "distribution": "revenue proportional to distribution_acv / 80.0",
+    "distribution_steps": [
+      [
+        "2024-05-06",
+        [
+          "QC"
+        ],
+        7.0
+      ],
+      [
+        "2025-02-03",
+        [
+          "ON"
+        ],
+        -5.0
+      ]
+    ],
+    "promo_groups": {
+      "ON": [
+        "ON"
+      ],
+      "QC": [
+        "QC"
+      ],
+      "West": [
+        "BC",
+        "AB",
+        "MB",
+        "SK"
+      ],
+      "Atlantic": [
+        "NS",
+        "NB",
+        "NL/PE"
+      ]
+    },
+    "holiday_lift": {
+      "good_friday": 0.04,
+      "victoria_day": 0.12,
+      "st_jean_baptiste": 0.1,
+      "canada_day": 0.12,
+      "civic_holiday": 0.1,
+      "labour_day": 0.08,
+      "thanksgiving": 0.03,
+      "christmas": -0.05
+    },
+    "holiday_rule": "lift on the week holding the day two days before the holiday; the holiday column flags those weeks",
+    "heat_wave": {
+      "weeks": [
+        "2024-07-08",
+        "2024-07-15"
+      ],
+      "provinces": [
+        "BC",
+        "AB"
+      ],
+      "degrees": 5.0
+    }
+  },
+  "holidays": [
+    {
+      "name": "good_friday",
+      "date": "2023-04-07",
+      "week": 13,
+      "week_start": "2023-04-03",
+      "provinces": "all",
+      "lift": 0.04
+    },
+    {
+      "name": "victoria_day",
+      "date": "2023-05-22",
+      "week": 19,
+      "week_start": "2023-05-15",
+      "provinces": "all",
+      "lift": 0.12
+    },
+    {
+      "name": "st_jean_baptiste",
+      "date": "2023-06-24",
+      "week": 24,
+      "week_start": "2023-06-19",
+      "provinces": [
+        "QC"
+      ],
+      "lift": 0.1
+    },
+    {
+      "name": "canada_day",
+      "date": "2023-07-01",
+      "week": 25,
+      "week_start": "2023-06-26",
+      "provinces": "all",
+      "lift": 0.12
+    },
+    {
+      "name": "civic_holiday",
+      "date": "2023-08-07",
+      "week": 30,
+      "week_start": "2023-07-31",
+      "provinces": [
+        "ON",
+        "BC",
+        "AB",
+        "MB",
+        "SK",
+        "NS",
+        "NB",
+        "NL/PE"
+      ],
+      "lift": 0.1
+    },
+    {
+      "name": "labour_day",
+      "date": "2023-09-04",
+      "week": 34,
+      "week_start": "2023-08-28",
+      "provinces": "all",
+      "lift": 0.08
+    },
+    {
+      "name": "thanksgiving",
+      "date": "2023-10-09",
+      "week": 39,
+      "week_start": "2023-10-02",
+      "provinces": "all",
+      "lift": 0.03
+    },
+    {
+      "name": "christmas",
+      "date": "2023-12-25",
+      "week": 50,
+      "week_start": "2023-12-18",
+      "provinces": "all",
+      "lift": -0.05
+    },
+    {
+      "name": "good_friday",
+      "date": "2024-03-29",
+      "week": 64,
+      "week_start": "2024-03-25",
+      "provinces": "all",
+      "lift": 0.04
+    },
+    {
+      "name": "victoria_day",
+      "date": "2024-05-20",
+      "week": 71,
+      "week_start": "2024-05-13",
+      "provinces": "all",
+      "lift": 0.12
+    },
+    {
+      "name": "st_jean_baptiste",
+      "date": "2024-06-24",
+      "week": 76,
+      "week_start": "2024-06-17",
+      "provinces": [
+        "QC"
+      ],
+      "lift": 0.1
+    },
+    {
+      "name": "canada_day",
+      "date": "2024-07-01",
+      "week": 77,
+      "week_start": "2024-06-24",
+      "provinces": "all",
+      "lift": 0.12
+    },
+    {
+      "name": "civic_holiday",
+      "date": "2024-08-05",
+      "week": 82,
+      "week_start": "2024-07-29",
+      "provinces": [
+        "ON",
+        "BC",
+        "AB",
+        "MB",
+        "SK",
+        "NS",
+        "NB",
+        "NL/PE"
+      ],
+      "lift": 0.1
+    },
+    {
+      "name": "labour_day",
+      "date": "2024-09-02",
+      "week": 86,
+      "week_start": "2024-08-26",
+      "provinces": "all",
+      "lift": 0.08
+    },
+    {
+      "name": "thanksgiving",
+      "date": "2024-10-14",
+      "week": 92,
+      "week_start": "2024-10-07",
+      "provinces": "all",
+      "lift": 0.03
+    },
+    {
+      "name": "christmas",
+      "date": "2024-12-25",
+      "week": 103,
+      "week_start": "2024-12-23",
+      "provinces": "all",
+      "lift": -0.05
+    },
+    {
+      "name": "good_friday",
+      "date": "2025-04-18",
+      "week": 119,
+      "week_start": "2025-04-14",
+      "provinces": "all",
+      "lift": 0.04
+    },
+    {
+      "name": "victoria_day",
+      "date": "2025-05-19",
+      "week": 123,
+      "week_start": "2025-05-12",
+      "provinces": "all",
+      "lift": 0.12
+    },
+    {
+      "name": "st_jean_baptiste",
+      "date": "2025-06-24",
+      "week": 128,
+      "week_start": "2025-06-16",
+      "provinces": [
+        "QC"
+      ],
+      "lift": 0.1
+    },
+    {
+      "name": "canada_day",
+      "date": "2025-07-01",
+      "week": 129,
+      "week_start": "2025-06-23",
+      "provinces": "all",
+      "lift": 0.12
+    },
+    {
+      "name": "civic_holiday",
+      "date": "2025-08-04",
+      "week": 134,
+      "week_start": "2025-07-28",
+      "provinces": [
+        "ON",
+        "BC",
+        "AB",
+        "MB",
+        "SK",
+        "NS",
+        "NB",
+        "NL/PE"
+      ],
+      "lift": 0.1
+    },
+    {
+      "name": "labour_day",
+      "date": "2025-09-01",
+      "week": 138,
+      "week_start": "2025-08-25",
+      "provinces": "all",
+      "lift": 0.08
+    },
+    {
+      "name": "thanksgiving",
+      "date": "2025-10-13",
+      "week": 144,
+      "week_start": "2025-10-06",
+      "provinces": "all",
+      "lift": 0.03
+    },
+    {
+      "name": "christmas",
+      "date": "2025-12-25",
+      "week": 155,
+      "week_start": "2025-12-22",
+      "provinces": "all",
+      "lift": -0.05
+    }
+  ],
+  "noise": {
+    "geo_ar_rho": 0.5,
+    "geo_ar_sd": 0.03,
+    "national_ar_rho": 0.7,
+    "national_ar_sd": 0.015,
+    "iid_sd_median_geo": 0.035,
+    "iid_sd_range": [
+      0.025,
+      0.1
+    ],
+    "iid_sd_by_geo": {
+      "on_toronto": 0.025,
+      "on_ottawa": 0.03926199848309913,
+      "on_hamilton_niagara": 0.03744254858372283,
+      "on_southwest": 0.02636759374687042,
+      "on_rest": 0.025,
+      "qc_montreal": 0.025,
+      "qc_quebec": 0.04505806742204216,
+      "qc_rest": 0.025,
+      "bc_vancouver": 0.025386624504761233,
+      "bc_rest": 0.02688275349176697,
+      "ab_calgary": 0.03391376540775653,
+      "ab_edmonton": 0.03465895191453173,
+      "ab_rest": 0.03535131823087094,
+      "mb": 0.03562683833204966,
+      "sk": 0.0387909421232937,
+      "ns": 0.041926793785736854,
+      "nb": 0.04685141159070064,
+      "nl_pe": 0.050648839768345326
+    }
+  },
+  "anomalies": [
+    {
+      "kind": "data outage",
+      "geo": "on_southwest",
+      "weeks": [
+        "2024-09-02",
+        "2024-09-09",
+        "2024-09-16"
+      ],
+      "what": "revenue reported at 55% of actual: a retail banner's point-of-sale feed was missing. Media and sales were normal.",
+      "in_truth": "ROIs use revenue as reported, as an engine would see it"
+    },
+    {
+      "kind": "one-off spike",
+      "geo": "ab_calgary",
+      "week": "2025-07-07",
+      "what": "a one-off bulk order for an event, worth 60% of that week's baseline revenue, unrelated to media",
+      "amount": 99099.56435592583,
+      "in_truth": "additive, so it cancels in every switch-off comparison"
+    }
+  ],
+  "calendars": {
+    "tv": [
+      {
+        "start": "2023-03-06",
+        "week": 9,
+        "weeks": 5,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-05-08",
+        "week": 18,
+        "weeks": 6,
+        "weight": 1.4
+      },
+      {
+        "start": "2023-07-03",
+        "week": 26,
+        "weeks": 4,
+        "weight": 0.8
+      },
+      {
+        "start": "2023-09-04",
+        "week": 35,
+        "weeks": 4,
+        "weight": 0.6
+      },
+      {
+        "start": "2023-11-20",
+        "week": 46,
+        "weeks": 3,
+        "weight": 0.8
+      },
+      {
+        "start": "2024-02-26",
+        "week": 60,
+        "weeks": 4,
+        "weight": 0.8
+      },
+      {
+        "start": "2024-04-29",
+        "week": 69,
+        "weeks": 7,
+        "weight": 1.2,
+        "regional_multiplier": {
+          "QC": 1.6
+        }
+      },
+      {
+        "start": "2024-07-08",
+        "week": 79,
+        "weeks": 5,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-09-16",
+        "week": 89,
+        "weeks": 4,
+        "weight": 0.7
+      },
+      {
+        "start": "2025-03-10",
+        "week": 114,
+        "weeks": 5,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-05-12",
+        "week": 123,
+        "weeks": 6,
+        "weight": 1.5
+      },
+      {
+        "start": "2025-07-14",
+        "week": 132,
+        "weeks": 4,
+        "weight": 0.6,
+        "regional_multiplier": {
+          "BC": 1.5,
+          "AB": 1.5
+        }
+      },
+      {
+        "start": "2025-08-25",
+        "week": 138,
+        "weeks": 3,
+        "weight": 1.0,
+        "regional_multiplier": {
+          "NS": 0.0,
+          "NB": 0.0,
+          "NL/PE": 0.0
+        }
+      },
+      {
+        "start": "2025-11-10",
+        "week": 149,
+        "weeks": 4,
+        "weight": 0.7
+      }
+    ],
+    "olv": [
+      {
+        "start": "2023-03-06",
+        "week": 9,
+        "weeks": 7,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-05-08",
+        "week": 18,
+        "weeks": 8,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-07-03",
+        "week": 26,
+        "weeks": 6,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-09-04",
+        "week": 35,
+        "weeks": 6,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-11-20",
+        "week": 46,
+        "weeks": 5,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-02-26",
+        "week": 60,
+        "weeks": 6,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-04-29",
+        "week": 69,
+        "weeks": 9,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-07-08",
+        "week": 79,
+        "weeks": 7,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-09-16",
+        "week": 89,
+        "weeks": 6,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-03-10",
+        "week": 114,
+        "weeks": 7,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-05-12",
+        "week": 123,
+        "weeks": 8,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-07-14",
+        "week": 132,
+        "weeks": 6,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-08-25",
+        "week": 138,
+        "weeks": 5,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-11-10",
+        "week": 149,
+        "weeks": 6,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-10-23",
+        "week": 42,
+        "weeks": 3,
+        "weight": 0.8
+      },
+      {
+        "start": "2024-08-19",
+        "week": 85,
+        "weeks": 3,
+        "weight": 0.8
+      },
+      {
+        "start": "2024-11-04",
+        "week": 96,
+        "weeks": 3,
+        "weight": 0.8
+      },
+      {
+        "start": "2025-10-06",
+        "week": 144,
+        "weeks": 4,
+        "weight": 0.8
+      }
+    ],
+    "audio": [
+      {
+        "start": "2023-04-17",
+        "week": 15,
+        "weeks": 8,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-07-10",
+        "week": 27,
+        "weeks": 6,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-04-08",
+        "week": 66,
+        "weeks": 6,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-06-17",
+        "week": 76,
+        "weeks": 10,
+        "weight": 0.8
+      },
+      {
+        "start": "2025-04-21",
+        "week": 120,
+        "weeks": 8,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-07-28",
+        "week": 134,
+        "weeks": 6,
+        "weight": 1.2
+      },
+      {
+        "start": "2025-11-03",
+        "week": 148,
+        "weeks": 4,
+        "weight": 0.8
+      }
+    ],
+    "influencer": [
+      {
+        "start": "2023-05-22",
+        "week": 20,
+        "weeks": 2,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-07-31",
+        "week": 30,
+        "weeks": 2,
+        "weight": 1.0
+      },
+      {
+        "start": "2023-12-04",
+        "week": 48,
+        "weeks": 2,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-03-25",
+        "week": 64,
+        "weeks": 2,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-07-01",
+        "week": 78,
+        "weeks": 2,
+        "weight": 1.0
+      },
+      {
+        "start": "2024-10-07",
+        "week": 92,
+        "weeks": 2,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-05-05",
+        "week": 122,
+        "weeks": 2,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-07-21",
+        "week": 133,
+        "weeks": 2,
+        "weight": 1.0
+      },
+      {
+        "start": "2025-11-24",
+        "week": 151,
+        "weeks": 2,
+        "weight": 1.0
+      }
+    ],
+    "social_quarterly_levels": {
+      "2023": [
+        0.85,
+        1.5,
+        0.6,
+        1.15
+      ],
+      "2024": [
+        1.5,
+        0.6,
+        1.15,
+        0.85
+      ],
+      "2025": [
+        0.6,
+        1.15,
+        0.85,
+        1.5
+      ]
+    },
+    "display": "always on, one level",
+    "search": "always on, follows demand",
+    "note": "week is the panel week (0 = 2023-01-02); weights are relative within a channel; each year is scaled to annual_budget"
+  },
+  "annual_budget": {
+    "tv": 3200000.0,
+    "olv": 1400000.0,
+    "search": 1300000.0,
+    "social": 1400000.0,
+    "display": 750000.0,
+    "audio": 800000.0,
+    "influencer": 150000.0
+  },
+  "planned_windows_note": "Lift per planned window, from the generator itself (window_truth): noise-free revenue as it happened minus revenue with the change undone, over the treated geos and the measured weeks (changed weeks plus a cool-down of the channel's adstock length minus one week; weeks past 2025-12-22 come from the noise-free tail). Brand effects continue after that: lift_after_measured_weeks. spend_change and lift are as happened minus without the change, so a go-dark gives negative numbers. Social's windows are national (no untreated geos): an engine can't measure them as geo tests; they are listed because they are planned changes.",
+  "planned_windows": [
+    {
+      "id": "tv_qc_2024_w17",
+      "channel": "tv",
+      "kind": "spend_change",
+      "describe": "TV flight at weight 1.2 with {'QC': 1.6} in those provinces; without the change, weight 1.2 there too",
+      "geos": [
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest"
+      ],
+      "changed_weeks": {
+        "first": "2024-04-29",
+        "last": "2024-06-10",
+        "n": 7,
+        "panel_weeks": [
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75
+        ]
+      },
+      "cool_down_weeks": 12,
+      "measured_weeks": {
+        "first": "2024-04-29",
+        "last": "2024-09-02",
+        "n": 19,
+        "past_history": 0
+      },
+      "spend_actual": 572849.56,
+      "spend_without_change": 358030.9600000001,
+      "spend_change": 214818.6,
+      "lift": 63501.729226686024,
+      "lift_direct": 47407.1062497293,
+      "lift_after_measured_weeks": 35243.35015351549
+    },
+    {
+      "id": "tv_ab_bc_2025_w28",
+      "channel": "tv",
+      "kind": "spend_change",
+      "describe": "TV flight at weight 0.6 with {'BC': 1.5, 'AB': 1.5} in those provinces; without the change, weight 0.6 there too",
+      "geos": [
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest"
+      ],
+      "changed_weeks": {
+        "first": "2025-07-14",
+        "last": "2025-08-04",
+        "n": 4,
+        "panel_weeks": [
+          132,
+          133,
+          134,
+          135
+        ]
+      },
+      "cool_down_weeks": 12,
+      "measured_weeks": {
+        "first": "2025-07-14",
+        "last": "2025-10-27",
+        "n": 16,
+        "past_history": 0
+      },
+      "spend_actual": 128204.0,
+      "spend_without_change": 85469.33,
+      "spend_change": 42734.670000000006,
+      "lift": 46184.92992651643,
+      "lift_direct": 35653.5543952966,
+      "lift_after_measured_weeks": 28243.7179017022
+    },
+    {
+      "id": "tv_nb_nlpe_ns_2025_w34",
+      "channel": "tv",
+      "kind": "go_dark",
+      "describe": "TV flight at weight 1.0 with {'NS': 0.0, 'NB': 0.0, 'NL/PE': 0.0} in those provinces; without the change, weight 1.0 there too",
+      "geos": [
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2025-08-25",
+        "last": "2025-09-08",
+        "n": 3,
+        "panel_weeks": [
+          138,
+          139,
+          140
+        ]
+      },
+      "cool_down_weeks": 12,
+      "measured_weeks": {
+        "first": "2025-08-25",
+        "last": "2025-12-01",
+        "n": 15,
+        "past_history": 0
+      },
+      "spend_actual": 0.0,
+      "spend_without_change": 29012.879999999997,
+      "spend_change": -29012.879999999997,
+      "lift": -35215.43224225262,
+      "lift_direct": -27917.25679236956,
+      "lift_after_measured_weeks": -23144.102590691677
+    },
+    {
+      "id": "social_2023_q2",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 1.5 in 2023 Q2; without the change, the previous quarter's level 0.85 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2023-04-03",
+        "last": "2023-06-26",
+        "n": 13,
+        "panel_weeks": [
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24,
+          25
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2023-04-03",
+        "last": "2023-07-24",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 511794.15,
+      "spend_without_change": 290016.72,
+      "spend_change": 221777.43,
+      "lift": 181939.69045907832,
+      "lift_direct": 168985.26459768886,
+      "lift_after_measured_weeks": 46159.73906437255
+    },
+    {
+      "id": "social_2023_q3",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 0.6 in 2023 Q3; without the change, the previous quarter's level 1.5 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2023-07-03",
+        "last": "2023-09-25",
+        "n": 13,
+        "panel_weeks": [
+          26,
+          27,
+          28,
+          29,
+          30,
+          31,
+          32,
+          33,
+          34,
+          35,
+          36,
+          37,
+          38
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2023-07-03",
+        "last": "2023-10-23",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 206448.51,
+      "spend_without_change": 516121.25,
+      "spend_change": -309672.74,
+      "lift": -284676.7729431236,
+      "lift_direct": -266871.7777658663,
+      "lift_after_measured_weeks": -65721.03135574928
+    },
+    {
+      "id": "social_2023_q4",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 1.15 in 2023 Q4; without the change, the previous quarter's level 0.6 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2023-10-02",
+        "last": "2023-12-25",
+        "n": 13,
+        "panel_weeks": [
+          39,
+          40,
+          41,
+          42,
+          43,
+          44,
+          45,
+          46,
+          47,
+          48,
+          49,
+          50,
+          51
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2023-10-02",
+        "last": "2024-01-22",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 405045.05000000005,
+      "spend_without_change": 211327.77,
+      "spend_change": 193717.28000000003,
+      "lift": 155510.40338471715,
+      "lift_direct": 145427.4482529983,
+      "lift_after_measured_weeks": 50757.8086018783
+    },
+    {
+      "id": "social_2024_q1",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 1.5 in 2024 Q1; without the change, the previous quarter's level 1.15 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2024-01-01",
+        "last": "2024-03-25",
+        "n": 13,
+        "panel_weeks": [
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63,
+          64
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2024-01-01",
+        "last": "2024-04-22",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 519470.73,
+      "spend_without_change": 398260.87,
+      "spend_change": 121209.86000000002,
+      "lift": 66412.96319341514,
+      "lift_direct": 61297.30335742708,
+      "lift_after_measured_weeks": 23957.561155241143
+    },
+    {
+      "id": "social_2024_q2",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 0.6 in 2024 Q2; without the change, the previous quarter's level 1.5 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2024-04-01",
+        "last": "2024-06-24",
+        "n": 13,
+        "panel_weeks": [
+          65,
+          66,
+          67,
+          68,
+          69,
+          70,
+          71,
+          72,
+          73,
+          74,
+          75,
+          76,
+          77
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2024-04-01",
+        "last": "2024-07-22",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 203489.31,
+      "spend_without_change": 508723.42,
+      "spend_change": -305234.11,
+      "lift": -297391.11353056785,
+      "lift_direct": -275480.10762320965,
+      "lift_after_measured_weeks": -73574.36258248171
+    },
+    {
+      "id": "social_2024_q3",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 1.15 in 2024 Q3; without the change, the previous quarter's level 0.6 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2024-07-01",
+        "last": "2024-09-23",
+        "n": 13,
+        "panel_weeks": [
+          78,
+          79,
+          80,
+          81,
+          82,
+          83,
+          84,
+          85,
+          86,
+          87,
+          88,
+          89,
+          90
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2024-07-01",
+        "last": "2024-10-21",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 398142.86,
+      "spend_without_change": 207726.71000000002,
+      "spend_change": 190416.14999999997,
+      "lift": 223817.19403470997,
+      "lift_direct": 209645.2913602906,
+      "lift_after_measured_weeks": 49356.17523614079
+    },
+    {
+      "id": "social_2024_q4",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 0.85 in 2024 Q4; without the change, the previous quarter's level 1.15 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2024-09-30",
+        "last": "2024-12-23",
+        "n": 13,
+        "panel_weeks": [
+          91,
+          92,
+          93,
+          94,
+          95,
+          96,
+          97,
+          98,
+          99,
+          100,
+          101,
+          102,
+          103
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2024-09-30",
+        "last": "2025-01-20",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 278897.16,
+      "spend_without_change": 377331.26,
+      "spend_change": -98434.09999999999,
+      "lift": -81467.08616260337,
+      "lift_direct": -76434.82433858681,
+      "lift_after_measured_weeks": -25029.18562710045
+    },
+    {
+      "id": "social_2025_q1",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 0.6 in 2025 Q1; without the change, the previous quarter's level 0.85 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2024-12-30",
+        "last": "2025-03-24",
+        "n": 13,
+        "panel_weeks": [
+          104,
+          105,
+          106,
+          107,
+          108,
+          109,
+          110,
+          111,
+          112,
+          113,
+          114,
+          115,
+          116
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2024-12-30",
+        "last": "2025-04-21",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 190022.95,
+      "spend_without_change": 269199.13,
+      "spend_change": -79176.18,
+      "lift": -80024.41426152793,
+      "lift_direct": -73979.75858173995,
+      "lift_after_measured_weeks": -27892.711520069046
+    },
+    {
+      "id": "social_2025_q2",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 1.15 in 2025 Q2; without the change, the previous quarter's level 0.6 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2025-03-31",
+        "last": "2025-06-23",
+        "n": 13,
+        "panel_weeks": [
+          117,
+          118,
+          119,
+          120,
+          121,
+          122,
+          123,
+          124,
+          125,
+          126,
+          127,
+          128,
+          129
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2025-03-31",
+        "last": "2025-07-21",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 400286.51,
+      "spend_without_change": 208845.08000000002,
+      "spend_change": 191441.43,
+      "lift": 209987.76781460724,
+      "lift_direct": 194657.8676934355,
+      "lift_after_measured_weeks": 54316.03841377783
+    },
+    {
+      "id": "social_2025_q3",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 0.85 in 2025 Q3; without the change, the previous quarter's level 1.15 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2025-06-30",
+        "last": "2025-09-22",
+        "n": 13,
+        "panel_weeks": [
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2025-06-30",
+        "last": "2025-10-20",
+        "n": 17,
+        "past_history": 0
+      },
+      "spend_actual": 302286.73,
+      "spend_without_change": 408976.16000000003,
+      "spend_change": -106689.43,
+      "lift": -107699.54282432268,
+      "lift_direct": -100578.80620023899,
+      "lift_after_measured_weeks": -23979.819784517334
+    },
+    {
+      "id": "social_2025_q4",
+      "channel": "social",
+      "kind": "spend_change",
+      "describe": "social at level 1.5 in 2025 Q4; without the change, the previous quarter's level 0.85 (national: no untreated geos)",
+      "geos": [
+        "on_toronto",
+        "on_ottawa",
+        "on_hamilton_niagara",
+        "on_southwest",
+        "on_rest",
+        "qc_montreal",
+        "qc_quebec",
+        "qc_rest",
+        "bc_vancouver",
+        "bc_rest",
+        "ab_calgary",
+        "ab_edmonton",
+        "ab_rest",
+        "mb",
+        "sk",
+        "ns",
+        "nb",
+        "nl_pe"
+      ],
+      "changed_weeks": {
+        "first": "2025-09-29",
+        "last": "2025-12-22",
+        "n": 13,
+        "panel_weeks": [
+          143,
+          144,
+          145,
+          146,
+          147,
+          148,
+          149,
+          150,
+          151,
+          152,
+          153,
+          154,
+          155
+        ]
+      },
+      "cool_down_weeks": 4,
+      "measured_weeks": {
+        "first": "2025-09-29",
+        "last": "2026-01-19",
+        "n": 17,
+        "past_history": 4
+      },
+      "spend_actual": 507403.92,
+      "spend_without_change": 287528.89,
+      "spend_change": 219875.03000000003,
+      "lift": 164627.5280962313,
+      "lift_direct": 154328.37239907976,
+      "lift_after_measured_weeks": 48863.22979129833
+    }
+  ],
+  "identification": {
+    "tv": {
+      "on_air_weeks": 64,
+      "share_of_budget": 0.35555555555555557,
+      "national_on_air_p90_over_p10": 2.214523388911619,
+      "national_on_air_cv": 0.30175499067924827,
+      "geo_week_on_air_p90_over_p10": 2.291354558629976,
+      "corr_with_baseline_sales": 0.35393401611638514,
+      "designed": "identifiable",
+      "why": "14 flights at weights 0.6 to 1.5 with dark weeks between, plus a Quebec heavy-up, a western heavy-up and an Atlantic dark flight"
+    },
+    "olv": {
+      "on_air_weeks": 104,
+      "share_of_budget": 0.15555555555555556,
+      "national_on_air_p90_over_p10": 1.2362241594580445,
+      "national_on_air_cv": 0.07785659871583263,
+      "geo_week_on_air_p90_over_p10": 1.283852560266975,
+      "corr_with_baseline_sales": 0.48927494738555616,
+      "designed": "partly identifiable",
+      "why": "mostly on air with TV (and two weeks past it); four solo flights at a single weight separate it from TV, but its curve shape rests on little",
+      "corr_with_tv": 0.5845053744005954,
+      "solo_weeks": 40
+    },
+    "search": {
+      "on_air_weeks": 156,
+      "share_of_budget": 0.14444444444444443,
+      "national_on_air_p90_over_p10": 1.6763281001640045,
+      "national_on_air_cv": 0.19894279951249014,
+      "geo_week_on_air_p90_over_p10": 1.8237676413287536,
+      "corr_with_baseline_sales": 0.9491620643126367,
+      "designed": "confounded",
+      "why": "spend follows demand (season, holidays, promotions, temperature, awareness), so an observational model will tend to over-credit it"
+    },
+    "social": {
+      "on_air_weeks": 156,
+      "share_of_budget": 0.15555555555555556,
+      "national_on_air_p90_over_p10": 2.657972490041697,
+      "national_on_air_cv": 0.3583131245072687,
+      "geo_week_on_air_p90_over_p10": 2.7264780412590537,
+      "corr_with_baseline_sales": -0.09665838287425935,
+      "designed": "identifiable",
+      "why": "always on at four planned levels spanning 2.5x, rotated across quarters so the level doesn't follow the season"
+    },
+    "display": {
+      "on_air_weeks": 156,
+      "share_of_budget": 0.08333333333333333,
+      "national_on_air_p90_over_p10": 1.0845276294011095,
+      "national_on_air_cv": 0.03140985985932462,
+      "geo_week_on_air_p90_over_p10": 1.1155948205098238,
+      "corr_with_baseline_sales": -0.030238469924486144,
+      "designed": "not identifiable (curve)",
+      "why": "always on at one steady level (weekly spend within a few percent of its mean): the data hold one point of its curve, so the shape and any spend level away from today are prior-driven"
+    },
+    "audio": {
+      "on_air_weeks": 48,
+      "share_of_budget": 0.08888888888888889,
+      "national_on_air_p90_over_p10": 1.3618851143893012,
+      "national_on_air_cv": 0.14302683861709709,
+      "geo_week_on_air_p90_over_p10": 1.489923463193504,
+      "corr_with_baseline_sales": 0.49318045822229695,
+      "designed": "partly identifiable",
+      "why": "spring and summer flights at weights 0.8 to 1.2, overlapping the season and partly TV"
+    },
+    "influencer": {
+      "on_air_weeks": 18,
+      "share_of_budget": 0.016666666666666666,
+      "national_on_air_p90_over_p10": 1.0247976635320142,
+      "national_on_air_cv": 0.010030002647450628,
+      "geo_week_on_air_p90_over_p10": 1.1240757883942512,
+      "corr_with_baseline_sales": 0.14627905453393036,
+      "designed": "not measurable",
+      "why": "about 1.7% of the budget in nine two-week national bursts; its whole effect is a fraction of the weekly noise"
+    }
+  },
+  "curves": {
+    "tv": [
+      {
+        "multiplier": 0.25,
+        "spend": 2399999.9850000003,
+        "incremental_total": 3984880.5821830034,
+        "incremental_direct": 2028918.998023327
+      },
+      {
+        "multiplier": 0.5,
+        "spend": 4799999.970000001,
+        "incremental_total": 8664120.519752145,
+        "incremental_direct": 4415821.556070641
+      },
+      {
+        "multiplier": 0.75,
+        "spend": 7199999.955,
+        "incremental_total": 12306525.36090231,
+        "incremental_direct": 6276816.021554926
+      },
+      {
+        "multiplier": 1.0,
+        "spend": 9599999.940000001,
+        "incremental_total": 15060113.541849017,
+        "incremental_direct": 7684475.806852006
+      },
+      {
+        "multiplier": 1.25,
+        "spend": 11999999.925,
+        "incremental_total": 17177840.877765357,
+        "incremental_direct": 8766782.813683344
+      },
+      {
+        "multiplier": 1.5,
+        "spend": 14399999.91,
+        "incremental_total": 18845761.29246688,
+        "incremental_direct": 9618521.121122755
+      },
+      {
+        "multiplier": 1.75,
+        "spend": 16799999.895,
+        "incremental_total": 20189393.348151267,
+        "incremental_direct": 10303881.300619597
+      },
+      {
+        "multiplier": 2.0,
+        "spend": 19199999.880000003,
+        "incremental_total": 21293458.148041308,
+        "incremental_direct": 10866290.097187508
+      },
+      {
+        "multiplier": 2.5,
+        "spend": 23999999.85,
+        "incremental_total": 22999105.840016723,
+        "incremental_direct": 11733255.867620118
+      },
+      {
+        "multiplier": 3.0,
+        "spend": 28799999.82,
+        "incremental_total": 24255768.80921364,
+        "incremental_direct": 12369972.409232987
+      }
+    ],
+    "olv": [
+      {
+        "multiplier": 0.25,
+        "spend": 1049999.9975,
+        "incremental_total": 1967289.030030489,
+        "incremental_direct": 1044863.6032274674
+      },
+      {
+        "multiplier": 0.5,
+        "spend": 2099999.995,
+        "incremental_total": 3563870.660836816,
+        "incremental_direct": 1891111.0365263596
+      },
+      {
+        "multiplier": 0.75,
+        "spend": 3149999.9924999997,
+        "incremental_total": 4710696.540260732,
+        "incremental_direct": 2497522.145391887
+      },
+      {
+        "multiplier": 1.0,
+        "spend": 4199999.99,
+        "incremental_total": 5553044.013402104,
+        "incremental_direct": 2941850.573715983
+      },
+      {
+        "multiplier": 1.25,
+        "spend": 5249999.987500001,
+        "incremental_total": 6191815.270319521,
+        "incremental_direct": 3277991.257224201
+      },
+      {
+        "multiplier": 1.5,
+        "spend": 6299999.984999999,
+        "incremental_total": 6690564.629276395,
+        "incremental_direct": 3539842.4473665664
+      },
+      {
+        "multiplier": 1.75,
+        "spend": 7349999.9825,
+        "incremental_total": 7089805.801085591,
+        "incremental_direct": 3748984.550638953
+      },
+      {
+        "multiplier": 2.0,
+        "spend": 8399999.98,
+        "incremental_total": 7416164.310498476,
+        "incremental_direct": 3919581.924542858
+      },
+      {
+        "multiplier": 2.5,
+        "spend": 10499999.975000001,
+        "incremental_total": 7917077.630028188,
+        "incremental_direct": 4180649.677067941
+      },
+      {
+        "multiplier": 3.0,
+        "spend": 12599999.969999999,
+        "incremental_total": 8283160.73186183,
+        "incremental_direct": 4370715.329916816
+      }
+    ],
+    "search": [
+      {
+        "multiplier": 0.25,
+        "spend": 975000.0575,
+        "incremental_total": 2546679.282503605,
+        "incremental_direct": 2546679.282503668
+      },
+      {
+        "multiplier": 0.5,
+        "spend": 1950000.115,
+        "incremental_total": 4079278.047226131,
+        "incremental_direct": 4079278.0472261384
+      },
+      {
+        "multiplier": 0.75,
+        "spend": 2925000.1725000003,
+        "incremental_total": 5108862.443368256,
+        "incremental_direct": 5108862.443368308
+      },
+      {
+        "multiplier": 1.0,
+        "spend": 3900000.23,
+        "incremental_total": 5850097.138929546,
+        "incremental_direct": 5850097.138929563
+      },
+      {
+        "multiplier": 1.25,
+        "spend": 4875000.2875,
+        "incremental_total": 6410004.805306494,
+        "incremental_direct": 6410004.8053065315
+      },
+      {
+        "multiplier": 1.5,
+        "spend": 5850000.345000001,
+        "incremental_total": 6848218.409593523,
+        "incremental_direct": 6848218.4095935095
+      },
+      {
+        "multiplier": 1.75,
+        "spend": 6825000.4025,
+        "incremental_total": 7200697.495247602,
+        "incremental_direct": 7200697.495247623
+      },
+      {
+        "multiplier": 2.0,
+        "spend": 7800000.46,
+        "incremental_total": 7490454.109356105,
+        "incremental_direct": 7490454.109356148
+      },
+      {
+        "multiplier": 2.5,
+        "spend": 9750000.575,
+        "incremental_total": 7938820.47564739,
+        "incremental_direct": 7938820.47564742
+      },
+      {
+        "multiplier": 3.0,
+        "spend": 11700000.690000001,
+        "incremental_total": 8269762.700144231,
+        "incremental_direct": 8269762.700144332
+      }
+    ],
+    "social": [
+      {
+        "multiplier": 0.25,
+        "spend": 1050000.0225,
+        "incremental_total": 2911418.0417360663,
+        "incremental_direct": 2254017.8069956275
+      },
+      {
+        "multiplier": 0.5,
+        "spend": 2100000.045,
+        "incremental_total": 4934694.674841464,
+        "incremental_direct": 3818667.5957861417
+      },
+      {
+        "multiplier": 0.75,
+        "spend": 3150000.0675,
+        "incremental_total": 6436017.152229965,
+        "incremental_direct": 4978624.861033674
+      },
+      {
+        "multiplier": 1.0,
+        "spend": 4200000.09,
+        "incremental_total": 7600155.916739285,
+        "incremental_direct": 5877400.307343749
+      },
+      {
+        "multiplier": 1.25,
+        "spend": 5250000.1125,
+        "incremental_total": 8532100.434723198,
+        "incremental_direct": 6596467.6313283285
+      },
+      {
+        "multiplier": 1.5,
+        "spend": 6300000.135,
+        "incremental_total": 9296545.081735015,
+        "incremental_direct": 7185990.419765571
+      },
+      {
+        "multiplier": 1.75,
+        "spend": 7350000.157500001,
+        "incremental_total": 9935791.813826978,
+        "incremental_direct": 7678745.439835562
+      },
+      {
+        "multiplier": 2.0,
+        "spend": 8400000.18,
+        "incremental_total": 10478789.958019853,
+        "incremental_direct": 8097148.762347214
+      },
+      {
+        "multiplier": 2.5,
+        "spend": 10500000.225,
+        "incremental_total": 11352678.655962944,
+        "incremental_direct": 8770201.755549531
+      },
+      {
+        "multiplier": 3.0,
+        "spend": 12600000.27,
+        "incremental_total": 12026128.814560473,
+        "incremental_direct": 9288608.711852461
+      }
+    ],
+    "display": [
+      {
+        "multiplier": 0.25,
+        "spend": 562500.03,
+        "incremental_total": 506121.8395060301,
+        "incremental_direct": 506121.8395059762
+      },
+      {
+        "multiplier": 0.5,
+        "spend": 1125000.06,
+        "incremental_total": 759128.5667504668,
+        "incremental_direct": 759128.5667504864
+      },
+      {
+        "multiplier": 0.75,
+        "spend": 1687500.0899999999,
+        "incremental_total": 910949.351346612,
+        "incremental_direct": 910949.351346627
+      },
+      {
+        "multiplier": 1.0,
+        "spend": 2250000.12,
+        "incremental_total": 1012178.2867155671,
+        "incremental_direct": 1012178.2867155481
+      },
+      {
+        "multiplier": 1.25,
+        "spend": 2812500.15,
+        "incremental_total": 1084494.6519455314,
+        "incremental_direct": 1084494.6519455293
+      },
+      {
+        "multiplier": 1.5,
+        "spend": 3375000.1799999997,
+        "incremental_total": 1138738.392679453,
+        "incremental_direct": 1138738.392679437
+      },
+      {
+        "multiplier": 1.75,
+        "spend": 3937500.21,
+        "incremental_total": 1180932.2476870418,
+        "incremental_direct": 1180932.2476869833
+      },
+      {
+        "multiplier": 2.0,
+        "spend": 4500000.24,
+        "incremental_total": 1214690.2462067008,
+        "incremental_direct": 1214690.246206659
+      },
+      {
+        "multiplier": 2.5,
+        "spend": 5625000.3,
+        "incremental_total": 1265332.4586914778,
+        "incremental_direct": 1265332.4586914955
+      },
+      {
+        "multiplier": 3.0,
+        "spend": 6750000.359999999,
+        "incremental_total": 1301509.5504605174,
+        "incremental_direct": 1301509.5504604974
+      }
+    ],
+    "audio": [
+      {
+        "multiplier": 0.25,
+        "spend": 599999.9675,
+        "incremental_total": 1649645.6655903459,
+        "incremental_direct": 856549.1609847874
+      },
+      {
+        "multiplier": 0.5,
+        "spend": 1199999.935,
+        "incremental_total": 2330596.8279275894,
+        "incremental_direct": 1215079.568581453
+      },
+      {
+        "multiplier": 0.75,
+        "spend": 1799999.9025,
+        "incremental_total": 2721412.9508414865,
+        "incremental_direct": 1422498.3599635889
+      },
+      {
+        "multiplier": 1.0,
+        "spend": 2399999.87,
+        "incremental_total": 2982181.5163764954,
+        "incremental_direct": 1561657.0595229794
+      },
+      {
+        "multiplier": 1.25,
+        "spend": 2999999.8375000004,
+        "incremental_total": 3172060.0941660404,
+        "incremental_direct": 1663400.900637229
+      },
+      {
+        "multiplier": 1.5,
+        "spend": 3599999.805,
+        "incremental_total": 3318438.6684841514,
+        "incremental_direct": 1742088.6151865148
+      },
+      {
+        "multiplier": 1.75,
+        "spend": 4199999.7725,
+        "incremental_total": 3435903.2755396366,
+        "incremental_direct": 1805399.035026738
+      },
+      {
+        "multiplier": 2.0,
+        "spend": 4799999.74,
+        "incremental_total": 3533006.8549104333,
+        "incremental_direct": 1857850.3899446325
+      },
+      {
+        "multiplier": 2.5,
+        "spend": 5999999.675000001,
+        "incremental_total": 3685855.024777293,
+        "incremental_direct": 1940630.2939523845
+      },
+      {
+        "multiplier": 3.0,
+        "spend": 7199999.61,
+        "incremental_total": 3802316.3834695816,
+        "incremental_direct": 2003888.1785433083
+      }
+    ],
+    "influencer": [
+      {
+        "multiplier": 0.25,
+        "spend": 112499.9875,
+        "incremental_total": 422065.8600310087,
+        "incremental_direct": 277250.6251401128
+      },
+      {
+        "multiplier": 0.5,
+        "spend": 224999.975,
+        "incremental_total": 588809.0019828677,
+        "incremental_direct": 386721.5987020626
+      },
+      {
+        "multiplier": 0.75,
+        "spend": 337499.9625,
+        "incremental_total": 687592.3457125425,
+        "incremental_direct": 451571.1852240474
+      },
+      {
+        "multiplier": 1.0,
+        "spend": 449999.95,
+        "incremental_total": 756057.5185323954,
+        "incremental_direct": 496522.74338817055
+      },
+      {
+        "multiplier": 1.25,
+        "spend": 562499.9375,
+        "incremental_total": 807676.3973282576,
+        "incremental_direct": 530420.1199981556
+      },
+      {
+        "multiplier": 1.5,
+        "spend": 674999.925,
+        "incremental_total": 848691.4095342159,
+        "incremental_direct": 557359.9083454543
+      },
+      {
+        "multiplier": 1.75,
+        "spend": 787499.9125000001,
+        "incremental_total": 882469.6319277883,
+        "incremental_direct": 579551.3021493572
+      },
+      {
+        "multiplier": 2.0,
+        "spend": 899999.9,
+        "incremental_total": 911020.5047444701,
+        "incremental_direct": 598312.5723347857
+      },
+      {
+        "multiplier": 2.5,
+        "spend": 1124999.875,
+        "incremental_total": 957181.7640744448,
+        "incremental_direct": 628655.1997719426
+      },
+      {
+        "multiplier": 3.0,
+        "spend": 1349999.85,
+        "incremental_total": 993390.1783941984,
+        "incremental_direct": 652464.8054769251
+      }
+    ]
+  }
+}

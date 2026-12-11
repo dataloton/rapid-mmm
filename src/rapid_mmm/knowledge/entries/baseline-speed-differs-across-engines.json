@@ -1,0 +1,48 @@
+{
+  "id": "baseline-speed-differs-across-engines",
+  "title": "Engines' baselines move at different speeds",
+  "status": "hypothesis",
+  "status_note": "The mismatch is in business D's v0.9 configs, but no fit has shown how much it moved the answers.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "baseline_speed",
+    "reads": [
+      "each engine's fit config: hb model_spec.baseline (spline knots), Meridian model_spec.knots, PyMC-Marketing model_spec.time_varying_intercept and intercept_lengthscale, over the fit's weeks (Phase 2: export it in model_info.json)"
+    ],
+    "fires_when": "Some engines have a smooth baseline and others none (a trend or a constant), or their typical timescales (knot spacing; a lengthscale prior's median) differ by more than max_ratio.",
+    "thresholds": {
+      "max_ratio": 2.0
+    },
+    "thresholds_chosen": "Chosen by Claude on 2026-12-09 from the R23 c2 decision (match the 12.9-week knot spacing), before applying it. The first rule (knot spacing inside the lengthscale prior's 90% interval) let PyMC-Marketing's default prior through (median about 2.4 weeks), which R23 c2 had called too fast; it was replaced by the median rule before this entry was used. The plan's prior sits at 1.9 times the knot spacing."
+  },
+  "diagnosis": "Engines that let the baseline move at different speeds split the same data differently: a rigid baseline leaves seasonal or brand movement for media to explain, a fast one can absorb media's own effect. Business D's v0.9 configs gave hb and PyMC-Marketing a trend only and Meridian 13 knots (12.9 weeks); PyMC-Marketing's default lengthscale prior (90% 1.2 to 13.7 weeks) would have been faster still. Their disagreement then mixes media with baseline.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Match baseline speed across engines: hb spline and Meridian on 13 knots, PyMC-Marketing's lengthscale prior with 5% at the knot spacing.",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "model_spec.baseline, knots, intercept_lengthscale"
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business D",
+      "run": "data/business_d/configs/hb_before.json, pymc_before.json, meridian.json and the *_plan.json configs",
+      "shows": "The before configs mix trend-only and 13-knot baselines; the plan configs match.",
+      "test": "tests/test_knowledge.py::test_baseline_speed_fires_on_business_d_before_configs"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#a-smooth-baseline-on-13-knots-r23-q4-and-c2"
+  ],
+  "learnings": [
+    "docs/learnings/engines.md#pymc-marketings-time-varying-intercept-the-lengthscale-is-in-weeks"
+  ],
+  "grade_cap": "B",
+  "shared_blind_spot": false,
+  "added": "2026-12-09"
+}

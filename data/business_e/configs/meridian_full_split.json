@@ -1,0 +1,216 @@
+{
+  "csv_path": "data/business_e/weekly.csv",
+  "kpi_type": "revenue",
+  "coord_to_columns": {
+    "time": "date",
+    "geo": "geo",
+    "kpi": "revenue",
+    "population": "population",
+    "controls": [
+      "price",
+      "discount",
+      "feature_share",
+      "display_share",
+      "osa",
+      "distribution",
+      "competitor_spend",
+      "competitor_promo",
+      "temperature",
+      "holiday",
+      "app_penetration",
+      "organic_search_clicks"
+    ],
+    "media": [
+      "tv_brand_story_spend",
+      "tv_offer_led_spend",
+      "tv_upper_spend",
+      "ctv_spend",
+      "olv_brand_story_spend",
+      "olv_offer_led_spend",
+      "olv_upper_spend",
+      "programmatic_video_spend",
+      "social_spend",
+      "search_spend",
+      "pmax_spend",
+      "display_spend",
+      "programmatic_spend",
+      "radio_spend",
+      "print_spend",
+      "ooh_spend",
+      "dooh_spend",
+      "crm_email_spend",
+      "crm_push_spend",
+      "crm_sms_spend",
+      "crm_inapp_spend"
+    ],
+    "media_spend": [
+      "tv_brand_story_spend",
+      "tv_offer_led_spend",
+      "tv_upper_spend",
+      "ctv_spend",
+      "olv_brand_story_spend",
+      "olv_offer_led_spend",
+      "olv_upper_spend",
+      "programmatic_video_spend",
+      "social_spend",
+      "search_spend",
+      "pmax_spend",
+      "display_spend",
+      "programmatic_spend",
+      "radio_spend",
+      "print_spend",
+      "ooh_spend",
+      "dooh_spend",
+      "crm_email_spend",
+      "crm_push_spend",
+      "crm_sms_spend",
+      "crm_inapp_spend"
+    ]
+  },
+  "media_to_channel": {
+    "tv_brand_story_spend": "tv_brand_story",
+    "tv_offer_led_spend": "tv_offer_led",
+    "tv_upper_spend": "tv_upper",
+    "ctv_spend": "ctv",
+    "olv_brand_story_spend": "olv_brand_story",
+    "olv_offer_led_spend": "olv_offer_led",
+    "olv_upper_spend": "olv_upper",
+    "programmatic_video_spend": "programmatic_video",
+    "social_spend": "social",
+    "search_spend": "search",
+    "pmax_spend": "pmax",
+    "display_spend": "display",
+    "programmatic_spend": "programmatic",
+    "radio_spend": "radio",
+    "print_spend": "print",
+    "ooh_spend": "ooh",
+    "dooh_spend": "dooh",
+    "crm_email_spend": "crm_email",
+    "crm_push_spend": "crm_push",
+    "crm_sms_spend": "crm_sms",
+    "crm_inapp_spend": "crm_inapp"
+  },
+  "media_spend_to_channel": {
+    "tv_brand_story_spend": "tv_brand_story",
+    "tv_offer_led_spend": "tv_offer_led",
+    "tv_upper_spend": "tv_upper",
+    "ctv_spend": "ctv",
+    "olv_brand_story_spend": "olv_brand_story",
+    "olv_offer_led_spend": "olv_offer_led",
+    "olv_upper_spend": "olv_upper",
+    "programmatic_video_spend": "programmatic_video",
+    "social_spend": "social",
+    "search_spend": "search",
+    "pmax_spend": "pmax",
+    "display_spend": "display",
+    "programmatic_spend": "programmatic",
+    "radio_spend": "radio",
+    "print_spend": "print",
+    "ooh_spend": "ooh",
+    "dooh_spend": "dooh",
+    "crm_email_spend": "crm_email",
+    "crm_push_spend": "crm_push",
+    "crm_sms_spend": "crm_sms",
+    "crm_inapp_spend": "crm_inapp"
+  },
+  "model_spec": {
+    "max_lag": 12,
+    "knots": 13,
+    "media_prior_type": "roi",
+    "adstock_prior": {
+      "tv_brand_story": [
+        5.42,
+        4.31
+      ],
+      "tv_offer_led": [
+        5.42,
+        4.31
+      ],
+      "tv_upper": [
+        5.42,
+        4.31
+      ],
+      "ctv": [
+        1.0,
+        8.4
+      ],
+      "olv_brand_story": [
+        1.0,
+        8.4
+      ],
+      "olv_offer_led": [
+        1.0,
+        8.4
+      ],
+      "olv_upper": [
+        1.0,
+        8.4
+      ],
+      "programmatic_video": [
+        1.0,
+        8.4
+      ],
+      "social": [
+        1.0,
+        8.4
+      ],
+      "search": [
+        1.0,
+        8.4
+      ],
+      "pmax": [
+        1.0,
+        8.4
+      ],
+      "display": [
+        1.0,
+        8.4
+      ],
+      "programmatic": [
+        1.0,
+        8.4
+      ],
+      "radio": [
+        4.78,
+        15.56
+      ],
+      "print": [
+        4.78,
+        15.56
+      ],
+      "ooh": [
+        4.78,
+        15.56
+      ],
+      "dooh": [
+        4.78,
+        15.56
+      ],
+      "crm_email": [
+        1.0,
+        8.4
+      ],
+      "crm_push": [
+        1.0,
+        8.4
+      ],
+      "crm_sms": [
+        1.0,
+        8.4
+      ],
+      "crm_inapp": [
+        1.0,
+        8.4
+      ]
+    }
+  },
+  "sampling": {
+    "n_prior": 500,
+    "n_chains": 4,
+    "n_adapt": 500,
+    "n_burnin": 500,
+    "n_keep": 1000,
+    "seed": 1
+  },
+  "experiments": false
+}

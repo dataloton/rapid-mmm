@@ -175,6 +175,21 @@ def validate(rec: dict) -> dict:
         seen |= set(geos[g])
     if "lift" in r:
         _check_estimate(r["lift"], "lift")
+    pp = r.get("pre_period")
+    if pp is not None:
+        if not isinstance(pp, dict):
+            raise ValueError("pre_period must be {start_date, end_date}: the weeks the readout compared against")
+        pp["start_date"] = _date(pp.get("start_date"), "pre_period.start_date")
+        pp["end_date"] = _date(pp.get("end_date"), "pre_period.end_date")
+        if pp["end_date"] < pp["start_date"]:
+            raise ValueError("pre_period ends before it starts")
+        if pp["end_date"] >= r["start_date"]:
+            raise ValueError("pre_period must end before the test starts")
+    if "measured_weeks" in r and int(r["measured_weeks"]) < int(r["weeks"]):
+        raise ValueError("measured_weeks (the readout's window) can't be shorter than weeks")
+    ex = r.get("exclude_from_calibration")
+    if ex is not None and not (isinstance(ex, str) and ex.strip()):
+        raise ValueError("exclude_from_calibration must be the reason, as text")
     return r
 
 
@@ -225,7 +240,7 @@ def register(folder: str | Path, record: dict, now: str | None = None) -> dict:
         if old_body == rec:
             return old
         history = list(old.get("history") or []) + [
-            {"revision": old["revision"], "registered_at": old["registered_at"], "record": old_body}]
+            {"revision": old["revision"], "registered_at": old.get("registered_at"), "record": old_body}]
         revision = int(old["revision"]) + 1
     out = {"schema_version": SCHEMA_VERSION, "id": rec["id"], "revision": revision,
            "registered_at": now or _now(),
@@ -235,6 +250,69 @@ def register(folder: str | Path, record: dict, now: str | None = None) -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8", newline="\n")
     return out
+
+
+CSV_COLUMNS = ("id", "design_type", "channel", "outcome", "currency", "start_date", "end_date", "weeks",
+               "measured_weeks", "treatment_geos", "control_geos", "pre_period_start", "pre_period_end",
+               "spend_x", "spend_delta_x", "lift_estimate", "lift_se", "lift_ci_low", "lift_ci_high",
+               "lift_ci_level", "lift_pct", "source", "notes")
+
+
+def records_from_csv(path: str | Path) -> list[dict]:
+    """Read experiments.csv (templates/data/experiments.csv: one row per
+    go_dark, scale_up or creative_swap test) into validated records ready
+    for ``register``. Lists are ``a;b``, spend maps ``geo=value;geo=value``;
+    blank optional cells are left out. Factorial tests need JSON records."""
+    import csv
+
+    def num(v):
+        return float(v) if v not in (None, "") else None
+
+    def geo_map(v, what):
+        out = {}
+        for part in filter(None, (v or "").split(";")):
+            g, _, x = part.partition("=")
+            if not _:
+                raise ValueError(f"{what} must be geo=value;geo=value, got {v!r}")
+            out[g.strip()] = float(x)
+        return out
+
+    with open(path, newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    if rows and set(CSV_COLUMNS) - set(rows[0]):
+        raise ValueError(f"experiments.csv is missing columns: {', '.join(sorted(set(CSV_COLUMNS) - set(rows[0])))}")
+    recs = []
+    for i, row in enumerate(rows, start=2):
+        if row["design_type"] == "factorial":
+            raise ValueError(f"row {i}: factorial tests need a JSON record (two channels, four groups)")
+        rec = {"id": row["id"], "design_type": row["design_type"], "channel": row["channel"],
+               "start_date": row["start_date"], "end_date": row["end_date"], "weeks": int(row["weeks"]),
+               "geos": {"treatment": [g for g in row["treatment_geos"].split(";") if g],
+                        "control": [g for g in row["control_geos"].split(";") if g]},
+               "spend": {"x": geo_map(row["spend_x"], "spend_x"),
+                         "delta_x": geo_map(row["spend_delta_x"], "spend_delta_x")}}
+        for k in ("outcome", "currency", "source"):
+            if row.get(k):
+                rec[k] = row[k]
+        if row.get("measured_weeks"):
+            rec["measured_weeks"] = int(row["measured_weeks"])
+        if row.get("pre_period_start") or row.get("pre_period_end"):
+            rec["pre_period"] = {"start_date": row["pre_period_start"], "end_date": row["pre_period_end"]}
+        if row.get("lift_estimate"):
+            lift = {"estimate": num(row["lift_estimate"]), "se": num(row["lift_se"])}
+            if row.get("lift_ci_low") and row.get("lift_ci_high"):
+                lift["ci"] = [num(row["lift_ci_low"]), num(row["lift_ci_high"])]
+                lift["ci_level"] = num(row.get("lift_ci_level")) or 0.9
+            if row.get("lift_pct"):
+                lift["pct"] = {"estimate": num(row["lift_pct"])}
+            rec["lift"] = lift
+        if row.get("notes"):
+            rec["notes"] = [row["notes"]]
+        try:
+            recs.append(validate(rec))
+        except ValueError as e:
+            raise ValueError(f"row {i} ({row['id']}): {e}") from None
+    return recs
 
 
 def summary(rec: dict) -> dict:
@@ -313,9 +391,17 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
         if key not in r:
             notes.append(f"{tag} has no analysed {key} yet; not used.")
             continue
+        if r.get("exclude_from_calibration"):
+            notes.append(f"{tag} is excluded from calibration: {r['exclude_from_calibration']}")
+            continue
         if r.get("analysis", {}).get("verdict") == "disagree":
             notes.append(f"{tag}: its two analysis methods disagree, so it isn't used for "
                          "calibration until that's resolved.")
+            continue
+        if r.get("analysis", {}).get("verdict") == "single_method":
+            notes.append(f"{tag}: only one analysis method ran, and calibration needs both to "
+                         "agree; not used (a readout, unless registered by hand as a manual "
+                         "decision).")
             continue
         out.append(r)
     return out, notes
@@ -358,8 +444,22 @@ def lift_rows(r: dict, geo_level: bool, national_x: float | None = None) -> list
              "sigma": sd_week * s / norm} for g, s in shares.items()]
 
 
-def meridian_test(r: dict) -> tuple[dict, list[str]]:
-    """A Meridian ROI-prior calibration entry (see meridian_export.parse_calibration)."""
+PLAIN_ROUTE = "lift_over_spend"
+
+
+def meridian_test(r: dict, plain: bool = False) -> tuple[dict, list[str]]:
+    """A Meridian ROI-prior calibration entry (see meridian_export.parse_calibration):
+    the lift over the spend change, read as ROI. A go-dark is refused unless
+    this plain route is asked for by name (``calibration_method:
+    "lift_over_spend"``): it measures the experiment, not switch-off ROI, so
+    its route is the converted prior (``calibration_method:
+    "experiment_prediction"``, rapid_mmm.converted_prior)."""
+    if r["design_type"] == "go_dark" and not plain:
+        raise ValueError(
+            f"experiment {r['id']} is a go-dark: it measures the experiment (in window, with "
+            "carryover after), not switch-off ROI, so it isn't read as an ROI prior. Use "
+            'calibration_method "experiment_prediction" (the converted prior), or '
+            f'"{PLAIN_ROUTE}" to use lift / spend change anyway.')
     est = r["lift"]
     _, dx = _treated_spend(r, r["channel"])
     spend_change = sum(dx.values()) * int(r["weeks"])
@@ -397,7 +497,8 @@ def synergy_test(r: dict) -> dict:
 
 def calibration_for(engine: str, records: list[dict], channels: list[str],
                     period: tuple[str, str] | None = None, geos: list[str] | None = None,
-                    national_x: Mapping[str, float] | None = None) -> dict:
+                    national_x: Mapping[str, float] | None = None,
+                    meridian_plain: bool = False) -> dict:
     """Everything an engine pulls from the registry, in its own form.
 
     ``engine`` is ``meridian``, ``pymc``, ``hb`` or ``robyn``. Returns
@@ -417,7 +518,11 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
                              f"interaction; {engine} has no synergy term, so it isn't used.")
             continue
         if engine == "meridian":
-            t, n = meridian_test(r)
+            try:
+                t, n = meridian_test(r, plain=meridian_plain)
+            except ValueError as e:
+                notes.append(str(e))
+                continue
             tests.append(t)
             notes += n
         elif engine in ("pymc", "hb", "robyn"):

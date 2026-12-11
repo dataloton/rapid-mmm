@@ -1,0 +1,68 @@
+{
+  "id": "demand-following-channel-over-credited",
+  "title": "A channel whose spend follows demand is over-credited",
+  "status": "observed",
+  "status_note": "Seen on business D (search) and business C (search, through each geo's own season). No fix has been shown to bring search's ROI to the truth.",
+  "engines": [
+    "any"
+  ],
+  "symptom": {
+    "signal": "demand_following",
+    "reads": [
+      "scripts/data_checks.py: channels.<channel>.seasonal_share"
+    ],
+    "fires_when": "The season, holiday, temperature and a trend explain min_seasonal_share or more of a channel's national weekly spend.",
+    "thresholds": {
+      "min_seasonal_share": 0.85
+    },
+    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business D's search (0.93) and sample B's (0.80). It misses business C's search (0.45), which is over-credited through each geo's own season: silence isn't a clean bill."
+  },
+  "diagnosis": "Search spend follows demand: on business D the season, holiday, temperature and a trend explain 93% of it, so its coefficient rests on the few percent left. Demand the baseline misses lands on the channel, and engines that share the baseline share the bias, so their agreement isn't evidence. Business D's fits credit search 15.3 (hb) and 35 (PyMC-Marketing) against a true 1.50 (neither converged); on business C, Meridian (9.57) and PyMC-Marketing (8.98) against a true 3.60.",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Test the channel (a geo holdout); recommend_next_measurement adds a bias check for flagged channels because the disagreement ranking understates such a test.",
+      "kind": "data",
+      "built": true,
+      "shown_to_work": false,
+      "where": "rapid_mmm.recommend"
+    },
+    {
+      "rank": 2,
+      "action": "Report the channel's ROI as an upper bound until tested, whatever the engines' agreement.",
+      "kind": "reporting",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 3,
+      "action": "Add a demand control the channel follows, measured apart from its own spend (search volume, organic clicks), where one exists.",
+      "kind": "data",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business D",
+      "run": "data/business_d/weekly.csv via scripts/data_checks.py",
+      "shows": "Search's seasonal share is 0.93; the fits over-credit it.",
+      "test": "tests/test_knowledge.py::test_demand_following_fires_on_business_d_search"
+    },
+    {
+      "dataset": "business C",
+      "run": "data/business_c/meridian_before, pymc_before; truth.json",
+      "shows": "Meridian and PyMC-Marketing agree on search (9.57, 8.98) against a true 3.60.",
+      "test": "tests/test_knowledge.py::test_converged_but_wrong_fires_on_business_c_meridian_search"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#no-new-demand-control-for-search-point-8b"
+  ],
+  "learnings": [
+    "docs/learnings/experiments.md#agreement-isnt-evidence-under-a-shared-confounder"
+  ],
+  "grade_cap": "C",
+  "shared_blind_spot": true,
+  "added": "2026-12-09"
+}

@@ -1,0 +1,129 @@
+{
+  "export": "data/business_d/hb_plan",
+  "chains": {
+    "n_chains": 4,
+    "note": "Per-chain means, for telling a stuck chain from competing modes (rapid_mmm.knowledge): carryover is the adstock decay's mean per channel (averaged over geos where it varies by geo); roi is each channel's switch-off ROI over the draws noted in roi_draws; log_density is the per-draw log-likelihood or target log-probability named in its kind.",
+    "roi": {
+      "audio": [
+        1.8064,
+        1.9442,
+        1.9611,
+        1.9348
+      ],
+      "display": [
+        1.2375,
+        1.1462,
+        1.332,
+        1.1251
+      ],
+      "influencer": [
+        0.6285,
+        0.6963,
+        0.6497,
+        0.6819
+      ],
+      "olv": [
+        0.5806,
+        0.6537,
+        0.5352,
+        0.544
+      ],
+      "search": [
+        16.9231,
+        17.336,
+        16.5736,
+        17.2415
+      ],
+      "social": [
+        0.7924,
+        0.6423,
+        0.6864,
+        0.7622
+      ],
+      "tv": [
+        0.444,
+        0.4316,
+        0.4718,
+        0.4438
+      ]
+    },
+    "roi_draws": "the exported draws",
+    "carryover": {
+      "parameter": "alpha",
+      "mean": {
+        "audio": [
+          0.3005,
+          0.3044,
+          0.3029,
+          0.306
+        ],
+        "display": [
+          0.1035,
+          0.1056,
+          0.1018,
+          0.1071
+        ],
+        "influencer": [
+          0.0821,
+          0.0813,
+          0.0798,
+          0.0785
+        ],
+        "olv": [
+          0.1486,
+          0.1398,
+          0.1372,
+          0.1368
+        ],
+        "search": [
+          0.0414,
+          0.0379,
+          0.0416,
+          0.0411
+        ],
+        "social": [
+          0.1182,
+          0.1134,
+          0.1172,
+          0.1191
+        ],
+        "tv": [
+          0.3506,
+          0.3542,
+          0.3526,
+          0.3528
+        ]
+      }
+    },
+    "log_density": {
+      "kind": "log-likelihood of the outcome over the fitted geo-weeks, at the exported draws",
+      "mean": [
+        4013.24,
+        4012.77,
+        4012.81,
+        4010.1
+      ],
+      "sd": [
+        7.53,
+        8.26,
+        6.71,
+        10.85
+      ]
+    },
+    "divergences": [
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "signals": {
+    "split_chains": {
+      "fired": false,
+      "applicable": true,
+      "kind": null,
+      "values": {},
+      "detail": "R-hat 1.016 is within 1.05"
+    }
+  }
+}

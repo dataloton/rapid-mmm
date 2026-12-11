@@ -164,3 +164,133 @@ waits on, remove the marker in the same commit, after reading its reason
 (here the reason named the re-export). Then rerun the default suite on
 the committed tree. Committed outputs built from that file need the same
 rerun: the TV grid's `inputs_sha256` stopped matching the new export.
+
+## Judge a fit by the standard's checks, not its label
+
+*2026-12-09, v0.10.* Business D's recovery script decided whether a fit
+was judged from the export's verdict string. The PyMC-Marketing exporter
+at 0813e3a still used Meridian's old limits, so R-hat 3.80 came out
+"Usable with caution" and `recovery.json` said `"judged": true` for a fit
+whose chains never converged. The script now reads the health checks
+themselves (`Convergence`, `Divergences`, `Effective sample size`) and
+judges a fit only when none is FAIL and the verdict isn't a failure,
+listing the reasons when it isn't judged.
+`tests/test_business_d.py` failed with the old rule and passes with the
+new one.
+
+## Design ROI isn't realised ROI for flighted channels
+
+*2026-12-09, v0.10.* Business E's answer key plants an ROI per channel as a
+design value (target share × sales ÷ spend). Realised direct ROI, from
+re-running the generator with the channel's term removed, is within 3% for
+always-on channels (Search −0.5%, Social +1.3%) but 6–56% above for
+flighted ones (Programmatic Video +56%): flights land in high-sales weeks
+and a log-scale effect takes more revenue there (corr(sales, effect) 0.31
+for Programmatic Video, 0.02 for Search). Judge recovery against the
+realised figure, computed the way the exporters compute ROI, never the
+design value. In log units a group's effect is also less than its members'
+summed (TV + OLV: 0.9% less), so a group's truth switches members off
+together.
+
+## An anomaly rule without the known drivers flags them
+
+*2026-12-09, v0.10.* Business D's rule (robust |z| > 5, unchanged) on
+business E's raw sales caught all 12 unit-vs-case rows but missed 8–15%
+restatements (product noise about 13%), and 4 of its 5 unplanted flags
+were low-OSA weeks (0.55–0.59): OSA wasn't a control. The rule and
+threshold stay fixed for this plan; Phase 2's data diagnosis must control
+for known drivers like OSA, distribution and price before flagging, and
+check at the grain issues are planted at.
+
+## An assert must be able to fail: a guard scans for always-true ones
+
+*2026-12-09, v0.10.* Twice a test was written with `assert ... or True`,
+which passes whatever the code does. `tests/test_no_vacuous_asserts.py`
+parses every test file and fails on an assert whose condition is a truthy
+constant, an `or` with one, a non-empty tuple (`assert (x, "msg")`) or a
+comparison of an expression with itself; it was shown to fail on a
+planted `or True`. It doesn't replace making each new test fail once.
+
+## Tests that need git-ignored files skip where they are absent
+
+*2026-12-10, v0.10.* Five tests failed in a fresh clone of the Phase 1
+commit, where git-ignored files are absent (as in CI, which installs only
+`.[dev]` in another folder):
+
+- `test_chain_summary.py::test_business_d_fits_read_through_the_block` reads
+  `pymc_model.nc` and `hb_model/`.
+- `test_knowledge.py`:
+  - `test_split_chains_tells_stuck_from_modes_on_business_d` reads the same
+    two.
+  - `test_carryover_swap_fires_on_business_d_hb_fit` reads `posterior.npz`.
+  - `test_low_driver_anomalies_fire_on_business_e` reads E's raw workbook.
+  - `test_links_evidence_and_tests_resolve` asserts that a KB evidence path
+    (`data/business_d/hb_fit/hb_model`) exists.
+
+**The rule:**
+
+- A test reads such files through `_local(path)`, which skips with
+  "… is git-ignored and not in this checkout" when the file is absent.
+- The link check accepts an absent path only when git ignores it **and** its
+  parent folder (the committed export) is there.
+- Git's folder rules (`hb_model/`) match a missing folder only through a
+  path inside it, so the check asks about `path/x` too.
+- Both kinds of typo still fail: a wrong export folder, which the wildcard
+  rule alone would have accepted, and a wrong ignored name.
+
+Three more tests failed only in an archive copy with no `.git`: the
+repository-relative registry path and both checkout-guard tests. They pass
+in a real clone, which is what CI has, so they were left as they are.
+
+## Compare generated floats to 1e-9, not exactly
+
+*2026-12-10, v0.10.* CI on the pull request failed two tests in
+`tests/test_business_d.py`. A clean `.[dev]` install (numpy 2.5.5,
+pandas 3.1.2) reproduced the failures.
+
+**Cause.** The generated CSVs were byte-identical, but truth.json's floats
+differed in their last digits:
+
+- 534.3217059660988 against …986;
+- `mroi_switch_off.social` by 1.4e-12, because it is a finite difference.
+
+**Fix (a test change, not loosened in substance).**
+
+- `test_committed_files_are_what_the_generator_writes` compares truth.json
+  recursively:
+  - keys, lengths, strings and ints exactly;
+  - floats to `rel=1e-9, abs=1e-12`;
+  - on failure, it names the path.
+- The data files are still compared byte for byte.
+- `test_truth_json_rois_are_switch_off_over_all_weeks_and_geos` compares
+  ROIs and mROIs at `rel=1e-9`.
+
+**Checks.**
+
+- A CI-like install gives 572 passed, 0 failed.
+- Nudging `roi_direct.tv` by 0.1%, a string, or an mROI by 1e-6 still
+  fails, naming the path.
+- A 1.4e-12 difference passes.
+
+## Judge holdout coverage by how improbable the count is
+
+*2026-12-10, v0.10 (Phase 3, R33 item 3)*
+
+A fixed band such as 80–97% fails a well-calibrated 90% interval most of
+the time on short holdouts. At 8 weeks, 8 of 8 covered is the most likely
+outcome. The approved rule is in `grades.coverage_check`:
+- under-coverage fails when P(X ≤ k) < 2.5%, for X ~ Binomial(n, 0.9);
+- over-coverage is tested only from 26 weeks;
+- below 8 weeks the check is not assessed.
+
+**The 26-week floor never changes an outcome.** With a 2.5% tail, even
+every week covered passes until 36 weeks (0.9^35 = 0.025). Over-coverage
+first fails at 36 of 36. The fail-once round found it: removing the floor
+leaves every test passing. A test (`test_over_coverage_can_first_fail_at_36_weeks`)
+records it.
+
+**Decided 2026-12-10 (Youssef):**
+- The approved rule stays for v0.10.
+- For v0.11, test over-coverage on the 50% interval, where a calibrated
+  model's improbable counts arrive on short holdouts: P(X ≥ 19 of 26) =
+  0.014.

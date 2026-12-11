@@ -1,0 +1,3008 @@
+{
+ "dataset": "data/business_d",
+ "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)",
+ "reads_truth": false,
+ "healthy_models": [
+  "hb_plan",
+  "pymc_plan",
+  "meridian_plan_11c"
+ ],
+ "not_assessed": {
+  "prior_contraction": [],
+  "prior_contraction_reason": {},
+  "prior_sensitivity": "not run",
+  "predictive_check": [
+   "hb_plan",
+   "meridian_plan_11c",
+   "pymc_plan"
+  ],
+  "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
+  "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)"
+ },
+ "models": {
+  "hb_plan": {
+   "export": "data/business_d/hb_plan",
+   "engine": "rapid-mmm hb (PyMC 6.4.0)",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "max_r_hat": 1.0155571128897147,
+    "divergences": 0,
+    "draws": 2000,
+    "min_ess_bulk": 371.0344219823046,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "PASS",
+     "Effective sample size": "REVIEW"
+    },
+    "summary": "Passed with reviews: look at the flagged checks."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "audio": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": true,
+     "roi": 1.9161,
+     "roi_ci": [
+      1.3075117815610546,
+      2.7957135367553163
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0155571128897147)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.308,
+        "within_geo_cv": 0.159,
+        "pairs": [
+         "search"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7596,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.27126585774981726,
+          4.977749747913526
+         ],
+         "posterior_median": 1.8608503014627247,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_plan:audio",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 51% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.7767,
+         "pymc_plan": 0.754,
+         "meridian_plan_11c": 0.5162
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of temperature's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "display": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 1.2063,
+     "roi_ci": [
+      0.25802192399660845,
+      2.708359691565259
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0155571128897147)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.043,
+        "pairs": [],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.1453,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.26898836033395407,
+          5.175863049369525
+         ],
+         "posterior_median": 0.8980608869923081,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_plan:display",
+          "levels": {
+           "B": 18,
+           "C": 970,
+           "D": 12
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 2.0313,
+         "pymc_plan": 3.6555,
+         "meridian_plan_11c": 2.328
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.988,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "influencer": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 0.666,
+     "roi_ci": [
+      0.20423226785914086,
+      1.2412287739809742
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0155571128897147)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.115,
+        "within_geo_cv": 0.043,
+        "pairs": [],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3534,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.3034210526245614,
+          5.699007234234129
+         ],
+         "posterior_median": 0.6605593898399322,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_plan:influencer",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.5571,
+         "pymc_plan": 1.7282,
+         "meridian_plan_11c": 1.6558
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 0.5771,
+     "roi_ci": [
+      0.1959493747522604,
+      1.100799913829285
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0155571128897147)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.667,
+        "within_geo_cv": 0.097,
+        "pairs": [
+         "search",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.4424,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.263737946904138,
+          5.384166628151584
+         ],
+         "posterior_median": 0.5197522541779815,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_plan:olv",
+          "levels": {
+           "A": 1,
+           "B": 999
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.5679,
+         "pymc_plan": 1.5271,
+         "meridian_plan_11c": 1.2272
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 17.0297,
+     "roi_ci": [
+      14.37149148594153,
+      19.598045583934493
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0155571128897147)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.231,
+        "pairs": [
+         "audio",
+         "olv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8868,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.3106291171385393,
+          6.408022961208901
+         ],
+         "posterior_median": 16.997818936641448,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_plan:search",
+          "levels": {
+           "A": 1000
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 65% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.3069,
+         "pymc_plan": 0.3462,
+         "meridian_plan_11c": 0.4431
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "demand-following-channel-over-credited",
+          "grade_cap": "C",
+          "why": "spend follows demand"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "90% of promo_acv's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "34% of temperature's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with audio, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.7198,
+     "roi_ci": [
+      0.21999706728934856,
+      1.5081922210315948
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0155571128897147)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "B",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.372,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3293,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.26667389164865474,
+          5.285770988108478
+         ],
+         "posterior_median": 0.6234783044016554,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_plan:social",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.7897,
+         "pymc_plan": 1.7074,
+         "meridian_plan_11c": 1.8263
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "tv": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.4478,
+     "roi_ci": [
+      0.30831469707384185,
+      0.6309079765978624
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0155571128897147)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.41,
+        "within_geo_cv": 0.29,
+        "pairs": [
+         "olv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7651,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.33519635305487305,
+          5.373408113827551
+         ],
+         "posterior_median": 0.44439291073578907,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_plan:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "outlier",
+        "outlier": "meridian_plan_11c",
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.7204,
+         "pymc_plan": 0.7502,
+         "meridian_plan_11c": 0.8333
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  },
+  "pymc_plan": {
+   "export": "data/business_d/pymc_plan",
+   "engine": "PyMC-Marketing 1.5.0",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "max_r_hat": 1.0196337093431638,
+    "divergences": 0,
+    "draws": 2000,
+    "min_ess_bulk": null,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "PASS"
+    },
+    "summary": "Passed with reviews: look at the flagged checks."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.4323,
+     "roi_ci": [
+      0.27518412248552576,
+      0.5995008487395886
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0196337093431638)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.41,
+        "within_geo_cv": 0.29,
+        "pairs": [
+         "olv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7941,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.1961590099022836,
+          6.064202438486221
+         ],
+         "posterior_median": 0.4290381643664909,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_plan:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "outlier",
+        "outlier": "meridian_plan_11c",
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.7204,
+         "pymc_plan": 0.7502,
+         "meridian_plan_11c": 0.8333
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 0.6312,
+     "roi_ci": [
+      0.2187639039601521,
+      1.1826903746206905
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0196337093431638)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.667,
+        "within_geo_cv": 0.097,
+        "pairs": [
+         "search",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.4557,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20156978938524117,
+          4.85611852264731
+         ],
+         "posterior_median": 0.598631391013304,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_plan:olv",
+          "levels": {
+           "A": 18,
+           "B": 982
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.5679,
+         "pymc_plan": 1.5271,
+         "meridian_plan_11c": 1.2272
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 15.0292,
+     "roi_ci": [
+      12.542159446998289,
+      17.745950444417026
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0196337093431638)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.231,
+        "pairs": [
+         "audio",
+         "olv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8714,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.22379741112416676,
+          5.462375215389475
+         ],
+         "posterior_median": 15.039199206612917,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_plan:search",
+          "levels": {
+           "A": 1000
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 65% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.3069,
+         "pymc_plan": 0.3462,
+         "meridian_plan_11c": 0.4431
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "demand-following-channel-over-credited",
+          "grade_cap": "C",
+          "why": "spend follows demand"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "90% of promo_acv's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "34% of temperature's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with audio, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.4214,
+     "roi_ci": [
+      0.4136281613960632,
+      2.8404756702719496
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0196337093431638)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "B",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.372,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3794,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.19035086617672212,
+          4.6645077853634564
+         ],
+         "posterior_median": 1.3154721186544651,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_plan:social",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.7897,
+         "pymc_plan": 1.7074,
+         "meridian_plan_11c": 1.8263
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "display": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 1.3633,
+     "roi_ci": [
+      0.22606506858986297,
+      5.209555644108143
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0196337093431638)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "D",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.043,
+        "pairs": [],
+        "data_part": "C",
+        "prior_part": {
+         "level": "D",
+         "contraction": -0.0169,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.23059658389656934,
+          4.953564194677303
+         ],
+         "posterior_median": 0.8616094400635326,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_plan:display",
+          "levels": {
+           "C": 109,
+           "D": 891
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 2.0313,
+         "pymc_plan": 3.6555,
+         "meridian_plan_11c": 2.328
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.891,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "audio": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": true,
+     "roi": 1.8432,
+     "roi_ci": [
+      1.1859463922200129,
+      2.575783491015355
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0196337093431638)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.308,
+        "within_geo_cv": 0.159,
+        "pairs": [
+         "search"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.7829,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20369603179784185,
+          5.4079123091472905
+         ],
+         "posterior_median": 1.8250781583892803,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_plan:audio",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 51% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.7767,
+         "pymc_plan": 0.754,
+         "meridian_plan_11c": 0.5162
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of temperature's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "influencer": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 0.7907,
+     "roi_ci": [
+      0.2333809848201094,
+      1.5998933079881446
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0196337093431638)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.115,
+        "within_geo_cv": 0.043,
+        "pairs": [],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.4079,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.24678624363888033,
+          5.56508275585337
+         ],
+         "posterior_median": 0.7677087256982733,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_plan:influencer",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.5571,
+         "pymc_plan": 1.7282,
+         "meridian_plan_11c": 1.6558
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  },
+  "meridian_plan_11c": {
+   "export": "data/business_d/meridian_plan_11c",
+   "engine": "Google Meridian 2.2.2",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "max_r_hat": 1.025454282101408,
+    "divergences": 16,
+    "draws": 4000,
+    "min_ess_bulk": null,
+    "identified_r_hat": {
+     "roi_m": 1.0059,
+     "mu_t": 1.0153,
+     "mu_t_plus_tau_g": 1.0153,
+     "method": "split R-hat, max over elements",
+     "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+    },
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "REVIEW"
+    },
+    "summary": "REVIEW on the shared convergence standard (Max R-hat is 1.025 (knot_values): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals; 16 divergent transitions (0.4% of draws): the sampler struggled in part of the posterior, so treat intervals with care). The engine's own summary: Passed with reviews: Review is needed."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.2252,
+     "roi_ci": [
+      0.7025616985384066,
+      1.723526237084537
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.025454282101408)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0059,
+         "mu_t": 1.0153,
+         "mu_t_plus_tau_g": 1.0153,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.41,
+        "within_geo_cv": 0.29,
+        "pairs": [
+         "olv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.6661,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 1.1768652523966339,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_plan_11c:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "outlier",
+        "outlier": "meridian_plan_11c",
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.7204,
+         "pymc_plan": 0.7502,
+         "meridian_plan_11c": 0.8333
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 0.7719,
+     "roi_ci": [
+      0.35727820030661467,
+      1.304546379066777
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.025454282101408)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0059,
+         "mu_t": 1.0153,
+         "mu_t_plus_tau_g": 1.0153,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.667,
+        "within_geo_cv": 0.097,
+        "pairs": [
+         "search",
+         "tv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.5303,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.7668188840508767,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_plan_11c:olv",
+          "levels": {
+           "A": 894,
+           "B": 106
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.5679,
+         "pymc_plan": 1.5271,
+         "meridian_plan_11c": 1.2272
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with tv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": true,
+     "roi": 18.117,
+     "roi_ci": [
+      13.827919619373972,
+      21.85625938983342
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.025454282101408)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0059,
+         "mu_t": 1.0153,
+         "mu_t_plus_tau_g": 1.0153,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.231,
+        "pairs": [
+         "audio",
+         "olv"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8353,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 17.943976028565075,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_plan_11c:search",
+          "levels": {
+           "A": 1000
+          }
+         },
+         "note": "the data disagree with the prior: the posterior median is outside its central 90%"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 65% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.3069,
+         "pymc_plan": 0.3462,
+         "meridian_plan_11c": 0.4431
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "demand-following-channel-over-credited",
+          "grade_cap": "C",
+          "why": "spend follows demand"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "90% of promo_acv's explained variance (exact)"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "34% of temperature's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with audio, a pair not flagged under round 2's R3"
+         },
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with olv, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "agreement"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.705,
+     "roi_ci": [
+      0.1719796311290079,
+      1.4595464718418611
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.025454282101408)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0059,
+         "mu_t": 1.0153,
+         "mu_t_plus_tau_g": 1.0153,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "B",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.372,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2327,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.5798461116950677,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_plan_11c:social",
+          "levels": {
+           "B": 958,
+           "C": 42
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.7897,
+         "pymc_plan": 1.7074,
+         "meridian_plan_11c": 1.8263
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "display": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 1.3111,
+     "roi_ci": [
+      0.2348377132308775,
+      3.2870795218090914
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.025454282101408)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0059,
+         "mu_t": 1.0153,
+         "mu_t_plus_tau_g": 1.0153,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.043,
+        "pairs": [],
+        "data_part": "C",
+        "prior_part": {
+         "level": "C",
+         "contraction": 0.1095,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.9982071194580527,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_plan_11c:display",
+          "levels": {
+           "C": 962,
+           "D": 38
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 2.0313,
+         "pymc_plan": 3.6555,
+         "meridian_plan_11c": 2.328
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 0.962,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "audio": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "kb",
+      "a shared blind spot"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": true,
+     "roi": 2.5612,
+     "roi_ci": [
+      1.8961839970057994,
+      3.2182284462769575
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.025454282101408)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0059,
+         "mu_t": 1.0153,
+         "mu_t_plus_tau_g": 1.0153,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.308,
+        "within_geo_cv": 0.159,
+        "pairs": [
+         "search"
+        ],
+        "data_part": "C",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8098,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 2.5276220329755557,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_plan_11c:audio",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 51% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 0.7767,
+         "pymc_plan": 0.754,
+         "meridian_plan_11c": 0.5162
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         },
+         {
+          "id": "control-is-a-mediator",
+          "grade_cap": "C",
+          "why": "28% of temperature's explained variance (exact)"
+         }
+        ],
+        "notes": [
+         {
+          "id": "collinear-channels-swap-a-brand-effect",
+          "grade_cap": null,
+          "why": "moves with search, a pair not flagged under round 2's R3"
+         }
+        ]
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "influencer": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "kb"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 0.6573,
+     "roi_ci": [
+      0.20815035055003894,
+      1.2965094977454987
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.025454282101408)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.0059,
+         "mu_t": 1.0153,
+         "mu_t_plus_tau_g": 1.0153,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.115,
+        "within_geo_cv": 0.043,
+        "pairs": [],
+        "data_part": "C",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3773,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.27793493983261636,
+          5.367532082981994
+         ],
+         "posterior_median": 0.6036145185608279,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_plan_11c:influencer",
+          "levels": {
+           "B": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_plan",
+         "pymc_plan",
+         "meridian_plan_11c"
+        ],
+        "relative_widths": {
+         "hb_plan": 1.5571,
+         "pymc_plan": 1.7282,
+         "meridian_plan_11c": 1.6558
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "C",
+       "reason": "lowest grade_cap among the entries firing",
+       "value": {
+        "entries": [
+         {
+          "id": "flighted-channels-run-in-high-weeks",
+          "grade_cap": "C",
+          "why": "flights in high-sales weeks"
+         }
+        ],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  }
+ },
+ "headline": {
+  "tv": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "hb_plan",
+    "pymc_plan",
+    "meridian_plan_11c"
+   ],
+   "set_by": {
+    "hb_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
+    ],
+    "binding": [
+     {
+      "model": "hb_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_plan",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_plan",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     }
+    ]
+   }
+  },
+  "olv": {
+   "roi_grade": "C",
+   "curve_grade": "D",
+   "models": [
+    "hb_plan",
+    "pymc_plan",
+    "meridian_plan_11c"
+   ],
+   "set_by": {
+    "hb_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
+    ],
+    "binding": [
+     {
+      "model": "hb_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_plan",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_plan",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     }
+    ]
+   }
+  },
+  "search": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "hb_plan",
+    "pymc_plan",
+    "meridian_plan_11c"
+   ],
+   "set_by": {
+    "hb_plan": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "add a demand proxy, or run a test",
+    "unmapped": [
+     "identifiability's data part",
+     "kb"
+    ],
+    "binding": [
+     {
+      "model": "hb_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_plan",
+      "reason": "kb",
+      "action": null
+     },
+     {
+      "model": "hb_plan",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "kb",
+      "action": null
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "kb",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     }
+    ]
+   }
+  },
+  "social": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "hb_plan",
+    "pymc_plan",
+    "meridian_plan_11c"
+   ],
+   "set_by": {
+    "hb_plan": [
+     "agreement"
+    ],
+    "pymc_plan": [
+     "agreement"
+    ],
+    "meridian_plan_11c": [
+     "agreement"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "hb_plan",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "disagreement",
+      "action": "run a test"
+     }
+    ]
+   }
+  },
+  "display": {
+   "roi_grade": "D",
+   "curve_grade": "D",
+   "models": [
+    "hb_plan",
+    "pymc_plan",
+    "meridian_plan_11c"
+   ],
+   "set_by": {
+    "pymc_plan": [
+     "identifiability"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 0.896,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "more spend variation, or run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "pymc_plan",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     }
+    ]
+   }
+  },
+  "audio": {
+   "roi_grade": "C",
+   "curve_grade": "D",
+   "models": [
+    "hb_plan",
+    "pymc_plan",
+    "meridian_plan_11c"
+   ],
+   "set_by": {
+    "hb_plan": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "kb",
+     "a shared blind spot"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
+    ],
+    "binding": [
+     {
+      "model": "hb_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_plan",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "hb_plan",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "a shared blind spot",
+      "action": "add a demand proxy, or run a test"
+     }
+    ]
+   }
+  },
+  "influencer": {
+   "roi_grade": "C",
+   "curve_grade": "D",
+   "models": [
+    "hb_plan",
+    "pymc_plan",
+    "meridian_plan_11c"
+   ],
+   "set_by": {
+    "hb_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "pymc_plan": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ],
+    "meridian_plan_11c": [
+     "identifiability",
+     "agreement",
+     "kb"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part"
+    ],
+    "binding": [
+     {
+      "model": "hb_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "hb_plan",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb_plan",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_plan",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     }
+    ]
+   }
+  }
+ },
+ "raise_ranking": [
+  {
+   "channel": "tv",
+   "spend_share": 0.3556,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
+   ]
+  },
+  {
+   "channel": "olv",
+   "spend_share": 0.1556,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
+   ]
+  },
+  {
+   "channel": "social",
+   "spend_share": 0.1556,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "search",
+   "spend_share": 0.1444,
+   "roi_grade": "C",
+   "action": "add a demand proxy, or run a test",
+   "unmapped": [
+    "identifiability's data part",
+    "kb"
+   ]
+  },
+  {
+   "channel": "audio",
+   "spend_share": 0.0889,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
+   ]
+  },
+  {
+   "channel": "display",
+   "spend_share": 0.0833,
+   "roi_grade": "D",
+   "action": "more spend variation, or run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "influencer",
+   "spend_share": 0.0167,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part"
+   ]
+  }
+ ],
+ "flagged_pairs": []
+}

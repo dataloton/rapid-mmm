@@ -76,6 +76,47 @@ outcome / pre-period mean equals the built-in difference in differences
 exactly (tested), so the design's placebo check and the analysis measure
 the same thing.
 
+## CRV3 needs two geos in every group; one failing method mustn't stop the other
+
+*2026-12-11, v0.10.0, PyFixest 0.70.1. A code fix; the inference is
+unchanged (Youssef).* Documenting `analyze_experiment` on business E's TV
+go-dark (one treated region, Atlantic, against three) stopped on
+"All regressors are collinear: ['treat_post']". The panel was fine: a
+hand-computed two-way fixed-effects estimate gave −0.068, and so did
+PyFixest with `iid` or CRV1 errors. CRV3 refits the model leaving out one
+geo at a time; leaving out the only treated geo leaves `treat_post` all
+zero, so that refit can't be estimated. Two treated geos run. Every test
+in business E's registry has one treated region, so none could be
+analysed, and since only `MethodUnavailable` was caught, the error also
+stopped CausalPy, which handles one treated unit fine.
+
+- `analysis.cannot_run` skips PyFixest when any group has fewer than two
+  geos, with that reason and the v0.11 plan; CausalPy then reads the
+  test alone (`single_method`).
+- A method that fails is recorded in `unavailable` and the next one
+  still runs. When none can run, `AnalysisFailed` gives every method's
+  reason (`MethodUnavailable` only when every reason is a missing
+  library).
+- `test_pyfixest_crv3_really_fails_with_one_treated_geo` (`-m pyfixest`)
+  watches the library: if a release handles one treated geo, it fails
+  and the guard can be revisited.
+- v0.11: a single-geo readout with placebo assignments over the
+  untreated geos and past windows
+  ([experiments](../experiments.md#planned-for-v011)).
+
+**A result from one method is a readout, never a calibration** (Youssef,
+2026-12-11). Asked before the change, the code turned out to register a
+`single_method` result and calibrate every engine on it: `matching` only
+skipped `disagree`. That was already true whenever one library was
+missing, and the skip above made it the normal case for one-region
+tests. Now `analyze_experiment` (and the CLI) return such a result
+unregistered with a `calibration` note, and `matching` skips any
+single-method revision already in a registry. A record entered by hand,
+with no `analysis` block (as business E's readouts are), is the manual
+decision and stays usable. The fail-once test includes a two-geo,
+CausalPy-only case, so it tests the registration rule and not only the
+skip.
+
 ## CausalPy 0.9: where the effect lives
 
 *2026-12-08, v0.9, CausalPy 0.9.0.* `SyntheticControl` keeps the effect
@@ -289,3 +330,152 @@ noise estimates (null sd), not FPR or assurance: those can be fractions
 of a percent, so a relative difference blows up. On business C the two
 noise estimates agree within 17% in every cell, and the decision doesn't
 change.
+
+## A regional test changes only the regional buy
+
+*2026-12-09, v0.10.* In business E, national buys are allocated to every
+region and kept running during regional tests. Atlantic's TV in the data
+is still about 4k a week while its regional TV is off, and West keeps
+about 3.3k a week of national brand search while product and regional
+search pause. A spend change read from the region's totals is wrong.
+
+`scripts/business_e_experiments.py` takes it from the campaigns instead:
+
+- a go-dark: the region's ratio to the other regions' regional spend
+  over the 26 weeks before, times their spend in the test weeks;
+- a doubling: half the doubled regional spend;
+- a heavy-up: the booked test campaign.
+
+Check the implied return (lift ÷ spend change) against the models before
+calibrating. Business E's social doubling implies 19 per dollar (5.6–32),
+far above every model; it is used as measured.
+
+## Validate a readout against the exact test before calibrating
+
+*2026-12-09, v0.10.* Business E's four readouts are the dataset's own
+difference in differences (`generator/05_did_experiments.py`). Checked
+against the generator's true lift for each exact test (region, weeks,
+spend change; `scripts/business_e_test_truth.py`):
+
+| Test | Readout | True lift, same weeks | Per added or removed dollar (readout / truth) | Used |
+|---|---|---|---|---|
+| TV go-dark, Atlantic | −177,364 | −176,028 | 3.2 / 3.2 | yes |
+| Search pause, West | −933,257 | −476,187 | 5.8 / 2.9 | no: confounded |
+| Social doubled, Quebec | +467,845 | +51,548 | 19.1 / 2.1 | no: confounded |
+| OLV heavy-up, Ontario | −723,002 | not computed (OLV has message themes and no test multiplier) | −4.7 | no: negative |
+
+- **The window:** the readout's post-period is the test weeks plus 2. The
+  records first said the test weeks only; revision 2 sets
+  `measured_weeks`.
+- **The cause:** the readout compares the post weeks with 8 weeks up to 40
+  before (holiday weeks and other tests excluded). Over that gap other
+  drivers moved in the test region. Quebec: consideration +2.35, other
+  media +0.84, app adoption +0.69 log points against the controls, beside
+  social's own 0.45. West: app adoption −1.74, consideration −0.46, other
+  media −0.38, beside search's −2.58.
+- **Spend changes were right:** each matches the clean data to the
+  dollar.
+- **The data-only screen** (`scripts/business_e_readout_checks.py`; the
+  entry `experiment-readout-confounded`) fires on social and search, and on
+  TV too, whose readout matches the truth. It flags a readout for review;
+  it doesn't decide. On simulated data the truth decides; on real data a
+  flagged readout needs a re-read (a closer pre-period, the moved drivers
+  as controls) before it calibrates anything.
+
+## Convert a go-dark into a Meridian ROI prior through the model's own prediction
+
+*2026-12-09, v0.10.* Meridian's ROI prior describes switch-off ROI. A
+go-dark readout measures the experiment: in window, with carryover after.
+So the uncalibrated fit's export predicts that exact experiment (region,
+weeks at the test's spend, the readout's extra weeks back at x, curve and
+adstock draw by draw). The channel's ROI draws are scaled by measured ÷
+predicted, with the measured lift drawn from Normal(lift, se), and a
+LogNormal is fitted to the product.
+
+- Business E's TV: the model predicts −297k (median) against a measured
+  −177k, a ratio of 0.58. The prior's median moves from 8.26 to 4.79
+  (truth 3.34).
+- A ratio positive on fewer than 90% of draws is refused: a LogNormal
+  can't carry a sign the model disagrees with (OLV's negative heavy-up).
+- It stays a labelled sensitivity: a scale ratio can't correct the
+  carryover's shape.
+- Lift ÷ spend as ROI is refused for go-darks unless named
+  (`"lift_over_spend"`).
+
+## A prior can't override strong confounded evidence
+
+*2026-12-10, v0.10.* Business E's calibrated Meridian fit took the
+converted TV prior, LogNormal(1.409, 0.774) (median 4.09), and TV's ROI
+moved from 8.12 to 8.24; the true switch-off is 3.34. A prior moves a
+posterior only where the likelihood is flat. Here TV, OLV and streaming
+video run together, and the data give the group's effect firmly to TV. The
+evidence is strong and wrong, so the experiment has to enter as a
+likelihood (R13's in-model route, v0.11) to weigh against it directly.
+
+Also check a fitted prior's stated quantiles against its own parameters.
+The converted prior's median was reported as 4.79, the product draws'
+median. The fitted LogNormal's median is exp(1.409) = 4.09, and its 90%
+range is 1.15–14.6, not 0.98–9.21: the draws are skewed on the log scale.
+
+## A contradiction must count the readout's own error
+
+*2026-12-10, v0.10 (Phase 3 decision 14, R33)*
+
+The first rule compared a readout's point estimate with the model's 90%
+predicted interval. That ignores the readout's standard error, so a noisy
+but validated test can cap a channel at D on noise.
+
+**The rule now:**
+- Measured-lift draws, Normal(estimate, se) (4,000, seed 0), minus the
+  model's predicted draws for that exact test.
+- It is a contradiction only when the difference's 90% interval excludes
+  0 (`grades.contradiction`).
+
+**Business E's TV go-dark** (−177k, se 101k) was the case the old rule
+was built for.
+- The point is outside three of the four models' 90%.
+- The difference's interval includes 0 for all four: there is no
+  contradiction.
+
+## A false positive rate needs enough windows behind it
+
+*2026-12-10, v0.10.0.* With every placebo window the default, each
+design's false positive rate rests on its **effective windows**: the
+non-overlapping windows the history holds (the overlapping ones are
+weighted down to that count). Below **20** (`design.FPR_RESOLUTION_WINDOWS`)
+the output says the rate rests on too few windows to tell 5% from 10%.
+Youssef's example: 9 windows. The cutoff was fixed from that example
+before it was applied, and the 5% line itself didn't change.
+
+- **20 is a rule of thumb, not a derived limit.** The first wording, "one
+  false positive would be 11%", read the rate as a count. It isn't: it
+  comes from simulations of the null model fitted to the windows, so it's
+  continuous (0.3%, say). A review caught this; the note now says "rests
+  on 9 effective windows, too few to tell 5% from 10%". v0.11 is to
+  measure the rate's own uncertainty (e.g. a bootstrap over windows)
+  instead.
+- Every rate is reported with its K (`effective_windows`) in designs,
+  suggestions and recommendation candidates.
+- With no separate window (possible once windows can be excluded), K is
+  0 for every strategy; "random" must not claim its 6 drawn windows.
+- Business C (104 weeks, no placebo window in the first 30%) holds 9 separate 8-week
+  windows, so every 8-week design on it carries the note.
+
+## Profile before cutting work: the null model's grid
+
+*2026-12-10, v0.10.0.* The every-window default took
+`recommend_next_measurement` from 9 s to 75 s on business D's plan fits,
+over the 60 s limit. Screening with random windows was the fallback plan,
+but a profile came first: `placebo.null_posterior` took 18.6 of a
+design's 19.3 s, summing every window's normal log-density at each of
+240 × 240 grid cells (5.9 million calls).
+
+- The windows' log-likelihood at (mu, tau) is a quadratic in mu whose
+  coefficients depend only on tau. Computing them once per tau gives the
+  same sum, regrouped: 20 to 80 times faster.
+- It matches the v0.9 loop within 1e-12 on the real folds of eight
+  business C designs (channels, window lengths 4 to 12, both strategies,
+  several seeds). The loop is kept verbatim in
+  `tests/test_placebo_reference.py` as the reference.
+- End to end: 4.4 s on business D, 2.0 s on business C, so no screening
+  step was needed.

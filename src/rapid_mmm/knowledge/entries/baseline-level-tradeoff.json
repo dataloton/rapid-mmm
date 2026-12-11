@@ -1,0 +1,75 @@
+{
+  "id": "baseline-level-tradeoff",
+  "title": "High R-hat on the baseline: the national level and the regions trade a constant",
+  "status": "observed",
+  "status_note": "Seen in business D's Meridian plan refit, read per chain from the saved model by the user (off this laptop; not in the export). Its cause there was the anomaly indicator controls (indicator-controls-become-region-intercepts): the masked refit (plan point 11C, 2026-12-10) converged, mu_t's R-hat 1.015, without the held tau_g prior.",
+  "engines": [
+    "meridian",
+    "hb",
+    "pymc-marketing"
+  ],
+  "symptom": {
+    "signal": "level_tradeoff",
+    "reads": [
+      "the saved model: the national baseline's level per chain (Meridian mu_t averaged over time) and the regions' mean offset per chain (mean tau_g)",
+      "model_info.json: health.max_r_hat"
+    ],
+    "fires_when": "R-hat is above max_r_hat, the national level's chain means differ by min_level_gap or more, and national plus the regions' mean offset differs by at most max_combined_share of that.",
+    "thresholds": {
+      "max_r_hat": 1.05,
+      "min_level_gap": 0.2,
+      "max_combined_share": 0.25
+    },
+    "thresholds_chosen": "1.05 is the one convergence standard. Set by Claude on 2026-12-09 after seeing business D's Meridian plan refit (national levels 0.45 apart, combined 0.07, a share of 0.16)."
+  },
+  "diagnosis": "A national baseline plus an offset for every region can add a constant to each offset and take it from the baseline without changing the fit. Only the priors hold that shift: with G regions and a Normal(0, sigma) offset prior its sd is about sigma / sqrt(G), about 1.18 for 18 regions at sigma 5. The chains settle at different shifts, so R-hat on the baseline is high while the regional baseline (national plus offset), the controls and media converge. Business D's Meridian refit: mu_t's level -1.16, -0.75, -1.20, -1.03 by chain, mu_t + mean tau_g -0.80 to -0.87 in every chain, distribution's coefficient 0.25-0.29 in every chain. There the shift came from four anomaly indicator controls, each an extra intercept per region after standardising (Calgary's coefficient -2.6 to +0.6 across chains), so look for intercept-like controls before tightening priors. In Meridian 2.2.2 the offsets' prior is tau_g_excl_baseline (one region fixed at 0), default Normal(0, 5).",
+  "fixes": [
+    {
+      "rank": 1,
+      "action": "Remove what creates the extra intercepts: drop single-region indicator controls and mask those region-weeks (exclude_geo_weeks).",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "data/business_d/configs/meridian_plan_11c.json"
+    },
+    {
+      "rank": 2,
+      "action": "Warm up longer (n_adapt and n_burnin 1000).",
+      "kind": "config",
+      "built": true,
+      "shown_to_work": false,
+      "where": "data/business_d/configs/meridian_plan_11c.json"
+    },
+    {
+      "rank": 3,
+      "action": "Report R-hat on identified quantities (ROI, national plus regional baseline) beside the raw parameters; the verdict stays on the raw parameters.",
+      "kind": "reporting",
+      "built": false,
+      "shown_to_work": false
+    },
+    {
+      "rank": 4,
+      "action": "Only if the shift remains after 1 and 2: tighten the offsets' prior (tau_g_excl_baseline) towards the regions' spread (business D: Normal(0, 1) against 0.45). Held 2026-12-09 (Youssef): one change at a time.",
+      "kind": "config",
+      "built": false,
+      "shown_to_work": false
+    }
+  ],
+  "evidence": [
+    {
+      "dataset": "business D",
+      "run": "data/business_d/meridian_plan/model_info.json (health); the saved model's per-chain mu_t and tau_g, read off this laptop",
+      "shows": "National level 0.45 apart across chains, national plus regional mean 0.07 apart.",
+      "test": "tests/test_knowledge.py::test_level_tradeoff_fires_on_business_d_meridian_plan"
+    }
+  ],
+  "decisions": [
+    "docs/DECISIONS.md#after-the-meridian-fits-the-knots-stay-the-baseline-split-is-a-level-trade-off-meridian-calibrates-through-its-own-prediction"
+  ],
+  "learnings": [
+    "docs/learnings/engines.md#a-level-trade-off-between-the-national-baseline-and-the-regions"
+  ],
+  "grade_cap": null,
+  "shared_blind_spot": false,
+  "added": "2026-12-09"
+}

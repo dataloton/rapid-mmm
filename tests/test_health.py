@@ -299,3 +299,152 @@ def test_meridian_reexport_refuses_different_data(tmp_path, monkeypatch):
         mx.main_export(["--model", "m.binpb", "--out", str(out), "--config",
                         str(tmp_path / "cfg.json")])
     assert not called
+
+
+# ------------------------------------------------- status on the shared standard
+
+ROOT = Path(__file__).resolve().parent.parent
+_ORDER = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
+FROZEN = ("data/business_c/",)   # not re-graded: business C's data is frozen
+
+
+def _committed_exports():
+    out = subprocess.run(["git", "ls-files", "data/*model_info.json"], cwd=ROOT,
+                         capture_output=True, text=True).stdout.split()
+    return [p for p in out if (ROOT / p).exists()]
+
+
+def test_apply_standard_raises_a_lenient_engine_status():
+    """Meridian's review said PASS at R-hat 1.057 (business E calibrated)."""
+    from rapid_mmm.health_rules import STANDARD_NOTE, apply_standard
+
+    h = {"status": "PASS", "max_r_hat": 1.057, "divergences": 0, "draws": 4000,
+         "checks": [{"name": "Convergence", "status": "PASS", "message": "Meridian's"},
+                    {"name": "Baseline", "status": "PASS"}]}
+    out = apply_standard(h)
+    assert out["status"] == "FAIL" and out["engine_status"] == "PASS"
+    conv = next(c for c in out["checks"] if c["name"] == "Convergence")
+    assert conv["status"] == "FAIL" and conv["engine_status"] == "PASS"
+    assert [c["name"] for c in out["checks"]] == ["Convergence", "Baseline", "Divergences"]
+    assert out["status_standard"] == STANDARD_NOTE
+    assert "notes" not in out                                   # notes record failures only
+    assert apply_standard(out) == out                          # idempotent
+    assert h["status"] == "PASS"                                # input untouched
+    # a stricter engine status stays; no sampler numbers: unchanged
+    strict = {"status": "FAIL", "max_r_hat": 1.0, "checks": [{"name": "Goodness of fit", "status": "FAIL"}]}
+    assert apply_standard(strict)["status"] == "FAIL" and "engine_status" not in apply_standard(strict)
+    robyn = {"status": "REVIEW", "checks": [{"name": "Convergence", "status": "PASS"}]}
+    assert apply_standard(robyn) is robyn
+
+
+def test_a_raised_status_rewrites_the_summary():
+    """R36: Meridian's own summary said 'Passed' under a FAIL status."""
+    from rapid_mmm.health_rules import apply_standard
+
+    own = "Passed: No major quality issues were identified."
+    h = {"status": "PASS", "summary": own, "max_r_hat": 1.057, "divergences": 0, "draws": 4000}
+    out = apply_standard(h)
+    assert out["summary"].startswith("FAIL on the shared convergence standard (Max R-hat is 1.057")
+    assert out["summary"].endswith("The engine's own summary: " + own)
+    assert out["engine_summary"] == own
+    assert apply_standard(out) == out                           # no nesting on a second pass
+    assert apply_standard({**h, "max_r_hat": 1.0})["summary"] == own   # not raised: untouched
+
+
+def test_every_committed_raised_status_says_so_in_its_summary():
+    """Each committed export whose status the standard raised says it in
+    its summary (business C is frozen: it was never re-graded)."""
+    found = 0
+    for p in sorted((ROOT / "data").rglob("model_info.json")):
+        h = json.loads(p.read_text(encoding="utf-8")).get("health") or {}
+        if "business_c" in p.as_posix() or not h.get("engine_status"):
+            continue
+        found += 1
+        assert h["summary"].startswith(f"{h['status']} on the shared convergence standard"), p
+        assert h["engine_summary"] in h["summary"], p
+    assert found == 4
+
+
+def test_meridian_exporter_status_follows_the_standard(monkeypatch):
+    """extract_health with stand-in Meridian modules whose review says PASS
+    while R-hat is 1.057: the exported status is FAIL."""
+    import types
+
+    import numpy as np
+
+    from rapid_mmm import meridian_export as mx
+
+    class Analyzer:
+        def __init__(self, **kw):
+            pass
+
+        def predictive_accuracy(self, use_kpi):
+            raise RuntimeError("not in this test")
+
+        def get_rhat(self):
+            return {"roi_m": np.array([1.002, 1.057])}
+
+    status = types.SimpleNamespace(PASS="PASS")
+    summary = types.SimpleNamespace(overall_status=types.SimpleNamespace(name="PASS"),
+                                    summary_message="Passed", health_score=90, results=[])
+    reviewer = types.SimpleNamespace(ModelReviewer=lambda **kw: types.SimpleNamespace(run=lambda: summary))
+    mods = {"meridian": types.ModuleType("meridian"),
+            "meridian.analysis": types.ModuleType("meridian.analysis"),
+            "meridian.analysis.analyzer": types.SimpleNamespace(Analyzer=Analyzer),
+            "meridian.analysis.review": types.ModuleType("meridian.analysis.review"),
+            "meridian.analysis.review.reviewer": reviewer,
+            "meridian.analysis.review.results": types.SimpleNamespace(Status=status)}
+    mods["meridian.analysis"].analyzer = mods["meridian.analysis.analyzer"]
+    mods["meridian.analysis"].review = mods["meridian.analysis.review"]
+    mods["meridian.analysis.review"].reviewer = reviewer
+    mods["meridian.analysis.review"].results = mods["meridian.analysis.review.results"]
+    for k, v in mods.items():
+        monkeypatch.setitem(sys.modules, k, v)
+    monkeypatch.setattr(mx, "_engine", lambda: "Google Meridian (stand-in)")
+    monkeypatch.setattr(mx, "holdout_window_from_model", lambda m: None)
+    monkeypatch.setattr(mx, "masked_geo_weeks_from_model", lambda m: [])
+    flags = np.zeros((4, 1000), bool)
+    mmm = types.SimpleNamespace(input_data=types.SimpleNamespace(revenue_per_kpi=None),
+                                model_context=None,
+                                inference_data=types.SimpleNamespace(
+                                    posterior=None, sample_stats={"diverging": flags}))
+    h = mx.extract_health(mmm)
+    assert h["max_r_hat"] == pytest.approx(1.057)
+    assert h["status"] == "FAIL" and h["engine_status"] == "PASS"
+
+
+@pytest.mark.parametrize("path", [p for p in _committed_exports() if not p.startswith(FROZEN)])
+def test_every_committed_export_status_follows_the_standard(path):
+    from rapid_mmm.health_rules import sampler_checks
+
+    h = json.loads((ROOT / path).read_text(encoding="utf-8")).get("health") or {}
+    shared = sampler_checks(h)
+    if not shared:
+        pytest.skip("no sampler numbers (Robyn, ARIMA or MTA)")
+    worst = max((c["status"] for c in shared), key=_ORDER.get)
+    assert _ORDER[h["status"]] >= _ORDER[worst], (path, h["status"], worst)
+
+
+@pytest.mark.xfail(strict=True, reason="business C's data is frozen: its Meridian export says "
+                   "PASS where the standard gives REVIEW; model_health applies the standard on load")
+def test_business_c_meridian_status_follows_the_standard():
+    test_every_committed_export_status_follows_the_standard("data/business_c/meridian_before/model_info.json")
+
+
+def test_regrading_status_in_place_records_it(tmp_path):
+    from rapid_mmm.export_common import STATUS_REGRADE_REASON, regrade_status
+
+    d = tmp_path / "meridian_fit"
+    shutil.copytree(ROOT / "data/business_e/meridian_fit", d)
+    info = json.loads((d / "model_info.json").read_text(encoding="utf-8"))
+    info["health"] = {k: v for k, v in info["health"].items()
+                      if k not in ("regraded", "engine_status")}
+    info["health"]["status"] = "PASS"
+    (d / "model_info.json").write_text(json.dumps(info), encoding="utf-8")
+    note = regrade_status(d, date="2026-12-10")
+    assert note["original_status"] == "PASS" and note["new_status"] == "REVIEW"
+    assert note["reason"] == STATUS_REGRADE_REASON and note["refit"] == "no refit"
+    assert note["original_verdict"] == note["new_verdict"]      # model_health already applied it
+    saved = json.loads((d / "model_info.json").read_text(encoding="utf-8"))["health"]
+    assert saved["status"] == "REVIEW" and saved["regraded"][-1] == note
+    assert regrade_status(d, date="2026-12-11") == {}            # once only

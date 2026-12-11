@@ -1,0 +1,19 @@
+geo,name,province,population
+on_toronto,Toronto,ON,6202000
+on_ottawa,Ottawa (Ontario part),ON,1105000
+on_hamilton_niagara,Hamilton and Niagara,ON,1215000
+on_southwest,Southwestern Ontario,ON,2450000
+on_rest,Rest of Ontario,ON,3251000
+qc_montreal,Montreal,QC,4292000
+qc_quebec,Quebec City,QC,839000
+qc_rest,Rest of Quebec,QC,3370000
+bc_vancouver,Vancouver,BC,2643000
+bc_rest,Rest of British Columbia,BC,2357000
+ab_calgary,Calgary,AB,1481000
+ab_edmonton,Edmonton,AB,1418000
+ab_rest,Rest of Alberta,AB,1363000
+mb,Manitoba,MB,1342000
+sk,Saskatchewan,SK,1132000
+ns,Nova Scotia,NS,969000
+nb,New Brunswick,NB,776000
+nl_pe,"Newfoundland and Labrador, and PEI",NL/PE,664000

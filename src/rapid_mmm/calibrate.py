@@ -9,7 +9,11 @@ methods that didn't disagree), and adds them to the config's own
 ``calibration`` list in the engine's form:
 
 - Meridian: an ROI prior per test (``roi``, ``standard_error``,
-  ``total_spend`` over the test).
+  ``total_spend`` over the test); go-darks only with ``"calibration_method":
+  "lift_over_spend"`` named. With ``"calibration_method":
+  "experiment_prediction"`` each test instead becomes a converted LogNormal
+  ROI prior (``roi_priors``), scaled by measured / the uncalibrated fit's own
+  prediction of that experiment (rapid_mmm.converted_prior; needs numpy).
 - PyMC-Marketing and Robyn: lift-test rows (weekly ``x``, ``delta_x``,
   ``delta_y``, ``sigma``); one per treated geo in a geo model, with sigmas
   that together carry the test's information once. With
@@ -34,6 +38,28 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from . import registry
+
+
+def repo_root(start: Path) -> Path | None:
+    """The nearest folder at or above ``start`` holding ``.git`` (a folder,
+    or a file in a git worktree)."""
+    p = Path(start).resolve()
+    for d in (p, *p.parents):
+        if (d / ".git").exists():
+            return d
+    return None
+
+
+def portable_path(path: str | Path) -> str:
+    """A path as an export records it: relative to the repository it sits in,
+    with forward slashes, so committed exports name no local folder. A path
+    outside any repository is kept as given."""
+    p = Path(path)
+    root = repo_root(p if p.exists() else p.parent)
+    try:
+        return p.resolve().relative_to(root).as_posix() if root else str(path)
+    except ValueError:
+        return str(path)
 
 
 def registry_folder(config: Mapping, config_dir: Path, out_dir: Path,
@@ -91,15 +117,20 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
          env: Mapping[str, str] | None = None) -> tuple[dict, dict]:
     """The config with the registry's matching tests added, and a record of them."""
     folder = registry_folder(config, config_dir, out_dir, env)
-    record = {"registry": str(folder) if folder else None, "used": [], "notes": []}
+    record = {"registry": portable_path(folder) if folder else None, "used": [], "notes": []}
     if folder is None:
         record["notes"].append("Registry calibration is switched off in the fit config.")
         return config, record
     records = registry.load_all(folder)
     if not records:
         return config, record
+    method = config.get("calibration_method")
+    if engine == "meridian" and method == "experiment_prediction":
+        return _pull_converted(config, records, config_dir=config_dir, channels=channels,
+                               period=period, geos=geos, record=record)
     cal = registry.calibration_for(engine, records, list(channels), period,
-                                   list(geos) if geos else None)
+                                   list(geos) if geos else None,
+                                   meridian_plain=method == registry.PLAIN_ROUTE)
     out = dict(config)
     given = list(config.get("calibration") or [])
     already = {t.get("experiment") for t in given if isinstance(t, dict)}
@@ -118,6 +149,55 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
     record["used"] = cal["used"]
     record["notes"] = cal["notes"]
     record["mode"] = mode if engine == "pymc" else "lift" if engine != "meridian" else "roi_prior"
+    return out, record
+
+
+def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, channels, period,
+                    geos, record: dict) -> tuple[dict, dict]:
+    """Meridian's converted prior (calibration_method "experiment_prediction"):
+    each matching one-channel record, predicted by the uncalibrated fit's
+    export (``meridian_fit``), becomes a LogNormal ROI prior (``roi_priors``).
+    Needs numpy (rapid_mmm.converted_prior)."""
+    from . import converted_prior
+    from .results import MMMResults
+    from .views import posterior_roi_draws
+
+    if not config.get("meridian_fit"):
+        raise ValueError('calibration_method "experiment_prediction" needs meridian_fit: '
+                         "the uncalibrated fit's export folder")
+    fit = Path(config["meridian_fit"])
+    fit = fit if fit.is_absolute() or fit.exists() else Path(config_dir) / fit
+    r = MMMResults.load(fit)
+    roi = posterior_roi_draws(fit)
+    cols = config.get("coord_to_columns") or {}
+    found, notes = registry.matching(records, list(channels), period, list(geos) if geos else None)
+    priors, conv, used = [], [], []
+    for rec in found:
+        if rec["design_type"] == "factorial":
+            notes.append(f"experiment {rec['id']} measured an interaction; Meridian has no "
+                         "synergy term, so it isn't used.")
+            continue
+        try:
+            hist = converted_prior.region_history(
+                config["csv_path"], rec["channel"], rec["geos"]["treatment"], period=r.period,
+                geo_col=cols.get("geo", "geo"), date_col=cols.get("time", "date"))
+            c = converted_prior.convert(rec, converted_prior.predict_experiment(r, rec, hist),
+                                        roi[rec["channel"]],
+                                        seed=int(config.get("calibration_seed", 0)))
+        except ValueError as e:
+            notes.append(str(e))
+            continue
+        conv.append(c)
+        priors.append(converted_prior.calibration_entry(c))
+        used.append({"id": rec["id"], "revision": rec["revision"],
+                     "design_type": rec["design_type"]})
+    if len({p["channel"] for p in priors}) < len(priors):
+        raise ValueError("several experiments on one channel: combining their ratios isn't built")
+    out = dict(config)
+    out["roi_priors"] = list(config.get("roi_priors") or []) + priors
+    record.update(used=used, notes=notes, mode="converted_roi_prior",
+                  target=converted_prior.TARGET, label=converted_prior.LABEL,
+                  predicted_from=portable_path(fit), converted=conv)
     return out, record
 
 

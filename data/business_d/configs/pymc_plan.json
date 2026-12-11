@@ -1,0 +1,102 @@
+{
+  "csv_path": "data/business_d/weekly.csv",
+  "date_column": "date",
+  "target_column": "revenue",
+  "geo_column": "geo",
+  "channel_columns": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "search_spend": "search",
+    "social_spend": "social",
+    "display_spend": "display",
+    "audio_spend": "audio",
+    "influencer_spend": "influencer"
+  },
+  "control_columns": [
+    "price",
+    "promo_acv",
+    "distribution_acv",
+    "holiday",
+    "temperature"
+  ],
+  "model_spec": {
+    "adstock": "geometric",
+    "l_max": 13,
+    "saturation": "logistic",
+    "yearly_seasonality": 2,
+    "geo_pooling": {
+      "sd": 0.2
+    },
+    "effect_prior": "roi",
+    "control_scaling": "standardise",
+    "adstock_prior": {
+      "tv": [
+        5.42,
+        4.31
+      ],
+      "audio": [
+        4.78,
+        15.56
+      ],
+      "olv": [
+        1.0,
+        8.4
+      ],
+      "search": [
+        1.0,
+        8.4
+      ],
+      "social": [
+        1.0,
+        8.4
+      ],
+      "display": [
+        1.0,
+        8.4
+      ],
+      "influencer": [
+        1.0,
+        8.4
+      ]
+    },
+    "time_varying_intercept": true,
+    "intercept_lengthscale": {
+      "mu": 27.17,
+      "sigma": 13.59
+    },
+    "intercept_prior": {
+      "mu": 0.5,
+      "sigma": 0.5
+    }
+  },
+  "sampling": {
+    "chains": 4,
+    "draws": 500,
+    "tune": 1000,
+    "target_accept": 0.95,
+    "seed": 1,
+    "cores": 2
+  },
+  "experiments": false,
+  "exclude_geo_weeks": [
+    [
+      "on_southwest",
+      "2024-09-02"
+    ],
+    [
+      "on_southwest",
+      "2024-09-09"
+    ],
+    [
+      "on_southwest",
+      "2024-09-16"
+    ]
+  ],
+  "event_geo_weeks": [
+    [
+      "ab_calgary",
+      "2025-07-07"
+    ]
+  ],
+  "prior_gate": true
+}

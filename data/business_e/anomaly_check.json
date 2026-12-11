@@ -1,0 +1,424 @@
+{
+ "rule": "scripts/business_d_anomalies.py detect(), threshold 5, unchanged; controls price, discount, distribution, holiday, temperature",
+ "data": "data/business_e/source/data/raw (Sales_Internal, External_Factors)",
+ "runs": {
+  "region/revenue": {
+   "geo_weeks": 624,
+   "flagged_geo_weeks": 0,
+   "events": [],
+   "not_logged_rows": 0,
+   "largest_unflagged_abs_z": [
+    3.66,
+    3.65,
+    3.2,
+    3.06,
+    2.99
+   ],
+   "geo_weeks_above_4": 0,
+   "by_issue": {
+    "Missing OSA week": {
+     "rows": 18,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Negative adjustment row": {
+     "rows": 9,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Sales restatement / late load": {
+     "rows": 12,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Potential unit-vs-case ambiguity": {
+     "rows": 12,
+     "flagged": 0,
+     "not_logged": 0
+    }
+   },
+   "flags_not_on_a_planted_row": []
+  },
+  "region/units": {
+   "geo_weeks": 624,
+   "flagged_geo_weeks": 0,
+   "events": [],
+   "not_logged_rows": 0,
+   "largest_unflagged_abs_z": [
+    3.43,
+    3.16,
+    3.15,
+    3.12,
+    3.07
+   ],
+   "geo_weeks_above_4": 0,
+   "by_issue": {
+    "Missing OSA week": {
+     "rows": 18,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Negative adjustment row": {
+     "rows": 9,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Sales restatement / late load": {
+     "rows": 12,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Potential unit-vs-case ambiguity": {
+     "rows": 12,
+     "flagged": 0,
+     "not_logged": 0
+    }
+   },
+   "flags_not_on_a_planted_row": []
+  },
+  "product_region/revenue": {
+   "geo_weeks": 4992,
+   "flagged_geo_weeks": 5,
+   "events": [
+    {
+     "geo": "P002_Ontario",
+     "first_week": "2025-03-31",
+     "last_week": "2025-03-31",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P004_Ontario",
+     "first_week": "2026-03-09",
+     "last_week": "2026-03-09",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P007_Atlantic",
+     "first_week": "2025-04-21",
+     "last_week": "2025-04-21",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P008_Ontario",
+     "first_week": "2025-02-10",
+     "last_week": "2025-02-10",
+     "direction": "high",
+     "weeks": 1
+    },
+    {
+     "geo": "P008_Ontario",
+     "first_week": "2025-12-15",
+     "last_week": "2025-12-15",
+     "direction": "low",
+     "weeks": 1
+    }
+   ],
+   "not_logged_rows": 0,
+   "largest_unflagged_abs_z": [
+    4.98,
+    4.98,
+    4.76,
+    4.71,
+    4.65
+   ],
+   "geo_weeks_above_4": 27,
+   "by_issue": {
+    "Missing OSA week": {
+     "rows": 18,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Negative adjustment row": {
+     "rows": 9,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Sales restatement / late load": {
+     "rows": 12,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Potential unit-vs-case ambiguity": {
+     "rows": 12,
+     "flagged": 0,
+     "not_logged": 0
+    }
+   },
+   "flags_not_on_a_planted_row": [
+    "P002_Ontario 2025-03-31",
+    "P004_Ontario 2026-03-09",
+    "P007_Atlantic 2025-04-21",
+    "P008_Ontario 2025-02-10",
+    "P008_Ontario 2025-12-15"
+   ]
+  },
+  "product_region/units": {
+   "geo_weeks": 4983,
+   "flagged_geo_weeks": 16,
+   "events": [
+    {
+     "geo": "P001_Ontario",
+     "first_week": "2024-03-18",
+     "last_week": "2024-03-18",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P002_Atlantic",
+     "first_week": "2025-09-01",
+     "last_week": "2025-09-01",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P002_Ontario",
+     "first_week": "2025-03-31",
+     "last_week": "2025-03-31",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P003_Quebec",
+     "first_week": "2026-08-17",
+     "last_week": "2026-08-17",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P003_West",
+     "first_week": "2026-10-05",
+     "last_week": "2026-10-05",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P004_Atlantic",
+     "first_week": "2025-10-13",
+     "last_week": "2025-10-13",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P004_Ontario",
+     "first_week": "2026-03-09",
+     "last_week": "2026-03-09",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P004_Quebec",
+     "first_week": "2024-10-21",
+     "last_week": "2024-10-21",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P005_Ontario",
+     "first_week": "2026-06-22",
+     "last_week": "2026-06-22",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P005_West",
+     "first_week": "2026-11-30",
+     "last_week": "2026-11-30",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P006_Ontario",
+     "first_week": "2024-06-03",
+     "last_week": "2024-06-03",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P007_Atlantic",
+     "first_week": "2025-04-21",
+     "last_week": "2025-04-21",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P007_Quebec",
+     "first_week": "2024-04-22",
+     "last_week": "2024-04-22",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P007_Quebec",
+     "first_week": "2025-04-14",
+     "last_week": "2025-04-14",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P008_Ontario",
+     "first_week": "2025-12-15",
+     "last_week": "2025-12-15",
+     "direction": "low",
+     "weeks": 1
+    },
+    {
+     "geo": "P008_Quebec",
+     "first_week": "2025-06-02",
+     "last_week": "2025-06-02",
+     "direction": "low",
+     "weeks": 1
+    }
+   ],
+   "not_logged_rows": 9,
+   "largest_unflagged_abs_z": [
+    4.88,
+    4.83,
+    4.74,
+    4.66,
+    4.62
+   ],
+   "geo_weeks_above_4": 38,
+   "by_issue": {
+    "Missing OSA week": {
+     "rows": 18,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Negative adjustment row": {
+     "rows": 9,
+     "flagged": 0,
+     "not_logged": 9
+    },
+    "Sales restatement / late load": {
+     "rows": 12,
+     "flagged": 0,
+     "not_logged": 0
+    },
+    "Potential unit-vs-case ambiguity": {
+     "rows": 12,
+     "flagged": 12,
+     "not_logged": 0
+    }
+   },
+   "flags_not_on_a_planted_row": [
+    "P002_Ontario 2025-03-31",
+    "P004_Ontario 2026-03-09",
+    "P007_Atlantic 2025-04-21",
+    "P008_Ontario 2025-12-15"
+   ]
+  }
+ },
+ "planted_issue_types": [
+  {
+   "id": "DQ001",
+   "table": "Media_Weekly",
+   "challenge": "Missing vendor spend",
+   "how_planted": "spend_cad set to null on paid/CRM rows with spend > 200",
+   "in_scope": false
+  },
+  {
+   "id": "DQ002",
+   "table": "Media_Weekly",
+   "challenge": "Late vendor delivery",
+   "how_planted": "source_status set to Provisional; values unchanged",
+   "in_scope": false
+  },
+  {
+   "id": "DQ003",
+   "table": "Media_Weekly",
+   "challenge": "Vendor naming inconsistency",
+   "how_planted": "vendor string replaced by an alias",
+   "in_scope": false
+  },
+  {
+   "id": "DQ004",
+   "table": "Media_Weekly",
+   "challenge": "Currency mismatch",
+   "how_planted": "spend_cad multiplied by 0.73",
+   "in_scope": false
+  },
+  {
+   "id": "DQ005",
+   "table": "Media_Weekly",
+   "challenge": "Potential duplicate row",
+   "how_planted": "original flagged and an exact copy appended (flag \"... - duplicate record\")",
+   "in_scope": false
+  },
+  {
+   "id": "DQ006",
+   "table": "Media_Weekly",
+   "challenge": "Spend outlier",
+   "how_planted": "spend_cad multiplied by U(6,10); not on flat-impression channels or CRM",
+   "in_scope": false
+  },
+  {
+   "id": "DQ007",
+   "table": "Media_Weekly",
+   "challenge": "Zero impressions with spend",
+   "how_planted": "impressions set to 0 (spend kept)",
+   "in_scope": false
+  },
+  {
+   "id": "DQ008",
+   "table": "Sales_Internal",
+   "challenge": "Missing OSA",
+   "how_planted": "osa_rate set to null",
+   "in_scope": true
+  },
+  {
+   "id": "DQ009",
+   "table": "Sales_Internal",
+   "challenge": "Sales restatement",
+   "how_planted": "net_sales_cad set to gross_sales_cad x U(1.08,1.15)",
+   "in_scope": true
+  },
+  {
+   "id": "DQ010",
+   "table": "Sales_Internal",
+   "challenge": "Unit-vs-case ambiguity",
+   "how_planted": "units_sold divided by 12 (cases)",
+   "in_scope": true
+  },
+  {
+   "id": "DQ011",
+   "table": "Sales_Internal",
+   "challenge": "Negative adjustment row",
+   "how_planted": "units_sold replaced by a negative adjustment (-20 to -90 before rescale)",
+   "in_scope": true
+  },
+  {
+   "id": "DQ012",
+   "table": "Media_Weekly",
+   "challenge": "Cross-vendor reach overlap",
+   "how_planted": "structural (no rows altered)",
+   "in_scope": false
+  },
+  {
+   "id": "DQ013",
+   "table": "Media_Weekly",
+   "challenge": "Mixed attribution metrics",
+   "how_planted": "structural (no rows altered)",
+   "in_scope": false
+  },
+  {
+   "id": "DQ014",
+   "table": "All",
+   "challenge": "Synthetic data limitation",
+   "how_planted": "structural (no rows altered)",
+   "in_scope": false
+  }
+ ],
+ "media_issue_flags_out_of_scope": [
+  "Currency mismatch - USD not converted",
+  "Late vendor delivery - provisional impressions",
+  "Missing vendor spend",
+  "Potential duplicate row",
+  "Potential duplicate row - duplicate record",
+  "Unusually high spend outlier",
+  "Vendor naming inconsistency",
+  "Zero impressions with spend"
+ ]
+}

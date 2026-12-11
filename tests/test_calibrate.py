@@ -54,6 +54,8 @@ def _pull(engine, ws, **cfg):
 
 def test_meridian_gets_an_roi_prior(workspace):
     cfg, rec = _pull("meridian", workspace)
+    assert cfg["calibration"] == [] and any("go-dark" in n for n in rec["notes"])
+    cfg, rec = _pull("meridian", workspace, calibration_method="lift_over_spend")
     (t,) = cfg["calibration"]
     assert t["channel"] == "tv" and t["experiment"] == "c-tv-go-dark"
     assert t["roi"] == pytest.approx(-96000 / (-10000 * 8))
@@ -159,7 +161,7 @@ def test_hb_skips_score_columns_with_a_note(tmp_path):
     spec = parse_hb_config(cfg, hb)
     design = attribute_design(spec, read_panel(spec))
     assert not any(k.startswith("score_") for k, _, _ in design["columns"])
-    assert any("score_recall" in n and "v0.10" in n for n in design["notes"])
+    assert any("score_recall" in n and "v0.11" in n for n in design["notes"])
     plain = parse_hb_config(json.loads((hb / "hb_config.json").read_text(encoding="utf-8")), hb)
     assert attribute_design(plain, read_panel(plain))["columns"] == design["columns"]
 
@@ -193,3 +195,20 @@ def test_hb_synergy_likelihood_pulls_gamma():
         vals.append(float(f(p)))
     assert max(vals) - min(vals) > 1.0
     assert 0 < int(np.argmax(vals)) < 40  # an interior maximum: gamma is pulled to a value
+
+
+def test_the_registry_is_recorded_relative_to_the_repository():
+    """An export's calibration_experiments named the registry by its absolute
+    local path (business E's calibrated Meridian fit, corrected by hand):
+    committed exports must name no local folder."""
+    root = Path(__file__).resolve().parents[1]
+    path = root / "data" / "business_e" / "configs" / "meridian_calibrated.json"
+    cfg = json.loads(path.read_text(encoding="utf-8"))
+    cfg["csv_path"] = str(root / cfg["csv_path"])
+    cfg["meridian_fit"] = str(root / cfg["meridian_fit"])
+    pytest.importorskip("numpy")
+    _, rec = calibrate.pull_for_fit("meridian", cfg, path, root / "data" / "business_e" / "meridian_calibrated",
+                                    env={})
+    assert rec["registry"] == "data/business_e/experiments"
+    assert rec["predicted_from"] == "data/business_e/meridian_fit"
+    assert calibrate.portable_path(root / "src") == "src"

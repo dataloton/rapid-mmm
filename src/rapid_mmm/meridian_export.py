@@ -28,6 +28,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
+from .health_rules import apply_standard
 from .history import record_run
 from .export_common import (  # noqa: F401  (re-exported for existing imports)
     DEFAULT_MULTIPLIERS,
@@ -43,6 +44,9 @@ from .export_common import (  # noqa: F401  (re-exported for existing imports)
     fingerprints_differ,
     read_info,
     write_export,
+    CONTRACTION_DRAWS,
+    POSTERIOR_ROI_METHOD,
+    thin_indices,
 )
 
 # Readable names and per-channel explanations for Meridian's review checks.
@@ -164,7 +168,156 @@ def meridian_carryover(mmm, channels, keep) -> dict:
     return out
 
 
+def meridian_chains(mmm, channels, incremental, spend) -> dict:
+    """model_info's per-chain block: carryover (alpha_m; RF channels have
+    none), switch-off ROI over every draw, target log-probability
+    (sample_stats.target_log_prob) and divergences, per chain."""
+    import numpy as np
+
+    from .export_common import chain_summary, chains_first
+
+    post = mmm.inference_data.posterior
+    stats = getattr(mmm.inference_data, "sample_stats", None)
+    n = int(post.sizes["chain"])
+    s = np.asarray(spend, dtype=float)
+    roi = chains_first(np.asarray(incremental, dtype=float) / np.where(s > 0, s, np.nan), n)
+    carry, carry_channels = None, list(channels)
+    if "alpha_m" in post:
+        a = np.asarray(post["alpha_m"].values, dtype=float)       # chain, draw, channel
+        media = [str(c) for c in post["alpha_m"].coords[post["alpha_m"].dims[-1]].values]
+        carry = np.full(a.shape[:2] + (len(channels),), np.nan)
+        for j, c in enumerate(channels):
+            if c in media:
+                carry[:, :, j] = a[:, :, media.index(c)]
+    lp = div = None
+    if stats is not None:
+        names = list(getattr(stats, "data_vars", None) or [])
+        if "target_log_prob" in names:
+            lp = np.asarray(stats["target_log_prob"].values, dtype=float)
+        field = next((f for f in DIVERGENCE_FIELDS if f in names), None)
+        if field:
+            div = np.asarray(stats[field].values)
+    out = chain_summary(n, carry_channels, roi=roi, carryover=carry, carryover_parameter="alpha_m",
+                        log_density=lp,
+                        log_density_kind="target log-probability (sample_stats.target_log_prob)",
+                        divergences=div)
+    if lp is None:
+        out["log_density_missing"] = LOG_DENSITY_MISSING
+    return out
+
+
+# Meridian 2.2.2's saved models (business D and E, 2026-12-10) carry no
+# target_log_prob in sample_stats, so a stuck chain can't be told by
+# log-density from a re-export; modes are still read from carryover and ROI.
+LOG_DENSITY_MISSING = ("Meridian's saved model has no target_log_prob in sample_stats, so this "
+                       "block has no log-density: a stuck chain can't be told from it; carryover "
+                       "and ROI per chain still show competing modes.")
+
+
 # ------------------------------------------------------------------ extract
+
+PRIOR_ROI_METHOD = ("ROI draws from the model's priors, no refit: Meridian's sample_prior, then "
+                    "Analyzer.incremental_outcome(use_posterior=False) with the posterior's "
+                    "settings (spend factor 0 to 1, whole period), divided by spend. The fit's "
+                    "own prior group is put back afterwards.")
+
+
+def roi_prior_lognormal(mmm, channels) -> dict:
+    """{channel: {"distribution": "LogNormal", "mu", "sigma"}} for media
+    channels whose ``roi_m`` prior is LogNormal, and {"distribution": <family>}
+    for any other family (a lift-test-calibrated channel's prior is a Gamma);
+    {} if the prior can't be read. Unwraps Meridian's BatchBroadcast layers and
+    a calibrated (IndependentMultivariateDistribution) roi_m."""
+    import numpy as np
+
+    dist = getattr(getattr(mmm, "prior_broadcast", None), "roi_m", None)
+    media = [str(c) for c in mmm.input_data.media_channel.values] \
+        if getattr(mmm.input_data, "media_channel", None) is not None else []
+    if dist is None or not media:
+        return {}
+    # Meridian 2.2.2 wraps each prior in a (_)BatchBroadcast; the distribution is inside.
+    while "BatchBroadcast" in type(dist).__name__:
+        dist = dist.distribution
+    # A calibrated roi_m is an IndependentMultivariateDistribution (e.g. its
+    # CalibratedDistribution subclass): one component per group of channels,
+    # in channel order. Read each LogNormal component; skip any other family.
+    parts = list(dist.distributions) if hasattr(dist, "distributions") else [dist]
+    locs, scales = [], []
+    for part in parts:
+        n = int(np.prod(part.batch_shape)) if part.batch_shape.rank else 1
+        inner = part
+        while "BatchBroadcast" in type(inner).__name__:   # each component is wrapped too
+            inner = inner.distribution
+        if "LogNormal" in type(inner).__name__:
+            locs += list(np.broadcast_to(np.asarray(inner.parameters["loc"], dtype=float), (n,)))
+            scales += list(np.broadcast_to(np.asarray(inner.parameters["scale"], dtype=float), (n,)))
+        else:   # e.g. a lift-test-calibrated channel's Gamma: record the family only
+            locs += [type(inner).__name__] * n
+            scales += [None] * n
+    if len(parts) == 1 and len(locs) == 1 and len(media) > 1:   # one scalar prior for all
+        locs, scales = locs * len(media), scales * len(media)
+    if len(locs) != len(media):
+        return {}
+    out = {}
+    for j, c in enumerate(media):
+        if c not in channels:
+            continue
+        if isinstance(locs[j], str):   # not LogNormal: the grader takes the width from the draws
+            out[c] = {"distribution": locs[j]}
+        else:
+            out[c] = {"distribution": "LogNormal", "mu": float(locs[j]), "sigma": float(scales[j])}
+    return out
+
+
+def prior_roi(mmm, n_draws: int = CONTRACTION_DRAWS, seed: int = 0) -> dict:
+    """model_info's ``prior_roi`` block: ``n_draws`` ROI draws per channel
+    from the fitted model's priors (no refit), read as the posterior's ROI
+    is, as many posterior draws (round 2 R4), plus each media channel's
+    ``roi_m`` prior (LogNormal: the contraction takes the prior width from
+    its sigma)."""
+    import arviz as az
+    import numpy as np
+    from meridian.analysis import analyzer
+
+    data = mmm.input_data
+    channels = [str(c) for c in data.get_all_paid_channels()]
+    n_ch = len(channels)
+    spend = np.asarray(data.get_total_spend(), dtype=float).reshape(-1, n_ch).sum(axis=0)
+    use_kpi = data.revenue_per_kpi is None
+    post_io = analyzer.Analyzer(mmm).incremental_outcome(
+        use_posterior=True, scaling_factor0=0.0, scaling_factor1=1.0,
+        include_non_paid_channels=False, use_kpi=use_kpi)
+    post_io = np.asarray(post_io, dtype=float).reshape(-1, n_ch)
+    post_io = post_io[thin_indices(post_io.shape[0], n_draws, seed)]
+    posterior = {c: [float(v) for v in post_io[:, j] / spend[j]] if spend[j] else []
+                 for j, c in enumerate(channels)}
+    idata = mmm.inference_data
+    old = idata.prior if "prior" in idata.groups() else None
+    try:
+        mmm.sample_prior(n_draws, seed=seed)
+        io = analyzer.Analyzer(mmm).incremental_outcome(
+            use_posterior=False, scaling_factor0=0.0, scaling_factor1=1.0,
+            include_non_paid_channels=False, use_kpi=data.revenue_per_kpi is None)
+        io = np.asarray(io, dtype=float).reshape(-1, n_ch)
+    finally:
+        if old is not None:
+            idata.extend(az.InferenceData(prior=old), join="right")
+        elif "prior" in idata.groups():
+            delattr(idata, "prior")
+    out = {c: [float(v) for v in io[:, j] / spend[j]] if spend[j] else []
+           for j, c in enumerate(channels)}
+    block = {"draws": int(io.shape[0]), "seed": int(seed), "method": PRIOR_ROI_METHOD,
+             "roi_definition": "switch_off", "channels": out,
+             "posterior_draws": int(post_io.shape[0]), "posterior_method": POSTERIOR_ROI_METHOD,
+             "posterior": posterior}
+    try:
+        lognormal = roi_prior_lognormal(mmm, channels)
+        if lognormal:
+            block["roi_prior"] = lognormal
+    except Exception as e:  # the draws still stand; the width then comes from them
+        block["roi_prior_note"] = f"roi_m prior not read: {e}"
+    return block
+
 
 def extract(
     mmm,
@@ -176,6 +329,7 @@ def extract(
     seed: int = 0,
     calibration_tests: list[dict] | None = None,
     include_health: bool = True,
+    include_prior: bool = True,
 ) -> dict:
     """Turn a fitted Meridian model into plain Python data for write_export.
 
@@ -265,6 +419,10 @@ def extract(
             "carryover": meridian_carryover(mmm, channels, keep),
     }
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
+    if include_prior:
+        # 1,000 prior and posterior ROI draws for contraction (Phase 3 round 2, R4).
+        model_info["prior_roi"] = prior_roi(mmm, CONTRACTION_DRAWS, seed)
+    model_info["chains"] = meridian_chains(mmm, channels, by_mult[1.0], spend)
     preds = None
     if include_health:
         health = extract_health(mmm)
@@ -322,12 +480,55 @@ def _engine() -> str:
         return "Google Meridian"
 
 
+IDENTIFIED_R_HAT_NOTE = (
+    "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on "
+    "quantities the data identify, each channel's ROI (roi_m) and each region's baseline "
+    "level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only "
+    "along a direction the fit can't see, such as a level traded between mu_t and tau_g. The "
+    "health verdict stays on the raw parameters.")
+
+
+def identified_r_hat(posterior) -> dict | None:
+    """Split R-hat on roi_m and on mu_t + tau_g (every region and week),
+    from a posterior with (chain, draw, ...) arrays (an InferenceData
+    posterior group or any mapping). None if neither is there."""
+    import numpy as np
+
+    from .export_common import split_r_hat
+
+    names = set(getattr(posterior, "data_vars", None) or posterior.keys())
+    out: dict = {}
+    if "roi_m" in names:
+        out["roi_m"] = round(split_r_hat(np.asarray(posterior["roi_m"])), 4)
+    if {"mu_t", "tau_g"} <= names:
+        mu = np.asarray(posterior["mu_t"], dtype=float)              # chain, draw, time
+        tau = np.asarray(posterior["tau_g"], dtype=float)            # chain, draw, geo
+        out["mu_t"] = round(split_r_hat(mu), 4)
+        out["mu_t_plus_tau_g"] = round(split_r_hat(mu[:, :, None, :] + tau[:, :, :, None]), 4)
+    if not out:
+        return None
+    out["method"] = "split R-hat, max over elements"
+    out["note"] = IDENTIFIED_R_HAT_NOTE
+    return out
+
+
+def masked_geo_weeks_from_model(mmm) -> list[list[str]]:
+    """The [geo, date] weeks a per-geo holdout (exclude_geo_weeks) masks."""
+    spec = getattr(getattr(mmm, "model_spec", None), "holdout", None)
+    inner = getattr(spec, "spec", None)
+    if not isinstance(inner, (list, tuple)) or not inner or not hasattr(inner[0], "geos"):
+        return []
+    return sorted([str(g), str(r.start_date)[:10]] for h in inner for g in h.geos for r in h.date_ranges)
+
+
 def holdout_window_from_model(mmm) -> dict | None:
     """The model's holdout as a fit-config ``holdout`` block, if it has one."""
     spec = getattr(getattr(mmm, "model_spec", None), "holdout", None)
     if spec is None:
         return None
     inner = getattr(spec, "spec", spec)
+    if masked_geo_weeks_from_model(mmm):
+        return None                     # a mask (exclude_geo_weeks), not a validation holdout
     if hasattr(inner, "ratio"):
         return {"random_ratio": float(inner.ratio),
                 "seed": None if getattr(inner, "seed", None) is None else int(inner.seed)}
@@ -378,6 +579,13 @@ def extract_health(mmm) -> dict:
         if window:
             health["holdout_window"] = window
             health["holdout_leak"] = HOLDOUT_LEAK
+        masked = masked_geo_weeks_from_model(mmm)
+        if masked:
+            health["masked_geo_weeks"] = masked
+            notes.append(f"{len(masked)} region-weeks are masked out of the likelihood "
+                         "(exclude_geo_weeks, through Meridian's holdout); the fit metrics' Test "
+                         "split is those weeks, not a validation holdout. Meridian's KPI scaling "
+                         "still includes them, which is negligible for a few region-weeks.")
     except Exception as e:
         notes.append(f"Holdout window unavailable: {e}")
     use_kpi = mmm.input_data.revenue_per_kpi is None
@@ -409,6 +617,12 @@ def extract_health(mmm) -> dict:
             health["max_r_hat_parameter"] = param
     except Exception as e:
         notes.append(f"R-hat unavailable: {e}")
+    try:
+        ident = identified_r_hat(mmm.inference_data.posterior)
+        if ident:
+            health["identified_r_hat"] = ident
+    except Exception as e:
+        notes.append(f"R-hat on identified quantities unavailable: {e}")
 
     try:
         stats = getattr(mmm.inference_data, "sample_stats", None)
@@ -453,7 +667,80 @@ def extract_health(mmm) -> dict:
 
     if notes:
         health["notes"] = notes
-    return health
+    # Meridian's ModelReviewer passes R-hat up to its own limit (it said PASS
+    # at 1.057): the status follows the shared standard instead.
+    return regrade_masked(apply_standard(health))
+
+
+MASKED_FIT_NOTE = ("Fit metrics cover the fitted region-weeks only (Meridian's Train split): "
+                   "the masked weeks (exclude_geo_weeks) went through Meridian's holdout but "
+                   "are anomalies, not a test set, so they are scored nowhere.")
+
+
+def regrade_masked(health: dict) -> dict:
+    """A Meridian health block whose holdout carries only masked region-weeks
+    (``masked_geo_weeks``, no ``holdout_window``): the fit metrics keep the
+    fitted weeks only, and Meridian's own goodness-of-fit check, which
+    scored the masked weeks as Test, is marked as such. Pure Python, so a
+    saved export can be re-graded without refitting. Idempotent."""
+    from .results import masked_fit
+
+    if not health.get("masked_geo_weeks") or health.get("holdout_window"):
+        return health
+    out = dict(health)
+    if out.get("fit"):
+        out["fit"] = masked_fit(out["fit"])
+    checks = []
+    for c in out.get("checks") or []:
+        c = dict(c)
+        if c.get("name") == "Goodness of fit" and not c.get("masked_weeks_scored_as_test"):
+            c["masked_weeks_scored_as_test"] = True
+            c["message"] = (f"{c.get('message', '')} [Meridian's check scored the masked "
+                            "anomaly weeks as its Test set; read the fitted weeks' figures.]")
+        checks.append(c)
+    if checks:
+        out["checks"] = checks
+    notes = list(out.get("notes") or [])
+    if MASKED_FIT_NOTE not in notes:
+        notes.append(MASKED_FIT_NOTE)
+    out["notes"] = notes
+    return out
+
+
+REGRADE_REASON = ("The masked anomaly weeks (exclude_geo_weeks, carried by Meridian's holdout) "
+                  "were wrongly scored as a test set; health bug fix: "
+                  "meridian_export.regrade_masked and results.masked_fit, committed with this "
+                  "re-grade.")
+
+
+def regrade_export(export_dir: str | Path, *, date: str, reason: str = REGRADE_REASON) -> dict:
+    """Re-grade a saved Meridian export's health in place, without refitting,
+    and record it in ``model_info.json`` ``health.regraded`` (a list: date,
+    reason, "no refit", the verdict before and after). Does nothing, and
+    returns {}, when the export has no masked weeks or is already re-graded."""
+    from dataclasses import replace
+
+    from .results import MMMResults
+
+    export_dir = Path(export_dir)
+    p = export_dir / "model_info.json"
+    info = json.loads(p.read_text(encoding="utf-8"))
+    health = info.get("health") or {}
+    fixed = regrade_masked(health)
+    if fixed == health:
+        return {}
+    res = MMMResults.load(export_dir)
+    # The verdict as graded before the fix: the server's masked-weeks
+    # exemption keys on masked_geo_weeks, so hiding it reproduces the old grade.
+    unexempt = {k: v for k, v in health.items() if k != "masked_geo_weeks"}
+    before = replace(res, health=unexempt).model_health()["verdict"]
+    after = replace(res, health=fixed).model_health()["verdict"]
+    note = {"date": date, "reason": reason, "refit": "no refit",
+            "original_verdict": before, "new_verdict": after}
+    fixed["regraded"] = list(health.get("regraded") or []) + [note]
+    info["health"] = fixed
+    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return note
 
 
 def calibration_from_model(mmm) -> dict:
@@ -516,12 +803,118 @@ def build_model(config: dict):
     )
     data = loader.load()
     spec_kwargs = dict(config.get("model_spec", {}))
-    if holdout:
+    ad_prior = spec_kwargs.pop("adstock_prior", None)
+    if config.get("exclude_geo_weeks"):
+        if holdout:
+            raise ValueError("exclude_geo_weeks and holdout both set Meridian's holdout: use one")
+        spec_kwargs["holdout"] = _mask_spec(mask_groups(config["exclude_geo_weeks"],
+                                                        [str(g) for g in data.geo.values]))
+    elif holdout:
         spec_kwargs["holdout"] = _holdout_spec(holdout)
+    prior_kwargs = {}
     if tests:
-        spec_kwargs["prior"] = _calibrated_prior(data, tests, spec_kwargs)
+        prior_kwargs.update(_calibrated_prior(data, tests, spec_kwargs))
         spec_kwargs.setdefault("media_prior_type", "roi")
+    if config.get("roi_priors"):
+        if tests:
+            raise ValueError("roi_priors (converted) and calibration (lift / spend) both set "
+                             "the ROI prior: use one")
+        import numpy as np
+        from meridian import backend
+        from meridian.model import prior_distribution
+
+        mu, sigma = meridian_roi_prior([str(c) for c in data.media_channel.values],
+                                       config["roi_priors"],
+                                       prior_distribution.PriorDistribution().roi_m)
+        prior_kwargs["roi_m"] = backend.tfd.LogNormal(
+            np.asarray(mu, dtype=backend.np_float_dtype),
+            np.asarray(sigma, dtype=backend.np_float_dtype), name="roi_m")
+        spec_kwargs.setdefault("media_prior_type", "roi")
+    if ad_prior:
+        a, b = meridian_alpha_prior([str(c) for c in data.media_channel.values], ad_prior)
+        import numpy as np
+        from meridian import backend
+        # Meridian's own backend and float type (float64 in 2.2.2): a plain list
+        # of Python floats builds a float32 TF Beta, which PriorDistribution rejects.
+        prior_kwargs["alpha_m"] = backend.tfd.Beta(
+            concentration1=np.asarray(a, dtype=backend.np_float_dtype),
+            concentration0=np.asarray(b, dtype=backend.np_float_dtype), name="alpha_m")
+    if prior_kwargs:
+        from meridian.model import prior_distribution
+        spec_kwargs["prior"] = prior_distribution.PriorDistribution(**prior_kwargs)
     return model.Meridian(input_data=data, model_spec=spec.ModelSpec(**spec_kwargs))
+
+
+MERIDIAN_ALPHA_DEFAULT = (1.0, 1.0)   # Meridian 2.2.2's alpha_m default, Uniform(0, 1)
+
+
+def meridian_roi_prior(media_channels: list[str], roi_priors: list[dict],
+                       default) -> tuple[list[float], list[float]]:
+    """LogNormal (mu, sigma) for ``roi_m`` in Meridian's media-channel order:
+    each converted channel's prior (rapid_mmm.converted_prior's
+    ``calibration_entry``), every other channel Meridian's own default
+    (``default``: its LogNormal, or a (mu, sigma) pair), read at run time."""
+    import numpy as np
+
+    if isinstance(default, (tuple, list)):
+        d_mu, d_sigma = (float(v) for v in default)
+    else:
+        d_mu = float(np.asarray(default.loc).reshape(-1)[0])
+        d_sigma = float(np.asarray(default.scale).reshape(-1)[0])
+    given = {}
+    for p in roi_priors:
+        ch, pr = str(p["channel"]), p["roi_prior"]
+        if ch not in media_channels:
+            raise ValueError(f"roi_priors names {ch!r}, not a media channel: {', '.join(media_channels)}")
+        if ch in given:
+            raise ValueError(f"roi_priors gives {ch!r} twice")
+        if not float(pr["sigma"]) > 0:
+            raise ValueError(f"roi_priors[{ch}].sigma must be positive")
+        given[ch] = (float(pr["mu"]), float(pr["sigma"]))
+    mu = [given.get(c, (d_mu, d_sigma))[0] for c in media_channels]
+    sigma = [given.get(c, (d_mu, d_sigma))[1] for c in media_channels]
+    return mu, sigma
+
+
+def mask_groups(geo_weeks, geos=None) -> dict[str, list[str]]:
+    """``exclude_geo_weeks`` ([[geo, date], ...], as hb's and
+    PyMC-Marketing's configs and export_common.anomaly_geo_weeks give it) as
+    {geo: [dates]}, sorted, for Meridian's per-geo holdout. ``geos``: the
+    data's geos, to reject a name the data doesn't have."""
+    out: dict[str, set[str]] = defaultdict(set)
+    for item in geo_weeks or []:
+        if not isinstance(item, (list, tuple)) or len(item) != 2:
+            raise ValueError(f"exclude_geo_weeks entries must be [geo, date], got {item!r}")
+        geo, date = str(item[0]), _parse_date(item[1], "exclude_geo_weeks date")
+        if geos is not None and geo not in set(geos):
+            raise ValueError(f"exclude_geo_weeks names geo {geo!r}, which isn't in the data")
+        out[geo].add(date)
+    if not out:
+        raise ValueError("exclude_geo_weeks is empty")
+    return {g: sorted(d) for g, d in sorted(out.items())}
+
+
+def _mask_spec(groups: dict[str, list[str]]):
+    """Meridian 2.2.2's per-geo holdout (GeoHoldoutSpec, one-week DateRanges):
+    the weeks leave the likelihood only, like hb's and PyMC-Marketing's
+    exclude_geo_weeks. Its KPI scaling still includes them (HOLDOUT_LEAK)."""
+    from meridian.model import spec
+
+    return spec.HoldoutSpec(spec=[spec.GeoHoldoutSpec(geos=[g], date_ranges=[spec.DateRange(d, d) for d in ds])
+                                  for g, ds in groups.items()])
+
+
+def meridian_alpha_prior(media_channels: list[str],
+                         adstock_prior: dict) -> tuple[list[float], list[float]]:
+    """Beta(a, b) for ``alpha_m`` in Meridian's media-channel order
+    (``input_data.media_channel``, named by the config's ``media_to_channel``
+    values), from ``model_spec.adstock_prior`` keyed by those names. alpha_m is
+    the weekly decay over max_lag + 1 normalised weights, the same parameter
+    as Robyn's theta (carryover.from_robyn_theta), so the plans' Beta priors
+    on theta apply unchanged."""
+    from .priors import adstock_prior as resolve
+
+    return tuple(resolve(adstock_prior, media_channels, MERIDIAN_ALPHA_DEFAULT))
 
 
 def _holdout_spec(holdout: dict):
@@ -535,8 +928,8 @@ def _holdout_spec(holdout: dict):
 
 
 def _calibrated_prior(data, tests: list[dict], spec_kwargs: dict):
-    """ROI priors for lift-tested channels, via Meridian's CalibrationBuilder."""
-    from meridian.model import prior_distribution
+    """ROI priors for lift-tested channels, via Meridian's CalibrationBuilder,
+    as PriorDistribution keyword arguments (merged with any adstock prior)."""
     from meridian.model.calibration import prior_builder
 
     known = {str(c) for c in data.get_all_paid_channels()}
@@ -564,9 +957,8 @@ def _calibrated_prior(data, tests: list[dict], spec_kwargs: dict):
             experiment_end_dates=[t["end_date"] for t in ts],
         )
     priors = builder.build()
-    kwargs = {k: v for k, v in (("roi_m", priors.roi_m), ("roi_rf", priors.roi_rf))
-              if v is not None}
-    return prior_distribution.PriorDistribution(**kwargs)
+    return {k: v for k, v in (("roi_m", priors.roi_m), ("roi_rf", priors.roi_rf))
+            if v is not None}
 
 
 def load_model(path: str | Path):
@@ -649,9 +1041,16 @@ def main_export(argv: list[str] | None = None) -> None:
 def main_fit(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Fit Meridian from a CSV and export for rapid-mmm.")
     p.add_argument("--config", required=True, help="JSON fit config (see docs/engines.md)")
+    p.add_argument("--strict-data", action="store_true",
+                   help="diagnose the data first and refuse to fit data that is not ready")
     _common_args(p)
     args = p.parse_args(argv)
+    from .checkout import require_checkout
+    require_checkout(args.config)
     config = json.loads(Path(args.config).read_text(encoding="utf-8"))
+    if args.strict_data or config.get("data_readiness") == "strict":
+        from .diagnose import require_ready
+        require_ready(args.config, args.out, currency=getattr(args, "currency", None))
     config, registry_cal = pull_for_fit("meridian", config, Path(args.config), Path(args.out))
     for note in registry_cal["notes"]:
         print(f"Note: {note}")

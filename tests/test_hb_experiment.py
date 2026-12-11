@@ -161,6 +161,39 @@ def test_experiment_errors(sim, change, message):
         hb_export.prepare(spec, hb_export.read_panel(spec))
 
 
+def _holdout_test(ds):
+    """A test whose last measured week is the holdout's first."""
+    start = len(ds["dates"]) - 8 - 2          # the simulator's holdout is the last 8 weeks
+    return {**_experiment(ds, -100.0), "start_date": ds["dates"][start], "weeks": 2,
+            "measured_weeks": 3}
+
+
+def test_a_test_overlapping_the_holdout_is_refused_by_default(sim):
+    ds, cfg, folder = sim
+    assert ds["holdout"]["dates"][0][0] == ds["dates"][-8]
+    spec = hb_export.parse_hb_config({**cfg, "experiment_calibration": [_holdout_test(ds)]}, folder)
+    with pytest.raises(ValueError, match="overlap the holdout"):
+        hb_export.prepare(spec, hb_export.read_panel(spec))
+
+
+def test_the_opt_in_marks_the_holdout_not_clean(sim):
+    ds, cfg, folder = sim
+    spec = hb_export.parse_hb_config({**cfg, "experiment_calibration": [_holdout_test(ds)],
+                                      "experiment_holdout_overlap": True}, folder)
+    data = hb_export.prepare(spec, hb_export.read_panel(spec))
+    assert data["experiments"][0]["in_holdout"]
+    health = hb_export.holdout_health(spec, data)
+    assert health["holdout_leak"] == hb_export.EXPERIMENT_HOLDOUT_LEAK
+    assert health["holdout_leak"].startswith("Not a clean holdout")
+    # A test clear of the holdout leaves it clean, flag or not.
+    spec = hb_export.parse_hb_config({**cfg, "experiment_calibration": [_experiment(ds, -100.0)],
+                                      "experiment_holdout_overlap": True}, folder)
+    data = hb_export.prepare(spec, hb_export.read_panel(spec))
+    assert "holdout_leak" not in hb_export.holdout_health(spec, data)
+    with pytest.raises(ValueError, match="true or false"):
+        hb_export.parse_hb_config({**cfg, "experiment_holdout_overlap": "yes"}, folder)
+
+
 def test_config_errors(sim):
     ds, cfg, folder = sim
     for change, message in [({"sigma": 0}, "sigma positive"), ({"measured_weeks": 2}, ">= weeks"),

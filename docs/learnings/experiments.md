@@ -672,3 +672,11 @@ fit as a likelihood on the model's own prediction of that test
 - Not built: a channel with creative columns (splitting the change
   across creatives needs an assumption). The test and its cool-down
   must lie inside the data.
+- **A readout is held-out outcome data.** A test whose measured weeks
+  overlap the holdout would leak those weeks' outcome into the fit, as
+  scaling with held-out weeks did
+  ([holdout-leakage](holdout-leakage.md#the-hb-engine-leaked-through-its-outcome-scale)).
+  So it is refused by default. `"experiment_holdout_overlap": true` lets
+  it in and marks the holdout as not clean (`health.holdout_leak`). The
+  tests fail with the refusal removed, with the flag ignored, and with
+  the mark dropped.

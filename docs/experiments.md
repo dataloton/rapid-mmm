@@ -711,8 +711,11 @@ each registered one-channel test reaches the fit as an entry in
   predicted median and interval (`calibration.experiments`). Phase 2's
   primary check reads it.
 - **Limits:** the test and its cool-down must lie inside the data, and a
-  channel with creative columns is refused. Measured weeks in the holdout
-  are noted.
+  channel with creative columns is refused.
+- **The holdout stays clean:** a test whose measured weeks overlap the
+  holdout is refused, since its readout is the outcome in held-out weeks.
+  `"experiment_holdout_overlap": true` lets it in, and the export then
+  marks the holdout as not clean.
 - **Wired:** on a planted test the uncalibrated fit misses by 35.7σ, and
   the calibrated fit lands within 0.04σ
   ([learnings](learnings/experiments.md#simulate-a-test-inside-the-model-by-undoing-it)).

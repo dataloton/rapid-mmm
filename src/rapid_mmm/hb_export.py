@@ -71,6 +71,9 @@ MIN_SPEND_SHARE = 0.02
 MIN_ACTIVE_WEEKS = 8
 MAX_SIBLING_CORR = 0.95
 SYNERGY_APPROX_WARN = 0.05
+EXPERIMENT_HOLDOUT_LEAK = (
+    "Not a clean holdout: an in-model experiment's measured weeks overlap the holdout, so its "
+    "readout (the outcome in held-out weeks) went into the fit (experiment_holdout_overlap).")
 
 
 class PyMCNotAvailable(ImportError):
@@ -192,7 +195,15 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "analysis_period": period, "holdout": holdout,
         "calibration": tests, "calibration_notes": cal_notes, "sampling": sampling,
         "synergy_calibration": synergy_tests, "experiment_calibration": experiments,
+        "experiment_holdout_overlap": _flag(config, "experiment_holdout_overlap"),
     }
+
+
+def _flag(config: dict, key: str) -> bool:
+    v = config.get(key, False)
+    if not isinstance(v, bool):
+        raise ValueError(f"{key} must be true or false, got {v!r}")
+    return v
 
 
 def parse_experiment_calibration(tests: list | None, channels) -> list[dict]:
@@ -231,11 +242,16 @@ def parse_experiment_calibration(tests: list | None, channels) -> list[dict]:
     return out
 
 
-def experiment_arrays(tests: list[dict], data: dict) -> list[dict]:
+def experiment_arrays(tests: list[dict], data: dict, allow_holdout: bool = False) -> list[dict]:
     """Per in-model experiment, the arrays its prediction needs: for the
     channel in the treated geos over the measured weeks, the lagged spend
     as in the data (L, geos, weeks) and the same with the change undone
-    (the data's spend less ``delta_x`` in the test weeks)."""
+    (the data's spend less ``delta_x`` in the test weeks).
+
+    A test whose measured weeks overlap the holdout is refused: its readout
+    measured the outcome in held-out weeks, so it would leak them into the
+    fit. ``allow_holdout`` (the config's ``experiment_holdout_overlap``)
+    lets it in, and the export then marks the holdout as not clean."""
     import numpy as np
 
     out = []
@@ -270,9 +286,15 @@ def experiment_arrays(tests: list[dict], data: dict) -> list[dict]:
         if np.any(cf[:, :, tm] < -1e-9):
             raise ValueError(f"{where}: undoing the change gives negative spend; check delta_x's sign "
                              "(the data's spend is the spend with the change)")
+        in_holdout = bool((~np.asarray(data["train"], bool))[tm].any())
+        if in_holdout and not allow_holdout:
+            raise ValueError(f"{where}: its measured weeks overlap the holdout, so its readout would "
+                             "leak held-out outcomes into the fit. Move the holdout, leave the test "
+                             'out, or set "experiment_holdout_overlap": true (the holdout is then '
+                             "marked not clean)")
         out.append({"c": c, "gi": gi, "tm": tm, "lag_act": act[:, :, tm], "lag_cf": cf[:, :, tm],
                     "sc": data["scale"][c, gi], "lift": t["lift"], "sigma": t["sigma"],
-                    "in_holdout": bool((~np.asarray(data["train"], bool))[tm].any())})
+                    "in_holdout": in_holdout})
     return out
 
 
@@ -699,7 +721,8 @@ def prepare(spec: dict, panel: dict) -> dict:
         **plan_arrays(spec, geos, dates, channels, train, x_ref, scale, ymean),
     }
     data["experiment_calibration"] = spec.get("experiment_calibration") or []
-    data["experiments"] = experiment_arrays(data["experiment_calibration"], data)
+    data["experiments"] = experiment_arrays(data["experiment_calibration"], data,
+                                            spec.get("experiment_holdout_overlap", False))
     return data
 
 
@@ -1090,6 +1113,18 @@ def load_saved(model_dir: str | Path):
 
 # ----------------------------------------------------------------- export
 
+def holdout_health(spec: dict, data: dict) -> dict:
+    """The export's holdout fields: its window, and ``holdout_leak`` when an
+    in-model experiment allowed into the holdout fed held-out outcomes to
+    the fit (readers then show the holdout as not clean)."""
+    if not spec["holdout"]:
+        return {}
+    out = {"holdout_window": {"dates": spec["holdout"]["dates"]}}
+    if any(t["in_holdout"] for t in data.get("experiments") or []):
+        out["holdout_leak"] = EXPERIMENT_HOLDOUT_LEAK
+    return out
+
+
 def predict_experiments(data: dict, post: dict, keep) -> list:
     """Per in-model experiment, its predicted lift at each kept draw (the
     same function the model observes)."""
@@ -1124,7 +1159,8 @@ def experiment_record(data: dict, post: dict, keep, ci_level: float) -> dict:
                      "predicted_lift": {"median": float(np.median(pred)),
                                         "ci": [float(np.percentile(pred, lo)),
                                                float(np.percentile(pred, hi))]},
-                     **({"note": "the measured weeks overlap the holdout"}
+                     **({"note": "the measured weeks overlap the holdout (allowed by "
+                                 "experiment_holdout_overlap; the holdout is not clean)"}
                         if test["in_holdout"] else {})})
     return {"experiments": rows,
             "experiments_method": "Each test simulated inside the model (its geos, weeks and "
@@ -1379,8 +1415,7 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         "max_r_hat", "max_r_hat_parameter", "divergences", "draws", "min_ess_bulk",
         "min_ess_parameter")}, "fit": fit,
         **{k: diag[k] for k in ("sampler", "sampling_seconds") if k in diag}}
-    if spec["holdout"]:
-        health["holdout_window"] = {"dates": spec["holdout"]["dates"]}
+    health.update(holdout_health(spec, data))
     checks = _checks(health)     # R-hat, divergences and ESS: health_rules
     order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
     status = max((c["status"] for c in checks), key=order.get, default="PASS")

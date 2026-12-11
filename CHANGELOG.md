@@ -41,7 +41,10 @@ have the details. All data in the repo is synthetic.
   the test's lift (its treated geos, weeks and spend change, through the
   fit's adstock and curve, over the measured weeks) and observes it
   against the measured lift. The export lists each test's measured lift
-  beside the fit's prediction (`calibration.experiments`)
+  beside the fit's prediction (`calibration.experiments`). A test whose
+  measured weeks overlap the holdout is refused, unless
+  `"experiment_holdout_overlap": true`, which marks the holdout as not
+  clean
   ([decision](docs/DECISIONS.md#hb-simulates-each-test-inside-the-model-2026-12-11)).
 
 ### Changed

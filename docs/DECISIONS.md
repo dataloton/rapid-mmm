@@ -356,7 +356,7 @@ Entries don't get deleted. A reversed decision is struck through with
   - The prior isn't tightened to force the move, since its width carries the readout's standard error.
   - The fit supports R13's in-model likelihood (the experiment as a likelihood on the model's prediction of the test) for v0.10.
   - Knowledge-base entry: `prior-cant-override-confounded-evidence`.
-- **Correction (Claude, 2026-12-10):** the prior's median was reported as 4.79, the median of the product draws. The LogNormal Meridian received has median exp(1.409) = 4.09, 90% 1.15–14.6 (not 0.98–9.21): the draws are skewed on the log scale, so a LogNormal fitted by log mean and sd sits lower with a wider upper tail. `converted_prior.convert` now reports the LogNormal's quantiles as the prior's and keeps the draws' under `draws_q05_q50_q95`. For v0.10 (Youssef, 2026-12-10): fit the LogNormal by matching the draws' 5th, 50th and 95th percentiles, not their moments, with a test that the prior given to Meridian reproduces the draws' quantiles within a tolerance.
+- **Correction (Claude, 2026-12-10):** the prior's median was reported as 4.79, the median of the product draws. The LogNormal Meridian received has median exp(1.409) = 4.09, 90% 1.15–14.6 (not 0.98–9.21): the draws are skewed on the log scale, so a LogNormal fitted by log mean and sd sits lower with a wider upper tail. `converted_prior.convert` now reports the LogNormal's quantiles as the prior's and keeps the draws' under `draws_q05_q50_q95`. For v0.10 (Youssef, 2026-12-10): fit the LogNormal by matching the draws' 5th, 50th and 95th percentiles, not their moments, with a test that the prior given to Meridian reproduces the draws' quantiles within a tolerance. *Superseded 2026-12-11 by* [the converted prior is a Normal truncated at zero](#the-converted-prior-is-a-normal-truncated-at-zero-fitted-to-three-quantiles-2026-12-11-youssef): no LogNormal comes within 23% of the draws' quantiles.
 - **Where:** `data/business_e/meridian_calibrated/`; [plan point 6](fitting_plans/business_e.md); [learnings](learnings/experiments.md#a-prior-cant-override-strong-confounded-evidence).
 
 ### Business D: the three engines disagree on TV, and only Meridian 11C meets P1 and P2 (R29, R31)
@@ -551,6 +551,22 @@ From the plan review on 2026-12-11. The plan is
 ### The advise tool comes after grades round 3 (2026-12-11, Youssef)
 - **Decision:** phase 5 (`advise`) follows phase 4, so it can attach the round 3 grades' entries. It may move earlier if phases 2–4 stall on reviewer decisions.
 - **Where:** [v0.11 plan, phase 5](fitting_plans/v0.11_plan.md#phase-5-the-advise-tool).
+
+### The converted prior is a Normal truncated at zero, fitted to three quantiles (2026-12-11, Youssef)
+- **Decision:** `converted_prior` fits a Normal truncated at zero to the product draws' 5th, 50th and 95th percentiles. A test checks that the prior given to Meridian reproduces each of them within 5%.
+- **Replaces:** the 2026-12-10 decision to fit a LogNormal by the same three quantiles (in "Business E's calibrated Meridian fit" above).
+- **Reason:** business E's TV draws (0.984, 4.79, 9.21; 195 positive draws, recomputed with v0.10.1's code) lean left on the log scale. The best LogNormal misses one of the three quantiles by 23%. A Gamma misses by 13%, a Weibull by 7.5%, and the truncated Normal by 0.3%.
+- **Before any fit relies on it:** one Meridian fit must accept the prior and sample with it, through the planned Meridian workflow or a cloud run.
+- **If that fails:** fall back to a LogNormal that matches the median exactly, with both tails reported.
+- **Rejected:**
+  - a LogNormal at its best fit, flagged beyond a tolerance (it can't meet 5%);
+  - a LogNormal matching the median and the 90% log width (both tails 59% off).
+- **Where:** [v0.11 plan, phase 1 build plan](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved), item 3.
+
+### The placebo readout's false-positive check (2026-12-11, Youssef)
+- **Decision:** each placebo window of `placebo_did` is held out in turn as a pseudo-test, with its interval built from the other placebos. Its 90% interval may exclude zero on at most 10% of windows, plus the binomial 2.5% tail for that count. The threshold was fixed before the first run.
+- **Validation report:** for each of business E's tests, the number of placebos from space, from time and from space × time (E has only 4 regions).
+- **Where:** [v0.11 plan, phase 1 build plan](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved), item 1.
 
 ## Open (no decision yet)
 

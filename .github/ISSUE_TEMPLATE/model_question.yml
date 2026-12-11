@@ -1,0 +1,40 @@
+name: Model question
+description: A question about a modelling result, a grade or an experiment design that may point to a problem in Rapid MMM.
+title: "[Model]: "
+labels: ["model question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For general questions on using Rapid MMM, please use Discussions. Use this form when a result looks wrong and you can show it on synthetic or public data. Never include client data or client names.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What looks wrong or unclear, and why.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Data diagnosis (diagnose_data)
+        - Model comparison (compare_models)
+        - Evidence grades (grade_models)
+        - Experiment design or analysis
+        - Budget planning
+        - An engine's fit or export
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: What you see
+      description: The tool output, the export's numbers or the diagnostics behind the question (R-hat, divergences, holdout accuracy). Remove local paths.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Rapid MMM version
+      placeholder: "0.10.1"

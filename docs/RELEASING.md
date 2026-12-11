@@ -142,6 +142,19 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   wants `docs/LEARNINGS.md` changed whenever `src/`, `tests/` or
   `scripts/` did.
 
+- [ ] **Community files present** and current: `CONTRIBUTING.md`,
+  `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CITATION.cff` (its `version` and
+  `date-released` set to this release's), `.github/pull_request_template.md`
+  and `.github/ISSUE_TEMPLATE/` (the three forms and `config.yml`). The
+  README's Contributing section links them.
+
+  ```powershell
+  "CONTRIBUTING.md","CODE_OF_CONDUCT.md","SECURITY.md","CITATION.cff",".github/pull_request_template.md",".github/ISSUE_TEMPLATE/config.yml" | Where-Object { -not (git ls-files $_) }
+  Select-String -Path CITATION.cff -Pattern '^(version|date-released):'
+  ```
+
+  The first command should print nothing.
+
 ## 4. Docs figures match the generated outputs
 
 - [ ] Every figure in the docs comes from a committed output or tool

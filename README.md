@@ -266,6 +266,12 @@ which says how Rapid MMM treats each one, before acting on a result.
 
 ## Contributing
 
+Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) for
+setup, tests, the data rules and how to propose a dataset or an engine,
+and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems
+privately ([SECURITY.md](SECURITY.md)). To cite Rapid MMM, see
+[CITATION.cff](CITATION.cff).
+
 `pytest` runs the suite. The slow real fits run only when asked for:
 `pytest -m robyn` (needs R), `-m hb` or `-m arima`; `-m meridian` and
 `-m pymc` also run in a plain `pytest` where their engine is installed.

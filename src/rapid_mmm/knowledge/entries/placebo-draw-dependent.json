@@ -17,7 +17,7 @@
       "min_separate_windows": 6,
       "max_null_sd_difference": 0.25
     },
-    "thresholds_chosen": "The grid's own flags: 6 separate windows (R4) and a 25% null-sd difference (R15, Youssef's decision, 2026-12-09)."
+    "thresholds_chosen": "The grid's own flags: 6 separate windows (R4) and a 25% null-sd difference (R15, my decision, 2026-12-09)."
   },
   "diagnosis": "Placebo-in-time estimates how far matched geos drift apart with no test. Six randomly drawn windows made each design depend on the draw: neighbouring grid cells jumped, and at 2 dark weeks the false positive rate was 17.6% with the draw and 0.4% on the separate windows. Counting overlapping windows as independent makes the null too narrow and the design overconfident.",
   "fixes": [

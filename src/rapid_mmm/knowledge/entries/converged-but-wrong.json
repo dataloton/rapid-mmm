@@ -17,7 +17,7 @@
     "thresholds": {
       "z": 2.0
     },
-    "thresholds_chosen": "z = 2, chosen by Claude on 2026-12-09 before applying it."
+    "thresholds_chosen": "z = 2, which I chose on 2026-12-09 before applying it."
   },
   "diagnosis": "Health asks whether the sampler explored the posterior, not whether the model is right. A model can pass and still be wrong when its structure carries a bias (a confounded channel, a baseline that misses demand): business C's Meridian passes (R-hat 1.024) with search at 9.57 (90%: 7.06 to 12.84) against a true 3.60. On real data the truth isn't known, so a verdict can't use it; only a test can.",
   "fixes": [

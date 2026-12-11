@@ -52,7 +52,7 @@ Details and numbers are in
   posterior.
 - **The TV go-dark test: "designed from engines rated Usable with caution
   (Meridian, PyMC-Marketing); none fully converged".** "Usable with
-  caution" counts for the design; "Not reliable" doesn't (the user's
+  caution" counts for the design; "Not reliable" doesn't (my
   decision, 2026-12-08). It replaces the earlier label, "no engine passes
   health on this data; design based on the best-identified quantity". The
   quantity is still TV's return at its observed spend level, not its curve:
@@ -99,7 +99,7 @@ No design meets the rule, so no TV test is registered in v0.9 (see the
 carryover grid below).
 
 Labelled **"designed from engines rated Usable with caution (Meridian,
-PyMC-Marketing); none fully converged"**. The sizing rule (the user's,
+PyMC-Marketing); none fully converged"**. The sizing rule (mine,
 2026-12-08): the shortest test with assurance of at least 80% under the
 more pessimistic usable engine (PyMC-Marketing, ROI 1.04) **and a false
 positive rate of at most 5%**. Robyn's 0.70 is a separate scenario.
@@ -456,7 +456,7 @@ as large as the effect.
 - **When they're too few to tell 5% from 10%, the output says so.** The
   cutoff is a **rule of thumb, not a derived limit: K ≥ 20** effective
   windows (`design.FPR_RESOLUTION_WINDOWS`; 1/20 = 5%), fixed on
-  2026-12-10 from Youssef's example (9 windows) before it was applied.
+  2026-12-10 from my example (9 windows) before it was applied.
   The rate itself is continuous: it comes from simulations of the null
   model fitted to the windows, not from counting false positives among
   them. The cutoff only says how little history it rests on. Below 20,
@@ -556,7 +556,7 @@ test.
     and curve shape together, it can correct a shape error that a scaling
     factor can't. `add_lift_test_measurements` is never used for go-dark
     tests: it reads a sustained change with no carryover.
-  - Robyn: **not calibrated by default** (Youssef, 2026-12-09). It stays
+  - Robyn: **not calibrated by default** (decided 2026-12-09). It stays
     an uncalibrated scenario in the v0.11 loop. Robyn 3.12.1's
     `lift_calibration` (read from the installed package) compares the
     lift with the channel's decomposed contribution over the lift dates,
@@ -592,17 +592,17 @@ test.
 - **Meridian's TV carryover sits below the generator's**: `alpha_m` 0.52
   (90% 0.41 to 0.62) against 0.6, so Meridian keeps more of a short
   go-dark's effect inside the window than the truth.
-- **The false positive rate's own uncertainty** (2026-12-10, Youssef).
+- **The false positive rate's own uncertainty** (2026-12-10).
   v0.10.0 flags a rate resting on fewer than 20 effective windows by a
   rule of thumb. Measure the rate's uncertainty instead (e.g. a bootstrap
   over placebo windows), and judge the 5% line against that interval.
-- **One "too few windows" rule** (2026-12-10, Youssef). The carryover
+- **One "too few windows" rule** (2026-12-10). The carryover
   grid flags `few_separate_windows` below 6 (`MIN_PLACEBO_WINDOWS`) and
   doesn't carry v0.10.0's below-20 flag (`fpr_can_tell_target`), so a grid
   cell can meet the sizing rule on 9 windows while a design on the same
   history says 9 can't tell 5% from 10%. Align the two; unchanged in
   v0.10.0.
-- **A readout for a single treated geo** (2026-12-11, Youssef).
+- **A readout for a single treated geo** (2026-12-11).
   PyFixest's CRV3 errors leave out one geo at a time, so with one treated
   geo the fit has nothing left to compare and stops; all four of business
   E's tests have one. v0.10.0 skips PyFixest with that reason and reads
@@ -614,7 +614,7 @@ test.
   stays CRV3. *Built on the v0.11 branch:* `rapid_mmm.placebo_did`
   ([below](#the-placebo-readout-for-one-treated-geo-v011)).
 - **Calibrate a `differ_in_certainty` test on the wider interval**
-  (2026-12-11, Youssef). Such a test still calibrates in v0.10.0: the two
+  (2026-12-11). Such a test still calibrates in v0.10.0: the two
   methods agree on the size, but only one interval excludes zero.
   `analysis.build_record` registers PyFixest's estimate, se and interval
   whenever PyFixest ran, whatever the verdict, so calibration uses
@@ -705,7 +705,7 @@ channel-level effect (log scale, non-centred), the adstock and saturation
 shapes are shared, and spend and outcome are scaled by each geo's own
 maximum over the weeks the fit sees (training weeks only when a holdout is
 set; a test checks it). This is standard practice for geo MMM. **It's a
-config change approved by the user and made after seeing results.** Pooling
+config change I approved and made after seeing results.** Pooling
 isn't expected to remove the search bias, which comes from the season, not
 from the geos.
 

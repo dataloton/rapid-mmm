@@ -79,7 +79,7 @@ the same thing.
 ## CRV3 needs two geos in every group; one failing method mustn't stop the other
 
 *2026-12-11, v0.10.0, PyFixest 0.70.1. A code fix; the inference is
-unchanged (Youssef).* Documenting `analyze_experiment` on business E's TV
+unchanged (my decision).* Documenting `analyze_experiment` on business E's TV
 go-dark (one treated region, Atlantic, against three) stopped on
 "All regressors are collinear: ['treat_post']". The panel was fine: a
 hand-computed two-way fixed-effects estimate gave −0.068, and so did
@@ -104,7 +104,7 @@ stopped CausalPy, which handles one treated unit fine.
   untreated geos and past windows
   ([experiments](../experiments.md#planned-for-v011)).
 
-**A result from one method is a readout, never a calibration** (Youssef,
+**A result from one method is a readout, never a calibration** (decided
 2026-12-11). Asked before the change, the code turned out to register a
 `single_method` result and calibrate every engine on it: `matching` only
 skipped `disagree`. That was already true whenever one library was
@@ -186,8 +186,8 @@ assurance under the smallest (Robyn's). No length from 8 to 26 weeks gets
 there (Robyn 7–21%, hb up to 63%): on pre-period windows, matched geos
 drift apart by 5,000 to 12,000, as much as the effect, because each geo has
 its own seasonality. Longer tests don't steadily help (the placebo spread
-grows too). Report that and leave the bar where it is; lowering it is a
-criteria decision for the user.
+grows too). Report that and leave the bar where it is; lowering it would
+be a criteria decision, made and recorded on its own.
 
 *Superseded 2026-12-08 by* [the next section](#count-only-on-air-weeks-and-check-the-lift-by-hand):
 the effect was understated by an off-air weeks bug, not swamped by the
@@ -309,7 +309,7 @@ neighbouring cells.
 
 ## Use every placebo window, weighted to the separate count
 
-*2026-12-09, v0.9 (Youssef's decision, reviewer's refinements).* Six
+*2026-12-09, v0.9 (my decision, with the reviewer's refinements).* Six
 random placebo windows made each grid cell depend on which windows were
 drawn. At dark 2 with no cool-down, for example, the false positive rate
 was 17.6% with the random draw and 0.4% on the separate windows. So the
@@ -444,7 +444,7 @@ design's false positive rate rests on its **effective windows**: the
 non-overlapping windows the history holds (the overlapping ones are
 weighted down to that count). Below **20** (`design.FPR_RESOLUTION_WINDOWS`)
 the output says the rate rests on too few windows to tell 5% from 10%.
-Youssef's example: 9 windows. The cutoff was fixed from that example
+My example: 9 windows. The cutoff was fixed from that example
 before it was applied, and the 5% line itself didn't change.
 
 - **20 is a rule of thumb, not a derived limit.** The first wording, "one
@@ -566,7 +566,7 @@ took the method with the wider interval. Calibration never sees the
 interval: it uses `sqrt(se² + tau²)`. The placebo readout's interval
 comes from null quantiles and CausalPy's from posterior quantiles, so
 neither has to be 3.29 se wide, and the wider interval can belong to the
-smaller se. The rule now ranks by se (clarified by Youssef). On business
+smaller se. The rule now ranks by se (I clarified it). On business
 E's four readouts both rankings pick the placebo readout.
 
 The first test couldn't tell the two rules apart: its fakes set

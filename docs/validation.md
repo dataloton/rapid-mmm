@@ -215,15 +215,15 @@ A channel's curve shape is learned from the spend levels it was seen at. hb
 reports two separate signals per channel (`notes.curve_shape` in the
 export), with thresholds in [`hb_export.py`](../src/rapid_mmm/hb_export.py).
 
-**The thresholds and their history (all 2026-12-08).** Claude (the coding
-assistant) wrote a first rule before it ran on any data: the shape is not
+**The thresholds and their history (all 2026-12-08).** I wrote a first
+rule before it ran on any data: the shape is not
 identifiable if on-air spend varies less than **1.5×** (p90 / p10 of each
 geo's spend over its mean), or if the posterior narrows the saturation
-parameter's variance by less than half. Before it was ever applied, the user
-asked that the check use the number and range of distinct observed spend
+parameter's variance by less than half. Before it was ever applied, I
+changed the check to use the number and range of distinct observed spend
 levels, and the half-saturation parameter's posterior interval width
-against its prior's, with thresholds fixed before use. **The values were
-then chosen by Claude, not requested by the user**: 4 levels, 25% wide,
+against its prior's, with thresholds fixed before use. **I chose the
+values without a reference to set them by**: 4 levels, 25% wide,
 each with at least 2% of on-air weeks, spanning at least 2× (p95 / p5); the
 half-saturation interval at most 50% of the prior's. They were fixed in code
 before the rule was applied to business C or any other fit. What had been seen
@@ -357,7 +357,7 @@ See [experiments.md](experiments.md) for what this means for the next tests.
 ## Evidence grades: C/D intervals cover the truth 71% of the time
 
 Phase 3 round 2's discrimination report (2026-12-10,
-[plan](fitting_plans/phase3_evidence.md#round-2-results-2026-12-10-uncommitted-until-youssef-has-seen-them)):
+[plan](fitting_plans/phase3_evidence.md#round-2-results-2026-12-10-uncommitted-until-i-had-seen-them)):
 36 of the 51 healthy model × channel results on businesses D and E have
 a 90% ROI interval covering the true direct ROI. That is **71%**, against
 a nominal 90% (95% Clopper-Pearson interval 56% to 83%). Against the true

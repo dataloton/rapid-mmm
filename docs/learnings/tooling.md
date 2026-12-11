@@ -24,7 +24,7 @@ private email (GH007), and commits made with a non-GitHub email (such as
 the account's noreply address
 `365360299+dataloton@users.noreply.github.com`. Claude appeared in
 GitHub's Contributors through `Co-Authored-By` trailers; they are off via
-`"attribution": {"commit": "", "pr": ""}` in the user's
+`"attribution": {"commit": "", "pr": ""}` in my
 `~/.claude/settings.json`, and commits carry no "Generated with Claude
 Code" lines either. After rewriting history, GitHub's contributor list is
 cached and can take hours to update; a new push usually triggers the
@@ -276,8 +276,8 @@ not a speed comparison: NumPyro's chains may have run sequentially.
 
 ## Edit code with the Edit tool, not scripted replacements
 
-*2026-12-08, v0.9.* Claude made code edits by running a Python script
-(through Bash) that replaced strings in source files. An escape in the
+*2026-12-08, v0.9.* I made code edits through Claude Code, which ran a
+Python script (through Bash) that replaced strings in source files. An escape in the
 replacement text, such as `\\n` meant to arrive as the two characters `\n`,
 reached the file as a real newline, leaving an unterminated string literal.
 It happened three times in one session: in `export_common.py` twice and in
@@ -288,6 +288,13 @@ Rule: make code edits with the Edit tool (or write the whole file with
 Write), never with scripted `str.replace` through a shell. When a scripted
 edit is unavoidable (bulk prose in docs), keep backslashes out of it, and
 run `python -m py_compile` on any edited `.py` file before running tests.
+
+**A replace-all can join lines too** (2026-12-11, v0.11). In the voice
+rewrite, one replace-all with the Edit tool, removing " (Youssef)" across
+`docs/DECISIONS.md`, joined nine "Date" lines with the "Decision" line
+after them. The diff's line count showed it. After any replace-all,
+compare the file's line count with the original's, and grep for the
+joined pattern; prefer one edit per occurrence for line-final text.
 
 ## The release checklist lives in docs/RELEASING.md
 
@@ -302,7 +309,7 @@ CHANGELOG, docs, .github), so release steps were reconstructed each time.
   because `git ls-files` doesn't see untracked files;
 - docs figures checked against regenerated outputs.
 
-The user tags the release.
+I tag the release myself.
 
 ## Client names live only in a git-ignored file
 
@@ -413,7 +420,7 @@ verbatim source files. Before committing new data, run the suite in a
 dry-run clone after the last commit (or with the files added as
 intent-to-add, `git add -N`), so every scan of tracked files sees them.
 
-Fixed the same day (Youssef's decision, in
+Fixed the same day (my decision, in
 [DECISIONS.md](../DECISIONS.md#business-es-absolute-paths-become-relative-like-the-rename)):
 the copies' comments no longer name the workspace, and the received
 originals' paths became relative (`../` and the folder: each script runs
@@ -460,7 +467,7 @@ workflow run <file> --ref <branch>` runs it on another branch.
   timings then differ only in the machine.
 - Committed timings are historical records: the GitHub run is written as
   `numpyro_timing_gha.json` (the artifact already has that name) beside
-  the v0.9 `numpyro_timing.json`, which is never overwritten (Youssef's
+  the v0.9 `numpyro_timing.json`, which is never overwritten (my
   decision). The script's default output was that committed file; it is
   now the git-ignored `results/numpyro_timing.json`, and
   `test_the_default_output_is_git_ignored_and_outside_data` fails if the

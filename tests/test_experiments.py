@@ -1188,7 +1188,7 @@ def test_the_default_uses_every_window_and_reports_the_effective_count(models, p
 
 def test_the_false_positive_rate_says_when_its_windows_cant_tell_5_from_10():
     """A rule of thumb: a rate resting on fewer than 20 effective windows is
-    too rough to tell 5% from 10% (Youssef's example: 9 windows)."""
+    too rough to tell 5% from 10% (my example: 9 windows)."""
     from rapid_mmm import design as dz
 
     assert dz.MAX_FPR == 0.05 and dz.FPR_RESOLUTION_WINDOWS == 20

@@ -19,7 +19,7 @@
       "min_gap": 0.3,
       "min_correlation": 0.5
     },
-    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business D (a swap of 0.49 to 0.75 in alpha; TV and OLV correlate 0.57 within geo)."
+    "thresholds_chosen": "I set them on 2026-12-09 after seeing business D (a swap of 0.49 to 0.75 in alpha; TV and OLV correlate 0.57 within geo)."
   },
   "diagnosis": "Two channels bought together (business D: OLV is on in every TV week) share a slow brand effect that neither a 13-week adstock nor a trend can carry. Each chain lends it to whichever channel it finds first: that channel takes a near-flat 13-week carryover and most of the pair's effect. R-hat is high on carryover while each chain mixes well, and the pair's total barely moves (23.5 M against 21.4 M), so the split between the two is unreliable and their sum is not.",
   "fixes": [

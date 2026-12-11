@@ -1,6 +1,6 @@
 # Phase 3 plan: evidence grades
 
-**Status: thresholds approved 2026-12-10 (reviewer check R33, Youssef's
+**Status: thresholds approved 2026-12-10 (reviewer check R33, then my
 decisions). Wired to the real exports and run on businesses D and E
 (2026-12-10). Validation criterion 2 failed: see Results. Stopped there; no
 rule or threshold was changed.**
@@ -8,11 +8,11 @@ rule or threshold was changed.**
 Every threshold here is fixed. Each is marked with where it came from:
 - *existing*: approved before Phase 3;
 - *approved 2026-12-10*: checked by the reviewer (R33) and approved by
-  Youssef, before anything was computed on D or E.
+  me, before anything was computed on D or E.
 
 None may change after grades are seen without saying so and asking first.
 
-## Decisions (2026-12-10, Youssef)
+## Decisions (2026-12-10)
 
 1. **No A without an experiment.** The cap stays.
 2. ~~A validated experiment whose measured lift falls outside the model's
@@ -28,7 +28,7 @@ None may change after grades are seen without saying so and asking first.
    with no refit. Prior sensitivity refits are optional inputs, run once
    on D and E for validation.
 5. **The thresholds are fixed before anything is computed on D or E.**
-6. **The reviewer** chat checks the thresholds, and Youssef approves. That
+6. **The reviewer** chat checks the thresholds, and I approve them. That
    was done 2026-12-10 (R33).
 7. **Robyn** is capped at C, and still counts toward the other engines'
    agreement component.
@@ -276,7 +276,7 @@ weeks and k the weeks the 90% prediction interval covers.
 - **Over-coverage,** only when n ≥ 26, fails if P(X ≥ k) < 0.025.
   - **It can't fail below 36 weeks.** With a 2.5% tail, even every week
     covered passes until 36 weeks (0.9^35 = 0.025). The 26-week floor is
-    kept as approved (Youssef, 2026-12-10).
+    kept as approved (2026-12-10).
   - **For v0.11:** test over-coverage on the 50% interval instead. For
     example, 23 or more of 26 weeks covered has probability 0.00004 if the
     model is calibrated; the 2.5% tail falls at 19 of 26 (0.014).
@@ -443,8 +443,8 @@ was changed. Read with the failure:
   - With no experiment backing, nothing can pass B.
   - So C/D holds both the engines' close channels (E's display 0.67–0.75
     against 0.70) and their wild ones (CRM, search on D).
-- **Criterion 2 stays failed for this round.** Decision (2026-12-10,
-  Youssef): from the next validation round, a criterion is judged only
+- **Criterion 2 stays failed for this round.** I decided (2026-12-10):
+  from the next validation round, a criterion is judged only
   with a minimum count (e.g. at least 8 A/B results). Below it, the
   criterion is "not judged: too few results". This round is not
   re-judged.
@@ -529,7 +529,7 @@ runs from 0.45 to 31.6, while the prior's width is 2.96 (σ) or 3.03
 - criterion 2 failed (3 A/B units: 0.49 against 0.40);
 - criteria 3 and 4 passed.
 
-## Round 2 (decisions 2026-12-10, Youssef; fixed before anything is computed)
+## Round 2 (decisions 2026-12-10; fixed before anything is computed)
 
 Written before any round 2 grade, contraction or validation number was
 computed. Numbers quoted here come from round 1 or from the plan.
@@ -583,7 +583,7 @@ failed. Two readings (R34) are context, not an excuse:
     model.
 
   Only the channels of a flagged pair are capped, in every model.
-- 0.7 was fixed by Youssef before computing. A swap alone would miss
+- I fixed 0.7 before computing. A swap alone would miss
   business E's video group, where the chains agree after the plan fits
   but every engine gives TV the group's credit. `regions_cannot_separate`
   alone flags nearly every pair in E.
@@ -625,7 +625,7 @@ failed. Two readings (R34) are context, not an excuse:
 - **Fires** when the contraction is below **−0.2**: the posterior's 90%
   log width exceeds the prior's by more than 20%. −0.2 is about twice the
   round 1 bootstrap SD of 0.06–0.11, so noise like −0.03 or −0.04 doesn't
-  fire it. Fixed by Youssef before computing.
+  fire it. I fixed it before computing.
 - **The reading:** a prior–data conflict, or a heavy-tailed likelihood.
 - **It is a note on the identifiability component**, with no grade cap and
   not a shared blind spot.
@@ -633,7 +633,7 @@ failed. Two readings (R34) are context, not an excuse:
   note (the existing `*`), not a requirement.
 - **It cites business E's Meridian CRM:** contraction −0.44 (−0.37
   calibrated), from 200 draws.
-- **Youssef's original definition** also required the median outside the
+- **My original definition** also required the median outside the
   prior's 90%. It didn't fire on CRM: the 8.33 quoted was the posterior
   mean, and the median is 3.08, inside the prior's 0.28–5.37.
 
@@ -671,7 +671,7 @@ failed. Two readings (R34) are context, not an excuse:
 
 **Unchanged:** every other rule and threshold of round 1.
 
-### Round 2 results (2026-12-10, uncommitted until Youssef has seen them)
+### Round 2 results (2026-12-10, uncommitted until I had seen them)
 
 Grades are written as ROI / curve. Contraction is hb / PyMC-Marketing,
 from 1,000 + 1,000 draws. Meridian's is not assessed until its three
@@ -737,7 +737,7 @@ headline's share of the 1,000 bootstrap resamples.
 - **Criteria 3 and 4** passed. D's TV and OLV are C; E's TV is D.
 - **Round 1's criterion 2** stays failed.
 
-**Accepted 2026-12-10 (Youssef),** with one change before the commit:
+**Accepted 2026-12-10,** with one change before the commit:
 - `flighted-channels-run-in-high-weeks` binding through the KB component
   now maps to "run flights in off-peak weeks, or test".
 - Radio and print had no mapped action; it now has that one.
@@ -780,7 +780,7 @@ every graded model. Meridian's prior width comes from its LogNormal σ.
   - C/D coverage is still 71%, because intervals don't depend on
     contraction.
 
-**One action per channel (Youssef, 2026-12-10).**
+**One action per channel (2026-12-10).**
 - Every mapped action is "X, or run a test", so a test lifts every
   mapped cap.
 - When every binding reason of a headline maps to the same action, that
@@ -803,8 +803,8 @@ every graded model. Meridian's prior width comes from its LogNormal σ.
   action on 8 channels (D's TV, OLV, audio and influencer; E's OLV,
   streaming video, programmatic display and OOH/DOOH), so the summary
   shows "not mapped: identifiability's data part" there. Map it to an
-  action (recorded 2026-12-10, Youssef).
-- **Robyn's holdout (moved to v0.11, 2026-12-10, Youssef):** 3.12.1 has
+  action (recorded 2026-12-10).
+- **Robyn's holdout (moved to v0.11, 2026-12-10):** 3.12.1 has
   no predict function, and its Prophet terms aren't saved: they're
   recomputed over the whole input, holdout included. A rebuild from the
   saved parameters on business C was 1.1% off with the range-interpolated

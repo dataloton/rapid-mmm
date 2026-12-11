@@ -15,7 +15,7 @@
     "thresholds": {
       "max_ratio": 2.0
     },
-    "thresholds_chosen": "Chosen by Claude on 2026-12-09 from the R23 c2 decision (match the 12.9-week knot spacing), before applying it. The first rule (knot spacing inside the lengthscale prior's 90% interval) let PyMC-Marketing's default prior through (median about 2.4 weeks), which R23 c2 had called too fast; it was replaced by the median rule before this entry was used. The plan's prior sits at 1.9 times the knot spacing."
+    "thresholds_chosen": "I chose them on 2026-12-09 from the R23 c2 decision (match the 12.9-week knot spacing), before applying it. The first rule (knot spacing inside the lengthscale prior's 90% interval) let PyMC-Marketing's default prior through (median about 2.4 weeks), which R23 c2 had called too fast; it was replaced by the median rule before this entry was used. The plan's prior sits at 1.9 times the knot spacing."
   },
   "diagnosis": "Engines that let the baseline move at different speeds split the same data differently: a rigid baseline leaves seasonal or brand movement for media to explain, a fast one can absorb media's own effect. Business D's v0.9 configs gave hb and PyMC-Marketing a trend only and Meridian 13 knots (12.9 weeks); PyMC-Marketing's default lengthscale prior (90% 1.2 to 13.7 weeks) would have been faster still. Their disagreement then mixes media with baseline.",
   "fixes": [

@@ -21,7 +21,7 @@
       "min_mode_gap": 0.3,
       "max_lag1": 0.5
     },
-    "thresholds_chosen": "1.05 is the one convergence standard. Set by Claude on 2026-12-09 after seeing business D (the stuck chain is 8 sd below; hb's modes are 0.49-0.75 apart with lag-1 at most 0.43)."
+    "thresholds_chosen": "1.05 is the one convergence standard. I set the rest on 2026-12-09 after seeing business D (the stuck chain is 8 sd below; hb's modes are 0.49-0.75 apart with lag-1 at most 0.43)."
   },
   "diagnosis": "High R-hat has different causes that need different fixes. A stuck chain sits far below the others in log-probability (business D's PyMC-Marketing chain 0, about 290 below): a mode that low carries no posterior weight, and more draws don't help. Competing modes mix well within each chain and differ by a few units (hb on business D: TV and OLV swap a near-flat carryover): the model or priors allow two answers, and chain counts say nothing about their weights.",
   "fixes": [

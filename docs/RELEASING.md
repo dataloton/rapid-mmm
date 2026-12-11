@@ -1,8 +1,8 @@
 # Releasing
 
-The checklist for a release, in order. Claude works through it and reports
-each step's result; **the user tags and publishes the release**. Claude
-never tags, merges to `main` or publishes.
+The checklist for a release, in order. I work through it with Claude
+Code, which reports each step's result; **I tag and publish the release
+myself**. Claude Code never tags, merges to `main` or publishes.
 
 Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 
@@ -41,7 +41,7 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   - [ ] `pytest -m hb` (real hb fits; slow)
   - [ ] `pytest -m robyn` (R with Robyn 3.12.1 and nevergrad)
   - [ ] `pytest -m meridian` (Meridian 2.2.2 needs AVX2, so this runs off
-    this laptop, on Linux or Colab; the user runs it and reports back)
+    this laptop, on Linux or Colab, and I run it there)
   - [ ] `pytest -m pymc`, `-m arima`, `-m pyfixest` and `-m causalpy`
     where installed
 
@@ -62,7 +62,7 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 - [ ] **Bump the version** in one commit, with the Edit tool: `version`
   in `pyproject.toml`, `__version__` in `src/rapid_mmm/__init__.py`,
   and the CHANGELOG heading, from `## [X.Y.Z] - Unreleased` to
-  `## [X.Y.Z] - YYYY-MM-DD` (the day the user tags). The three must
+  `## [X.Y.Z] - YYYY-MM-DD` (the day I tag). The three must
   match:
 
   ```powershell
@@ -133,7 +133,7 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
     file for absolute local paths, client names and files over 50 MB;
   - `commit-msg` rejects attribution lines.
 
-  A PreToolUse guard also stops Claude writing tracked files with
+  A PreToolUse guard also stops Claude Code writing tracked files with
   shell redirection or scripted replacements. The guards live outside
   the repo and repeat the scans above automatically; they are not a
   reason to skip them. If one blocks, fix the cause. Never commit
@@ -288,13 +288,13 @@ model, `lscpu.txt`, `versions.txt`, `meridian_checks.txt`,
 
 ## 7. Hand over, merge, tag and publish
 
-Claude gives the commands; the user runs every one that commits,
+Claude Code gives the commands; I run every one that commits,
 pushes, merges, tags or publishes. `$gh` is set as in section 5, and
 `<n>` is the release pull request's number.
 
-1. [ ] **Commit and push.** Commit with the user's identity (noreply
+1. [ ] **Commit and push.** Commit with my identity (noreply
    email, no attribution lines) and push the release branch.
-2. [ ] **Report** to the user: test totals per suite (clean clone
+2. [ ] **Report** before the merge: test totals per suite (clean clone
    included), the CHANGELOG section, the scans' results and the
    regenerated outputs.
 3. [ ] **Mark the pull request ready** if it is still a draft, and

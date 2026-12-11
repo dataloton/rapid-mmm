@@ -77,9 +77,9 @@ data/business_c/*.zip
 data/business_c/*/robyn_model/robyn_log.txt
 scratch/
 
-# Reviewer notes from the Claude chat (never committed)
+# Reviewer notes (never committed)
 REVIEW.md
-# Claude's step-by-step log for unattended runs (never committed)
+# Step-by-step log for unattended runs (never committed)
 STATUS.md
 # Client names for the release scan (docs/RELEASING.md); never committed
 .client-names.txt

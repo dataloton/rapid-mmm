@@ -1348,11 +1348,11 @@ EVENT_PRIOR_SD = 0.5                # an event geo-week's shift, scaled outcome 
 
 # A channel's curve shape is learned from the spend levels it was seen at.
 # Rules fixed 2026-12-08, before they were applied to business C or any
-# other data. The user asked for the form (distinct spend levels and their
-# range; the half-saturation interval against its prior's); the values below
-# were chosen by Claude, not requested by the user. They replaced, before it
-# was ever applied, Claude's first rule from the same day: on-air spend
-# varying less than 1.5x, p90 / p10. See docs/validation.md#curve-shape. Spend is each geo's weekly spend over that geo's mean, on-air
+# other data. I changed the form first (distinct spend levels and their
+# range; the half-saturation interval against its prior's), then chose the
+# values below without a reference to set them by. They replaced, before it
+# was ever applied, my first rule from the same day: on-air spend varying
+# less than 1.5x, p90 / p10. See docs/validation.md#curve-shape. Spend is each geo's weekly spend over that geo's mean, on-air
 # training weeks only, pooled across geos.
 SHAPE_LEVEL_RATIO = 1.25      # spend levels are bins 25% wide (in log spend)
 SHAPE_LEVEL_MIN_SHARE = 0.02  # a level counts if it holds at least 2% of on-air weeks

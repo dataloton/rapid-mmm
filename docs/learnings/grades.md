@@ -62,7 +62,7 @@ Criterion 2 compared the median error of 3 A/B units with that of 48 C/D
 units. With 3 units it turns on a single unit: hb's 0.72 against a true
 1.40 on D's social. It stays recorded as **failed** for this round.
 
-Decision (2026-12-10, Youssef):
+Decision (2026-12-10):
 
 - from the next validation round, a criterion is judged only when it
   has a minimum count (e.g. at least 8 A/B results);
@@ -222,7 +222,7 @@ So no channel is capped by `collinear-channels-swap-a-brand-effect` in
 round 2. Eight of business E's 17 pairs (the TV, OLV, streaming and
 display group, and social with search and display) are at or above 0.7.
 They would be flagged if the rule didn't also require
-`regions_cannot_separate`. That's Youssef's decision, not made here.
+`regions_cannot_separate`. That was my decision, not one this analysis made.
 
 ## A summary that can't disagree with the data
 

@@ -36,7 +36,7 @@ from pathlib import Path
 
 LABEL = "sensitivity: converted with the uncalibrated fit's own prediction (R13)"
 TARGET = "experiment_prediction"
-MIN_POSITIVE_SHARE = 0.9          # Claude's value, fixed before any business E run
+MIN_POSITIVE_SHARE = 0.9          # my value, fixed before any business E run
 QUANTILE_TOLERANCE = 0.05         # each of the three quantiles within 5% (decided 2026-12-11)
 FAMILIES = ("truncated_normal", "lognormal", "lognormal_median")
 DEFAULT_FAMILY = "lognormal_median"   # fallback (c), adopted 2026-12-11 (module docstring)

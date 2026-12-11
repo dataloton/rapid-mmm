@@ -15,7 +15,7 @@
     "thresholds": {
       "min_seasonal_share": 0.85
     },
-    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business D's search (0.93) and sample B's (0.80). It misses business C's search (0.45), which is over-credited through each geo's own season: silence isn't a clean bill."
+    "thresholds_chosen": "I set them on 2026-12-09 after seeing business D's search (0.93) and sample B's (0.80). It misses business C's search (0.45), which is over-credited through each geo's own season: silence isn't a clean bill."
   },
   "diagnosis": "Search spend follows demand: on business D the season, holiday, temperature and a trend explain 93% of it, so its coefficient rests on the few percent left. Demand the baseline misses lands on the channel, and engines that share the baseline share the bias, so their agreement isn't evidence. Business D's fits credit search 15.3 (hb) and 35 (PyMC-Marketing) against a true 1.50 (neither converged); on business C, Meridian (9.57) and PyMC-Marketing (8.98) against a true 3.60.",
   "fixes": [

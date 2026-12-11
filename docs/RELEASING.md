@@ -49,6 +49,10 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   say what each one is waiting for.
 - [ ] Nothing changed seeds, pass criteria or synthetic data to make a test
   pass without saying so (CLAUDE.md).
+- [ ] **Any change to statistical code** (estimators, intervals, nulls,
+  calibration, grades, exporters) has been reviewed by the
+  `code-reviewer` agent (`.claude/agents/code-reviewer.md`) before its
+  commit lines are sent. Its findings are fixed or answered.
 
 ## 2. CHANGELOG and version
 

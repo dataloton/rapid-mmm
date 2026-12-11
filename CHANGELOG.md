@@ -12,6 +12,26 @@ have the details. All data in the repo is synthetic.
 > release, now v0.11, and "v0.9.1" items other than the CI fix moved to
 > v0.10.0.
 
+## [Unreleased] (v0.11, "Learn from experiments")
+
+### Added
+
+- **A readout for a test with one treated geo** (`placebo_did`).
+  PyFixest's CRV3 errors can't be computed with a single treated geo, so
+  such a test used to be read by CausalPy alone and never registered.
+  - The new readout keeps the same difference in differences and takes
+    its interval from placebo assignments: the untreated geos in the
+    test's weeks, and every geo over past windows clear of other tests.
+  - `analyze_experiment` runs it in PyFixest's place, so a one-region
+    test is registered when it and CausalPy don't disagree (the existing
+    rule).
+  - Each readout reports its placebo counts and a held-out
+    false-positive check.
+  - On business E's tests its 90% interval covers the true lift in all 3
+    that have one; CausalPy's covers 1. All four verdicts are
+    `differ_in_certainty`
+    ([experiments](docs/experiments.md#the-placebo-readout-for-one-treated-geo-v011)).
+
 ## [0.10.1] - 2026-12-11
 
 Docs and packaging: the 0.10.0 notes were tidied and a broken link in

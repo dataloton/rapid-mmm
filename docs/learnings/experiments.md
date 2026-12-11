@@ -479,3 +479,46 @@ design's 19.3 s, summing every window's normal log-density at each of
   `tests/test_placebo_reference.py` as the reference.
 - End to end: 4.4 s on business D, 2.0 s on business C, so no screening
   step was needed.
+
+## One treated geo: take the interval from placebos, not a synthetic control's posterior
+
+*2026-12-11, v0.11.* PyFixest's CRV3 can't read a test with one treated
+geo. `placebo_did` keeps PyFixest's point estimate, the difference in
+differences on outcome over the pre-period mean. Its interval comes from
+the same estimate where there was no test:
+- in space: the untreated geos, over the test's weeks;
+- in time: the treated geo, over past windows;
+- in space × time: the untreated geos, over past windows.
+
+The past windows avoid every other registered test's weeks. The estimates
+are pooled with `placebo.null_posterior`, weighted to the effective
+count.
+
+On business E, read over each test's measured weeks:
+- **Estimates:** the two methods agree on the size. TV is −274,970
+  against CausalPy's −283,245.
+- **Intervals:** CausalPy's posterior is 5 to 17 times narrower. It
+  covered the generator's true lift in 1 of 3 tests; the placebo
+  readout's interval covered all 3.
+- **Why:** with four regions, sales in a region move over past windows
+  about as much as these tests' effects. A synthetic control's posterior
+  counts its fit's noise, not that structural movement.
+- **What it means:** with one treated region, a tight CausalPy interval
+  alone is not evidence. All four tests come out `differ_in_certainty`,
+  and phase 1's item 2 (register the wider interval) decides what
+  calibrates.
+
+Social's estimate (about 660,000 under both methods, against a true
+51,548) shows the limit of both methods. Other drivers moved in Quebec,
+and the placebo interval covers the truth only because it is wide.
+
+Testing note: a test that the interval covers an injected lift still
+passed with the treated geo put into its own controls, because the
+interval was wide enough. A test of the estimate's formula (the
+difference in differences computed by hand) caught it. Test the formula,
+not only coverage.
+
+The held-out false-positive check fits one null model per placebo, about
+250 on E. It uses a 120-point grid and 2,000 draws; the readout's own
+interval keeps 240 and 4,000. On the tests' 110-week synthetic panel
+that cut a readout from about 25 s to 10 s.

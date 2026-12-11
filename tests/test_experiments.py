@@ -284,28 +284,52 @@ def _fake_methods(monkeypatch, calls, fail=()):
     monkeypatch.setattr(analysis, "run_method", fake)
 
 
-def test_one_treated_geo_skips_pyfixest_with_a_clear_reason_and_runs_causalpy(
+def test_one_treated_geo_reads_with_the_placebo_readout_in_pyfixests_place(
         monkeypatch, tmp_path):
     """PyFixest's CRV3 can't run with one treated geo (it stopped on a raw
     collinearity error on business E's tests). It is skipped with a reason
-    naming the geo and v0.11, and CausalPy still runs and gives the result."""
+    naming the geo, the placebo readout runs in its place (v0.11), and the
+    verdict compares it with CausalPy as it would PyFixest."""
     calls = []
     _fake_methods(monkeypatch, calls)
     res = analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07")
-    assert calls == ["causalpy"]
-    assert set(res["methods"]) == {"causalpy"} and res["verdict"] == "single_method"
+    assert calls == ["placebo_did", "causalpy"]
+    assert set(res["methods"]) == {"placebo_did", "causalpy"} and res["verdict"] == "agree"
     why = res["unavailable"]["pyfixest"]
     assert "at least two geos in every group" in why and "1 treatment geo (atlantic)" in why
-    assert "v0.11" in why and why in res["summary"]
+    assert "placebo readout (placebo_did) reads it in PyFixest's place" in why
 
 
-def test_one_treated_geo_with_pyfixest_alone_fails_clearly(monkeypatch, tmp_path):
+def test_one_treated_geo_with_pyfixest_asked_for_reads_with_the_placebo_readout(
+        monkeypatch, tmp_path):
     calls = []
     _fake_methods(monkeypatch, calls)
-    with pytest.raises(analysis.AnalysisFailed, match=r"at least two geos.*v0\.11"):
-        analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07",
-                         methods=["pyfixest"])
-    assert calls == []
+    res = analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07",
+                           methods=["pyfixest"])
+    assert calls == ["placebo_did"]
+    assert res["verdict"] == "single_method" and set(res["methods"]) == {"placebo_did"}
+    assert res["summary"] == "Only placebo_did ran."
+
+
+def test_a_one_geo_factorial_cell_still_has_no_frequentist_method(monkeypatch, tmp_path):
+    """The placebo readout reads lift tests only, so a factorial with a
+    one-geo cell is CausalPy's alone, and the reason says so."""
+    calls = []
+    _fake_methods(monkeypatch, calls)
+    design = {"geos": {"a_on_b_on": ["g01"], "a_on_b_off": ["g02", "g03"],
+                       "a_off_b_on": ["g04", "g05"], "a_off_b_off": ["g06", "g07"]}}
+    res = analysis.analyze(GEO_SPEC, tmp_path, design, "2026-07-20", "2026-09-07")
+    assert calls == ["causalpy"] and res["verdict"] == "single_method"
+    assert "no frequentist method reads this test" in res["unavailable"]["pyfixest"]
+
+
+def test_other_tests_weeks_run_to_the_end_of_their_measured_weeks():
+    recs = [{"id": "a", "start_date": "2026-07-20", "end_date": "2026-09-07", "weeks": 8,
+             "measured_weeks": 10},
+            {"id": "b", "start_date": "2026-01-05", "end_date": "2026-02-16", "weeks": 7},
+            {"id": "me", "start_date": "2026-03-02", "end_date": "2026-04-20"}]
+    assert analysis.other_tests_weeks(recs, "me") == [("2026-07-20", "2026-09-21"),
+                                                      ("2026-01-05", "2026-02-16")]
 
 
 def test_two_treated_geos_still_run_pyfixest(monkeypatch, tmp_path):
@@ -327,10 +351,11 @@ def test_a_failing_method_does_not_stop_the_other(monkeypatch, tmp_path):
 
 def test_when_every_method_fails_both_reasons_are_reported(monkeypatch, tmp_path):
     calls = []
-    _fake_methods(monkeypatch, calls, fail=("causalpy",))
+    _fake_methods(monkeypatch, calls, fail=("placebo_did", "causalpy"))
     with pytest.raises(analysis.AnalysisFailed) as e:
         analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07")
     assert "pyfixest: not run" in str(e.value) and "causalpy failed: something broke" in str(e.value)
+    assert "placebo_did failed: something broke" in str(e.value)
 
 
 def _workspace_with_test(tmp_path, monkeypatch, treatment):
@@ -350,7 +375,7 @@ def _workspace_with_test(tmp_path, monkeypatch, treatment):
 
 
 @pytest.mark.parametrize("treatment, methods", [
-    (["g01"], None),                  # PyFixest skipped: one treated geo
+    (["g01"], ["causalpy"]),          # one treated geo, CausalPy alone asked for
     (["g01", "g02"], ["causalpy"]),   # one method asked for
 ])
 def test_a_causalpy_only_result_is_a_readout_not_registered(monkeypatch, tmp_path,
@@ -379,6 +404,31 @@ def test_an_agreed_result_is_still_registered(monkeypatch, tmp_path):
     assert "calibration" not in out
     rec = registry.get(folder, "c-tv-test")
     assert rec["revision"] == 2 and rec["lift"]["method"] == "pyfixest"
+
+
+def test_a_one_geo_test_is_registered_when_the_placebo_readout_and_causalpy_agree(
+        monkeypatch, tmp_path):
+    """The two-method rule, unchanged: with one treated geo the placebo
+    readout is the frequentist method, its numbers are registered, and the
+    other registered tests' weeks are handed to it to avoid."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01"])
+    registry.register(folder, {
+        "id": "c-other", "design_type": "go_dark", "channel": "search", "outcome": "revenue",
+        "start_date": "2026-03-02", "end_date": "2026-04-20", "weeks": 8, "measured_weeks": 10,
+        "geos": {"treatment": ["g02"], "control": ["g03", "g04"]}, "source": "planned",
+        "spend": {"x": {"g02": 1.0}, "delta_x": {"g02": -1.0}}})
+    specs = []
+
+    def fake(method, spec, env=None):
+        specs.append((method, spec))
+        return _res(method, -170000, -330000, -10000)
+    monkeypatch.setattr(analysis, "run_method", fake)
+    out = server.analyze_experiment("c-tv-test")
+    assert [m for m, _ in specs] == ["placebo_did", "causalpy"]
+    assert specs[0][1]["exclude_dates"] == [["2026-03-02", "2026-05-04"]]
+    assert out["verdict"] == "agree" and out["registered"]["revision"] == 2
+    assert registry.get(folder, "c-tv-test")["lift"]["method"] == "placebo_did"
 
 
 @pytest.mark.pyfixest

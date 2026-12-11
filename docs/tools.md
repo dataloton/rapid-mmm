@@ -825,6 +825,17 @@ It took 293 seconds, nearly all of it CausalPy:
 The lift is the total over the treated geos and weeks: revenue lost while
 TV was off.
 
+**One treated geo: the placebo readout and CausalPy (v0.11).** With one
+treated geo and at least two untreated ones, `placebo_did` runs in
+PyFixest's place. It uses the same difference in differences, with its
+interval from placebo assignments over the untreated geos and past
+windows clear of other registered tests
+([experiments](experiments.md#the-placebo-readout-for-one-treated-geo-v011)).
+The verdict and registration rules are unchanged. `unavailable` still
+says why PyFixest didn't run. A factorial test with a one-geo cell is
+still CausalPy's alone. The rest of this section describes v0.10.0,
+whose output it shows.
+
 **One treated geo: CausalPy only (v0.10.0).** PyFixest's CRV3 errors refit
 the model leaving out one geo at a time, so every group needs at least
 two geos. With a single treated geo, leaving it out leaves the treatment

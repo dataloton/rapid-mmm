@@ -413,9 +413,11 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     RAPID_MMM_PYFIXEST_PYTHON / RAPID_MMM_CAUSALPY_PYTHON); CausalPy takes
     minutes. PyFixest needs at least two geos in every group (its CRV3
     errors leave one geo out at a time), so a test with one treated geo is
-    read by CausalPy alone, and `unavailable` says why; a single-geo
-    readout is planned for v0.11. If one method fails, the other still
-    runs; if neither can, the error gives both reasons.
+    read by the placebo readout (placebo_did: the same difference in
+    differences, its interval from placebo assignments over the untreated
+    geos and past windows clear of other registered tests) and CausalPy,
+    and `unavailable` says why PyFixest didn't run. If one method fails,
+    the other still runs; if neither can, the error gives both reasons.
     """
     from . import analysis, registry
     from .geo_data import geo_data_spec
@@ -426,7 +428,9 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
         raise ValueError("analyze_experiment needs workspace.json with geo_data")
     spec, base = found
     start, end = start_date or rec["start_date"], end_date or rec["end_date"]
-    res = analysis.analyze(spec, base, rec, start, end, methods or analysis.METHODS)
+    res = analysis.analyze(spec, base, rec, start, end, methods or analysis.METHODS,
+                           exclude_dates=analysis.other_tests_weeks(registry.load_all(folder),
+                                                                     experiment_id))
     out = {"experiment_id": experiment_id, **res}
     note = analysis.single_method_note(res)
     if register and note:

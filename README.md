@@ -1,7 +1,7 @@
 # Rapid MMM
 
 [![tests](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml/badge.svg)](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml)
-![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-0F5E63)
+![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-0F5E63)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1F2A44)](LICENSE)
 ![Runs locally](https://img.shields.io/badge/runs-locally-A35F00)
 
@@ -108,7 +108,7 @@ More in [Engines](docs/engines.md#how-it-works).
 
 ## Quick start
 
-Requires Python 3.12+.
+Requires Python 3.12 or 3.13.
 
 ```powershell
 git clone https://github.com/dataloton/rapid-mmm.git
@@ -120,6 +120,12 @@ pip install -e ".[dev]"
 
 On macOS or Linux, use `python3.12 -m venv .venv` and
 `source .venv/bin/activate` instead.
+
+The server needs nothing more. To fit models yourself, install an
+engine's extra. Meridian and PyMC-Marketing need separate environments,
+and so do CausalPy and PyMC-Marketing: pip and uv both refuse to install
+those pairs together
+([which extras can share one](docs/engines.md#which-extras-can-share-an-environment)).
 
 **Connect it to Claude Code:**
 

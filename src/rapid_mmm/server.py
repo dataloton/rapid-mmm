@@ -18,11 +18,14 @@ from functools import lru_cache
 
 from mcp.server.mcpserver import MCPServer
 
+from . import __version__
 from .compare import compare_models as _compare
 from .models import DEFAULT_DATA_DIR, ModelSet  # noqa: F401  (re-exported)
 from .results import MMMResults
 
-mcp = MCPServer("meridian-mmm")
+# The name and version a client sees in the MCP handshake (directories such
+# as Glama show them). The old command name, meridian-mcp, still starts it.
+mcp = MCPServer("rapid-mmm", version=__version__)
 
 
 @lru_cache(maxsize=1)

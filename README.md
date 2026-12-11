@@ -5,85 +5,106 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-1F2A44)](LICENSE)
 ![Runs locally](https://img.shields.io/badge/runs-locally-A35F00)
 
-**Ask your marketing mix model anything, and know when not to trust the answer.**
+**Rapid MMM is a marketing mix modelling toolkit for Claude: check your
+data, fit and compare models from four engines, plan budgets, and see
+which results to trust and which test to run next.**
 
-Rapid MMM connects AI assistants such as Claude to your marketing mix
-model (MMM). It checks your data before a model is fitted, compares up to
-four modelling engines, and grades how far each channel's numbers can be
-trusted. It is an [MCP](https://modelcontextprotocol.io) server, so any
-MCP client (Claude Desktop, Claude Code and others) can use it.
+It is a local [MCP](https://modelcontextprotocol.io) server, so Claude
+Desktop, Claude Code or any other MCP client can use it.
+
+## Why Rapid MMM
+
+- **It runs on your machine.** No account and no hosted service: your
+  data and model files stay where they are.
+- **Four engines, one view.** Meridian, PyMC-Marketing, Robyn and Rapid
+  MMM's own engine export to one format, so the same questions get
+  answered the same way for each, side by side.
+- **It tells you what to trust.** Every channel gets a grade, and where
+  the evidence is weak, it designs the test that would settle it.
 
 **[Live dashboard →](https://dataloton.github.io/rapid-mmm/)** ·
 [Quick start](#quick-start) · [Tools](#tools) ·
-[How it's validated](docs/validation.md)
+[Case study](docs/case-study.md)
 
-## Usable with caution, and still wrong
+## Who it's for
 
-Business E is a synthetic consumer-goods brand where we know the true
-answer: 156 weeks, 4 regions, 13 paid media channels, fitted as 10
-grouped inputs. Three engines fitted it. On the repo's convergence
-standard all three are "usable with caution". All three pass the checks
-written before the fits: their 90% intervals contain the true direct
-return for search and social, and for at least 7 of the 10 inputs.
-Every one says TV returns six to eight dollars per dollar spent,
-counting everything TV's spend brings in (its switch-off return):
+- **Analysts and data scientists** who build marketing mix models (MMMs)
+  and want to check the data first, compare engines, and see where the
+  results are weak.
+- **Marketing and finance leads** who set budgets from an MMM's answers
+  and want to know which numbers to act on and which to test first.
 
-| Engine | TV's switch-off return per dollar (90% interval) |
-| --- | --- |
-| Rapid MMM's own engine (hb) | 6.16 (5.08–7.40) |
-| PyMC-Marketing | 6.14 (3.74–8.34) |
-| Meridian | 8.12 (6.93–9.56) |
+You don't need to know any engine's code to ask the questions below.
 
-**The grades flag it.** Without reading the answer key, `grade_models`
-gives TV a **D**: the engines don't agree on how much TV returns. The
-action it gives is "run a test".
+## What you can ask
 
-**The known answer shows why.** Even on the generous test, against
-TV's full switch-off return of 3.34 per dollar, every engine's interval
-sits above the truth: they give TV 1.8 to 2.4 times too much. Against
-TV's direct effect on sales (1.36), which smooth-baseline models mostly
-measure, they're 4.5 to 6 times too high. TV, online video and streaming video are bought in the same
-weeks: once carryover and the seasonal baseline are taken out, TV's
-spend moves with theirs at r 0.85 and 0.86. So the data can't tell the
-three apart. In Meridian's fit, TV takes CAD 87.4 million, about the
-whole video group's true switch-off effect (85.1 million).
+**Is the data ready?**
+- *"Is our data ready for a marketing mix model?"* Checks on structure,
+  anomalies, spend variation, channels that move together, confounding
+  and past tests, with a verdict: ready, ready with caution, or not
+  ready.
+- *"What do you need to know that the data can't tell you?"* A short
+  questionnaire on the KPI, the decision, brand metrics, known drivers,
+  events and past tests, checked against the data.
 
-Sources: the fits and criteria in
-[business E's Results](docs/fitting_plans/business_e.md#results), the
-grades in [`data/business_e/grades.json`](data/business_e/grades.json),
-the true values in [`data/business_e/truth.json`](data/business_e/truth.json),
-and the video group in
-[`data/business_e/tv_diagnosis.json`](data/business_e/tv_diagnosis.json).
+**Fit a model with any of four engines:** Google's
+[Meridian](https://github.com/google/meridian),
+[PyMC-Marketing](https://github.com/pymc-labs/pymc-marketing), Meta's
+[Robyn](https://github.com/facebookexperimental/Robyn), or Rapid MMM's
+own hierarchical Bayesian engine (hb: regions, creatives, synergies).
+Each has a fit command that exports to one shared format; in Claude
+Code, Claude can run it for you. The tools then read the exports.
 
-> **All data in this repo is synthetic.** Businesses A to E are made-up
-> or simulated, with the true answers kept beside them where they exist.
-> None comes from a real model or a real business.
+**What does the model say?**
+- *"Is TV paying back, and is it saturated?"* ROI and marginal ROI (the
+  return on the next dollar) with intervals, and the chance ROI is
+  above 1.
+- *"How much of our sales came from each channel?"*
+- *"Which TV creative works best?"* (hb models)
 
-## What's different
+**What should we do with the budget?**
+- *"What if we move $50k from TV to search?"* The predicted change, its
+  interval and the chance it's a gain, flagged when the plan goes
+  beyond the spend levels in the data.
+- *"What's the best split if no channel moves more than 30%?"* The best
+  plan on average, or a cautious one.
 
-- **Four engines check each other.** Google's
-  [Meridian](https://github.com/google/meridian),
-  [PyMC-Marketing](https://github.com/pymc-labs/pymc-marketing), Meta's
-  [Robyn](https://github.com/facebookexperimental/Robyn), and Rapid MMM's
-  own hierarchical Bayesian engine all export to one format.
-  `compare_models` shows where they agree and where they don't, and a
-  disagreement is where a test helps most.
-- **We test the grades against known answers and publish the result.**
-  Every channel gets a grade from A to D. On businesses D and E, where
-  the truth is known, no channel earned an A or a B. The C and D
-  channels' 90% intervals covered the true direct return 36 times out
-  of 51 (71%) and the true switch-off return 23 times out of 51 (45%),
-  against a nominal 90%. The models' smooth baselines absorb part of
-  the slow brand effect, so they mostly measure the short-term part,
-  close to the direct return; either way the intervals run narrow,
-  which is what a low grade warns about. Whether A and B intervals
-  cover the truth as they should isn't judged yet, because there are
-  no A or B results. Details:
-  [validation](docs/validation.md#evidence-grades-cd-intervals-cover-the-truth-71-of-the-time).
-- **It runs on your machine.** Rapid MMM is a local server with no
-  account or hosted service: your data and model files stay where they
-  are. Your AI client sees the answers the tools return, as with any
-  MCP server.
+**Which results can we trust?**
+- *"Can we trust this model?"* A health verdict from convergence and
+  holdout fit and, with a benchmark loaded, whether media beat a
+  forecast without media.
+- *"Do our models agree?"* Engine by engine, channel by channel.
+- *"Which channel results can we trust?"* A grade from A to D for every
+  channel, and the one action that would raise it.
+- *"Does our click data back this up?"* A cross-check against
+  multi-touch attribution.
+
+**Which test should we run?**
+- *"Which test would settle the most?"* Candidate geo tests ranked by
+  how much they'd cut the models' disagreement per unit of cost.
+- *"Design a TV go-dark test. How likely is it to give a clear answer?"*
+  Geos, weeks, the chance of a clear result and the false positive rate.
+- *"Our test has finished. What did it show?"* Two analysis methods; if
+  they agree, the result calibrates every engine's next fit.
+- *"How have the estimates moved since the last fit?"*
+
+## How it works
+
+```mermaid
+%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
+flowchart TB
+    A["Your weekly data (CSV)"] -->|diagnose_data| B["Data checks and a verdict"]
+    A -->|"fit command per engine"| C["Meridian, PyMC-Marketing,<br/>Robyn or hb fit"]
+    C -->|export| D["One export format<br/>(curves, draws, diagnostics)"]
+    D --> E["Rapid MMM server: 20 tools"]
+    E <-->|MCP| F["Claude or another MCP client"]
+```
+
+Fitting happens once, wherever the engine runs. The server only reads
+the exports, so it starts instantly, and it computes every answer on
+each of the model's posterior draws, which is where the intervals come
+from. Everything runs on your machine: no account, no hosted service.
+More in [Engines](docs/engines.md#how-it-works).
 
 ## Quick start
 
@@ -95,15 +116,10 @@ cd rapid-mmm
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
-pytest
 ```
 
 On macOS or Linux, use `python3.12 -m venv .venv` and
 `source .venv/bin/activate` instead.
-
-The install adds a `rapid-mmm-server` command that runs the server over
-stdio (the pre-v0.9 name, `meridian-mcp`, still works). You normally
-don't run it yourself; your MCP client starts it.
 
 **Connect it to Claude Code:**
 
@@ -123,113 +139,39 @@ claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\rapid-mmm-server.exe
 }
 ```
 
-The paths below are relative to the repo folder. If your client doesn't
-start there, give the full path.
+### Try it first on the sample data
 
-**1. Check the data before fitting.** Ask *"Is business E's data ready
-for a marketing mix model?"* The assistant calls
-`diagnose_data(config="data/business_e/diagnosis/config.json")`. The
-verdict is *ready with caution*, with 9 findings and none blocking. One
-of them is the TV story above, found before any fit:
+The repo ships synthetic businesses, A to E, so you can try every tool
+before using your own data. With no setup, the server loads business
+A's three sample models (Meridian, PyMC-Marketing and Robyn). Ask:
 
-> Pairs the data may not separate: TV and Streaming video move together
-> (r 0.81 within regions, 0.84 nationally); TV and OLV move together
-> (r 0.81 within regions, 0.85 nationally); …
+- *"Do our models agree on TV?"*
+- *"Is business E's data ready for a marketing mix model?"* (Claude
+  calls `diagnose_data` on `data/business_e/diagnosis/config.json`.)
+- *"How far can I trust business E's models?"* (`grade_models` on
+  `data/business_e`.)
 
-**2. Tell it what the data can't say.** `readiness_questionnaire` asks
-what only the business knows (the KPI, the decision, brand metrics,
-known drivers, events, tests), one group at a time. Answering the first
-group:
+Paths are relative to the repo folder; if your client doesn't start
+there, give the full path.
 
-```json
-{"answers": {"kpi": {"column": "revenue", "currency": "CAD"},
-             "decision": "next year's budget split"}}
-```
+### Then your own data
 
-It checks the answers against the data, saves them in `readiness.json`
-next to the config, reruns the diagnosis (still *ready with caution*)
-and asks the next group, *what moves sales*. In this repo that file is
-new and untracked; delete it to start over.
-
-**3. Grade the models.** Ask *"How far can I trust business E's
-models?"* The assistant calls `grade_models(dataset="data/business_e")`.
-It grades the three healthy fits, writes `grades.json` and
-`grades_summary.md` into a git-ignored `grades_output/` folder, and
-lists where to start, by share of spend:
-
-```
-1. **streaming_video** (20% of spend, grade C): run a test; not mapped: identifiability's data part
-2. **tv** (14% of spend, grade D): run a test
-3. **pmax** (13% of spend, grade D): more spend variation, or run a test
-```
-
-("Not mapped" names a reason for the grade that no single action fixes.)
-
-**To use your own model,** set `MMM_DATA_DIR` to its exported files,
-for example `claude mcp add mmm -e MMM_DATA_DIR=C:\path\to\results -- ...`
-or an `"env"` entry in the Desktop config. Without it, the server loads
-the three sample models of business A (`data/models.json`). See
-[Several models](docs/engines.md#several-models) to load more than one,
-[Engines](docs/engines.md) to fit and export a model, and
-[data requirements](docs/data_requirements.md) for what a dataset needs.
-
-## Tools
-
-20 tools. Details and real outputs are in [docs/tools.md](docs/tools.md)
-unless another page is named.
-
-| Group | Tools |
-| --- | --- |
-| Before fitting | `diagnose_data` ([data requirements](docs/data_requirements.md)), `readiness_questionnaire` |
-| How far to trust it | `grade_models`, `get_model_health`, `compare_models`, `get_mta_crosscheck` |
-| What the model says | `list_models`, `list_channels`, `get_model_summary`, `get_channel_roi`, `get_channel_contribution`, `get_creative_effectiveness` |
-| What to do with the budget | `run_budget_scenario`, `optimize_budget` |
-| Tests | `design_experiment`, `recommend_next_measurement` ([experiments](docs/experiments.md)), `list_experiments`, `get_experiment`, `analyze_experiment`, `get_run_history` |
-
-## Other MMM tools for Claude
-
-As of December 2026, from each tool's own public pages. Each one works
-differently; this is a summary, not a ranking.
-
-| Tool | What it is |
-| --- | --- |
-| [MMM Labs](https://mmmlabs.ai/) (ScanmarQED) | A Claude connector to the MMM Labs platform, which runs six engines (including Robyn, PyMC-Marketing and Meridian), checks data readiness and offers consultant support. Requires an MMM Labs account. |
-| [BlueAlpha MMM plugin](https://bluealpha.ai/mcp/mmm-plugin) | Ten skills over BlueAlpha's remote server, working with a Meridian model: a health check with an A/B/C/F grade, a trust router per channel and a quarterly test roadmap. |
-| [BlueAlpha MMM Builder](https://pypi.org/project/bluealpha-mmm-builder-mcp/) | A local MCP server (MIT licence) that scores data readiness and configures a Meridian model, and fits it where Meridian is installed. |
-| [Lifesight](https://claude.com/marketplace/connectors/lifesight) | A Claude connector to Lifesight's measurement platform, which combines MMM and causal attribution. Requires a Lifesight account. |
-| [MixLift](https://mixlift.io) | An MCP server built on PyMC-Marketing (MIT licence), with a free plan and a Growth plan at $299 a month. |
-| [Simba](https://github.com/1749-io/simba-mcp) | An open-source MCP server (MIT licence) for the Simba platform, which is built on PyMC and PyMC-Marketing. |
-| [Eulerian](https://claude.com/marketplace/connectors/eulerian-marketing-platform) | A Claude connector to Eulerian's marketing suite; MMM, based on Robyn, is one part of it. |
-
-Rapid MMM is a local MCP server (MIT licence) that reads models from four
-engines, checks data before fitting and grades the results.
-
-## How it works
-
-```mermaid
-%%{init: {"flowchart": {"wrappingWidth": 400}}}%%
-flowchart TB
-    F["Weekly data (CSV)"]
-    F -->|rapid-mmm-fit| M["Meridian fit"]
-    F -->|rapid-mmm-fit-pymc| P["PyMC-Marketing fit"]
-    F -->|"rapid-mmm-fit-robyn<br/>(Rscript)"| R["Robyn fit (R)"]
-    F -->|rapid-mmm-fit-hb| H["hb fit in PyMC<br/>(geos, creatives, synergy)"]
-    M -->|rapid-mmm-export| B
-    P -->|rapid-mmm-export-pymc| B
-    R -->|rapid-mmm-export-robyn| B
-    H -->|rapid-mmm-export-hb| B
-    B["Export folder per model<br/>model_info.json, channel_summary.csv,<br/>response_curves.csv, response_curve_draws.csv,<br/>interactions.csv (optional)"]
-    B --> C["results.py, compare.py<br/>ROI, contribution, scenarios, intervals,<br/>optimiser, comparison"]
-    C --> D["server.py: MCP tools"]
-    D <-->|stdio| E["MCP client<br/>(Claude Desktop, Claude Code)"]
-```
-
-Fitting happens once, offline, wherever the modelling library runs; the
-server only reads the exported files, so it starts instantly and needs
-only the MCP SDK. The data checks and grades load numpy and pandas when
-they're called. Every answer is computed on each of the model's draws,
-which is where the intervals come from. More in
-[Engines: how it works](docs/engines.md#how-it-works).
+1. **Fill in the templates.** [`templates/data/`](templates/data/) has
+   one CSV per source (sales, media, controls, brand health,
+   experiments) and a `config.json` that maps the columns.
+   [Data requirements](docs/data_requirements.md) says what each column
+   needs and how to merge the files.
+2. **Check it.** Ask *"Is my data ready?"* with the path to your
+   `config.json`, then answer the questionnaire. Fix anything marked
+   blocking before you fit.
+3. **Fit and export.** Install the engine you want (for example
+   `pip install -e ".[hb]"`) and run its fit command;
+   [Engines](docs/engines.md) gives the config and command for each.
+4. **Point the server at the exports.** Set `MMM_DATA_DIR` to the
+   export folder, for example
+   `claude mcp add mmm -e MMM_DATA_DIR=C:\path\to\results -- ...`, or an
+   `"env"` entry in the Desktop config.
+   [Several models](docs/engines.md#several-models) loads more than one.
 
 ## Example conversation
 
@@ -281,46 +223,35 @@ synergy included, if it were switched off for the whole period.
 
 [![The Model comparison tab: per-channel verdicts, each model's ROI with its interval, the ranking and budget conflicts for the three sample models](docs/images/dashboard-model-comparison.png)](https://dataloton.github.io/rapid-mmm/#compare)
 
-## More
+The [dashboard](docs/dashboard.md) shows the same answers as a static
+page, built from the same exports and the same code as the tools.
 
-- [Engines](docs/engines.md): fit and export with Meridian,
-  PyMC-Marketing, Robyn or the hb engine (geo-level curves, synergies,
-  creatives), or bring your own model's files.
-- [Evidence grades](docs/tools.md#grade_models): what they measure; the
-  rules are in [phase3_evidence.md](docs/fitting_plans/phase3_evidence.md).
-- [Evidence](docs/evidence.md): the no-media benchmark and the
-  multi-touch attribution cross-check.
-- [Dashboard](docs/dashboard.md): a static page built from the same
-  exports and the same code as the tools.
-- [Validation](docs/validation.md): recovery against known truth, the
-  coverage study and the holdout leakage audit.
-- [LEARNINGS.md](docs/LEARNINGS.md): what building and checking it
-  taught us.
+## Tools
+
+20 tools. Details and real outputs are in [docs/tools.md](docs/tools.md)
+unless another page is named.
+
+| Group | Tools |
+| --- | --- |
+| Before fitting | `diagnose_data` ([data requirements](docs/data_requirements.md)), `readiness_questionnaire` |
+| How far to trust it | `grade_models`, `get_model_health`, `compare_models`, `get_mta_crosscheck` |
+| What the model says | `list_models`, `list_channels`, `get_model_summary`, `get_channel_roi`, `get_channel_contribution`, `get_creative_effectiveness` |
+| What to do with the budget | `run_budget_scenario`, `optimize_budget` |
+| Tests | `design_experiment`, `recommend_next_measurement` ([experiments](docs/experiments.md)), `list_experiments`, `get_experiment`, `analyze_experiment`, `get_run_history` |
+
+## Built to be checked
+
+Every engine and every grade is tested on synthetic businesses whose
+true answers are known, and the results are published, including where
+they fall short. The [case study](docs/case-study.md) shows three
+engines confidently over-crediting TV on one of them, and what the
+grades did about it; [validation](docs/validation.md) has the rest.
 
 ## Limitations
 
-The main ones; the full list is in
-[validation.md](docs/validation.md#limitations).
-
-- **Agreement isn't truth.** Models fitted to the same data can share a
-  blind spot, as business E's TV shows. A grade and a disagreement point
-  to where a test is needed; they don't replace it.
-- **The grades are new.** They have been checked on two synthetic
-  businesses, and no channel there earned an A or a B, so the top grades
-  are untested.
-- **Holdouts aren't all clean.** Robyn and Meridian use held-out weeks'
-  outcomes inside their own fitting, so their holdout fit is somewhat
-  optimistic and labelled so.
-- **The coverage study is a best case.** It simulates with about 2% weekly
-  noise per geo, far less than real data; at sample B's 19% the intervals
-  are much wider.
-- **Robyn's range isn't a posterior.** It says how much the answer depends
-  on which good model you pick, not how likely each value is.
-- **The health verdict is a screen, not a sign-off.** A model that passes
-  can still be wrong if, say, an important driver is missing from the
-  data.
-
-[Full list of limitations](docs/validation.md#limitations)
+An MMM's answers can be wrong in ways its intervals don't show, and the
+grades are new. Read the [limitations](docs/validation.md#limitations)
+before acting on a result.
 
 ## Contributing
 
@@ -334,5 +265,4 @@ and [RELEASING.md](docs/RELEASING.md) how a release is made.
 
 ## License
 
-[MIT](LICENSE). Badges use Rapid MMM's own colours: teal `#0F5E63`, ink
-`#1F2A44` and amber `#A35F00`.
+[MIT](LICENSE).

@@ -12,7 +12,8 @@ methods that didn't disagree), and adds them to the config's own
   ``total_spend`` over the test); go-darks only with ``"calibration_method":
   "lift_over_spend"`` named. With ``"calibration_method":
   "experiment_prediction"`` each test instead becomes a converted ROI prior
-  (``roi_priors``; a Normal truncated at zero from v0.11), scaled by measured / the uncalibrated fit's own
+  (``roi_priors``; the family is ``converted_prior_family``, by default a
+  LogNormal with the median exact), scaled by measured / the uncalibrated fit's own
   prediction of that experiment (rapid_mmm.converted_prior; needs numpy).
 - PyMC-Marketing and Robyn: lift-test rows (weekly ``x``, ``delta_x``,
   ``delta_y``, ``sigma``); one per treated geo in a geo model, with sigmas
@@ -162,8 +163,8 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
                     geos, record: dict) -> tuple[dict, dict]:
     """Meridian's converted prior (calibration_method "experiment_prediction"):
     each matching one-channel record, predicted by the uncalibrated fit's
-    export (``meridian_fit``), becomes an ROI prior (``roi_priors``): a Normal
-    truncated at zero, or the LogNormal named by ``converted_prior_family``.
+    export (``meridian_fit``), becomes an ROI prior (``roi_priors``) of the
+    family ``converted_prior_family`` names (default ``DEFAULT_FAMILY``).
     Needs numpy (rapid_mmm.converted_prior)."""
     from . import converted_prior
     from .results import MMMResults
@@ -178,9 +179,9 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
     roi = posterior_roi_draws(fit)
     cols = config.get("coord_to_columns") or {}
     found, notes = registry.matching(records, list(channels), period, list(geos) if geos else None)
-    # v0.11's default; "lognormal" reproduces v0.10's exports, and
-    # "lognormal_median" is the decided fallback (converted_prior).
-    family = config.get("converted_prior_family", "truncated_normal")
+    # Default: fallback (c), "lognormal_median"; "truncated_normal" stays
+    # available, and "lognormal" reproduces v0.10's exports (converted_prior).
+    family = config.get("converted_prior_family", converted_prior.DEFAULT_FAMILY)
     if family not in converted_prior.FAMILIES:   # a config error, not a per-test refusal
         raise ValueError(f"converted_prior_family {family!r}: use one of "
                          f"{', '.join(converted_prior.FAMILIES)}")
@@ -253,13 +254,63 @@ def pull_for_fit(engine: str, config: dict, config_path: Path, out_dir: Path,
                 period=period, geos=geos if geo_col else None, env=env)
 
 
+def converted_channels(record: Mapping | None) -> dict:
+    """{channel: [entry]} for each experiment a converted ROI prior was built
+    from (Meridian's converted route), in the shape ``calibration.channels``
+    takes. That route hands Meridian a plain ROI prior, so the model holds no
+    calibration outputs to read back and the export's own block was empty
+    (business E's calibrated TV was listed as not calibrated).
+
+    The quantiles are computed from the prior's own parameters, never read
+    from the record: v0.10 records stored the product draws' quantiles under
+    ``prior.q05_q50_q95`` (business E's: median 4.79, while its LogNormal's
+    median is 4.09)."""
+    from .converted_prior import lognormal_quantiles, truncated_normal_quantiles
+
+    out: dict[str, list[dict]] = {}
+    for c in (record or {}).get("converted") or []:
+        prior = c.get("prior") or {}
+        family = prior.get("distribution", "LogNormal")
+        if family == "TruncatedNormal":
+            q = truncated_normal_quantiles(*(float(prior[k]) for k in ("loc", "scale", "low", "high")))
+        elif "mu" in prior and "sigma" in prior:
+            q = lognormal_quantiles(float(prior["mu"]), float(prior["sigma"]))
+        else:
+            q = None
+        out.setdefault(str(c["channel"]), []).append({
+            "experiment": c.get("experiment"), "revision": c.get("revision"),
+            "converted_prior": {"distribution": family,
+                                "q05_q50_q95": [round(v, 6) for v in q] if q else None},
+            "label": c.get("label")})
+    return out
+
+
+def with_converted(calibration: Mapping | None, record: Mapping | None) -> dict | None:
+    """``calibration`` with each converted channel the engine's own block
+    doesn't already list added (``converted_channels``); None when there is
+    neither. A block with ordinary lift tests for other channels keeps them."""
+    conv = converted_channels(record)
+    if not conv:
+        return dict(calibration) if isinstance(calibration, Mapping) else calibration
+    cal = dict(calibration) if isinstance(calibration, Mapping) else {}
+    channels = dict(cal.get("channels") or {})
+    for ch, entries in conv.items():
+        channels.setdefault(ch, entries)
+    cal["channels"] = channels
+    return cal
+
+
 def stamp(out_dir: str | Path, record: Mapping) -> None:
-    """Write the registry calibration record into the export's model_info.json."""
+    """Write the registry calibration record into the export's model_info.json.
+    Each converted ROI prior's channel is added to ``calibration.channels``
+    when the engine's own block doesn't list it (``with_converted``)."""
     p = Path(out_dir) / "model_info.json"
     if not p.exists():
         return
     info = json.loads(p.read_text(encoding="utf-8"))
     info["calibration_experiments"] = dict(record)
+    if converted_channels(record):
+        info["calibration"] = with_converted(info.get("calibration"), record)
     p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 

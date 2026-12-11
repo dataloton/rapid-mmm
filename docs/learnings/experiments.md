@@ -585,8 +585,10 @@ truncated at zero misses by 0.3%.
   silently.
 - The family is a config field (`converted_prior_family`) and every
   export records it. The same committed config that built E's LogNormal
-  export now builds a truncated Normal, so the old family stays
-  selectable and is tested against the committed export's prior.
+  export built a truncated Normal from that day (fallback (c) since the
+  same day's Meridian fit; [below](#a-prior-that-matches-the-quantiles-can-still-break-the-sampler)),
+  so the old family stays selectable and is tested against the committed
+  export's prior.
 - `statistics.NormalDist.cdf` loses the far lower tail (it returns 0 at
   −9). The quantiles use `erfc`, and upper-tail probabilities when loc
   lies many scales below zero, checked against scipy at −7.5, −9 and
@@ -600,3 +602,39 @@ truncated at zero misses by 0.3%.
   source). That path can't run here (no AVX2), so it is checked with
   stand-ins locally and by `-m meridian` on GitHub's runner before the
   fit.
+
+## A prior that matches the quantiles can still break the sampler
+
+*2026-12-11, v0.11.* The truncated Normal matched business E's TV draws
+to 0.3%, and Meridian accepted it. But its one fit (GitHub run
+48840477424) had 156 divergent transitions of 4,000 (3.9%, a FAIL on
+the shared standard) and max R-hat 1.036 on `gamma_c`. The likely cause
+is the hard bound at zero, where the prior puts weight; one run isn't
+proof, since Meridian's CPU sampling can't be seeded.
+- The next family, a Gamma, can't get within 13.4% of the three
+  quantiles, so it got no run.
+- The default is now fallback (c), a LogNormal with the median exact
+  and the 90% log width, with both tails' misses recorded (59% each on
+  E). The truncated Normal stays selectable by name.
+- A family becomes a default only after a fit with it passes the
+  standard, not when its quantiles match.
+
+## A route around the engine's calibration API must report the calibration itself
+
+*2026-12-11, v0.11.* Meridian's export lists calibrated channels by
+reading the calibration outputs that Meridian's own lift-test builder
+attaches to the ROI prior. The converted route hands Meridian a plain
+prior instead, so nothing was there to read, and business E's
+calibrated fit reported TV as "Not calibrated", a gap a reader of the
+report would notice at once.
+- `calibrate.stamp` now adds each converted channel the engine's block
+  doesn't list, keeping the engine's own entries.
+- Show a prior's quantiles computed from its parameters, not a stored
+  field: v0.10 records hold the product draws' quantiles under
+  `prior.q05_q50_q95`, so the first build showed E's TV prior median as
+  4.79 when its LogNormal's is 4.09 (the same mistake as in
+  [A prior can't override strong confounded evidence](#a-prior-cant-override-strong-confounded-evidence)).
+- The loader does the same for exports written before, so committed
+  exports stay as published and still read correctly.
+- Tests: E's committed export lists TV, and `stamp` fills an empty
+  block (both fail on the previous code).

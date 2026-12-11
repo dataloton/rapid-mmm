@@ -389,6 +389,13 @@ class MMMResults:
                                "interactions", "interaction_draws", "creative_summary",
                                "creative_attributes_effects")}
         geo_names = sorted({r.get("geo") or "" for r in tables["channel_summary"]} - {""})
+        # Exports written before calibrate.stamp added them (business E's
+        # calibrated Meridian fit) carry a converted ROI prior that the
+        # calibration block doesn't list: add each such channel.
+        if "calibration" in info:
+            from .calibrate import with_converted
+            info["calibration"] = with_converted(info["calibration"],
+                                                 info.get("calibration_experiments"))
         base = dict(
             model_name=info.get("model_name", "mmm"),
             outcome=info.get("outcome", "revenue"),
@@ -784,6 +791,13 @@ class MMMResults:
         tests = tests if isinstance(tests, list) else [tests]
         parts = []
         for t in tests:
+            if "converted_prior" in t:     # Meridian's converted route
+                q = (t["converted_prior"] or {}).get("q05_q50_q95") or []
+                p = f"experiment {t.get('experiment')}"
+                if len(q) == 3:
+                    p += f", converted into an ROI prior with median {q[1]:.2f} (90% {q[0]:.2f} to {q[2]:.2f})"
+                parts.append(p)
+                continue
             p = f"lift test ROI {t['experiment_roi']:.2f}"
             if t.get("standard_error") is not None:
                 p += f" (SE {t['standard_error']:.2f})"
@@ -791,7 +805,15 @@ class MMMResults:
                 p += f", {t['start_date']} to {t['end_date']}"
             parts.append(p)
         one = len(tests) == 1
-        if self.calibration_kind == "likelihood":
+        # A channel's entries are all converted or all the engine's own
+        # (calibrate.with_converted adds only channels the engine didn't list).
+        if all("converted_prior" in t for t in tests):
+            how = (" The model's ROI prior for this channel was built from "
+                   + ("this test" if one else "these tests")
+                   + ", scaled by the uncalibrated fit's own prediction of the same "
+                   "experiment. It is a sensitivity: a prior moves the answer only "
+                   "as far as the data allow.")
+        elif self.calibration_kind == "likelihood":
             how = (" The model was fitted with " + ("this test" if one else "these tests")
                    + " as extra observations, which pull its response curve toward "
                    + ("the test's" if one else "the tests'") + " result.")

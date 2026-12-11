@@ -39,26 +39,27 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
-- **Meridian's converted prior is a Normal truncated at zero**, fitted to
-  the product draws' 5th, 50th and 95th percentiles; each must be within
-  5%, or the prior is refused with the reason.
-  - On business E's TV it gives 0.987, 4.78 and 9.24 against draws of
-    0.984, 4.79 and 9.21 (worst 0.3%). v0.10's LogNormal gave 1.15, 4.09
-    and 14.6 (59% off).
-  - Meridian gets TV's truncated Normal and every other channel's default
-    LogNormal, as one prior per channel.
+- **Meridian's converted prior: the family is a choice, and recorded.**
+  `converted_prior_family` in a fit config chooses it:
+  - `"lognormal_median"` (the default): a LogNormal with the product
+    draws' median exactly and their 90% log width, both tails' errors
+    reported. On business E's TV: 1.57, 4.79 and 14.66 against draws of
+    0.98, 4.79 and 9.21 (both tails 59% off).
+  - `"truncated_normal"`: a Normal truncated at zero fitted to the 5th,
+    50th and 95th percentiles, refused beyond 5% on any of them (E's TV:
+    0.987, 4.78, 9.24, worst 0.3%). Its one Meridian fit on E had 3.9%
+    divergent transitions, so it isn't the default.
+  - `"lognormal"`: v0.10's, to reproduce its exports.
+  - Meridian gets the converted channel's prior and every other channel's
+    default LogNormal, as one prior per channel.
   - The export's `calibration_experiments` records the family and the
     prior's fitted quantiles beside the draws'.
-  - `converted_prior_family` in a fit config chooses the prior:
-    `"truncated_normal"` (the default), `"lognormal"` (v0.10's, to
-    reproduce its exports) or `"lognormal_median"` (the decided
-    fallback: the median exact and both tails' errors reported).
   - A Meridian config with `"calibration_method": "experiment_prediction"`
     now stops when no registered test is found or none converts. It used
     to fit uncalibrated without a word (for example with the registry
     looked for beside an export folder that has none).
-- **Re-running a v0.10 `experiment_prediction` config now uses the
-  truncated Normal; committed exports keep their LogNormal.** Business
+- **Re-running a v0.10 `experiment_prediction` config now uses fallback
+  (c); committed exports keep their LogNormal.** Business
   E's `meridian_calibrated` export was built with the LogNormal and
   stays as published. Set `"converted_prior_family": "lognormal"` to
   rebuild it.
@@ -94,6 +95,13 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **A Meridian channel calibrated through a converted prior was reported
+  as not calibrated.** The export's `calibration.channels` was empty, so
+  business E's calibrated fit said TV's ROI came "from the model alone".
+  New exports list the channel, and older ones are read the same way
+  (the committed export isn't rewritten), with the prior's median and
+  90% range computed from its parameters (E's TV: 4.09, 1.15 to 14.61;
+  the record's stored quantiles are the draws', 4.79).
 - **A re-analysed record kept out of calibration came back in.** Each new
   revision from `analyze_experiment` (or `rapid-mmm-analyze-experiment
   --register`) dropped the record's `exclude_from_calibration`, and

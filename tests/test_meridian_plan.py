@@ -87,9 +87,12 @@ def test_business_e_converted_prior_sets_tvs_roi_prior_in_meridians_order():
     cfg = json.loads(path.read_text(encoding="utf-8"))
     cfg["csv_path"] = str(ROOT / cfg["csv_path"])
     cfg["meridian_fit"] = str(ROOT / cfg["meridian_fit"])
+    # The truncated Normal by name (the default is fallback (c), a plain
+    # LogNormal): this checks Meridian takes a mixed-family roi_m.
+    cfg["converted_prior_family"] = "truncated_normal"
     cfg, rec = pull_for_fit("meridian", cfg, path, be / "meridian_calibrated")
     want = cfg["roi_priors"][0]["roi_prior"]
-    assert want["distribution"] == "TruncatedNormal"       # v0.11: no family pinned
+    assert want["distribution"] == "TruncatedNormal"
     mmm = mx.build_model(cfg)
     roi = mmm.model_spec.prior.roi_m
     names = [str(c) for c in mmm.input_data.media_channel.values]

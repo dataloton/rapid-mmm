@@ -41,10 +41,12 @@ def test_measured_at_twice_the_prediction_doubles_the_priors_median():
     two = cp.convert(_record(-2000.0, 1e-9), np.full(roi.size, -1000.0), roi, family="lognormal")
     assert np.exp(two["prior"]["mu"]) == pytest.approx(2 * np.exp(one["prior"]["mu"]), rel=1e-6)
     assert two["prior"]["q05_q50_q95"][1] == pytest.approx(2 * one["prior"]["q05_q50_q95"][1], rel=1e-6)
-    # The truncated Normal (the default) scales the same way.
-    one = cp.convert(_record(-1000.0, 1e-9), np.full(roi.size, -1000.0), roi)
-    two = cp.convert(_record(-2000.0, 1e-9), np.full(roi.size, -1000.0), roi)
-    assert two["prior"]["q05_q50_q95"][1] == pytest.approx(2 * one["prior"]["q05_q50_q95"][1], rel=1e-4)
+    # The truncated Normal and the default (fallback (c)) scale the same way.
+    for family in ("truncated_normal", cp.DEFAULT_FAMILY):
+        one = cp.convert(_record(-1000.0, 1e-9), np.full(roi.size, -1000.0), roi, family=family)
+        two = cp.convert(_record(-2000.0, 1e-9), np.full(roi.size, -1000.0), roi, family=family)
+        assert two["prior"]["q05_q50_q95"][1] == pytest.approx(
+            2 * one["prior"]["q05_q50_q95"][1], rel=1e-4), family
 
 
 def test_a_wider_standard_error_widens_the_prior():
@@ -53,8 +55,8 @@ def test_a_wider_standard_error_widens_the_prior():
     narrow = cp.convert(_record(-1000.0, 50.0), pred, roi, family="lognormal")
     wide = cp.convert(_record(-1000.0, 250.0), pred, roi, family="lognormal")
     assert wide["prior"]["sigma"] > narrow["prior"]["sigma"] * 1.5
-    narrow = cp.convert(_record(-1000.0, 50.0), pred, roi)
-    wide = cp.convert(_record(-1000.0, 250.0), pred, roi)
+    narrow = cp.convert(_record(-1000.0, 50.0), pred, roi, family="truncated_normal")
+    wide = cp.convert(_record(-1000.0, 250.0), pred, roi, family="truncated_normal")
     assert wide["prior"]["scale"] > narrow["prior"]["scale"] * 1.5
 
 
@@ -189,8 +191,9 @@ def _pull_business_e(family=None):
 def test_business_e_tv_prior_reproduces_each_draw_quantile_within_5_percent():
     """The decided check (2026-12-11): the prior Meridian receives puts its
     5th, 50th and 95th percentiles within 5% of the product draws'. v0.10's
-    LogNormal missed by 59%; the truncated Normal by 0.3%."""
-    out, rec = _pull_business_e()
+    LogNormal missed by 59%; the truncated Normal by 0.3%. Since 2026-12-11
+    the truncated Normal is chosen by name (the default is fallback (c))."""
+    out, rec = _pull_business_e("truncated_normal")
     assert rec["converted_prior_family"] == "truncated_normal"
     conv = rec["converted"][0]
     p = conv["prior"]
@@ -203,6 +206,21 @@ def test_business_e_tv_prior_reproduces_each_draw_quantile_within_5_percent():
     assert p["max_quantile_error"] < 0.01
     assert out["roi_priors"][0]["roi_prior"] == {"distribution": "TruncatedNormal",
                                                  **{k: p[k] for k in ("loc", "scale", "low", "high")}}
+
+
+def test_business_es_config_without_a_family_gets_fallback_c_with_both_tails_reported():
+    """Adopted 2026-12-11: the truncated Normal's Meridian fit on E diverged
+    (3.9% of transitions) and no Gamma comes within 5% (best 13%), so the
+    default is fallback (c): the draws' median exactly, the 90% log width,
+    and each tail's miss recorded."""
+    out, rec = _pull_business_e()
+    assert rec["converted_prior_family"] == "lognormal_median"
+    p = rec["converted"][0]["prior"]
+    assert p["distribution"] == "LogNormal" and p["fit"] == "median and 90% log width (fallback c)"
+    assert p["q05_q50_q95"][1] == pytest.approx(p["draws_q05_q50_q95"][1], rel=1e-5)   # median exact
+    assert len(p["tail_errors"]) == 2 and max(abs(e) for e in p["tail_errors"]) > cp.QUANTILE_TOLERANCE
+    # A LogNormal roi_prior is mu and sigma alone (no "distribution" key means LogNormal).
+    assert out["roi_priors"][0]["roi_prior"] == {"mu": p["mu"], "sigma": p["sigma"]}
 
 
 def test_the_lognormal_family_still_reproduces_business_es_committed_export():
@@ -232,7 +250,7 @@ def test_draws_no_truncated_normal_can_match_are_refused_naming_the_fallback():
     refused with the reason, never used beyond the tolerance."""
     roi = np.random.default_rng(3).lognormal(0.0, 1.6, 400)
     with pytest.raises(ValueError, match=r"misses the product draws' quantiles by .*lognormal_median"):
-        cp.convert(_record(-1000.0, 1e-9), np.full(roi.size, -1000.0), roi)
+        cp.convert(_record(-1000.0, 1e-9), np.full(roi.size, -1000.0), roi, family="truncated_normal")
     fb = cp.convert(_record(-1000.0, 1e-9), np.full(roi.size, -1000.0), roi, family="lognormal_median")
     p = fb["prior"]
     assert p["q05_q50_q95"][1] == pytest.approx(p["draws_q05_q50_q95"][1], rel=1e-5)   # median exact
@@ -258,7 +276,8 @@ def test_the_stated_quantiles_are_those_of_the_rounded_parameters_meridian_gets(
     """At a small ROI, quantiles of the unrounded fit differ from those of
     the 6-decimal parameters Meridian receives; the record states the latter."""
     roi = np.random.default_rng(2).normal(0.004, 0.0015, 400).clip(1e-4)
-    got = cp.convert(_record(-1000.0, 1e-9), np.full(roi.size, -1000.0), roi)["prior"]
+    got = cp.convert(_record(-1000.0, 1e-9), np.full(roi.size, -1000.0), roi,
+                     family="truncated_normal")["prior"]
     # Seed 2's unrounded fit states 0.003943 as the median; the parameters
     # Meridian gets put it at 0.003944. Exact, to the 6 places stated.
     assert got["q05_q50_q95"] == [round(v, 6) for v in cp.truncated_normal_quantiles(
@@ -292,7 +311,8 @@ def test_a_converted_prior_config_with_no_registry_found_stops_the_fit(tmp_path)
     # The workflow's rule: the config's business folder's experiments/.
     reg = path.parent.parent / "experiments"
     got, rec = pull_for_fit("meridian", dict(cfg), path, out, env={"MMM_EXPERIMENTS": str(reg)})
-    assert [p["roi_prior"]["distribution"] for p in got["roi_priors"]] == ["TruncatedNormal"]
+    assert [p["roi_prior"].get("distribution", "LogNormal") for p in got["roi_priors"]] == ["LogNormal"]
+    assert rec["converted_prior_family"] == "lognormal_median"
     assert [u["id"] for u in rec["used"]] == ["e-tv-go-dark-atlantic"]
 
 

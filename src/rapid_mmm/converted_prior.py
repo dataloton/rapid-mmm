@@ -5,18 +5,25 @@ ROI that Meridian's ROI prior describes. So the uncalibrated fit's own export
 predicts that experiment (``predict_experiment``: the record's region, weeks
 and spend, through the design code's curve and carryover), and the
 channel's ROI draws are scaled draw by draw by measured / predicted, with
-the measured lift drawn from Normal(lift, se). A Normal truncated at zero is
-fitted to the product draws' 5th, 50th and 95th percentiles, and must
-reproduce each within 5% (v0.11, decided 2026-12-11). It is a labelled
-sensitivity ("converted with the uncalibrated fit's own prediction"), never
-the main route: a scale ratio can't fix a shape error in the model's
-carryover.
+the measured lift drawn from Normal(lift, se). A prior of the chosen
+family is fitted to the product draws. It is a labelled sensitivity
+("converted with the uncalibrated fit's own prediction"), never the main
+route: a scale ratio can't fix a shape error in the model's carryover.
 
-``family`` (a fit config's ``converted_prior_family``) keeps the other
-fits: ``"lognormal"``, v0.10's LogNormal from the log draws' mean and sd
-(business E's committed calibrated export), and ``"lognormal_median"``,
-the decided fallback (c): a LogNormal matching the median exactly and the
-90% log width, with both tails' errors reported.
+``family`` (a fit config's ``converted_prior_family``):
+
+- ``"lognormal_median"``, the default (fallback (c), adopted 2026-12-11):
+  a LogNormal matching the draws' median exactly and their 90% log width,
+  with both tails' errors reported. On business E's TV both tails miss by
+  about 59%.
+- ``"truncated_normal"``: a Normal truncated at zero fitted to the 5th,
+  50th and 95th percentiles, refused beyond 5% on any of them (0.3% on
+  E's TV). Not the default: its one Meridian fit on E (GitHub run
+  48840477424) had 3.9% divergent transitions, likely at the hard bound
+  at zero where the prior puts weight. A Gamma, the next candidate,
+  can't get within 13% of E's quantiles.
+- ``"lognormal"``: v0.10's LogNormal from the log draws' mean and sd
+  (business E's committed calibrated export).
 
 Pure Python plus numpy, run here from an export; the calibrated fit itself
 runs where Meridian runs.
@@ -32,6 +39,7 @@ TARGET = "experiment_prediction"
 MIN_POSITIVE_SHARE = 0.9          # Claude's value, fixed before any business E run
 QUANTILE_TOLERANCE = 0.05         # each of the three quantiles within 5% (decided 2026-12-11)
 FAMILIES = ("truncated_normal", "lognormal", "lognormal_median")
+DEFAULT_FAMILY = "lognormal_median"   # fallback (c), adopted 2026-12-11 (module docstring)
 # The truncated Normal's upper bound, in scales above its loc: a finite
 # bound for Meridian's backend (no mass beyond it in float64), so the prior
 # is a Normal truncated at zero in effect.
@@ -199,7 +207,7 @@ def lognormal_median_fit(q05: float, q50: float, q95: float) -> dict:
 
 def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
             min_positive_share: float = MIN_POSITIVE_SHARE,
-            family: str = "truncated_normal") -> dict:
+            family: str = DEFAULT_FAMILY) -> dict:
     """The converted prior for one record: ratio_d = measured_d / predicted_d
     with measured_d ~ Normal(lift, se), times the channel's ROI draw d; a
     prior of ``family`` fitted to the positive products (module docstring).

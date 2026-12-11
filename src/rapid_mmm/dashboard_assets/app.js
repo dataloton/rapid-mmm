@@ -612,8 +612,12 @@
         else if (!cal) row.push(badge("neutral", "–", "not recorded"));
         else if (cal.calibrated) {
           var e = cal.experiments[0];
+          var q = e.converted_prior && e.converted_prior.q05_q50_q95;
+          var what = e.converted_prior
+            ? " converted prior, median " + (q ? num(q[1]) : "n/a")
+            : " lift test ROI " + num(e.experiment_roi);
           row.push(h("span", { title: cal.note }, badge("good", "✓", "calibrated"),
-            " lift test ROI " + num(e.experiment_roi) + (cal.experiments.length > 1 ? " (+" + (cal.experiments.length - 1) + " more)" : "")));
+            what + (cal.experiments.length > 1 ? " (+" + (cal.experiments.length - 1) + " more)" : "")));
         } else row.push(badge("neutral", "–", "not calibrated"));
       });
       rows.push(row);

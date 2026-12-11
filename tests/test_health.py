@@ -1,6 +1,7 @@
 """Model health verdicts, calibration notes and the server's import hygiene."""
 
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -133,6 +134,80 @@ def test_calibrated_channel(tmp_path):
     assert c["note"].startswith("Calibrated with experiment: lift test ROI 3.30 (SE 0.45)")
     assert r.channel_roi("tv")["calibration"]["calibrated"] is False
     assert r.summary()["calibrated_channels"] == ["search"]
+
+
+def test_business_es_converted_meridian_fit_lists_tv_as_calibrated():
+    """Reporting bug: Meridian's converted ROI prior left calibration.channels
+    empty, so business E's calibrated fit said TV was "Not calibrated". The
+    committed export stays as published; the reader takes the channel from
+    calibration_experiments.converted."""
+    root = Path(__file__).resolve().parent.parent / "data" / "business_e" / "meridian_calibrated"
+    r = MMMResults.load(root)
+    assert r.summary()["calibrated_channels"] == ["tv"]
+    c = r.channel_roi("tv")["calibration"]
+    assert c["calibrated"] is True
+    # The prior's own quantiles, computed independently with scipy from the
+    # committed record's mu and sigma (LogNormal(1.408723, 0.774004): 1.15,
+    # 4.09, 14.61). The record's q05_q50_q95 holds the draws' (0.98, 4.79,
+    # 9.21), which must not be shown as the prior's (review blocker).
+    stats = pytest.importorskip("scipy.stats")
+    info = json.loads((root / "model_info.json").read_text(encoding="utf-8"))
+    prior = info["calibration_experiments"]["converted"][0]["prior"]
+    want = stats.lognorm(s=prior["sigma"], scale=math.exp(prior["mu"])).ppf([0.05, 0.5, 0.95])
+    assert c["experiments"][0]["converted_prior"]["q05_q50_q95"] == pytest.approx(want, rel=1e-6)
+    assert list(want) == pytest.approx([1.15, 4.09, 14.61], abs=0.01)
+    assert c["note"].startswith("Calibrated with experiment: experiment e-tv-go-dark-atlantic, "
+                                "converted into an ROI prior with median 4.09 (90% 1.15 to 14.61)")
+    assert "uncalibrated fit's own prediction" in c["note"]
+    assert r.channel_roi("olv")["calibration"]["calibrated"] is False
+
+
+def test_stamp_fills_an_empty_calibration_block_from_a_converted_prior(tmp_path):
+    """New exports carry the channel in the file itself, not only through the reader."""
+    from rapid_mmm.calibrate import stamp
+
+    (tmp_path / "model_info.json").write_text(json.dumps(
+        {"calibration": {"method": "Read from the model's calibrated ROI priors", "channels": {}}}),
+        encoding="utf-8")
+    rec = {"mode": "converted_roi_prior", "converted": [
+        {"experiment": "x-go-dark", "revision": 1, "channel": "tv", "label": "sensitivity",
+         "prior": {"distribution": "LogNormal", "mu": 1.0, "sigma": 0.5,
+                   "q05_q50_q95": [1.2, 2.7, 6.1]}}]}
+    stamp(tmp_path, rec)
+    cal = json.loads((tmp_path / "model_info.json").read_text(encoding="utf-8"))["calibration"]
+    z = 1.6448536269514722     # closed form, written here: exp(mu + k z sigma)
+    tv = {"experiment": "x-go-dark", "revision": 1, "label": "sensitivity",
+          "converted_prior": {"distribution": "LogNormal",          # exp(mu + k z sigma)
+                              "q05_q50_q95": [round(math.exp(1.0 + k * z * 0.5), 6)
+                                              for k in (-1, 0, 1)]}}
+    assert cal["channels"] == {"tv": [tv]}
+    # A block with the engine's own lift test for another channel keeps it,
+    # and gains TV; the engine's own entry for a channel is never replaced.
+    (tmp_path / "model_info.json").write_text(json.dumps(
+        {"calibration": {"channels": {"search": [{"experiment_roi": 3.0}]}}}), encoding="utf-8")
+    stamp(tmp_path, rec)
+    cal = json.loads((tmp_path / "model_info.json").read_text(encoding="utf-8"))["calibration"]
+    assert cal == {"channels": {"search": [{"experiment_roi": 3.0}], "tv": [tv]}}
+    (tmp_path / "model_info.json").write_text(json.dumps(
+        {"calibration": {"channels": {"tv": [{"experiment_roi": 3.0}]}}}), encoding="utf-8")
+    stamp(tmp_path, rec)
+    cal = json.loads((tmp_path / "model_info.json").read_text(encoding="utf-8"))["calibration"]
+    assert cal == {"channels": {"tv": [{"experiment_roi": 3.0}]}}
+
+
+def test_a_converted_truncated_normals_quantiles_match_scipy():
+    """converted_channels computes a TruncatedNormal prior's quantiles from
+    loc, scale, low and high; scipy's truncnorm is the reference."""
+    stats = pytest.importorskip("scipy.stats")
+    from rapid_mmm.calibrate import converted_channels
+
+    p = {"distribution": "TruncatedNormal", "loc": 4.608555, "scale": 2.775584,
+         "low": 0.0, "high": 115.631903,
+         "q05_q50_q95": [0.98, 4.79, 9.21]}          # a stored field it must not echo
+    got = converted_channels({"converted": [{"channel": "tv", "experiment": "x", "prior": p}]})
+    want = stats.truncnorm((p["low"] - p["loc"]) / p["scale"], (p["high"] - p["loc"]) / p["scale"],
+                           loc=p["loc"], scale=p["scale"]).ppf([0.05, 0.5, 0.95])
+    assert got["tv"][0]["converted_prior"]["q05_q50_q95"] == pytest.approx(want, rel=1e-5)
 
 
 def test_calibration_without_dates(tmp_path):

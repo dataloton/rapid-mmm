@@ -594,6 +594,20 @@ From the plan review on 2026-12-11. The plan is
 - **Rejected:** filing the drafted issue now.
 - **Where:** [v0.11 plan, phase 1 item 5](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved). The revised draft is kept outside the repository, unfiled.
 
+### The converted prior's default is fallback (c) after the truncated Normal diverged (2026-12-11)
+- **Finding:** the one required Meridian fit with the truncated Normal (business E, GitHub run 48840477424, Meridian 2.2.2) accepted the prior and sampled, but fails the shared convergence standard: 156 of 4,000 transitions divergent (3.9%, FAIL), max R-hat 1.036 on `gamma_c` (REVIEW). TV's ROI came out at 8.06 (chains 8.03 to 8.09). The likely cause is the hard bound at zero, where this prior puts weight.
+- **One more family, tried once:** a Gamma fitted to the same three quantiles at its best worst case misses by 13.4% (shape 2.56, scale 1.86), beyond the 5% tolerance, so it gets no Meridian run.
+- **Decision:** `converted_prior_family` defaults to `"lognormal_median"`: fallback (c), a LogNormal matching the draws' median exactly and their 90% log width. On E's TV both tails miss by 59% (prior 1.57, 4.79, 14.66 against draws 0.98, 4.79, 9.21), and the export records both. `"truncated_normal"` stays available by name, and is still refused beyond 5%.
+- **Clarifies:** the 2026-12-11 fallback ("a LogNormal that matches the median exactly, with both tails reported") is the plan's option (c) as built: median and 90% log width. The rejected "LogNormal matching the median and the 90% log width" in that entry was rejected as the main prior, not as the fallback.
+- **Before item 3 closes:** one Meridian fit with (c) on E, judged on the same standard beside the truncated Normal's run and the committed LogNormal fit.
+- **Where:** `converted_prior.DEFAULT_FAMILY`, `calibrate._pull_converted`; [v0.11 plan, phase 1 item 3](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved).
+
+### A converted prior lists its channel as calibrated (2026-12-11)
+- **Finding:** Meridian's converted route hands Meridian a plain ROI prior, so the model holds no calibration outputs, and the export's `calibration.channels` was empty. Business E's calibrated fit said TV was "Not calibrated".
+- **Decision:** `calibrate.stamp` adds each converted channel that the engine's own block doesn't list, keeping the engine's entries, including other channels' lift tests. The loader does the same for exports written before, so E's committed export, which isn't rewritten, now lists TV with a note that it is a sensitivity.
+- **The prior's quantiles come from its parameters,** never from the record: v0.10 records stored the product draws' quantiles under `prior.q05_q50_q95`. E's TV shows median 4.09 (90% 1.15 to 14.61), its LogNormal's, not the draws' 4.79. The first build showed 4.79; the review caught it.
+- **Where:** `calibrate.converted_channels`, `calibrate.with_converted`, `calibrate.stamp`, `MMMResults.load`, `MMMResults._calibration_for`, the dashboard's calibration card (`app.js`).
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

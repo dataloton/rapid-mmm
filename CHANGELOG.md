@@ -313,6 +313,25 @@ Changed when it lands.
     week of its period (2026-01-05 to 2026-06-29), including the 8
     holdout weeks from 2026-05-11. It has no saved model to re-export from
     ([docs/engines.md](docs/engines.md)).
+- **`analyze_experiment` with one treated geo** (a code fix,
+  `analysis.cannot_run`). PyFixest's CRV3 errors leave out one geo at a
+  time, so with a single treated geo it stopped on a raw collinearity
+  error, and that error stopped CausalPy too: every one of business E's
+  tests (one treated region each) failed. PyFixest is now skipped up
+  front with the reason (it needs at least two geos in every group; a
+  single-geo readout is planned for v0.11), CausalPy reads the test
+  alone, and a method that fails never stops the other. If no method can
+  run, the error gives every method's reason. The inference is unchanged.
+- **A result from one analysis method no longer calibrates** (a code fix,
+  `analysis.single_method_note`, `registry.matching`). Calibration needs
+  both methods to agree, but `analyze_experiment` registered a
+  `single_method` result (CausalPy alone, or PyFixest alone when CausalPy
+  wasn't installed) and every engine calibrated on it; only `disagree`
+  was skipped. Such a result is now returned as a readout, not
+  registered, with a `calibration` note; calibration skips any
+  single-method revision; calibrating on one anyway is a manual decision
+  (a record entered by hand). No committed record was affected: none
+  has a single-method analysis.
 - **Export health status follows the shared convergence standard.**
   - The bug: Meridian's exporter took `status` from Meridian's own review,
     which said PASS at R-hat 1.025, 1.038 and 1.057 (the last one is a
@@ -412,6 +431,12 @@ likelihood, brand-to-demand attribution and a new sizing rule.
   few windows" rule**: the carryover grid's below-6 flag aligned with
   designs' below-20 flag (2026-12-10, Youssef;
   [docs/experiments.md](docs/experiments.md#planned-for-v011)).
+
+- **A readout for a single treated geo** (2026-12-11, Youssef):
+  difference in differences with its null from placebo assignments over
+  the untreated geos and past windows, reusing `placebo.py`, so a
+  one-region test gets a frequentist reading beside CausalPy's
+  ([docs/experiments.md](docs/experiments.md#planned-for-v011)).
 
 - **A clean Robyn holdout** (probed 2026-12-10, moved by Youssef). Robyn
   3.12.1 has no predict function and recomputes its Prophet terms over

@@ -602,6 +602,16 @@ test.
   cell can meet the sizing rule on 9 windows while a design on the same
   history says 9 can't tell 5% from 10%. Align the two; unchanged in
   v0.10.0.
+- **A readout for a single treated geo** (2026-12-11, Youssef).
+  PyFixest's CRV3 errors leave out one geo at a time, so with one treated
+  geo the fit has nothing left to compare and stops; all four of business
+  E's tests have one. v0.10.0 skips PyFixest with that reason and reads
+  such a test with CausalPy alone (`analysis.cannot_run`). v0.11 adds a
+  frequentist readout for one treated geo: the same difference in
+  differences, with its null distribution from placebo assignments, each
+  untreated geo treated in turn (permutation), and in time over past
+  windows, reusing `placebo.py`. The inference for several treated geos
+  stays CRV3.
 
 ## PyFixest: CRV3 instead of the wild cluster bootstrap
 

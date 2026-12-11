@@ -76,6 +76,47 @@ outcome / pre-period mean equals the built-in difference in differences
 exactly (tested), so the design's placebo check and the analysis measure
 the same thing.
 
+## CRV3 needs two geos in every group; one failing method mustn't stop the other
+
+*2026-12-11, v0.10.0, PyFixest 0.70.1. A code fix; the inference is
+unchanged (Youssef).* Documenting `analyze_experiment` on business E's TV
+go-dark (one treated region, Atlantic, against three) stopped on
+"All regressors are collinear: ['treat_post']". The panel was fine: a
+hand-computed two-way fixed-effects estimate gave −0.068, and so did
+PyFixest with `iid` or CRV1 errors. CRV3 refits the model leaving out one
+geo at a time; leaving out the only treated geo leaves `treat_post` all
+zero, so that refit can't be estimated. Two treated geos run. Every test
+in business E's registry has one treated region, so none could be
+analysed, and since only `MethodUnavailable` was caught, the error also
+stopped CausalPy, which handles one treated unit fine.
+
+- `analysis.cannot_run` skips PyFixest when any group has fewer than two
+  geos, with that reason and the v0.11 plan; CausalPy then reads the
+  test alone (`single_method`).
+- A method that fails is recorded in `unavailable` and the next one
+  still runs. When none can run, `AnalysisFailed` gives every method's
+  reason (`MethodUnavailable` only when every reason is a missing
+  library).
+- `test_pyfixest_crv3_really_fails_with_one_treated_geo` (`-m pyfixest`)
+  watches the library: if a release handles one treated geo, it fails
+  and the guard can be revisited.
+- v0.11: a single-geo readout with placebo assignments over the
+  untreated geos and past windows
+  ([experiments](../experiments.md#planned-for-v011)).
+
+**A result from one method is a readout, never a calibration** (Youssef,
+2026-12-11). Asked before the change, the code turned out to register a
+`single_method` result and calibrate every engine on it: `matching` only
+skipped `disagree`. That was already true whenever one library was
+missing, and the skip above made it the normal case for one-region
+tests. Now `analyze_experiment` (and the CLI) return such a result
+unregistered with a `calibration` note, and `matching` skips any
+single-method revision already in a registry. A record entered by hand,
+with no `analysis` block (as business E's readouts are), is the manual
+decision and stays usable. The fail-once test includes a two-geo,
+CausalPy-only case, so it tests the registration rule and not only the
+skip.
+
 ## CausalPy 0.9: where the effect lives
 
 *2026-12-08, v0.9, CausalPy 0.9.0.* `SyntheticControl` keeps the effect

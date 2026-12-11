@@ -103,6 +103,18 @@ def test_matching_skips_out_of_scope_tests_with_reasons():
     disagree = [dict(go_dark(analysis={"verdict": "disagree"}), revision=1)]
     found, notes = registry.matching(disagree, ["tv"], None)
     assert not found and "disagree" in notes[0]
+
+
+def test_a_single_method_result_never_calibrates():
+    """Calibration needs both methods to agree: a revision analysed by one
+    method alone is a readout, even if it reached the registry. A record
+    entered by hand (no analysis block) is a manual decision and is used."""
+    one = [dict(go_dark(analysis={"verdict": "single_method"}), revision=2)]
+    found, notes = registry.matching(one, ["tv"], None)
+    assert not found and "only one analysis method ran" in notes[0]
+    by_hand = {k: v for k, v in go_dark().items() if k != "analysis"}
+    found, notes = registry.matching([dict(by_hand, revision=1)], ["tv"], None)
+    assert len(found) == 1 and notes == []
     pending = [dict({k: v for k, v in go_dark().items() if k != "lift"}, revision=1)]
     found, notes = registry.matching(pending, ["tv"], None)
     assert not found and "no analysed lift" in notes[0]

@@ -21,9 +21,17 @@ sample models. Back to the [README](../README.md).
 | `diagnose_data(config, experiments?, currency?, strict?, readiness?)` | Before any fit: is the data ready? Six groups of checks plus the readiness questionnaire, each with a status, a plain finding and knowledge-base entries; a verdict (ready, ready with caution, not ready) and a short summary |
 | `readiness_questionnaire(config, answers?, group?)` | The questions about what the data can't say, one group at a time; given answers, checks them, writes `readiness.json` next to the config and returns the rerun diagnosis's verdict and summary |
 | `grade_models(dataset?, exports?, configs?, diagnosis_config?, uncalibrated?, out_dir?)` | Evidence grades A–D per model and channel and each channel's headline; writes `grades.json` and `grades_summary.md` (by default into `grades_output/`) and returns the summary and where to start: channels by spend share, each with the one action that would raise its grade |
+| `design_experiment(design?, channel?, channels?, creatives?, weeks?, spend_change_pct?, geos?, rope?, seed?, register_as?, planned_on_air?, planned_weekly_spend?, cooldown_weeks?, diagnosis_config?, fold_strategy?)` | A geo test (go-dark, scale-up, creative swap or 2×2 factorial): matched groups, pre-period balance, each model's expected effect and a placebo check of how likely a clear answer is; optionally registered as planned. Worked designs in [experiments.md](experiments.md) |
+| `recommend_next_measurement(weeks?, objective?, channels?, fixed_cost?, fold_strategy?)` | Candidate tests ranked by how much they'd cut the models' disagreement (or uncertainty) per unit of cost ([experiments.md](experiments.md)) |
+| [`list_experiments(channel?)`](#list_experiments-and-get_experiment) | Every registered test, latest revision: design, dates, geos per group, the lift with its interval, and the methods' verdict and reliability when recorded |
+| [`get_experiment(experiment_id)`](#list_experiments-and-get_experiment) | One test in full: spend change, lift, notes, pre-period and every earlier revision |
+| [`analyze_experiment(experiment_id, start_date?, end_date?, methods?, register?, source?)`](#analyze_experiment) | Reads a test from the geo data with PyFixest and CausalPy, says whether they agree, and registers the result as a new revision |
+| [`get_run_history(channel?, model?)`](#get_run_history) | Each model's recorded fits and exports, and the estimates that moved further than their interval between runs |
 
-Every tool except `list_models`, `compare_models` and `get_mta_crosscheck`
-also takes an optional `model`, the name of a loaded MMM; it defaults to the
+The tools that read one model (`list_channels`, `get_model_summary`,
+`get_channel_roi`, `get_model_health`, `get_channel_contribution`,
+`get_creative_effectiveness`, `run_budget_scenario` and `optimize_budget`)
+also take an optional `model`, the name of a loaded MMM; it defaults to the
 first one. The `geo` argument is for a geo-level model (the hb engine): the
 answer uses that geo's own curves, spend and synergy, and starts with a
 `"geo"` field. Without it, answers are national. Benchmark and MTA folders are evidence, not models: a channel,
@@ -605,9 +613,12 @@ model × channel from A to D on five components:
 - knowledge-base caps.
 
 Each channel's headline is the lowest grade over the models that pass
-health. The rules are in
-[phase3_evidence.md](fitting_plans/phase3_evidence.md), and
-[evidence.md](evidence.md) explains them. **The tool never reads a truth
+health. [phase3_evidence.md](fitting_plans/phase3_evidence.md) explains
+the grades: [the components](fitting_plans/phase3_evidence.md#the-components),
+[how they combine](fitting_plans/phase3_evidence.md#how-the-components-combine)
+and the decisions behind them.
+[Validation](validation.md#evidence-grades-cd-intervals-cover-the-truth-71-of-the-time)
+says how they do against known answers. **The tool never reads a truth
 file:** grades must be computable for a real client.
 
 **What to give it,** one of:
@@ -662,6 +673,261 @@ The summary's "Where to start" for the same call begins:
 2. **tv** (14% of spend, grade D): run a test
 3. **pmax** (13% of spend, grade D): more spend variation, or run a test
 ```
+
+## Experiments and run history
+
+The experiment tools share a **workspace**: the folder of the
+`models.json` in use, or the parent of a single export folder. It holds
+`experiments/` (the registry, one JSON file per test), `runs/` (the run
+history) and `workspace.json`, which points the design and analysis tools
+at the weekly geo data. `MMM_EXPERIMENTS` and `MMM_RUNS` override the two
+folders. Designing a test is covered in [experiments.md](experiments.md);
+this section covers reading the registry, analysing a finished test and
+the run history.
+
+### `list_experiments` and `get_experiment`
+
+*"Which tests have we run, and what did TV's show?"*
+
+`list_experiments(channel?)` returns every registered test once, at its
+latest revision, and `channel` keeps only tests on it. Each row has the id
+and revision, the design (`go_dark`, `scale_up`, `creative_swap` or
+`factorial`), the dates, the number of geos per group, the source
+(`real`, `simulated` or `planned`) and the lift with its standard error
+and interval (for a factorial test, the interaction). When the test was
+analysed here, `methods_verdict` says whether the two methods agreed, and
+a designed test carries its `reliability` (false positive rate and
+assurance).
+
+Real output on business E's registry, with `channel: "tv"`:
+
+```jsonc
+// call
+{ "channel": "tv" }
+
+// result (registry folder shortened; the tool returns its full path)
+{
+  "registry": ".../data/business_e/experiments",
+  "experiments": [{
+    "id": "e-tv-go-dark-atlantic", "revision": 3, "design_type": "go_dark",
+    "start_date": "2026-07-20", "end_date": "2026-09-07", "weeks": 8,
+    "source": "simulated", "channel": "tv",
+    "geos": { "treatment": 1, "control": 3 },
+    "lift": { "estimate": -177364.0, "se": 100597.18, "ci": [-342182.74, -11247.47],
+              "ci_level": 0.9,
+              "method": "difference in differences (the dataset's own readout, source/truth/experiment_results.json)" }
+  }],
+  "note": "Lifts are totals over the treated geos and weeks; negative for a go-dark test (outcome lost when spend was removed)."
+}
+```
+
+`get_experiment(experiment_id)` returns the whole record: the geos by
+name, the spend before and the change (`spend.x`, `spend.delta_x`, weekly
+per treated geo), the lift (with `pct`, the lift as a share of the treated
+geos' sales), `measured_weeks` when a cool-down is measured, the notes,
+the `pre_period`, and `history`, every earlier revision in full. For the
+same test (notes and history abridged):
+
+```jsonc
+{
+  "id": "e-tv-go-dark-atlantic", "revision": 3, "registered_at": "2026-12-10T03:18:04Z",
+  "design_type": "go_dark", "channel": "tv", "outcome": "revenue", "currency": "CAD",
+  "start_date": "2026-07-20", "end_date": "2026-09-07", "weeks": 8, "measured_weeks": 10,
+  "geos": { "treatment": ["atlantic"], "control": ["ontario", "quebec", "west"] },
+  "spend": { "x": { "atlantic": 10818.58 }, "delta_x": { "atlantic": -6832.16 } },
+  "lift": { "estimate": -177364.0, "se": 100597.18, "ci": [-342182.74, -11247.47], "ci_level": 0.9,
+            "pct": { "estimate": -4.1, "ci": [-7.91, -0.26], "test_sales": 4149205 }, "...": "..." },
+  "source": "simulated",
+  "notes": ["Business E test 'TV switched off': Regional TV paused in Atlantic while it ran in the other regions.", "..."],
+  "pre_period": { "start_date": "2025-10-13", "end_date": "2025-10-27" },
+  "history": [{ "revision": 1, "registered_at": null, "record": { "...": "..." } },
+              { "revision": 2, "registered_at": "2026-12-09T23:00:00Z", "record": { "...": "..." } }]
+}
+```
+
+An unknown id is an error that lists the registered ids.
+
+### `analyze_experiment`
+
+*"Our TV test has finished. What did it show?"*
+
+```
+analyze_experiment(experiment_id, start_date?, end_date?, methods?, register?, source?)
+```
+
+Reads a registered test from the weekly geo data named in
+`workspace.json`, with two methods, each in its own Python process:
+
+- **PyFixest**: difference in differences, with geo and week fixed
+  effects on each geo's outcome divided by its pre-period mean, and CRV3
+  cluster-robust errors by geo;
+- **CausalPy**: a Bayesian synthetic control, with the treated geos'
+  average as the treated unit and the control geos as donors.
+
+Arguments:
+- `start_date`, `end_date`: the weeks to read; the record's own by
+  default.
+- `methods`: `["pyfixest", "causalpy"]` by default.
+- `register` (default true): save the result as the test's next
+  revision, with PyFixest's estimate as the registered lift. Every
+  engine's next fit pulls it into its calibration, unless the methods
+  disagree. **Calibration needs both methods:** a result from one method
+  alone (verdict `single_method`) is never registered. It comes back as
+  a readout, with `registered: null` and a `calibration` note saying
+  why; calibrating on it anyway is a manual decision, a record entered
+  by hand with the reason in its notes. Calibration also skips any
+  single-method revision already in a registry.
+- `source`: the new revision's `source` (`real` by default; the example
+  below is `simulated`).
+
+Each method needs its library: `pip install "rapid-mmm[pyfixest]"` and
+`"rapid-mmm[causalpy]"`, or `RAPID_MMM_PYFIXEST_PYTHON` and
+`RAPID_MMM_CAUSALPY_PYTHON` pointing at a Python that has it (CausalPy 0.9
+needs PyMC < 6, so it usually has its own environment). CausalPy takes
+minutes.
+
+The verdict compares the two 90% intervals: `agree` (they overlap and
+neither is on the other side of zero), `differ_in_certainty` (they
+overlap, but only one excludes zero) or `disagree` (they don't overlap,
+or exclude zero on opposite sides; the test isn't used for calibration
+until that's resolved).
+
+Real output on business C, with a simulated test: TV switched off in 8
+of the 16 geos for the 8 weeks after the history, made with the
+generator (`scripts/generate_business_c.py`) in a copy of the workspace.
+It took 293 seconds, nearly all of it CausalPy:
+
+```jsonc
+// call
+{ "experiment_id": "c-tv-go-dark", "source": "simulated" }
+
+// result (rounded)
+{
+  "experiment_id": "c-tv-go-dark",
+  "methods": {
+    "pyfixest": { "library": "pyfixest 0.70.1", "measures": "lift",
+                  "estimate": -48064, "se": 14723, "ci": [-73874, -22255], "ci_level": 0.9,
+                  "relative": -0.119, "inference": "CRV3 cluster-robust by geo (16 clusters), t with G-1 df",
+                  "weeks": 8, "pre_weeks": 26 },
+    "causalpy": { "library": "CausalPy 0.9.0", "measures": "lift",
+                  "estimate": -44169, "se": 8204, "ci": [-57358, -30623], "ci_level": 0.9,
+                  "inference": "posterior of the cumulative effect (equal-tailed interval)",
+                  "weeks": 8, "draws": 4000, "pre_r2": { "unit_0_r2": 0.89 } }
+  },
+  "unavailable": {},
+  "verdict": "agree",
+  "summary": "The methods agree: pyfixest -48,064 (-73,874 to -22,255), causalpy -44,169 (-57,358 to -30,623).",
+  "measures": "lift",
+  "registered": { "id": "c-tv-go-dark", "revision": 2 }
+}
+```
+
+The lift is the total over the treated geos and weeks: revenue lost while
+TV was off.
+
+**One treated geo: CausalPy only (v0.10.0).** PyFixest's CRV3 errors refit
+the model leaving out one geo at a time, so every group needs at least
+two geos. With a single treated geo, leaving it out leaves the treatment
+nothing to compare, and PyFixest can't run. Business E's four tests each
+treat one region. For such a test, PyFixest is skipped and
+`unavailable` says why; CausalPy reads the test alone (verdict
+`single_method`), and the result is a readout, not registered for
+calibration. A readout for a single treated geo, with placebo
+assignments over the untreated geos, is planned for v0.11
+([experiments](experiments.md#planned-for-v011)). If one method fails for
+any other reason, the other still runs; if none can run, the error gives
+every method's reason.
+
+Business E's TV go-dark (Atlantic against three regions), on a copy of
+its registry. The run took 126 seconds; the `calibration` note is the
+text the tool adds to this result when `register` is true:
+
+```jsonc
+// call
+{ "experiment_id": "e-tv-go-dark-atlantic" }
+
+// result (rounded)
+{
+  "experiment_id": "e-tv-go-dark-atlantic",
+  "methods": {
+    "causalpy": { "library": "CausalPy 0.9.0", "measures": "lift",
+                  "estimate": -215224, "se": 30235, "ci": [-266422, -165603], "ci_level": 0.9,
+                  "weeks": 8, "draws": 4000, "pre_r2": { "unit_0_r2": 0.58 }, "...": "..." }
+  },
+  "unavailable": {
+    "pyfixest": "pyfixest: not run. Its cluster-robust errors (CRV3, by geo) need at least two geos in every group, and this test has 1 treatment geo (atlantic). A readout for a single treated geo is planned for v0.11."
+  },
+  "verdict": "single_method",
+  "summary": "Only causalpy ran: pyfixest: not run. ...",
+  "measures": "lift",
+  "registered": null,
+  "calibration": "Not registered for calibration: only causalpy ran, and calibration needs both methods (pyfixest and causalpy) to agree. Read this as a readout. To calibrate on it anyway, make that a manual decision: register the result by hand, with the reason in its notes."
+}
+```
+
+The registry keeps the dataset's own readout of this test (over 10
+weeks, cool-down included; −177,364, 90% −342,183 to −11,247), which
+was entered by hand. This analysis reads the 8 test weeks.
+
+### `get_run_history`
+
+*"Has TV's ROI moved since the last fit?"*
+
+```
+get_run_history(channel?, model?)
+```
+
+Every fit and export records a run in `runs/`: the engine and its
+version, hashes of the config and the data, the health verdict, and each
+channel's spend, ROI and mROI with intervals. The tool lists the runs per
+model (`model` is the export's `model_name`), oldest first, and compares
+each run with the one before:
+
+- **`flags`**: a point estimate that moved outside the other run's
+  interval;
+- **`config_changed`, `data_changed`** on a run: a reason for estimates
+  to move;
+- **`definition_changes`**: an ROI definition that changed between runs
+  (such as own-effect to switch-off in v0.9), which isn't compared as
+  drift.
+
+Real output on business C's run history (`MMM_RUNS` set to
+`data/business_c/runs`), for TV, abridged to the hb model's first two
+runs:
+
+```jsonc
+// call
+{ "channel": "tv" }
+
+// result
+{
+  "runs": 14,
+  "models": {
+    "hb-before": [
+      { "timestamp": "2026-12-09T01:38:02Z", "action": "fit", "engine": "hb",
+        "engine_version": "rapid-mmm hb (PyMC 6.4.0)", "config_sha256": "cd6de426be64",
+        "data_sha256": "9646150f64c4", "health": "Not reliable",
+        "channels": { "tv": { "spend": 418908.34, "roi": 1.5129, "roi_ci": [0.890597, 2.351146], "...": "..." } } },
+      { "timestamp": "2026-12-09T02:27:22Z", "action": "fit", "config_sha256": "92c18bc6c892",
+        "health": "Usable with caution",
+        "channels": { "tv": { "roi": 1.19231, "roi_ci": [1.04823, 1.326493], "...": "..." } },
+        "changes_since_previous": { "tv": {
+          "roi": { "from": 1.5129, "to": 1.19231, "change": -0.32059, "flagged": true,
+                   "reason": "roi moved from 1.51 to 1.19, outside the new run's interval." },
+          "mroi": { "from": 0.6924, "to": 0.589393, "change": -0.103007, "flagged": false } } },
+        "config_changed": true, "...": "..." }
+    ],
+    "pymc-before": ["..."], "robyn-before": ["..."], "meridian-before": ["..."]
+  },
+  "flags": [{ "model": "hb-before", "channel": "tv", "metric": "roi", "from": 1.5129, "to": 1.19231,
+              "flagged": true, "reason": "roi moved from 1.51 to 1.19, outside the new run's interval.", "...": "..." }],
+  "definition_changes": [{ "model": "hb-before", "channel": "tv", "from": "own-effect", "to": "switch-off", "...": "..." }, "..."],
+  "summary": "1 estimate(s) moved further than their intervals between consecutive runs: hb-before tv roi 1.51 -> 1.19. ROI definition changed between runs of hb-before, pymc-before, robyn-before (definition changed: own-effect → switch-off): those moves are not compared as drift."
+}
+```
+
+The flagged move came with a config change, so it is a refit with
+different settings rather than drift on the same model.
 
 ## Smooth response curves
 

@@ -270,6 +270,130 @@ def test_missing_library_gives_install_advice(tmp_path):
         analysis.run_method("pyfixest", spec, env)
 
 
+ONE_TREATED = {"geos": {"treatment": ["atlantic"], "control": ["ontario", "quebec", "west"]}}
+GEO_SPEC = {"csv": "weekly.csv"}
+
+
+def _fake_methods(monkeypatch, calls, fail=()):
+    """run_method without subprocesses: CausalPy-like results, or a failure."""
+    def fake(method, spec, env=None):
+        calls.append(method)
+        if method in fail:
+            raise RuntimeError(f"{method} failed: something broke")
+        return _res(method, -170000, -330000, -10000)
+    monkeypatch.setattr(analysis, "run_method", fake)
+
+
+def test_one_treated_geo_skips_pyfixest_with_a_clear_reason_and_runs_causalpy(
+        monkeypatch, tmp_path):
+    """PyFixest's CRV3 can't run with one treated geo (it stopped on a raw
+    collinearity error on business E's tests). It is skipped with a reason
+    naming the geo and v0.11, and CausalPy still runs and gives the result."""
+    calls = []
+    _fake_methods(monkeypatch, calls)
+    res = analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07")
+    assert calls == ["causalpy"]
+    assert set(res["methods"]) == {"causalpy"} and res["verdict"] == "single_method"
+    why = res["unavailable"]["pyfixest"]
+    assert "at least two geos in every group" in why and "1 treatment geo (atlantic)" in why
+    assert "v0.11" in why and why in res["summary"]
+
+
+def test_one_treated_geo_with_pyfixest_alone_fails_clearly(monkeypatch, tmp_path):
+    calls = []
+    _fake_methods(monkeypatch, calls)
+    with pytest.raises(analysis.AnalysisFailed, match=r"at least two geos.*v0\.11"):
+        analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07",
+                         methods=["pyfixest"])
+    assert calls == []
+
+
+def test_two_treated_geos_still_run_pyfixest(monkeypatch, tmp_path):
+    calls = []
+    _fake_methods(monkeypatch, calls)
+    design = {"geos": {"treatment": ["atlantic", "ontario"], "control": ["quebec", "west"]}}
+    res = analysis.analyze(GEO_SPEC, tmp_path, design, "2026-07-20", "2026-09-07")
+    assert calls == ["pyfixest", "causalpy"] and res["unavailable"] == {}
+
+
+def test_a_failing_method_does_not_stop_the_other(monkeypatch, tmp_path):
+    calls = []
+    _fake_methods(monkeypatch, calls, fail=("pyfixest",))
+    design = {"geos": {"treatment": ["g01", "g03"], "control": ["g02", "g04"]}}
+    res = analysis.analyze(GEO_SPEC, tmp_path, design, "2026-07-20", "2026-09-07")
+    assert calls == ["pyfixest", "causalpy"] and set(res["methods"]) == {"causalpy"}
+    assert "pyfixest failed: something broke" in res["unavailable"]["pyfixest"]
+
+
+def test_when_every_method_fails_both_reasons_are_reported(monkeypatch, tmp_path):
+    calls = []
+    _fake_methods(monkeypatch, calls, fail=("causalpy",))
+    with pytest.raises(analysis.AnalysisFailed) as e:
+        analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07")
+    assert "pyfixest: not run" in str(e.value) and "causalpy failed: something broke" in str(e.value)
+
+
+def _workspace_with_test(tmp_path, monkeypatch, treatment):
+    """A workspace whose registry holds one planned test; returns the registry."""
+    (tmp_path / "workspace.json").write_text(json.dumps({"geo_data": GEO_SPEC}), encoding="utf-8")
+    monkeypatch.setenv("MMM_MODELS", f"m={tmp_path / 'model'}")
+    for k in ("MMM_EXPERIMENTS", "MMM_GEO_DATA"):
+        monkeypatch.delenv(k, raising=False)
+    control = [g for g in ("g05", "g06", "g07", "g08")]
+    rec = {"id": "c-tv-test", "design_type": "go_dark", "channel": "tv", "outcome": "revenue",
+           "start_date": "2026-07-06", "end_date": "2026-08-24", "weeks": 8,
+           "geos": {"treatment": treatment, "control": control}, "source": "planned",
+           "spend": {"x": {g: 1000.0 for g in treatment}, "delta_x": {g: -1000.0 for g in treatment}}}
+    folder = tmp_path / "experiments"
+    registry.register(folder, rec)
+    return folder
+
+
+@pytest.mark.parametrize("treatment, methods", [
+    (["g01"], None),                  # PyFixest skipped: one treated geo
+    (["g01", "g02"], ["causalpy"]),   # one method asked for
+])
+def test_a_causalpy_only_result_is_a_readout_not_registered(monkeypatch, tmp_path,
+                                                            treatment, methods):
+    """Calibration needs both methods to agree: a result from CausalPy alone
+    comes back as a readout, the registry is unchanged, and the answer says
+    why and how to decide by hand."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, treatment)
+    _fake_methods(monkeypatch, [])
+    out = server.analyze_experiment("c-tv-test", methods=methods)
+    assert out["verdict"] == "single_method" and set(out["methods"]) == {"causalpy"}
+    assert out["registered"] is None
+    assert "calibration needs both methods" in out["calibration"]
+    assert "manual decision" in out["calibration"]
+    rec = registry.get(folder, "c-tv-test")
+    assert rec["revision"] == 1 and "lift" not in rec
+
+
+def test_an_agreed_result_is_still_registered(monkeypatch, tmp_path):
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01", "g02"])
+    _fake_methods(monkeypatch, [])
+    out = server.analyze_experiment("c-tv-test")
+    assert out["verdict"] == "agree" and out["registered"]["revision"] == 2
+    assert "calibration" not in out
+    rec = registry.get(folder, "c-tv-test")
+    assert rec["revision"] == 2 and rec["lift"]["method"] == "pyfixest"
+
+
+@pytest.mark.pyfixest
+def test_pyfixest_crv3_really_fails_with_one_treated_geo():
+    """The reason for the skip: if a PyFixest release ever handles one
+    treated geo, this fails and the guard in analysis.cannot_run can be
+    revisited."""
+    spec = {"csv": str(DATA / "business_e" / "weekly.csv"), "date_column": "date",
+            "geo_column": "geo", "outcome_column": "revenue",
+            "groups": ONE_TREATED["geos"], "start_date": "2026-07-20",
+            "end_date": "2026-09-07", "pre_weeks": 26}
+    with pytest.raises(RuntimeError, match="collinear"):
+        analysis.run_method("pyfixest", spec)
+
+
 # ---------------------------------------------------------- recommend
 
 def test_preposterior_shrinks_disagreement_by_weight():

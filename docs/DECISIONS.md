@@ -455,6 +455,19 @@ Entries don't get deleted. A reversed decision is struck through with
 - **R36:** a status raised by the shared standard rewrites the summary.
 - **Where:** [phase3_evidence.md, Round 2](fitting_plans/phase3_evidence.md#round-2-decisions-2026-12-10-youssef-fixed-before-anything-is-computed).
 
+### A test with one treated geo: no CRV3, CausalPy as a readout (2026-12-11, Youssef)
+- **Decision:** for v0.10.0 the inference isn't changed. `analyze_experiment` skips PyFixest when a group has fewer than two geos, with the reason; a method that fails never stops the other; when none can run, the error gives every reason.
+- **Reason:** CRV3 leaves one geo out at a time, so it can't be computed with one treated geo; it stopped on a raw collinearity error, and that error also stopped CausalPy, so none of business E's four tests could be analysed.
+- **Rejected for v0.10.0:** switching to CRV1 or iid errors (too small with few clusters, the reason CRV3 was chosen).
+- **Planned for v0.11:** a single-geo readout with its null from placebo assignments over the untreated geos and past windows, reusing `placebo.py`.
+- **Where:** `analysis.cannot_run`; [tools.md](tools.md#analyze_experiment); [experiments.md](experiments.md#planned-for-v011).
+
+### Calibration needs both analysis methods (2026-12-11, Youssef)
+- **Decision:** a result from one method alone (`single_method`) is a readout. `analyze_experiment` doesn't register it and says why; calibration skips any single-method revision. Calibrating on one anyway is a manual decision: a record entered by hand, with the reason in its notes.
+- **Reason:** the rule is that both methods must agree; before this, a single-method result was registered and every engine calibrated on it (only `disagree` was skipped).
+- **Rejected:** registering it automatically with a warning.
+- **Where:** `analysis.single_method_note`, `registry.matching`; [tools.md](tools.md#analyze_experiment).
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

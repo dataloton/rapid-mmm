@@ -398,6 +398,11 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
             notes.append(f"{tag}: its two analysis methods disagree, so it isn't used for "
                          "calibration until that's resolved.")
             continue
+        if r.get("analysis", {}).get("verdict") == "single_method":
+            notes.append(f"{tag}: only one analysis method ran, and calibration needs both to "
+                         "agree; not used (a readout, unless registered by hand as a manual "
+                         "decision).")
+            continue
         out.append(r)
     return out, notes
 

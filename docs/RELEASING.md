@@ -16,6 +16,26 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 
   Record the totals (passed, skipped, xfailed). A strict xfail that starts
   passing fails the run: read its reason before touching it.
+- [ ] **The same suite in a clean clone**, before every set of commits:
+  a working folder can pass on files git doesn't have. Clone the repo
+  into a scratch folder outside it, check out the commit the change
+  goes on, copy the changed files in, and run the suite there with that
+  clone's code:
+
+  ```powershell
+  git clone <repo folder> <scratch>\clone; cd <scratch>\clone
+  git checkout <base commit>
+  # copy the changed files in, then:
+  git add -N <each new file>
+  $env:PYTHONPATH = "src"
+  ..\path\to\.venv-pymc\Scripts\python.exe -c "import rapid_mmm; print(rapid_mmm.__file__)"
+  ..\path\to\.venv-pymc\Scripts\python.exe -m pytest tests -q
+  ```
+
+  The import line must print the clone's `src`, not the working folder's
+  (the venv imports the checkout it was installed from). `git add -N`
+  makes new files visible to the scans that read `git ls-files`
+  (LEARNINGS: tooling).
 - [ ] The opt-in marker suites, each in the environment that has its
   engine ([docs/engines.md](engines.md) gives the setup):
   - [ ] `pytest -m hb` (real hb fits; slow)
@@ -35,9 +55,16 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 - [ ] The release's CHANGELOG section is complete: Added, Changed,
   Fixed, Known issues, and what moved to a later version. Its date
   replaces "Unreleased".
-- [ ] The version is the same in `pyproject.toml` (`version`) and
-  `src/rapid_mmm/__init__.py` (`__version__`), and matches the
-  CHANGELOG heading.
+- [ ] **Bump the version** in one commit, with the Edit tool: `version`
+  in `pyproject.toml`, `__version__` in `src/rapid_mmm/__init__.py`,
+  and the CHANGELOG heading, from `## [X.Y.Z] - Unreleased` to
+  `## [X.Y.Z] - YYYY-MM-DD` (the day the user tags). The three must
+  match:
+
+  ```powershell
+  Select-String -Path pyproject.toml, src\rapid_mmm\__init__.py -Pattern '^(version|__version__) ='
+  Select-String -Path CHANGELOG.md -Pattern '^## \[' | Select-Object -First 2
+  ```
 - [ ] `docs/LEARNINGS.md` has a line for every fix, root cause and
   decision in the release (the Stop hook checks only that it changed).
 - [ ] Move decisions from REVIEW.md into `docs/DECISIONS.md`: one entry
@@ -96,6 +123,20 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   ```
 
 - [ ] Stage explicit paths only, never `git add -A` or `git add .`.
+- [ ] **The guard hooks pass, and nobody loosened them.** On this
+  machine, git runs local guards on every commit and merge:
+  - `pre-commit` and `pre-merge-commit` scan the staged content of each
+    file for absolute local paths, client names and files over 50 MB;
+  - `commit-msg` rejects attribution lines.
+
+  A PreToolUse guard also stops Claude writing tracked files with
+  shell redirection or scripted replacements. The guards live outside
+  the repo and repeat the scans above automatically; they are not a
+  reason to skip them. If one blocks, fix the cause. Never commit
+  with `--no-verify`, and never edit a guard or its allowlist to get a
+  release through. The Stop hook (`.claude/hooks/learnings_check.py`)
+  wants `docs/LEARNINGS.md` changed whenever `src/`, `tests/` or
+  `scripts/` did.
 
 ## 4. Docs figures match the generated outputs
 
@@ -198,15 +239,71 @@ In order:
    the release PR must be green again before it merges. `lscpu.txt`
    stays out of the repo; its CPU model and flags are in the JSON.
 
-## 6. Hand over
+## 6. Hand over, merge, tag and publish
 
-- [ ] Commit with the user's identity (noreply email, no Claude
-  attribution lines) and push the release branch when the user asks.
-- [ ] Report to the user: test totals per suite, the CHANGELOG section,
-  the scans' results and the regenerated outputs.
-- [ ] **CI is green on a pull request before merging.** The release goes
-  into `main` through a pull request, and CI's runs on it pass. CI
-  installs only `.[dev]` in a clean environment, so it catches what a
-  local run misses (a missing dev dependency, an absolute path in a
-  saved model). v0.9.0 merged with CI red for both reasons.
-- [ ] **The user tags the release** (`git tag vX.Y.Z`) and merges it.
+Claude gives the commands; the user runs every one that commits,
+pushes, merges, tags or publishes. `$gh` is set as in section 5, and
+`<n>` is the release pull request's number.
+
+1. [ ] **Commit and push.** Commit with the user's identity (noreply
+   email, no attribution lines) and push the release branch.
+2. [ ] **Report** to the user: test totals per suite (clean clone
+   included), the CHANGELOG section, the scans' results and the
+   regenerated outputs.
+3. [ ] **Mark the pull request ready** if it is still a draft, and
+   check it targets `main`:
+
+   ```powershell
+   & $gh pr view <n> --json isDraft,baseRefName,mergeable
+   & $gh pr ready <n>
+   ```
+
+4. [ ] **CI is green on the pull request before merging.** CI installs
+   only `.[dev]` in a clean environment, so it catches what a local run
+   misses (a missing dev dependency, an absolute path in a saved
+   model). v0.9.0 merged with CI red for both reasons.
+
+   ```powershell
+   & $gh pr checks <n> --watch
+   ```
+
+5. [ ] **Merge** with a merge commit, as earlier releases were, then
+   fetch it and note the merge commit:
+
+   ```powershell
+   & $gh pr merge <n> --merge
+   git fetch origin
+   git log origin/main --oneline -1
+   ```
+
+6. [ ] **Tag the merge commit** with an annotated tag (every tag so far
+   is annotated) and push it. Check it reached GitHub from git, not a
+   web page:
+
+   ```powershell
+   git tag -a vX.Y.Z <merge commit> -m "vX.Y.Z: <title>"
+   git push origin vX.Y.Z
+   git ls-remote --tags origin vX.Y.Z
+   ```
+
+7. [ ] **Publish the GitHub release** with the CHANGELOG section as its
+   notes. The section's links are relative to the repo, which a release
+   page doesn't resolve, so they are pointed at the tagged files. The
+   notes go to a git-ignored folder:
+
+   ```powershell
+   $v = "X.Y.Z"
+   $raw = [IO.File]::ReadAllText((Resolve-Path CHANGELOG.md), [Text.Encoding]::UTF8)
+   $m = [regex]::Match($raw, "(?ms)^## \[$([regex]::Escape($v))\][^\n]*\n(.*?)(?=^## \[)")
+   $base = "https://github.com/dataloton/rapid-mmm/blob/v$v/"
+   $notes = [regex]::Replace($m.Groups[1].Value.Trim(), '\]\((?!https?://|#|mailto:)', "]($base")
+   New-Item -ItemType Directory -Force results | Out-Null
+   [IO.File]::WriteAllText("$PWD\results\release-notes-v$v.md", $notes + "`n", (New-Object Text.UTF8Encoding($false)))
+   & $gh release create "v$v" --verify-tag --title "Rapid MMM v$v" --notes-file "results\release-notes-v$v.md"
+   ```
+
+   `$m.Success` must be true; read the notes file before publishing. A
+   release body is limited to 125,000 characters.
+8. [ ] **After the release:** update anything outside the repo that
+   names the version or the project (directory listings), and note it
+   in STATUS.md.

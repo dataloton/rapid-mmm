@@ -402,10 +402,17 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     PyFixest (difference in differences, cluster-robust by geo) and CausalPy
     (Bayesian synthetic control), and say whether they agree. With
     `register`, the result becomes a new revision of the test, which every
-    engine's calibration then uses (unless the methods disagree). Needs the
+    engine's calibration then uses (unless the methods disagree).
+    Calibration needs both methods: a result from one method alone is
+    returned as a readout, never registered, with a `calibration` note
+    saying why (using it anyway is a manual decision). Needs the
     optional extras rapid-mmm[pyfixest] and rapid-mmm[causalpy] (or
     RAPID_MMM_PYFIXEST_PYTHON / RAPID_MMM_CAUSALPY_PYTHON); CausalPy takes
-    minutes.
+    minutes. PyFixest needs at least two geos in every group (its CRV3
+    errors leave one geo out at a time), so a test with one treated geo is
+    read by CausalPy alone, and `unavailable` says why; a single-geo
+    readout is planned for v0.11. If one method fails, the other still
+    runs; if neither can, the error gives both reasons.
     """
     from . import analysis, registry
     from .geo_data import geo_data_spec
@@ -418,7 +425,10 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     start, end = start_date or rec["start_date"], end_date or rec["end_date"]
     res = analysis.analyze(spec, base, rec, start, end, methods or analysis.METHODS)
     out = {"experiment_id": experiment_id, **res}
-    if register:
+    note = analysis.single_method_note(res)
+    if register and note:
+        out["registered"], out["calibration"] = None, note
+    elif register:
         new = analysis.build_record(rec, res, exp_id=experiment_id, start_date=start,
                                     end_date=end, outcome=rec.get("outcome", "revenue"),
                                     currency=rec.get("currency"), source=source,

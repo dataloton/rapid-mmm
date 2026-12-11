@@ -112,6 +112,36 @@ models that have one, they're compared with a warning that the same data
 can't be confirmed. The benchmark's "what media adds"
 applies the same rule and reports "not comparable" for different data.
 
+### Which extras can share an environment
+
+The server needs no extra: it only reads exports. Fitting needs the
+engine's extra, and some engines can't share an environment:
+
+| Extras | Together? | Why |
+|---|---|---|
+| `pymc` and `meridian` | **No: separate environments** | PyMC-Marketing 1.5 needs ArviZ 1.2 or later; Meridian needs ArviZ below 0.20 |
+| `pymc` and `causalpy` | **No: separate environments** | PyMC-Marketing 1.5 needs PyMC 6.4 or later; CausalPy 0.9 needs PyMC below 6 |
+| `pymc`, `hb`, `pyfixest`, `diagnose`, `dev` | Yes | |
+| `causalpy` with `hb` or `pyfixest` | Yes | hb runs on PyMC 5 or 6 |
+
+**With pip,** installing a conflicting pair fails with
+`ResolutionImpossible`, so it can't happen by accident.
+
+**With uv,** both pairs are declared under `[tool.uv] conflicts` in
+`pyproject.toml`:
+- `uv sync` and `uv sync --extra pymc` (or `--extra meridian`, or
+  `--extra causalpy`) work;
+- `uv sync --all-extras`, or a conflicting pair, stops with "Extras ...
+  are incompatible with the declared conflicts".
+
+Make one environment per engine, e.g. one for PyMC-Marketing and hb, one
+for Meridian, and one for CausalPy. `analyze_experiment` reaches
+CausalPy in its own environment through `RAPID_MMM_CAUSALPY_PYTHON`
+([tools.md](tools.md#analyze_experiment)).
+
+Meridian needs a CPU with AVX2, so its environment may be on another
+machine.
+
 ### Fit and export with Meridian
 
 The exporter is an optional extra, because Meridian brings TensorFlow with it:

@@ -4,10 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rapid-mmm"
-version = "0.10.0"
+version = "0.10.1"
 description = "MCP server exposing marketing mix model (MMM) results as tools"
 readme = "README.md"
-requires-python = ">=3.12"
+# The versions CI tests (3.12 and 3.13). 3.14 is untested; widen this once
+# it is tested. The extras that can't be installed together are declared
+# under [tool.uv] below.
+requires-python = ">=3.12,<3.14"
 dependencies = ["mcp>=2.3,<3"]
 
 [project.optional-dependencies]
@@ -50,6 +53,19 @@ rapid-mmm-import-mta = "rapid_mmm.mta:main"
 rapid-mmm-dashboard = "rapid_mmm.dashboard:main"
 rapid-mmm-analyze-experiment = "rapid_mmm.analysis:main"
 rapid-mmm-diagnose = "rapid_mmm.diagnose:main"
+
+# Engine extras that can't be installed together on any Python, declared
+# for uv, which otherwise resolves every extra together and fails (uv sync).
+# Each engine already runs in its own environment.
+# - pymc and causalpy: PyMC-Marketing 1.5 needs PyMC >= 6.4, CausalPy 0.9
+#   needs PyMC < 6.
+# - pymc and meridian: PyMC-Marketing 1.5 needs ArviZ >= 1.2, Meridian
+#   needs ArviZ < 0.20.
+[tool.uv]
+conflicts = [
+    [{ extra = "pymc" }, { extra = "causalpy" }],
+    [{ extra = "pymc" }, { extra = "meridian" }],
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rapid_mmm", "src/meridian_mcp"]

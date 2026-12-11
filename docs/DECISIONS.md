@@ -466,6 +466,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Decision:** a result from one method alone (`single_method`) is a readout. `analyze_experiment` doesn't register it and says why; calibration skips any single-method revision. Calibrating on one anyway is a manual decision: a record entered by hand, with the reason in its notes.
 - **Reason:** the rule is that both methods must agree; before this, a single-method result was registered and every engine calibrated on it (only `disagree` was skipped).
 - **Rejected:** registering it automatically with a warning.
+- **`differ_in_certainty` still calibrates in v0.10.0** (the methods agree on the size). Calibration uses PyFixest's interval whenever PyFixest ran, not the wider of the two; v0.11 uses the wider one ([experiments.md](experiments.md#planned-for-v011)).
 - **Where:** `analysis.single_method_note`, `registry.matching`; [tools.md](tools.md#analyze_experiment).
 
 ## Open (no decision yet)

@@ -12,7 +12,7 @@ have the details. All data in the repo is synthetic.
 > release, now v0.11, and "v0.9.1" items other than the CI fix moved to
 > v0.10.0.
 
-## [0.10.0] - Unreleased
+## [0.10.0] - 2026-12-11
 
 "Trust the inputs": check the data before fitting, and say how far each
 channel's numbers can be trusted. Scope (decided 2026-12-10, Youssef):
@@ -32,27 +32,20 @@ business E every engine over-credits TV (6.1–8.1 against a true direct
 [business D Results](docs/fitting_plans/business_d.md#results),
 [business E Results](docs/fitting_plans/business_e.md#results).
 
-### Planned for this release (not done yet)
+### What happened to the items planned for this release
 
-- **Evidence grades on the real exports:** wire `rapid_mmm.grades` to
-  `MMMResults`, `diagnose_data`, the registry and the knowledge base, add
-  prior ROI draws to the exporters, and grade businesses D and E against
-  the approved validation criteria.
+Promised during v0.9.0 for v0.9.1
+([docs/experiments.md](docs/experiments.md#planned-for-v010)); v0.9.1
+shipped the CI fix only, so they were planned here.
 
-Promised during v0.9.0 for v0.9.1, listed in
-[docs/experiments.md](docs/experiments.md#planned-for-v010). v0.9.1
-shipped the CI fix only, so they moved here. Each item moves to Fixed or
-Changed when it lands.
-
-- **Curves over short windows:** the places that still read a curve as a
-  sustained level over a short window (see v0.9.0's known issues).
-- **A "too little spend variation" data check** (worked example in
-  [docs/validation.md](docs/validation.md)).
-- **Knowledge base, MCP side (Phase 2 design, not built):** health and
-  data-diagnosis outputs attach the ids of matching knowledge-base
-  entries, and an `advise` tool matches a run's outputs to entries and
-  returns their fixes
-  ([docs/knowledge.md](docs/knowledge.md#phase-2-the-mcp-side-planned-not-built)).
+- **Evidence grades on the real exports:** done (`grade_models`, prior
+  ROI draws in every exporter, businesses D and E graded; see Added).
+- **A "too little spend variation" data check:** done, as
+  `diagnose_data`'s `identifiability.spend_levels` (see Added).
+- **Knowledge base, MCP side:** in part. `diagnose_data` attaches the
+  matching knowledge-base entries to its findings and `grade_models`
+  applies their caps; the `advise` tool moved to v0.11.
+- **Curves over short windows:** not done; moved to v0.11.
 
 ### Added
 
@@ -221,7 +214,8 @@ Changed when it lands.
   - `tests/test_knowledge.py` checks the schema. It also checks that each
     signal fires on the data or run that showed it and stays silent on a
     clean case, and that no entry fires on sample A.
-  - No tool reads the knowledge base yet.
+  - `diagnose_data` and `grade_models` read it; an `advise` tool that
+    matches any run's outputs to entries moved to v0.11.
 - **A per-chain block in every Bayesian export** (`model_info.json`
   `chains`, from hb, PyMC-Marketing and Meridian). It holds carryover and
   switch-off ROI means by channel, log-density mean and sd, and
@@ -421,6 +415,24 @@ Changed when it lands.
     with the original wording kept) and in
     `docs/fitting_plans/business_d.md`.
 
+### Known issues
+
+The first three are strict xfails, so the suite fails if one changes.
+
+- **Business D's undeclared awareness isn't flagged** as a mediator by
+  `diagnose_data` (R² 0.13 against the 0.3 fixed in advance); declare
+  brand metrics in the readiness questionnaire
+  (`tests/test_diagnose.py`).
+- **Business C's Meridian "before" export still says PASS** where the
+  shared standard gives REVIEW: its data is frozen, and `model_health`
+  applies the standard on load (`tests/test_health.py`).
+- **Meridian's and Robyn's holdouts leak** inside the engines (Meridian's
+  KPI scaling, Robyn's Prophet terms and model choice), so their holdout
+  fit is labelled "not clean" (`-m meridian`, `-m robyn`).
+- **`analyze_experiment` reads a test with one treated geo with CausalPy
+  only**, as a readout that doesn't calibrate (see Fixed); a single-geo
+  readout is planned for v0.11.
+
 ### Moved to v0.11
 
 The v0.10 plan before 2026-12-10: the experiment loop with an in-model
@@ -437,6 +449,15 @@ likelihood, brand-to-demand attribution and a new sizing rule.
   the untreated geos and past windows, reusing `placebo.py`, so a
   one-region test gets a frequentist reading beside CausalPy's
   ([docs/experiments.md](docs/experiments.md#planned-for-v011)).
+- **Curves over short windows:** the places that still read a curve as a
+  sustained level over a short window (see v0.9.0's known issues).
+- **The `advise` tool:** match a run's outputs to knowledge-base entries
+  and return their fixes
+  ([docs/knowledge.md](docs/knowledge.md#phase-2-the-mcp-side-planned-not-built)).
+- **A `differ_in_certainty` test calibrates on the wider interval**
+  (2026-12-11, Youssef). It still calibrates in v0.10.0, on PyFixest's
+  estimate and se, which the registry takes whenever PyFixest ran; v0.11
+  uses the wider of the two methods' intervals for these tests.
 
 - **A clean Robyn holdout** (probed 2026-12-10, moved by Youssef). Robyn
   3.12.1 has no predict function and recomputes its Prophet terms over

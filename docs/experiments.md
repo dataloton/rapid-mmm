@@ -612,6 +612,14 @@ test.
   untreated geo treated in turn (permutation), and in time over past
   windows, reusing `placebo.py`. The inference for several treated geos
   stays CRV3.
+- **Calibrate a `differ_in_certainty` test on the wider interval**
+  (2026-12-11, Youssef). Such a test still calibrates in v0.10.0: the two
+  methods agree on the size, but only one interval excludes zero.
+  `analysis.build_record` registers PyFixest's estimate, se and interval
+  whenever PyFixest ran, whatever the verdict, so calibration uses
+  PyFixest's uncertainty even when CausalPy's is wider. Use the wider of
+  the two methods' intervals (and its se) for these tests. Unchanged in
+  v0.10.0.
 
 ## PyFixest: CRV3 instead of the wild cluster bootstrap
 

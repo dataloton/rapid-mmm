@@ -620,7 +620,8 @@ test.
   whenever PyFixest ran, whatever the verdict, so calibration uses
   PyFixest's uncertainty even when CausalPy's is wider. Use the wider of
   the two methods' intervals (and its se) for these tests. Unchanged in
-  v0.10.0.
+  v0.10.0. *Clarified 2026-12-11:* "wider" is the larger se, the
+  uncertainty calibration uses, not the interval's width.
 
 ## The placebo readout for one treated geo (v0.11)
 

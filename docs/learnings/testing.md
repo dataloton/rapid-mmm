@@ -294,3 +294,12 @@ records it.
 - For v0.11, test over-coverage on the 50% interval, where a calibrated
   model's improbable counts arrive on short holdouts: P(X ≥ 19 of 26) =
   0.014.
+
+## An order test needs an asymmetric fixture
+
+*2026-12-11, v0.11.* The test of the mixed-family `roi_m` first put the
+converted channel in the middle of three: [LogNormal, TruncatedNormal,
+LogNormal]. It still passed with the components reversed, because that
+fixture reads the same both ways. With the converted channel last, the
+reversal fails it. When a test checks order, make every position
+distinguishable, and fail it once with the order broken.

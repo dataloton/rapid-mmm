@@ -31,12 +31,42 @@ have the details. All data in the repo is synthetic.
     that have one; CausalPy's covers 1. All four verdicts are
     `differ_in_certainty`
     ([experiments](docs/experiments.md#the-placebo-readout-for-one-treated-geo-v011)).
+- **A hand-started Meridian fit on GitHub's runner**
+  (`.github/workflows/meridian.yml`). It pins Meridian 2.2.2, records
+  every installed version, stops without AVX2, runs the `-m meridian`
+  checks, fits a committed config and uploads the export
+  ([RELEASING](docs/RELEASING.md#6-a-meridian-fit-meridianyml)).
 
 ### Changed
 
-- **`differ_in_certainty` registers the wider interval.** When the two
-  methods agree on the size but only one interval excludes zero, the
-  registered lift is the method with the wider interval, with
+- **Meridian's converted prior is a Normal truncated at zero**, fitted to
+  the product draws' 5th, 50th and 95th percentiles; each must be within
+  5%, or the prior is refused with the reason.
+  - On business E's TV it gives 0.987, 4.78 and 9.24 against draws of
+    0.984, 4.79 and 9.21 (worst 0.3%). v0.10's LogNormal gave 1.15, 4.09
+    and 14.6 (59% off).
+  - Meridian gets TV's truncated Normal and every other channel's default
+    LogNormal, as one prior per channel.
+  - The export's `calibration_experiments` records the family and the
+    prior's fitted quantiles beside the draws'.
+  - `converted_prior_family` in a fit config chooses the prior:
+    `"truncated_normal"` (the default), `"lognormal"` (v0.10's, to
+    reproduce its exports) or `"lognormal_median"` (the decided
+    fallback: the median exact and both tails' errors reported).
+  - A Meridian config with `"calibration_method": "experiment_prediction"`
+    now stops when no registered test is found or none converts. It used
+    to fit uncalibrated without a word (for example with the registry
+    looked for beside an export folder that has none).
+- **Re-running a v0.10 `experiment_prediction` config now uses the
+  truncated Normal; committed exports keep their LogNormal.** Business
+  E's `meridian_calibrated` export was built with the LogNormal and
+  stays as published. Set `"converted_prior_family": "lognormal"` to
+  rebuild it.
+
+- **`differ_in_certainty` registers the more uncertain method.** When the
+  two methods agree on the size but only one interval excludes zero, the
+  registered lift is the method with the larger se (the uncertainty
+  calibration uses, not the interval's width), with
   `chosen_because` saying so. It used to be PyFixest's whenever PyFixest
   ran. `agree` is unchanged.
 - **`analyze_experiment` reads a record's measured weeks by default**:

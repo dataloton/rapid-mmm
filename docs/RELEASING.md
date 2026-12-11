@@ -243,7 +243,50 @@ In order:
    the release PR must be green again before it merges. `lscpu.txt`
    stays out of the repo; its CPU model and flags are in the JSON.
 
-## 6. Hand over, merge, tag and publish
+## 6. A Meridian fit (`meridian.yml`)
+
+Meridian needs AVX2 too, so its fits and its `-m meridian` checks run on
+a GitHub runner: `.github/workflows/meridian.yml`, started by hand only
+(`tests/test_meridian_workflow.py` checks that, its read-only token,
+the Meridian pin and that inputs reach the shell through `env`). It
+installs `google-meridian[schema]==2.2.2`, the committed fits' version,
+and records every other version (`versions.txt`); stops without AVX2;
+runs `pytest -m meridian tests/test_meridian_plan.py`; fits the
+committed config with `rapid-mmm-fit`, with `MMM_EXPERIMENTS` set to the
+config's business folder's `experiments/` (the export goes to `out/`, so
+the registry can't be found beside it); and uploads `out/` as the
+artifact `meridian-<name>` even when a step fails: the export and saved
+model, `lscpu.txt`, `versions.txt`, `meridian_checks.txt`,
+`fit_log.txt` and `fit_seconds.txt`. The seed is the config's
+`sampling.seed`.
+
+1. [ ] **The first time only: the workflow on `main`**, as for the
+   timing: a pull request into `main` holding only
+   `.github/workflows/meridian.yml`, byte-identical to the branch's copy.
+   Wait for CI, then merge it.
+2. [ ] **Start it on the branch whose code it should run:**
+
+   ```powershell
+   & $gh workflow run meridian.yml --ref v0.11 -f config=data/business_e/configs/meridian_calibrated.json -f name=meridian_calibrated_tn
+   ```
+
+3. [ ] **Wait for it and download the artifact** into the git-ignored
+   `results/`:
+
+   ```powershell
+   & $gh run list --workflow meridian.yml --branch v0.11 --limit 3
+   & $gh run watch <run id>
+   & $gh run download <run id> -n meridian-<name> -D results/meridian-<run id>
+   ```
+
+4. [ ] **Judge it on the shared convergence standard** (R-hat, ESS and
+   divergences from `sampler_checks`, never the export's own label) and
+   check `meridian_checks.txt` passed and `versions.txt` has Meridian
+   2.2.2.
+5. [ ] **Commit the export under a new folder name** (the `name` input),
+   never over a committed export. The saved model stays out of git.
+
+## 7. Hand over, merge, tag and publish
 
 Claude gives the commands; the user runs every one that commits,
 pushes, merges, tags or publishes. `$gh` is set as in section 5, and

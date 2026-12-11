@@ -88,14 +88,51 @@ def test_business_e_converted_prior_sets_tvs_roi_prior_in_meridians_order():
     cfg["csv_path"] = str(ROOT / cfg["csv_path"])
     cfg["meridian_fit"] = str(ROOT / cfg["meridian_fit"])
     cfg, rec = pull_for_fit("meridian", cfg, path, be / "meridian_calibrated")
+    want = cfg["roi_priors"][0]["roi_prior"]
+    assert want["distribution"] == "TruncatedNormal"       # v0.11: no family pinned
     mmm = mx.build_model(cfg)
     roi = mmm.model_spec.prior.roi_m
     names = [str(c) for c in mmm.input_data.media_channel.values]
-    loc, scale = np.asarray(roi.loc), np.asarray(roi.scale)
-    want = cfg["roi_priors"][0]["roi_prior"]
-    i = names.index("tv")
-    assert (loc[i], scale[i]) == pytest.approx((want["mu"], want["sigma"]))
-    default = prior_distribution.PriorDistribution().roi_m
-    others = [j for j in range(len(names)) if j != i]
-    assert np.allclose(loc[others], float(np.asarray(default.loc).reshape(-1)[0]))
     assert np.dtype(getattr(roi.dtype, "as_numpy_dtype", roi.dtype)) == np.dtype(backend.np_float_dtype)
+    parts = list(roi.distributions)
+    assert len(parts) == len(names)
+
+    def inner(d):
+        while "BatchBroadcast" in type(d).__name__:
+            d = d.distribution
+        return d
+
+    i = names.index("tv")
+    tv = inner(parts[i])
+    assert type(tv).__name__ == "TruncatedNormal"
+    got = [float(np.asarray(tv.parameters[k])) for k in ("loc", "scale", "low", "high")]
+    assert got == pytest.approx([want[k] for k in ("loc", "scale", "low", "high")])
+    # Meridian's own TV component puts 5%, 50% and 95% at the stated
+    # quantiles (its cdf; TFP's TruncatedNormal quantile is less reliable).
+    from rapid_mmm import converted_prior as cp
+    stated = rec["converted"][0]["prior"]["q05_q50_q95"]
+    cdf = [float(np.asarray(tv.cdf(np.asarray(v, dtype=backend.np_float_dtype)))) for v in stated]
+    assert cdf == pytest.approx([0.05, 0.5, 0.95], abs=1e-4)
+    assert cp.truncated_normal_quantiles(*got) == pytest.approx(stated, rel=1e-5)
+    default = prior_distribution.PriorDistribution().roi_m
+    d_loc = float(np.asarray(default.loc).reshape(-1)[0])
+    for j, n in enumerate(names):
+        if j != i:
+            assert type(inner(parts[j])).__name__ == "LogNormal"
+            assert float(np.asarray(inner(parts[j]).parameters["loc"])) == pytest.approx(d_loc)
+    # Meridian samples the mixed prior (the exporter's prior ROI draws take
+    # this path) before a fit of hours relies on it: finite, inside TV's bounds.
+    mmm.sample_prior(50, seed=1)
+    draws = np.asarray(mmm.inference_data.prior["roi_m"]).reshape(-1, len(names))
+    assert np.isfinite(draws).all()
+    assert (draws[:, i] >= want["low"]).all() and (draws[:, i] <= want["high"]).all()
+    assert (draws > 0).all()
+    # NUTS samples in unconstrained space through the prior's default event-
+    # space bijector and scores with its log_prob: both must respect TV's
+    # bounds and every channel's positivity, or a fit of hours fails late.
+    bij = roi.experimental_default_event_space_bijector()
+    z = np.random.default_rng(0).normal(0, 3, (200, len(names))).astype(backend.np_float_dtype)
+    x = np.asarray(bij.forward(z))
+    assert np.isfinite(x).all() and (x > 0).all()
+    assert (x[:, i] >= want["low"]).all() and (x[:, i] <= want["high"]).all()
+    assert np.isfinite(np.asarray(roi.log_prob(draws.astype(backend.np_float_dtype)))).all()

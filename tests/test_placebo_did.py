@@ -168,10 +168,11 @@ def test_business_es_committed_readouts_match_the_code():
 
 
 def test_on_business_e_the_wider_interval_is_also_the_larger_se():
-    """differ_in_certainty registers the wider interval's method, while
-    calibration uses its se. The two rankings could differ when an interval
-    isn't about 3.29 se wide (placebo quantiles, posterior quantiles); on
-    business E's committed readouts they agree for every test."""
+    """differ_in_certainty registers the method with the larger se (it was
+    the wider interval's at first). The two rankings could differ when an
+    interval isn't about 3.29 se wide (placebo quantiles, posterior
+    quantiles); on business E's committed readouts they agree for every
+    test, so the clarification leaves E's choice unchanged."""
     import json
     from pathlib import Path
     path = Path(__file__).resolve().parents[1] / "data" / "business_e" / "placebo_readouts.json"

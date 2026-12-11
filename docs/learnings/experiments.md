@@ -505,8 +505,8 @@ On business E, read over each test's measured weeks:
   counts its fit's noise, not that structural movement.
 - **What it means:** with one treated region, a tight CausalPy interval
   alone is not evidence. All four tests come out `differ_in_certainty`,
-  and phase 1's item 2 (register the wider interval) decides what
-  calibrates.
+  and phase 1's item 2 (register the more uncertain method, by se)
+  decides what calibrates.
 
 Social's estimate (about 660,000 under both methods, against a true
 51,548) shows the limit of both methods. Other drivers moved in Quebec,
@@ -558,3 +558,45 @@ Rule: when a change makes a new path reach existing records, run it on a
 copy of the real registry and check what calibration then uses.
 `tests/test_experiments.py::test_business_es_excluded_tests_stay_out_after_a_placebo_readout`
 does this for E.
+
+## Rank by the uncertainty calibration uses
+
+*2026-12-11, v0.11.* Under `differ_in_certainty` the registry first
+took the method with the wider interval. Calibration never sees the
+interval: it uses `sqrt(se² + tau²)`. The placebo readout's interval
+comes from null quantiles and CausalPy's from posterior quantiles, so
+neither has to be 3.29 se wide, and the wider interval can belong to the
+smaller se. The rule now ranks by se (clarified by Youssef). On business
+E's four readouts both rankings pick the placebo readout.
+
+The first test couldn't tell the two rules apart: its fakes set
+`se = width / 3.29`. The new test gives the wider interval the smaller
+se, and it fails under the width rule.
+
+## Fit the converted prior in a family that reaches the draws
+
+*2026-12-11, v0.11.* Business E's TV product draws (5th, 50th, 95th:
+0.984, 4.79, 9.21) lean left on the log scale. No LogNormal reaches
+them: the best misses by 23%, and v0.10's log-moment fit by 59%. A Normal
+truncated at zero misses by 0.3%.
+- The fit minimises the worst relative error over the three quantiles,
+  and is checked against scipy's `truncnorm`.
+- A fit beyond 5% is refused, naming the fallback, rather than passed on
+  silently.
+- The family is a config field (`converted_prior_family`) and every
+  export records it. The same committed config that built E's LogNormal
+  export now builds a truncated Normal, so the old family stays
+  selectable and is tested against the committed export's prior.
+- `statistics.NormalDist.cdf` loses the far lower tail (it returns 0 at
+  −9). The quantiles use `erfc`, and upper-tail probabilities when loc
+  lies many scales below zero, checked against scipy at −7.5, −9 and
+  −20 scales.
+- A config that asks for a calibration must stop when it finds none.
+  The review of this item found that the GitHub fit, exporting to
+  `out/`, would have looked for the registry at `out/experiments` and
+  fitted E's calibrated config uncalibrated without a word.
+- Meridian takes per-channel priors of mixed families as an
+  `IndependentMultivariateDistribution` (read from Meridian 2.2.2's
+  source). That path can't run here (no AVX2), so it is checked with
+  stand-ins locally and by `-m meridian` on GitHub's runner before the
+  fit.

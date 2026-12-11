@@ -11,8 +11,8 @@ methods that didn't disagree), and adds them to the config's own
 - Meridian: an ROI prior per test (``roi``, ``standard_error``,
   ``total_spend`` over the test); go-darks only with ``"calibration_method":
   "lift_over_spend"`` named. With ``"calibration_method":
-  "experiment_prediction"`` each test instead becomes a converted LogNormal
-  ROI prior (``roi_priors``), scaled by measured / the uncalibrated fit's own
+  "experiment_prediction"`` each test instead becomes a converted ROI prior
+  (``roi_priors``; a Normal truncated at zero from v0.11), scaled by measured / the uncalibrated fit's own
   prediction of that experiment (rapid_mmm.converted_prior; needs numpy).
 - PyMC-Marketing and Robyn: lift-test rows (weekly ``x``, ``delta_x``,
   ``delta_y``, ``sigma``); one per treated geo in a geo model, with sigmas
@@ -122,9 +122,15 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
         record["notes"].append("Registry calibration is switched off in the fit config.")
         return config, record
     records = registry.load_all(folder)
-    if not records:
-        return config, record
     method = config.get("calibration_method")
+    if not records:
+        if engine == "meridian" and method == "experiment_prediction":
+            # The config asks for a calibrated fit: an empty or missing
+            # registry must stop it, not fit it uncalibrated in silence.
+            raise ValueError(f'calibration_method "experiment_prediction" found no registered tests '
+                             f"in {portable_path(folder)}: point MMM_EXPERIMENTS (or the config's "
+                             '"experiments") at the registry')
+        return config, record
     if engine == "meridian" and method == "experiment_prediction":
         return _pull_converted(config, records, config_dir=config_dir, channels=channels,
                                period=period, geos=geos, record=record)
@@ -156,7 +162,8 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
                     geos, record: dict) -> tuple[dict, dict]:
     """Meridian's converted prior (calibration_method "experiment_prediction"):
     each matching one-channel record, predicted by the uncalibrated fit's
-    export (``meridian_fit``), becomes a LogNormal ROI prior (``roi_priors``).
+    export (``meridian_fit``), becomes an ROI prior (``roi_priors``): a Normal
+    truncated at zero, or the LogNormal named by ``converted_prior_family``.
     Needs numpy (rapid_mmm.converted_prior)."""
     from . import converted_prior
     from .results import MMMResults
@@ -171,6 +178,12 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
     roi = posterior_roi_draws(fit)
     cols = config.get("coord_to_columns") or {}
     found, notes = registry.matching(records, list(channels), period, list(geos) if geos else None)
+    # v0.11's default; "lognormal" reproduces v0.10's exports, and
+    # "lognormal_median" is the decided fallback (converted_prior).
+    family = config.get("converted_prior_family", "truncated_normal")
+    if family not in converted_prior.FAMILIES:   # a config error, not a per-test refusal
+        raise ValueError(f"converted_prior_family {family!r}: use one of "
+                         f"{', '.join(converted_prior.FAMILIES)}")
     priors, conv, used = [], [], []
     for rec in found:
         if rec["design_type"] == "factorial":
@@ -183,7 +196,8 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
                 geo_col=cols.get("geo", "geo"), date_col=cols.get("time", "date"))
             c = converted_prior.convert(rec, converted_prior.predict_experiment(r, rec, hist),
                                         roi[rec["channel"]],
-                                        seed=int(config.get("calibration_seed", 0)))
+                                        seed=int(config.get("calibration_seed", 0)),
+                                        family=family)
         except ValueError as e:
             notes.append(str(e))
             continue
@@ -191,13 +205,21 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
         priors.append(converted_prior.calibration_entry(c))
         used.append({"id": rec["id"], "revision": rec["revision"],
                      "design_type": rec["design_type"]})
+    if not priors:
+        raise ValueError('calibration_method "experiment_prediction": no registered test became a '
+                         "converted prior, so the fit would be uncalibrated. "
+                         + (" ".join(notes) if notes else "No test matched the data's channels, "
+                            "dates and geos."))
     if len({p["channel"] for p in priors}) < len(priors):
         raise ValueError("several experiments on one channel: combining their ratios isn't built")
     out = dict(config)
     out["roi_priors"] = list(config.get("roi_priors") or []) + priors
+    # The family is stated even when the config leaves it to the default, so
+    # an export says which prior it got (v0.10's exports: a LogNormal).
     record.update(used=used, notes=notes, mode="converted_roi_prior",
                   target=converted_prior.TARGET, label=converted_prior.LABEL,
-                  predicted_from=portable_path(fit), converted=conv)
+                  predicted_from=portable_path(fit), converted=conv,
+                  converted_prior_family=family)
     return out, record
 
 

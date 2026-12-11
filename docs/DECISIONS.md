@@ -575,6 +575,19 @@ From the plan review on 2026-12-11. The plan is
 - **Rejected:** a v0.10.2 carrying only the carry-forward fix.
 - **Where:** `analysis.build_record`; [v0.11 plan, phase 1 item 4](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved); CHANGELOG [Unreleased], Fixed.
 
+### "Wider" means the larger se passed to calibration (2026-12-11, Youssef)
+- **Decision:** under `differ_in_certainty`, the registered lift is the method with the larger `se`, recorded as `chosen_because: "larger se (differ_in_certainty)"`. On equal se the frequentist method is kept, and `chosen_because` says so (Claude's choice, from the second review of item 3).
+- **Clarifies:** the 2026-12-11 rule that such a test calibrates on the wider interval (phase 1 item 2). "Wider" means the larger uncertainty passed to calibration, which uses `sqrt(se² + tau²)`, not the interval's width.
+- **Reason:** the two can rank the methods differently. The placebo readout's interval is from null quantiles and CausalPy's from posterior quantiles; neither need be 3.29 se wide. Raised by the review of items 4 and 2. On business E's four readouts both rankings pick the placebo readout, so E is unchanged.
+- **Rejected:** ranking by interval width (the first build).
+- **Where:** `analysis.build_record`; [v0.11 plan, phase 1 item 2](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved).
+
+### The converted prior's family is explicit and recorded (2026-12-11, Youssef)
+- **Decision:** a fit config's `converted_prior_family` chooses the converted prior: `"truncated_normal"` (the default), `"lognormal"` (v0.10's, kept to reproduce its exports) or `"lognormal_median"` (the decided fallback). Every export records the family it used, and each prior's fitted quantiles beside the draws'.
+- **Reason:** business E's committed `meridian_calibrated.json` now builds a truncated Normal, while its committed export used a LogNormal. The export keeps its LogNormal and isn't rewritten; the config isn't changed either.
+- **Beyond the tolerance (Claude's choice, for review):** a truncated Normal that misses a quantile by more than 5% is refused with the reason, naming the fallback. It is never used beyond the tolerance.
+- **Where:** `converted_prior.convert`, `calibrate._pull_converted`, `meridian_export.roi_prior_components`; CHANGELOG [Unreleased], Changed.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

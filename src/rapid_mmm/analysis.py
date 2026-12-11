@@ -320,8 +320,9 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
 
     The registered estimate is the frequentist method's when it ran
     (PyFixest, or ``placebo_did`` for one treated geo; else CausalPy's),
-    except under ``differ_in_certainty``: then the method with the wider
-    interval, with ``chosen_because`` saying so (v0.11);
+    except under ``differ_in_certainty``: then the method with the larger
+    ``se``, the uncertainty calibration uses, with ``chosen_because`` saying
+    so (v0.11);
     ``structural_sd`` is the placebo check's spread of null effects (tau),
     so a calibration's se is sqrt(se^2 + tau^2).
     """
@@ -332,9 +333,17 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
         why = None
         if analysis.get("verdict") == "differ_in_certainty":
             # The methods agree on the size but only one interval excludes
-            # zero: calibrate on the wider interval's numbers (v0.11).
-            primary = max(res.values(), key=lambda r: r["ci"][1] - r["ci"][0])
-            why = "wider interval (differ_in_certainty)"
+            # zero: calibrate on the more uncertain method's numbers. "More
+            # uncertain" is the larger se, the quantity calibration passes
+            # on (sqrt(se^2 + tau^2)), not the interval's width: placebo and
+            # posterior quantiles needn't be 3.29 se wide (v0.11).
+            top = max(r["se"] for r in res.values())
+            if primary["se"] < top:
+                primary = max(res.values(), key=lambda r: r["se"])
+            # A tie keeps the frequentist method, and says so.
+            tied = sum(r["se"] == top for r in res.values()) > 1
+            why = ("equal se: the frequentist method (differ_in_certainty)" if tied
+                   else "larger se (differ_in_certainty)")
         est = {k: primary[k] for k in ("estimate", "se", "ci", "ci_level")}
         est["method"] = primary["method"]
         if why:

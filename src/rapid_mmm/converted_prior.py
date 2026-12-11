@@ -5,10 +5,18 @@ ROI that Meridian's ROI prior describes. So the uncalibrated fit's own export
 predicts that experiment (``predict_experiment``: the record's region, weeks
 and spend, through the design code's curve and carryover), and the
 channel's ROI draws are scaled draw by draw by measured / predicted, with
-the measured lift drawn from Normal(lift, se). A LogNormal is fitted to the
-product. It is a labelled sensitivity ("converted with the uncalibrated
-fit's own prediction"), never the main route: a scale ratio can't fix a
-shape error in the model's carryover.
+the measured lift drawn from Normal(lift, se). A Normal truncated at zero is
+fitted to the product draws' 5th, 50th and 95th percentiles, and must
+reproduce each within 5% (v0.11, decided 2026-12-11). It is a labelled
+sensitivity ("converted with the uncalibrated fit's own prediction"), never
+the main route: a scale ratio can't fix a shape error in the model's
+carryover.
+
+``family`` (a fit config's ``converted_prior_family``) keeps the other
+fits: ``"lognormal"``, v0.10's LogNormal from the log draws' mean and sd
+(business E's committed calibrated export), and ``"lognormal_median"``,
+the decided fallback (c): a LogNormal matching the median exactly and the
+90% log width, with both tails' errors reported.
 
 Pure Python plus numpy, run here from an export; the calibrated fit itself
 runs where Meridian runs.
@@ -22,6 +30,13 @@ from pathlib import Path
 LABEL = "sensitivity: converted with the uncalibrated fit's own prediction (R13)"
 TARGET = "experiment_prediction"
 MIN_POSITIVE_SHARE = 0.9          # Claude's value, fixed before any business E run
+QUANTILE_TOLERANCE = 0.05         # each of the three quantiles within 5% (decided 2026-12-11)
+FAMILIES = ("truncated_normal", "lognormal", "lognormal_median")
+# The truncated Normal's upper bound, in scales above its loc: a finite
+# bound for Meridian's backend (no mass beyond it in float64), so the prior
+# is a Normal truncated at zero in effect.
+HIGH_SCALES = 40.0
+Z90 = 1.6448536269514722
 
 
 def region_history(weekly_csv: str | Path, channel: str, geos, *, period=None,
@@ -80,13 +95,120 @@ def _lognormal(values) -> dict:
     return {"mu": float(lv.mean()), "sigma": float(lv.std(ddof=1))}
 
 
+def truncated_normal_quantiles(loc: float, scale: float, low: float = 0.0,
+                               high: float | None = None,
+                               probs=(0.05, 0.5, 0.95)) -> list[float]:
+    """Quantiles of Normal(loc, scale) truncated to [low, high] (high None:
+    loc + HIGH_SCALES * scale): loc + scale * Phi^-1(Phi(a) + p (Phi(b) - Phi(a)))."""
+    import math
+    from statistics import NormalDist
+
+    nd = NormalDist()
+
+    def phi(x):   # erfc keeps the lower tail exact (NormalDist.cdf(-9) is 0)
+        return 0.5 * math.erfc(-x / math.sqrt(2))
+
+    high = loc + HIGH_SCALES * scale if high is None else high
+    a, b = (low - loc) / scale, (high - loc) / scale
+    out = []
+    if a > 0:
+        # The bound is above loc: work in upper-tail probabilities, which
+        # keep their precision where Phi(a) rounds to 1 (loc many scales
+        # below zero).
+        qa, qb = phi(-a), phi(-b)
+        for p in probs:
+            u = min(max(qa - p * (qa - qb), 1e-300), 1 - 1e-16)
+            out.append(loc - scale * nd.inv_cdf(u))
+        return out
+    fa, fb = phi(a), phi(b)
+    for p in probs:
+        u = min(max(fa + p * (fb - fa), 1e-300), 1 - 1e-16)
+        out.append(loc + scale * nd.inv_cdf(u))
+    return out
+
+
+def _worst_error(got, want) -> float:
+    return max(abs(g / w - 1) for g, w in zip(got, want))
+
+
+def fit_truncated_normal(q05: float, q50: float, q95: float) -> dict:
+    """The Normal truncated at zero whose 5th, 50th and 95th percentiles are
+    closest to the targets: the smallest worst relative error over the
+    three (Nelder-Mead on loc and log scale from the untruncated Normal's
+    values; deterministic). Returns loc, scale, low, high, its quantiles
+    and the worst error."""
+    import math
+
+    q05, q50, q95 = float(q05), float(q50), float(q95)
+    want = (q05, q50, q95)
+    if not 0 < q05 < q50 < q95:
+        raise ValueError(f"quantiles must be positive and increasing: {want}")
+
+    def f(v):
+        loc, scale = v[0], math.exp(v[1])
+        return _worst_error(truncated_normal_quantiles(loc, scale), want)
+
+    # Nelder-Mead (fixed coefficients and iterations, so the fit is exact to repeat).
+    x0 = [q50, math.log((q95 - q05) / (2 * Z90))]
+    pts = [x0, [x0[0] + 0.1 * q50, x0[1]], [x0[0], x0[1] + 0.1]]
+    vals = [f(p) for p in pts]
+    for _ in range(2000):
+        order = sorted(range(3), key=vals.__getitem__)
+        pts, vals = [pts[i] for i in order], [vals[i] for i in order]
+        if abs(vals[2] - vals[0]) < 1e-12 and max(
+                abs(pts[i][k] - pts[0][k]) for i in (1, 2) for k in (0, 1)) < 1e-10:
+            break
+        c = [(pts[0][k] + pts[1][k]) / 2 for k in (0, 1)]
+        r = [c[k] + (c[k] - pts[2][k]) for k in (0, 1)]
+        fr = f(r)
+        if fr < vals[0]:
+            e = [c[k] + 2 * (c[k] - pts[2][k]) for k in (0, 1)]
+            fe = f(e)
+            pts[2], vals[2] = (e, fe) if fe < fr else (r, fr)
+        elif fr < vals[1]:
+            pts[2], vals[2] = r, fr
+        else:
+            k_ = [c[k] + 0.5 * (pts[2][k] - c[k]) for k in (0, 1)]
+            fk = f(k_)
+            if fk < vals[2]:
+                pts[2], vals[2] = k_, fk
+            else:
+                for i in (1, 2):
+                    pts[i] = [pts[0][k] + 0.5 * (pts[i][k] - pts[0][k]) for k in (0, 1)]
+                    vals[i] = f(pts[i])
+    best = min(range(3), key=vals.__getitem__)
+    loc, scale = pts[best][0], math.exp(pts[best][1])
+    got = truncated_normal_quantiles(loc, scale)
+    return {"loc": loc, "scale": scale, "low": 0.0, "high": loc + HIGH_SCALES * scale,
+            "q05_q50_q95": got, "max_quantile_error": _worst_error(got, want)}
+
+
+def lognormal_median_fit(q05: float, q50: float, q95: float) -> dict:
+    """Fallback (c): a LogNormal with the draws' median exactly and their
+    90% log width; both tails' relative errors reported."""
+    import math
+
+    q05, q50, q95 = float(q05), float(q50), float(q95)
+    mu = math.log(q50)
+    sigma = (math.log(q95) - math.log(q05)) / (2 * Z90)
+    got = lognormal_quantiles(mu, sigma)
+    return {"mu": mu, "sigma": sigma, "q05_q50_q95": got,
+            "tail_errors": [got[0] / q05 - 1, got[2] / q95 - 1],
+            "max_quantile_error": _worst_error(got, (q05, q50, q95))}
+
+
 def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
-            min_positive_share: float = MIN_POSITIVE_SHARE) -> dict:
+            min_positive_share: float = MIN_POSITIVE_SHARE,
+            family: str = "truncated_normal") -> dict:
     """The converted prior for one record: ratio_d = measured_d / predicted_d
     with measured_d ~ Normal(lift, se), times the channel's ROI draw d; a
-    LogNormal fitted to the positive products. Refused (ValueError, with the
-    reason) when the ratio is positive on fewer than ``min_positive_share``
-    of draws: a LogNormal can't carry a sign the model disagrees with."""
+    prior of ``family`` fitted to the positive products (module docstring).
+    Refused (ValueError, with the reason) when the ratio is positive on
+    fewer than ``min_positive_share`` of draws (a positive prior can't
+    carry a sign the model disagrees with), or when the truncated Normal
+    misses a quantile by more than QUANTILE_TOLERANCE."""
+    if family not in FAMILIES:
+        raise ValueError(f"converted_prior_family {family!r}: use one of {', '.join(FAMILIES)}")
     import numpy as np
 
     pred = np.asarray(predicted, dtype=float)
@@ -110,19 +232,44 @@ def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
     def q(a):
         return [round(float(v), 6) for v in np.quantile(a, [0.05, 0.5, 0.95])]
 
+    target = [float(v) for v in np.quantile(prior, [0.05, 0.5, 0.95])]
+    if family == "truncated_normal":
+        tn = fit_truncated_normal(*target)
+        if tn["max_quantile_error"] > QUANTILE_TOLERANCE:
+            raise ValueError(
+                f"experiment {record['id']}: the best Normal truncated at zero misses the product "
+                f"draws' quantiles by {tn['max_quantile_error']:.1%} (tolerance "
+                f"{QUANTILE_TOLERANCE:.0%}); the decided fallback is converted_prior_family "
+                '"lognormal_median"')
+        params = {k: round(tn[k], 6) for k in ("loc", "scale", "low", "high")}
+        # What Meridian receives: the quantiles of the rounded parameters it
+        # is given, and their worst error against the draws.
+        got = truncated_normal_quantiles(*(params[k] for k in ("loc", "scale", "low", "high")))
+        block = {"distribution": "TruncatedNormal", **params,
+                 "q05_q50_q95": [round(v, 6) for v in got],
+                 "max_quantile_error": round(_worst_error(got, target), 6)}
+    elif family == "lognormal_median":
+        lm = lognormal_median_fit(*target)
+        block = {"distribution": "LogNormal", "mu": round(lm["mu"], 6),
+                 "sigma": round(lm["sigma"], 6), "fit": "median and 90% log width (fallback c)",
+                 "q05_q50_q95": lognormal_quantiles(round(lm["mu"], 6), round(lm["sigma"], 6)),
+                 "tail_errors": [round(v, 6) for v in lm["tail_errors"]],
+                 "max_quantile_error": round(lm["max_quantile_error"], 6)}
+    else:   # v0.10's LogNormal from the log draws' mean and sd
+        ln = {k: round(v, 6) for k, v in _lognormal(prior).items()}
+        block = {"distribution": "LogNormal", **ln,
+                 "q05_q50_q95": lognormal_quantiles(ln["mu"], ln["sigma"])}
+    # The product draws it was fitted to, apart from the prior's own quantiles.
+    block["draws_q05_q50_q95"] = q(prior)
     return {"experiment": record["id"], "revision": record["revision"], "channel": record["channel"],
             "measured": {"estimate": float(lift["estimate"]), "se": float(lift["se"]),
                          "weeks": int(record.get("measured_weeks", record["weeks"]))},
             "predicted": {"mean": round(float(pred.mean()), 2), "q05_q50_q95": q(pred)},
             "ratio": {"q05_q50_q95": q(ratio[pos]), "positive_share": round(share, 4)},
             "roi_before": {"q05_q50_q95": q(roi)},
-            "prior": {"distribution": "LogNormal", **(ln := {k: round(v, 6) for k, v in _lognormal(prior).items()}),
-                      # What Meridian receives: the fitted LogNormal's own quantiles.
-                      "q05_q50_q95": lognormal_quantiles(ln["mu"], ln["sigma"]),
-                      # The product draws it was fitted to; skewed on the log
-                      # scale, so their median differs from exp(mu).
-                      "draws_q05_q50_q95": q(prior)},
-            "seed": seed, "label": LABEL}
+            # family: the converted_prior_family that built it; model_info
+            # carries this record (calibration_experiments.converted).
+            "prior": block, "family": family, "seed": seed, "label": LABEL}
 
 
 def lognormal_quantiles(mu: float, sigma: float) -> list[float]:
@@ -132,9 +279,15 @@ def lognormal_quantiles(mu: float, sigma: float) -> list[float]:
 
 
 def calibration_entry(conv: dict) -> dict:
-    """The fit config's ROI-prior entry for meridian_export (a LogNormal per
-    channel, replacing that channel's default ROI prior)."""
-    return {"channel": conv["channel"], "roi_prior": {"mu": conv["prior"]["mu"],
-                                                      "sigma": conv["prior"]["sigma"]},
+    """The fit config's ROI-prior entry for meridian_export, replacing that
+    channel's default ROI prior: a TruncatedNormal (loc, scale, low, high)
+    or a LogNormal (mu, sigma)."""
+    p = conv["prior"]
+    if p["distribution"] == "TruncatedNormal":
+        prior = {"distribution": "TruncatedNormal",
+                 **{k: p[k] for k in ("loc", "scale", "low", "high")}}
+    else:
+        prior = {"mu": p["mu"], "sigma": p["sigma"]}
+    return {"channel": conv["channel"], "roi_prior": prior,
             "experiment": conv["experiment"], "revision": conv["revision"],
             "method": TARGET, "label": LABEL}

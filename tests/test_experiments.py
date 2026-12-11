@@ -407,10 +407,10 @@ def test_an_agreed_result_is_still_registered(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize("freq", ["pyfixest", "placebo_did"])
-def test_differ_in_certainty_registers_the_wider_interval(freq):
+def test_differ_in_certainty_registers_the_more_uncertain_method(freq):
     """Phase 1 item 2: the methods agree on the size but only one interval
-    excludes zero, so calibration takes the wider interval's numbers, here
-    CausalPy's, and says why. ``agree`` keeps the frequentist method's."""
+    excludes zero, so calibration takes the more uncertain method's numbers,
+    here CausalPy's, and says why. ``agree`` keeps the frequentist method's."""
     design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
               "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
               "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
@@ -423,10 +423,48 @@ def test_differ_in_certainty_registers_the_wider_interval(freq):
                                 start_date="2026-07-06", end_date="2026-08-24")
     assert rec["lift"]["method"] == "causalpy" and rec["lift"]["se"] == wide["se"]
     assert rec["lift"]["ci"] == [-200.0, 20.0]
-    assert rec["lift"]["chosen_because"] == "wider interval (differ_in_certainty)"
+    assert rec["lift"]["chosen_because"] == "larger se (differ_in_certainty)"
     agreed = analysis.build_record(design, {**res, "verdict": "agree"}, exp_id="t",
                                    start_date="2026-07-06", end_date="2026-08-24")
     assert agreed["lift"]["method"] == freq and "chosen_because" not in agreed["lift"]
+
+
+@pytest.mark.parametrize("freq", ["pyfixest", "placebo_did"])
+def test_differ_in_certainty_chooses_by_se_not_by_interval_width(freq):
+    """"More uncertain" is the larger se, the number calibration uses
+    (sqrt(se^2 + tau^2)). Placebo and posterior quantiles needn't be 3.29 se
+    wide, so here the frequentist interval is the wider one, from heavy
+    placebo tails, while CausalPy has the larger se: CausalPy is registered.
+    Choosing by width would register the smaller se."""
+    design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
+              "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
+              "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
+    heavy_tails = {**_res(freq, -100.0, -210.0, 15.0), "se": 40.0}      # width 225
+    posterior = {**_res("causalpy", -95.0, -150.0, -40.0), "se": 60.0}  # width 110
+    assert analysis.verdict(heavy_tails, posterior)[0] == "differ_in_certainty"
+    res = {"methods": {freq: heavy_tails, "causalpy": posterior},
+           "verdict": "differ_in_certainty", "summary": ""}
+    rec = analysis.build_record(design, res, exp_id="t", start_date="2026-07-06",
+                                end_date="2026-08-24")
+    assert rec["lift"]["method"] == "causalpy" and rec["lift"]["se"] == 60.0
+
+
+@pytest.mark.parametrize("order", ["causalpy_first", "frequentist_first"])
+def test_differ_in_certainty_on_equal_se_keeps_the_frequentist_method_and_says_so(order):
+    """Second review: on a tie, max() took whichever method came first and
+    still said "larger se"."""
+    design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
+              "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
+              "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
+    a = {**_res("pyfixest", -100.0, -190.0, -10.0), "se": 50.0}
+    b = {**_res("causalpy", -95.0, -180.0, 5.0), "se": 50.0}
+    methods = {"causalpy": b, "pyfixest": a} if order == "causalpy_first" else \
+        {"pyfixest": a, "causalpy": b}
+    res = {"methods": methods, "verdict": "differ_in_certainty", "summary": ""}
+    rec = analysis.build_record(design, res, exp_id="t", start_date="2026-07-06",
+                                end_date="2026-08-24")
+    assert rec["lift"]["method"] == "pyfixest"
+    assert rec["lift"]["chosen_because"] == "equal se: the frequentist method (differ_in_certainty)"
 
 
 def test_analyze_experiment_reads_a_records_measured_weeks_by_default(monkeypatch, tmp_path):

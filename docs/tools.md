@@ -120,7 +120,10 @@ equivalent review, so its exporter builds three checks itself: convergence
 (R-hat), divergent transitions and goodness of fit. When the model was fitted
 with a holdout, the fit is split into `train` and `test`, and the test numbers
 are the ones that show whether the model predicts weeks it hasn't seen.
-Channels a check flags also carry the warning in `get_channel_roi`.
+Channels a check flags also carry the warning in `get_channel_roi`. The
+verdict is a screen, not a sign-off: it summarises the model's own checks
+against fixed thresholds, so a "Healthy" model can still be wrong if, say,
+an important driver is missing from the data.
 
 **What media adds.** With a [no-media benchmark](evidence.md#no-media-benchmark-arima)
 loaded, `what_media_adds` sets the model's holdout MAPE against a forecast
@@ -130,7 +133,9 @@ same** within ±5%, and **worse** otherwise. Anything but "better" adds a
 warning, and a model that would be "Healthy" becomes "Usable with caution".
 The MMM saw the held-out weeks' actual spend and controls, so beating the
 benchmark is necessary, not sufficient, evidence that the media effects are
-right. It isn't comparable when the two held out different weeks.
+right: the benchmark rules models out, it can't rule them in. With a short
+holdout (8 or 9 weeks) the MAPE gap is noisy, which is why "about the same"
+covers ±5%. It isn't comparable when the two held out different weeks.
 
 A real case of the benchmark doing its job: the Robyn fit saved in
 `tests/fixtures/robyn_3_12_1` is deliberately under-trained, a quick test
@@ -340,7 +345,9 @@ rather than the point curve:
 
 The draw-based searches start from the better of the mean plan and current
 spend and move budget between pairs of channels in steps from 1/50 to 1/1000
-of the budget; on the samples each takes under 0.1 seconds. Here is the PyMC
+of the budget; on the samples each takes under 0.1 seconds. A grid search
+finds a very good plan, not a proven best one, and the `min_prob_gain`
+floor ranks plans on the point-estimate curve within the floor. Here is the PyMC
 sample, the model most bullish on TV, with each channel limited to ±20%:
 
 | Plan | Search | Social | TV | Expected gain (90% interval) | P(gain) | 10th-percentile gain |
@@ -535,7 +542,9 @@ the MMMs find it causes; social starts journeys, so last-click barely sees it
 only social rarely convert, and even Markov, the most generous to it, gives
 it less. TV leaves no
 clicks, so it's left out rather than shown as zero. When an MMM's outcome
-isn't revenue, the ratio uses MTA conversions per unit of spend.
+isn't revenue, the ratio uses MTA conversions per unit of spend. A ratio far
+from 1 is expected for search and social, and doesn't by itself say which
+side is right; only an experiment does.
 
 ## `readiness_questionnaire`
 
@@ -966,7 +975,7 @@ S-shaped Robyn Hill curve, the curve follows them, and `get_channel_roi` and
 the dashboard flag it in `curve_shape` rather than smooth it away; they also
 count draws whose curve isn't concave.
 
-Two consequences worth knowing:
+Consequences worth knowing:
 
 - **Numbers between curve points changed in v0.6.** Anything at an exported
   point (current spend, ROI, contribution) is the same; scenarios,
@@ -976,3 +985,8 @@ Two consequences worth knowing:
 - **The optimiser no longer snaps to curve points.** With straight lines the
   slope only changes at a point, so plans landed on them. Now it stops where
   marginal returns are equal, which a test checks.
+- **Curves are aggregate.** Each assumes the channel's historical flighting
+  across geos and weeks. Spend past the last exported point adds nothing.
+  Between the highest weekly spend in the data and that point, the curve
+  comes from the model's prior, and scenarios there are flagged. Robyn's
+  curves are national only.

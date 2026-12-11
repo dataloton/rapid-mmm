@@ -249,8 +249,8 @@ unless another page is named.
 
 Every marketing mix model faces collinear channels, additive assumptions
 and weakly identified curves. Rapid MMM tells you where they affect your
-results: every limitation is documented, and every grade is tested
-against known answers.
+results: every [limitation is documented](docs/validation.md#limitations),
+and every grade is tested against known answers.
 
 Every engine and every grade is tested on synthetic businesses whose
 true answers are known, and the results are published, including where
@@ -261,8 +261,8 @@ grades did about it; [validation](docs/validation.md) has the rest.
 ## Limitations
 
 An MMM's answers can be wrong in ways its intervals don't show, and the
-grades are new. Read the [limitations](docs/validation.md#limitations)
-before acting on a result.
+grades are new. Read the [limitations table](docs/validation.md#limitations),
+which says how Rapid MMM treats each one, before acting on a result.
 
 ## Contributing
 

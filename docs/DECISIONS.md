@@ -588,6 +588,12 @@ From the plan review on 2026-12-11. The plan is
 - **Beyond the tolerance (Claude's choice, for review):** a truncated Normal that misses a quantile by more than 5% is refused with the reason, naming the fallback. It is never used beyond the tolerance.
 - **Where:** `converted_prior.convert`, `calibrate._pull_converted`, `meridian_export.roi_prior_components`; CHANGELOG [Unreleased], Changed.
 
+### Meridian's holdout scaling: measure before raising it upstream (2026-12-11)
+- **Decision:** I don't file an issue with google/meridian about the KPI scaling that includes held-out observations. Phase 1 item 5 first measures how much Meridian's holdout accuracy (R², MAPE) differs between the in-model holdout and the train-only fit on businesses D and E. If the difference is material, I draft a short comment for google/meridian#1233 with those numbers, proposing an opt-in "scale on training data only" setting.
+- **Reason:** google/meridian#1233 (holdout leakage through AKS knot selection) was closed as not a bug. In it, Meridian's support team said the pre-modelling KPI transformation is computed on the full data, holdout included, and that its impact is usually minimal. A new issue without numbers would most likely be closed the same way. Meridian's holdout guide says the held-out KPI doesn't affect the likelihood or posterior, which the scaling contradicts; that is the point a comment would make.
+- **Rejected:** filing the drafted issue now.
+- **Where:** [v0.11 plan, phase 1 item 5](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved). The revised draft is kept outside the repository, unfiled.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

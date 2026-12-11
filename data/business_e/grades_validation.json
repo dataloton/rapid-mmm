@@ -20,7 +20,10 @@
    "n_cd": 51,
    "coverage_cd": 0.7058823529411765,
    "median_rel_error_ab": null,
-   "median_rel_error_cd": 0.39640233868259844
+   "median_rel_error_cd": 0.39640233868259844,
+   "coverage_cd_switch_off": 0.45098039215686275,
+   "coverage_ab_switch_off": null,
+   "coverage_cd_against": "true direct ROI (coverage_cd) and true switch-off ROI (coverage_cd_switch_off); the intervals are switch-off ROI"
   },
   "3_e_tv_and_d_search_at_most_c": {
    "passed": true,
@@ -133,7 +136,8 @@
     "pymc_fit": 6.138,
     "meridian_fit": 8.121
    },
-   "true_direct": 1.364
+   "true_direct": 1.364,
+   "true_switch_off": 3.339
   },
   {
    "channel": "olv",
@@ -161,7 +165,8 @@
     "pymc_fit": 0.982,
     "meridian_fit": 1.925
    },
-   "true_direct": 1.456
+   "true_direct": 1.456,
+   "true_switch_off": 3.729
   },
   {
    "channel": "streaming_video",
@@ -189,7 +194,8 @@
     "pymc_fit": 0.709,
     "meridian_fit": 0.86
    },
-   "true_direct": 1.174
+   "true_direct": 1.174,
+   "true_switch_off": 1.795
   },
   {
    "channel": "social",
@@ -205,7 +211,8 @@
     "pymc_fit": 1.449,
     "meridian_fit": 2.38
    },
-   "true_direct": 1.66
+   "true_direct": 1.66,
+   "true_switch_off": 2.92
   },
   {
    "channel": "search",
@@ -221,7 +228,8 @@
     "pymc_fit": 1.867,
     "meridian_fit": 2.736
    },
-   "true_direct": 2.392
+   "true_direct": 2.392,
+   "true_switch_off": 5.223
   },
   {
    "channel": "pmax",
@@ -237,7 +245,8 @@
     "pymc_fit": 1.273,
     "meridian_fit": 2.431
    },
-   "true_direct": 2.105
+   "true_direct": 2.105,
+   "true_switch_off": 2.215
   },
   {
    "channel": "display_programmatic",
@@ -265,7 +274,8 @@
     "pymc_fit": 0.665,
     "meridian_fit": 0.728
    },
-   "true_direct": 0.701
+   "true_direct": 0.701,
+   "true_switch_off": 0.799
   },
   {
    "channel": "radio_print",
@@ -287,7 +297,8 @@
     "pymc_fit": 2.718,
     "meridian_fit": 3.524
    },
-   "true_direct": 1.161
+   "true_direct": 1.161,
+   "true_switch_off": 1.161
   },
   {
    "channel": "ooh_dooh",
@@ -312,7 +323,8 @@
     "pymc_fit": 1.467,
     "meridian_fit": 0.489
    },
-   "true_direct": 0.759
+   "true_direct": 0.759,
+   "true_switch_off": 1.849
   },
   {
    "channel": "crm",
@@ -331,7 +343,8 @@
     "pymc_fit": 2.582,
     "meridian_fit": 8.333
    },
-   "true_direct": 24.28
+   "true_direct": 24.28,
+   "true_switch_off": 24.28
   }
  ],
  "failing_models": [

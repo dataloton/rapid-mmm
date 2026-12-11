@@ -264,3 +264,26 @@ without `truth.json`. Any read of a file named like a truth file is also
 refused, so the test fails both when the tool needs the file and when it
 merely opens it. Apart from the paths, the copy's output equals the
 committed files.
+
+## Switch-off intervals cover the direct truth more often than the switch-off truth
+
+*2026-12-10, v0.10.0.* The exports' ROI is switch-off ROI, so coverage
+against the true switch-off ROI looked like the like-for-like check.
+`validate_grades.py` now reports it beside the direct figure (criterion 2
+still reads direct coverage; no threshold changed). On D and E's 51
+healthy C/D results:
+
+- against the true direct ROI: 36 of 51 covered (71%);
+- against the true switch-off ROI: 23 of 51 (45%); D 6 of 21, E 17 of 30.
+  17 intervals sit below the switch-off truth, 11 above.
+- 14 results cover direct but not switch-off (D's influencer, OLV and
+  social; E's OLV, OOH and streaming video), 1 the reverse (D's audio).
+
+**Why:** a model with a smooth baseline absorbs part of the slow brand
+effect, so its "switch-off" ROI mostly measures the shorter-term part,
+near direct ROI (see
+[judge a short-term model against the direct part](datasets.md#judge-a-short-term-model-against-the-direct-part)).
+A definition label doesn't say which truth an estimate tracks: report
+coverage against both, with the reason, and don't call either one like
+for like without checking. Business E's TV sits above even the
+switch-off truth, so its comparison holds on either.

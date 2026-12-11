@@ -126,7 +126,8 @@ Changed when it lands.
     reasons: 3 units can't separate anything, and the criterion measured
     point error, which the grades don't claim. Criterion 2 is now A/B
     interval coverage (≥ 80%, judged from 8 A/B units), and C/D coverage
-    is reported.
+    is reported against both the true direct ROI (36 of 51, 71%) and the
+    true switch-off ROI (23 of 51, 45%); the criterion still reads direct.
   - **Agreement.** An inconclusive verdict is C, not B.
   - **Blind spots.** The collinear-pair blind spot needs a flagged pair.
   - **Stability.** Contraction uses 1,000 prior and posterior draws per

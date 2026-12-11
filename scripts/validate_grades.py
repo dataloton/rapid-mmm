@@ -40,24 +40,33 @@ ROUND_1 = {
 }
 
 
-def truth_direct(name: str) -> dict[str, float]:
+def truth_roi(name: str, kind: str = "direct") -> dict[str, float]:
+    """Each model input's true ROI of one kind: "direct" (the criteria's
+    target) or "switch_off" (the exports' own definition, the like-for-like
+    comparison for coverage)."""
     t = json.loads((ROOT / "data" / name / "truth.json").read_text(encoding="utf-8"))["roi_split"]
     rows = t.get("main_model_inputs") or {k: v for k, v in t.items() if isinstance(v, dict)}
-    return {c: float(v["direct"]) for c, v in rows.items()}
+    return {c: float(v[kind]) for c, v in rows.items()}
+
+
+def truth_direct(name: str) -> dict[str, float]:
+    return truth_roi(name, "direct")
 
 
 def rows_for(name: str) -> tuple[list[dict], dict]:
     g = json.loads((ROOT / "data" / name / "grades.json").read_text(encoding="utf-8"))
-    truth = truth_direct(name)
+    truth, truth_so = truth_direct(name), truth_roi(name, "switch_off")
     rows = []
     for m, v in g["models"].items():
         for ch, c in v["channels"].items():
-            t = truth[ch]
+            t, t_so = truth[ch], truth_so[ch]
             lo, hi = c["roi_ci"] or (None, None)
             rows.append({"dataset": name, "model": m, "healthy": m in g["healthy_models"], "channel": ch,
                          "grade": c["roi_grade"], "set_by": c["set_by"], "roi": c["roi"], "roi_ci": c["roi_ci"],
                          "true_direct": t, "rel_error": abs(c["roi"] - t) / t,
                          "covers": lo is not None and lo <= t <= hi,
+                         "true_switch_off": t_so,
+                         "covers_switch_off": lo is not None and lo <= t_so <= hi,
                          "kb": [e["id"] for e in c["components"]["kb"]["value"]["entries"]],
                          "experiment": c["components"]["experiment"]["level"]})
     return rows, g
@@ -80,6 +89,14 @@ def coverage_criterion(units: list[dict]) -> tuple[dict, dict]:
     disc = {"n_cd": len(cd), "coverage_cd": sum(r["covers"] for r in cd) / len(cd) if cd else None,
             "median_rel_error_ab": statistics.median([r["rel_error"] for r in ab]) if ab else None,
             "median_rel_error_cd": statistics.median([r["rel_error"] for r in cd]) if cd else None}
+    # Also reported, not judged: the same coverage against the true
+    # switch-off ROI, the definition the intervals are in (like for like).
+    # The criterion above stays on direct ROI.
+    if all("covers_switch_off" in r for r in units):
+        share = lambda rs: sum(r["covers_switch_off"] for r in rs) / len(rs) if rs else None
+        disc |= {"coverage_cd_switch_off": share(cd), "coverage_ab_switch_off": share(ab),
+                 "coverage_cd_against": "true direct ROI (coverage_cd) and true switch-off ROI "
+                                        "(coverage_cd_switch_off); the intervals are switch-off ROI"}
     return crit, disc
 
 
@@ -118,13 +135,14 @@ def main() -> int:
     failures = [k for k, v in report.items() if "passed" in v and v["passed"] is False]
 
     for name in ("business_d", "business_e"):
-        g, truth = gs[name], truth_direct(name)
+        g, truth, truth_so = gs[name], truth_direct(name), truth_roi(name, "switch_off")
         table = []
         for ch, h in g["headline"].items():
             ests = {r["model"]: round(r["roi"], 3) for r in all_rows
                     if r["dataset"] == name and r["channel"] == ch and r["healthy"]}
             table.append({"channel": ch, "headline": h.get("roi_grade"), "curve": h.get("curve_grade"),
-                          "binding": h.get("set_by"), "estimates": ests, "true_direct": round(truth[ch], 3)})
+                          "binding": h.get("set_by"), "estimates": ests, "true_direct": round(truth[ch], 3),
+                          "true_switch_off": round(truth_so[ch], 3)})
         out = {"round": 2, "criteria": report, "failed": failures,
                "not_judged": [k for k, v in report.items() if v.get("judged") is False],
                "round_1": ROUND_1, "table": table,

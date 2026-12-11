@@ -20,7 +20,10 @@
    "n_cd": 51,
    "coverage_cd": 0.7058823529411765,
    "median_rel_error_ab": null,
-   "median_rel_error_cd": 0.39640233868259844
+   "median_rel_error_cd": 0.39640233868259844,
+   "coverage_cd_switch_off": 0.45098039215686275,
+   "coverage_ab_switch_off": null,
+   "coverage_cd_against": "true direct ROI (coverage_cd) and true switch-off ROI (coverage_cd_switch_off); the intervals are switch-off ROI"
   },
   "3_e_tv_and_d_search_at_most_c": {
    "passed": true,
@@ -139,7 +142,8 @@
     "pymc_plan": 0.432,
     "meridian_plan_11c": 1.225
    },
-   "true_direct": 0.8
+   "true_direct": 0.8,
+   "true_switch_off": 1.569
   },
   {
    "channel": "olv",
@@ -167,7 +171,8 @@
     "pymc_plan": 0.631,
     "meridian_plan_11c": 0.772
    },
-   "true_direct": 0.7
+   "true_direct": 0.7,
+   "true_switch_off": 1.322
   },
   {
    "channel": "search",
@@ -195,7 +200,8 @@
     "pymc_plan": 15.029,
     "meridian_plan_11c": 18.117
    },
-   "true_direct": 1.5
+   "true_direct": 1.5,
+   "true_switch_off": 1.5
   },
   {
    "channel": "social",
@@ -217,7 +223,8 @@
     "pymc_plan": 1.421,
     "meridian_plan_11c": 0.705
    },
-   "true_direct": 1.399
+   "true_direct": 1.399,
+   "true_switch_off": 1.81
   },
   {
    "channel": "display",
@@ -233,7 +240,8 @@
     "pymc_plan": 1.363,
     "meridian_plan_11c": 1.311
    },
-   "true_direct": 0.45
+   "true_direct": 0.45,
+   "true_switch_off": 0.45
   },
   {
    "channel": "audio",
@@ -261,7 +269,8 @@
     "pymc_plan": 1.843,
     "meridian_plan_11c": 2.561
    },
-   "true_direct": 0.651
+   "true_direct": 0.651,
+   "true_switch_off": 1.243
   },
   {
    "channel": "influencer",
@@ -289,7 +298,8 @@
     "pymc_plan": 0.791,
     "meridian_plan_11c": 0.657
    },
-   "true_direct": 1.103
+   "true_direct": 1.103,
+   "true_switch_off": 1.68
   }
  ],
  "failing_models": []

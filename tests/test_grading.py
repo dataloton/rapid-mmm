@@ -389,6 +389,41 @@ def test_coverage_criterion_is_judged_only_from_8_ab_units():
     assert crit["coverage_ab"] == 0.75 and crit["passed"] is False
 
 
+def test_coverage_is_also_reported_against_switch_off_without_changing_the_criterion():
+    import validate_grades as vg
+
+    unit = lambda g, cov, so: {"grade": g, "covers": cov, "covers_switch_off": so, "rel_error": 0.1}
+    units = [unit("C", False, True)] * 3 + [unit("D", True, True)] + [unit("B", False, True)] * 8
+    crit, disc = vg.coverage_criterion(units)
+    assert disc["coverage_cd"] == 0.25 and disc["coverage_cd_switch_off"] == 1.0
+    assert disc["coverage_ab_switch_off"] == 1.0
+    # criterion 2 still reads direct coverage only
+    assert crit["coverage_ab"] == 0.0 and crit["passed"] is False
+    # without switch-off fields (older units) nothing new is reported
+    _, disc = vg.coverage_criterion([{"grade": "C", "covers": True, "rel_error": 0.1}])
+    assert "coverage_cd_switch_off" not in disc
+
+
+@pytest.mark.parametrize("name", ["business_d", "business_e"])
+def test_committed_validation_covers_switch_off_from_truth(name):
+    """grades_validation.json's switch-off coverage matches a count from the
+    committed grades and truth, computed here independently."""
+    import validate_grades as vg
+
+    v = json.loads((ROOT / f"data/{name}/grades_validation.json").read_text(encoding="utf-8"))
+    rows = []
+    for b in ("business_d", "business_e"):
+        g = json.loads((ROOT / f"data/{b}/grades.json").read_text(encoding="utf-8"))
+        so = vg.truth_roi(b, "switch_off")
+        for m in g["healthy_models"]:
+            for ch, c in g["models"][m]["channels"].items():
+                if c["roi_grade"] in ("C", "D"):
+                    lo, hi = c["roi_ci"]
+                    rows.append(lo <= so[ch] <= hi)
+    assert v["criteria"]["discrimination"]["coverage_cd_switch_off"] == pytest.approx(sum(rows) / len(rows), rel=1e-9)
+    assert all("true_switch_off" in r for r in v["table"])
+
+
 def test_swap_pairs_reads_each_models_chains_on_correlated_pairs():
     diag = {"checks": [{"check": "collinearity.pairs", "details": {"pairs": [
         {"a": "tv", "b": "olv", "raw": {"within_geo": 0.57, "national": 0.58}},

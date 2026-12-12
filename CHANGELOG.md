@@ -29,9 +29,33 @@ have the details. All data in the repo is synthetic.
     every number is identical in both.
   - **Run files:** for businesses A, C, D and E (`report.json`), with
     snapshots of each slide model.
-  - **Still to come:** the appendix and budget scenarios (stage 1b),
-    driver contributions (stage 2), PowerPoint (stage 3), the planner
-    (stage 4). [The plan](docs/design/report_plan.md).
+  - **Still to come:** driver contributions (stage 2), PowerPoint
+    (stage 3), the planner (stage 4). [The plan](docs/design/report_plan.md).
+
+- **The client report, stage 1b: budget scenarios and the appendix.**
+  The report now has all of the reference's 53 slides, plus one more.
+  - **Budget scenarios:** three presets (cut, flat, best case), each
+    solved exactly on the healthy models' mean curves and scored on
+    every model's draws. Profit is labelled with the margin. Moves on
+    D-graded channels are flagged "test first".
+  - **Business constraints:** these go in the run file. You can lock
+    spend, set channel bounds, give vendor minimums by media column, set
+    region totals and set funnel-group shares. A scenario that can't
+    meet them names the conflict. A7 shows the unconstrained and
+    constrained plans side by side, with the cost of the constraints
+    and of each binding one. Funnel and regional splits use historical
+    shares and say so.
+  - **A7b:** a new slide asking whether the engines agree on the
+    allocation. It checks direction, size and order, and scores each
+    engine's plan under the others.
+  - **Appendix:** region pages and region scenarios; deep dives per
+    channel; effectiveness, vendors and creative (from the media detail
+    file); the experiments register; data checks; and model health,
+    where a failed model is named with its failing check and never
+    given a number. Price and promotion (A10) and returns by creative
+    (A14) carry the illustrative banner until their exports exist.
+  - Business A's decision box no longer says to wait for a test when
+    there is none.
 
 - **A readout for a test with one treated geo** (`placebo_did`).
   PyFixest's CRV3 errors can't be computed with a single treated geo, so

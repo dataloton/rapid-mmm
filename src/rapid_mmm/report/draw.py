@@ -699,6 +699,7 @@ DRAW = {"cover": draw_cover, "agenda": draw_agenda, "exec": draw_exec, "question
 
 
 def lay_out(s: Slide) -> list[dict]:
+    from .draw_appendix import DRAW_MORE
     c, top = frame(s)
-    DRAW[s.kind](c, s, top)
+    (DRAW.get(s.kind) or DRAW_MORE[s.kind])(c, s, top)
     return c.prims

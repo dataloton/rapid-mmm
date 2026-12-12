@@ -181,23 +181,30 @@ def test_illustrative_banner_exactly_when_validation_is_absent(reports):
     e = reports["business_e"]
     inp = rdata.load(ROOT / RUNS["business_e"])
     assert inp.validation is None
-    banners = [s.kind for s in e.slides if s.banner]
-    assert banners == ["waterfall"]
+    banners = [s.kicker for s in e.slides if s.banner]
+    # The waterfall (stage 1a), and A10 and A14 (stage 1b: their exports are stage 2).
+    assert banners == ["WHY REVENUE CHANGED", "A10 · PRICE, PROMOTION & AVAILABILITY", "A14 · RETURNS BY CREATIVE"]
 
 
 # ---------- slide order against the reference ----------
 
-def test_e_follows_the_reference_business_section(reports):
+def test_e_follows_the_reference(reports):
+    """Report plan section 8: E's kickers are the reference's 53 slides', in
+    order, with A7b (engine allocation agreement) inserted after A7. The
+    cover and the appendix divider carry no kicker in the reference."""
     ref = (ROOT / "docs" / "design" / "report_reference.html").read_text(encoding="utf-8")
     secs = re.findall(r'<section class="slide[^"]*">(.*?)</section>', ref, re.S)
+    assert len(secs) == 53
     kick = []
-    for s in secs[1:15]:
+    for s in secs:
         m = re.search(r'class="kicker[^"]*"[^>]*>(.*?)<', s)
-        kick.append(unescape(m.group(1)))
-    # Slide 13 (budget scenarios) is stage 1b.
-    kick = [k for k in kick if not k.startswith("BUDGET SCENARIOS")]
-    mine = [s.kicker for s in reports["business_e"].slides[1:]]
-    assert mine == kick
+        kick.append(unescape(m.group(1)) if m else None)
+    a7 = kick.index("A7 · SCENARIOS · ALL REGIONS, BY CHANNEL")
+    kick.insert(a7 + 1, "A7b · DO THE ENGINES AGREE ON THE ALLOCATION?")
+    mine = [s.kicker for s in reports["business_e"].slides]
+    assert len(mine) == len(kick)
+    assert [m for m, k in zip(mine, kick) if k is not None] == [k for k in kick if k is not None]
+    assert [s.kind for s, k in zip(reports["business_e"].slides, kick) if k is None] == ["cover", "divider"]
 
 
 def test_headlines_name_their_rule(reports):

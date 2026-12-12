@@ -350,7 +350,14 @@ def executive(f: Facts) -> Slide:
     nv = f.need_variation()
     if nv:
         steps.append(f"Vary {f.lows(nv)} budgets in planned bursts.")
-    steps.append("Re-run the models once the test reads out.")
+    # Name only what exists: a business with no test to run (business A) is
+    # never told to wait for one.
+    if nt:
+        steps.append("Re-run the models once the test reads out.")
+    elif nv:
+        steps.append("Re-run the models once the bursts have run.")
+    else:
+        steps.append("Re-run the models when the next quarter's data is in.")
     if f.ab():
         decision = {"value": f"Act on {f.lows(f.ab())}; test the rest.",
                     "note": "Only channels graded A or B carry budget moves."}
@@ -1117,14 +1124,19 @@ def build(inp: Inputs) -> tuple[list[Slide], list[str]]:
         for s in slides:
             s.data.setdefault("footer", _footer(inp))
         return slides, ["Every model fails the shared health standard: only the cover and a notice are shown."]
+    from . import appendix
     f = Facts(inp)
     slides, notes = [], []
-    for b in BUILDERS:
+    for b in BUILDERS[:BUILDERS.index(curves) + 1] + [appendix.scenarios_overview] \
+            + BUILDERS[BUILDERS.index(curves) + 1:]:
         s = b(f)
         if s is None:
             notes.append(f"{b.__name__}: left out (its input isn't in the run file).")
             continue
         slides.append(s)
+    more, more_notes = appendix.build(f)
+    slides += more
+    notes += more_notes
     footer = _footer(inp)
     for s in slides:
         s.data.setdefault("footer", footer)

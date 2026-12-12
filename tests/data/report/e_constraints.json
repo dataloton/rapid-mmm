@@ -1,0 +1,21 @@
+{
+  "presets": "default",
+  "constraints": {
+    "locked": {
+      "ooh_dooh": {"spend": 1200000, "reason": "Transit shelter contract to Dec 2027"}
+    },
+    "channel_bounds": {
+      "tv": {"min": 2000000, "max": 6000000},
+      "search": {"min": 1500000}
+    },
+    "vendor_minimums": [
+      {"column": "ctv_spend", "vendor": "Roku", "min": 400000, "reason": "Upfront commitment"}
+    ],
+    "region_totals": {
+      "atlantic": {"min": 1500000, "max": 2500000},
+      "ontario": {"max": 10500000}
+    },
+    "funnel_groups": {"brand": ["Upper"], "mid": ["Mid"], "performance": ["Lower"]},
+    "group_shares": {"brand": {"min": 0.25}, "performance": {"max": 0.40}}
+  }
+}

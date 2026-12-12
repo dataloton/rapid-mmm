@@ -50,3 +50,43 @@ these problems into the tests.
 `SHA256SUMS` therefore ship without a package-data setting. I confirmed
 this by building a wheel and listing it. `tests/test_report.py` checks
 that nothing in `pyproject.toml` excludes them.
+
+## Greedy allocation isn't optimal under linear constraints
+
+*2026-12-12, v0.11.* The first scenario engine moved budget in small
+steps to the best next dollar, then swapped pairs. On concave curves
+with only per-channel bounds that finds the optimum. With region totals
+and funnel shares it does not: removing business E's Atlantic minimum
+gave a plan with 292k less revenue, which a correct optimum can never
+do, because removing a constraint only widens the feasible set.
+
+The plans are now solved exactly. Each pooled curve is cut into linear
+pieces with falling slopes, and a linear program (scipy's HiGHS) picks
+the spend on each piece under every constraint. The step search is kept
+only for curves that aren't concave, or with synergy, where pieces don't
+apply. `tests/test_report_scenarios.py` checks:
+
+- the LP against an exhaustive grid on a three-channel case, with and
+  without linear constraints;
+- that relaxing any constraint that narrows the band never lowers
+  revenue.
+
+A constraint can also widen a band, for example a lock below the preset's
+floor. Relaxing that one can lower revenue, so the slides say it "widens
+the band" and never show a negative cost.
+
+## Measure a spend change against its own scope
+
+*2026-12-12, v0.11.* The region scenario slides plan each region on its
+own curves. Their cards first computed the "biggest moves" against
+national spend, so Atlantic's out of home showed −97% in a band whose
+floor is −50%. Every number on the card was right except the one baseline.
+
+Each card, region chart and A7 cell now records its scope and channel.
+`scope_problems` in `tests/test_report_scenarios.py` recomputes every
+shown change from that scope's own spend. It requires each change to lie
+inside its preset's band unless a constraint widens it there; such a
+change must carry the "widened by a constraint" flag. To make it fail
+once, a test puts regional cards back on the national baseline (48
+problems). Stripping the flags from the constrained slides gave 4
+problems.

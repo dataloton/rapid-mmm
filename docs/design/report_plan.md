@@ -150,7 +150,7 @@ below (section 9).
   outside the training weeks' weekly range is marked as extrapolation,
   with the dashboard's rule.
 
-### 5a. Business constraints (stage 1b; added 2026-12-12, format for approval)
+### 5a. Business constraints (stage 1b; format approved 2026-12-12)
 
 Constraints are set per run in `report.json` under `scenarios.constraints`.
 Every amount is in the run's currency per year, the same annualised basis
@@ -158,29 +158,48 @@ the scenarios report.
 
 | Constraint | Applies as | Needs |
 | --- | --- | --- |
-| Locked channel | spend fixed at the amount (min = max); it can't move in any preset | — |
-| Channel min / max | currency bounds, intersected with the preset's multipliers (0.7×–1.3× etc.) | — |
-| Vendor minimum | raises the channel's floor by the vendor's minimum. The split between a channel's vendors isn't optimised: the models have one curve per channel | media detail with a `vendor` column |
-| Region total | min / max on a region's total spend across channels | an engine that exports regions (hb today); the other engines score the national plan only |
-| Brand vs performance | min / max share of total spend tagged brand; spend split by each channel's historical funnel shares, not measured by the models | media detail with a `funnel` column |
+| Locked channel | spend fixed at the amount (min = max) in every preset, counted inside the preset's total | — |
+| Channel min / max | currency bounds; they override the preset's multipliers | — |
+| Vendor minimum | keyed by media column; the model channel that column feeds can't fall below the sum of its vendors' minimums. The split between vendors isn't optimised: the models have one curve per channel | media detail with a `vendor` column; `media_columns` (media column → model channel) in the run file |
+| Region total | min / max on a region's total spend across channels; each channel's spend split by its historical regional shares (weekly data), not measured by the models | weekly data with a geo column |
+| Funnel group shares | three groups (brand, mid, performance) mapped from funnel tags, each with an optional min / max share of total spend; spend split by each channel's historical funnel shares, not measured by the models | media detail with a `funnel` column |
+
+Decisions on 2026-12-12 (recorded in DECISIONS):
+1. **Funnel: three groups.** `funnel_groups` maps tags to groups;
+   `group_shares` gives optional bounds per group.
+2. **Vendor minimums are keyed by media column.** The vendor must exist
+   in that column of the media detail. If it doesn't, the build stops
+   and lists the column's vendors.
+3. **Locked spend counts inside each preset's total.** The slide states
+   the effective change on unlocked spend, e.g. "total −20%; unlocked
+   −27% because 1.2M is contracted". If the unlocked channels can't
+   absorb the change within their bounds, the scenario stops and names
+   the conflict.
+4. **Currency bounds override the preset's multipliers.** A bound that
+   takes a channel beyond its observed spend range is flagged as
+   extrapolation on the slide (the dashboard's weekly-range rule). A
+   scenario stops only when the constraints are truly infeasible, for
+   example when the minimums exceed the total, and the slide names the
+   conflict.
+5. **§5b's thresholds are fixed:** hold means within ±5% of current
+   spend, and sizes agree within a factor of 1.5. They are recorded in
+   DECISIONS before any engine's optimum is computed.
 
 - **Funnel tags are spend shares, not channel labels: an assumption,
   labelled.** On business E nearly every channel spans tags (TV 27%
   upper, 39% mid, 34% lower; search 27% upper). So a channel's spend
-  counts towards brand and performance in its historical funnel shares,
+  counts towards each funnel group in its historical funnel shares,
   spend-weighted from the media detail over the analysis period. This
   assumes a channel's funnel mix stays as it was when its budget moves.
-  - **Where it's labelled:** wherever the brand / performance split
-    appears, the plan, the scenario slides (13, 31, 31b) and the planner,
-    with this footnote: "Brand / performance split: spend divided by each
-    channel's historical funnel shares (media detail), not measured by
-    the models."
+  - **Where it's labelled:** wherever the funnel split appears: the plan,
+    the scenario slides (13, 31, 31b) and the planner. The footnote reads:
+    "Funnel split: spend divided by each channel's historical funnel
+    shares (media detail), not measured by the models."
   - **The test:** that footnote is present on every slide that shows the
     split or a plan built under it.
-- **Infeasible constraints stop that scenario.** For example, when locked
-  spend plus the minimums exceed the preset's total, the slide names the
-  constraints that conflict and by how much. A constraint is never relaxed
-  silently.
+- **Infeasible constraints stop that scenario.** The slide names the
+  constraints that conflict and by how much. A constraint is never
+  relaxed silently.
 - **Each scenario reports two plans:**
   - the unconstrained optimum: the preset's own bounds only, the
     multipliers and the curves' data range;
@@ -195,15 +214,24 @@ the scenarios report.
     comes from relaxing that one alone. These single costs don't add up to
     the total, and the slide says so.
   - A cost whose 90% range includes zero is worded "no measurable cost".
-- **Allocation under constraints:** the same greedy marginal step.
-  - Locked channels and floors are placed first, then each step goes to
-    the best channel that breaks no constraint.
-  - Region totals and the brand share are checked at every step, with
-    pairwise rebalancing afterwards.
-  - A test checks the result against an exhaustive grid on a three-channel
-    case, and that every constraint holds in every plan.
+- **Allocation (changed 2026-12-12, approved):** an LP runs on the pieces
+  of the pooled curves that the greedy step would take. It is exact on
+  concave curves, and every plan is solved this way so plans compare on
+  one footing. The greedy step (floors first, then the best channel that
+  breaks no constraint, then pairwise rebalancing) remains only for
+  curves that aren't concave on their band and for synergy terms.
+  - Why: under regional and funnel limits the greedy step gave a wrong
+    answer (business E: relaxing the Atlantic minimum lowered revenue).
+  - A test checks the result against an exhaustive grid on a
+    three-channel case, and that every constraint holds in every plan.
+- **Region totals are an assumption too, labelled like the funnel
+  split:** "Regional split: spend divided by each channel's historical
+  regional shares (weekly data), not measured by the models."
+- **A constraint that widens a preset's band** (a currency bound beyond
+  the multipliers, a lock outside the band) is shown as "widens the
+  band", with what it adds, never as a negative cost.
 
-**Proposed format (for approval before building):**
+**Format (approved 2026-12-12):**
 
 ```json
 "scenarios": {
@@ -217,25 +245,27 @@ the scenarios report.
       "search": {"min": 1500000}
     },
     "vendor_minimums": [
-      {"channel": "streaming_video", "vendor": "Vendor A", "min": 400000, "reason": "Upfront commitment"}
+      {"column": "ctv_spend", "vendor": "Vendor A", "min": 400000, "reason": "Upfront commitment"}
     ],
     "region_totals": {
       "atlantic": {"min": 1500000, "max": 2500000},
       "ontario": {"max": 9000000}
     },
-    "funnel_split": {
-      "brand_tags": ["Upper", "Mid"],
-      "performance_tags": ["Lower"],
-      "brand_share": {"min": 0.35, "max": 0.50}
-    }
+    "funnel_groups": {"brand": ["Upper"], "mid": ["Mid"], "performance": ["Lower"]},
+    "group_shares": {"brand": {"min": 0.25}, "performance": {"max": 0.40}}
   }
 }
 ```
 
 - Channel and region keys are the export's names; labels come from
   `channel_labels` and `region_labels`.
-- Vendor names must match the media detail. An unknown name stops the
-  build with the list of known names.
+- A vendor minimum's `column` is a media-detail column. It maps to a
+  model channel through the fit config's `channel_columns`. The vendor
+  must appear in that column; if it doesn't, the build stops and lists
+  the column's vendors.
+- `group_shares` needs `funnel_groups`. Every tag in the media detail
+  must belong to exactly one group, or the build stops and lists the
+  unmapped tags.
 - `reason` is optional, and the slide shows it beside the constraint.
 - Without `constraints`, a scenario shows one plan, as before.
 
@@ -257,8 +287,8 @@ the scenarios report.
     are within a factor of 1.5;
   - "same direction" when only the direction matches;
   - "disagree" otherwise.
-- The thresholds (±5% hold, factor 1.5) are proposals. They are fixed
-  before any engine's optimum is computed, and recorded in DECISIONS.
+- The thresholds (±5% hold, factor 1.5) were fixed on 2026-12-12 and
+  recorded in DECISIONS before any engine's optimum was computed.
 - **Headline rule:** the count of channels in each verdict, and the
   largest disagreement by money, e.g. "The engines agree on cutting
   streaming video; they disagree on TV, where one would add 4.2M and

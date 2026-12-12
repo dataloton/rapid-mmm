@@ -673,8 +673,11 @@ From the plan review on 2026-12-11. The plan is
     3. one-click install, a guided fit and the commands;
     4. consensus across engines;
     5. the report's PowerPoint;
-    6. brand to demand;
-    7. GeoX integration (its place in the order isn't set).
+    6. the dashboard merged into the report's HTML, retiring the old one
+       only at parity (added 2026-12-12; before v0.11's release the
+       dashboard is brought up to v0.11);
+    7. brand to demand;
+    8. GeoX integration (its place in the order isn't set).
   - **Then a feature freeze** until the pilot has run. The forecast and
     the interactive planner are deferred until after it, and phases 3
     and 4 come after the freeze.
@@ -723,6 +726,25 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Decision:** the channel-returns axis stays at 0–10, as in the reference. A range beyond the edge is cut there, as before. A middle value beyond the edge is drawn at the edge with its value beside it: business E's CRM 31.4, business D's paid search 15.2–18.2 across its three models.
 - **Rejected:** widening the axis to fit the largest value. On business E that is 0–40, which squeezes every other channel into the first quarter.
 - **Where:** `business.returns`, `draw.draw_returns`.
+
+### Business constraints and engine-agreement thresholds for the scenarios (2026-12-12)
+- **Decision:** the constraint format in [report plan 5a](design/report_plan.md#5a-business-constraints-stage-1b-format-approved-2026-12-12), with five rules:
+  1. **Funnel:** three groups (brand, mid, performance) mapped from funnel tags (`funnel_groups`), each with optional share bounds (`group_shares`). Each channel's spend is divided by its historical funnel shares; the models don't measure the split, and this is labelled wherever the split appears.
+  2. **Vendor minimums are keyed by media column.** A vendor missing from that column stops the build, which lists the column's vendors.
+  3. **Locked spend counts inside each preset's total.** The slide states the effective change on unlocked spend. If the unlocked channels can't absorb the change within their bounds, the scenario stops and names the conflict.
+  4. **Currency bounds override the preset's multipliers.** A bound beyond the observed spend range is flagged as extrapolation. A scenario stops only when the constraints are truly infeasible, and the slide names the conflict.
+  5. **Engine agreement on the allocation ([5b](design/report_plan.md#5b-do-the-engines-agree-on-the-allocation-appendix-slide-stage-1b)):** a channel is on hold when its spend is within ±5% of current spend. Two engines' sizes agree when they are within a factor of 1.5. These were fixed before any engine's optimum was computed.
+  6. **Region totals** use each channel's historical regional split from the weekly data, an assumption labelled like the funnel split. A plan moves a channel's national spend and doesn't move money between regions within a channel.
+  7. **Plans are solved exactly** (approved 2026-12-12). An LP runs on the pieces of the pooled curves that the greedy step would take; it is exact on concave curves. The greedy step alone gave a wrong answer under regional and funnel limits: on business E, relaxing the Atlantic minimum lowered revenue by about 292k a year, which can't happen at a true optimum. The greedy step remains only for curves that aren't concave on their band, or for engines with synergy terms. scipy joins the `report` extra.
+  8. **A constraint can widen a preset's band.** A currency bound overrides the multipliers, and a lock can sit outside the band (business E's out of home is locked at 0.53×, under the 0.7× floor). Removing such a constraint lowers revenue, so the slide says it "widens the band" and shows what it adds, never a negative cost.
+- **Rejected:**
+  - two funnel groups with Mid forced to one side (Mid is the largest tag in most of business E's channels);
+  - region totals scored by hb alone (the constrained plan would no longer be the pooled one);
+  - the greedy step under linear constraints (above);
+  - vendor minimums keyed by model channel (vendors sit on media columns);
+  - applying a preset's change to unlocked spend only;
+  - intersecting currency bounds with the multipliers.
+- **Where:** `src/rapid_mmm/report/scenarios.py` (stage 1b).
 
 ### Business D's report uses the fits its grades use (2026-12-11)
 - **Decision:** D's run file names `hb_plan`, `pymc_plan` and `meridian_plan_11c`, the exports `grades.json` grades. It doesn't name the older `*_fit` exports, which all fail the shared health standard.

@@ -112,6 +112,16 @@ class Inputs:
     weekly: object | None                  # pandas DataFrame
     config: dict | None                    # one fit config: column names
     validation: dict | None                # stage 2 driver validation (absent: illustrative)
+    media_detail: object | None = None     # pandas DataFrame: date, geo, channel_column, vendor, funnel, spend
+    period: str | None = None              # the first export's period, "start/end"
+    left_out_health: dict = field(default_factory=dict)  # key -> {"engine", "health"}: checks only
+    health: dict = field(default_factory=dict)           # healthy key -> standard-applied health
+
+    def period_dates(self) -> tuple[str, str] | None:
+        if not self.period or "/" not in self.period:
+            return None
+        a, b = (x.strip()[:10] for x in self.period.split("/"))
+        return a, b
 
     # ---- helpers used by the slide builders
     @property
@@ -131,7 +141,13 @@ class Inputs:
         return channel.replace("_", " ").capitalize()
 
     def region_label(self, geo: str) -> str:
-        return (self.run.get("region_labels") or {}).get(geo) or geo.replace("_", " ").title()
+        """The run file's label, else the key in words; parts of two letters
+        or fewer are codes (province, state) and stay upper case: ab_calgary
+        -> AB Calgary, nl_pe -> NL PE."""
+        lab = (self.run.get("region_labels") or {}).get(geo)
+        if lab:
+            return lab
+        return " ".join(p.upper() if len(p) <= 2 else p.title() for p in geo.split("_") if p)
 
     def channels(self) -> list[str]:
         """Channels every healthy model has, by spend (largest first)."""
@@ -154,11 +170,15 @@ class Inputs:
                 if channel in m.channels and getattr(m.channels[channel], attr) is not None]
 
 
-def load(run_path: str | Path) -> Inputs:
+def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
+    """Read a run file. ``overrides`` replace its top-level keys (a test
+    config, e.g. ``{"scenarios": {...}}``), so no copy of the run file is
+    needed."""
     run_path = Path(run_path)
     root = run_path.parent
-    run = read_json(run_path)
+    run = {**read_json(run_path), **(overrides or {})}
     models, left_out = {}, {}
+    left_health, all_health = {}, {}   # health only: a left-out model's numbers are never kept
     period = None
     entries = run["models"]
     for key, spec in entries.items():
@@ -170,7 +190,9 @@ def load(run_path: str | Path) -> Inputs:
         status = (apply_standard(r.health).get("status") if r.health else None) or "UNKNOWN"
         if status == "FAIL":
             left_out[key] = status
+            left_health[key] = {"engine": spec["engine"], "health": apply_standard(r.health)}
             continue
+        all_health[key] = apply_standard(r.health) if r.health else {}
         models[key] = model_stats(key, spec["engine"], r, status)
     models = dict(sorted(models.items(), key=lambda kv: ENGINE_ORDER.index(kv[1].engine)
                          if kv[1].engine in ENGINE_ORDER else 99))
@@ -195,11 +217,17 @@ def load(run_path: str | Path) -> Inputs:
     validation = None
     if run.get("driver_validation") and (root / run["driver_validation"]).exists():
         validation = read_json(root / run["driver_validation"])
+    media = None
+    if run.get("media_detail"):
+        import io
+
+        import pandas as pd
+        media = pd.read_csv(io.StringIO(read_text(root / run["media_detail"])))
     run = dict(run)
     if not run.get("period_label") and period:
         run["period_label"] = period_label(period)
     return Inputs(root, run, models, left_out, grades, exps, opt("readout_checks", read_json),
-                  weekly, config, validation)
+                  weekly, config, validation, media, period, left_health, all_health)
 
 
 def period_label(period: str) -> str:

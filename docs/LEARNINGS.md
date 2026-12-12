@@ -164,6 +164,8 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-11 · v0.11 · Compare whole years: when a calendar year has under 52 weeks, use 52-week years counted back from the last week, labelled wherever they stand in for years (business C). [→](learnings/report.md#a-year-comparison-needs-whole-years)
 - 2026-12-11 · v0.11 · Run text rules on every business and check each render by eye before recording a snapshot (A, C and D found four problems E couldn't show). [→](learnings/report.md#check-generated-text-on-every-business-not-only-the-one-it-was-written-on)
 - 2026-12-11 · v0.11 · Hatchling ships every file under the package folder (fonts, OFL.txt); confirm with a built wheel, and test that nothing excludes them. [→](learnings/report.md#the-wheel-ships-every-file-under-the-package-folder)
+- 2026-12-12 · v0.11 · A greedy step allocation isn't optimal under linear constraints (relaxing E's Atlantic minimum lowered revenue by 292k): solve concave plans exactly by LP; relaxing a constraint must never lower the optimum. [→](learnings/report.md#greedy-allocation-isnt-optimal-under-linear-constraints)
+- 2026-12-12 · v0.11 · Measure every shown spend change against its own scope's spend (a region's plan against the region): regional cards on the national baseline showed Atlantic's out of home at −97% in a −50% band; a test now checks every card, chart and A7 cell. [→](learnings/report.md#measure-a-spend-change-against-its-own-scope)
 
 ## Tooling
 

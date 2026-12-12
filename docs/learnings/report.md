@@ -107,3 +107,26 @@ does both: slide 13 lists up to four regions, the appendix gives the
 largest six their own pages, and one table holds the rest. Before
 recording a snapshot, check each slide whose length depends on the data
 on the run with the most items.
+
+## A table that shrinks to fit hides a layout problem
+
+*2026-12-13, v0.11.* With four regions, slide 13's table fit, but in 10
+px type with 8 px ranges; the reference's is 15 px with 13 px ranges.
+The table shrinks its type until its rows fit, so the scenario cards
+above it, 395 px tall against the reference's 305 or so, silently took
+the table's room. Nothing failed, and a glance at the slide shows a
+table, not its size.
+
+The fix makes room above rather than shrinking the type. The cards take
+the reference's sizes (24 px figures, 12 px labels, 13 px model names).
+Each figure column is as wide as its label and range need. The moves
+run down two columns, and a flag goes under its move when it doesn't
+fit beside it. The table sits 14 px under the cards with the
+reference's tighter header. D's tallest card is now 341 px, and the
+table keeps 15 px on D and E.
+
+On a business slide, table text can no longer shrink below 13 px,
+headers and ranges included. A test reads every table on a business
+slide from the laid-out page and fails on text under 13 px, on a table
+that runs into the footnotes, and on slide 13's table below 15 px. The
+appendix may still shrink to 10 px.

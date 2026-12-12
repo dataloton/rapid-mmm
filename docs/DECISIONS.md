@@ -754,6 +754,11 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected:** one page pair per region with no cap (business D had 36 region slides); a "rest of the country" row on slide 13 (the regions' scenario changes are medians and don't add).
 - **Where:** `report.data.Inputs.region_pages`, `report.appendix.region_split` and `_other_regions`; `tests/test_report_regions.py`.
 
+### Business slides' tables keep 13 px or more; slide 13's cards follow the reference's sizes (2026-12-13)
+- **Decision:** on a business slide, no table text goes below 13 px (headers and ranges included). Slide 13's region table is 15 px with 13 px ranges, as in the reference. To make room, the scenario cards take the reference's sizes: 24 px figures, 12 px labels and ranges, 13 px model names and a tighter header. Each figure column is as wide as its label and range need. The biggest moves always run down two columns, and a flag that doesn't fit beside its move goes under it. The table sits 14 px under the cards with the reference's tighter header row. Appendix tables may still shrink to 10 px.
+- **Rejected:** fewer regions on slide 13 (four is what the reference shows); a shorter flag text such as "beyond data" (it would change the wording on every slide that uses the flag); dropping the model-by-model line from the cards (it is the cards' agreement evidence).
+- **Where:** `report.draw_appendix` (`BUSINESS_MIN_TEXT`, `table(min_text=, compact=)`, `_card`, `_kpi_widths`, `_moves`); `tests/test_report.py::test_no_table_text_on_a_business_slide_is_below_13px`.
+
 ### Business D's report uses the fits its grades use (2026-12-11)
 - **Decision:** D's run file names `hb_plan`, `pymc_plan` and `meridian_plan_11c`, the exports `grades.json` grades. It doesn't name the older `*_fit` exports, which all fail the shared health standard.
 - **Also:** the "no model passes" report (a cover and one notice, with no return, ratio or percentage anywhere) is tested on its own fixture: a copy of business E, without its truth file, with every export's max R-hat set to 1.20.

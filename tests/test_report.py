@@ -290,6 +290,43 @@ def test_html_and_pdf_are_deterministic(reports, tmp_path):
         assert a[k].read_bytes() == b[k].read_bytes(), k
 
 
+def _business_tables(report, monkeypatch):
+    """(slide number, slide, text sizes, table bottom, room's bottom) for
+    every table drawn on a business slide, read from the laid-out page."""
+    from rapid_mmm.report import draw, draw_appendix
+    seen, orig = [], draw_appendix.table
+
+    def spy(c, d, x0, top, width, bottom, *a, **k):
+        n0 = len(c.prims)
+        y = orig(c, d, x0, top, width, bottom, *a, **k)
+        seen.append(([p["size"] for p in c.prims[n0:] if p["t"] == "text"], y, bottom))
+        return y
+    monkeypatch.setattr(draw_appendix, "table", spy)
+    out = []
+    for i, s in enumerate(report.slides, 1):
+        if s.section == "business":
+            seen.clear()
+            draw.lay_out(s)
+            out += [(i, s, *t) for t in seen]
+    return out
+
+
+@pytest.mark.parametrize("name", list(RUNS))
+def test_no_table_text_on_a_business_slide_is_below_13px(reports, name, monkeypatch):
+    """The reference's tables are 15 px with 13 px ranges: on a business
+    slide no table text (headers and ranges included) may go below 13 px,
+    and the table ends above the footnotes. Slide 13's region table keeps
+    the reference's 15 px."""
+    tables = _business_tables(reports[name], monkeypatch)
+    for i, s, sizes, y, bottom in tables:
+        assert min(sizes) >= 13, (name, i, s.kicker, min(sizes))
+        assert y <= bottom + 0.5, (name, i, s.kicker, "runs into the footnotes", y, bottom)
+        if s.kind == "scenarios":
+            assert max(sizes) == 15, (name, i, s.kicker, max(sizes))
+    if name in ("business_d", "business_e"):     # their slide 13 has the region table
+        assert [s.kind for _, s, *_ in tables] == ["scenarios"], name
+
+
 def test_charts_carry_their_kind_and_data(reports):
     """Stage 3 draws native PowerPoint charts from the model, so each chart
     keeps its kind and series in the slide data, not only in the layout."""

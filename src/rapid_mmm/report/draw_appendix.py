@@ -28,6 +28,14 @@ def _fit(text: str, w: str, size: float, width: float, floor: float = 11, ls: fl
 
 # ------------------------------------------------------------------ tables
 
+BUSINESS_MIN_TEXT = 13   # the reference's smallest table type (its ranges); its tables are 15 px
+
+
+def _min_text(s: Slide) -> float | None:
+    """Table text on a business slide never goes below 13 px; the appendix
+    may shrink further to fit."""
+    return BUSINESS_MIN_TEXT if s.section == "business" else None
+
 def _cell_lines(cell, width, size):
     if not cell.get("wrap"):
         return 1
@@ -35,26 +43,36 @@ def _cell_lines(cell, width, size):
 
 
 def table(c: Canvas, d: dict, x0: float, top: float, width: float, bottom: float,
-          size: float = 16) -> float:
+          size: float = 16, min_text: float | None = None, compact: bool = False) -> float:
     """A table: ``columns`` [{"label", "w" (share of width), "align"}],
     ``rows`` [{"cells": [{"t", "sub", "tone", "chip", "bold", "wrap", "tag"}],
     "total", "muted", "band"}]. Shrinks the type when the rows don't fit.
+    ``min_text`` (business slides: 13) is the smallest any of its text may
+    get, headers and ranges included; without it the type shrinks to 10.
+    ``compact`` uses the reference's tighter header row (under scenario cards).
     Returns the bottom of the table."""
     cols = d["columns"]
     widths = [col["w"] * width for col in cols]
     head = 14
+    hp0, hp1 = (6, 8) if compact else (9, 11)
+    floor = min_text or 10
+
+    def sub_size(sz):
+        return max(sz * 0.8, min_text or 0)
+
     while True:
         heights = []
         for r in d["rows"]:
             lines = max(_cell_lines(cl, widths[j], size) for j, cl in enumerate(r["cells"]))
             sub = any(cl.get("sub") for cl in r["cells"])
-            heights.append(max(lines * size * 1.3, size * 1.2 + (size * 1.05 if sub else 0)) + size * 0.8)
-        need = 9 + head + 11 + sum(heights)
-        if top + need <= bottom or size <= 10:
+            heights.append(max(lines * size * 1.3, size * 1.2 + (sub_size(size) * 1.3125 if sub else 0))
+                           + size * 0.8)
+        need = hp0 + head + hp1 + sum(heights)
+        if top + need <= bottom or size <= floor:
             break
         size -= 0.5
     # A short table stretches its rows (up to 1.6x) instead of leaving the slide empty.
-    room = bottom - top - (9 + head + 11) - sum(heights)
+    room = bottom - top - (hp0 + head + hp1) - sum(heights)
     if room > 0 and d.get("stretch", True):
         k = min(1.6, 1 + room / sum(heights))
         heights = [h * k for h in heights]
@@ -64,9 +82,10 @@ def table(c: Canvas, d: dict, x0: float, top: float, width: float, bottom: float
         al = col.get("align", "start")
         tx = x + 10 if al == "start" else x + widths[j] - 10 if al == "end" else x + widths[j] / 2
         lab = col["label"].upper()
-        c.text(tx, y + 9 + 12, lab, _fit(lab, "r", head, widths[j] - 14, 9, 0.08), "r", MUTED, al, ls=0.08)
+        hs = _fit(lab, "r", head, widths[j] - 14, min(head, min_text) if min_text else 9, 0.08)
+        c.text(tx, y + hp0 + 12, lab, hs, "r", MUTED, al, ls=0.08)
         x += widths[j]
-    y += 9 + head + 11
+    y += hp0 + head + hp1
     c.line(x0, y, x0 + width, y, INK, 2)
     for r, rh in zip(d["rows"], heights):
         if r.get("total"):
@@ -87,19 +106,22 @@ def table(c: Canvas, d: dict, x0: float, top: float, width: float, bottom: float
             if cl.get("wrap"):
                 c.para(inner, y + 8, widths[j] - (inner - x) - 10, cl["t"], size, wgt, fill, lh=1.3)
             else:
-                base = y + rh / 2 + size * 0.36 - (size * 0.5 if cl.get("sub") else 0)
+                ss = sub_size(size)
+                gap = size * 0.3 + ss * 1.0          # baseline to the range's baseline (1.1x at 0.8)
+                base = y + rh / 2 + size * 0.36 - (gap / 2.2 if cl.get("sub") else 0)
                 tx = inner if al == "start" else x + widths[j] - 10 if al == "end" else x + widths[j] / 2
-                fs = _fit(cl["t"], wgt, size, widths[j] - (inner - x) - 10)
+                fs = _fit(cl["t"], wgt, size, widths[j] - (inner - x) - 10, max(11, min_text or 0))
                 c.text(tx, base, cl["t"], fs, wgt, fill, al)
                 if cl.get("tag"):
                     tag, tc = cl["tag"]
-                    tw = text_width(tag, "b", 12) + 12
+                    ts = max(12, min_text or 0)
+                    tw = text_width(tag, "b", ts) + 12
                     tx2 = (tx + text_width(cl["t"], wgt, fs) + 8 if al == "start"
                            else tx - text_width(cl["t"], wgt, fs) - tw - 8)
-                    c.rect(tx2, base - 14, tw, 19, fill="#FEE2E2" if tc == RED else "#F1F5F9", r=4)
-                    c.text(tx2 + 6, base, tag, 12, "b", tc)
+                    c.rect(tx2, base - 14, tw, ts + 7, fill="#FEE2E2" if tc == RED else "#F1F5F9", r=4)
+                    c.text(tx2 + 6, base, tag, ts, "b", tc)
                 if cl.get("sub"):
-                    c.text(tx, base + size * 1.1, cl["sub"], size * 0.8, "r", MUTED, al)
+                    c.text(tx, base + gap, cl["sub"], ss, "r", MUTED, al)
             x += widths[j]
         y += rh
         c.line(x0, y, x0 + width, y, LINE, 1)
@@ -124,7 +146,8 @@ def draw_table(c: Canvas, s: Slide, top: float):
         tmp = Canvas()
         below_h = 18 + sum(tmp.runs(0, 0, CW, [(h + " ", "b", INK), (t, "r", SLATE)], 15, lh=1.4) + 6
                            for h, t in d["below"])
-    y = table(c, {**d, "stretch": not d.get("below")}, L, top, width, _bottom(s) - below_h, d.get("size", 16))
+    y = table(c, {**d, "stretch": not d.get("below")}, L, top, width, _bottom(s) - below_h, d.get("size", 16),
+              _min_text(s))
     if side:
         side_notes(c, L + width + 36, top, CW - width - 36, side)
     if d.get("below"):
@@ -136,63 +159,101 @@ def draw_table(c: Canvas, s: Slide, top: float):
 
 # --------------------------------------------------------------- scenarios
 
+MOVE_ROW, FLAG_ROW = 22, 18
+
+
+def _moves(c: Canvas, x, y, w, mv) -> float:
+    """A card's biggest moves, down two columns as in the reference; a flag
+    that doesn't fit beside its move goes on the line under it. One column
+    only when a move's own label and change don't fit in half the card.
+    Returns the height used."""
+    def fits(lab, chg, col_w):
+        return 14 + text_width(lab, "r", 14) + 5 + text_width(chg, "b", 14) + 4 <= col_w
+
+    two = len(mv) > 1 and all(fits(lab, chg, w / 2) for lab, chg, _, _ in mv)
+    half = (len(mv) + 1) // 2 if two else len(mv)
+    mw = w / 2 if two else w
+    tall = 0.0
+    for col, items in enumerate((mv[:half], mv[half:])):
+        my = y
+        for lab, chg, tone, flag in items:
+            mx = x + col * mw
+            c.circle(mx + 4, my + 10, 2.5, fill=INK)
+            c.text(mx + 14, my + 15, lab, 14, "r", INK)
+            lx = mx + 14 + text_width(lab, "r", 14) + 5
+            c.text(lx, my + 15, chg, 14, "b", TONE.get(tone, INK))
+            if flag:
+                fw = text_width(flag, "r", 11) + 10
+                fx, fy = lx + text_width(chg, "b", 14) + 6, my + 2
+                if fx + fw > mx + mw - 4:     # no room beside the move: under it
+                    fx, fy = mx + 14, my + MOVE_ROW - 1
+                    my += FLAG_ROW
+                c.rect(fx, fy, fw, 17, fill="#FEE2E2", r=4)
+                c.text(fx + 5, fy + 12, flag, 11, "r", RED)
+            my += MOVE_ROW
+        tall = max(tall, my - y)
+    return tall
+
+
+def _kpi_widths(kpis, inner) -> list[float]:
+    """Column widths for a card's figures: each as wide as its label and
+    range need on one line; when they can't all fit, the widest gives way
+    (its label wraps), never below what its figure and range need."""
+    gap = 16
+    need = [max(text_width(lab, "r", 12), text_width(sub, "r", 12), text_width(val, "db", 24)) + gap
+            for lab, val, sub, _ in kpis]
+    floor = [max(text_width(sub, "r", 12), text_width(val, "db", 24)) + gap for _, val, sub, _ in kpis]
+    if sum(need) <= inner:
+        return [n + (inner - sum(need)) / len(need) for n in need]
+    i = max(range(len(need)), key=lambda j: need[j])
+    rest = sum(need) - need[i]
+    if inner - rest >= floor[i]:
+        need[i] = inner - rest
+        return need
+    return [inner / len(kpis)] * len(kpis)
+
+
 def _card(c: Canvas, x, y, w, card, h_max=None, draw=True):
     """One scenario card; returns its height."""
     cv = c if draw else Canvas()
+    # Sizes follow the reference's cards (24 px figures, 12 px labels, 13 px
+    # model names), so the region table under them keeps its 15 px type.
     pad = 24
     inner = w - 2 * pad
-    yy = y + 8 + 22
-    cv.text(x + pad, yy + 22, card["name"], 26, "db", INK)
-    yy += 34
+    yy = y + 8 + 16
+    cv.text(x + pad, yy + 20, card["name"], 24, "db", INK)
+    yy += 30
     yy = cv.para(x + pad, yy, inner, card["sub"], 14, "r", MUTED, lh=1.35) + 10
     if card.get("infeasible"):
         yy = cv.para(x + pad, yy, inner, card["infeasible"], 16, "b", RED, lh=1.4) + 10
     else:
-        kw = inner / len(card["kpis"])
         hk = 0
-        for i, (lab, val, sub, tone) in enumerate(card["kpis"]):
-            kx = x + pad + i * kw
-            ky = cv.para(kx, yy, kw - 10, lab, 13, "r", MUTED, lh=1.25)
-            cv.text(kx, ky + 26, val, 28, "db", TONE.get(tone, INK))
-            ky = cv.para(kx, ky + 32, kw - 10, sub, 13, "r", MUTED, lh=1.25)
+        kx = x + pad
+        for kw, (lab, val, sub, tone) in zip(_kpi_widths(card["kpis"], inner), card["kpis"]):
+            ky = cv.para(kx, yy, kw - 10, lab, 12, "r", MUTED, lh=1.25)
+            cv.text(kx, ky + 23, val, 24, "db", TONE.get(tone, INK))
+            ky = cv.para(kx, ky + 28, kw - 10, sub, 12, "r", MUTED, lh=1.25)
             hk = max(hk, ky - yy)
-        yy += hk + 10
+            kx += kw
+        yy += hk + 8
         if card.get("engines"):
             ew = inner / len(card["engines"])
             hh = 0
             for i, (name, val, col) in enumerate(card["engines"]):
                 ex = x + pad + i * ew
-                cv.circle(ex + 5, yy + 10, 5, fill=col)
-                bot = cv.runs(ex + 14, yy, ew - 18, [(name + " ", "r", SLATE), (val, "b", INK)], 14, lh=1.3)
+                cv.circle(ex + 5, yy + 9, 4.5, fill=col)
+                bot = cv.runs(ex + 14, yy, ew - 18, [(name + " ", "r", SLATE), (val, "b", INK)], 13, lh=1.3)
                 hh = max(hh, bot - yy)
-            yy += hh + 8
+            yy += hh + 6
         if card.get("extra"):
             for lead, txt, tone in card["extra"]:
                 yy = cv.runs(x + pad, yy, inner, [(lead + " ", "b", INK), (txt, "r", TONE.get(tone, SLATE))],
                              14, lh=1.35) + 4
             yy += 4
-        cv.text(x + pad, yy + 16, "Biggest moves", 16, "b", INK)
-        yy += 24
-        mv = card["moves"]
-        # Two columns unless a flagged move would run into its neighbour.
-        two = all(text_width(f"{lab} {chg} {flag or ''}", "r", 14) + 40 < inner / 2 for lab, chg, _, flag in mv)
-        half = (len(mv) + 1) // 2 if two else len(mv)
-        mw = inner / 2 if two else inner
-        for i, (lab, chg, tone, flag) in enumerate(mv):
-            col, row = (0, i) if i < half else (1, i - half)
-            mx = x + pad + col * mw
-            my = yy + row * 22
-            cv.circle(mx + 4, my + 10, 2.5, fill=INK)
-            cv.text(mx + 14, my + 15, lab, 14, "r", INK)
-            lx = mx + 14 + text_width(lab, "r", 14) + 5
-            cv.text(lx, my + 15, chg, 14, "b", TONE.get(tone, INK))
-            if flag:
-                fx = lx + text_width(chg, "b", 14) + 6
-                fw = text_width(flag, "r", 11) + 10
-                cv.rect(fx, my + 2, fw, 17, fill="#FEE2E2", r=4)
-                cv.text(fx + 5, my + 14, flag, 11, "r", RED)
-        yy += half * 22 + 6
-    h = yy - y + 14
+        cv.text(x + pad, yy + 15, "Biggest moves", 15, "b", INK)
+        yy += 22
+        yy += _moves(cv, x + pad, yy, inner, card["moves"]) + 4
+    h = yy - y + 12
     if h_max:
         h = max(h, h_max)
     return h
@@ -209,11 +270,10 @@ def draw_scenarios(c: Canvas, s: Slide, top: float):
         c.rect(x, top, w, h, fill="#F8FAFC", r=16)
         c.rect(x, top, w, 6, fill=cd["colour"], r=3)
         _card(c, x, top, w, cd)
-    y = top + h + 22
-    if d.get("table"):
-        table(c, d["table"], L, y, CW, _bottom(s), 15)
+    if d.get("table"):   # the reference's 14 px gap and tight header keep its rows at 15 px
+        table(c, d["table"], L, top + h + 14, CW, _bottom(s), 15, _min_text(s), compact=True)
     elif d.get("changes"):
-        grouped_bars(c, d["changes"], L, y, CW, _bottom(s) - y)
+        grouped_bars(c, d["changes"], L, top + h + 22, CW, _bottom(s) - (top + h + 22))
     foot(c, s)
 
 

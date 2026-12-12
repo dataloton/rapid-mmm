@@ -63,6 +63,9 @@ have the details. All data in the repo is synthetic.
     region still appears once. Business D goes from 36 region slides to
     13. Slide 13 lists up to four regions; with all 18 of business D's,
     its table ran into the footer.
+  - Slide 13's region table is drawn at the reference's 15 px (it had
+    shrunk to 10 px). The scenario cards above it are more compact, and
+    no table text on a business slide goes below 13 px.
 
 - **A readout for a test with one treated geo** (`placebo_did`).
   PyFixest's CRV3 errors can't be computed with a single treated geo, so

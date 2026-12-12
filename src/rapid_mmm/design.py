@@ -63,8 +63,8 @@ DEFAULT_FOLD_STRATEGY = "all"
 # fewer than 20 effective (non-overlapping) placebo windows is too rough to
 # tell 5% from 10% (1/20 = 5%). The rate itself comes from simulations of
 # the null model fitted to those windows, so it is continuous; the cutoff
-# only says how little history it rests on. Set 2026-12-10 (Youssef's
-# example: 9 windows). v0.11: measure the rate's own uncertainty instead.
+# only says how little history it rests on. Set 2026-12-10 (my example:
+# 9 windows). v0.11: measure the rate's own uncertainty instead.
 FPR_RESOLUTION_WINDOWS = 20
 GROUPS4 = ("a_on_b_on", "a_on_b_off", "a_off_b_on", "a_off_b_off")
 

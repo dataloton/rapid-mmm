@@ -1,0 +1,149 @@
+# Client report
+
+Back to the [index](../LEARNINGS.md).
+
+## Browsers measure Inter wider than its own metrics
+
+*2026-12-11, v0.11.* The layout wraps and places text using Inter's
+advance widths, read through reportlab, and the PDF matches them exactly.
+Chrome drew the same strings about 2% wider. A 17 px line measured at 334
+px drew at 340 px, so styled runs placed end to end overlapped by a few
+pixels. Each SVG `<text>` now carries `textLength` set to the layout's
+width, with `lengthAdjust="spacingAndGlyphs"`. The browser then fits each
+line to the width the layout gave it, so HTML and PDF place every line
+the same way.
+
+## A year comparison needs whole years
+
+*2026-12-11, v0.11.* Business C's data run from July 2024 to June 2026.
+Grouped by calendar year, its "2024" has 26 weeks and "2026" has 25, so
+"revenue grew from 2024 to 2025" compared half a year with a full one.
+When any calendar year has fewer than 52 weekly dates, the report
+compares 52-week years counted back from the last week, and it labels
+them wherever they stand in for years:
+
+- headlines say "the 52 weeks to 22 Jun 2026";
+- axes and columns say "To 22 Jun 2026";
+- a footnote names each period.
+
+Calendar years stay when every year is whole, as on business E. Business
+D's 2025 has 51 Mondays, so D gets 52-week years too.
+
+## Check generated text on every business, not only the one it was written on
+
+*2026-12-11, v0.11.* The headline rules were written against business E.
+Running them on A, C and D found four problems E couldn't show:
+
+- "fell from 9.00M to 9.00M": D's yearly budget is flat. The rule now has a "held at" case.
+- Channel names lower-cased ("tv") where a run file gave no labels.
+- A middle value off the end of the returns axis (D's paid search, 15–18 against an axis ending at 10).
+- Table headers too wide for their column once years became 52-week labels.
+
+The snapshots of A, C, D and E were recorded only after each render had
+been checked by eye. Recording first and looking later would have frozen
+these problems into the tests.
+
+## The wheel ships every file under the package folder
+
+*2026-12-11, v0.11.* Hatchling's wheel target includes every file under
+`src/rapid_mmm`, not only Python files. The fonts, `OFL.txt` and
+`SHA256SUMS` therefore ship without a package-data setting. I confirmed
+this by building a wheel and listing it. `tests/test_report.py` checks
+that nothing in `pyproject.toml` excludes them.
+
+## Greedy allocation isn't optimal under linear constraints
+
+*2026-12-12, v0.11.* The first scenario engine moved budget in small
+steps to the best next dollar, then swapped pairs. On concave curves
+with only per-channel bounds that finds the optimum. With region totals
+and funnel shares it does not: removing business E's Atlantic minimum
+gave a plan with 292k less revenue, which a correct optimum can never
+do, because removing a constraint only widens the feasible set.
+
+The plans are now solved exactly. Each pooled curve is cut into linear
+pieces with falling slopes, and a linear program (scipy's HiGHS) picks
+the spend on each piece under every constraint. The step search is kept
+only for curves that aren't concave, or with synergy, where pieces don't
+apply. `tests/test_report_scenarios.py` checks:
+
+- the LP against an exhaustive grid on a three-channel case, with and
+  without linear constraints;
+- that relaxing any constraint that narrows the band never lowers
+  revenue.
+
+A constraint can also widen a band, for example a lock below the preset's
+floor. Relaxing that one can lower revenue, so the slides say it "widens
+the band" and never show a negative cost.
+
+## Measure a spend change against its own scope
+
+*2026-12-12, v0.11.* The region scenario slides plan each region on its
+own curves. Their cards first computed the "biggest moves" against
+national spend, so Atlantic's out of home showed −97% in a band whose
+floor is −50%. Every number on the card was right except the one baseline.
+
+Each card, region chart and A7 cell now records its scope and channel.
+`scope_problems` in `tests/test_report_scenarios.py` recomputes every
+shown change from that scope's own spend. It requires each change to lie
+inside its preset's band unless a constraint widens it there; such a
+change must carry the "widened by a constraint" flag. To make it fail
+once, a test puts regional cards back on the national baseline (48
+problems). Stripping the flags from the constrained slides gave 4
+problems.
+
+## Check a layout on the run with the most items
+
+*2026-12-13, v0.11.* Stage 1b's slide 13 lists each region's scenario
+results under the three cards. The reference has four regions and
+business E has four, so the table fit in every check made against them.
+Business D has 18 regions, and the table ran through the footnotes into
+the footer. I checked D's deep dives and region pages by eye but not its
+slide 13, so the overflow shipped in the stage 1b commit.
+
+The table shrinks its type to fit, but only down to a floor, and past
+the floor it overflows. A list whose length comes from the data
+(regions, channels, vendors) needs a cap or a summary. The region cap
+does both: slide 13 lists up to four regions, the appendix gives the
+largest six their own pages, and one table holds the rest. Before
+recording a snapshot, check each slide whose length depends on the data
+on the run with the most items.
+
+## A negative width draws nothing, silently
+
+*2026-12-13, v0.11.* Business D's page logged 54 "negative width"
+errors in the browser console. All of them came from A5, which gave each
+region a panel of three yearly bars, every panel in one row. With 18
+regions each panel is about 56 px wide. The bar width (the panel's
+share minus an 18 px gap) came out at −13.19 px, so the browser drew
+none of the bars. No value had lost its sign; the slide simply showed
+no data on D, and the snapshot recorded it as fine.
+
+A5 now keeps the panels up to the reference's four regions and puts
+more in a table of the same figures. A test renders all four sample
+runs and fails on any SVG shape with a negative width or height. Like
+the region list, a count that comes from the data needs checking on the
+run with the most items, and a shape that collapses must fail a test,
+not just the console.
+
+## A table that shrinks to fit hides a layout problem
+
+*2026-12-13, v0.11.* With four regions, slide 13's table fit, but in 10
+px type with 8 px ranges; the reference's is 15 px with 13 px ranges.
+The table shrinks its type until its rows fit, so the scenario cards
+above it, 395 px tall against the reference's 305 or so, silently took
+the table's room. Nothing failed, and a glance at the slide shows a
+table, not its size.
+
+The fix makes room above rather than shrinking the type. The cards take
+the reference's sizes (24 px figures, 12 px labels, 13 px model names).
+Each figure column is as wide as its label and range need. The moves
+run down two columns, and a flag goes under its move when it doesn't
+fit beside it. The table sits 14 px under the cards with the
+reference's tighter header. D's tallest card is now 341 px, and the
+table keeps 15 px on D and E.
+
+On a business slide, table text can no longer shrink below 13 px,
+headers and ranges included. A test reads every table on a business
+slide from the laid-out page and fails on text under 13 px, on a table
+that runs into the footnotes, and on slide 13's table below 15 px. The
+appendix may still shrink to 10 px.

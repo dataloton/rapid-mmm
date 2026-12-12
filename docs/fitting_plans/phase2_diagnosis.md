@@ -1,6 +1,6 @@
 # Phase 2 plan: `diagnose_data`, a data-readiness check built on the knowledge base
 
-Status: **approved 2026-12-10 (Youssef); built 2026-12-10, not committed.** Results at the end. Every threshold
+Status: **approved 2026-12-10; built 2026-12-10, not committed.** Results at the end. Every threshold
 below, *existing* and *new*, is fixed as of the approval, before any of the
 new ones is run on business D or E. See "Decisions at approval" for the
 answers to the open questions and the clean panel's parameters, and
@@ -255,7 +255,7 @@ whether a planted issue in D or E is caught: each issue above is caught by an
 *existing* threshold. The exception is awareness as a mediator, whose R²
 I haven't computed.
 
-## Decisions at approval (2026-12-10, Youssef)
+## Decisions at approval (2026-12-10)
 
 1. **Clean case.** A panel generated inside the test, with the seed and
    parameters below, fixed here before its first run. `diagnose_data` is
@@ -356,7 +356,7 @@ awareness out.
   mediator rule misses the planted brand pathway: its 0.5 adstock and 0–4
   week lags are too short for a slow brand stock. Declared, awareness is
   explained. A strict xfail records the miss. Whether to lengthen the
-  rule's memory is open (Youssef).
+  rule's memory is a question I left open.
 - **Business E's search readout: no pre-trend flag.** The generic
   pre-period skips the holiday-control weeks, not E's own year-end rule.
   Search's pre-period drift is −0.01% (−2.37% on E's own rule). The readout
@@ -365,7 +365,7 @@ awareness out.
 - **Stock-outs** are untestable on region-level data (see the corrections
   above).
 
-## Changes after the first results (2026-12-10, Youssef)
+## Changes after the first results (2026-12-10)
 
 Each change below was decided **after seeing the results above**, and is
 recorded here before its first run.
@@ -446,7 +446,7 @@ recorded here before its first run.
 
 ### (e) Readiness questionnaire
 
-**Decided 2026-12-10 (Youssef).**
+**Decided 2026-12-10.**
 
 - **Order of work.** First a file next to the config, which is the source
   of truth, then an MCP tool that asks the questions and writes that file.

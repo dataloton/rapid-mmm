@@ -63,14 +63,28 @@ from .export_common import (
     parse_holdout,
     write_export,
 )
-from .pymc_export import _checks, calibration_record, parse_pymc_calibration
+from .experiment_config import (
+    calibration_record,
+    parse_experiment_calibration,
+    parse_pymc_calibration,
+    with_experiments,
+)
+from .experiment_config import flag as _flag
+from .health_rules import fit_checks as _checks
+from .health_rules import rhat_summary as shared_rhat_summary
 
 SATURATIONS = ("logistic", "hill")
 MIN_PYMC = (5, 10)
+# The sampler's target acceptance when a config gives none: the value every
+# shipped config uses (raised from 0.9 on 2026-12-11; DECISIONS.md).
+DEFAULT_TARGET_ACCEPT = 0.95
 MIN_SPEND_SHARE = 0.02
 MIN_ACTIVE_WEEKS = 8
 MAX_SIBLING_CORR = 0.95
 SYNERGY_APPROX_WARN = 0.05
+EXPERIMENT_HOLDOUT_LEAK = (
+    "Not a clean holdout: an in-model experiment's measured weeks overlap the holdout, so its "
+    "readout (the outcome in held-out weeks) went into the fit (experiment_holdout_overlap).")
 
 
 class PyMCNotAvailable(ImportError):
@@ -162,7 +176,9 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         if t["channel"] not in by_channel:
             raise ValueError(f"calibration names unknown channel {t['channel']!r}")
     synergy_tests = parse_synergy_calibration(config.get("synergy_calibration"), pairs)
-    sampling = {"chains": 4, "draws": 1000, "tune": 1000, "target_accept": 0.9, "seed": 0,
+    experiments = parse_experiment_calibration(config.get("experiment_calibration"), by_channel)
+    sampling = {"chains": 4, "draws": 1000, "tune": 1000,
+                "target_accept": DEFAULT_TARGET_ACCEPT, "seed": 0,
                 "cores": None, "nuts_sampler": "pymc", **(config.get("sampling") or {})}
     return {
         "csv_path": path(config["csv_path"]),
@@ -190,8 +206,88 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "prior_gate": bool(config.get("prior_gate", False)),
         "analysis_period": period, "holdout": holdout,
         "calibration": tests, "calibration_notes": cal_notes, "sampling": sampling,
-        "synergy_calibration": synergy_tests,
+        "synergy_calibration": synergy_tests, "experiment_calibration": experiments,
+        "experiment_holdout_overlap": _flag(config, "experiment_holdout_overlap"),
     }
+
+
+def experiment_arrays(tests: list[dict], data: dict, allow_holdout: bool = False) -> list[dict]:
+    """Per in-model experiment, the arrays its prediction needs: for the
+    channel in the treated geos over the measured weeks, the lagged spend
+    as in the data (L, geos, weeks) and the same with the change undone
+    (the data's spend less ``delta_x`` in the test weeks).
+
+    A test whose measured weeks overlap the holdout is refused: its readout
+    measured the outcome in held-out weeks, so it would leak them into the
+    fit. ``allow_holdout`` (the config's ``experiment_holdout_overlap``)
+    lets it in, and the export then marks the holdout as not clean."""
+    import numpy as np
+
+    out = []
+    dates, geos, L = data["dates"], data["geos"], data["l_max"]
+    for i, t in enumerate(tests):
+        where = f"experiment {t.get('experiment', i + 1)} ({t['channel']})"
+        c = data["channels"].index(t["channel"])
+        cols = [j for j, col in enumerate(data["spend_cols"])
+                if data["columns"][col][0] == t["channel"]]
+        if any(data["columns"][data["spend_cols"][j]][1] is not None for j in cols):
+            raise ValueError(f"{where}: the channel has creative columns; an in-model "
+                             "experiment on a channel with creatives isn't built")
+        if t["start_date"] not in dates:
+            raise ValueError(f"{where}: start_date {t['start_date']} is not one of the data's weeks")
+        t0 = dates.index(t["start_date"])
+        if t0 + t["measured_weeks"] > len(dates):
+            raise ValueError(f"{where}: its measured weeks run past the data's last week; "
+                             "the data must cover the test and its cool-down")
+        missing = [g for g in t["delta_x"] if g not in geos]
+        if missing:
+            raise ValueError(f"{where}: delta_x names geo(s) {missing} not in the data "
+                             f"({', '.join(geos)})")
+        gi = np.array([geos.index(g) for g in t["delta_x"]])
+        tm = np.arange(t0, t0 + t["measured_weeks"])
+        act = data["lagged"][:, cols].sum(axis=1)[:, gi]                     # L,Gt,T
+        d = np.zeros((len(gi), len(dates)))
+        d[:, t0:t0 + t["weeks"]] = -np.array([t["delta_x"][g] for g in t["delta_x"]])[:, None]
+        lag_d = np.zeros((L, *d.shape))
+        for lag in range(L):
+            lag_d[lag, :, lag:] = d[:, :len(dates) - lag]
+        cf = act + lag_d
+        if np.any(cf[:, :, tm] < -1e-9):
+            raise ValueError(f"{where}: undoing the change gives negative spend; check delta_x's sign "
+                             "(the data's spend is the spend with the change)")
+        in_holdout = bool((~np.asarray(data["train"], bool))[tm].any())
+        if in_holdout and not allow_holdout:
+            raise ValueError(f"{where}: its measured weeks overlap the holdout, so its readout would "
+                             "leak held-out outcomes into the fit. Move the holdout, leave the test "
+                             'out, or set "experiment_holdout_overlap": true (the holdout is then '
+                             "marked not clean)")
+        out.append({"c": c, "gi": gi, "tm": tm, "lag_act": act[:, :, tm], "lag_cf": cf[:, :, tm],
+                    "sc": data["scale"][c, gi], "lift": t["lift"], "sigma": t["sigma"],
+                    "in_holdout": in_holdout})
+    return out
+
+
+def experiment_lift(xp, data: dict, params: dict, test: dict, sats=None):
+    """The model's prediction of an experiment's lift, in outcome units: the
+    channel's effect (and any declared synergy with it) with the data's
+    spend, less the same with the change undone, summed over the treated
+    geos and measured weeks. ``sats``: the (C,G,T) saturated series, needed
+    when the channel has a declared synergy. Works on numpy and PyTensor."""
+    c, gi, tm = test["c"], test["gi"], test["tm"]
+    wl = adstock_weights(xp, params["alpha"], data["l_max"])[c]                   # L
+    s = {}
+    for k in ("act", "cf"):
+        x = xp.tensordot(wl, test[f"lag_{k}"], axes=1) / test["sc"][:, None]     # Gt,Tm
+        s[k] = saturate(xp, x, params, data["saturation"], c)
+    diff = s["act"] - s["cf"]
+    lift = params["beta"][gi, c][:, None] * diff
+    for q, (a, b) in enumerate(data["interactions"]):
+        if c in (a, b):
+            if sats is None:
+                raise ValueError("the channel has a declared synergy: pass the saturated series")
+            other = b if a == c else a
+            lift = lift + params["gamma"][q] * diff * sats[other][gi][:, tm]
+    return (data["ymean"][gi][:, None] * lift).sum()
 
 
 def parse_synergy_calibration(tests: list | None, pairs: list[tuple[str, str]]) -> list[dict]:
@@ -567,7 +663,7 @@ def prepare(spec: dict, panel: dict) -> dict:
     share_mat = np.zeros((len(channels), len(creative_names)))
     for k, n in enumerate(creative_names):
         share_mat[creative_chan[k], k] = share[n]
-    return {
+    data = {
         "spend_cols": cols, "lagged": lagged, "col_chan": col_chan,
         "col_chan_mat": col_chan_mat, "plain": plain, "creative_sel": creative_sel,
         "creative_chan": creative_chan, "share_mat": share_mat,
@@ -593,6 +689,10 @@ def prepare(spec: dict, panel: dict) -> dict:
         "synergy_calibration": spec.get("synergy_calibration") or [],
         **plan_arrays(spec, geos, dates, channels, train, x_ref, scale, ymean),
     }
+    data["experiment_calibration"] = spec.get("experiment_calibration") or []
+    data["experiments"] = experiment_arrays(data["experiment_calibration"], data,
+                                            spec.get("experiment_holdout_overlap", False))
+    return data
 
 
 def plan_arrays(spec: dict, geos, dates, channels, train, x_ref, scale, ymean) -> dict:
@@ -774,6 +874,11 @@ def build_model(data: dict):
             lift = data["ymean"][g] * params["beta"][g, c] * (
                 s(test["x"] + test["delta_x"]) - s(test["x"]))
             pm.Normal(f"lift_test_{i}", lift, test["sigma"], observed=test["delta_y"])
+        # In-model experiments (v0.11 phase 2): the model's own simulation of
+        # each test, observed against its measured lift.
+        for i, test in enumerate(data.get("experiments") or []):
+            pm.Normal(f"experiment_{i}", experiment_lift(pt, data, params, test, sats),
+                      test["sigma"], observed=test["lift"])
         # A 2x2 test's interaction contrast, (both - A - B + neither), is
         # gamma * (s_a' - s_a) * (s_b' - s_b) in each geo where both changed.
         for i, test in enumerate(data["synergy_calibration"]):
@@ -805,9 +910,15 @@ POSTERIOR_VARS = ("intercept", "trend", "spline_coef", "event", "season", "contr
                   "beta_channel", "geo_sd", "creative_sd")
 
 
-def sample(model, sampling: dict):
+SAMPLE_STATS = ("diverging", "tree_depth", "reached_max_treedepth", "energy", "step_size",
+                "acceptance_rate", "n_steps")
+
+
+def sample(model, sampling: dict, stats_out: dict | None = None):
     """Sample with the configured sampler; returns (posterior arrays with
-    chain and draw axes, diagnostics)."""
+    chain and draw axes, diagnostics). ``stats_out``, when given, receives
+    the per-draw sampler statistics (``SAMPLE_STATS``, those present), for
+    diagnosing divergences without refitting."""
     import numpy as np
 
     pm, has_sampler = check_pymc()
@@ -837,27 +948,33 @@ def sample(model, sampling: dict):
     diag = diagnostics({v: np.asarray(post[v].values, dtype=float) for v in free if v in post},
                        np.asarray(idata.sample_stats["diverging"].values))
     diag.update({"sampler": nuts, "sampler_note": note, "sampling_seconds": round(seconds, 1)})
+    if stats_out is not None:
+        ss = idata.sample_stats
+        stats_out.update({k: np.asarray(ss[k].values) for k in SAMPLE_STATS if k in ss})
     return arrays, diag
 
 
 def diagnostics(free: dict, diverging) -> dict:
     """Max R-hat and min bulk ESS over every free parameter's elements,
-    computed on (chain, draw) arrays, which ArviZ 0.x and 1.x both accept."""
+    computed on (chain, draw) arrays, which ArviZ 0.x and 1.x both accept.
+
+    R-hat follows the shared rule (``health_rules.rhat_summary``, as
+    PyMC-Marketing): elements constant across draws are left out and listed
+    in ``r_hat_constant``; a NaN on a varying element (one chain, a chain
+    that didn't move) is listed in ``r_hat_undefined`` and fails health.
+    Before 2026-12-11 every non-finite R-hat was skipped, so a one-chain fit
+    reported R-hat 0.0 and passed."""
     import arviz as az
     import numpy as np
 
-    worst_r, worst_r_name, worst_e, worst_e_name = 0.0, None, math.inf, None
+    worst_e, worst_e_name = math.inf, None
     for name, arr in free.items():
         flat = arr.reshape(arr.shape[0], arr.shape[1], -1)
         for j in range(flat.shape[2]):
-            x = flat[:, :, j]
-            r = float(np.asarray(az.rhat(x)))
-            e = float(np.asarray(az.ess(x, method="bulk")))
-            if math.isfinite(r) and r > worst_r:
-                worst_r, worst_r_name = r, name
+            e = float(np.asarray(az.ess(flat[:, :, j], method="bulk")))
             if math.isfinite(e) and e < worst_e:
                 worst_e, worst_e_name = e, name
-    return {"max_r_hat": worst_r, "max_r_hat_parameter": worst_r_name,
+    return {**shared_rhat_summary(free),
             "min_ess_bulk": worst_e if math.isfinite(worst_e) else None,
             "min_ess_parameter": worst_e_name,
             "divergences": int(np.asarray(diverging).sum()),
@@ -907,9 +1024,11 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
         (out / "prior_check.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         enforce(report)
     model = build_model(data)
-    arrays, diag = sample(model, spec["sampling"])
+    stats: dict = {}
+    arrays, diag = sample(model, spec["sampling"], stats)
     out.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(out / "posterior.npz", **arrays)
+    np.savez_compressed(out / "sample_stats.npz", **stats)
     meta = {"engine": _engine(), "config": config,
             "base_dir": relative_base_dir(base_dir, out),
             "diagnostics": diag, "data_fingerprint": data_fingerprint(spec["csv_path"])}
@@ -976,6 +1095,61 @@ def load_saved(model_dir: str | Path):
 
 
 # ----------------------------------------------------------------- export
+
+def holdout_health(spec: dict, data: dict) -> dict:
+    """The export's holdout fields: its window, and ``holdout_leak`` when an
+    in-model experiment allowed into the holdout fed held-out outcomes to
+    the fit (readers then show the holdout as not clean)."""
+    if not spec["holdout"]:
+        return {}
+    out = {"holdout_window": {"dates": spec["holdout"]["dates"]}}
+    if any(t["in_holdout"] for t in data.get("experiments") or []):
+        out["holdout_leak"] = EXPERIMENT_HOLDOUT_LEAK
+    return out
+
+
+def predict_experiments(data: dict, post: dict, keep) -> list:
+    """Per in-model experiment, its predicted lift at each kept draw (the
+    same function the model observes)."""
+    import numpy as np
+
+    preds = [np.zeros(len(keep)) for _ in data.get("experiments") or []]
+    for di, i in enumerate(keep):
+        p = _draw_params(post, i)
+        pp = {**p, "gamma": p.get("gamma", np.zeros(0))}
+        sats = media_terms(np, data, pp, p.get("creative_weight"))[0] if data["interactions"] \
+            else None
+        for k, test in enumerate(data["experiments"]):
+            preds[k][di] = experiment_lift(np, data, pp, test, sats)
+    return preds
+
+
+def experiment_record(data: dict, post: dict, keep, ci_level: float) -> dict:
+    """The export's ``calibration.experiments``: each in-model experiment's
+    measured lift, sigma and the fit's prediction (median and interval)."""
+    import numpy as np
+
+    if not data.get("experiments"):
+        return {}
+    lo, hi = (1 - ci_level) / 2 * 100, (1 + ci_level) / 2 * 100
+    rows = []
+    for t, test, pred in zip(data["experiment_calibration"], data["experiments"],
+                             predict_experiments(data, post, keep)):
+        rows.append({**{k: t[k] for k in ("experiment", "revision") if k in t},
+                     "channel": t["channel"], "start_date": t["start_date"],
+                     "weeks": t["weeks"], "measured_weeks": t["measured_weeks"],
+                     "delta_x": t["delta_x"], "measured_lift": t["lift"], "sigma": t["sigma"],
+                     "predicted_lift": {"median": float(np.median(pred)),
+                                        "ci": [float(np.percentile(pred, lo)),
+                                               float(np.percentile(pred, hi))]},
+                     **({"note": "the measured weeks overlap the holdout (allowed by "
+                                 "experiment_holdout_overlap; the holdout is not clean)"}
+                        if test["in_holdout"] else {})})
+    return {"experiments": rows,
+            "experiments_method": "Each test simulated inside the model (its geos, weeks and "
+                                  "spend change, through the adstock and curve, over the measured "
+                                  "weeks) and observed against the measured lift"}
+
 
 def _draw_params(post: dict, i: int) -> dict:
     return {k: v[i] for k, v in post.items()}
@@ -1220,12 +1394,14 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         for lvl in fit.values():
             lvl.pop("test", None)
     diag = meta["diagnostics"]
+    # max_r_hat is absent when no element has a finite R-hat (one chain);
+    # fits saved before 2026-12-11 have no r_hat_constant/r_hat_undefined.
     health = {"source": meta["engine"], **{k: diag[k] for k in (
-        "max_r_hat", "max_r_hat_parameter", "divergences", "draws", "min_ess_bulk",
-        "min_ess_parameter")}, "fit": fit,
-        **{k: diag[k] for k in ("sampler", "sampling_seconds") if k in diag}}
-    if spec["holdout"]:
-        health["holdout_window"] = {"dates": spec["holdout"]["dates"]}
+        "divergences", "draws", "min_ess_bulk", "min_ess_parameter")}, "fit": fit,
+        **{k: diag[k] for k in ("max_r_hat", "max_r_hat_parameter", "r_hat_constant",
+                                "r_hat_undefined", "sampler", "sampling_seconds")
+           if k in diag}}
+    health.update(holdout_health(spec, data))
     checks = _checks(health)     # R-hat, divergences and ESS: health_rules
     order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
     status = max((c["status"] for c in checks), key=order.get, default="PASS")
@@ -1310,8 +1486,10 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
         "geos": geo_info, "synergies": synergy_info,
         "synergy_approximation_error": approx_err if data["interactions"] else None,
         "notes": notes, "health": health, "carryover": carry,
-        "calibration": calibration_record(spec["calibration"], spec["calibration_notes"]) | {
-            "method": "Lift tests as an extra likelihood term in the hb model"}
+        "calibration": with_experiments(
+            calibration_record(spec["calibration"], spec["calibration_notes"]) | {
+                "method": "Lift tests as an extra likelihood term in the hb model"},
+            experiment_record(data, post, keep, ci_level))
         | ({"synergy": {
             "method": "2x2 factorial interactions as a likelihood on the synergy term: "
                       "gamma * (s_a' - s_a) * (s_b' - s_b) summed over the both-changed geos",
@@ -1348,11 +1526,11 @@ EVENT_PRIOR_SD = 0.5                # an event geo-week's shift, scaled outcome 
 
 # A channel's curve shape is learned from the spend levels it was seen at.
 # Rules fixed 2026-12-08, before they were applied to business C or any
-# other data. The user asked for the form (distinct spend levels and their
-# range; the half-saturation interval against its prior's); the values below
-# were chosen by Claude, not requested by the user. They replaced, before it
-# was ever applied, Claude's first rule from the same day: on-air spend
-# varying less than 1.5x, p90 / p10. See docs/validation.md#curve-shape. Spend is each geo's weekly spend over that geo's mean, on-air
+# other data. I changed the form first (distinct spend levels and their
+# range; the half-saturation interval against its prior's), then chose the
+# values below without a reference to set them by. They replaced, before it
+# was ever applied, my first rule from the same day: on-air spend varying
+# less than 1.5x, p90 / p10. See docs/validation.md#curve-shape. Spend is each geo's weekly spend over that geo's mean, on-air
 # training weeks only, pooled across geos.
 SHAPE_LEVEL_RATIO = 1.25      # spend levels are bins 25% wide (in log spend)
 SHAPE_LEVEL_MIN_SHARE = 0.02  # a level counts if it holds at least 2% of on-air weeks

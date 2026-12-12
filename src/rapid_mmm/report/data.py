@@ -1,0 +1,283 @@
+"""Inputs to the client report, read once.
+
+Every file goes through ``read_text``, which refuses any path naming a truth
+file: the report describes what the models say, never the answer key.
+Models that fail the shared health standard are dropped here, before any
+slide is built, and listed by name only (``Inputs.left_out``).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from ..health_rules import apply_standard
+from ..results import MMMResults, quantile
+
+TAIL = 0.05  # 90% ranges
+REGION_PAGES = 6  # regions with their own pages unless the run file sets region_pages
+
+
+class TruthFileRefused(ValueError):
+    pass
+
+
+def is_truth_path(path, root=None) -> bool:
+    """True when a folder or file in ``path`` is a truth file: "truth" as a
+    whole word of its name (``truth/``, ``truth.json``, ``test_truth.json``,
+    ``planted_truth_v6.json``). A word that only contains it, as in
+    ``truthful-brand``, is not one.
+
+    With ``root`` (the run file's folder), only the part of the path below
+    it is checked: what the run file names, never the folders it sits in
+    (a run in ``truth-studies/`` loads). A path the run file names outside
+    its folder (absolute) is checked whole."""
+    p = Path(path)
+    if root is not None:
+        try:
+            p = p.relative_to(Path(root))
+        except ValueError:
+            pass
+    for part in p.parts:
+        stem = part.lower().split(".")[0] if not part.startswith(".") else part.lower()
+        if "truth" in re.split(r"[^a-z0-9]+", stem):
+            return True
+    return False
+
+
+def refuse_truth(path, who: str = "the report", root=None) -> None:
+    if is_truth_path(path, root):
+        raise TruthFileRefused(f"{who} never reads truth files: {path}")
+
+
+def read_text(path: Path, root=None) -> str:
+    refuse_truth(path, root=root)
+    return Path(path).read_text(encoding="utf-8")
+
+
+def read_json(path: Path, root=None):
+    return json.loads(read_text(path, root))
+
+
+def _median(xs):
+    return quantile(xs, 0.5)
+
+
+def _q(xs):
+    return [quantile(xs, TAIL), quantile(xs, 1 - TAIL)]
+
+
+@dataclass
+class ChannelStats:
+    name: str
+    spend: float
+    roi: float                 # median of the switch-off ROI draws (point ROI without draws)
+    roi_ci: list[float] | None
+    mroi: float | None         # point mROI (the curve's slope at today's spend)
+    mroi_ci: list[float] | None
+    incremental: float         # median incremental revenue
+
+
+@dataclass
+class ModelStats:
+    key: str                   # name in report.json, e.g. hb_fit
+    engine: str                # hb, pymc, meridian, ...
+    status: str                # shared-standard status
+    results: MMMResults
+    total_spend: float
+    incremental: float         # median total incremental revenue
+    incremental_ci: list[float] | None
+    roi: float
+    roi_ci: list[float] | None
+    channels: dict[str, ChannelStats]
+    regions: list[str] = field(default_factory=list)
+
+
+def model_stats(key: str, engine: str, r: MMMResults, status: str) -> ModelStats:
+    cur = r._current_spend()
+    spend = sum(cur.values())
+    n = r.n_draws
+    if n:
+        totals = [r._total(cur, d) for d in range(n)]
+        inc, inc_ci = _median(totals), _q(totals)
+    else:
+        inc, inc_ci = r._total(cur), None
+    chans = {}
+    for c in r.list_channels():
+        x = r.channel_roi(c)
+        draws = r.roi_draws(c)
+        sp = x["spend"]
+        if draws:
+            roi, roi_ci = _median(draws), _q(draws)
+        else:
+            roi, roi_ci = x["roi"], None
+        chans[c] = ChannelStats(c, sp, roi, roi_ci, x.get("mroi"), x.get("mroi_ci"),
+                                roi * sp)
+    return ModelStats(key, engine, status, r, spend, inc, inc_ci,
+                      inc / spend if spend else math.nan,
+                      [v / spend for v in inc_ci] if inc_ci else None,
+                      chans, r.list_geos())
+
+
+ENGINE_ORDER = ("hb", "pymc", "meridian", "robyn", "arima")
+ENGINE_LABEL = {"hb": "Hierarchical Bayesian", "pymc": "PyMC-Marketing", "meridian": "Meridian",
+                "robyn": "Robyn", "arima": "ARIMA"}
+ENGINE_COLOUR = {"hb": "#0F766E", "pymc": "#6D28D9", "meridian": "#2563EB", "robyn": "#DB2777",
+                 "arima": "#64748B"}
+
+
+@dataclass
+class Inputs:
+    root: Path
+    run: dict
+    models: dict[str, ModelStats]          # healthy models only, in ENGINE_ORDER
+    left_out: dict[str, str]               # model key -> status (FAIL)
+    grades: dict | None
+    experiments: list[dict]
+    readout_checks: dict | None
+    weekly: object | None                  # pandas DataFrame
+    config: dict | None                    # one fit config: column names
+    validation: dict | None                # stage 2 driver validation (absent: illustrative)
+    media_detail: object | None = None     # pandas DataFrame: date, geo, channel_column, vendor, funnel, spend
+    period: str | None = None              # the first export's period, "start/end"
+    left_out_health: dict = field(default_factory=dict)  # key -> {"engine", "health"}: checks only
+    health: dict = field(default_factory=dict)           # healthy key -> standard-applied health
+
+    def period_dates(self) -> tuple[str, str] | None:
+        if not self.period or "/" not in self.period:
+            return None
+        a, b = (x.strip()[:10] for x in self.period.split("/"))
+        return a, b
+
+    # ---- helpers used by the slide builders
+    @property
+    def margin(self) -> float:
+        return float(self.run.get("margin", 0.4))
+
+    @property
+    def currency(self) -> str:
+        if self.run.get("currency"):
+            return self.run["currency"]
+        return next(iter(self.models.values())).results.currency if self.models else ""
+
+    @property
+    def region_pages(self) -> int:
+        """How many regions get their own results and scenario pages (the
+        largest by revenue); the rest share one summary table. The run file's
+        ``region_pages``, default 6; 0 puts every region in the table."""
+        v = self.run.get("region_pages", REGION_PAGES)
+        if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+            raise ValueError(f"region_pages must be a whole number, 0 or more; got {v!r}")
+        return v
+
+    def label(self, channel: str) -> str:
+        lab = (self.run.get("channel_labels") or {}).get(channel)
+        if lab:
+            return lab
+        return channel.replace("_", " ").capitalize()
+
+    def region_label(self, geo: str) -> str:
+        """The run file's label, else the key in words; parts of two letters
+        or fewer are codes (province, state) and stay upper case: ab_calgary
+        -> AB Calgary, nl_pe -> NL PE."""
+        lab = (self.run.get("region_labels") or {}).get(geo)
+        if lab:
+            return lab
+        return " ".join(p.upper() if len(p) <= 2 else p.title() for p in geo.split("_") if p)
+
+    def channels(self) -> list[str]:
+        """Channels every healthy model has, by spend (largest first)."""
+        sets = [set(m.channels) for m in self.models.values()]
+        common = set.intersection(*sets) if sets else set()
+        first = next(iter(self.models.values()))
+        return sorted(common, key=lambda c: -first.channels[c].spend)
+
+    def grade(self, channel: str) -> str | None:
+        if not self.grades:
+            return None
+        h = (self.grades.get("headline") or {}).get(channel)
+        return h.get("roi_grade") if h else None
+
+    def headline(self, channel: str) -> dict:
+        return ((self.grades or {}).get("headline") or {}).get(channel) or {}
+
+    def per_model(self, channel: str, attr: str) -> list[float]:
+        return [getattr(m.channels[channel], attr) for m in self.models.values()
+                if channel in m.channels and getattr(m.channels[channel], attr) is not None]
+
+
+def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
+    """Read a run file. ``overrides`` replace its top-level keys (a test
+    config, e.g. ``{"scenarios": {...}}``), so no copy of the run file is
+    needed."""
+    run_path = Path(run_path)
+    root = run_path.parent
+    # Truth files are judged on what the run file names, below its folder.
+    rj = lambda p: read_json(p, root)    # noqa: E731
+    rt = lambda p: read_text(p, root)    # noqa: E731
+    run = {**rj(run_path), **(overrides or {})}
+    models, left_out = {}, {}
+    left_health, all_health = {}, {}   # health only: a left-out model's numbers are never kept
+    period = None
+    entries = run["models"]
+    for key, spec in entries.items():
+        folder = root / spec["export"]
+        refuse_truth(folder, root=root)
+        r = MMMResults.load(folder)
+        period = period or r.period
+        status = (apply_standard(r.health).get("status") if r.health else None) or "UNKNOWN"
+        if status == "FAIL":
+            left_out[key] = status
+            left_health[key] = {"engine": spec["engine"], "health": apply_standard(r.health)}
+            continue
+        all_health[key] = apply_standard(r.health) if r.health else {}
+        models[key] = model_stats(key, spec["engine"], r, status)
+    models = dict(sorted(models.items(), key=lambda kv: ENGINE_ORDER.index(kv[1].engine)
+                         if kv[1].engine in ENGINE_ORDER else 99))
+
+    def opt(name, reader):
+        p = run.get(name)
+        return reader(root / p) if p else None
+
+    grades = opt("grades", rj)
+    exps = []
+    if run.get("experiments"):
+        for p in sorted((root / run["experiments"]).glob("*.json")):
+            exps.append(rj(p))
+    weekly = None
+    if run.get("weekly_data"):
+        import io
+
+        import pandas as pd  # the report extra; the server never imports this module
+        weekly = pd.read_csv(io.StringIO(rt(root / run["weekly_data"])),
+                             parse_dates=[run.get("date_column", "date")])
+    config = opt("config", rj)
+    validation = None
+    if run.get("driver_validation") and (root / run["driver_validation"]).exists():
+        validation = rj(root / run["driver_validation"])
+    media = None
+    if run.get("media_detail"):
+        import io
+
+        import pandas as pd
+        media = pd.read_csv(io.StringIO(rt(root / run["media_detail"])))
+    run = dict(run)
+    if not run.get("period_label") and period:
+        run["period_label"] = period_label(period)
+    inp = Inputs(root, run, models, left_out, grades, exps, opt("readout_checks", rj),
+                 weekly, config, validation, media, period, left_health, all_health)
+    inp.region_pages   # a bad value stops here, not after the slides are built
+    return inp
+
+
+def period_label(period: str) -> str:
+    """'2024-01-08/2026-12-28' -> 'Jan 2024 – Dec 2026'."""
+    from datetime import date
+    try:
+        a, b = (date.fromisoformat(x.strip()[:10]) for x in period.replace(" to ", "/").split("/"))
+    except ValueError:
+        return period
+    return f"{a.strftime('%b')} {a.year} – {b.strftime('%b')} {b.year}"

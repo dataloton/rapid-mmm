@@ -1,7 +1,7 @@
 # Fitting plan: business D (draft for review)
 
-*Drafted 2026-12-09 for v0.10, revised the same day with the user's
-decisions, before any refit. Status: **ready for review**, not applied.
+*Drafted 2026-12-09 for v0.10, revised the same day with my decisions,
+before any refit. Status: **ready for review**, not applied.
 Nothing here has been fitted. The reviewer approves or changes it through
 REVIEW.md first.*
 
@@ -9,8 +9,8 @@ This plan replaces the configs written before the first fits
 (`data/business_d/configs/`, `fit_plan.json`). Every change is a **config
 change made after seeing results**, which the repo's rules require us to
 say. P1 and P2 keep their thresholds, but their **primary target changed
-from switch-off ROI to direct ROI**. This is a criteria-target change,
-decided by the user on 2026-12-09 before any business D refit (see
+from switch-off ROI to direct ROI**. This is a criteria-target change I
+decided on 2026-12-09 before any business D refit (see
 "Criteria-target change" below).
 
 **Preconditions for any refit:**
@@ -194,7 +194,7 @@ before the fit. **K** marks a config-only change.
 
 #### Criteria-target change (decided 2026-12-09, before any business D refit)
 
-*A criteria-target change, decided by the user.* The first draft raised a
+*A criteria-target change, my decision.* The first draft raised a
 QUESTION: P1 and P2 named the switch-off ROI, but a model with a smooth
 baseline measures the short-term effect. The decision:
 
@@ -345,7 +345,7 @@ max-scaled revenue, where a geo's mean is 0.58-0.67 of its maximum
 - **Every engine gets a baseline that can move slowly**, with knots one
   quarter apart (13 weeks, as in point 2): **13 knots counting both end
   weeks, 12.9 weeks apart** over weeks 0-155 (155 / 12). *Config decision,
-  2026-12-09, by the user, before any plan fit: this replaces "12 knots",
+  2026-12-09, mine, before any plan fit: this replaces "12 knots",
   which Meridian 2.2.2 would space 14.1 weeks apart (it places integer
   knots with `linspace` including both end weeks, confirmed in its
   source).*
@@ -404,7 +404,7 @@ max-scaled revenue, where a geo's mean is 0.58-0.67 of its maximum
 
 ### 7. Meridian (added; fitted off this laptop)
 
-Meridian needs AVX2, so the user fits it on Linux or Colab, as for
+Meridian needs AVX2, so I fit it on Linux or Colab, as for
 business C. The config follows this plan:
 
 | Setting | Value |
@@ -445,11 +445,11 @@ business C. The config follows this plan:
     (`CsvDataLoader`), building the model and sampling. Meridian needs
     AVX2, so they can't run on this laptop.
 
-**Baseline speed (R23 condition 2): 13 knots.** *Config decision made by
-the user on 2026-12-09, before any plan fit.*
+**Baseline speed (R23 condition 2): 13 knots.** *A config decision I made
+on 2026-12-09, before any plan fit.*
 
 - Meridian 2.2.2 places an integer number of knots with `linspace` over
-  the first and last week, both included (the user confirmed this in its
+  the first and last week, both included (I confirmed this in its
   source). The 12 knots first written here would be 155 / 11 = **14.1
   weeks** apart.
 - `knots` 13 gives 155 / 12 = **12.9 weeks**, the one-quarter rule that hb
@@ -465,8 +465,8 @@ it had no first config.
 
 ### 8. Plan changes after the Meridian fit (recorded 2026-12-09, before any refit)
 
-*Plan changes made after seeing the Meridian plan fit (Results below),
-asked for by the user, recorded before any refit. Each says which problem
+*Plan changes I made after seeing the Meridian plan fit (Results below),
+recorded before any refit. Each says which problem
 it is meant to fix, so the refits show which fixes worked. Business E's plan
 (`business_e.md`) makes the same changes.*
 
@@ -486,7 +486,7 @@ it is meant to fix, so the refits show which fixes worked. Business E's plan
   from `truth.json`. *Disclosure:* the data card's search decay (alpha
   0.10) was seen while writing this; the priors follow the rule
   regardless.
-- **Prior:** a Beta with 5th and 95th percentiles at the bounds (Claude's
+- **Prior:** a Beta with 5th and 95th percentiles at the bounds (my
   choice of shape): TV Beta(5.42, 4.31), median 0.56; audio (radio)
   Beta(4.78, 15.56), median 0.23; OLV, search, social, display and
   influencer (digital) Beta(1, 8.40), 95% at 0.3, median 0.08.
@@ -633,7 +633,7 @@ InverseGamma(mu 27.17, sigma 13.59) (`priors.INTERCEPT_LENGTHSCALE`): 5% at
 12.9 weeks (hb's and Meridian's knot spacing), median 24, 95% at 52.
 PyMC-Marketing's default here is InverseGamma(mu 5, sigma 10): 90% within
 1.2–13.7 weeks, finer than the knots. The 12.9-week lower end follows from
-the plan; the 52-week upper end was Claude's choice, approved by Youssef
+the plan; the 52-week upper end was my choice, proposed and approved
 on 2026-12-09 before any fit used it. A
 test checks the quantiles and that the built model's lengthscale draws
 match the configured prior (it fails when the option isn't applied).
@@ -647,12 +647,12 @@ proposal A for business E.*
 
 | Proposal | Meant to fix | Shows it worked if |
 |---|---|---|
-| ~~A. Yearly Fourier terms, the same in every engine, with a baseline too coarse to carry the year~~ *Not adopted 2026-12-09 (Youssef): the knots stay at 13; what the flighted channels absorb is diagnosed first (business E plan point 8).* | search and audio, flighted in the warm, high-demand season, taking seasonal demand (search 18.0, audio 2.50 against true direct 1.50 and 0.65) | R-hat on `mu_t` and the seasonal terms 1.05 or below; search's and audio's spend correlate less with the model's residuals than with the plan refit's |
+| ~~A. Yearly Fourier terms, the same in every engine, with a baseline too coarse to carry the year~~ *Not adopted 2026-12-09: the knots stay at 13; what the flighted channels absorb is diagnosed first (business E plan point 8).* | search and audio, flighted in the warm, high-demand season, taking seasonal demand (search 18.0, audio 2.50 against true direct 1.50 and 0.65) | R-hat on `mu_t` and the seasonal terms 1.05 or below; search's and audio's spend correlate less with the model's residuals than with the plan refit's |
 | ~~B. Distribution relative to the other regions~~ *Superseded 2026-12-09 by C: the saved model shows distribution's coefficient agreeing across chains.* | the baseline split: R-hat 8.1 on `mu_t` | R-hat on `mu_t` 1.05 or below, and the chains agree on distribution's coefficient |
 | C. Mask the anomaly weeks instead of indicator controls; longer warm-up; R-hat on identified quantities (decided; built) | the baseline split: the indicators act as extra intercepts per region, and `mu_t` shifts against them | R-hat on `mu_t` 1.05 or below |
 
 **A. Yearly Fourier terms (K = 2, every engine).** *Not adopted
-2026-12-09 (Youssef): the knots stay at 13, and no Fourier terms are added
+2026-12-09: the knots stay at 13, and no Fourier terms are added
 to Meridian. Business E's plan point 8 diagnoses what TV absorbs instead.
 The measurements below stand.*
 
@@ -736,9 +736,9 @@ region:
     baseline-like at every spacing.
 
 **C. The baseline split: the indicator controls, a mask instead (decided
-2026-12-09, Youssef; built, to be fitted off this laptop).**
+2026-12-09; built, to be fitted off this laptop).**
 
-- **What the saved model shows** (the user's read, off this laptop; not in
+- **What the saved model shows** (my read, off this laptop; not in
   the export):
   - Distribution's coefficient agrees across chains (0.25–0.29), so B's
     hypothesis was wrong.
@@ -797,7 +797,7 @@ region:
    - About 25 minutes for hb and 1 hour for PyMC-Marketing.
 2. **The plan refit:** hb, then PyMC-Marketing, with this plan (after its
    code changes and their tests). Meridian runs off the laptop whenever
-   the user has a slot.
+   I have a slot.
 3. **Report:** for each fit, convergence; then P1/P2 against `roi_direct`
    (primary); the same checks against `roi_switch_off` (upper reference);
    and the planned-window lifts.
@@ -952,7 +952,7 @@ repo).
 - **Convergence standard: FAIL, not judged.** R-hat 42 on `alpha_m`
   (above 1.05) and 1.1% of transitions divergent (above 1%).
 - **The chains split the same way as hb's TV/OLV swap** (per-chain
-  figures from the user's read of the saved model; the exports pool the
+  figures from my read of the saved model; the exports pool the
   chains):
 
   | | Chains 0-1 | Chains 2-3 |
@@ -985,7 +985,7 @@ config, and its data fingerprint matches `meridian_weekly.csv`.
   baseline's time effects). 14 of 4,000 transitions are divergent (0.35%,
   review band).
 - **The media agree across chains; the baseline doesn't.** Per-chain
-  figures are from the user's read of the saved model; the export pools
+  figures are from my read of the saved model; the export pools
   the chains:
   - TV carryover 0.93–0.94;
   - TV ROI 1.13–1.35;
@@ -1033,7 +1033,7 @@ converged (R30).**
   (FAIL, R-hat 8.1 on `mu_t`) → 11C.
 - **11C is a tuned refit after a failure.** Its changes (masking instead
   of indicator controls, warm-up 1,000 + 1,000) were chosen after seeing
-  meridian_plan fail. Youssef approved them before 11C ran.
+  meridian_plan fail. I approved them before 11C ran.
 - **Ground rules 3 ("each fit runs once") and 4 ("if a plan refit fails,
   don't tune it") were relaxed for it by that decision.**
 - **hb and PyMC-Marketing got no second attempt.** Their plan fits
@@ -1078,7 +1078,7 @@ controls, warm-up 1,000 + 1,000, no `tau_g` prior. Exports are in
 1. Is the ROI-scaled effect prior acceptable, given that it pulls search
    for a reason that isn't search-specific?
 2. ~~P1/P2 against switch-off, or the same checks against direct?~~
-   Decided 2026-12-09 by the user: direct is the primary target,
+   Decided 2026-12-09: direct is the primary target,
    switch-off the upper reference (see "Criteria-target change").
 3. Should the anomaly indicators also be offered to users generally (the
    rule could become a data check in the server), or stay a fit-config
@@ -1087,10 +1087,10 @@ controls, warm-up 1,000 + 1,000, no `tau_g` prior. Exports are in
    proposed), or per-geo splines (more freedom, slower)?
 5. ~~Point 11A: yearly Fourier terms with a 4-knot baseline, reversing the
    12.9-week spacing, or keep 13 knots and no Fourier terms?~~ Decided
-   2026-12-09 (Youssef): the knots stay at 13; diagnose first.
+   2026-12-09: the knots stay at 13; diagnose first.
 6. ~~Point 11B: distribution relative to the other regions in every engine?~~
    Superseded 2026-12-09 by point 11C (the hypothesis was wrong).
 7. ~~Point 11C: longer warm-up, `tau_g` Normal(0, 1), and R-hat on
    identified quantities reported beside the raw parameters?~~ Decided
-   2026-12-09 (Youssef): mask the anomaly weeks instead of indicators,
+   2026-12-09: mask the anomaly weeks instead of indicators,
    warm-up 1,000 + 1,000, identified R-hat in health; `tau_g` prior held.

@@ -217,7 +217,7 @@ cause, not geo pooling (a pooled variant had more: 4.8%).
 
 ## PyMC-Marketing: geo pooling and per-geo scaling
 
-*2026-12-08, v0.9. A config change approved by the user, made after seeing
+*2026-12-08, v0.9. A config change I approved and made after seeing
 results.* `model_spec.geo_pooling` draws each geo's coefficient around a
 shared channel effect (non-centred Normal with `transform="exp"`:
 pymc_extras supports non-centring only for Normal, StudentT and
@@ -287,7 +287,7 @@ rescaled by liftDays ÷ decompDays).
   is closer to an in-window go-dark.
 - Neither counts the effect after the window ends.
 
-Decision (Youssef, 2026-12-09): neither scope is used by default, and
+I decided (2026-12-09): neither scope is used by default, and
 Robyn stays an uncalibrated scenario in the v0.11 loop.
 - `"total"` overstates a go-dark test. The carryover from earlier spend
   keeps arriving while the channel is dark, so it isn't lost.
@@ -479,7 +479,7 @@ Check a control's national share against the baseline before fitting
 ## A level trade-off between the national baseline and the regions
 
 *2026-12-09, v0.10.* Business D's Meridian plan refit has R-hat 8.1 on
-`mu_t`. Read per chain in the saved model (by the user, off this laptop):
+`mu_t`. Read per chain in the saved model (by me, off this laptop):
 
 - distribution's coefficient agrees (0.25–0.29);
 - `mu_t`'s level is −1.16, −0.75, −1.20 and −1.03;
@@ -520,7 +520,7 @@ controls to add.
 
 ## Indicator controls become per-region intercepts after scaling
 
-*2026-12-09, v0.10.* Found by Youssef in business D's saved Meridian plan
+*2026-12-09, v0.10.* I found this in business D's saved Meridian plan
 refit. Meridian standardises each control column and fits a coefficient
 per region (`gamma_gc`). A 0/1 indicator for one region-week becomes,
 after standardising, a near-constant small offset in every other

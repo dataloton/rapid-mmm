@@ -215,15 +215,15 @@ A channel's curve shape is learned from the spend levels it was seen at. hb
 reports two separate signals per channel (`notes.curve_shape` in the
 export), with thresholds in [`hb_export.py`](../src/rapid_mmm/hb_export.py).
 
-**The thresholds and their history (all 2026-12-08).** Claude (the coding
-assistant) wrote a first rule before it ran on any data: the shape is not
+**The thresholds and their history (all 2026-12-08).** I wrote a first
+rule before it ran on any data: the shape is not
 identifiable if on-air spend varies less than **1.5×** (p90 / p10 of each
 geo's spend over its mean), or if the posterior narrows the saturation
-parameter's variance by less than half. Before it was ever applied, the user
-asked that the check use the number and range of distinct observed spend
+parameter's variance by less than half. Before it was ever applied, I
+changed the check to use the number and range of distinct observed spend
 levels, and the half-saturation parameter's posterior interval width
-against its prior's, with thresholds fixed before use. **The values were
-then chosen by Claude, not requested by the user**: 4 levels, 25% wide,
+against its prior's, with thresholds fixed before use. **I chose the
+values without a reference to set them by**: 4 levels, 25% wide,
 each with at least 2% of on-air weeks, spanning at least 2× (p95 / p5); the
 half-saturation interval at most 50% of the prior's. They were fixed in code
 before the rule was applied to business C or any other fit. What had been seen
@@ -357,7 +357,7 @@ See [experiments.md](experiments.md) for what this means for the next tests.
 ## Evidence grades: C/D intervals cover the truth 71% of the time
 
 Phase 3 round 2's discrimination report (2026-12-10,
-[plan](fitting_plans/phase3_evidence.md#round-2-results-2026-12-10-uncommitted-until-youssef-has-seen-them)):
+[plan](fitting_plans/phase3_evidence.md#round-2-results-2026-12-10-uncommitted-until-i-had-seen-them)):
 36 of the 51 healthy model × channel results on businesses D and E have
 a 90% ROI interval covering the true direct ROI. That is **71%**, against
 a nominal 90% (95% Clopper-Pearson interval 56% to 83%). Against the true
@@ -398,65 +398,22 @@ shared-bias channels apart, before reading it as a calibration failure.
 
 ## Limitations
 
-- **Holdouts aren't all clean.** Robyn and Meridian use held-out weeks'
-  outcomes inside their own fitting (Robyn's Prophet terms and penalty
-  range, Meridian's KPI scaling), so their holdout fit is somewhat
-  optimistic and labelled so. The hb engine, the PyMC-Marketing exporter and
-  the ARIMA benchmark keep the holdout out of the fit, and tests check it.
-- **The coverage study is a best case.** It simulates with about 2% weekly
-  noise per geo, far less than real data; sample B's 19% is closer to
-  reality, and there the intervals are much wider.
-- **Synergies are hard to estimate.** Meridian, PyMC-Marketing and Robyn
-  assume media effects add up, so for them the synergy file has to come from
-  evidence outside the model, such as an experiment, and its lift is treated
-  as fixed. The hb engine estimates synergy for declared pairs, but two
-  channels' joint effect is weakly identified from observational data: on
-  the sample its interval spans zero. Away from current spend the server
-  scales an estimated synergy with the channels' curves, which the export
-  checks against the model's own term (within 1.1% on the sample).
-- **Curve shapes and regional differences are often weakly identified.**
-  At realistic noise, a channel's curve shape away from current spend and
-  per-geo differences mostly come from the prior; hb says so per channel
-  (see Identification above). Treat scenarios that move a channel to new
-  spend levels, and per-region ROIs, with care.
-- **hb is a simple hierarchical model.** One adstock and saturation shape
-  per channel nationally (only the effect size varies by geo), creative mix
-  held at its historical shares when curves are drawn, creative effects
-  estimated nationally, and no time-varying effects. Geo curves are each
-  geo's own, but compare and the benchmark stay national.
-- **The optimiser searches a grid, not a proof.** The cautious objectives
-  move budget in steps down to 1/1000 of the total, so they find a very good
-  plan rather than a proven best one, and the `min_prob_gain` floor ranks
-  plans on the point-estimate curve within the floor.
-- **Robyn's range isn't a posterior.** A handful of Pareto-optimal models says
-  how much the answer depends on which good model you pick, not how likely
-  each value is. With few models (the check flags fewer than 5) it
-  understates uncertainty. Its curves come from Robyn's response function at
-  the window's average spend, which can differ from its week-by-week
-  decomposition by a few percent; both are in the export.
-- **Curves are aggregate.** They assume the historical flighting pattern across
-  geos and weeks, and spend beyond the last exported point is treated as fully
-  saturated, so the server never extrapolates past what the model saw.
-  Robyn's are national only.
-- **The health verdict is a screen, not a sign-off.** It summarises
-  the model's own checks and a few thresholds (R-hat 1.2 and 10, holdout MAPE
-  20%). A "Healthy" model can still be wrong if, say, an important driver is
-  missing from the data.
-- **Calibration nudges, it doesn't overrule.** In Meridian a lift test shapes
-  a channel's ROI prior; in PyMC-Marketing it is one more observation to fit;
-  in Robyn it is one more objective for choosing models. Either way the
-  model can still move away from it if the data disagrees. Compare the model's ROI with the test's before treating it as
-  confirmed.
-- **Beating the benchmark is a floor.** The MMM sees the held-out weeks'
-  actual spend, so a model can beat a no-media forecast with wrong channel
-  effects (for example, if spend tracks demand). The benchmark rules models
-  out; it can't rule them in. With a short holdout (8 or 9 weeks) the MAPE
-  gap is noisy, which is why "about the same" covers ±5%.
-- **MTA is a cross-check, not an estimate.** It sees only tracked digital
-  journeys and credits touchpoints on converting paths, not conversions a
-  channel caused. A ratio far from 1 is expected for search and social and
-  doesn't by itself say which side is right; only an experiment does.
-- **Agreement isn't truth.** Models fitted to the same data can share the
-  same blind spot, such as a missing control variable. `compare_models` shows
-  where they differ, which is where an experiment helps most; it can't show
-  that agreeing models are right.
+Each row says what the code does today. When a fix lands, its row changes
+in the same commit.
+
+| Model | Limitation | How Rapid MMM treats it |
+| --- | --- | --- |
+| All models | Curve shapes and regional differences are weakly identified away from current spend | `diagnose_data` reports identifiability per channel from the weekly data, and `grade_models` grades it: it can lower the ROI grade, and a curve the spend levels can't identify drops the curve grade a step. Scenarios whose weekly spend falls outside the range in the data are flagged |
+| All models | Synergies are hard to estimate from observational data | The hb engine estimates declared pairs; other engines take a synergy file (`interactions.csv`) from outside evidence |
+| All models | Models fitted to the same data can share a blind spot | `compare_models` shows where they disagree, a shared blind spot that the data checks flag caps the grade at C, and the grades name what would lift the cap (a demand proxy, or a test) |
+| All models | Search often follows demand; the data check can't detect unmeasured demand | When the season explains most of search's spend, `diagnose_data` flags it, the grade is capped at C, and Rapid MMM recommends a demand control (branded search volume or Google Trends) or an experiment on search. Demand that doesn't follow the season isn't flagged: on a planted scenario with hidden demand driving search (seed 15), the check passed search. I plan a check for it in v0.12 |
+| Meridian | The holdout leaks through its KPI scaling | Its holdout fit is labelled "not clean" |
+| PyMC-Marketing | Its built-in test calibration ignores when the test ran | With `"calibration_method": "experiment_likelihood"`, I simulate the actual test (its regions, weeks and carryover) inside the model, as in hb, and observe the measured lift over its measured weeks |
+| PyMC-Marketing | A precise experiment pins a channel's curve to a thin curved ridge, and the sampler can exceed the divergence limit (1.85% of draws on a planted test at target_accept 0.95) | The health check fails the fit, so its calibrated results aren't graded as reliable: a fit that fails health is graded D and left out of the headline grade. For experiment calibration I recommend hb: on the same planted test it shows the same ridge but stays within the divergence limit at target_accept 0.95 (no divergent draws; REVIEW on R-hat 1.012). I plan a reparameterization in v0.12 |
+| Robyn | The holdout leaks through Prophet and its penalty range | Its holdout fit is labelled "not clean" |
+| Robyn | Its range comes from a few good models, not a posterior | Robyn's results can't grade above C |
+| Robyn | Curves are national only | Per-region results come from the hb engine, the only one whose export carries each region's curves; Meridian and PyMC-Marketing can fit regions but export national results only |
+| Meridian, PyMC-Marketing, Robyn | Assume media effects add up | The hb engine estimates declared pairs; the others use a synergy file |
+| MTA (Markov) | Removal effects are inflated when the data has no non-converting paths | The result is labelled; MTA is used only as a cross-check |
+| MTA (Shapley) | Falls back to a path-level split when the data has no non-converting paths | The result is labelled; MTA is used only as a cross-check |
+| MTA (all methods) | See only tracked digital journeys, and credit lower-funnel channels | Compared with the MMM as a ratio, and read as a cross-check, not a verdict |

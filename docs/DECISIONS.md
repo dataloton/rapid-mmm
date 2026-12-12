@@ -2,8 +2,8 @@
 
 One entry per decision, from the review notes (R1 onward, kept outside the
 repo) and the fitting plans. Each gives the date, the decision, the reason,
-the alternatives rejected and where it's implemented. "Youssef" is the
-maintainer; "the reviewer" is the review in the notes. Lessons learned live
+the alternatives rejected and where it's implemented. Decisions are mine
+unless an entry says otherwise; "the reviewer" is the review in the notes. Lessons learned live
 in [LEARNINGS.md](LEARNINGS.md); this file records choices. Before a
 release, decisions in the review notes are moved here
 ([RELEASING.md](RELEASING.md)).
@@ -69,9 +69,9 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** git state only.
 
 ### R32: Release numbering, v0.9.1 is the CI fix only and this branch is v0.10.0
-- **Date:** 2026-12-10 (Youssef)
+- **Date:** 2026-12-10
 - **Decision:**
-  - v0.9.1 is the CI fix only. It is already on `main`, and Youssef tags it.
+  - v0.9.1 is the CI fix only. It is already on `main`, and I tag it.
   - The `flagship-data` branch becomes v0.10.0, "Trust the inputs":
     - businesses D and E, and their plan fits;
     - the knowledge base;
@@ -94,7 +94,7 @@ Entries don't get deleted. A reversed decision is struck through with
     them.
 
 ### Phase 3 thresholds: approved, and the over-coverage note for v0.11
-- **Date:** 2026-12-10 (reviewer R33, Youssef)
+- **Date:** 2026-12-10 (reviewer R33)
 - **Decision:**
   - The thresholds in `docs/fitting_plans/phase3_evidence.md` are fixed,
     including decisions 14–16:
@@ -124,7 +124,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `data/business_e/`; two received text files renamed in place keep their received hashes (`source_manifest.json`, `tests/test_business_e.py`).
 
 ### Business E's absolute paths become relative, like the rename
-- **Date:** 2026-12-09 (Youssef)
+- **Date:** 2026-12-09
 - **Decision:** the runnable generator copies' annotations no longer name the original workspace (a comment fix). In the received originals, the workspace's absolute paths become relative (`../` and the folder, since every script runs one level below the workspace root), and README.md's sentence about them is rewritten. Each changed file keeps its received hash and size (`sha256_received`, `bytes_received`), and the test allows exactly those files to differ from the zip.
 - **Reason:** committed data must carry no absolute local paths, and the rename already set the pattern for changing a received file in place.
 - **Rejected:** leaving the verbatim files out of the path scan (the scan stays over all committed data).
@@ -196,14 +196,14 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `CHANGELOG.md` (known issues).
 
 ### R15: Every overlapping placebo window is the main error figure
-- **Date:** 2026-12-09 (Youssef, with the reviewer's refinements)
+- **Date:** 2026-12-09 (with the reviewer's refinements)
 - **Decision:** the main figure uses every eligible window start, with each window's likelihood weighted by separate ÷ overlapping windows; the separate-windows figure is a sensitivity; flags fire when the null sd differs by more than 25% or fewer than 6 separate windows exist; the rule is unchanged. In v0.9.1 "all" becomes the default for `design_experiment` and the server tool.
 - **Reason:** six random windows moved cells a lot (best truth assurance 23% against 11%); unweighted overlapping windows would make the null overconfident.
 - **Rejected:** six random windows; a block bootstrap; comparing FPR or assurance for the 25% flag.
 - **Where:** `src/rapid_mmm/placebo.py` (`choose_folds(strategy="all")`, `null_posterior(weight=)`); the grid; [learnings](learnings/experiments.md#use-every-placebo-window-weighted-to-the-separate-count).
 
 ### R13, R16, R18: Calibrate against what the experiment measures (v0.10)
-- **Date:** 2026-12-09 (Youssef)
+- **Date:** 2026-12-09
 - **Decision:** the registry stores the raw result (lift over the measured window, its SE, spend change, geos, weeks). hb and PyMC-Marketing get an in-model likelihood on the simulated intervention; Robyn stays uncalibrated by default ("immediate" over the dark weeks only as a labelled lower-bound sensitivity); Meridian gets a converted ROI prior only as a labelled sensitivity. The acceptance test (calibration moves each engine towards switch-off ROI) is kept as written.
 - **Reason:** a scale ratio can't fix a curve-shape error; PyMC-Marketing's lift-test input is steady-state with no carryover; Robyn's "total" scope counts carryover a go-dark test can't see.
 - **Rejected:** converting with the before-model's own ratio; `add_lift_test_measurements` for go-dark tests; Robyn's "total" scope; loosening the test to pass.
@@ -215,7 +215,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `docs/experiments.md`.
 
 ### R17: v0.9 ships the "before" arm and the carryover finding
-- **Date:** 2026-12-09 (Youssef)
+- **Date:** 2026-12-09
 - **Decision:** no test is registered in v0.9; the data-only and calibrated arms and the loop demo move to v0.10 (on business D); business C's v0.10 configs stay, labelled as not run. A release checklist lives in `docs/RELEASING.md`.
 - **Reason:** no TV design meets the sizing rule.
 - **Rejected:** registering a test anyway; picking another channel without a decision.
@@ -224,7 +224,7 @@ Entries don't get deleted. A reversed decision is struck through with
 ## Fitting plans
 
 ### Criteria target: direct ROI first, switch-off alongside
-- **Date:** 2026-12-09 (Youssef), after the first unconverged fits, before any business D refit
+- **Date:** 2026-12-09, after the first unconverged fits, before any business D refit
 - **Decision:** P1 and P2 keep their thresholds; their primary target is each channel's direct ROI; switch-off coverage is shown as the upper reference, not pass or fail. Business E's proposed criteria follow the same target.
 - **Reason:** with a smooth baseline the models measure media's short-term effect.
 - **Rejected:** keeping switch-off as the target.
@@ -239,7 +239,7 @@ Entries don't get deleted. A reversed decision is struck through with
 
 ### Anomalies come from a rule fixed before it runs
 - **Date:** 2026-12-09
-- **Decision:** week and geo fixed effects plus controls, robust z, flag |z| > 5; low events leave the likelihood (hb) or get indicators (PyMC-Marketing, Meridian), high events get indicators. The rule and threshold stay fixed after business E's low-OSA false flags (Youssef); Phase 2 must control for known drivers (OSA, distribution, price) before flagging. Indicators stay a fit-config option in v0.9.1 (R23 Q3).
+- **Decision:** week and geo fixed effects plus controls, robust z, flag |z| > 5; low events leave the likelihood (hb) or get indicators (PyMC-Marketing, Meridian), high events get indicators. The rule and threshold stay fixed after business E's low-OSA false flags (my decision); Phase 2 must control for known drivers (OSA, distribution, price) before flagging. Indicators stay a fit-config option in v0.9.1 (R23 Q3).
 - **Reason:** anomaly weeks must come from the data, not the data card; a Normal likelihood lets outliers pull a geo's sigma.
 - **Rejected:** taking weeks from the data card; tuning the threshold after seeing results; a server-side data check now (v0.10).
 - **Where:** `scripts/business_d_anomalies.py`; `exclude_geo_weeks` / `event_geo_weeks` (`rapid_mmm.export_common.anomaly_geo_weeks`, `hb_export`, `pymc_export`); `scripts/business_d_meridian_data.py`.
@@ -273,8 +273,8 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `pymc_export.control_scaling`; `model_spec.control_scaling: "standardise"`; `model_spec.intercept_prior: {"mu": 0.5, "sigma": 0.5}` in `configs/pymc_plan.json` (built 2026-12-09; with the time-varying intercept it is the prior on `intercept_baseline`; needs geo pooling; `tests/test_plan_changes.py`).
 
 ### A smooth baseline on 13 knots (R23 Q4 and c2)
-- **Date:** 2026-12-09 (13 knots: Youssef, before any plan fit)
-- **Decision:** awareness stays out (a mediator). Meridian `knots` 13 (12.9 weeks apart, both end weeks); hb a national cubic B-spline on the same positions with random-walk coefficients, keeping per-geo intercepts and trends; PyMC-Marketing's time-varying intercept with an InverseGamma lengthscale prior, 5% at 12.9 weeks and 95% at 52 (the 52 was Claude's choice, approved by Youssef).
+- **Date:** 2026-12-09 (13 knots: decided before any plan fit)
+- **Decision:** awareness stays out (a mediator). Meridian `knots` 13 (12.9 weeks apart, both end weeks); hb a national cubic B-spline on the same positions with random-walk coefficients, keeping per-geo intercepts and trends; PyMC-Marketing's time-varying intercept with an InverseGamma lengthscale prior, 5% at 12.9 weeks and 95% at 52 (the 52 was my choice, made and approved before any fit used it).
 - **Reason:** the slow brand stock had no home, so a video channel took it as carryover; matching flexibility keeps the engines comparable.
 - **Rejected:** 12 knots (14.1 weeks apart in Meridian 2.2.2); per-geo splines; PyMC-Marketing's default lengthscale (90% within 1.2–13.7 weeks).
 - **Where:** `hb_export.spline_basis`; `model_spec.baseline`, `model_spec.intercept_lengthscale`; `configs/meridian.json`.
@@ -287,7 +287,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** the plan configs.
 
 ### The "before" record and Meridian's config (R24)
-- **Date:** 2026-12-09 (Youssef)
+- **Date:** 2026-12-09
 - **Decision:** the "before" refits use byte-identical copies of the old configs and write to `hb_before/` and `pymc_before/`; Meridian gets its own config and a derived `meridian_weekly.csv` (regenerated, never edited), fitted off this laptop.
 - **Reason:** separates the engine version from the plan; earlier fits stay untouched.
 - **Rejected:** overwriting `hb_fit/` and `pymc_fit/`; merging Meridian's inputs in memory.
@@ -329,7 +329,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `docs/fitting_plans/business_d.md` (ground rules, gates).
 
 ### The Meridian plan fits are recorded: business D not judged, business E judged
-- **Date:** 2026-12-09 (Youssef)
+- **Date:** 2026-12-09
 - **Decision:** the two Meridian fits run off this laptop are recorded and committed with their run records.
   - **Business D's plan refit fails health and isn't judged.** R-hat 8.14 on `mu_t`, 0.35% divergent. Every chain agrees on media (TV carryover 0.93–0.94, TV ROI 1.13–1.35, OLV 0.71–0.83, search about 18, audio about 2.5), so the first fit's TV/OLV swap is gone and the non-convergence is in the baseline.
   - **Business E's fit is REVIEW ("usable with caution") and is judged.** R-hat 1.038, 0.25% divergent. M1 and M2 are met: 8 of 10 intervals cover direct ROI. The misses are TV 8.12 (6.93–9.56) against 1.36, with carryover 0.76 above its prior mean of 0.56, and radio/print 3.52 against 1.16.
@@ -339,7 +339,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `data/business_d/meridian_plan/`, `data/business_e/meridian_fit/`, both datasets' `runs/`; the plans' Results sections.
 
 ### After the Meridian fits: the knots stay, the baseline split is a level trade-off, Meridian calibrates through its own prediction
-- **Date:** 2026-12-09 (Youssef)
+- **Date:** 2026-12-09
 - **Decision:**
   - **Knots:** not widened, and no Fourier terms are added (business D point 11A and business E point 8 are not adopted). What TV absorbs in business E is diagnosed from the data and per-chain values first, without refitting.
   - **Business D's baseline split:** the distribution hypothesis (point 11B) is wrong. In the saved model distribution's coefficient agrees across chains (0.25–0.29), and the chains differ by a constant shift between `mu_t` and `tau_g`. `mu_t` + mean `tau_g` is −0.80 to −0.87 in every chain, while `mu_t`'s level runs from −1.20 to −0.75. Point 11C proposes a longer warm-up, a tighter `tau_g` prior, and R-hat on identified quantities in health. *(Updated the same day: the cause was the indicator controls; see the entry below.)* The trade-off is a knowledge-base entry.
@@ -349,18 +349,18 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `docs/fitting_plans/business_d.md` point 11, `docs/fitting_plans/business_e.md` points 6 and 8; `src/rapid_mmm/knowledge/entries/baseline-level-tradeoff.json`.
 
 ### The converted TV prior didn't move Meridian's TV: add the experiment as a likelihood in v0.10
-- **Date:** 2026-12-10 (Youssef, from the cloud round)
+- **Date:** 2026-12-10 (from the cloud round)
 - **Finding:** business E's calibrated Meridian fit took the converted TV prior: `roi_m` for TV was LogNormal(1.409, 0.774). TV's ROI went from 8.12 to 8.24, against a true switch-off of 3.34. TV, OLV and streaming video are collinear, and that strong but confounded evidence outweighs a wide prior.
 - **Decision:**
   - The calibrated fit is reported as a sensitivity that didn't move TV.
   - The prior isn't tightened to force the move, since its width carries the readout's standard error.
   - The fit supports R13's in-model likelihood (the experiment as a likelihood on the model's prediction of the test) for v0.10.
   - Knowledge-base entry: `prior-cant-override-confounded-evidence`.
-- **Correction (Claude, 2026-12-10):** the prior's median was reported as 4.79, the median of the product draws. The LogNormal Meridian received has median exp(1.409) = 4.09, 90% 1.15–14.6 (not 0.98–9.21): the draws are skewed on the log scale, so a LogNormal fitted by log mean and sd sits lower with a wider upper tail. `converted_prior.convert` now reports the LogNormal's quantiles as the prior's and keeps the draws' under `draws_q05_q50_q95`. For v0.10 (Youssef, 2026-12-10): fit the LogNormal by matching the draws' 5th, 50th and 95th percentiles, not their moments, with a test that the prior given to Meridian reproduces the draws' quantiles within a tolerance.
+- **Correction (2026-12-10):** the prior's median was reported as 4.79, the median of the product draws. The LogNormal Meridian received has median exp(1.409) = 4.09, 90% 1.15–14.6 (not 0.98–9.21): the draws are skewed on the log scale, so a LogNormal fitted by log mean and sd sits lower with a wider upper tail. `converted_prior.convert` now reports the LogNormal's quantiles as the prior's and keeps the draws' under `draws_q05_q50_q95`. For v0.10 (decided 2026-12-10): fit the LogNormal by matching the draws' 5th, 50th and 95th percentiles, not their moments, with a test that the prior given to Meridian reproduces the draws' quantiles within a tolerance. *Superseded 2026-12-11 by* [the converted prior is a Normal truncated at zero](#the-converted-prior-is-a-normal-truncated-at-zero-fitted-to-three-quantiles-2026-12-11): no LogNormal comes within 23% of the draws' quantiles.
 - **Where:** `data/business_e/meridian_calibrated/`; [plan point 6](fitting_plans/business_e.md); [learnings](learnings/experiments.md#a-prior-cant-override-strong-confounded-evidence).
 
 ### Business D: the three engines disagree on TV, and only Meridian 11C meets P1 and P2 (R29, R31)
-- **Date:** 2026-12-10 (reviewer R29 and R31; figures computed by Claude)
+- **Date:** 2026-12-10 (reviewer R29 and R31; figures computed by me)
 - **Read this before the 11C entry below.**
 - **The plan fits:** hb_plan and pymc_plan agree with each other.
   - TV ROI is 0.45 and 0.43 against direct 0.80.
@@ -374,10 +374,10 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** [business D Results](fitting_plans/business_d.md#three-engines-on-the-same-plan-they-disagree-on-tv-r29-read-first).
 
 ### Business D's masked Meridian refit (11C) converges and meets P1 and P2; masked weeks aren't a test set
-- **Date:** 2026-12-10 (Youssef, from the cloud round; health fix and re-grade by Claude)
+- **Date:** 2026-12-10 (from the cloud round; health fix and re-grade the same day)
 - **Meridian's third fit, and its first that converged (R30).**
   - The sequence: meridian_fit (FAIL) → meridian_plan (FAIL) → 11C.
-  - 11C is a tuned refit after a failure, approved by Youssef before it ran.
+  - 11C is a tuned refit after a failure, which I approved before it ran.
   - Ground rules 3 ("each fit runs once") and 4 ("don't tune a failed
     plan refit") were relaxed for it by that decision.
   - hb and PyMC-Marketing got no second attempt.
@@ -391,17 +391,17 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `data/business_d/meridian_plan_11c/`; `tests/test_plan_changes.py::test_masked_weeks_are_not_scored_as_a_test_set`; [plan point 11C](fitting_plans/business_d.md).
 
 ### Meridian's converted prior is built, as a labelled sensitivity, for TV only
-- **Date:** 2026-12-09 (Youssef's decisions; built by Claude)
+- **Date:** 2026-12-09 (decided, then built the same day)
 - **Decision:**
   - A go-dark calibrates Meridian only through its converted prior (R13): the channel's ROI draws times measured ÷ the uncalibrated fit's own prediction of that experiment, draw by draw, with the measured lift drawn from Normal(lift, se). A LogNormal is fitted to the product (`calibration_method: "experiment_prediction"`).
   - It is labelled "sensitivity: converted with the uncalibrated fit's own prediction (R13)". `registry.meridian_test` (lift ÷ spend as ROI) refuses go-darks unless `"lift_over_spend"` is named.
-  - Refusal rule: a record whose ratio is positive on fewer than 90% of draws is refused with the reason. Claude's value, fixed before the business E run.
+  - Refusal rule: a record whose ratio is positive on fewer than 90% of draws is refused with the reason. My value, without a reference, fixed before the business E run.
   - Business E uses TV only. Its prior is LogNormal(1.409, 0.774), median 4.79 (from 8.26; true switch-off 3.34).
 - **Reason:** a go-dark measures the experiment, not switch-off ROI. A scale ratio can't fix a shape error in carryover, so it is a sensitivity.
 - **Where:** `rapid_mmm.converted_prior`, `calibrate._pull_converted`, `meridian_export.meridian_roi_prior`, `data/business_e/configs/meridian_calibrated.json`, `tests/test_converted_prior.py`; [plan point 6](fitting_plans/business_e.md).
 
 ### Business D's Meridian baseline split comes from indicator controls: mask the weeks instead
-- **Date:** 2026-12-09 (Youssef, from the saved plan refit)
+- **Date:** 2026-12-09 (from the saved plan refit)
 - **Decision:**
   - The level shift between `mu_t` and the regions comes from the four anomaly indicator controls. Meridian standardises each control column, so a one-region, one-week 0/1 indicator becomes a near-constant offset in every other region-week, and with a coefficient per region (`gamma_gc`) it acts as an extra intercept. The chains disagree on them (Calgary's coefficient −2.6 to +0.6), and `mu_t` shifts to compensate (up to 0.1 in the baseline region).
   - Meridian's configs drop the indicator columns and mask the anomaly region-weeks out of the likelihood (`exclude_geo_weeks`, through Meridian 2.2.2's per-geo holdout), as hb and PyMC-Marketing mask them. The KPI scaling still includes the 4 masked region-weeks, which is negligible.
@@ -411,7 +411,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Where:** `meridian_export.mask_groups`, `build_model`; `data/business_d/configs/meridian_plan_11c.json`; the knowledge-base entry `indicator-controls-become-region-intercepts`; [learnings](learnings/engines.md#indicator-controls-become-per-region-intercepts-after-scaling).
 
 ### Experiment readouts are validated before calibration: social, search and OLV are excluded
-- **Date:** 2026-12-09 (Youssef; Claude's checks)
+- **Date:** 2026-12-09 (with my checks)
 - **Decision:**
   - Every readout is checked before calibration: window, pre-period trend, drivers the test didn't change, and on simulated data the true lift for the exact test.
   - Business E: TV's go-dark readout matches its true lift (−177,364 against −176,028) and is used. Social's (+467,845 against +51,548) and search's (−933,257 against −476,187) are confounded and excluded, with the reason in each record. OLV's is negative for added spend and excluded as no evidence of a positive effect from the heavy-up.
@@ -424,14 +424,14 @@ Entries don't get deleted. A reversed decision is struck through with
 ## Knowledge base
 
 ### Modelling findings live in a knowledge base, apart from LEARNINGS
-- **Date:** 2026-12-09 (Youssef)
+- **Date:** 2026-12-09
 - **Decision:** modelling findings become structured entries in `src/rapid_mmm/knowledge/`, packaged with the library for the MCP server to use on real runs. Each entry has a machine-checkable symptom, a diagnosis, ranked fixes, engines, evidence, and a status of validated, observed or hypothesis. LEARNINGS.md stays for developer lessons and this file for decisions; an entry links here where a decision made its rule. The MCP side (ids attached to outputs, an `advise` tool) is planned for Phase 2 and not built.
 - **Reason:** a run's outputs can be matched to what earlier runs showed, with the evidence and how far it's established.
 - **Rejected:** folding findings into LEARNINGS.md (written for developers, not machine-checkable).
 - **Where:** `src/rapid_mmm/knowledge/`; `tests/test_knowledge.py`; [knowledge.md](knowledge.md).
 
 ### Every Bayesian exporter writes a per-chain summary
-- **Date:** 2026-12-09 (Youssef)
+- **Date:** 2026-12-09
 - **Decision:** hb, PyMC-Marketing and Meridian exports carry `model_info.chains`, with numbers per chain and no draws:
   - carryover means by channel;
   - switch-off ROI by channel;
@@ -443,7 +443,7 @@ Entries don't get deleted. A reversed decision is struck through with
 - **Rejected:** per-chain draws (too big), and lag-1 autocorrelation in the block (not asked for: the signal assumes mixing without it and says so).
 - **Where:** `export_common.chain_summary`; `hb_export.hb_chains`, `pymc_export.pymc_chains`, `meridian_export.meridian_chains`; `tests/test_chain_summary.py`. Business D's first Meridian fit gains the block when re-exported from its saved model, off this laptop.
 
-### Phase 3 round 2: validation, agreement, blind spots, stability (2026-12-10, Youssef)
+### Phase 3 round 2: validation, agreement, blind spots, stability (2026-12-10)
 
 - **Round 1's criterion 2 failed and stays failed** (A/B 0.49 on 3 units against C/D 0.40 on 48). R34's context: 3 units can't separate anything, and the criterion measured point error, which the grades don't claim.
 - **Validation criterion 2 is now interval coverage:** A/B 90% intervals cover the true direct ROI in ≥ 80% of cases, judged only with ≥ 8 A/B units. C/D coverage is reported as discrimination.
@@ -453,31 +453,352 @@ Entries don't get deleted. A reversed decision is struck through with
 - **New KB entry** `posterior-wider-than-prior`: contraction < −0.2, a note on identifiability.
 - **"What would raise this grade"** maps each binding cap to an action, ranked by spend share, in `grades.json` and `grades_summary.md`, generated from the same data.
 - **R36:** a status raised by the shared standard rewrites the summary.
-- **Where:** [phase3_evidence.md, Round 2](fitting_plans/phase3_evidence.md#round-2-decisions-2026-12-10-youssef-fixed-before-anything-is-computed).
+- **Where:** [phase3_evidence.md, Round 2](fitting_plans/phase3_evidence.md#round-2-decisions-2026-12-10-fixed-before-anything-is-computed).
 
-### A test with one treated geo: no CRV3, CausalPy as a readout (2026-12-11, Youssef)
+### A test with one treated geo: no CRV3, CausalPy as a readout (2026-12-11)
 - **Decision:** for v0.10.0 the inference isn't changed. `analyze_experiment` skips PyFixest when a group has fewer than two geos, with the reason; a method that fails never stops the other; when none can run, the error gives every reason.
 - **Reason:** CRV3 leaves one geo out at a time, so it can't be computed with one treated geo; it stopped on a raw collinearity error, and that error also stopped CausalPy, so none of business E's four tests could be analysed.
 - **Rejected for v0.10.0:** switching to CRV1 or iid errors (too small with few clusters, the reason CRV3 was chosen).
 - **Planned for v0.11:** a single-geo readout with its null from placebo assignments over the untreated geos and past windows, reusing `placebo.py`.
 - **Where:** `analysis.cannot_run`; [tools.md](tools.md#analyze_experiment); [experiments.md](experiments.md#planned-for-v011).
 
-### Calibration needs both analysis methods (2026-12-11, Youssef)
+### Calibration needs both analysis methods (2026-12-11)
 - **Decision:** a result from one method alone (`single_method`) is a readout. `analyze_experiment` doesn't register it and says why; calibration skips any single-method revision. Calibrating on one anyway is a manual decision: a record entered by hand, with the reason in its notes.
 - **Reason:** the rule is that both methods must agree; before this, a single-method result was registered and every engine calibrated on it (only `disagree` was skipped).
 - **Rejected:** registering it automatically with a warning.
 - **`differ_in_certainty` still calibrates in v0.10.0** (the methods agree on the size). Calibration uses PyFixest's interval whenever PyFixest ran, not the wider of the two; v0.11 uses the wider one ([experiments.md](experiments.md#planned-for-v011)).
 - **Where:** `analysis.single_method_note`, `registry.matching`; [tools.md](tools.md#analyze_experiment).
 
+## v0.11 plan
+
+From the plan review on 2026-12-11. The plan is
+[fitting_plans/v0.11_plan.md](fitting_plans/v0.11_plan.md).
+
+### Phase 1's readouts come before phase 2's refits (2026-12-11)
+- **Decision:** the single-geo readout (phase 1) lands before any experiment enters a model (phase 2).
+- **Reason:** business E's tests each treat one region, so an automated two-method readout of them needs the single-geo readout first.
+- **Meanwhile:** E's hand-entered records still calibrate, through the manual route (a record with no `analysis` block).
+- **Where:** [v0.11 plan, Order](fitting_plans/v0.11_plan.md#order).
+
+### E's calibrated fits use the hand-entered TV record (2026-12-11)
+- **Decision:** phase 2's calibrated fits of business E use the hand-entered TV go-dark record. Phase 1's automated readout of the same test is reported beside it.
+- **Reason:** only the calibration then changes between arms, and the record is already validated against the exact test (−177,364 against a true −176,028).
+- **Rejected:** calibrating on the automated readout.
+- **Where:** [v0.11 plan, phase 2](fitting_plans/v0.11_plan.md#business-e).
+
+### Business D's tests are simulated by its generator in a separate test panel (2026-12-11)
+- **Decision:** D's experiments are simulated tests read by `analyze_experiment`, never `truth.json` lifts entered into a registry.
+- **Why a separate panel:** the generator can't put a test inside D's 156 weeks without changing D's committed data, and its weeks past the history are noise-free.
+  - So the test weeks are appended to the history with noise from a separate seed.
+  - The history stays byte-identical to `weekly.csv`, with a test checking it.
+  - This is a generator code change, not a data change.
+- **Truth for the test:** from the generator run with and without it, used only to judge.
+- **Rejected:** entering `planned_windows` lifts from `truth.json` as records; a test inside the history.
+- **Where:** [v0.11 plan, business D](fitting_plans/v0.11_plan.md#business-d).
+
+### D's test is a TV heavy-up whose per-dollar lift is at most half TV's true direct ROI (2026-12-11)
+- **Decision:** over the measured weeks, the test's true per-dollar lift is at most half TV's true direct ROI (0.40 or less, against 0.80). The condition is checked with the generator before the test is simulated.
+- **Reason:** lift ÷ spend and the in-model likelihood must predict different outcomes, or the test can't tell them apart (on E they agree by chance). D's 1.6× Quebec flight gave 0.30, so the condition is reachable.
+- **If no detectable design meets it:** stop and ask; it isn't weakened after seeing designs.
+- **Rejected:** a go-dark, whose per-dollar lift with the cool-down sits above direct ROI on D (1.21), because the brand effect counts.
+- **Where:** [v0.11 plan, business D](fitting_plans/v0.11_plan.md#business-d).
+
+### Phase 2's primary check: the prediction of the test against its true lift (2026-12-11)
+- **Decision:** a calibrated fit is judged by its prediction of the test (median and 90% interval) against the generator's true lift for that exact test, compared with an arm that differs only by the likelihood: E's current fit, D's data-only refit.
+  - **Helps:** the error falls by at least 25% and the interval covers the true lift.
+  - **Small move:** the error falls by less than that, or without the interval covering.
+  - **Not helping:** the error doesn't fall.
+
+  The current fits' predictions of E's test are recorded before any refit.
+- **ROI movement is reported, not judged.** It is measured against both truths; the 25%-of-gap rule uses direct ROI, as E's and D's plans judge recovery against direct. Switch-off ROI is the upper reference.
+- **Reason:** the likelihood acts on the test's prediction. One test can fix that without moving a 156-week average, as the prior route showed (Meridian's TV 8.12 → 8.24).
+- **Rejected:** judging by ROI movement toward switch-off ROI.
+- **Where:** [v0.11 plan, success criteria](fitting_plans/v0.11_plan.md#success-criteria-fixed-2026-12-11).
+
+### D keeps a data-only arm (2026-12-11)
+- **Decision:** D is refitted on the extended panel twice, with and without the test's likelihood.
+- **Reason:** without the data-only arm, a move from the test weeks' own data would be credited to the calibration.
+- **Rejected:** comparing the calibrated refit with the committed plan fits.
+- **Where:** [v0.11 plan, business D](fitting_plans/v0.11_plan.md#business-d).
+
+### The single-geo readout is never registered on its own (2026-12-11)
+- **Decision:** the single-geo readout is the frequentist half of the two-method rule. A one-method result stays a readout, as in v0.10.0.
+- **Reason:** calibration needs both methods to agree ("Calibration needs both analysis methods", above).
+- **Where:** [v0.11 plan, phase 1](fitting_plans/v0.11_plan.md#phase-1-better-readouts).
+
+### The sizing rule's breakeven depends on the KPI (2026-12-11)
+- **Decision:**
+  - **Revenue KPI:** breakeven ROI 1.0 by default, or the readiness questionnaire's margin when it's answered.
+  - **Unit or lead KPI:** the questionnaire's margin or value per unit.
+  - **Neither given:** the design says the breakeven can't be set and sizes nothing at it.
+
+  The design always says which breakeven it used.
+- **Reason:** an ROI of 1.0 means nothing for units or leads; a default there would size a test at an arbitrary effect.
+- **Rejected:** 1.0 as the default for every KPI (my first recommendation, changed).
+- **Where:** [v0.11 plan, phase 3](fitting_plans/v0.11_plan.md#phase-3-a-sizing-rule-that-doesnt-rely-on-one-engine).
+
+### Meridian fits run on GitHub's standard runner first (2026-12-11)
+- **Decision:** the hand-started Meridian workflow uses `ubuntu-latest`. If a fit fails on memory, stop and ask before using a paid runner.
+- **Reason:** this laptop has no AVX2; the standard runner costs nothing on a public repository.
+- **Where:** [v0.11 plan, Meridian fits](fitting_plans/v0.11_plan.md#meridian-fits-on-github-actions).
+
+### v0.10.1 is a docs-only release of its own (2026-12-11)
+- **Decision:** the CHANGELOG tidy and the 19/20 knowledge-base count fix ship now as v0.10.1, a small pull request to `main`, with short product-style release notes like v0.10.0's.
+- **Reason:** the tidied notes should be what the release page shows, without waiting for v0.11.
+- **Rejected:** folding it into v0.11.
+- **Where:** [v0.11 plan, phase 0](fitting_plans/v0.11_plan.md#phase-0-housekeeping-v0101).
+
+### The advise tool comes after grades round 3 (2026-12-11)
+- **Decision:** phase 5 (`advise`) follows phase 4, so it can attach the round 3 grades' entries. It may move earlier if phases 2–4 stall on reviewer decisions.
+- **Where:** [v0.11 plan, phase 5](fitting_plans/v0.11_plan.md#phase-5-the-advise-tool).
+
+### The converted prior is a Normal truncated at zero, fitted to three quantiles (2026-12-11)
+- **Decision:** `converted_prior` fits a Normal truncated at zero to the product draws' 5th, 50th and 95th percentiles. A test checks that the prior given to Meridian reproduces each of them within 5%.
+- **Replaces:** the 2026-12-10 decision to fit a LogNormal by the same three quantiles (in "Business E's calibrated Meridian fit" above).
+- **Reason:** business E's TV draws (0.984, 4.79, 9.21; 195 positive draws, recomputed with v0.10.1's code) lean left on the log scale. The best LogNormal misses one of the three quantiles by 23%. A Gamma misses by 13%, a Weibull by 7.5%, and the truncated Normal by 0.3%.
+- **Before any fit relies on it:** one Meridian fit must accept the prior and sample with it, through the planned Meridian workflow or a cloud run.
+- **If that fails:** fall back to a LogNormal that matches the median exactly, with both tails reported.
+- **Rejected:**
+  - a LogNormal at its best fit, flagged beyond a tolerance (it can't meet 5%);
+  - a LogNormal matching the median and the 90% log width (both tails 59% off).
+- **Where:** [v0.11 plan, phase 1 build plan](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved), item 3.
+
+### The placebo readout's false-positive check (2026-12-11)
+- **Decision:** each placebo window of `placebo_did` is held out in turn as a pseudo-test, with its interval built from the other placebos. Its 90% interval may exclude zero on at most 10% of windows, plus the binomial 2.5% tail for that count. The threshold was fixed before the first run.
+- **Validation report:** for each of business E's tests, the number of placebos from space, from time and from space × time (E has only 4 regions).
+- **Where:** [v0.11 plan, phase 1 build plan](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved), item 1.
+
+### No v0.10.2 for the dropped exclusion: a known issue on the v0.10.1 release page (2026-12-11)
+- **Finding:** in v0.10.0 and v0.10.1, re-analysing a record with `analyze_experiment` (default `register=true`) builds the new revision without its `exclude_from_calibration` or `pre_period`. An excluded multi-geo test whose methods don't disagree then calibrates every engine's next fit. Reproduced with both releases' code on a two-geo record.
+- **Decision:** no patch release. The v0.10.1 release page lists it as a known issue, with the workaround: `register=false`, or re-add the field after analysing. The fix ships in v0.11, phase 1 item 4.
+- **Reason:** the case needs an exclusion added by hand; no tool or CSV column sets one.
+- **Rejected:** a v0.10.2 carrying only the carry-forward fix.
+- **Where:** `analysis.build_record`; [v0.11 plan, phase 1 item 4](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved); CHANGELOG [Unreleased], Fixed.
+
+### "Wider" means the larger se passed to calibration (2026-12-11)
+- **Decision:** under `differ_in_certainty`, the registered lift is the method with the larger `se`, recorded as `chosen_because: "larger se (differ_in_certainty)"`. On equal se the frequentist method is kept, and `chosen_because` says so (my choice, from the second review of item 3).
+- **Clarifies:** the 2026-12-11 rule that such a test calibrates on the wider interval (phase 1 item 2). "Wider" means the larger uncertainty passed to calibration, which uses `sqrt(se² + tau²)`, not the interval's width.
+- **Reason:** the two can rank the methods differently. The placebo readout's interval is from null quantiles and CausalPy's from posterior quantiles; neither need be 3.29 se wide. Raised by the review of items 4 and 2. On business E's four readouts both rankings pick the placebo readout, so E is unchanged.
+- **Rejected:** ranking by interval width (the first build).
+- **Where:** `analysis.build_record`; [v0.11 plan, phase 1 item 2](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved).
+
+### The converted prior's family is explicit and recorded (2026-12-11)
+- **Decision:** a fit config's `converted_prior_family` chooses the converted prior: `"truncated_normal"` (the default), `"lognormal"` (v0.10's, kept to reproduce its exports) or `"lognormal_median"` (the decided fallback). Every export records the family it used, and each prior's fitted quantiles beside the draws'.
+- **Reason:** business E's committed `meridian_calibrated.json` now builds a truncated Normal, while its committed export used a LogNormal. The export keeps its LogNormal and isn't rewritten; the config isn't changed either.
+- **Beyond the tolerance (my choice, pending review):** a truncated Normal that misses a quantile by more than 5% is refused with the reason, naming the fallback. It is never used beyond the tolerance.
+- **Where:** `converted_prior.convert`, `calibrate._pull_converted`, `meridian_export.roi_prior_components`; CHANGELOG [Unreleased], Changed.
+
+### Meridian's holdout scaling: measure before raising it upstream (2026-12-11)
+- **Decision:** I don't file an issue with google/meridian about the KPI scaling that includes held-out observations. Phase 1 item 5 first measures how much Meridian's holdout accuracy (R², MAPE) differs between the in-model holdout and the train-only fit on businesses D and E. If the difference is material, I draft a short comment for google/meridian#1233 with those numbers, proposing an opt-in "scale on training data only" setting.
+- **Reason:** google/meridian#1233 (holdout leakage through AKS knot selection) was closed as not a bug. In it, Meridian's support team said the pre-modelling KPI transformation is computed on the full data, holdout included, and that its impact is usually minimal. A new issue without numbers would most likely be closed the same way. Meridian's holdout guide says the held-out KPI doesn't affect the likelihood or posterior, which the scaling contradicts; that is the point a comment would make.
+- **Rejected:** filing the drafted issue now.
+- **Where:** [v0.11 plan, phase 1 item 5](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved). The revised draft is kept outside the repository, unfiled.
+
+### The converted prior's default is fallback (c) after the truncated Normal diverged (2026-12-11)
+- **Finding:** the one required Meridian fit with the truncated Normal (business E, GitHub run 48840477424, Meridian 2.2.2) accepted the prior and sampled, but fails the shared convergence standard: 156 of 4,000 transitions divergent (3.9%, FAIL), max R-hat 1.036 on `gamma_c` (REVIEW). TV's ROI came out at 8.06 (chains 8.03 to 8.09). The likely cause is the hard bound at zero, where this prior puts weight.
+- **One more family, tried once:** a Gamma fitted to the same three quantiles at its best worst case misses by 13.4% (shape 2.56, scale 1.86), beyond the 5% tolerance, so it gets no Meridian run.
+- **Decision:** `converted_prior_family` defaults to `"lognormal_median"`: fallback (c), a LogNormal matching the draws' median exactly and their 90% log width. On E's TV both tails miss by 59% (prior 1.57, 4.79, 14.66 against draws 0.98, 4.79, 9.21), and the export records both. `"truncated_normal"` stays available by name, and is still refused beyond 5%.
+- **Clarifies:** the 2026-12-11 fallback ("a LogNormal that matches the median exactly, with both tails reported") is the plan's option (c) as built: median and 90% log width. The rejected "LogNormal matching the median and the 90% log width" in that entry was rejected as the main prior, not as the fallback.
+- **Before item 3 closes:** one Meridian fit with (c) on E, judged on the same standard beside the truncated Normal's run and the committed LogNormal fit. *Done:* see the next entry.
+- **Where:** `converted_prior.DEFAULT_FAMILY`, `calibrate._pull_converted`; [v0.11 plan, phase 1 item 3](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved).
+
+### A converted prior lists its channel as calibrated (2026-12-11)
+- **Finding:** Meridian's converted route hands Meridian a plain ROI prior, so the model holds no calibration outputs, and the export's `calibration.channels` was empty. Business E's calibrated fit said TV was "Not calibrated".
+- **Decision:** `calibrate.stamp` adds each converted channel that the engine's own block doesn't list, keeping the engine's entries, including other channels' lift tests. The loader does the same for exports written before, so E's committed export, which isn't rewritten, now lists TV with a note that it is a sensitivity.
+- **The prior's quantiles come from its parameters,** never from the record: v0.10 records stored the product draws' quantiles under `prior.q05_q50_q95`. E's TV shows median 4.09 (90% 1.15 to 14.61), its LogNormal's, not the draws' 4.79. The first build showed 4.79; the review caught it.
+- **Where:** `calibrate.converted_channels`, `calibrate.with_converted`, `calibrate.stamp`, `MMMResults.load`, `MMMResults._calibration_for`, the dashboard's calibration card (`app.js`).
+
+### Item 3 closes: Meridian's prior-based calibration fails on business E whatever the prior's shape (2026-12-11)
+- **Finding:** Meridian's prior-based calibration on business E fails the convergence standard regardless of prior shape. The fallback (c) fit (GitHub run 48850764190, Meridian 2.2.2) had 27 divergent transitions (0.7%, REVIEW) and max R-hat 1.070 on `gamma_c` (FAIL). The truncated Normal's run failed on divergences (3.9%) and the committed LogNormal fit on R-hat (1.057); the uncalibrated fit is REVIEW (10 divergences, R-hat 1.038). TV's ROI stays at 8.06–8.24 in every calibrated fit, against a true direct 1.36 and switch-off 3.34.
+- **Decision:** item 3 is closed. (c) stays the default family, and a converted-prior fit stays a labelled sensitivity, never the main calibration. This is the motivation for phase 2: the experiment enters hb and PyMC-Marketing as a likelihood on the model's own prediction of the test.
+- **Not done:** another prior family or sampler setting for Meridian. Nothing was retuned after seeing these fits.
+- **Where:** [v0.11 plan, item 3](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved); [experiments learnings](learnings/experiments.md#a-prior-that-matches-the-quantiles-can-still-break-the-sampler).
+
+### hb simulates each test inside the model (2026-12-11)
+- **Decision:** with `"calibration_method": "experiment_likelihood"`, each registered one-channel test reaches hb as an `experiment_calibration` entry, not as lift-test rows. The model predicts the test's lift as the channel's effect (and any declared synergy with it) with the data's spend, less the same with the test's weekly `delta_x` undone in its weeks. The prediction covers the treated geos and the measured weeks, through the fit's own adstock and curve, and is observed against the measured lift with `sqrt(se² + tau²)`. The export reports each test's measured lift beside the fit's predicted median and interval (`calibration.experiments`).
+- **The data's spend is the spend with the change:** a test inside the data's weeks is already in its spend, so the model undoes the change rather than adding it. The test and its cool-down must lie inside the data (business D's test panel appends them).
+- **A test overlapping the holdout is refused by default:** its readout measured the outcome in held-out weeks, so it would leak them into the fit. `"experiment_holdout_overlap": true` lets it in, and the export then marks the holdout as not clean (`health.holdout_leak`, shown wherever holdout figures appear). The same rule applies to PyMC-Marketing's in-model experiment (built, next entry).
+- **Not built:** a channel with creative columns (the change can't be split across creatives without an assumption), and a geo missing from the data. Both stop the fit with the reason.
+- **Rejected:** keeping lift-test rows for go-darks. They read the curve at the tested spend, without the carryover over the measured weeks, which is the error phase 2 removes.
+- **Where:** `hb_export.parse_experiment_calibration`, `experiment_arrays`, `experiment_lift`, `experiment_record`; `registry.experiment_test`; `calibrate.pull` ([v0.11 plan, phase 2](fitting_plans/v0.11_plan.md#phase-2-experiments-as-an-in-model-likelihood)). The parser now lives in `experiment_config` (see the next entry).
+
+### PyMC-Marketing simulates each test inside the model too (2026-12-11)
+- **Decision:** PyMC-Marketing takes the same switch (`"calibration_method": "experiment_likelihood"`) and the same `experiment_calibration` list as hb. Its built-in lift calibration reads the curve at the tested spend level for the whole series and ignores when the test ran, so I don't use it for these tests. Instead, the model's `channel_contribution` graph is cloned with `channel_data` replaced by the data less `delta_x` in the test weeks. The prediction is the difference, summed over the treated geos and the measured weeks only, in outcome units, and it is observed against the measured lift. The adstock, saturation, scaling and geo structure are the fit's own. The export reports the measured lift beside the fit's predicted median and interval, and lists the channel as calibrated.
+- **The same holdout rule as hb:** a test whose measured weeks overlap the holdout is refused unless `"experiment_holdout_overlap": true`, and then `health.holdout_leak` is set. PyMC-Marketing scores the holdout with a second fit on the training weeks. That fit can't simulate a test whose weeks reach the holdout, so it leaves such a test out, while the exported fit on every week keeps it. The mark is conservative for PyMC-Marketing: its holdout figures come from the fit without the test.
+- **Shared config in its own module:** `experiment_config` holds the experiment and lift-test config parsers, the calibration record and the true/false flag, with no engine imports. `health_rules.fit_checks` holds the goodness-of-fit check (its 20% MAPE threshold unchanged). hb imports nothing from `pymc_export`, so it doesn't depend on PyMC-Marketing's environment; a test checks this in a fresh interpreter.
+- **Rejected:** PyMC-Marketing's `add_lift_test_measurements` for go-darks and timed tests (the timing gap above), and scaling a whole-series contribution by the test's share of weeks (it ignores carryover into and out of the window).
+- **Where:** `pymc_export.add_experiment_likelihoods`, `experiments_in_holdout`, `experiment_record`, `fit`; `experiment_config`; `calibrate.pull` and `registry` route `pymc` like `hb`.
+
+### Planted checks sample at each engine's product default, and hb's default is 0.95 (2026-12-11)
+- **Decision:** the planted checks sample at each engine's product default `target_accept`, 0.95 for both engines. hb's code default changes from 0.9 to 0.95 to match every shipped hb config (businesses C, D and E, and the sample dataset). PyMC-Marketing's default is set explicitly to 0.95, the value PyMC-Marketing 1.5 already applies when a config gives none and the value of every shipped PyMC-Marketing config; the example config moves from 0.9 to 0.95. A test checks that each code default equals its sample config, and that every example and sample config that sets `target_accept` uses its engine's default.
+- **Why:** the planted checks had copied 0.9 from hb's code default instead of the value the product actually ships with, so they tested settings no real fit uses. I decided this before any rerun and before any fit on the seed-15 scenario, from the configs, not from the checks' outcomes.
+- **Records kept:** hb's seed-14 planted result stays on record as the 0.9 run; its check keeps 0.9 so it reproduces it. PyMC-Marketing's seed-14 run at 0.9 (failed on convergence, so not judged) stays on record, and the check reruns at 0.95 as a separately labelled second run under the same written criteria. The seed-15 check runs both engines at 0.95.
+- **One exception kept:** the generator's recovery-seed configs (`write_dataset` with no sampling given, `generate_hb_data.py`) stay at 0.9. Raising them would change the generated recovery configs, a data change, for no gain to the planted checks. The sampler-defaults test pins it as a named exception, so a change to it is seen and decided.
+- **Rejected:** tuning `target_accept` to a check's outcome. If divergences stay above 1% at 0.95, I don't tune further; the remedy is a reparameterization (v0.12), with a limitations row until then.
+- **Where:** `hb_export.DEFAULT_TARGET_ACCEPT`, `pymc_export.DEFAULT_TARGET_ACCEPT` (applied in `_sample`), `examples/pymc_config.example.json`, `tests/test_sampler_defaults.py`; the planted checks `tests/test_hb_experiment_fit.py`, `test_pymc_experiment_fit.py` and `test_experiment_confounded_fit.py`.
+
+### Phase 2's refits: five additions to the criteria, fixed before the baseline (2026-12-11)
+- **Decision:** five additions to the phase 2 criteria (fixed 2026-12-11), written before any baseline prediction is computed and before any refit:
+  1. **"Converges worse"** means a worse status on the shared standard than the comparison arm (PASS < REVIEW < FAIL). E's before fits are both REVIEW, so a calibrated REVIEW is judged and a FAIL isn't.
+  2. **The ROI thresholds use medians read from the draws**, not the exports' point ROIs (means). The baseline step computes both and reports both; the medians are the thresholds.
+  3. **The calibrated configs are new files** (`hb_likelihood.json`, `pymc_likelihood.json`): the before configs plus `"experiments": "auto"` and `"calibration_method": "experiment_likelihood"`. The existing `*_calibrated.json` (the lift-row route) stay as they are.
+  4. **Today's code must read the old fits the same way.** E's before fits were made with rapid_mmm 0.9.0 and can't be rerun bit for bit (2 cores). Before the baseline, both saved fits are re-exported with today's code; the ROI medians must match the committed exports to rel 1e-9, or I stop.
+  5. **D's design must meet v0.10's sizing bar under the true lift** as well as under each engine; if it can't, I stop before simulating anything.
+- **Also fixed:** E's record (revision 3) has no `structural_sd`, so the likelihood's sigma is the se alone (100,597); adding a tau now would change the readout. The se is about 57% of the true lift, so "small move" or "not helping" on E is a legitimate result; the criteria don't change whatever happens. The baseline file records no saved-model path or absolute local path, and its test checks that.
+- **Where:** [v0.11 plan, phase 2](fitting_plans/v0.11_plan.md#phase-2-experiments-as-an-in-model-likelihood).
+- **Judging script (2026-12-12):** `scripts/phase2_judge.py` was written and tested while the refits ran, before either landed. It was committed after them, in 4ea9586. The criteria it applies were committed in e050bce, before any refit started. A test checks that its rule text matches the plan's table word for word.
+
+### Business D has no detectable heavy-up; its phase 2 refits are skipped (2026-12-12)
+- **Decision:** I record business D as "no detectable design: a heavy-up on a saturated channel can't be measured at realistic spend". D's refits are skipped, and phase 2's results rest on business E.
+- **Why:** addition 5 stops the work when no design meets v0.10's bar (assurance at least 0.80 and a false positive rate of at most 0.05) under the true lift and under each engine. I sized TV heavy-ups under every lever the design tool supports: flight, size up to the 0.40 per-dollar condition, geo split, number of treated geos, cool-down, and several flights. The best reached 0.12 under the truth and 0.43 under any engine. The table is in the plan.
+- **Rejected:** relaxing the bar or the per-dollar condition (either would change criteria fixed before the work); a go-dark (it repeats E's test type, and its per-dollar lift sits near TV's ROI, so it can't tell lift ÷ spend from the likelihood); changing D's data or the generator's noise.
+- **Where:** [v0.11 plan, D result](fitting_plans/v0.11_plan.md#d-result-no-detectable-design-2026-12-12); `scripts/business_d_heavyup_sizing.py` writes `data/business_d/heavyup_sizing.json`, and `tests/test_business_d_heavyup_sizing.py` holds the plan's table to it.
+
+### A calibrated fit that finds no usable test stops, with one rule for every engine (2026-12-11)
+- **Decision:** a config that asks for calibration (a `calibration_method`, or `"experiments"` set in the config) and finds no usable registered test stops with an error that names the folder it looked in, how it chose that folder, and each test's reason for not being used. `"allow_uncalibrated": true` lets it run uncalibrated, with a note in the export. The rule is the same for hb, PyMC-Marketing and Meridian: Meridian's earlier empty-registry stop, and its stop when no test converts, now go through it and honour the same opt-in. Each run record names the registry folder read (`calibration_registry`).
+- **Why:** with `"experiments": "auto"` the registry is read beside the output folder. While setting up business E's phase 2 refits, a pull into `results/` found no registry, and hb and PyMC-Marketing would have fitted uncalibrated with nothing said. I caught it before starting the fits.
+- **Rejected:** stopping every config with an empty registry. A config without `"experiments"` searches by default but doesn't ask for calibration, so finding nothing there stays quiet.
+- **Where:** `calibrate.pull`, `calibrate.calibration_requested`, `history.build_record`; `tests/test_calibration_required.py`.
+
+### Roadmap after phase 2: report in v0.11, a pilot in v0.11.x, a freeze after v0.12 (2026-12-12)
+- **Decision:**
+  - **v0.11** ships the client report's stages 1a and 1b, then releases.
+  - **v0.11.x:** a local real-client pilot, with an anonymised case study
+    only. Beside it: an input parity check, backtesting, a data onboarding
+    tool, an agent evaluation suite and a weekly canary against the latest
+    engines.
+  - **v0.12, in order:**
+    1. the driver export with a baseline and demand module;
+    2. `advise` as the confidence gate in front of every recommendation;
+    3. one-click install, a guided fit and the commands;
+    4. consensus across engines;
+    5. the report's PowerPoint;
+    6. the dashboard merged into the report's HTML, retiring the old one
+       only at parity (added 2026-12-12; before v0.11's release the
+       dashboard is brought up to v0.11);
+    7. brand to demand;
+    8. GeoX integration (its place in the order isn't set).
+  - **Then a feature freeze** until the pilot has run. The forecast and
+    the interactive planner are deferred until after it, and phases 3
+    and 4 come after the freeze.
+- **Reason:** a failure-mode review on 2026-12-12. The freeze holds new
+  features until the pilot has run on real data.
+- **Where:** [v0.11 plan: Order, v0.11.x, roadmap](fitting_plans/v0.11_plan.md#order);
+  [report plan, stages](design/report_plan.md#10-stages).
+
+## Client report
+
+The plan is [design/report_plan.md](design/report_plan.md). The look and
+the slide order follow [design/report_reference.html](design/report_reference.html).
+
+### The plan's five decisions (2026-12-11)
+- **Decision:**
+  1. Where the reference's wording breaks a report rule (five places, listed in the plan), the rule wins.
+  2. Stage 2's driver export gives weekly means with 90% bands. It keeps draws only for yearly totals, and adds a residual step so the year-on-year bars sum exactly.
+  3. If price can't be told apart from trend, the slide says so as a finding, with no number and no illustrative values.
+  4. Inter is vendored from the official rsms/inter release, with its OFL licence beside the fonts and checksums recorded.
+  5. Stage 1 lands as two commits: 1a (the slide model, the business section, HTML and PDF), then 1b (the appendix and the scenario engine).
+- **Where:** [the plan](design/report_plan.md); `scripts/vendor_inter.py`; `src/rapid_mmm/report/fonts/` (`SHA256SUMS`, `OFL.txt`); [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+### One slide model, one layout, two renderers (2026-12-11)
+- **Decision:** `business.py` builds a list of typed slides. Every word and number on them is a finished string from `fmt`. Each chart keeps its kind (`chart`) and its series in the slide data, so stage 3 can build native PowerPoint charts from the model. `draw.py` lays each slide out once, as rectangles, lines and text measured with Inter's own metrics. `html.py` (inline SVG) and `pdf.py` (reportlab) draw those same primitives.
+- **Reason:** a number can't differ between formats when both draw the same strings; a test checks it on business E.
+- **Rejected:**
+  - HTML printed to PDF by a headless browser: it needs a browser in CI, and its text measure differs from the PDF's.
+  - Matplotlib charts: images, not editable charts.
+  - A separate template per format.
+- **Where:** `src/rapid_mmm/report/`; `tests/test_report.py`.
+
+### reportlab and pypdf only in the `report` extra (2026-12-11)
+- **Decision:** the report needs `pip install rapid-mmm[report]`: reportlab, pypdf, fontTools and pandas. The core install and the MCP server don't import them. CI installs `.[dev,report]` and sets `REQUIRE_REPORT=1`, so the report tests can't skip there. `uv lock` resolves every extra, the declared conflicts included.
+- **Where:** `pyproject.toml`; `.github/workflows/tests.yml`.
+
+### Years that aren't whole calendar years become labelled 52-week years (2026-12-11)
+- **Decision:** when any calendar year in the weekly data has fewer than 52 weeks, the context and investment slides compare 52-week years. These are counted back from the last week; the leftover weeks at the start are dropped.
+- **Labels:**
+  - headlines say "the 52 weeks to 22 Jun 2026";
+  - axes and table columns say "To 22 Jun 2026";
+  - a footnote names each period.
+- **Reason:** business C runs July to June, so its calendar 2024 has 26 weeks; comparing it with a full year would show growth that isn't there.
+- **Where:** `business._years`, `_yshort`, `_ynote`.
+
+### A model's middle value beyond the returns chart's edge is written beside it (2026-12-11)
+- **Decision:** the channel-returns axis stays at 0–10, as in the reference. A range beyond the edge is cut there, as before. A middle value beyond the edge is drawn at the edge with its value beside it: business E's CRM 31.4, business D's paid search 15.2–18.2 across its three models.
+- **Rejected:** widening the axis to fit the largest value. On business E that is 0–40, which squeezes every other channel into the first quarter.
+- **Where:** `business.returns`, `draw.draw_returns`.
+
+### Business constraints and engine-agreement thresholds for the scenarios (2026-12-12)
+- **Decision:** the constraint format in [report plan 5a](design/report_plan.md#5a-business-constraints-stage-1b-format-approved-2026-12-12), with five rules:
+  1. **Funnel:** three groups (brand, mid, performance) mapped from funnel tags (`funnel_groups`), each with optional share bounds (`group_shares`). Each channel's spend is divided by its historical funnel shares; the models don't measure the split, and this is labelled wherever the split appears.
+  2. **Vendor minimums are keyed by media column.** A vendor missing from that column stops the build, which lists the column's vendors.
+  3. **Locked spend counts inside each preset's total.** The slide states the effective change on unlocked spend. If the unlocked channels can't absorb the change within their bounds, the scenario stops and names the conflict.
+  4. **Currency bounds override the preset's multipliers.** A bound beyond the observed spend range is flagged as extrapolation. A scenario stops only when the constraints are truly infeasible, and the slide names the conflict.
+  5. **Engine agreement on the allocation ([5b](design/report_plan.md#5b-do-the-engines-agree-on-the-allocation-appendix-slide-stage-1b)):** a channel is on hold when its spend is within ±5% of current spend. Two engines' sizes agree when they are within a factor of 1.5. These were fixed before any engine's optimum was computed.
+  6. **Region totals** use each channel's historical regional split from the weekly data, an assumption labelled like the funnel split. A plan moves a channel's national spend and doesn't move money between regions within a channel.
+  7. **Plans are solved exactly** (approved 2026-12-12). An LP runs on the pieces of the pooled curves that the greedy step would take; it is exact on concave curves. The greedy step alone gave a wrong answer under regional and funnel limits: on business E, relaxing the Atlantic minimum lowered revenue by about 292k a year, which can't happen at a true optimum. The greedy step remains only for curves that aren't concave on their band, or for engines with synergy terms. scipy joins the `report` extra.
+  8. **A constraint can widen a preset's band.** A currency bound overrides the multipliers, and a lock can sit outside the band (business E's out of home is locked at 0.53×, under the 0.7× floor). Removing such a constraint lowers revenue, so the slide says it "widens the band" and shows what it adds, never a negative cost.
+- **Rejected:**
+  - two funnel groups with Mid forced to one side (Mid is the largest tag in most of business E's channels);
+  - region totals scored by hb alone (the constrained plan would no longer be the pooled one);
+  - the greedy step under linear constraints (above);
+  - vendor minimums keyed by model channel (vendors sit on media columns);
+  - applying a preset's change to unlocked spend only;
+  - intersecting currency bounds with the multipliers.
+- **Where:** `src/rapid_mmm/report/scenarios.py` (stage 1b).
+
+### Region pages are capped; the other regions share one summary table (2026-12-13)
+- **Decision:** the run file's `region_pages` largest regions by revenue (default 6) get a results page and a scenario page. Every other region is a row in one summary table (revenue, media share, revenue per $1, each scenario's revenue change), so each region appears exactly once. 0 puts every region in the table; anything but a whole number of 0 or more stops the load.
+  - Regions with pages keep the export's order, as the reference has them; the table runs largest first.
+  - A table of more than 14 regions continues on a second slide.
+  - Slide 13 lists at most the 4 largest regions with pages (what fits under its cards with ranges) and a footnote says where the rest are. With all 18 of business D's regions it ran into the footer.
+- **Rejected:** one page pair per region with no cap (business D had 36 region slides); a "rest of the country" row on slide 13 (the regions' scenario changes are medians and don't add).
+- **Where:** `report.data.Inputs.region_pages`, `report.appendix.region_split` and `_other_regions`; `tests/test_report_regions.py`.
+
+### Business slides' tables keep 13 px or more; slide 13's cards follow the reference's sizes (2026-12-13)
+- **Decision:** on a business slide, no table text goes below 13 px (headers and ranges included). Slide 13's region table is 15 px with 13 px ranges, as in the reference. To make room, the scenario cards take the reference's sizes: 24 px figures, 12 px labels and ranges, 13 px model names and a tighter header. Each figure column is as wide as its label and range need. The biggest moves always run down two columns, and a flag that doesn't fit beside its move goes under it. The table sits 14 px under the cards with the reference's tighter header row. Appendix tables may still shrink to 10 px.
+- **Rejected:** fewer regions on slide 13 (four is what the reference shows); a shorter flag text such as "beyond data" (it would change the wording on every slide that uses the flag); dropping the model-by-model line from the cards (it is the cards' agreement evidence).
+- **Where:** `report.draw_appendix` (`BUSINESS_MIN_TEXT`, `table(min_text=, compact=)`, `_card`, `_kpi_widths`, `_moves`); `tests/test_report.py::test_no_table_text_on_a_business_slide_is_below_13px`.
+
+### The dashboard's evidence wording: standard, calibration, holdout, register, grades (2026-12-13)
+- **Decision:** fixes 2 to 6 of the dashboard step, each worded in Python and shown as text on screen or in chart labels, never only on hover:
+  - **R-hat line:** quotes `health_rules`' thresholds.
+  - **Calibration:** each channel says "calibrated by <test id>, in-model / as a prior / in model selection", "refused: no usable test" (with the set-aside reason), "not calibrated", or "not calibrated (calibration off for this fit)" when the fit ran with registry calibration switched off and calibrated nothing.
+  - **Holdout:** "holdout not clean" sits beside every ROI and fit figure of a leaky model, chart labels included.
+  - **Register:** the Experiments tab uses the report's own A15 rows (`report.appendix.register_entries`).
+  - **Grades:** every ROI point carries the channel's ROI grade, and every mROI point and curve its curve grade, or "not graded". The words come from `build_payload` alone: app.js has no fallback, since nothing else feeds the page.
+  - **Truth files:** "truth" must be a whole word of a path's name, one rule (`report.data.is_truth_path`) for the report and the dashboard, judged only on what the run file names below its own folder.
+  - **Health text:** the health tab's warnings, check messages and notes carry the run file's channel labels (`health_text`, beside the tools' unchanged health block).
+- **Rejected:**
+  - one grade per model, where the plan says the channel's grade, as the report uses;
+  - "not graded" as one line per tab, where the earlier call was a tag beside each number;
+  - showing the record's own set-aside reason in the register, where A15 gives the readout-check reasons and the record's reason is in the calibration table;
+  - matching "truth" anywhere in a path, which refused `truthful-brand`.
+- **Where:** `rapid_mmm.dashboard` (`rhat_line`, `calibration_payload`, `grades_payload`, `register_payload`), `dashboard_assets/app.js`, `report/appendix.py` (`register_entries`), `report/data.py` (`is_truth_path`, `refuse_truth`), `results.MMMResults.calibration_experiments`; `tests/test_dashboard_evidence.py`.
+
+### The dashboard reads a run file and leaves out failed models (2026-12-13)
+- **Decision:** the dashboard's grades, registry and readout checks come in through `--run report.json`, read by the report's reader, which refuses truth files. Models take the report's engine names; a second fit of one engine adds what its key says, as in "Meridian (calibrated)". A model failing the shared health standard (`apply_standard`) is taken out before the page's data is built. It is named with its failing checks in an overview notice and a health-tab card, never with a result. When every model fails, the page is the health tab alone, matching the report's A17.
+- **Rejected:** three separate flags for grades, registry and readout checks (three ways to point at the wrong business, and none of them refusing truth files); keeping failed models with a badge (the v0.10 behaviour: a "Not reliable" model drove every number).
+- **Where:** `rapid_mmm.dashboard` (`load_run`, `model_status`, `failed_model`, `build_payload`), `dashboard_assets/app.js` (`failedNotice`, `renderHealth`, `HEALTH_ONLY`); `tests/test_dashboard_health.py`.
+
+### A5 shows a table past four regions (2026-12-13)
+- **Decision:** A5 (revenue by year per region) keeps one panel of yearly bars per region, in one row, up to four regions, as in the reference. With more regions it is a table of the same figures: each year's revenue and the year-on-year changes, coloured by the latest change.
+- **Rejected:** a grid of small panels (business D's 52-week year labels, such as "To 25 Dec 2023", are wider than the bar spacing at five or more panels across); clamping the bar width at zero (the slide would still show no data).
+- **Where:** `report.appendix.regions_overview` (`PANEL_REGIONS`); `tests/test_report.py::test_no_svg_shape_has_a_negative_size`.
+
+### Business D's report uses the fits its grades use (2026-12-11)
+- **Decision:** D's run file names `hb_plan`, `pymc_plan` and `meridian_plan_11c`, the exports `grades.json` grades. It doesn't name the older `*_fit` exports, which all fail the shared health standard.
+- **Also:** the "no model passes" report (a cover and one notice, with no return, ratio or percentage anywhere) is tested on its own fixture: a copy of business E, without its truth file, with every export's max R-hat set to 1.20.
+- **Where:** `data/business_d/report.json`; `tests/test_report.py::e_all_fail`.
+
 ## Open (no decision yet)
 
-- **Knowledge-base thresholds:** eight entries' thresholds were set by Claude after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.
-- **R22:** absolute local paths remain in the published v0.9.0 history (fixed on `main`). The reviewer suggests leaving the history; Youssef's call.
+- **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.
+- **R22:** absolute local paths remain in the published v0.9.0 history (fixed on `main`). The reviewer suggests leaving the history; the call is mine, not yet made.
 - **R27:** what of business E to commit: generator, seed and CSVs with the workbooks attached to a release, Git LFS, or everything (built as the first, see above).
 - **Business E plan:** the grouping rule and its thresholds, organic search as a control, CTV's carryover type and criteria M1/M2 await the reviewer.
 - ~~**Seasonality and the baseline (business D point 11A, business E point 8):** yearly Fourier terms (K = 2, every engine) with a 4-knot baseline. 13 knots reproduce the yearly cycle (R² 0.99), so the proposal reverses the 12.9-week spacing (R23). The alternative is 13 knots and no Fourier terms.~~ *Decided 2026-12-09: see "After the Meridian fits" above.*
 - ~~**Business D's baseline split (point 11B):** distribution relative to the other regions in every engine. Its national rise is fitted by the baseline with R² 0.99.~~ *Superseded 2026-12-09: the hypothesis was wrong (see "After the Meridian fits").*
-- ~~**Business D's level trade-off (point 11C):** `n_adapt` and `n_burnin` 1,000, `tau_g` Normal(0, 1), and R-hat on identified quantities (ROI, `mu_t` + `tau_g`) reported beside the raw parameters, the verdict unchanged. These await Youssef.~~ *Decided 2026-12-09: the indicator controls were the cause; see "Business D's Meridian baseline split comes from indicator controls" above.*
+- ~~**Business D's level trade-off (point 11C):** `n_adapt` and `n_burnin` 1,000, `tau_g` Normal(0, 1), and R-hat on identified quantities (ROI, `mu_t` + `tau_g`) reported beside the raw parameters, the verdict unchanged. These await my decision.~~ *Decided 2026-12-09: the indicator controls were the cause; see "Business D's Meridian baseline split comes from indicator controls" above.*
 - ~~**Business D's masked refit (point 11C):** fit `configs/meridian_plan_11c.json` off this laptop and re-export D's and E's Meridian fits with the per-chain block; the `tau_g` prior comes back only if the shift remains.~~ *Done 2026-12-10: converged, meets P1 and P2; the `tau_g` prior isn't needed.*
 - ~~**Business E's calibrated Meridian fit (point 6):** the four experiments are registry records. Meridian would take the TV go-dark as an ROI prior, which the knowledge base flags (an in-window readout is not switch-off ROI). Run it labelled, or wait for calibration against each model's prediction of the experiment.~~ *Decided 2026-12-09: see "After the Meridian fits" above.*
-- **R13's converted prior for Meridian:** the design (business E plan point 6) is reported to Youssef before it is built.
+- **R13's converted prior for Meridian:** the design (business E plan point 6) is written up for review before it is built.

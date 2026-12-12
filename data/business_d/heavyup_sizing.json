@@ -1,0 +1,1103 @@
+{
+ "inputs_sha256": {
+  "src/rapid_mmm/design.py": "cd8da27791173cbe1dc0b8d0520a9848fb74d90ff55b9c6510537d2146c5297f",
+  "src/rapid_mmm/placebo.py": "b44bb72c9e9bf3153a731771277e97018824c478905fbd6015e2b645a9e58abf",
+  "src/rapid_mmm/carryover.py": "e73d6741e5b236a84a536f4e2e6863d1698ef1c092a24d812abf2ea76fa6d486",
+  "scripts/business_d_heavyup_sizing.py": "60c86be1fe7f00d1927462a56bde08aabf56e3367bf056356d65925a714c36e6",
+  "scripts/generate_business_d.py": "39a5fcad42684887c67f99042dd0f8184981cbfd73b12c95c4631bcccebaaf81",
+  "data/business_d/weekly.csv": "d04e116929fe4e1b6bfb4282af2b1f66d4609a3909a025d31f59b1a95e4ede3e",
+  "data/business_d/workspace.json": "5c98caea6d23cb8d63254090b53736bb72cf411d1fabdbe5c8df40b618584990",
+  "data/business_d/hb_plan/model_info.json": "b4e9d43059d0687ddb87256503b413530bd59513354d3340acca635fba6dc5bf",
+  "data/business_d/pymc_plan/model_info.json": "31050d0e78f93bba503d96a2a9d2bf421de992872fc35c1486626e05cd47fffe",
+  "data/business_d/meridian_plan_11c/model_info.json": "608b806e0c55fd98d7d4f8e43c77589d6836baa145157fd682afb3a220a1e0ef"
+ },
+ "bar": {
+  "min_assurance": 0.8,
+  "max_false_positive_rate": 0.05,
+  "under": "the true lift and each engine",
+  "per_dollar_cap": 0.4
+ },
+ "generator": {
+  "seed": 9201,
+  "tv_adstock": [
+   0.7,
+   13
+  ],
+  "test_year": 2026,
+  "spend_repeats": 2025,
+  "noise": "none (expected panel)"
+ },
+ "engines": {
+  "hb": "data/business_d/hb_plan",
+  "pymc": "data/business_d/pymc_plan",
+  "meridian_11c": "data/business_d/meridian_plan_11c"
+ },
+ "n_sims": 4000,
+ "rows": [
+  {
+   "lever": "Size",
+   "design": "wk10 flight \u00d71.5",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 1.5,
+   "cooldown_weeks": 12,
+   "measured_weeks": 17,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 11902.39,
+   "false_positive_rate": 0.038,
+   "separate_windows": 6,
+   "null_predictive_sd": 310656.93,
+   "truth": {
+    "lift": 110545.79206262514,
+    "lift_direct": 80275.12160032071,
+    "spend_change": 169910.075,
+    "per_dollar": 0.6506135204909134,
+    "per_dollar_direct": 0.47245651324867405
+   },
+   "lift_over_null_sd": 0.3558452472398576,
+   "assurance_truth": 0.03675,
+   "engines": {
+    "hb": {
+     "expected_lift": 50195.83,
+     "assurance": 0.0385
+    },
+    "pymc": {
+     "expected_lift": 49830.37,
+     "assurance": 0.0375
+    },
+    "meridian_11c": {
+     "expected_lift": 157863.13,
+     "assurance": 0.0395
+    }
+   },
+   "within_per_dollar_cap": false,
+   "meets_bar": false
+  },
+  {
+   "lever": "Size",
+   "design": "wk10 flight \u00d72",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 2.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 17,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 21559.69,
+   "false_positive_rate": 0.037,
+   "separate_windows": 6,
+   "null_predictive_sd": 310656.93,
+   "truth": {
+    "lift": 182217.38828194456,
+    "lift_direct": 133029.1204879661,
+    "spend_change": 339820.15,
+    "per_dollar": 0.5362171380418276,
+    "per_dollar_direct": 0.39146919477248804
+   },
+   "lift_over_null_sd": 0.5865550408997622,
+   "assurance_truth": 0.03825,
+   "engines": {
+    "hb": {
+     "expected_lift": 89866.49,
+     "assurance": 0.03525
+    },
+    "pymc": {
+     "expected_lift": 88885.05,
+     "assurance": 0.03475
+    },
+    "meridian_11c": {
+     "expected_lift": 305596.98,
+     "assurance": 0.06
+    }
+   },
+   "within_per_dollar_cap": false,
+   "meets_bar": false
+  },
+  {
+   "lever": "Size",
+   "design": "wk10 flight \u00d73 (base)",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 17,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 35825.85,
+   "false_positive_rate": 0.0355,
+   "separate_windows": 6,
+   "null_predictive_sd": 310656.93,
+   "truth": {
+    "lift": 267094.4958408538,
+    "lift_direct": 196485.56475042715,
+    "spend_change": 679640.3,
+    "per_dollar": 0.39299390551274516,
+    "per_dollar_direct": 0.2891022865336666
+   },
+   "lift_over_null_sd": 0.8597731775719724,
+   "assurance_truth": 0.0465,
+   "engines": {
+    "hb": {
+     "expected_lift": 148805.14,
+     "assurance": 0.03375
+    },
+    "pymc": {
+     "expected_lift": 145494.6,
+     "assurance": 0.035
+    },
+    "meridian_11c": {
+     "expected_lift": 575221.96,
+     "assurance": 0.1935
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Flight",
+   "design": "wk19 flight (weight 1.5) \u00d72",
+   "first_week_2026": 19,
+   "weeks": 6,
+   "on_air_weeks": 6,
+   "factor": 2.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 18,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 26771.71,
+   "false_positive_rate": 0.039,
+   "separate_windows": 6,
+   "null_predictive_sd": 328348.52,
+   "truth": {
+    "lift": 181305.10050659213,
+    "lift_direct": 139566.90097174345,
+    "spend_change": 613630.9699999997,
+    "per_dollar": 0.2954627607967574,
+    "per_dollar_direct": 0.2274443562907907
+   },
+   "lift_over_null_sd": 0.5521727355633951,
+   "assurance_truth": 0.0395,
+   "engines": {
+    "hb": {
+     "expected_lift": 110632.32,
+     "assurance": 0.03875
+    },
+    "pymc": {
+     "expected_lift": 107296.63,
+     "assurance": 0.0385
+    },
+    "meridian_11c": {
+     "expected_lift": 442028.97,
+     "assurance": 0.1035
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Flight",
+   "design": "wk19 flight (weight 1.5) \u00d73",
+   "first_week_2026": 19,
+   "weeks": 6,
+   "on_air_weeks": 6,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 18,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 32589.79,
+   "false_positive_rate": 0.0375,
+   "separate_windows": 6,
+   "null_predictive_sd": 328348.52,
+   "truth": {
+    "lift": 259635.38016333565,
+    "lift_direct": 202298.3853915918,
+    "spend_change": 1227261.9399999995,
+    "per_dollar": 0.2115566137114427,
+    "per_dollar_direct": 0.164837170287862
+   },
+   "lift_over_null_sd": 0.7907310809969104,
+   "assurance_truth": 0.046,
+   "engines": {
+    "hb": {
+     "expected_lift": 136205.2,
+     "assurance": 0.0395
+    },
+    "pymc": {
+     "expected_lift": 130270.81,
+     "assurance": 0.03775
+    },
+    "meridian_11c": {
+     "expected_lift": 808155.26,
+     "assurance": 0.3555
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Flight",
+   "design": "wk45 flight (weight 0.7) \u00d73",
+   "first_week_2026": 45,
+   "weeks": 4,
+   "on_air_weeks": 4,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 16,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 26076.1,
+   "false_positive_rate": 0.04675,
+   "separate_windows": 6,
+   "null_predictive_sd": 310854.67,
+   "truth": {
+    "lift": 228684.98021684485,
+    "lift_direct": 176587.27093439107,
+    "spend_change": 375149.76000000007,
+    "per_dollar": 0.6095831707765048,
+    "per_dollar_direct": 0.4707114058513353
+   },
+   "lift_over_null_sd": 0.7356652554611609,
+   "assurance_truth": 0.0525,
+   "engines": {
+    "hb": {
+     "expected_lift": 112060.36,
+     "assurance": 0.043
+    },
+    "pymc": {
+     "expected_lift": 110102.72,
+     "assurance": 0.04375
+    },
+    "meridian_11c": {
+     "expected_lift": 377940.68,
+     "assurance": 0.09975
+    }
+   },
+   "within_per_dollar_cap": false,
+   "meets_bar": false
+  },
+  {
+   "lever": "Geo split",
+   "design": "wk10 \u00d73, matching seed 1",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 17,
+   "seed": 1,
+   "geo_pool": 18,
+   "treated": [
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "ns",
+    "on_hamilton_niagara",
+    "on_rest",
+    "on_southwest",
+    "qc_montreal",
+    "sk"
+   ],
+   "control": [
+    "ab_calgary",
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "on_ottawa",
+    "on_toronto",
+    "qc_quebec",
+    "qc_rest"
+   ],
+   "rope": 37059.17,
+   "false_positive_rate": 0.0775,
+   "separate_windows": 6,
+   "null_predictive_sd": 437990.08,
+   "truth": {
+    "lift": 270498.6229273669,
+    "lift_direct": 199252.23984349493,
+    "spend_change": 700578.88,
+    "per_dollar": 0.38610730447279096,
+    "per_dollar_direct": 0.2844108572663437
+   },
+   "lift_over_null_sd": 0.6175907521178718,
+   "assurance_truth": 0.09375,
+   "engines": {
+    "hb": {
+     "expected_lift": 151101.83,
+     "assurance": 0.08
+    },
+    "pymc": {
+     "expected_lift": 149977.05,
+     "assurance": 0.07975
+    },
+    "meridian_11c": {
+     "expected_lift": 592943.59,
+     "assurance": 0.24825
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Geo split",
+   "design": "wk10 \u00d73, matching seed 2",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 17,
+   "seed": 2,
+   "geo_pool": 18,
+   "treated": [
+    "ab_calgary",
+    "bc_vancouver",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "control": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_rest",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "rope": 41261.14,
+   "false_positive_rate": 0.057,
+   "separate_windows": 6,
+   "null_predictive_sd": 403901.23,
+   "truth": {
+    "lift": 307977.7204734895,
+    "lift_direct": 226652.12126786428,
+    "spend_change": 760925.9,
+    "per_dollar": 0.4047407513313576,
+    "per_dollar_direct": 0.2978635912746094
+   },
+   "lift_over_null_sd": 0.7625075082675274,
+   "assurance_truth": 0.144,
+   "engines": {
+    "hb": {
+     "expected_lift": 175527.57,
+     "assurance": 0.09625
+    },
+    "pymc": {
+     "expected_lift": 162895.89,
+     "assurance": 0.0915
+    },
+    "meridian_11c": {
+     "expected_lift": 644019.03,
+     "assurance": 0.38725
+    }
+   },
+   "within_per_dollar_cap": false,
+   "meets_bar": false
+  },
+  {
+   "lever": "Geo split",
+   "design": "wk10 \u00d73, matching seed 3",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 17,
+   "seed": 3,
+   "geo_pool": 18,
+   "treated": [
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "ns",
+    "on_hamilton_niagara",
+    "on_rest",
+    "on_southwest",
+    "qc_montreal",
+    "sk"
+   ],
+   "control": [
+    "ab_calgary",
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "on_ottawa",
+    "on_toronto",
+    "qc_quebec",
+    "qc_rest"
+   ],
+   "rope": 37184.2,
+   "false_positive_rate": 0.07425,
+   "separate_windows": 6,
+   "null_predictive_sd": 416857.72,
+   "truth": {
+    "lift": 270498.6229273669,
+    "lift_direct": 199252.23984349493,
+    "spend_change": 700578.88,
+    "per_dollar": 0.38610730447279096,
+    "per_dollar_direct": 0.2844108572663437
+   },
+   "lift_over_null_sd": 0.6488991565932062,
+   "assurance_truth": 0.08825,
+   "engines": {
+    "hb": {
+     "expected_lift": 151101.83,
+     "assurance": 0.07625
+    },
+    "pymc": {
+     "expected_lift": 149977.05,
+     "assurance": 0.07675
+    },
+    "meridian_11c": {
+     "expected_lift": 592943.59,
+     "assurance": 0.2475
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Treated geos",
+   "design": "wk10 \u00d73, the 12 biggest TV geos",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 17,
+   "seed": 0,
+   "geo_pool": 12,
+   "treated": [
+    "bc_rest",
+    "mb",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_montreal"
+   ],
+   "control": [
+    "ab_calgary",
+    "ab_edmonton",
+    "bc_vancouver",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_rest"
+   ],
+   "rope": 30892.41,
+   "false_positive_rate": 0.058,
+   "separate_windows": 6,
+   "null_predictive_sd": 345092.52,
+   "truth": {
+    "lift": 228649.49387856806,
+    "lift_direct": 168723.78501632388,
+    "spend_change": 601687.4800000001,
+    "per_dollar": 0.38001371389440913,
+    "per_dollar_direct": 0.28041764308661343
+   },
+   "lift_over_null_sd": 0.6625744709811967,
+   "assurance_truth": 0.05025,
+   "engines": {
+    "hb": {
+     "expected_lift": 128547.69,
+     "assurance": 0.0505
+    },
+    "pymc": {
+     "expected_lift": 128806.78,
+     "assurance": 0.04975
+    },
+    "meridian_11c": {
+     "expected_lift": 509245.63,
+     "assurance": 0.1515
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Treated geos",
+   "design": "wk10 \u00d73, the 8 biggest TV geos",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 17,
+   "seed": 0,
+   "geo_pool": 8,
+   "treated": [
+    "bc_rest",
+    "on_southwest",
+    "on_toronto",
+    "qc_rest"
+   ],
+   "control": [
+    "bc_vancouver",
+    "mb",
+    "on_rest",
+    "qc_montreal"
+   ],
+   "rope": 28521.43,
+   "false_positive_rate": 0.05425,
+   "separate_windows": 6,
+   "null_predictive_sd": 388129.46,
+   "truth": {
+    "lift": 215918.4721418581,
+    "lift_direct": 158959.7423713809,
+    "spend_change": 542261.4400000001,
+    "per_dollar": 0.3981814973638142,
+    "per_dollar_direct": 0.2931422569367663
+   },
+   "lift_over_null_sd": 0.5563052908734578,
+   "assurance_truth": 0.05375,
+   "engines": {
+    "hb": {
+     "expected_lift": 117276.26,
+     "assurance": 0.052
+    },
+    "pymc": {
+     "expected_lift": 116085.1,
+     "assurance": 0.04925
+    },
+    "meridian_11c": {
+     "expected_lift": 458949.67,
+     "assurance": 0.1215
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Cool-down",
+   "design": "wk10 \u00d73, no cool-down",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 3.0,
+   "cooldown_weeks": 0,
+   "measured_weeks": 5,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 27327.51,
+   "false_positive_rate": 0.003,
+   "separate_windows": 21,
+   "null_predictive_sd": 63503.61,
+   "truth": {
+    "lift": 84306.86199697223,
+    "lift_direct": 83318.9279241204,
+    "spend_change": 679640.3,
+    "per_dollar": 0.12404629624960767,
+    "per_dollar_direct": 0.12259268310622605
+   },
+   "lift_over_null_sd": 1.3275916439549222,
+   "assurance_truth": 0.00425,
+   "engines": {
+    "hb": {
+     "expected_lift": 124923.7,
+     "assurance": 0.0165
+    },
+    "pymc": {
+     "expected_lift": 123764.1,
+     "assurance": 0.01175
+    },
+    "meridian_11c": {
+     "expected_lift": 173564.04,
+     "assurance": 0.03675
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Cool-down",
+   "design": "wk10 \u00d73, 4-week cool-down",
+   "first_week_2026": 10,
+   "weeks": 5,
+   "on_air_weeks": 5,
+   "factor": 3.0,
+   "cooldown_weeks": 4,
+   "measured_weeks": 9,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 35573.11,
+   "false_positive_rate": 0.01325,
+   "separate_windows": 12,
+   "null_predictive_sd": 121653.28,
+   "truth": {
+    "lift": 191146.58522316124,
+    "lift_direct": 178041.07178333573,
+    "spend_change": 679640.3,
+    "per_dollar": 0.28124669067323,
+    "per_dollar_direct": 0.2619636766438596
+   },
+   "lift_over_null_sd": 1.5712407032770612,
+   "assurance_truth": 0.027,
+   "engines": {
+    "hb": {
+     "expected_lift": 147775.02,
+     "assurance": 0.025
+    },
+    "pymc": {
+     "expected_lift": 144783.98,
+     "assurance": 0.02025
+    },
+    "meridian_11c": {
+     "expected_lift": 359095.65,
+     "assurance": 0.2045
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Several flights",
+   "design": "two flights (wk10\u2013wk24) \u00d72.5",
+   "first_week_2026": 10,
+   "weeks": 15,
+   "on_air_weeks": 11,
+   "factor": 2.5,
+   "cooldown_weeks": 12,
+   "measured_weeks": 27,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 62231.45,
+   "false_positive_rate": 0.041,
+   "separate_windows": 4,
+   "null_predictive_sd": 520511.81,
+   "truth": {
+    "lift": 498824.78092297824,
+    "lift_direct": 334168.77985152166,
+    "spend_change": 1430176.68,
+    "per_dollar": 0.3487854248350478,
+    "per_dollar_direct": 0.23365559271426636
+   },
+   "lift_over_null_sd": 0.958335183447573,
+   "assurance_truth": 0.0615,
+   "engines": {
+    "hb": {
+     "expected_lift": 260090.38,
+     "assurance": 0.043
+    },
+    "pymc": {
+     "expected_lift": 252818.07,
+     "assurance": 0.0435
+    },
+    "meridian_11c": {
+     "expected_lift": 1023009.14,
+     "assurance": 0.24825
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Several flights",
+   "design": "two flights (wk10\u2013wk24) \u00d73",
+   "first_week_2026": 10,
+   "weeks": 15,
+   "on_air_weeks": 11,
+   "factor": 3.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 27,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 65550.96,
+   "false_positive_rate": 0.041,
+   "separate_windows": 4,
+   "null_predictive_sd": 520511.81,
+   "truth": {
+    "lift": 570014.8127371632,
+    "lift_direct": 383305.33390344685,
+    "spend_change": 1906902.2399999998,
+    "per_dollar": 0.298921885338581,
+    "per_dollar_direct": 0.20100943082611666
+   },
+   "lift_over_null_sd": 1.0951044756067363,
+   "assurance_truth": 0.0765,
+   "engines": {
+    "hb": {
+     "expected_lift": 271772.33,
+     "assurance": 0.04175
+    },
+    "pymc": {
+     "expected_lift": 263260.08,
+     "assurance": 0.0435
+    },
+    "meridian_11c": {
+     "expected_lift": 1254490.25,
+     "assurance": 0.3595
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Several flights",
+   "design": "four flights (wk10\u2013wk48) \u00d74",
+   "first_week_2026": 10,
+   "weeks": 39,
+   "on_air_weeks": 22,
+   "factor": 4.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 51,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 155655.8,
+   "false_positive_rate": 0.0325,
+   "separate_windows": 2,
+   "null_predictive_sd": 1146546.91,
+   "truth": {
+    "lift": 1593341.871602708,
+    "lift_direct": 978652.970851333,
+    "spend_change": 4530402.390000001,
+    "per_dollar": 0.35169985675438153,
+    "per_dollar_direct": 0.2160189949156664
+   },
+   "lift_over_null_sd": 1.3896874673908528,
+   "assurance_truth": 0.1,
+   "engines": {
+    "hb": {
+     "expected_lift": 648510.4,
+     "assurance": 0.038
+    },
+    "pymc": {
+     "expected_lift": 628650.86,
+     "assurance": 0.0345
+    },
+    "meridian_11c": {
+     "expected_lift": 2619280.06,
+     "assurance": 0.37525
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  },
+  {
+   "lever": "Several flights",
+   "design": "four flights (wk10\u2013wk48) \u00d75",
+   "first_week_2026": 10,
+   "weeks": 39,
+   "on_air_weeks": 22,
+   "factor": 5.0,
+   "cooldown_weeks": 12,
+   "measured_weeks": 51,
+   "seed": 0,
+   "geo_pool": 18,
+   "treated": [
+    "ab_edmonton",
+    "ab_rest",
+    "bc_vancouver",
+    "nb",
+    "ns",
+    "on_ottawa",
+    "on_rest",
+    "on_southwest",
+    "qc_rest"
+   ],
+   "control": [
+    "ab_calgary",
+    "bc_rest",
+    "mb",
+    "nl_pe",
+    "on_hamilton_niagara",
+    "on_toronto",
+    "qc_montreal",
+    "qc_quebec",
+    "sk"
+   ],
+   "rope": 158024.72,
+   "false_positive_rate": 0.03225,
+   "separate_windows": 2,
+   "null_predictive_sd": 1146546.91,
+   "truth": {
+    "lift": 1751407.461779994,
+    "lift_direct": 1082523.8971981318,
+    "spend_change": 6040536.5200000005,
+    "per_dollar": 0.2899423678643687,
+    "per_dollar_direct": 0.1792098919713396
+   },
+   "lift_over_null_sd": 1.5275497639952595,
+   "assurance_truth": 0.122,
+   "engines": {
+    "hb": {
+     "expected_lift": 658883.28,
+     "assurance": 0.0385
+    },
+    "pymc": {
+     "expected_lift": 637790.99,
+     "assurance": 0.03475
+    },
+    "meridian_11c": {
+     "expected_lift": 2809275.47,
+     "assurance": 0.42825
+    }
+   },
+   "within_per_dollar_cap": true,
+   "meets_bar": false
+  }
+ ],
+ "any_meets_bar": false,
+ "best_within_cap_under_truth": {
+  "design": "four flights (wk10\u2013wk48) \u00d75",
+  "assurance_truth": 0.122
+ },
+ "best_under_any_engine": {
+  "design": "four flights (wk10\u2013wk48) \u00d75",
+  "engine": "meridian_11c",
+  "assurance": 0.42825
+ }
+}

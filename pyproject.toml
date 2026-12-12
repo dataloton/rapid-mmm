@@ -35,6 +35,10 @@ hb = ["pymc>=5.10", "arviz>=0.17"]
 # it usually lives in its own environment (RAPID_MMM_CAUSALPY_PYTHON).
 pyfixest = ["pyfixest>=0.70,<0.71", "pandas>=2"]
 causalpy = ["causalpy>=0.9,<0.10", "pandas>=2"]
+# Only for the client report (rapid-mmm-report): PDF drawing and reading
+# back, font subsetting for the HTML, the weekly data, and scipy's LP for
+# budget plans under business constraints.
+report = ["reportlab>=4.2", "pypdf>=5", "fonttools>=4.47", "pandas>=2", "scipy>=1.11"]
 
 [project.scripts]
 rapid-mmm-server = "rapid_mmm.server:main"
@@ -53,6 +57,7 @@ rapid-mmm-import-mta = "rapid_mmm.mta:main"
 rapid-mmm-dashboard = "rapid_mmm.dashboard:main"
 rapid-mmm-analyze-experiment = "rapid_mmm.analysis:main"
 rapid-mmm-diagnose = "rapid_mmm.diagnose:main"
+rapid-mmm-report = "rapid_mmm.report.cli:main"
 
 # Engine extras that can't be installed together on any Python, declared
 # for uv, which otherwise resolves every extra together and fails (uv sync).
@@ -77,6 +82,7 @@ markers = [
     "pymc: needs PyMC-Marketing installed; runs a tiny real fit (pytest -m pymc)",
     "robyn: needs R with Robyn and nevergrad; runs a tiny real fit (pytest -m robyn)",
     "hb: needs PyMC; fits the hb engine on simulated data and checks it recovers the truth (pytest -m hb)",
+    "pymc_fit: needs PyMC-Marketing; long real fits on simulated data (pytest -m pymc_fit)",
     "arima: needs statsmodels; runs a real ARIMA benchmark fit (pytest -m arima)",
     "pyfixest: needs PyFixest (here or RAPID_MMM_PYFIXEST_PYTHON); runs the real DiD (pytest -m pyfixest)",
     "causalpy: needs CausalPy (here or RAPID_MMM_CAUSALPY_PYTHON); runs a real synthetic control fit (pytest -m causalpy)",

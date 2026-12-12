@@ -419,7 +419,7 @@ def binding_actions(unit: Mapping) -> list[dict]:
             kb = comps.get("kb") or {}
             binding = [e["id"] for e in (kb.get("value") or {}).get("entries") or []
                        if e.get("grade_cap") == kb.get("level")]
-            if FLIGHTED in binding:      # mapped 2026-12-10 (Youssef, after round 2)
+            if FLIGHTED in binding:      # mapped 2026-12-10, after round 2
                 action, reason = ACTION_FLIGHTS, "flights in high-sales weeks"
         out.append({"reason": reason, "action": action})
     return out

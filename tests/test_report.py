@@ -1,0 +1,419 @@
+"""The client report (stage 1a): the slide model, its honesty rules, and the
+HTML and PDF drawn from it.
+
+Needs the ``report`` extra. CI installs it and sets REQUIRE_REPORT=1, so
+these tests can't skip there.
+
+Snapshots of each business's slide model are in tests/data/report/. To
+rewrite them after a deliberate change, run with UPDATE_REPORT_SNAPSHOTS=1
+and review the diff.
+"""
+
+from __future__ import annotations
+
+import builtins
+import hashlib
+import json
+import math
+import os
+import re
+from collections import Counter
+from html import unescape
+from pathlib import Path
+
+import pytest
+
+REQUIRED = os.environ.get("REQUIRE_REPORT") == "1"
+for _mod in ("reportlab", "pypdf", "fontTools", "pandas"):
+    if REQUIRED:
+        __import__(_mod)
+    else:
+        pytest.importorskip(_mod)
+
+from rapid_mmm.report import build_report, render  # noqa: E402
+from rapid_mmm.report import data as rdata  # noqa: E402
+from rapid_mmm.report import fmt, rules  # noqa: E402
+from rapid_mmm.report.html import render_html  # noqa: E402
+from rapid_mmm.report.model import texts  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+SNAP = ROOT / "tests" / "data" / "report"
+RUNS = {"sample_a": "data/report.json", "business_c": "data/business_c/report.json",
+        "business_d": "data/business_d/report.json", "business_e": "data/business_e/report.json"}
+
+
+@pytest.fixture(scope="module")
+def reports():
+    return {k: build_report(ROOT / v) for k, v in RUNS.items()}
+
+
+@pytest.fixture(scope="module")
+def e_files(tmp_path_factory, reports):
+    out = tmp_path_factory.mktemp("report_e")
+    return render(reports["business_e"], out, formats=("html", "pdf"), stem="e")
+
+
+# ---------- formatting ----------
+
+def test_fmt_rounds_half_up_and_compacts():
+    assert fmt.compact(75_550_000) == "75.6M"
+    assert fmt.compact(242_400_000) == "242M"
+    assert fmt.compact(966_000) == "966k"
+    assert fmt.ratio(2.345) == "2.35"          # half up, not banker's
+    assert fmt.pct(0.125) == "13%"
+    assert fmt.tick(4_000_000) == "4M"
+    assert fmt.change(0.32) == "+32%"
+    assert fmt.ratio_range(1.92, 2.65) == "1.92–2.65"
+
+
+# ---------- honesty rules ----------
+
+def _sentences(s: str) -> list[str]:
+    return [x for x in re.split(r"(?<=[.;!?])\s+", s) if x]
+
+
+def test_no_absolute_words_beside_a_d_grade(reports):
+    """A sentence naming a D-graded channel never says "clearly" (or another
+    absolute); it says the channel is not decision-grade."""
+    for name, rep in reports.items():
+        inp = rdata.load(ROOT / RUNS[name])
+        if not inp.models or not inp.grades:
+            continue
+        d_labels = [inp.label(c) for c in inp.channels() if inp.grade(c) == "D"]
+        for s in rep.slides:
+            for t in texts(s):
+                for sent in _sentences(t):
+                    low = sent.lower()
+                    if any(lab.lower() in low for lab in d_labels):
+                        hit = [w for w in rules.ABSOLUTES if re.search(rf"\b{w}\b", low)]
+                        assert not hit, (name, s.kind, sent)
+
+
+def test_absolute_check_can_fail():
+    sent = "TV clearly drives sales."
+    assert [w for w in rules.ABSOLUTES if re.search(rf"\b{w}\b", sent.lower())] == ["clearly"]
+
+
+def test_no_jargon_in_the_business_section(reports):
+    for name, rep in reports.items():
+        for s in rep.slides:
+            if s.section != "business":
+                continue
+            for t in texts(s):
+                low = t.lower()
+                assert not [j for j in rules.JARGON if j in low], (name, s.kind, t)
+
+
+def test_a_failed_model_is_never_shown(reports):
+    e = reports["business_e"]
+    assert e.meta["left_out"] == {"meridian_calibrated": "FAIL"}
+    assert "meridian_calibrated" not in e.meta["models"]
+    # meta lists what was left out (never drawn); no slide mentions it.
+    blob = " ".join(t for s in e.slides for t in texts(s))
+    assert "calibrated" not in blob.lower()
+
+
+@pytest.fixture(scope="module")
+def e_all_fail(tmp_path_factory):
+    """A copy of business E (truth file left behind) with every export's
+    max R-hat set to 1.20, above the shared standard's FAIL line of 1.05."""
+    import shutil
+    src = ROOT / "data" / "business_e"
+    dst = tmp_path_factory.mktemp("e_all_fail") / "business_e"
+    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("*truth*", "*.pkl", "*model*.nc", "hb_model"))
+    run = json.loads((dst / "report.json").read_text(encoding="utf-8"))
+    for m in run["models"].values():
+        info = dst / m["export"] / "model_info.json"
+        j = json.loads(info.read_text(encoding="utf-8"))
+        j["health"]["max_r_hat"] = 1.20
+        info.write_text(json.dumps(j), encoding="utf-8")
+    return dst / "report.json"
+
+
+def test_no_returns_when_no_model_passes(e_all_fail):
+    d = build_report(e_all_fail)
+    assert d.meta["models"] == []
+    assert set(d.meta["left_out"]) == {"hb_fit", "pymc_fit", "meridian_fit", "meridian_calibrated"}
+    assert set(d.meta["left_out"].values()) == {"FAIL"}
+    assert [s.kind for s in d.slides] == ["cover", "questions"]
+    words = " ".join(t for s in d.slides for t in texts(s))
+    # No money, ratio or percentage anywhere: only counts and the period.
+    assert not re.search(r"\$|\d+\.\d|\d%|per \$1|return(s)? [\d$]", words), words
+
+
+def test_profit_is_always_labelled_with_the_margin(reports):
+    for name, rep in reports.items():
+        if not rep.meta["models"]:
+            continue
+        m = fmt.pct(rep.meta["margin"])
+        for s in rep.slides:
+            blob = " ".join(texts(s))
+            if "profit" in blob.lower() and s.kind not in ("agenda", "cover", "questions", "roadmap", "top10",
+                                                             "executive", "experiments"):
+                assert f"{m} margin" in blob, (name, s.kind)
+
+
+def test_the_truth_file_is_never_opened(monkeypatch):
+    opened = []
+    real_open = builtins.open
+    real_read = Path.read_text
+
+    def watch(f, *a, **k):
+        opened.append(str(f))
+        return real_open(f, *a, **k)
+
+    def watch_read(self, *a, **k):
+        opened.append(str(self))
+        return real_read(self, *a, **k)
+    monkeypatch.setattr(builtins, "open", watch)
+    monkeypatch.setattr(Path, "read_text", watch_read)
+    build_report(ROOT / RUNS["business_e"])
+    assert opened, "the watcher saw nothing, so it can't catch a truth read"
+    assert not [p for p in opened if "truth" in p.lower()]
+
+
+def test_the_guard_refuses_a_truth_path():
+    with pytest.raises(rdata.TruthFileRefused):
+        rdata.read_json(ROOT / "data" / "business_e" / "truth.json")
+
+
+def test_illustrative_banner_exactly_when_validation_is_absent(reports):
+    e = reports["business_e"]
+    inp = rdata.load(ROOT / RUNS["business_e"])
+    assert inp.validation is None
+    banners = [s.kicker for s in e.slides if s.banner]
+    # The waterfall (stage 1a), and A10 and A14 (stage 1b: their exports are stage 2).
+    assert banners == ["WHY REVENUE CHANGED", "A10 · PRICE, PROMOTION & AVAILABILITY", "A14 · RETURNS BY CREATIVE"]
+
+
+# ---------- slide order against the reference ----------
+
+def test_e_follows_the_reference(reports):
+    """Report plan section 8: E's kickers are the reference's 53 slides', in
+    order, with A7b (engine allocation agreement) inserted after A7. The
+    cover and the appendix divider carry no kicker in the reference."""
+    ref = (ROOT / "docs" / "design" / "report_reference.html").read_text(encoding="utf-8")
+    secs = re.findall(r'<section class="slide[^"]*">(.*?)</section>', ref, re.S)
+    assert len(secs) == 53
+    kick = []
+    for s in secs:
+        m = re.search(r'class="kicker[^"]*"[^>]*>(.*?)<', s)
+        kick.append(unescape(m.group(1)) if m else None)
+    a7 = kick.index("A7 · SCENARIOS · ALL REGIONS, BY CHANNEL")
+    kick.insert(a7 + 1, "A7b · DO THE ENGINES AGREE ON THE ALLOCATION?")
+    mine = [s.kicker for s in reports["business_e"].slides]
+    assert len(mine) == len(kick)
+    assert [m for m, k in zip(mine, kick) if k is not None] == [k for k in kick if k is not None]
+    assert [s.kind for s, k in zip(reports["business_e"].slides, kick) if k is None] == ["cover", "divider"]
+
+
+def test_headlines_name_their_rule(reports):
+    for rep in reports.values():
+        for s in rep.slides:
+            assert s.headline_rule and s.headline
+
+
+# ---------- snapshots ----------
+
+def _close(a, b, path="") -> list[str]:
+    if isinstance(a, float) or isinstance(b, float):
+        ok = isinstance(a, (int, float)) and isinstance(b, (int, float)) and math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-12)
+        return [] if ok else [f"{path}: {a!r} != {b!r}"]
+    if isinstance(a, dict) and isinstance(b, dict):
+        if set(a) != set(b):
+            return [f"{path}: keys {sorted(set(a) ^ set(b))}"]
+        return [m for k in a for m in _close(a[k], b[k], f"{path}.{k}")]
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return [f"{path}: length {len(a)} != {len(b)}"]
+        return [m for i, (x, y) in enumerate(zip(a, b)) for m in _close(x, y, f"{path}[{i}]")]
+    return [] if a == b else [f"{path}: {a!r} != {b!r}"]
+
+
+@pytest.mark.parametrize("name", list(RUNS))
+def test_slide_model_snapshot(reports, name):
+    got = json.loads(reports[name].to_json())
+    path = SNAP / f"{name}.json"
+    if os.environ.get("UPDATE_REPORT_SNAPSHOTS") == "1":
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(reports[name].to_json(), encoding="utf-8", newline="\n")
+    want = json.loads(path.read_text(encoding="utf-8"))
+    diff = _close(got, want)
+    assert not diff, diff[:10]
+
+
+# ---------- formats ----------
+
+NUM = re.compile(r"[-−+]?\$?\d[\d,]*(?:\.\d+)?(?:[–-]\d[\d,]*(?:\.\d+)?)?(?:%|M|k|×|x)?")
+
+
+def _html_texts(html: str) -> list[str]:
+    return [unescape(t) for t in re.findall(r"<text[^>]*>(.*?)</text>", html, re.S)]
+
+
+def _pdf_texts(path: Path) -> list[str]:
+    from pypdf import PdfReader
+    out = []
+    for page in PdfReader(str(path)).pages:
+        page.extract_text(visitor_text=lambda t, *a: out.append(t) if t.strip() else None)
+    return out
+
+
+def _nums(strings) -> Counter:
+    return Counter(m for s in strings for m in NUM.findall(s))
+
+
+def test_every_number_is_identical_across_formats(reports, e_files):
+    html_t = _html_texts(e_files["html"].read_text(encoding="utf-8"))
+    pdf_t = _pdf_texts(e_files["pdf"])
+    h, p = _nums(html_t), _nums(pdf_t)
+    assert sum(h.values()) > 300
+    assert h == p, (h - p, p - h)
+    model = Counter(m for s in reports["business_e"].slides for t in texts(s) for m in NUM.findall(t))
+    # Every number drawn comes from the slide model (wrapping can split a
+    # range across lines, so compare the numbers' own digits).
+    digits = lambda c: Counter(d for k, n in c.items() for d in re.findall(r"\d[\d,.]*", k) for _ in range(n))  # noqa: E731
+    missing = digits(h) - digits(model)
+    assert not missing, missing
+
+
+def test_number_check_can_fail(e_files):
+    html_t = _html_texts(e_files["html"].read_text(encoding="utf-8"))
+    tampered = [t.replace("4.1%", "4.2%") for t in html_t]
+    assert _nums(tampered) != _nums(_pdf_texts(e_files["pdf"]))
+
+
+def test_html_and_pdf_are_deterministic(reports, tmp_path):
+    a = render(reports["business_e"], tmp_path / "a", formats=("html", "pdf"), stem="e")
+    b = render(reports["business_e"], tmp_path / "b", formats=("html", "pdf"), stem="e")
+    for k in ("json", "html", "pdf"):
+        assert a[k].read_bytes() == b[k].read_bytes(), k
+
+
+def _business_tables(report, monkeypatch):
+    """(slide number, slide, text sizes, table bottom, room's bottom) for
+    every table drawn on a business slide, read from the laid-out page."""
+    from rapid_mmm.report import draw, draw_appendix
+    seen, orig = [], draw_appendix.table
+
+    def spy(c, d, x0, top, width, bottom, *a, **k):
+        n0 = len(c.prims)
+        y = orig(c, d, x0, top, width, bottom, *a, **k)
+        seen.append(([p["size"] for p in c.prims[n0:] if p["t"] == "text"], y, bottom))
+        return y
+    monkeypatch.setattr(draw_appendix, "table", spy)
+    out = []
+    for i, s in enumerate(report.slides, 1):
+        if s.section == "business":
+            seen.clear()
+            draw.lay_out(s)
+            out += [(i, s, *t) for t in seen]
+    return out
+
+
+@pytest.mark.parametrize("name", list(RUNS))
+def test_no_table_text_on_a_business_slide_is_below_13px(reports, name, monkeypatch):
+    """The reference's tables are 15 px with 13 px ranges: on a business
+    slide no table text (headers and ranges included) may go below 13 px,
+    and the table ends above the footnotes. Slide 13's region table keeps
+    the reference's 15 px."""
+    tables = _business_tables(reports[name], monkeypatch)
+    for i, s, sizes, y, bottom in tables:
+        assert min(sizes) >= 13, (name, i, s.kicker, min(sizes))
+        assert y <= bottom + 0.5, (name, i, s.kicker, "runs into the footnotes", y, bottom)
+        if s.kind == "scenarios":
+            assert max(sizes) == 15, (name, i, s.kicker, max(sizes))
+    if name in ("business_d", "business_e"):     # their slide 13 has the region table
+        assert [s.kind for _, s, *_ in tables] == ["scenarios"], name
+
+
+@pytest.mark.parametrize("name", list(RUNS))
+def test_no_svg_shape_has_a_negative_size(reports, name):
+    """A negative width or height draws nothing (browsers reject it), so a
+    bar or box that should be there silently vanishes: business D's A5 drew
+    18 regions' bars at -13 px wide. Read from the rendered page."""
+    html = render_html(reports[name])
+    bad = re.findall(r'<(\w+)[^>]*\b(?:width|height)="-[^"]*"', html)
+    assert not bad, (name, len(bad), Counter(bad))
+    assert html.count("<rect") > 100, name      # the check read real shapes
+
+
+def test_charts_carry_their_kind_and_data(reports):
+    """Stage 3 draws native PowerPoint charts from the model, so each chart
+    keeps its kind and series in the slide data, not only in the layout."""
+    kinds = Counter()
+
+    def walk(o):
+        if isinstance(o, dict):
+            if "chart" in o:
+                kinds[o["chart"]] += 1
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+    for s in reports["business_e"].slides:
+        walk(s.data)
+    assert {"column", "line", "waterfall", "stacked_column_100", "range_rows", "bubble_log_y",
+            "dot_log_x", "line_xy"} <= set(kinds)
+
+
+def test_a17_shows_a_failed_models_diagnostics_and_no_results(reports):
+    """A17's row for a model left out by the health standard shows exactly:
+    its name, FAIL, the failing check, its max R-hat and its divergence count
+    (the evidence for leaving it out), and "left out, not shown" where the
+    others show revenue per $1. Nothing else from it reaches the slide."""
+    seen = 0
+    for name, run in RUNS.items():
+        inp = rdata.load(ROOT / run)
+        a17 = [s for s in reports[name].slides if s.kicker == "A17 · MODEL HEALTH"]
+        assert len(a17) == 1, name
+        rows = a17[0].data["rows"]
+        muted = [r for r in rows if r.get("muted")]
+        assert len(muted) == len(inp.left_out_health), name
+        for row, lo in zip(muted, inp.left_out_health.values()):
+            h = lo["health"]
+            cells = [c["t"] for c in row["cells"]]
+            assert len(cells) == 6, (name, cells)
+            assert cells[1] == "FAIL" and cells[2].startswith("Fails "), (name, cells)
+            assert cells[3] == fmt.index(h["max_r_hat"], 3), (name, cells)
+            assert cells[4] == str(h["divergences"]), (name, cells)
+            assert cells[5] == "left out, not shown", (name, cells)
+            seen += 1
+    assert seen == 2   # business C's hb_before and business E's calibrated Meridian
+
+
+def test_white_label(reports):
+    html = render_html(reports["business_e"])
+    assert "YOUR AGENCY" in html
+
+
+def test_vendored_fonts_match_their_checksums():
+    fonts = ROOT / "src" / "rapid_mmm" / "report" / "fonts"
+    lines = [ln.split() for ln in (fonts / "SHA256SUMS").read_text(encoding="utf-8").splitlines()
+             if ln.strip() and not ln.startswith("#")]
+    assert len(lines) == 7   # six weights and the licence
+    for digest, name in lines:
+        assert hashlib.sha256((fonts / name).read_bytes()).hexdigest() == digest, name
+    assert (fonts / "OFL.txt").read_text(encoding="utf-8").find("SIL OPEN FONT LICENSE") >= 0
+    notices = (ROOT / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    assert "Inter" in notices and "OFL.txt" in notices
+
+
+def test_fonts_ship_in_the_package():
+    """Hatchling ships every file under the package folders, so the fonts and
+    OFL.txt go into the wheel unless something excludes them."""
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert re.search(r'^packages = \[[^\]]*"src/rapid_mmm"', text, re.M)
+    assert not re.search(r"exclude[^\n]*(fonts|\.ttf|OFL)", text), "fonts and OFL.txt must ship with the package"
+    assert re.search(r"^report = \[.*reportlab.*pypdf", text, re.M), "reportlab and pypdf belong to the report extra"
+    deps = re.search(r"^dependencies = \[(.*?)\]", text, re.M | re.S).group(1)
+    assert "reportlab" not in deps and "pypdf" not in deps
+
+
+def test_cli_writes_the_formats(tmp_path, capsys):
+    from rapid_mmm.report.cli import main
+    main([str(ROOT / RUNS["sample_a"]), "--out", str(tmp_path), "--formats", "html", "--stem", "a"])
+    assert (tmp_path / "a.html").exists() and (tmp_path / "a.json").exists()
+    assert not (tmp_path / "a.pdf").exists()
+    assert "html:" in capsys.readouterr().out

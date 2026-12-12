@@ -12,6 +12,333 @@ have the details. All data in the repo is synthetic.
 > release, now v0.11, and "v0.9.1" items other than the CI fix moved to
 > v0.10.0.
 
+## [Unreleased] (v0.11, "Learn from experiments")
+
+### Added
+
+- **A client report, stage 1a: the business section as HTML and PDF**
+  (`rapid-mmm-report`, the `report` extra). It follows
+  [docs/design/report_reference.html](docs/design/report_reference.html):
+  the same slide order, chart types and look, with Inter vendored under
+  its OFL licence.
+  - **Headlines:** written by rules from the numbers, and their strength
+    follows each channel's evidence grade.
+  - **What's never shown:** a model that fails health; any return when no
+    model passes; jargon in the business section.
+  - **Formats:** HTML and PDF draw the same layout, and a test checks
+    every number is identical in both.
+  - **Run files:** for businesses A, C, D and E (`report.json`), with
+    snapshots of each slide model.
+  - **Still to come:** driver contributions (stage 2), PowerPoint
+    (stage 3), the planner (stage 4). [The plan](docs/design/report_plan.md).
+
+- **The client report, stage 1b: budget scenarios and the appendix.**
+  The report now has all of the reference's 53 slides, plus one more.
+  - **Budget scenarios:** three presets (cut, flat, best case), each
+    solved exactly on the healthy models' mean curves and scored on
+    every model's draws. Profit is labelled with the margin. Moves on
+    D-graded channels are flagged "test first".
+  - **Business constraints:** these go in the run file. You can lock
+    spend, set channel bounds, give vendor minimums by media column, set
+    region totals and set funnel-group shares. A scenario that can't
+    meet them names the conflict. A7 shows the unconstrained and
+    constrained plans side by side, with the cost of the constraints
+    and of each binding one. Funnel and regional splits use historical
+    shares and say so.
+  - **A7b:** a new slide asking whether the engines agree on the
+    allocation. It checks direction, size and order, and scores each
+    engine's plan under the others.
+  - **Appendix:** region pages and region scenarios; deep dives per
+    channel; effectiveness, vendors and creative (from the media detail
+    file); the experiments register; data checks; and model health,
+    where a failed model is named with its failing check and never
+    given a number. Price and promotion (A10) and returns by creative
+    (A14) carry the illustrative banner until their exports exist.
+  - Business A's decision box no longer says to wait for a test when
+    there is none.
+  - **Region pages are capped** (`region_pages` in the run file,
+    default 6). The largest regions by revenue get results and
+    scenario pages. The rest share one summary table of revenue, media
+    share, revenue per $1 and each scenario's revenue change, so every
+    region still appears once. Business D goes from 36 region slides to
+    13. Slide 13 lists up to four regions; with all 18 of business D's,
+    its table ran into the footer.
+  - Slide 13's region table is drawn at the reference's 15 px (it had
+    shrunk to 10 px). The scenario cards above it are more compact, and
+    no table text on a business slide goes below 13 px.
+  - A5 (regions by year) shows a panel per region up to four regions
+    and a table of the same figures beyond that. D's A5 previously drew
+    no bars for more than four regions: its 18 panels shared one row,
+    and every bar came out with a negative width.
+
+- **A readout for a test with one treated geo** (`placebo_did`).
+  PyFixest's CRV3 errors can't be computed with a single treated geo, so
+  such a test used to be read by CausalPy alone and never registered.
+  - The new readout keeps the same difference in differences and takes
+    its interval from placebo assignments: the untreated geos in the
+    test's weeks, and every geo over past windows clear of other tests.
+  - `analyze_experiment` runs it in PyFixest's place, so a one-region
+    test is registered when it and CausalPy don't disagree (the existing
+    rule).
+  - Each readout reports its placebo counts and a held-out
+    false-positive check.
+  - On business E's tests its 90% interval covers the true lift in all 3
+    that have one; CausalPy's covers 1. All four verdicts are
+    `differ_in_certainty`
+    ([experiments](docs/experiments.md#the-placebo-readout-for-one-treated-geo-v011)).
+- **A hand-started Meridian fit on GitHub's runner**
+  (`.github/workflows/meridian.yml`). It pins Meridian 2.2.2, records
+  every installed version, stops without AVX2, runs the `-m meridian`
+  checks, fits a committed config and uploads the export
+  ([RELEASING](docs/RELEASING.md#6-a-meridian-fit-meridianyml)).
+- **hb simulates a registered test inside the model**
+  (`"calibration_method": "experiment_likelihood"`). The model predicts
+  the test's lift (its treated geos, weeks and spend change, through the
+  fit's adstock and curve, over the measured weeks) and observes it
+  against the measured lift. The export lists each test's measured lift
+  beside the fit's prediction (`calibration.experiments`). A test whose
+  measured weeks overlap the holdout is refused, unless
+  `"experiment_holdout_overlap": true`, which marks the holdout as not
+  clean
+  ([decision](docs/DECISIONS.md#hb-simulates-each-test-inside-the-model-2026-12-11)).
+- **PyMC-Marketing simulates a registered test inside the model too,**
+  with the same switch, config list and holdout rule as hb. Its built-in
+  lift calibration ignores when a test ran, so it isn't used for these
+  tests. On two planted checks the experiment brings the fit's
+  prediction of the test to within 0.06σ. On seed 14 both runs failed
+  the convergence standard (1.85% divergent draws at target_accept
+  0.95), so that check isn't judged. On seed 15, where hidden demand
+  drives search, it met all three criteria
+  ([decision](docs/DECISIONS.md#pymc-marketing-simulates-each-test-inside-the-model-too-2026-12-11),
+  [learnings](docs/learnings/experiments.md#pymc-marketing-the-test-graph-must-not-follow-a-data-swap)).
+- **A second planted check: search confounded with hidden demand.** The
+  simulator takes an optional demand driver (off by default; every
+  existing seed gives byte-identical data). On seed 15 hb and
+  PyMC-Marketing both met their written criteria: without the
+  experiment their fits overstate the test's effect by 134% and 200%,
+  and with it they land within 0.05σ. `diagnose_data` didn't flag search
+  on this data, a limitation now in the
+  [limitations table](docs/validation.md#limitations).
+- **Planted checks save their posteriors and sampler statistics** under
+  the git-ignored `results/planted/`, and hb's fit now writes
+  `sample_stats.npz` beside its posterior.
+- **The dashboard reads a report run file** (`rapid-mmm-dashboard --run
+  report.json`). It loads the run file's models under the report's names
+  (for business E: Hierarchical Bayesian, PyMC-Marketing, Meridian,
+  Meridian (calibrated)). It also reads the run file's grades, registered
+  experiments and readout checks, all through the report's reader, which
+  refuses truth files. `--run` can't be combined with `--models` or
+  `--dataset`.
+
+### Changed
+
+- **The dashboard leaves out models that fail the shared health
+  standard**, as the report does. Before, a "Not reliable" model drove
+  the overview, ROI, comparison, optimiser and planner, with only a badge.
+  - **On the page:** a failed model is in no card, chart, comparison,
+    optimiser or planner, and the default model is the first one that
+    passes.
+  - **What it says:** the overview opens with "Left out: <model> fails
+    <checks>, so none of its results are on this page. Its checks are
+    under Model health." The health tab ends with a "<model>: left out"
+    card: "Fails the shared health standard, so none of its results are
+    on this page." The failing checks are listed under it, with no
+    results.
+  - **When every model fails:** the page shows only the health tab, under
+    "No model passes the health checks, so no results are shown".
+  - **The published samples** (A and B) have no failing model and are
+    unchanged. Business E's calibrated Meridian fit fails the standard,
+    as in the report's A17, so it drops out of business E's page.
+- **The dashboard's health tab follows the shared standard.** The R-hat
+  line no longer says "below 1.2 is converged". It reads, for example,
+  "1.015 (effect_at_ref). Converged at 1.01 or below; up to 1.05 needs a
+  closer look; above 1.05 fails", with the thresholds taken from the
+  standard. Each model's card adds a "Shared standard" line with its
+  status (pass, review or fail) and the standard in full. An undefined
+  R-hat reads "undefined for N parameter elements, so the Convergence
+  check fails", where before the line dropped out.
+- **The dashboard's calibration table names the test and how it was used.**
+  - **Calibrated:** "calibrated by <test id>, in-model", "…, as a prior" or
+    "…, in model selection" (Robyn), as text rather than only on hover. A
+    test with no id is named by its dates ("the lift test of 2026-03-02
+    to 2026-04-12").
+  - **Refused:** "refused: no usable test" when the fit searched the
+    registry and set aside every test for the channel. The reasons are
+    listed under the table as "Tests set aside".
+  - **Not calibrated:** "not calibrated" for a channel with no registered
+    test, and "not calibrated (calibration off for this fit)" for every
+    channel of a fit run with calibration switched off.
+- **The dashboard flags a holdout that isn't clean wherever that model's
+  ROIs and fit figures appear** (Meridian and Robyn leak the held-out
+  weeks). The flag "holdout not clean" now also appears:
+  - on the overview card, with the engine's caveat;
+  - on every ROI and marginal ROI chart point;
+  - in the Compare tab's ROI headers and ranking;
+  - in the benchmark chart and table;
+  - in the health tab's test-fit rows and "what media adds" line.
+
+  It shows with or without a Compare tab. The Compare tab's fit rows said
+  "(not clean)" and now say "(holdout not clean)".
+- **An Experiments tab on the dashboard** when the page is built with
+  `--run` and the run file names a registry. It lists each registered
+  test with its lift (percent and revenue, with 90% ranges), whether it
+  was used or set aside, and why, worded as the report's A15 (one shared
+  function). It also says which models on the page it calibrated.
+- **Grades beside every channel number on the dashboard.** Every ROI chart
+  point carries the channel's ROI grade ("grade C"), and every marginal
+  ROI point its curve grade. Each response curve's heading and legend
+  carry the curve grade, and the curve card says what would raise it.
+  The ROI table gains an Evidence column. Without a grades file each of
+  these says "not graded", and the Channels tab says "Not graded: this
+  page was built without a grades file, so no channel's evidence is
+  graded." The published samples have no grades file, so their pages now
+  show "not graded".
+- **A truth file is now a name in which "truth" is a whole word**
+  (`truth/`, `truth.json`, `test_truth.json`, `planted_truth_v6.json`),
+  in both the report's reader and the dashboard. Only what the run file
+  names, below its own folder, is checked: a run kept in `truth-studies/`
+  loads. Before, any path containing the letters was refused, so a folder
+  named `truthful-brand`, or any folder above the run, couldn't be read.
+- **The dashboard's health tab names channels as the rest of the page
+  does.** Warnings, check messages and notes use the run file's channel
+  labels (or the usual spelling without one). Business E's Curve shape
+  warning said "crm, display_programmatic, ooh_dooh, …" and now says
+  "CRM, Display, Out of home, …".
+
+- **hb now samples at target_accept 0.95 by default, matching the shipped
+  configs.** Every shipped hb config already set 0.95; a config without a
+  value got 0.9. PyMC-Marketing's default is now set to 0.95 in rapid-mmm
+  too (PyMC-Marketing 1.5 already applied 0.95, so nothing changes), and
+  the example config moved from 0.9 to 0.95. A test keeps each engine's
+  default and every example and sample config in step.
+- **Stricter R-hat in PyMC-Marketing's health check.** Before, every
+  parameter whose R-hat was undefined (NaN) was dropped, so a one-chain
+  fit had no R-hat check and could pass. Now only elements constant across
+  every draw are left out, and they are listed in `health.r_hat_constant`.
+  An undefined R-hat on an element that varies (one chain, or a chain that
+  didn't move) is listed in `health.r_hat_undefined` and fails the
+  convergence standard, as its own check, "Convergence (undefined
+  R-hat)". The thresholds are unchanged. Where:
+  `pymc_export.rhat_summary`, used by `extract_health` and the planted
+  checks; `health_rules.sampler_checks`.
+- **The same R-hat rule in hb.** hb skipped every non-finite R-hat, so a
+  one-chain hb fit reported R-hat 0.0 and passed health. hb's
+  `diagnostics` now uses the shared rule (`health_rules.rhat_summary`,
+  which PyMC-Marketing's `rhat_summary` also calls): constant elements
+  are left out and listed in `r_hat_constant`, and an undefined R-hat on
+  a varying element is listed in `r_hat_undefined` and fails health as
+  "Convergence (undefined R-hat)". `max_r_hat` is left out when no
+  element has a finite R-hat. It is never written as 0.0. The scripts
+  that read it (`hb_coverage.py`, `numpyro_timing.py`) count an absent
+  or undefined R-hat as a convergence failure
+  (`health_rules.rhat_status`). Committed exports and timings carry
+  `max_r_hat` and none of the new keys, so they load with the status
+  they had. A test checks every one.
+- **A calibrated fit that finds no usable test stops, in every engine.**
+  A config asks for calibration when it names a `calibration_method` or
+  sets `"experiments"` itself. Before, hb and PyMC-Marketing fitted
+  uncalibrated in silence when the registry had no usable test: with
+  `"experiments": "auto"`, the registry is read beside the output folder,
+  so an export written elsewhere found none. Meridian stopped only for
+  an empty registry, and had its own message. Now every engine refuses
+  with one error that names the folder it looked in and how it chose it,
+  and gives each registered test's reason for not being used.
+  `"allow_uncalibrated": true` lets the fit run uncalibrated, with a note
+  in the export. A config without `"experiments"` still searches the
+  registry quietly. Each run record now gives the registry folder the fit
+  read (`calibration_registry`; null when the config switched it off).
+  Where: `calibrate.pull`, `calibrate.calibration_requested`,
+  `history.build_record`.
+- **Meridian's converted prior: the family is a choice, and recorded.**
+  `converted_prior_family` in a fit config chooses it:
+  - `"lognormal_median"` (the default): a LogNormal with the product
+    draws' median exactly and their 90% log width, both tails' errors
+    reported. On business E's TV: 1.57, 4.79 and 14.66 against draws of
+    0.98, 4.79 and 9.21 (both tails 59% off).
+  - `"truncated_normal"`: a Normal truncated at zero fitted to the 5th,
+    50th and 95th percentiles, refused beyond 5% on any of them (E's TV:
+    0.987, 4.78, 9.24, worst 0.3%). Its one Meridian fit on E had 3.9%
+    divergent transitions, so it isn't the default.
+  - `"lognormal"`: v0.10's, to reproduce its exports.
+  - Meridian gets the converted channel's prior and every other channel's
+    default LogNormal, as one prior per channel.
+  - The export's `calibration_experiments` records the family and the
+    prior's fitted quantiles beside the draws'.
+  - A Meridian config with `"calibration_method": "experiment_prediction"`
+    now stops when no registered test is found or none converts. It used
+    to fit uncalibrated without a word (for example with the registry
+    looked for beside an export folder that has none).
+- **Re-running a v0.10 `experiment_prediction` config now uses fallback
+  (c); committed exports keep their LogNormal.** Business
+  E's `meridian_calibrated` export was built with the LogNormal and
+  stays as published. Set `"converted_prior_family": "lognormal"` to
+  rebuild it.
+
+- **`differ_in_certainty` registers the more uncertain method.** When the
+  two methods agree on the size but only one interval excludes zero, the
+  registered lift is the method with the larger se (the uncertainty
+  calibration uses, not the interval's width), with
+  `chosen_because` saying so. It used to be PyFixest's whenever PyFixest
+  ran. `agree` is unchanged.
+- **`analyze_experiment` reads a record's measured weeks by default**:
+  the test weeks plus the cool-down, the window a test's true lift and
+  phase 2's check cover. A new revision always keeps `weeks` as the weeks
+  spend changed.
+- **Only a read of the whole measured window is registered.** A read that
+  found fewer weeks than the record's measured window (an interim read,
+  or cool-down weeks not yet in the geo data) comes back as a readout
+  with the reason, like a single-method result. Before, it was
+  registered with `weeks` set to the weeks read. Every later revision
+  then divided the spend change by too few weeks: an interim 6-of-8-week
+  read would have overstated a calibrated ROI by 8/6.
+- **A new revision records its own pre-period:** the weeks before the
+  start that its methods compared against (26 by default). An earlier
+  revision's `pre_period` described an earlier readout, so it isn't
+  carried forward. On business E that means a re-analysed record's
+  readout checks use the 26 weeks before its start, holiday weeks
+  included, instead of the dataset readout's chosen weeks. Search's
+  pre-trend flag depends on that choice (−2.37% against −0.01%).
+- **Every method must read the whole window**, and a revision keeps the
+  record's own `end_date` (the test weeks' end; engines read spend up to
+  it) unless dates were passed. A hand-entered record whose dates span
+  more weeks than it counts is read and registered over its own dates.
+
+### Fixed
+
+- **A Meridian channel calibrated through a converted prior was reported
+  as not calibrated.** The export's `calibration.channels` was empty, so
+  business E's calibrated fit said TV's ROI came "from the model alone".
+  New exports list the channel, and older ones are read the same way
+  (the committed export isn't rewritten), with the prior's median and
+  90% range computed from its parameters (E's TV: 4.09, 1.15 to 14.61;
+  the record's stored quantiles are the draws', 4.79).
+- **A re-analysed record kept out of calibration came back in.** Each new
+  revision from `analyze_experiment` (or `rapid-mmm-analyze-experiment
+  --register`) dropped the record's `exclude_from_calibration`, and
+  recorded no `pre_period`. The exclusion is now carried forward, and the
+  revision records its own pre-period (see Changed).
+  - **In 0.10.0 and 0.10.1** this happens when all of these hold:
+    - a record carries `exclude_from_calibration`, set by hand (no tool
+      or CSV column sets it);
+    - every group has at least two geos;
+    - both PyFixest and CausalPy run;
+    - the verdict isn't `disagree`;
+    - `register` is left at its default (true).
+
+    The new revision then calibrates every engine's next fit. Without a
+    `pre_period`, the readout checks fall back to the generic pre-period
+    rule, and they say so. Reproduced with both releases' code
+    on a two-geo record. There is no v0.10.2: the case needs a hand-added
+    exclusion. It is a known issue noted on the v0.10.1 release page,
+    with the workaround (`register=false`, or re-add the field after
+    analysing).
+  - **Not affected in those releases:** one-region tests (such as
+    business E's), which were never registered. Records without an
+    exclusion only lose `pre_period`.
+  - **In 0.11** the placebo readout made one-region tests registrable,
+    so business E's OLV, social and search records would have
+    calibrated. On a copy of E's registry only TV calibrates now.
+
 ## [0.10.1] - 2026-12-11
 
 Docs and packaging: the 0.10.0 notes were tidied and a broken link in

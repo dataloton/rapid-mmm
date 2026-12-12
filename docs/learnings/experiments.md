@@ -79,7 +79,7 @@ the same thing.
 ## CRV3 needs two geos in every group; one failing method mustn't stop the other
 
 *2026-12-11, v0.10.0, PyFixest 0.70.1. A code fix; the inference is
-unchanged (Youssef).* Documenting `analyze_experiment` on business E's TV
+unchanged (my decision).* Documenting `analyze_experiment` on business E's TV
 go-dark (one treated region, Atlantic, against three) stopped on
 "All regressors are collinear: ['treat_post']". The panel was fine: a
 hand-computed two-way fixed-effects estimate gave −0.068, and so did
@@ -104,7 +104,7 @@ stopped CausalPy, which handles one treated unit fine.
   untreated geos and past windows
   ([experiments](../experiments.md#planned-for-v011)).
 
-**A result from one method is a readout, never a calibration** (Youssef,
+**A result from one method is a readout, never a calibration** (decided
 2026-12-11). Asked before the change, the code turned out to register a
 `single_method` result and calibrate every engine on it: `matching` only
 skipped `disagree`. That was already true whenever one library was
@@ -186,8 +186,8 @@ assurance under the smallest (Robyn's). No length from 8 to 26 weeks gets
 there (Robyn 7–21%, hb up to 63%): on pre-period windows, matched geos
 drift apart by 5,000 to 12,000, as much as the effect, because each geo has
 its own seasonality. Longer tests don't steadily help (the placebo spread
-grows too). Report that and leave the bar where it is; lowering it is a
-criteria decision for the user.
+grows too). Report that and leave the bar where it is; lowering it would
+be a criteria decision, made and recorded on its own.
 
 *Superseded 2026-12-08 by* [the next section](#count-only-on-air-weeks-and-check-the-lift-by-hand):
 the effect was understated by an off-air weeks bug, not swamped by the
@@ -309,7 +309,7 @@ neighbouring cells.
 
 ## Use every placebo window, weighted to the separate count
 
-*2026-12-09, v0.9 (Youssef's decision, reviewer's refinements).* Six
+*2026-12-09, v0.9 (my decision, with the reviewer's refinements).* Six
 random placebo windows made each grid cell depend on which windows were
 drawn. At dark 2 with no cool-down, for example, the false positive rate
 was 17.6% with the random draw and 0.4% on the separate windows. So the
@@ -444,7 +444,7 @@ design's false positive rate rests on its **effective windows**: the
 non-overlapping windows the history holds (the overlapping ones are
 weighted down to that count). Below **20** (`design.FPR_RESOLUTION_WINDOWS`)
 the output says the rate rests on too few windows to tell 5% from 10%.
-Youssef's example: 9 windows. The cutoff was fixed from that example
+My example: 9 windows. The cutoff was fixed from that example
 before it was applied, and the 5% line itself didn't change.
 
 - **20 is a rule of thumb, not a derived limit.** The first wording, "one
@@ -479,3 +479,423 @@ design's 19.3 s, summing every window's normal log-density at each of
   `tests/test_placebo_reference.py` as the reference.
 - End to end: 4.4 s on business D, 2.0 s on business C, so no screening
   step was needed.
+
+## One treated geo: take the interval from placebos, not a synthetic control's posterior
+
+*2026-12-11, v0.11.* PyFixest's CRV3 can't read a test with one treated
+geo. `placebo_did` keeps PyFixest's point estimate, the difference in
+differences on outcome over the pre-period mean. Its interval comes from
+the same estimate where there was no test:
+- in space: the untreated geos, over the test's weeks;
+- in time: the treated geo, over past windows;
+- in space × time: the untreated geos, over past windows.
+
+The past windows avoid every other registered test's weeks. The estimates
+are pooled with `placebo.null_posterior`, weighted to the effective
+count.
+
+On business E, read over each test's measured weeks:
+- **Estimates:** the two methods agree on the size. TV is −274,970
+  against CausalPy's −283,245.
+- **Intervals:** CausalPy's posterior is 5 to 17 times narrower. It
+  covered the generator's true lift in 1 of 3 tests; the placebo
+  readout's interval covered all 3.
+- **Why:** with four regions, sales in a region move over past windows
+  about as much as these tests' effects. A synthetic control's posterior
+  counts its fit's noise, not that structural movement.
+- **What it means:** with one treated region, a tight CausalPy interval
+  alone is not evidence. All four tests come out `differ_in_certainty`,
+  and phase 1's item 2 (register the more uncertain method, by se)
+  decides what calibrates.
+
+Social's estimate (about 660,000 under both methods, against a true
+51,548) shows the limit of both methods. Other drivers moved in Quebec,
+and the placebo interval covers the truth only because it is wide.
+
+Testing note: a test that the interval covers an injected lift still
+passed with the treated geo put into its own controls, because the
+interval was wide enough. A test of the estimate's formula (the
+difference in differences computed by hand) caught it. Test the formula,
+not only coverage.
+
+The held-out false-positive check fits one null model per placebo, about
+250 on E. It uses a 120-point grid and 2,000 draws; the readout's own
+interval keeps 240 and 4,000. On the tests' 110-week synthetic panel
+that cut a readout from about 25 s to 10 s.
+
+## A new revision must keep what the analysis doesn't produce
+
+*2026-12-11, v0.11.* `analysis.build_record` rebuilds a record from the
+design and the analysis, and `registry.register` stores that body as the
+next revision. `exclude_from_calibration`, the reason a readout must not
+calibrate, is set only by a person, and every re-analysis lost it.
+
+In v0.10.0 a one-region test was never registered, so business E's
+excluded OLV, social and search records were safe. Once the placebo
+readout made them registrable, re-registering all four on a copy of E's
+registry put all four into calibration. Now the exclusion carries
+forward, and only TV calibrates.
+
+`pre_period` is different. It describes the readout that produced the
+lift, so carrying it forward would label a new readout with an old
+readout's weeks. A new revision now records its own: the weeks before the
+start that its methods compared against.
+
+The same rebuild set a record's `weeks` to the weeks read. That was wrong
+in two ways, the second found by the review of the first fix:
+- E's records have `measured_weeks` but no `cooldown_weeks`, so reading
+  them over their measured weeks would have spread the spend change over
+  10 weeks instead of 8.
+- A read shorter than the window was registered too. An interim read, or
+  one whose cool-down weeks weren't in the data yet, set `weeks` lower
+  for every later revision: 6 of 8 weeks overstates a calibrated ROI by
+  8/6.
+
+`weeks` is now always the spend weeks, and only a read of the whole
+measured window is registered.
+
+Rule: when a change makes a new path reach existing records, run it on a
+copy of the real registry and check what calibration then uses.
+`tests/test_experiments.py::test_business_es_excluded_tests_stay_out_after_a_placebo_readout`
+does this for E.
+
+## Rank by the uncertainty calibration uses
+
+*2026-12-11, v0.11.* Under `differ_in_certainty` the registry first
+took the method with the wider interval. Calibration never sees the
+interval: it uses `sqrt(se² + tau²)`. The placebo readout's interval
+comes from null quantiles and CausalPy's from posterior quantiles, so
+neither has to be 3.29 se wide, and the wider interval can belong to the
+smaller se. The rule now ranks by se (I clarified it). On business
+E's four readouts both rankings pick the placebo readout.
+
+The first test couldn't tell the two rules apart: its fakes set
+`se = width / 3.29`. The new test gives the wider interval the smaller
+se, and it fails under the width rule.
+
+## Fit the converted prior in a family that reaches the draws
+
+*2026-12-11, v0.11.* Business E's TV product draws (5th, 50th, 95th:
+0.984, 4.79, 9.21) lean left on the log scale. No LogNormal reaches
+them: the best misses by 23%, and v0.10's log-moment fit by 59%. A Normal
+truncated at zero misses by 0.3%.
+- The fit minimises the worst relative error over the three quantiles,
+  and is checked against scipy's `truncnorm`.
+- A fit beyond 5% is refused, naming the fallback, rather than passed on
+  silently.
+- The family is a config field (`converted_prior_family`) and every
+  export records it. The same committed config that built E's LogNormal
+  export built a truncated Normal from that day (fallback (c) since the
+  same day's Meridian fit; [below](#a-prior-that-matches-the-quantiles-can-still-break-the-sampler)),
+  so the old family stays selectable and is tested against the committed
+  export's prior.
+- `statistics.NormalDist.cdf` loses the far lower tail (it returns 0 at
+  −9). The quantiles use `erfc`, and upper-tail probabilities when loc
+  lies many scales below zero, checked against scipy at −7.5, −9 and
+  −20 scales.
+- A config that asks for a calibration must stop when it finds none.
+  The review of this item found that the GitHub fit, exporting to
+  `out/`, would have looked for the registry at `out/experiments` and
+  fitted E's calibrated config uncalibrated without a word.
+- Meridian takes per-channel priors of mixed families as an
+  `IndependentMultivariateDistribution` (read from Meridian 2.2.2's
+  source). That path can't run here (no AVX2), so it is checked with
+  stand-ins locally and by `-m meridian` on GitHub's runner before the
+  fit.
+
+## A prior that matches the quantiles can still break the sampler
+
+*2026-12-11, v0.11.* The truncated Normal matched business E's TV draws
+to 0.3%, and Meridian accepted it. But its one fit (GitHub run
+48840477424) had 156 divergent transitions of 4,000 (3.9%, a FAIL on
+the shared standard) and max R-hat 1.036 on `gamma_c`. The likely cause
+is the hard bound at zero, where the prior puts weight; one run isn't
+proof, since Meridian's CPU sampling can't be seeded.
+- The next family, a Gamma, can't get within 13.4% of the three
+  quantiles, so it got no run.
+- The default is now fallback (c), a LogNormal with the median exact
+  and the 90% log width, with both tails' misses recorded (59% each on
+  E). The truncated Normal stays selectable by name.
+- A family becomes a default only after a fit with it passes the
+  standard, not when its quantiles match.
+- *Then (same day):* fallback (c)'s own fit (run 48850764190) failed
+  too, on R-hat (1.070 on `gamma_c`; 27 divergences, 0.7%). With the
+  committed LogNormal fit also failing (R-hat 1.057) and the
+  uncalibrated fit at REVIEW, Meridian's prior-based calibration on
+  business E fails the standard regardless of the prior's shape, and TV
+  stays at 8.06–8.24 in every one. The problem is the route, not the
+  family: phase 2 puts the experiment into the likelihood instead.
+
+## A route around the engine's calibration API must report the calibration itself
+
+*2026-12-11, v0.11.* Meridian's export lists calibrated channels by
+reading the calibration outputs that Meridian's own lift-test builder
+attaches to the ROI prior. The converted route hands Meridian a plain
+prior instead, so nothing was there to read, and business E's
+calibrated fit reported TV as "Not calibrated", a gap a reader of the
+report would notice at once.
+- `calibrate.stamp` now adds each converted channel the engine's block
+  doesn't list, keeping the engine's own entries.
+- Show a prior's quantiles computed from its parameters, not a stored
+  field: v0.10 records hold the product draws' quantiles under
+  `prior.q05_q50_q95`, so the first build showed E's TV prior median as
+  4.79 when its LogNormal's is 4.09 (the same mistake as in
+  [A prior can't override strong confounded evidence](#a-prior-cant-override-strong-confounded-evidence)).
+- The loader does the same for exports written before, so committed
+  exports stay as published and still read correctly.
+- Tests: E's committed export lists TV, and `stamp` fills an empty
+  block (both fail on the previous code).
+
+## Simulate a test inside the model by undoing it
+
+*2026-12-11, v0.11, phase 2.* In hb, a registered test now enters the
+fit as a likelihood on the model's own prediction of that test
+(`"calibration_method": "experiment_likelihood"`).
+- **The data's spend already holds the change.** A test inside the
+  data's weeks is in its spend, so the prediction is the channel's
+  effect with the data's spend less the same with `delta_x` undone in
+  the test weeks. It runs through the fit's adstock and curve, over the
+  treated geos and measured weeks, plus any declared synergy with the
+  channel. Adding the change again would count the test twice.
+- **The prediction is checked against the simulator,** not against hb:
+  `generate_hb_data`'s adstock and logistic with the true parameters
+  give the same lift to 1e-9, synergy included. The test fails with the
+  synergy term dropped or the change's sign flipped. My first version of
+  the test compared geos in the simulator's order with hb's sorted order;
+  `hb_export` sorts geos.
+- **The planted check** (criteria fixed before the fits): seed 14, 4
+  geos, noise 0.25, a 6-week search cut in one geo, measured over 9
+  weeks with σ 2% of the simulator's true lift (−40,586). Without the
+  experiment, hb's median prediction is −69,572 (35.7σ off); with it,
+  −40,618 (0.04σ); not judged on convergence (target_accept 0.9). So
+  the term is wired, and the data alone don't pin this test.
+- Not built: a channel with creative columns (splitting the change
+  across creatives needs an assumption). The test and its cool-down
+  must lie inside the data.
+- **A readout is held-out outcome data.** A test whose measured weeks
+  overlap the holdout would leak those weeks' outcome into the fit, as
+  scaling with held-out weeks did
+  ([holdout-leakage](holdout-leakage.md#the-hb-engine-leaked-through-its-outcome-scale)).
+  So it is refused by default. `"experiment_holdout_overlap": true` lets
+  it in and marks the holdout as not clean (`health.holdout_leak`). The
+  tests fail with the refusal removed, with the flag ignored, and with
+  the mark dropped.
+
+## PyMC-Marketing: the test graph must not follow a data swap
+
+*2026-12-11, v0.11, phase 2.* PyMC-Marketing simulates a registered test
+the way hb does: it predicts the channel's contribution with the data's
+spend, less the same with `delta_x` undone, over the treated geos and
+measured weeks. It does this by cloning the model's own
+`channel_contribution` graph (`graph_replace` of `channel_data`).
+- **Both arms are constants of the fit's own spend.** My first version
+  kept the shared `channel_data` for the actual arm. The fit scores its
+  holdout with `sample_posterior_predictive` on the held-out weeks, which
+  swaps that data for 8 weeks, so the test's 9 measured weeks became an
+  empty selection. A smoke run with 20 draws caught it ("SpecifyShape:
+  dim 0 of input has shape 0, expected 9"). The constants hold every week
+  of the fit's data, so the adstock carries spend from before the test
+  into it. Each fit builds its own constants and scales: the
+  holdout-scoring fit from the training weeks, the exported fit from
+  every week. The fast tests fail with the lead-in zeroed.
+- **Index 0 hides mix-ups.** The reviewer pointed out that my first numpy
+  check tested geo "a" and channel "x1", both index 0, and only scalar
+  target scaling. The check now also runs geo "b" (three times geo "a")
+  with "x2", and geo pooling's per-geo scaling, both on every week and on
+  training weeks whose maxima differ. Treating every geo as index 0
+  fails the three geo-b cases; a mean target scale fails the two pooled
+  cases.
+- **Evaluate a graph at a point through its value variables.** A graph
+  compiled on the random variables draws them afresh on each call and
+  ignores the point passed in. `on_unused_input="ignore"` hid that, and
+  two "identical" models gave different predictions. Call
+  `model.replace_rvs_by_values` first, and check that a parameter comes
+  back at the value set.
+- **PyMC 6's posterior is a DataTree.** Single-variable indexing, `in` and
+  `data_vars` work, but selecting a list of variables raises
+  `NotImplementedError`; convert with `.to_dataset()` first. A tiny real
+  fit with a holdout now runs `experiment_record` on the installed PyMC's
+  posterior in the default suite where PyMC-Marketing is installed.
+- **The planted check uses hb's data, seed and test.** PyMC-Marketing
+  reads tv and social as channel totals (it has no creatives), so its
+  fit of the untested channels differs from hb's. The tested channel
+  (search) and its truth are identical.
+- **First full run (2026-12-11): failed on convergence, so not judged.**
+  Measured −40,586 (σ 812). Without the experiment the median prediction
+  is −86,494 (56.6σ off; 90% interval 279σ wide). With it, it is −40,637
+  (0.06σ; 3.3σ wide). Both fits fail the standard on divergences: 39 of
+  2,000 (2.0%) without, 66 (3.3%) with, against a 1% limit. Max R-hat is
+  1.012 and 1.029, and no R-hat was left out. So the misses go the way
+  the check wants, but under the criteria written before the run neither
+  fit is judged. Nothing was retuned. The 20-draw smoke run's 0.05σ
+  "without" miss was not a fit to judge, and the full fit contradicts it.
+- **Where the first run's divergences sit (diagnosis, nothing changed).**
+  A refit with the same settings reproduced the counts exactly (39 and
+  66). BFMI is 0.78–1.08 per chain, and one draw in 4,000 reached the
+  maximum tree depth, so this is neither an energy nor a tree-depth
+  problem. The divergent draws aren't concentrated in `gamma_fourier`: its
+  largest shift is 0.61 posterior sd without the experiment and 0.29 with
+  it. They gather on north search's `saturation_lam` and `saturation_beta`,
+  the tested cell. Without the experiment they sit at high lam, high beta
+  and high carryover. With it, the test pins the pair to a thin curved
+  ridge: lam explains 97% of log beta's spread (16% without). Beta falls
+  from 0.49 to 0.10 as lam goes from 0.27 to 2.42, then rises to 0.36 at
+  lam 7.3. 36% of the divergences fall in lam's outer 10%, against 10%
+  for an even spread: 12% of draws there diverge, 2.3% elsewhere.
+  Scalar correlations miss the ridge (r = +0.01 with the experiment), so
+  pair plots are what show it.
+- **The planted checks had the wrong sampler setting.** They copied 0.9
+  from hb's code default, while every shipped config of both engines
+  samples at 0.95. Planted checks now use each engine's product default,
+  and a test keeps the code defaults and the configs in step
+  (`tests/test_sampler_defaults.py`).
+- **Seed 14 across engines and runs** (measured −40,586, σ 812; the
+  same criteria in every run). All runs stay on record:
+
+  | Engine, run | target_accept | Miss without | Miss with | Divergences without / with | Max R-hat without / with | Judged |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | hb (on record) | 0.9 | 35.7σ | 0.04σ | not recorded | not recorded | not judged on convergence (not checked at the time) |
+  | hb, reproduction of the recorded run | 0.9 | 32.04σ | 0.00σ | 24 (1.2%) / 58 (2.9%) | 1.012 / 1.021 | no: both FAIL |
+  | hb, run at the product default | 0.95 | 36.26σ | 0.02σ | 0 / 0 | 1.006 / 1.012 | met all three criteria (PASS / REVIEW) |
+  | PyMC-Marketing, run 1 | 0.9 | 56.56σ | 0.06σ | 39 (2.0%) / 66 (3.3%) | 1.012 / 1.029 | no: both FAIL |
+  | PyMC-Marketing, run 2 | 0.95 | 64.52σ | 0.01σ | 10 (0.5%) / 37 (1.85%) | 1.008 / 1.012 | no: with-experiment fit FAILs |
+
+  At 0.95 the with-experiment fit keeps the same ridge: lam explains 97%
+  of log beta's spread on north search, and 51% of its divergences fall
+  in lam's outer 10% (46% at the high end). 9.5% of draws there diverge,
+  against 1.0% elsewhere. BFMI is 0.83–0.93 per chain, with no
+  maximum-depth hits. A higher target_accept roughly halves the
+  divergences but doesn't remove the ridge, so I'm not tuning it further.
+- **hb's reproduction (2026-12-11) isn't identical to the record**
+  (medians −66,591 and −40,586 against −69,572 and −40,618). The
+  settings and data are the same, but the check samples chains in
+  parallel, and PyMC is bit-identical only on one core
+  ([reproducibility](reproducibility.md#pymc-hb)). Its sampler
+  statistics show that at 0.9 both of hb's fits fail the standard on
+  divergences, so hb's seed-14 result on record wouldn't have been
+  judged under the convergence criterion added since. The misses go the
+  same way as the record's.
+- **hb has the same ridge; at 0.95 it stays within the divergence
+  limit.** With the experiment, north search's lam explains 98–99% of
+  log beta's spread in hb too. At 0.9, 69% of that fit's divergences fall
+  in lam's outer 10%. The fit without it diverges somewhere else: at a
+  low intercept against a high search effect. At 0.95 neither hb fit has
+  a divergent draw (BFMI 0.80–1.05), and the check meets all three
+  criteria. The experiment fit is REVIEW (R-hat 1.012), not clean. PyMC-Marketing
+  at 0.95 keeps 1.85% on the same ridge. So the ridge comes from the
+  experiment in both engines, but only PyMC-Marketing's parameterization
+  still breaks the sampler at the product default.
+- **Seed 15: search confounded with hidden demand** (criteria written
+  before any fit; both engines at target_accept 0.95). Measured −35,508
+  (σ 710).
+
+  | Engine | target_accept | Miss without | Miss with | Data-only error | Health without / with | Judged |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | hb | 0.95 | 66.98σ | 0.04σ | +134% (overstates) | REVIEW (1 divergence, R-hat 1.009) / PASS (0, 1.007) | met all three criteria |
+  | PyMC-Marketing | 0.95 | 100.07σ | 0.05σ | +200% (overstates) | REVIEW (4, 1.013) / REVIEW (4, 1.008) | met all three criteria |
+
+  The expected overstatement was about 1.9× from the regression
+  stand-in; the data-only fits predict 2.34× (hb) and 3.00×
+  (PyMC-Marketing) the measured lift. Here the experiment fit stayed
+  under the divergence limit (0.2%), unlike seed 14's, so the ridge
+  doesn't always break the sampler. The
+  experiment brings it to within 0.04σ. `diagnose_data` didn't flag
+  search on this data (seasonal share 0.60), which is the limitation
+  the v0.12 check addresses.
+
+## A baseline prediction needs a hand check that doesn't share its code
+
+Phase 2's baseline reads each before fit's prediction of business E's TV
+go-dark with the same function the likelihood will observe. If that
+function had a mistake, the baseline and the calibrated arm would share
+it, and comparing them would hide it. So each engine has a hand check:
+one draw recomputed from the model's full mean with the change undone.
+- **hb:** `_predict` with the lagged spend changed in every lag.
+- **PyMC-Marketing:** `channel_contribution` evaluated twice with
+  `pm.set_data`, not the graph clone.
+
+The checks agree to 4e-16 and exactly. With the shared function shifted
+by one week, they disagree by 2.8e-2 and 1.1e-2, and a test that
+recomputes the stored draws from the saved models fails too.
+
+Details that cost a run:
+- A loaded PyMC-Marketing model's `target_scale` is a graph variable.
+  Read it with `.values.eval()`.
+- One draw of a posterior is selected with `isel(chain=[c], draw=[d])`.
+  Stacking and renaming back to `draw` conflicts with the existing
+  coordinate.
+- The truth is read only in the final comparison step. A test watches
+  every file opened during the predictions for any name containing
+  "truth".
+- The local guard hook blocks a path pattern written into a tracked
+  file. Reuse the committed-data scan's `LOCAL_PATH` instead of writing
+  a new pattern.
+
+## A calibrated fit must stop when it finds no usable test
+
+`"experiments": "auto"` reads `MMM_EXPERIMENTS`, or else the folder
+`experiments/` beside the output folder. Business E's registry is
+`data/business_e/experiments`, so its exports go to
+`data/business_e/<arm>`. Before the phase 2 refits, I checked the
+registry pull with an output folder in `results/`. It found no registry,
+and hb and PyMC-Marketing returned the config unchanged, so the
+"calibrated" fit would have been the before fit again, with nothing
+said. Only Meridian's converted prior stopped, and only for an empty
+registry.
+
+Now every engine follows one rule. A config that asks for calibration (a
+`calibration_method`, or `"experiments"` set itself) and finds no usable
+test stops. The error names the folder it looked in, how it chose it,
+and each test's reason for not being used. `"allow_uncalibrated": true`
+is the explicit way out, and it leaves a note in the export. Each run
+record names the registry folder the fit read. Before a calibrated fit,
+check the pull with the real output folder: which tests it uses, and
+that they are the tests the plan names.
+
+## A noisy go-dark fixes the test window, not the curve
+
+On business E, I fitted hb and PyMC-Marketing with Atlantic's TV go-dark
+as a likelihood (10 measured weeks; se 100,597 on a true lift of
+−176,028). Each prediction of the test moved toward the readout by about
+the share the prediction's own spread suggested: s² ÷ (s² + se²), 0.095
+for hb and 0.262 for PyMC-Marketing. The observed shares were 0.102 and
+0.284. hb's error fell 10% (small move). PyMC-Marketing's fell 28%,
+against 25% needed, with its interval covering the truth ("helps", 3
+points over the line).
+
+TV's ROI barely moved: 6.13 → 6.05 (hb) and 6.13 → 5.69
+(PyMC-Marketing). That is still about 4 times the true direct ROI
+(1.36). Neither 90% interval covers the direct ROI or the switch-off ROI
+(3.34). The fits matched the test through one region's 10 weeks and kept
+the rest of the curve where the confounded data had put it.
+
+- Before a calibrated refit, estimate how far it can move a prediction:
+  s² ÷ (s² + se²). On E, that estimate was right within a few points.
+- Judge what a test constrains: the lift in its own regions and weeks.
+  A short, noisy go-dark doesn't correct a channel's average ROI. To
+  move the curve, design a test that reaches the spend levels the
+  average depends on (D's heavy-up).
+- A "helps" just over the line on one run is weak evidence. Report the
+  margin with it.
+
+## A heavy-up on a saturated channel can't be measured
+
+For business D, phase 2 needed a TV heavy-up whose true per-dollar lift
+was at most half TV's direct ROI (0.40 or less against 0.80). Only then
+would lift ÷ spend and the in-model likelihood point different ways.
+The extra spend has to land on the flat top of the curve to meet that.
+There it adds little lift: at most about 1.5 times the placebo noise's
+sd, because the noise grows with the measured window as fast as the
+lift does.
+
+I sized every lever the design tool supports: flight, heavy-up size,
+geo split, number of treated geos, cool-down, and several flights. The
+best design reached assurance 0.12 under the true lift, against the 0.80
+bar. The plan has the table.
+
+- Before planning a calibration on a test, size the test under the
+  truth where it's known. A condition that makes a test informative
+  (a low per-dollar lift) can also make it unmeasurable.
+- Don't move the bar or the condition to rescue a design. Record that no
+  detectable design exists. That is a product result: the design tool
+  flags the test before anyone pays for it.

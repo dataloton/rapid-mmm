@@ -16,7 +16,8 @@ kept as the shared ones):
 The exporters write these checks, and model_health re-applies them to any
 export that carries the numbers, so older exports are judged the same way.
 Robyn has no MCMC: its "Convergence" check is Nevergrad's and isn't covered.
-Standard library only.
+Standard library only at import; ``rhat_summary`` imports numpy and ArviZ
+when called (exporters only).
 """
 
 from __future__ import annotations
@@ -30,6 +31,55 @@ ESS_REVIEW = 100
 STANDARD = (f"R-hat <= {RHAT_PASS} pass, <= {RHAT_REVIEW} review, above fail; divergences "
             f"none pass, <= {DIVERGENCE_REVIEW:.0%} of draws review, above fail; minimum "
             f"bulk ESS >= {ESS_PASS} pass, >= {ESS_REVIEW} review, below fail.")
+
+
+def rhat_summary(arrays: dict) -> dict:
+    """The largest R-hat over sampled parameters, element by element, from
+    ``{name: array with chain and draw as its first two axes}``. Shared by
+    the hb and PyMC-Marketing exporters (2026-12-11).
+
+    An element constant across every draw has no R-hat (NaN) and is left
+    out, listed in ``r_hat_constant``. A NaN R-hat on an element that
+    varies (one chain, or a chain that didn't move) is not left out: it is
+    listed in ``r_hat_undefined``, and ``sampler_checks`` fails it.
+    ``max_r_hat`` is absent when no element has a finite R-hat."""
+    import warnings
+
+    import arviz as az
+    import numpy as np
+
+    best, constant, undefined = None, [], []
+    for name, arr in arrays.items():
+        vals = np.asarray(arr, dtype=float)
+        shape = vals.shape[2:]
+        flat = vals.reshape(vals.shape[0], vals.shape[1], -1)
+        for j, idx in enumerate(np.ndindex(shape) if shape else [()]):
+            x = flat[:, :, j]
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)   # NaN for one chain
+                rh = float(np.asarray(az.rhat(x)))
+            label = name + (str(list(idx)) if idx else "")
+            if np.isnan(rh):
+                (constant if x.max() == x.min() else undefined).append(label)
+            elif best is None or rh > best[0]:
+                best = (rh, name)
+    out: dict = {"r_hat_constant": constant}
+    if best:
+        out["max_r_hat"], out["max_r_hat_parameter"] = best
+    if undefined:
+        out["r_hat_undefined"] = undefined
+    return out
+
+
+def rhat_status(h: dict) -> str:
+    """R-hat's own status for a health block or a result row: FAIL when an
+    element's R-hat is undefined or no finite R-hat was recorded (absent
+    ``max_r_hat`` means undefined, never "not checked"), else the
+    thresholds. A record from before 2026-12-11 always has ``max_r_hat``
+    and gets the status it had."""
+    if h.get("r_hat_undefined") or h.get("max_r_hat") is None:
+        return "FAIL"
+    return rhat_check(float(h["max_r_hat"]))["status"]
 
 
 def rhat_check(rhat: float, parameter: str | None = None) -> dict:
@@ -67,6 +117,14 @@ def ess_check(ess: float, parameter: str | None = None) -> dict:
 def sampler_checks(h: dict) -> list[dict]:
     """The shared checks for whatever numbers an export's health carries."""
     out = []
+    if h.get("r_hat_undefined"):
+        bad = h["r_hat_undefined"]
+        # Its own name: apply_standard keys checks by name, and the finite
+        # R-hat check below is "Convergence".
+        out.append({"name": "Convergence (undefined R-hat)", "status": "FAIL", "channels": [],
+                    "message": f"R-hat is undefined for {len(bad)} varying parameter "
+                               f"element(s) (e.g. {bad[0]}): one chain, or a chain that "
+                               "didn't move, can't be judged."})
     if h.get("max_r_hat") is not None:
         out.append(rhat_check(float(h["max_r_hat"]), h.get("max_r_hat_parameter")))
     if h.get("divergences") is not None and h.get("draws"):
@@ -74,6 +132,25 @@ def sampler_checks(h: dict) -> list[dict]:
     if h.get("min_ess_bulk") is not None:
         out.append(ess_check(float(h["min_ess_bulk"]), h.get("min_ess_parameter")))
     return out
+
+
+HOLDOUT_MAPE_REVIEW = 0.20
+
+
+def fit_checks(h: dict) -> list[dict]:
+    """The sampler checks plus goodness of fit (holdout when there is one,
+    else in-sample), as hb and PyMC-Marketing exports carry them."""
+    checks = sampler_checks(h)
+    fit = h.get("fit", {}).get("national", {})
+    test, label = (fit.get("test"), "Holdout") if fit.get("test") else (fit.get("all"), "In-sample")
+    if test:
+        r2, mape = test.get("r_squared"), test.get("mape")
+        bad = (r2 is not None and r2 < 0) or (mape is not None and mape > HOLDOUT_MAPE_REVIEW)
+        checks.append({"name": "Goodness of fit", "status": "REVIEW" if bad else "PASS",
+                       "channels": [],
+                       "message": f"{label} R² {r2:.2f}, MAPE {mape:.1%}." if r2 is not None
+                       and mape is not None else f"{label} fit metrics incomplete."})
+    return checks
 
 
 ORDER = {"PASS": 0, "REVIEW": 1, "FAIL": 2}

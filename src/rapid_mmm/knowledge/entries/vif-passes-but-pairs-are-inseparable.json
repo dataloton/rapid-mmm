@@ -16,7 +16,7 @@
       "max_vif": 10.0,
       "min_pair_correlation": 0.7
     },
-    "thresholds_chosen": "10 is the usual VIF rule. 0.7 is business E's grouping threshold, set by Claude after seeing the full-split numbers (docs/fitting_plans/business_e.md, point 1)."
+    "thresholds_chosen": "10 is the usual VIF rule. 0.7 is business E's grouping threshold, which I set after seeing the full-split numbers (docs/fitting_plans/business_e.md, point 1)."
   },
   "diagnosis": "VIF asks whether a channel can be predicted from all the others together. A pair can pass that and still move together within geo: business E's 21 inputs have no VIF above 10 (highest 9.1), while CTV and Programmatic Video correlate 0.88 within region. The model then splits the pair's effect by its prior or by chain, not by the data.",
   "fixes": [

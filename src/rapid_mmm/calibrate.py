@@ -11,8 +11,9 @@ methods that didn't disagree), and adds them to the config's own
 - Meridian: an ROI prior per test (``roi``, ``standard_error``,
   ``total_spend`` over the test); go-darks only with ``"calibration_method":
   "lift_over_spend"`` named. With ``"calibration_method":
-  "experiment_prediction"`` each test instead becomes a converted LogNormal
-  ROI prior (``roi_priors``), scaled by measured / the uncalibrated fit's own
+  "experiment_prediction"`` each test instead becomes a converted ROI prior
+  (``roi_priors``; the family is ``converted_prior_family``, by default a
+  LogNormal with the median exact), scaled by measured / the uncalibrated fit's own
   prediction of that experiment (rapid_mmm.converted_prior; needs numpy).
 - PyMC-Marketing and Robyn: lift-test rows (weekly ``x``, ``delta_x``,
   ``delta_y``, ``sigma``); one per treated geo in a geo model, with sigmas
@@ -21,6 +22,12 @@ methods that didn't disagree), and adds them to the config's own
   ROAS through ``add_cost_per_target_calibration``.
 - hb: the same lift-test rows, plus each registered 2x2 factorial test's
   interaction as a likelihood on its synergy term (``synergy_calibration``).
+  With ``"calibration_method": "experiment_likelihood"`` each one-channel
+  test instead becomes an in-model experiment (``experiment_calibration``):
+  the model simulates the test (its geos, weeks and spend change, through
+  its adstock and curve, over the measured weeks) and observes that
+  prediction against the measured lift (v0.11 phase 2). PyMC-Marketing
+  takes the same switch and the same list, in place of its lift-test rows.
 
 Every standard error is sqrt(se^2 + tau^2): the method's own plus the
 placebo check's structural spread. ``stamp`` then writes what was used
@@ -38,6 +45,10 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from . import registry
+
+# hb's and PyMC-Marketing's in-model experiment route (calibration_method),
+# v0.11 phase 2.
+EXPERIMENT_LIKELIHOOD = "experiment_likelihood"
 
 
 def repo_root(start: Path) -> Path | None:
@@ -112,30 +123,84 @@ def roas_rows(r: dict, geos: Sequence[str] | None) -> list[dict]:
     return [{**base, "geo": g, "sigma": sigma * math.sqrt(k)} for g in treated]
 
 
+def calibration_requested(config: Mapping) -> bool:
+    """A config asks for calibration when it names a ``calibration_method``
+    or sets ``experiments`` itself (a folder, or ``"auto"`` written out). A
+    config without the key also searches the registry (``"auto"`` is the
+    default) but doesn't ask, so finding nothing there is quiet."""
+    if config.get("calibration_method"):
+        return True
+    s = config.get("experiments")
+    return s is not None and s is not False and s != "off"
+
+
+def _where_looked(config: Mapping, folder: Path | None, out_dir: Path) -> str:
+    s = config.get("experiments", "auto")
+    if folder is None:
+        return 'nowhere: "experiments" switches the registry off'
+    if isinstance(s, str) and s != "auto":
+        how = f'the config\'s "experiments" ({s}, relative to the config\'s folder)'
+    else:
+        how = ('"experiments": "auto", which reads MMM_EXPERIMENTS or else the folder '
+               f"experiments/ beside the output folder ({portable_path(out_dir)})")
+    return f"{portable_path(folder)}, from {how}"
+
+
 def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels: Sequence[str],
          period: tuple[str, str] | None, geos: Sequence[str] | None,
          env: Mapping[str, str] | None = None) -> tuple[dict, dict]:
-    """The config with the registry's matching tests added, and a record of them."""
+    """The config with the registry's matching tests added, and a record of them.
+
+    A config that asks for calibration (``calibration_requested``) and
+    finds no usable test stops with an error naming where it looked: a
+    calibrated fit must never run uncalibrated in silence. ``"allow_uncalibrated":
+    true`` lets it run, with a note in the record (2026-12-11)."""
     folder = registry_folder(config, config_dir, out_dir, env)
+    out, record = _pull(engine, config, folder=folder, config_dir=config_dir, channels=channels,
+                        period=period, geos=geos)
+    if record["used"] or not calibration_requested(config):
+        return out, record
+    where = _where_looked(config, folder, out_dir)
+    if config.get("allow_uncalibrated") is True:
+        record["notes"].append(f"No usable registered test in {where}; fitted uncalibrated "
+                               'because the config sets "allow_uncalibrated": true.')
+        return out, record
+    why = "; ".join(record["notes"]) or "no registered test matches its channels, dates and geos"
+    raise ValueError(
+        f"the config asks for calibration but found no usable registered test. Looked in {where}. "
+        f"{why}. Point MMM_EXPERIMENTS or the config's \"experiments\" at the registry, or set "
+        '"allow_uncalibrated": true to fit without calibration.')
+
+
+def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
+          channels: Sequence[str], period: tuple[str, str] | None,
+          geos: Sequence[str] | None) -> tuple[dict, dict]:
     record = {"registry": portable_path(folder) if folder else None, "used": [], "notes": []}
     if folder is None:
         record["notes"].append("Registry calibration is switched off in the fit config.")
         return config, record
     records = registry.load_all(folder)
-    if not records:
-        return config, record
     method = config.get("calibration_method")
+    if not records:
+        # A config that asks for calibration is stopped by pull's shared
+        # rule (every engine, the same opt-in), not here.
+        return config, record
     if engine == "meridian" and method == "experiment_prediction":
         return _pull_converted(config, records, config_dir=config_dir, channels=channels,
                                period=period, geos=geos, record=record)
+    in_model = engine in ("hb", "pymc") and method == EXPERIMENT_LIKELIHOOD
     cal = registry.calibration_for(engine, records, list(channels), period,
                                    list(geos) if geos else None,
-                                   meridian_plain=method == registry.PLAIN_ROUTE)
+                                   meridian_plain=method == registry.PLAIN_ROUTE,
+                                   experiment_likelihood=in_model)
     out = dict(config)
-    given = list(config.get("calibration") or [])
+    key = "experiment_calibration" if in_model else "calibration"
+    given = list(config.get(key) or [])
     already = {t.get("experiment") for t in given if isinstance(t, dict)}
-    mode = config.get("calibration_mode", "lift")
-    if engine == "pymc" and mode == "roas":
+    mode = EXPERIMENT_LIKELIHOOD if in_model else config.get("calibration_mode", "lift")
+    if in_model:
+        out[key] = given + [t for t in cal["tests"] if t.get("experiment") not in already]
+    elif engine == "pymc" and mode == "roas":
         found, _ = registry.matching(records, list(channels), period, list(geos) if geos else None)
         roas = []
         for r in found:
@@ -148,7 +213,8 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
         out["synergy_calibration"] = list(config.get("synergy_calibration") or []) + cal["synergy"]
     record["used"] = cal["used"]
     record["notes"] = cal["notes"]
-    record["mode"] = mode if engine == "pymc" else "lift" if engine != "meridian" else "roi_prior"
+    record["mode"] = (mode if engine == "pymc" or in_model
+                      else "lift" if engine != "meridian" else "roi_prior")
     return out, record
 
 
@@ -156,7 +222,8 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
                     geos, record: dict) -> tuple[dict, dict]:
     """Meridian's converted prior (calibration_method "experiment_prediction"):
     each matching one-channel record, predicted by the uncalibrated fit's
-    export (``meridian_fit``), becomes a LogNormal ROI prior (``roi_priors``).
+    export (``meridian_fit``), becomes an ROI prior (``roi_priors``) of the
+    family ``converted_prior_family`` names (default ``DEFAULT_FAMILY``).
     Needs numpy (rapid_mmm.converted_prior)."""
     from . import converted_prior
     from .results import MMMResults
@@ -171,6 +238,12 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
     roi = posterior_roi_draws(fit)
     cols = config.get("coord_to_columns") or {}
     found, notes = registry.matching(records, list(channels), period, list(geos) if geos else None)
+    # Default: fallback (c), "lognormal_median"; "truncated_normal" stays
+    # available, and "lognormal" reproduces v0.10's exports (converted_prior).
+    family = config.get("converted_prior_family", converted_prior.DEFAULT_FAMILY)
+    if family not in converted_prior.FAMILIES:   # a config error, not a per-test refusal
+        raise ValueError(f"converted_prior_family {family!r}: use one of "
+                         f"{', '.join(converted_prior.FAMILIES)}")
     priors, conv, used = [], [], []
     for rec in found:
         if rec["design_type"] == "factorial":
@@ -183,7 +256,8 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
                 geo_col=cols.get("geo", "geo"), date_col=cols.get("time", "date"))
             c = converted_prior.convert(rec, converted_prior.predict_experiment(r, rec, hist),
                                         roi[rec["channel"]],
-                                        seed=int(config.get("calibration_seed", 0)))
+                                        seed=int(config.get("calibration_seed", 0)),
+                                        family=family)
         except ValueError as e:
             notes.append(str(e))
             continue
@@ -191,13 +265,22 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
         priors.append(converted_prior.calibration_entry(c))
         used.append({"id": rec["id"], "revision": rec["revision"],
                      "design_type": rec["design_type"]})
+    if not priors:
+        # pull's shared rule refuses this (or, with allow_uncalibrated, notes it).
+        record["notes"] = (['calibration_method "experiment_prediction": no registered test '
+                            "became a converted prior, so the fit would be uncalibrated"]
+                           + (notes or ["No test matched the data's channels, dates and geos."]))
+        return config, record
     if len({p["channel"] for p in priors}) < len(priors):
         raise ValueError("several experiments on one channel: combining their ratios isn't built")
     out = dict(config)
     out["roi_priors"] = list(config.get("roi_priors") or []) + priors
+    # The family is stated even when the config leaves it to the default, so
+    # an export says which prior it got (v0.10's exports: a LogNormal).
     record.update(used=used, notes=notes, mode="converted_roi_prior",
                   target=converted_prior.TARGET, label=converted_prior.LABEL,
-                  predicted_from=portable_path(fit), converted=conv)
+                  predicted_from=portable_path(fit), converted=conv,
+                  converted_prior_family=family)
     return out, record
 
 
@@ -231,13 +314,63 @@ def pull_for_fit(engine: str, config: dict, config_path: Path, out_dir: Path,
                 period=period, geos=geos if geo_col else None, env=env)
 
 
+def converted_channels(record: Mapping | None) -> dict:
+    """{channel: [entry]} for each experiment a converted ROI prior was built
+    from (Meridian's converted route), in the shape ``calibration.channels``
+    takes. That route hands Meridian a plain ROI prior, so the model holds no
+    calibration outputs to read back and the export's own block was empty
+    (business E's calibrated TV was listed as not calibrated).
+
+    The quantiles are computed from the prior's own parameters, never read
+    from the record: v0.10 records stored the product draws' quantiles under
+    ``prior.q05_q50_q95`` (business E's: median 4.79, while its LogNormal's
+    median is 4.09)."""
+    from .converted_prior import lognormal_quantiles, truncated_normal_quantiles
+
+    out: dict[str, list[dict]] = {}
+    for c in (record or {}).get("converted") or []:
+        prior = c.get("prior") or {}
+        family = prior.get("distribution", "LogNormal")
+        if family == "TruncatedNormal":
+            q = truncated_normal_quantiles(*(float(prior[k]) for k in ("loc", "scale", "low", "high")))
+        elif "mu" in prior and "sigma" in prior:
+            q = lognormal_quantiles(float(prior["mu"]), float(prior["sigma"]))
+        else:
+            q = None
+        out.setdefault(str(c["channel"]), []).append({
+            "experiment": c.get("experiment"), "revision": c.get("revision"),
+            "converted_prior": {"distribution": family,
+                                "q05_q50_q95": [round(v, 6) for v in q] if q else None},
+            "label": c.get("label")})
+    return out
+
+
+def with_converted(calibration: Mapping | None, record: Mapping | None) -> dict | None:
+    """``calibration`` with each converted channel the engine's own block
+    doesn't already list added (``converted_channels``); None when there is
+    neither. A block with ordinary lift tests for other channels keeps them."""
+    conv = converted_channels(record)
+    if not conv:
+        return dict(calibration) if isinstance(calibration, Mapping) else calibration
+    cal = dict(calibration) if isinstance(calibration, Mapping) else {}
+    channels = dict(cal.get("channels") or {})
+    for ch, entries in conv.items():
+        channels.setdefault(ch, entries)
+    cal["channels"] = channels
+    return cal
+
+
 def stamp(out_dir: str | Path, record: Mapping) -> None:
-    """Write the registry calibration record into the export's model_info.json."""
+    """Write the registry calibration record into the export's model_info.json.
+    Each converted ROI prior's channel is added to ``calibration.channels``
+    when the engine's own block doesn't list it (``with_converted``)."""
     p = Path(out_dir) / "model_info.json"
     if not p.exists():
         return
     info = json.loads(p.read_text(encoding="utf-8"))
     info["calibration_experiments"] = dict(record)
+    if converted_channels(record):
+        info["calibration"] = with_converted(info.get("calibration"), record)
     p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
 
 

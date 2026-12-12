@@ -1,8 +1,8 @@
 # Releasing
 
-The checklist for a release, in order. Claude works through it and reports
-each step's result; **the user tags and publishes the release**. Claude
-never tags, merges to `main` or publishes.
+The checklist for a release, in order. I work through it with Claude
+Code, which reports each step's result; **I tag and publish the release
+myself**. Claude Code never tags, merges to `main` or publishes.
 
 Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 
@@ -41,7 +41,7 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   - [ ] `pytest -m hb` (real hb fits; slow)
   - [ ] `pytest -m robyn` (R with Robyn 3.12.1 and nevergrad)
   - [ ] `pytest -m meridian` (Meridian 2.2.2 needs AVX2, so this runs off
-    this laptop, on Linux or Colab; the user runs it and reports back)
+    this laptop, on Linux or Colab, and I run it there)
   - [ ] `pytest -m pymc`, `-m arima`, `-m pyfixest` and `-m causalpy`
     where installed
 
@@ -49,6 +49,10 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   say what each one is waiting for.
 - [ ] Nothing changed seeds, pass criteria or synthetic data to make a test
   pass without saying so (CLAUDE.md).
+- [ ] **Any change to statistical code** (estimators, intervals, nulls,
+  calibration, grades, exporters) has been reviewed by the
+  `code-reviewer` agent (`.claude/agents/code-reviewer.md`) before its
+  commit lines are sent. Its findings are fixed or answered.
 
 ## 2. CHANGELOG and version
 
@@ -58,7 +62,7 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 - [ ] **Bump the version** in one commit, with the Edit tool: `version`
   in `pyproject.toml`, `__version__` in `src/rapid_mmm/__init__.py`,
   and the CHANGELOG heading, from `## [X.Y.Z] - Unreleased` to
-  `## [X.Y.Z] - YYYY-MM-DD` (the day the user tags). The three must
+  `## [X.Y.Z] - YYYY-MM-DD` (the day I tag). The three must
   match:
 
   ```powershell
@@ -129,7 +133,7 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
     file for absolute local paths, client names and files over 50 MB;
   - `commit-msg` rejects attribution lines.
 
-  A PreToolUse guard also stops Claude writing tracked files with
+  A PreToolUse guard also stops Claude Code writing tracked files with
   shell redirection or scripted replacements. The guards live outside
   the repo and repeat the scans above automatically; they are not a
   reason to skip them. If one blocks, fix the cause. Never commit
@@ -137,6 +141,19 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   release through. The Stop hook (`.claude/hooks/learnings_check.py`)
   wants `docs/LEARNINGS.md` changed whenever `src/`, `tests/` or
   `scripts/` did.
+
+- [ ] **Community files present** and current: `CONTRIBUTING.md`,
+  `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CITATION.cff` (its `version` and
+  `date-released` set to this release's), `.github/pull_request_template.md`
+  and `.github/ISSUE_TEMPLATE/` (the three forms and `config.yml`). The
+  README's Contributing section links them.
+
+  ```powershell
+  "CONTRIBUTING.md","CODE_OF_CONDUCT.md","SECURITY.md","CITATION.cff",".github/pull_request_template.md",".github/ISSUE_TEMPLATE/config.yml" | Where-Object { -not (git ls-files $_) }
+  Select-String -Path CITATION.cff -Pattern '^(version|date-released):'
+  ```
+
+  The first command should print nothing.
 
 ## 4. Docs figures match the generated outputs
 
@@ -239,15 +256,58 @@ In order:
    the release PR must be green again before it merges. `lscpu.txt`
    stays out of the repo; its CPU model and flags are in the JSON.
 
-## 6. Hand over, merge, tag and publish
+## 6. A Meridian fit (`meridian.yml`)
 
-Claude gives the commands; the user runs every one that commits,
+Meridian needs AVX2 too, so its fits and its `-m meridian` checks run on
+a GitHub runner: `.github/workflows/meridian.yml`, started by hand only
+(`tests/test_meridian_workflow.py` checks that, its read-only token,
+the Meridian pin and that inputs reach the shell through `env`). It
+installs `google-meridian[schema]==2.2.2`, the committed fits' version,
+and records every other version (`versions.txt`); stops without AVX2;
+runs `pytest -m meridian tests/test_meridian_plan.py`; fits the
+committed config with `rapid-mmm-fit`, with `MMM_EXPERIMENTS` set to the
+config's business folder's `experiments/` (the export goes to `out/`, so
+the registry can't be found beside it); and uploads `out/` as the
+artifact `meridian-<name>` even when a step fails: the export and saved
+model, `lscpu.txt`, `versions.txt`, `meridian_checks.txt`,
+`fit_log.txt` and `fit_seconds.txt`. The seed is the config's
+`sampling.seed`.
+
+1. [ ] **The first time only: the workflow on `main`**, as for the
+   timing: a pull request into `main` holding only
+   `.github/workflows/meridian.yml`, byte-identical to the branch's copy.
+   Wait for CI, then merge it.
+2. [ ] **Start it on the branch whose code it should run:**
+
+   ```powershell
+   & $gh workflow run meridian.yml --ref v0.11 -f config=data/business_e/configs/meridian_calibrated.json -f name=meridian_calibrated_tn
+   ```
+
+3. [ ] **Wait for it and download the artifact** into the git-ignored
+   `results/`:
+
+   ```powershell
+   & $gh run list --workflow meridian.yml --branch v0.11 --limit 3
+   & $gh run watch <run id>
+   & $gh run download <run id> -n meridian-<name> -D results/meridian-<run id>
+   ```
+
+4. [ ] **Judge it on the shared convergence standard** (R-hat, ESS and
+   divergences from `sampler_checks`, never the export's own label) and
+   check `meridian_checks.txt` passed and `versions.txt` has Meridian
+   2.2.2.
+5. [ ] **Commit the export under a new folder name** (the `name` input),
+   never over a committed export. The saved model stays out of git.
+
+## 7. Hand over, merge, tag and publish
+
+Claude Code gives the commands; I run every one that commits,
 pushes, merges, tags or publishes. `$gh` is set as in section 5, and
 `<n>` is the release pull request's number.
 
-1. [ ] **Commit and push.** Commit with the user's identity (noreply
+1. [ ] **Commit and push.** Commit with my identity (noreply
    email, no attribution lines) and push the release branch.
-2. [ ] **Report** to the user: test totals per suite (clean clone
+2. [ ] **Report** before the merge: test totals per suite (clean clone
    included), the CHANGELOG section, the scans' results and the
    regenerated outputs.
 3. [ ] **Mark the pull request ready** if it is still a draft, and

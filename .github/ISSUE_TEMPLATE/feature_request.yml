@@ -1,0 +1,38 @@
+name: Feature request
+description: Propose a feature, a dataset or an engine.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please open this before writing code for a new dataset or engine; [CONTRIBUTING.md](https://github.com/dataloton/rapid-mmm/blob/main/CONTRIBUTING.md) says what each needs.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of change
+      options:
+        - A tool or a feature
+        - A dataset
+        - An engine
+        - Docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem it solves
+      description: What you are trying to do, and what stops you today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: For a dataset, what it tests that the current businesses don't. For an engine, how it would export to the shared format.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered

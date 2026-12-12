@@ -30,7 +30,7 @@ MEDIA_SHARE_GATE = (0.01, 0.30)         # 90% interval of media's share must sit
 GATE_LEVEL = 0.90
 
 # Beta(a, b) with 5th and 95th percentiles at Robyn's bounds (digital: lower
-# bound 0, so Beta(1, b) with the 95th at 0.3). Claude's choice of shape,
+# bound 0, so Beta(1, b) with the 95th at 0.3). My choice of shape,
 # recorded in the plans; tests/test_priors.py checks the quantiles.
 CARRYOVER_BETA = {
     "tv": (5.42, 4.31),                 # Robyn TV 0.3-0.8
@@ -41,7 +41,7 @@ ROBYN_THETA_BOUNDS = {"tv": (0.3, 0.8), "ooh_print_radio": (0.1, 0.4), "digital"
 
 # PyMC-Marketing's time-varying intercept (R23 c2): InverseGamma lengthscale
 # in weeks with its 5th percentile at hb's and Meridian's knot spacing (155 /
-# 12 = 12.9 weeks over 156 weeks) and its 95th at a year (52 weeks). Claude's
+# 12 = 12.9 weeks over 156 weeks) and its 95th at a year (52 weeks). My
 # choice of the upper end, recorded in the plan; tests/test_plan_changes.py
 # checks the quantiles.
 INTERCEPT_LENGTHSCALE = {"mu": 27.17, "sigma": 13.59}

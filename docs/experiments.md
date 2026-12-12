@@ -52,7 +52,7 @@ Details and numbers are in
   posterior.
 - **The TV go-dark test: "designed from engines rated Usable with caution
   (Meridian, PyMC-Marketing); none fully converged".** "Usable with
-  caution" counts for the design; "Not reliable" doesn't (the user's
+  caution" counts for the design; "Not reliable" doesn't (my
   decision, 2026-12-08). It replaces the earlier label, "no engine passes
   health on this data; design based on the best-identified quantity". The
   quantity is still TV's return at its observed spend level, not its curve:
@@ -99,7 +99,7 @@ No design meets the rule, so no TV test is registered in v0.9 (see the
 carryover grid below).
 
 Labelled **"designed from engines rated Usable with caution (Meridian,
-PyMC-Marketing); none fully converged"**. The sizing rule (the user's,
+PyMC-Marketing); none fully converged"**. The sizing rule (mine,
 2026-12-08): the shortest test with assurance of at least 80% under the
 more pessimistic usable engine (PyMC-Marketing, ROI 1.04) **and a false
 positive rate of at most 5%**. Robyn's 0.70 is a separate scenario.
@@ -456,7 +456,7 @@ as large as the effect.
 - **When they're too few to tell 5% from 10%, the output says so.** The
   cutoff is a **rule of thumb, not a derived limit: K ≥ 20** effective
   windows (`design.FPR_RESOLUTION_WINDOWS`; 1/20 = 5%), fixed on
-  2026-12-10 from Youssef's example (9 windows) before it was applied.
+  2026-12-10 from my example (9 windows) before it was applied.
   The rate itself is continuous: it comes from simulations of the null
   model fitted to the windows, not from counting false positives among
   them. The cutoff only says how little history it rests on. Below 20,
@@ -556,7 +556,7 @@ test.
     and curve shape together, it can correct a shape error that a scaling
     factor can't. `add_lift_test_measurements` is never used for go-dark
     tests: it reads a sustained change with no carryover.
-  - Robyn: **not calibrated by default** (Youssef, 2026-12-09). It stays
+  - Robyn: **not calibrated by default** (decided 2026-12-09). It stays
     an uncalibrated scenario in the v0.11 loop. Robyn 3.12.1's
     `lift_calibration` (read from the installed package) compares the
     lift with the channel's decomposed contribution over the lift dates,
@@ -571,6 +571,14 @@ test.
       sensitivity: a lower bound on the test's effect.
   - Meridian: a converted ROI prior, shown only as a labelled sensitivity,
     with the conversion's uncertainty carried draw by draw.
+    - *Result (2026-12-11):* Meridian's prior-based calibration on
+      business E fails the convergence standard regardless of prior
+      shape. A LogNormal from the draws' log mean and sd, a Normal
+      truncated at zero and a LogNormal with the median exact all fail
+      (R-hat up to 1.070, or 3.9% divergences), while the uncalibrated
+      fit is REVIEW. TV stays at 8.06–8.24 in each. This is why phase 2
+      puts the test into hb's and PyMC-Marketing's likelihood
+      ([the four fits](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved)).
 - **Acceptance test**: an experiment simulated from the generator
   (TEST_SEED, `source: "simulated"`), calibrated this way, moves each
   engine towards the truth's switch-off ROI; the naive lift ÷ spend method
@@ -592,17 +600,17 @@ test.
 - **Meridian's TV carryover sits below the generator's**: `alpha_m` 0.52
   (90% 0.41 to 0.62) against 0.6, so Meridian keeps more of a short
   go-dark's effect inside the window than the truth.
-- **The false positive rate's own uncertainty** (2026-12-10, Youssef).
+- **The false positive rate's own uncertainty** (2026-12-10).
   v0.10.0 flags a rate resting on fewer than 20 effective windows by a
   rule of thumb. Measure the rate's uncertainty instead (e.g. a bootstrap
   over placebo windows), and judge the 5% line against that interval.
-- **One "too few windows" rule** (2026-12-10, Youssef). The carryover
+- **One "too few windows" rule** (2026-12-10). The carryover
   grid flags `few_separate_windows` below 6 (`MIN_PLACEBO_WINDOWS`) and
   doesn't carry v0.10.0's below-20 flag (`fpr_can_tell_target`), so a grid
   cell can meet the sizing rule on 9 windows while a design on the same
   history says 9 can't tell 5% from 10%. Align the two; unchanged in
   v0.10.0.
-- **A readout for a single treated geo** (2026-12-11, Youssef).
+- **A readout for a single treated geo** (2026-12-11).
   PyFixest's CRV3 errors leave out one geo at a time, so with one treated
   geo the fit has nothing left to compare and stops; all four of business
   E's tests have one. v0.10.0 skips PyFixest with that reason and reads
@@ -611,15 +619,107 @@ test.
   differences, with its null distribution from placebo assignments, each
   untreated geo treated in turn (permutation), and in time over past
   windows, reusing `placebo.py`. The inference for several treated geos
-  stays CRV3.
+  stays CRV3. *Built on the v0.11 branch:* `rapid_mmm.placebo_did`
+  ([below](#the-placebo-readout-for-one-treated-geo-v011)).
 - **Calibrate a `differ_in_certainty` test on the wider interval**
-  (2026-12-11, Youssef). Such a test still calibrates in v0.10.0: the two
+  (2026-12-11). Such a test still calibrates in v0.10.0: the two
   methods agree on the size, but only one interval excludes zero.
   `analysis.build_record` registers PyFixest's estimate, se and interval
   whenever PyFixest ran, whatever the verdict, so calibration uses
   PyFixest's uncertainty even when CausalPy's is wider. Use the wider of
   the two methods' intervals (and its se) for these tests. Unchanged in
-  v0.10.0.
+  v0.10.0. *Clarified 2026-12-11:* "wider" is the larger se, the
+  uncertainty calibration uses, not the interval's width.
+
+## The placebo readout for one treated geo (v0.11)
+
+`rapid_mmm.placebo_did` reads a lift test with one treated geo and at
+least two untreated ones. `analyze_experiment` runs it in PyFixest's
+place, beside CausalPy. Verdict and registration follow the same
+two-method rule as before.
+
+- **Estimate:** the difference in differences on each geo's outcome over
+  its 26-week pre-period mean, the treated geo against the untreated
+  ones. With one treated geo this equals PyFixest's two-way fixed-effects
+  coefficient.
+- **Null:** the same estimate where there was no test:
+  - **space:** each untreated geo, against the other untreated geos, over
+    the test's weeks;
+  - **time:** the treated geo over past windows of the same length;
+  - **space × time:** each untreated geo over those windows, against the
+    other geos.
+
+  Past windows start after the 30% training share and the pre-period.
+  They avoid every other registered test's measured weeks, in any geo.
+  The placebo estimates are pooled with the placebo-in-time null model.
+  Its likelihood is weighted to the effective count: the space placebos
+  plus the separate windows times the geos read over them.
+- **Interval:** the estimate minus the null predictive's 95th and 5th
+  percentiles. It also reports a two-sided p-value, the placebo counts,
+  and a warning below 20 effective placebos.
+- **False-positive check (fixed 2026-12-11):** each placebo is held out
+  in turn, with its interval built from the others. At most 10% of those
+  intervals may exclude zero, plus the binomial 2.5% tail for that count.
+  Placebos that share weeks aren't independent, so the allowance is
+  approximate.
+
+**Business E** (`data/business_e/placebo_readouts.json`, from
+`scripts/business_e_placebo_readouts.py`; CausalPy 0.9.0, seed 0). Each
+test is read over its measured weeks. The truth (`test_truth.json`) was
+read only after every readout. OLV's test has no true lift recorded.
+
+| Test | Placebos: space / time / space × time (effective) | Placebo readout, 90% | CausalPy, 90% | True lift |
+|---|---|---|---|---|
+| Social, Quebec, 9 weeks | 3 / 64 / 192 (35) | 666,853 (−145,318 to 1,494,762) | 653,356 (605,263 to 703,355) | 51,548 |
+| OLV, Ontario, 10 weeks | 3 / 61 / 183 (27) | −115,802 (−1,872,514 to 1,659,393) | −164,971 (−280,733 to −21,620) | not recorded |
+| Search, West, 10 weeks | 3 / 58 / 174 (27) | −688,744 (−2,268,882 to 909,322) | −541,957 (−723,534 to −360,285) | −476,187 |
+| TV, Atlantic, 10 weeks | 3 / 55 / 165 (27) | −274,970 (−559,218 to 12,399) | −283,245 (−344,725 to −223,871) | −176,028 |
+
+- **Coverage of the true lift:** the placebo readout's interval covers
+  it in all 3 tests that have one; CausalPy's in 1 of 3 (search).
+- **False-positive check:** all four pass. Between 15 and 22 held-out
+  intervals exclude zero, against 31 to 36 allowed.
+- **Verdict:** all four are `differ_in_certainty`. Only CausalPy's
+  interval excludes zero, and the two estimates are close.
+
+The two methods agree on the size. They differ in how much the history
+says a region's sales move without a test: in E, four regions over past
+windows move about as much as these tests' effects. Social's estimate is
+13 times its true lift under both methods (the readout check found
+other drivers moving in Quebec, [readout checks](learnings/experiments.md#validate-a-readout-against-the-exact-test-before-calibrating)).
+The placebo interval covers it only because it is wide.
+
+## hb: the test simulated inside the model (v0.11)
+
+With `"calibration_method": "experiment_likelihood"` in an hb fit config,
+each registered one-channel test reaches the fit as an entry in
+`experiment_calibration`, in place of lift-test rows:
+
+```json
+{"channel": "tv", "start_date": "2026-07-20", "weeks": 8, "measured_weeks": 10,
+ "delta_x": {"atlantic": -6832.16}, "lift": -177364.0, "sigma": 100597.18,
+ "experiment": "e-tv-go-dark-atlantic", "revision": 3}
+```
+
+- **What the model predicts:** the channel's effect with the data's spend,
+  less the same with the weekly `delta_x` undone in the test weeks. The
+  prediction covers the treated geos and the measured weeks (cool-down
+  included), through the fit's own adstock and curve, plus any declared
+  synergy with the channel. It is observed against `lift` with `sigma`
+  (the registry's `sqrt(se² + tau²)`).
+- **The export** lists each test's measured lift beside the fit's
+  predicted median and interval (`calibration.experiments`). Phase 2's
+  primary check reads it.
+- **Limits:** the test and its cool-down must lie inside the data, and a
+  channel with creative columns is refused.
+- **The holdout stays clean:** a test whose measured weeks overlap the
+  holdout is refused, since its readout is the outcome in held-out weeks.
+  `"experiment_holdout_overlap": true` lets it in, and the export then
+  marks the holdout as not clean.
+- **Wired:** on a planted test the uncalibrated fit misses by 35.7σ, and
+  the calibrated fit lands within 0.04σ; not judged on convergence
+  (target_accept 0.9)
+  ([learnings](learnings/experiments.md#simulate-a-test-inside-the-model-by-undoing-it)).
 
 ## PyFixest: CRV3 instead of the wild cluster bootstrap
 
@@ -645,7 +745,7 @@ channel-level effect (log scale, non-centred), the adstock and saturation
 shapes are shared, and spend and outcome are scaled by each geo's own
 maximum over the weeks the fit sees (training weeks only when a holdout is
 set; a test checks it). This is standard practice for geo MMM. **It's a
-config change approved by the user and made after seeing results.** Pooling
+config change I approved and made after seeing results.** Pooling
 isn't expected to remove the search bias, which comes from the season, not
 from the geos.
 

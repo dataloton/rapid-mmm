@@ -5,9 +5,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-1F2A44)](LICENSE)
 ![Runs locally](https://img.shields.io/badge/runs-locally-A35F00)
 
-**Rapid MMM is a marketing mix modelling toolkit for Claude: check your
-data, fit and compare models from four engines, plan budgets, and see
-which results to trust and which test to run next.**
+**Rapid MMM is the layer that makes your MMMs accountable: it compares
+engines, grades the evidence behind each answer, and closes the loop with
+experiments.**
 
 It is a local [MCP](https://modelcontextprotocol.io) server, so Claude
 Desktop, Claude Code or any other MCP client can use it.
@@ -247,6 +247,11 @@ unless another page is named.
 
 ## Built to be checked
 
+Every marketing mix model faces collinear channels, additive assumptions
+and weakly identified curves. Rapid MMM tells you where they affect your
+results: every [limitation is documented](docs/validation.md#limitations),
+and every grade is tested against known answers.
+
 Every engine and every grade is tested on synthetic businesses whose
 true answers are known, and the results are published, including where
 they fall short. The [case study](docs/case-study.md) shows three
@@ -256,10 +261,16 @@ grades did about it; [validation](docs/validation.md) has the rest.
 ## Limitations
 
 An MMM's answers can be wrong in ways its intervals don't show, and the
-grades are new. Read the [limitations](docs/validation.md#limitations)
-before acting on a result.
+grades are new. Read the [limitations table](docs/validation.md#limitations),
+which says how Rapid MMM treats each one, before acting on a result.
 
 ## Contributing
+
+Contributions are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) for
+setup, tests, the data rules and how to propose a dataset or an engine,
+and the [code of conduct](CODE_OF_CONDUCT.md). Report security problems
+privately ([SECURITY.md](SECURITY.md)). To cite Rapid MMM, see
+[CITATION.cff](CITATION.cff).
 
 `pytest` runs the suite. The slow real fits run only when asked for:
 `pytest -m robyn` (needs R), `-m hb` or `-m arima`; `-m meridian` and
@@ -272,3 +283,10 @@ and [RELEASING.md](docs/RELEASING.md) how a release is made.
 ## License
 
 [MIT](LICENSE).
+
+## Contact
+
+Youssef Hakim, youssef.hakim.ca@gmail.com. For bugs and questions,
+please use [issues](https://github.com/dataloton/rapid-mmm/issues) or
+[Discussions](https://github.com/dataloton/rapid-mmm/discussions); for
+security problems, [SECURITY.md](SECURITY.md).

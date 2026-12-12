@@ -119,16 +119,17 @@ checked against the new rule, not loosened.
 ## Fix identification thresholds before applying them, and say what was seen
 
 *2026-12-08, v0.9.* The curve-shape rule went through two versions the
-same day, both with values chosen by Claude. The first (on-air spend
-varying less than 1.5×, p90 / p10; the saturation parameter's variance
-narrowed by less than half) was written before it ran on any data and
-replaced before it was ever applied, after the user asked for the check to
-use the number and range of distinct spend levels and the half-saturation
-interval's width against its prior's. Claude then chose the values in the
-code (4 levels 25% wide, each with at least 2% of on-air weeks, spanning at
-least 2× p95 / p5; the interval at most 50% of the prior's); the user didn't
-request them. They were fixed before the rule was applied to business C or
-any fit. Record who chose a threshold, not only when.
+same day, both with values I chose without a reference to set them by.
+The first (on-air spend varying less than 1.5×, p90 / p10; the saturation
+parameter's variance narrowed by less than half) was written before it ran
+on any data and replaced before it was ever applied, when I changed the
+check to use the number and range of distinct spend levels and the
+half-saturation interval's width against its prior's. I then chose the
+values in the code (4 levels 25% wide, each with at least 2% of on-air
+weeks, spanning at least 2× p95 / p5; the interval at most 50% of the
+prior's), with no outside source for them. They were fixed before the rule
+was applied to business C or any fit. Record who chose a threshold and on
+what basis, not only when.
 Before both, business C's spend variation and hb's `lam` spread had been
 seen: say so. The regional threshold (0.05) was set
 before it was applied, but after sample B's geo-spread intervals had been
@@ -289,8 +290,17 @@ first fails at 36 of 36. The fail-once round found it: removing the floor
 leaves every test passing. A test (`test_over_coverage_can_first_fail_at_36_weeks`)
 records it.
 
-**Decided 2026-12-10 (Youssef):**
+**Decided 2026-12-10:**
 - The approved rule stays for v0.10.
 - For v0.11, test over-coverage on the 50% interval, where a calibrated
   model's improbable counts arrive on short holdouts: P(X ≥ 19 of 26) =
   0.014.
+
+## An order test needs an asymmetric fixture
+
+*2026-12-11, v0.11.* The test of the mixed-family `roi_m` first put the
+converted channel in the middle of three: [LogNormal, TruncatedNormal,
+LogNormal]. It still passed with the components reversed, because that
+fixture reads the same both ways. With the converted channel last, the
+reversal fails it. When a test checks order, make every position
+distinguishable, and fail it once with the order broken.

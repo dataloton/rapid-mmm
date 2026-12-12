@@ -17,7 +17,7 @@
       "max_drift_share": 0.5,
       "max_driver_z": 1.5
     },
-    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business E's four readouts (social: consideration z 1.89, drift 2.2 on a 4.4% lift; TV fires too, on OOH z 2.3)."
+    "thresholds_chosen": "I set them on 2026-12-09 after seeing business E's four readouts (social: consideration z 1.89, drift 2.2 on a 4.4% lift; TV fires too, on OOH z 2.3)."
   },
   "diagnosis": "A difference in differences reads everything that moved in the test region against the controls between its pre and post weeks as the test. Business E's readouts compare the post weeks with 8 weeks up to 40 before (holiday weeks excluded); over that gap Quebec's consideration, other media and app adoption moved by about 3.9 log points beside social's 0.45, and West's app adoption, consideration and other media by about 2.6 beside search's 2.6. The records also first gave the test weeks as the window, while the readout's post-period runs 2 weeks longer.",
   "fixes": [

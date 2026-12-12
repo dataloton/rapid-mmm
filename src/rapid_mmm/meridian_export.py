@@ -823,12 +823,17 @@ def build_model(config: dict):
         from meridian import backend
         from meridian.model import prior_distribution
 
-        mu, sigma = meridian_roi_prior([str(c) for c in data.media_channel.values],
-                                       config["roi_priors"],
-                                       prior_distribution.PriorDistribution().roi_m)
-        prior_kwargs["roi_m"] = backend.tfd.LogNormal(
-            np.asarray(mu, dtype=backend.np_float_dtype),
-            np.asarray(sigma, dtype=backend.np_float_dtype), name="roi_m")
+        media = [str(c) for c in data.media_channel.values]
+        default = prior_distribution.PriorDistribution().roi_m
+        if all(_family(p) == "LogNormal" for p in config["roi_priors"]):
+            mu, sigma = meridian_roi_prior(media, config["roi_priors"], default)
+            prior_kwargs["roi_m"] = backend.tfd.LogNormal(
+                np.asarray(mu, dtype=backend.np_float_dtype),
+                np.asarray(sigma, dtype=backend.np_float_dtype), name="roi_m")
+        else:
+            prior_kwargs["roi_m"] = roi_m_distribution(
+                roi_prior_components(media, config["roi_priors"], default), backend.tfd,
+                prior_distribution.IndependentMultivariateDistribution, backend.np_float_dtype)
         spec_kwargs.setdefault("media_prior_type", "roi")
     if ad_prior:
         a, b = meridian_alpha_prior([str(c) for c in data.media_channel.values], ad_prior)
@@ -874,6 +879,67 @@ def meridian_roi_prior(media_channels: list[str], roi_priors: list[dict],
     mu = [given.get(c, (d_mu, d_sigma))[0] for c in media_channels]
     sigma = [given.get(c, (d_mu, d_sigma))[1] for c in media_channels]
     return mu, sigma
+
+
+def _family(entry: dict) -> str:
+    return (entry.get("roi_prior") or {}).get("distribution", "LogNormal")
+
+
+def roi_prior_components(media_channels: list[str], roi_priors: list[dict],
+                         default) -> list[dict]:
+    """One ROI prior per media channel, in Meridian's order: each named
+    channel's (a LogNormal ``mu``/``sigma`` or a TruncatedNormal
+    ``loc``/``scale``/``low``/``high``, as rapid_mmm.converted_prior's
+    ``calibration_entry`` writes), every other channel Meridian's default
+    LogNormal (``default``: its distribution or a (mu, sigma) pair)."""
+    import numpy as np
+
+    if isinstance(default, (tuple, list)):
+        d = {"distribution": "LogNormal", "mu": float(default[0]), "sigma": float(default[1])}
+    else:
+        d = {"distribution": "LogNormal", "mu": float(np.asarray(default.loc).reshape(-1)[0]),
+             "sigma": float(np.asarray(default.scale).reshape(-1)[0])}
+    given: dict[str, dict] = {}
+    for p in roi_priors:
+        ch, pr = str(p["channel"]), dict(p["roi_prior"])
+        if ch not in media_channels:
+            raise ValueError(f"roi_priors names {ch!r}, not a media channel: {', '.join(media_channels)}")
+        if ch in given:
+            raise ValueError(f"roi_priors gives {ch!r} twice")
+        fam = pr.get("distribution", "LogNormal")
+        if fam == "LogNormal":
+            if not float(pr["sigma"]) > 0:
+                raise ValueError(f"roi_priors[{ch}].sigma must be positive")
+            given[ch] = {"distribution": fam, "mu": float(pr["mu"]), "sigma": float(pr["sigma"])}
+        elif fam == "TruncatedNormal":
+            loc, scale, low, high = (float(pr[k]) for k in ("loc", "scale", "low", "high"))
+            if not (scale > 0 and low >= 0 and high > low):
+                raise ValueError(f"roi_priors[{ch}]: a TruncatedNormal ROI prior needs scale > 0 "
+                                 "and 0 <= low < high")
+            given[ch] = {"distribution": fam, "loc": loc, "scale": scale, "low": low, "high": high}
+        else:
+            raise ValueError(f"roi_priors[{ch}]: distribution {fam!r} isn't built "
+                             "(LogNormal or TruncatedNormal)")
+    return [given.get(c, d) for c in media_channels]
+
+
+def roi_m_distribution(components: list[dict], tfd, independent, float_dtype):
+    """``roi_m`` from per-channel priors of mixed families: Meridian's
+    IndependentMultivariateDistribution of scalar components, in channel
+    order, each in Meridian's float type (all components must share it)."""
+    import numpy as np
+
+    def f(v):
+        return np.asarray(v, dtype=float_dtype)
+
+    parts = []
+    for c in components:
+        if c["distribution"] == "LogNormal":
+            parts.append(tfd.LogNormal(f(c["mu"]), f(c["sigma"])))
+        else:
+            parts.append(tfd.TruncatedNormal(loc=f(c["loc"]), scale=f(c["scale"]),
+                                             low=f(c["low"]), high=f(c["high"])))
+    return independent(parts, name="roi_m")
 
 
 def mask_groups(geo_weeks, geos=None) -> dict[str, list[str]]:

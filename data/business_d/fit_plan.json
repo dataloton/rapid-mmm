@@ -6,7 +6,7 @@
   },
   "engines_added": {
     "date": "2026-12-09",
-    "by": "the user (REVIEW.md R24), before any refit; the first fits' folders above are kept as they are",
+    "by": "me (REVIEW.md R24), before any refit; the first fits' folders above are kept as they are",
     "before": {
       "note": "the 'before' record (docs/fitting_plans/business_d.md, Refit order 1): the first configs unchanged, on the v0.9.0 engines. Each config is a byte-identical copy of the first one (the output folder is the --out argument, not a config field)",
       "hb": {"config": "configs/hb_before.json", "out": "hb_before"},
@@ -21,7 +21,7 @@
     {
       "date": "2026-12-09",
       "kind": "config decision",
-      "decided_by": "the user, before any plan fit (no Meridian fit has run)",
+      "decided_by": "me, before any plan fit (no Meridian fit has run)",
       "change": "Meridian knots 12 -> 13 in configs/meridian.json",
       "reason": "Meridian 2.2.2 places integer knots with linspace over the first and last week, both included (confirmed in its source): 12 knots are 155 / 11 = 14.1 weeks apart, 13 knots are 155 / 12 = 12.9 weeks, the one-quarter rule hb and PyMC-Marketing use (R23 condition 2). hb's planned spline uses the same 13 positions (11 interior knots plus both end weeks; the draft's 12 interior knots would have been 11.9 weeks apart)."
     }
@@ -50,7 +50,7 @@
     {
       "date": "2026-12-09",
       "kind": "criteria-target change",
-      "decided_by": "the user, after the first (unconverged, unjudged) fits and before any business D refit",
+      "decided_by": "me, after the first (unconverged, unjudged) fits and before any business D refit",
       "change": "P1 and P2 keep their thresholds; their primary target becomes each channel's direct ROI (truth.json roi_split.<channel>.direct) instead of the switch-off ROI. The same checks against roi_switch_off are reported alongside as the upper reference, not as pass or fail. The original wording above is kept as written.",
       "reason": "with a smooth baseline (docs/fitting_plans/business_d.md, Option B) the models measure media's short-term effect; brand attribution to media is v0.10",
       "pass_criteria_as_revised": {

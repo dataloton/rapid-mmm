@@ -258,6 +258,14 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
     return _comp(level, reason, records=rows), contradicted
 
 
+def converted_prior_median(prior: Mapping) -> float:
+    """A converted ROI prior's median: a LogNormal's exp(mu); a truncated
+    Normal's own 50th percentile as recorded (not exp(loc), not loc)."""
+    if prior["distribution"] == "LogNormal":
+        return math.exp(prior["mu"])
+    return float(prior["q05_q50_q95"][1])
+
+
 def model_entries(name: str, results, model_info: Mapping, channels, uncalibrated=None) -> dict[str, list]:
     """KB entries read from the model's own outputs, per channel."""
     from .knowledge import signals
@@ -275,11 +283,11 @@ def model_entries(name: str, results, model_info: Mapping, channels, uncalibrate
             if conv.get("experiment") in ct["values"]["go_dark_experiments"]:
                 out.setdefault(conv["channel"], []).append(("calibration-must-target-the-experiment", ct["detail"]))
     if uncalibrated is not None and cal and cal.get("converted"):
-        import math
         shifts = {c["channel"]: {"before": uncalibrated.channel_roi(c["channel"])["roi"],
                                  "after": results.channel_roi(c["channel"])["roi"],
-                                 "prior_median": math.exp(c["prior"]["mu"])}
-                  for c in cal["converted"] if c.get("prior", {}).get("distribution") == "LogNormal"}
+                                 "prior_median": converted_prior_median(c["prior"])}
+                  for c in cal["converted"]
+                  if c.get("prior", {}).get("distribution") in ("LogNormal", "TruncatedNormal")}
         po = signals.prior_overridden(shifts)
         if po["fired"]:
             for ch, m in po["values"]["move_share"].items():

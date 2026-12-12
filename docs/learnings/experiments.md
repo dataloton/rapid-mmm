@@ -851,3 +851,29 @@ is the explicit way out, and it leaves a note in the export. Each run
 record names the registry folder the fit read. Before a calibrated fit,
 check the pull with the real output folder: which tests it uses, and
 that they are the tests the plan names.
+
+## A noisy go-dark fixes the test window, not the curve
+
+On business E, I fitted hb and PyMC-Marketing with Atlantic's TV go-dark
+as a likelihood (10 measured weeks; se 100,597 on a true lift of
+−176,028). Each prediction of the test moved toward the readout by about
+the share the prediction's own spread suggested: s² ÷ (s² + se²), 0.095
+for hb and 0.262 for PyMC-Marketing. The observed shares were 0.102 and
+0.284. hb's error fell 10% (small move). PyMC-Marketing's fell 28%,
+against 25% needed, with its interval covering the truth ("helps", 3
+points over the line).
+
+TV's ROI barely moved: 6.13 → 6.05 (hb) and 6.13 → 5.69
+(PyMC-Marketing). That is still about 4 times the true direct ROI
+(1.36). Neither 90% interval covers the direct ROI or the switch-off ROI
+(3.34). The fits matched the test through one region's 10 weeks and kept
+the rest of the curve where the confounded data had put it.
+
+- Before a calibrated refit, estimate how far it can move a prediction:
+  s² ÷ (s² + se²). On E, that estimate was right within a few points.
+- Judge what a test constrains: the lift in its own regions and weeks.
+  A short, noisy go-dark doesn't correct a channel's average ROI. To
+  move the curve, design a test that reaches the spend levels the
+  average depends on (D's heavy-up).
+- A "helps" just over the line on one run is weak evidence. Report the
+  margin with it.

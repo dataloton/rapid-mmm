@@ -660,6 +660,29 @@ From the plan review on 2026-12-11. The plan is
 - **Rejected:** stopping every config with an empty registry. A config without `"experiments"` searches by default but doesn't ask for calibration, so finding nothing there stays quiet.
 - **Where:** `calibrate.pull`, `calibrate.calibration_requested`, `history.build_record`; `tests/test_calibration_required.py`.
 
+### Roadmap after phase 2: report in v0.11, a pilot in v0.11.x, a freeze after v0.12 (2026-12-12)
+- **Decision:**
+  - **v0.11** ships the client report's stages 1a and 1b, then releases.
+  - **v0.11.x:** a local real-client pilot, with an anonymised case study
+    only. Beside it: an input parity check, backtesting, a data onboarding
+    tool, an agent evaluation suite and a weekly canary against the latest
+    engines.
+  - **v0.12, in order:**
+    1. the driver export with a baseline and demand module;
+    2. `advise` as the confidence gate in front of every recommendation;
+    3. one-click install, a guided fit and the commands;
+    4. consensus across engines;
+    5. the report's PowerPoint;
+    6. brand to demand;
+    7. GeoX integration (its place in the order isn't set).
+  - **Then a feature freeze** until the pilot has run. The forecast and
+    the interactive planner are deferred until after it, and phases 3
+    and 4 come after the freeze.
+- **Reason:** a failure-mode review on 2026-12-12. The freeze holds new
+  features until the pilot has run on real data.
+- **Where:** [v0.11 plan: Order, v0.11.x, roadmap](fitting_plans/v0.11_plan.md#order);
+  [report plan, stages](design/report_plan.md#10-stages).
+
 ## Client report
 
 The plan is [design/report_plan.md](design/report_plan.md). The look and

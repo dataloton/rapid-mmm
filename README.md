@@ -5,9 +5,9 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-1F2A44)](LICENSE)
 ![Runs locally](https://img.shields.io/badge/runs-locally-A35F00)
 
-**Rapid MMM is a marketing mix modelling toolkit for Claude: check your
-data, fit and compare models from four engines, plan budgets, and see
-which results to trust and which test to run next.**
+**Rapid MMM is the layer that makes your MMMs accountable: it compares
+engines, grades the evidence behind each answer, and closes the loop with
+experiments.**
 
 It is a local [MCP](https://modelcontextprotocol.io) server, so Claude
 Desktop, Claude Code or any other MCP client can use it.

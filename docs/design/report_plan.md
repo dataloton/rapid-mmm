@@ -87,7 +87,8 @@ does.
 | 19 | A3 media calendar | weekly data | 1 |
 | 20–22 | A4 regions compared, A5 regions overview, A6 return by region heatmap | hb's regional rows; weekly data | 1 |
 | 23–30 | each region: results slide, then its scenario slide | hb regional curves | 1 |
-| 31 | A7 scenarios by channel | scenario engine | 1 |
+| 31 | A7 scenarios by channel (unconstrained optimum, constrained plan, cost of constraints) | scenario engine | 1 |
+| 31b | A7b do the engines agree on the allocation (direction, size, order, cross-scoring) | scenario engine, per engine | 1 (not in the reference) |
 | 32 | A8 revenue driven by channel | exports | 1 |
 | 33 | A9 funnel view | media detail + exports | 1 |
 | 34–43 | channel deep dives (facts, return by model, weekly spend by region, response curve, return by region, vendors with CPM, funnel split, Performance / Saturation / Data / Implication strip) | exports, media detail, grades | 1 |
@@ -148,6 +149,124 @@ below (section 9).
 - **Flags:** a move on a D-graded channel is marked "test first". Spend
   outside the training weeks' weekly range is marked as extrapolation,
   with the dashboard's rule.
+
+### 5a. Business constraints (stage 1b; added 2026-12-12, format for approval)
+
+Constraints are set per run in `report.json` under `scenarios.constraints`.
+Every amount is in the run's currency per year, the same annualised basis
+the scenarios report.
+
+| Constraint | Applies as | Needs |
+| --- | --- | --- |
+| Locked channel | spend fixed at the amount (min = max); it can't move in any preset | — |
+| Channel min / max | currency bounds, intersected with the preset's multipliers (0.7×–1.3× etc.) | — |
+| Vendor minimum | raises the channel's floor by the vendor's minimum. The split between a channel's vendors isn't optimised: the models have one curve per channel | media detail with a `vendor` column |
+| Region total | min / max on a region's total spend across channels | an engine that exports regions (hb today); the other engines score the national plan only |
+| Brand vs performance | min / max share of total spend tagged brand; spend split by each channel's historical funnel shares, not measured by the models | media detail with a `funnel` column |
+
+- **Funnel tags are spend shares, not channel labels: an assumption,
+  labelled.** On business E nearly every channel spans tags (TV 27%
+  upper, 39% mid, 34% lower; search 27% upper). So a channel's spend
+  counts towards brand and performance in its historical funnel shares,
+  spend-weighted from the media detail over the analysis period. This
+  assumes a channel's funnel mix stays as it was when its budget moves.
+  - **Where it's labelled:** wherever the brand / performance split
+    appears, the plan, the scenario slides (13, 31, 31b) and the planner,
+    with this footnote: "Brand / performance split: spend divided by each
+    channel's historical funnel shares (media detail), not measured by
+    the models."
+  - **The test:** that footnote is present on every slide that shows the
+    split or a plan built under it.
+- **Infeasible constraints stop that scenario.** For example, when locked
+  spend plus the minimums exceed the preset's total, the slide names the
+  constraints that conflict and by how much. A constraint is never relaxed
+  silently.
+- **Each scenario reports two plans:**
+  - the unconstrained optimum: the preset's own bounds only, the
+    multipliers and the curves' data range;
+  - the constrained plan: the preset's bounds plus the business
+    constraints.
+- **The cost of the constraints** is revenue under the unconstrained
+  optimum minus revenue under the constrained plan.
+  - It is scored on the same draw for both plans and pooled across the
+    healthy engines: a median and a 90% range, plus profit at the margin,
+    labelled.
+  - It lists the constraints that bind. Each binding constraint's own cost
+    comes from relaxing that one alone. These single costs don't add up to
+    the total, and the slide says so.
+  - A cost whose 90% range includes zero is worded "no measurable cost".
+- **Allocation under constraints:** the same greedy marginal step.
+  - Locked channels and floors are placed first, then each step goes to
+    the best channel that breaks no constraint.
+  - Region totals and the brand share are checked at every step, with
+    pairwise rebalancing afterwards.
+  - A test checks the result against an exhaustive grid on a three-channel
+    case, and that every constraint holds in every plan.
+
+**Proposed format (for approval before building):**
+
+```json
+"scenarios": {
+  "presets": "default",
+  "constraints": {
+    "locked": {
+      "ooh_dooh": {"spend": 1200000, "reason": "Transit shelter contract to Dec 2027"}
+    },
+    "channel_bounds": {
+      "tv": {"min": 2000000, "max": 6000000},
+      "search": {"min": 1500000}
+    },
+    "vendor_minimums": [
+      {"channel": "streaming_video", "vendor": "Vendor A", "min": 400000, "reason": "Upfront commitment"}
+    ],
+    "region_totals": {
+      "atlantic": {"min": 1500000, "max": 2500000},
+      "ontario": {"max": 9000000}
+    },
+    "funnel_split": {
+      "brand_tags": ["Upper", "Mid"],
+      "performance_tags": ["Lower"],
+      "brand_share": {"min": 0.35, "max": 0.50}
+    }
+  }
+}
+```
+
+- Channel and region keys are the export's names; labels come from
+  `channel_labels` and `region_labels`.
+- Vendor names must match the media detail. An unknown name stops the
+  build with the list of known names.
+- `reason` is optional, and the slide shows it beside the constraint.
+- Without `constraints`, a scenario shows one plan, as before.
+
+### 5b. Do the engines agree on the allocation? (appendix slide, stage 1b)
+
+- Each healthy engine's own optimum under the "Optimized flat" preset
+  (and the constraints, when set), compared channel by channel. There is
+  no single agreement score. The slide shows four dimensions:
+  1. **Direction:** each engine's move per channel: up, down or hold.
+     Hold means within ±5% of current spend.
+  2. **Size:** each engine's change in spend per channel, side by side.
+  3. **Order:** where each engine puts the channel in its ranking of
+     money added.
+  4. **Robustness:** each engine's plan scored under every other engine
+     (a cross table of revenue change with 90% ranges). A plan that gains
+     under its own engine but loses under another is marked.
+- **Per-channel verdict:**
+  - "agree" when every engine moves it the same direction and the sizes
+    are within a factor of 1.5;
+  - "same direction" when only the direction matches;
+  - "disagree" otherwise.
+- The thresholds (±5% hold, factor 1.5) are proposals. They are fixed
+  before any engine's optimum is computed, and recorded in DECISIONS.
+- **Headline rule:** the count of channels in each verdict, and the
+  largest disagreement by money, e.g. "The engines agree on cutting
+  streaming video; they disagree on TV, where one would add 4.2M and
+  another cut 1.1M". Sentence strength follows the channel's grade, as
+  elsewhere.
+- Slide position: after A7 (scenarios by channel), as A7b. The reference
+  has no such slide, so it takes the reference's visual system (table
+  plus small multiples), not a reference layout.
 
 ## 6. New exports (stage 2) and their validation
 
@@ -272,6 +391,18 @@ the price slide stays illustrative and the report says why.
    and meridian_calibrated.
 
 ## 10. Stages
+
+Versions (2026-12-12, revised the same day):
+- stages 1a and 1b ship in v0.11;
+- stage 2 is v0.12's first item, the driver export with a baseline and
+  demand module;
+- stage 3 (PowerPoint) is in v0.12, and stage 5 is its last item;
+- stage 4 (the interactive planner) is deferred by the feature freeze
+  until after the pilot.
+
+From v0.12, every recommendation in the report passes the `advise`
+confidence gate (state plainly, caveat or refuse). The backtest
+(v0.11.x) adds out-of-sample accuracy to slide A17.
 
 1. **Slide model, HTML and PDF** for the slides marked 1. Slides 7, 44
    and 48 carry the illustrative banner. After this stage, I render

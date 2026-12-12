@@ -310,6 +310,31 @@ def test_charts_carry_their_kind_and_data(reports):
             "dot_log_x", "line_xy"} <= set(kinds)
 
 
+def test_a17_shows_a_failed_models_diagnostics_and_no_results(reports):
+    """A17's row for a model left out by the health standard shows exactly:
+    its name, FAIL, the failing check, its max R-hat and its divergence count
+    (the evidence for leaving it out), and "left out, not shown" where the
+    others show revenue per $1. Nothing else from it reaches the slide."""
+    seen = 0
+    for name, run in RUNS.items():
+        inp = rdata.load(ROOT / run)
+        a17 = [s for s in reports[name].slides if s.kicker == "A17 · MODEL HEALTH"]
+        assert len(a17) == 1, name
+        rows = a17[0].data["rows"]
+        muted = [r for r in rows if r.get("muted")]
+        assert len(muted) == len(inp.left_out_health), name
+        for row, lo in zip(muted, inp.left_out_health.values()):
+            h = lo["health"]
+            cells = [c["t"] for c in row["cells"]]
+            assert len(cells) == 6, (name, cells)
+            assert cells[1] == "FAIL" and cells[2].startswith("Fails "), (name, cells)
+            assert cells[3] == fmt.index(h["max_r_hat"], 3), (name, cells)
+            assert cells[4] == str(h["divergences"]), (name, cells)
+            assert cells[5] == "left out, not shown", (name, cells)
+            seen += 1
+    assert seen == 2   # business C's hb_before and business E's calibrated Meridian
+
+
 def test_white_label(reports):
     html = render_html(reports["business_e"])
     assert "YOUR AGENCY" in html

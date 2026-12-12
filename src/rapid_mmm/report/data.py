@@ -17,6 +17,7 @@ from ..health_rules import apply_standard
 from ..results import MMMResults, quantile
 
 TAIL = 0.05  # 90% ranges
+REGION_PAGES = 6  # regions with their own pages unless the run file sets region_pages
 
 
 class TruthFileRefused(ValueError):
@@ -134,6 +135,16 @@ class Inputs:
             return self.run["currency"]
         return next(iter(self.models.values())).results.currency if self.models else ""
 
+    @property
+    def region_pages(self) -> int:
+        """How many regions get their own results and scenario pages (the
+        largest by revenue); the rest share one summary table. The run file's
+        ``region_pages``, default 6; 0 puts every region in the table."""
+        v = self.run.get("region_pages", REGION_PAGES)
+        if isinstance(v, bool) or not isinstance(v, int) or v < 0:
+            raise ValueError(f"region_pages must be a whole number, 0 or more; got {v!r}")
+        return v
+
     def label(self, channel: str) -> str:
         lab = (self.run.get("channel_labels") or {}).get(channel)
         if lab:
@@ -226,8 +237,10 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
     run = dict(run)
     if not run.get("period_label") and period:
         run["period_label"] = period_label(period)
-    return Inputs(root, run, models, left_out, grades, exps, opt("readout_checks", read_json),
-                  weekly, config, validation, media, period, left_health, all_health)
+    inp = Inputs(root, run, models, left_out, grades, exps, opt("readout_checks", read_json),
+                 weekly, config, validation, media, period, left_health, all_health)
+    inp.region_pages   # a bad value stops here, not after the slides are built
+    return inp
 
 
 def period_label(period: str) -> str:

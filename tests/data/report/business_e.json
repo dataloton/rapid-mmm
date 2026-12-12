@@ -3617,7 +3617,8 @@
          "tone": "up",
          "bold": true
         }
-       ]
+       ],
+       "geo": "atlantic"
       },
       {
        "cells": [
@@ -3646,7 +3647,8 @@
          "tone": "up",
          "bold": true
         }
-       ]
+       ],
+       "geo": "ontario"
       },
       {
        "cells": [
@@ -3675,7 +3677,8 @@
          "tone": "up",
          "bold": true
         }
-       ]
+       ],
+       "geo": "quebec"
       },
       {
        "cells": [
@@ -3704,7 +3707,8 @@
          "tone": "up",
          "bold": true
         }
-       ]
+       ],
+       "geo": "west"
       }
      ]
     },

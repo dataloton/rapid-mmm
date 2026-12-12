@@ -90,3 +90,20 @@ change must carry the "widened by a constraint" flag. To make it fail
 once, a test puts regional cards back on the national baseline (48
 problems). Stripping the flags from the constrained slides gave 4
 problems.
+
+## Check a layout on the run with the most items
+
+*2026-12-13, v0.11.* Stage 1b's slide 13 lists each region's scenario
+results under the three cards. The reference has four regions and
+business E has four, so the table fit in every check made against them.
+Business D has 18 regions, and the table ran through the footnotes into
+the footer. I checked D's deep dives and region pages by eye but not its
+slide 13, so the overflow shipped in the stage 1b commit.
+
+The table shrinks its type to fit, but only down to a floor, and past
+the floor it overflows. A list whose length comes from the data
+(regions, channels, vendors) needs a cap or a summary. The region cap
+does both: slide 13 lists up to four regions, the appendix gives the
+largest six their own pages, and one table holds the rest. Before
+recording a snapshot, check each slide whose length depends on the data
+on the run with the most items.

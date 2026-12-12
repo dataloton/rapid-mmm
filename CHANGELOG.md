@@ -56,6 +56,13 @@ have the details. All data in the repo is synthetic.
     (A14) carry the illustrative banner until their exports exist.
   - Business A's decision box no longer says to wait for a test when
     there is none.
+  - **Region pages are capped** (`region_pages` in the run file,
+    default 6). The largest regions by revenue get results and
+    scenario pages. The rest share one summary table of revenue, media
+    share, revenue per $1 and each scenario's revenue change, so every
+    region still appears once. Business D goes from 36 region slides to
+    13. Slide 13 lists up to four regions; with all 18 of business D's,
+    its table ran into the footer.
 
 - **A readout for a test with one treated geo** (`placebo_did`).
   PyFixest's CRV3 errors can't be computed with a single treated geo, so

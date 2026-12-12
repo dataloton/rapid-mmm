@@ -86,7 +86,7 @@ does.
 | 18 | A2 seasonality | weekly data (shape); model share 2 | 1 |
 | 19 | A3 media calendar | weekly data | 1 |
 | 20–22 | A4 regions compared, A5 regions overview, A6 return by region heatmap | hb's regional rows; weekly data | 1 |
-| 23–30 | each region: results slide, then its scenario slide | hb regional curves | 1 |
+| 23–30 | each region: results slide, then its scenario slide, for the `region_pages` largest regions by revenue (default 6); the rest in one summary table | hb regional curves | 1 |
 | 31 | A7 scenarios by channel (unconstrained optimum, constrained plan, cost of constraints) | scenario engine | 1 |
 | 31b | A7b do the engines agree on the allocation (direction, size, order, cross-scoring) | scenario engine, per engine | 1 (not in the reference) |
 | 32 | A8 revenue driven by channel | exports | 1 |
@@ -259,6 +259,9 @@ Decisions on 2026-12-12 (recorded in DECISIONS):
 
 - Channel and region keys are the export's names; labels come from
   `channel_labels` and `region_labels`.
+- `region_pages` (a top-level key, not inside `scenarios`) sets how many
+  regions, largest by revenue, get their own results and scenario pages;
+  default 6, and 0 puts every region in the summary table.
 - A vendor minimum's `column` is a media-detail column. It maps to a
   model channel through the fit config's `channel_columns`. The vendor
   must appear in that column; if it doesn't, the build stops and lists

@@ -746,6 +746,14 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
   - intersecting currency bounds with the multipliers.
 - **Where:** `src/rapid_mmm/report/scenarios.py` (stage 1b).
 
+### Region pages are capped; the other regions share one summary table (2026-12-13)
+- **Decision:** the run file's `region_pages` largest regions by revenue (default 6) get a results page and a scenario page. Every other region is a row in one summary table (revenue, media share, revenue per $1, each scenario's revenue change), so each region appears exactly once. 0 puts every region in the table; anything but a whole number of 0 or more stops the load.
+  - Regions with pages keep the export's order, as the reference has them; the table runs largest first.
+  - A table of more than 14 regions continues on a second slide.
+  - Slide 13 lists at most the 4 largest regions with pages (what fits under its cards with ranges) and a footnote says where the rest are. With all 18 of business D's regions it ran into the footer.
+- **Rejected:** one page pair per region with no cap (business D had 36 region slides); a "rest of the country" row on slide 13 (the regions' scenario changes are medians and don't add).
+- **Where:** `report.data.Inputs.region_pages`, `report.appendix.region_split` and `_other_regions`; `tests/test_report_regions.py`.
+
 ### Business D's report uses the fits its grades use (2026-12-11)
 - **Decision:** D's run file names `hb_plan`, `pymc_plan` and `meridian_plan_11c`, the exports `grades.json` grades. It doesn't name the older `*_fit` exports, which all fail the shared health standard.
 - **Also:** the "no model passes" report (a cover and one notice, with no return, ratio or percentage anywhere) is tested on its own fixture: a copy of business E, without its truth file, with every export's max R-hat set to 1.20.

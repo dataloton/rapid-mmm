@@ -280,8 +280,17 @@ def scenarios_overview(f: Facts) -> Slide:
         head = "No scenario can be planned under the business constraints as set; each names the conflict."
     data = {"cards": cards}
     hb = _hb(f)
+    n_more = 0
     if hb and not sc.constraints:
-        data["table"] = _region_table(f, hb)
+        geos = hb.results.list_geos()
+        rev = {g: hb.results.for_geo(g).total_outcome for g in geos}
+        if f.inp.weekly is not None:   # the region pages exist: list only regions that have one
+            geos = region_split(f, rev)[0]
+        top = set(sorted(geos, key=lambda g: (-rev[g], g))[:SLIDE13_REGIONS])
+        shown = [g for g in geos if g in top]
+        n_more = len(rev) - len(shown)
+        if shown:
+            data["table"] = _region_table(f, hb, shown)
     per = "Per year." if sc.annualised else "Over the period (an export gives no period length)."
     notes = [f"{per} Plans are optimised on the mean curve across {fmt.count_word(f.n)} models and "
              "scored on every model's draws (90% ranges). D-graded moves are flagged: test first."
@@ -289,6 +298,15 @@ def scenarios_overview(f: Facts) -> Slide:
     notes += _robyn_note(f)
     if data.get("table"):
         notes.append(f"Regions: each region optimised on its own {_ename(hb)} curves.")
+    if n_more:
+        regs = f"region{'s' if n_more != 1 else ''}"
+        if f.inp.weekly is not None:
+            notes.append(f"{'The other' if data.get('table') else 'All'} {fmt.count_word(n_more)} {regs} "
+                         f"{'are' if n_more != 1 else 'is'} in the appendix, on a page of "
+                         f"{'their' if n_more != 1 else 'its'} own or in the regional summary.")
+        else:
+            notes.append(f"{fmt.count_word(n_more).capitalize()} more {regs} not shown: the region pages "
+                         "need the weekly data, which isn't in the run file.")
     if sc.constraints:
         notes.append("Plans follow the business constraints in the run file; A7 shows the unconstrained "
                      "optimum beside each.")
@@ -312,8 +330,8 @@ def _region_runs(f: Facts, hb):
     return f._region_runs
 
 
-def _region_table(f: Facts, hb) -> dict:
-    runs = _region_runs(f, hb)
+def _region_table(f: Facts, hb, geos: list) -> dict:
+    runs = {g: _region_runs(f, hb)[g] for g in geos}
     first = next(iter(runs.values()))[1]
     cols = [{"label": "Region", "w": 0.16}, {"label": f"Budget {_per_year(f)}", "w": 0.14}]
     cols += [{"label": f"{r['preset']['name']}: revenue {_per_year(f)}", "w": 0.70 / len(first)} for r in first]
@@ -324,8 +342,11 @@ def _region_table(f: Facts, hb) -> dict:
             rc = r["unconstrained"]["revenue_change"]
             cells.append({"t": _signed_money(rc["median"]), "sub": _range_text(rc["ci"]),
                           "tone": _tone(rc["median"]), "bold": True})
-        rows.append({"cells": cells})
+        rows.append({"cells": cells, "geo": g})
     return {"columns": cols, "rows": rows}
+
+
+SLIDE13_REGIONS = 4   # rows that fit under slide 13's cards at a readable size, ranges included
 
 
 # ---------------------------------------------------------------- appendix
@@ -585,8 +606,10 @@ def region_slides(f: Facts) -> list[Slide]:
     nat_total_roi = nat._total(nat._current_spend()) / sum(c.spend for c in nat.channels.values())
     cfg = f.inp.config
     geo, date, target = cfg.get("geo_column"), cfg.get("date_column", "date"), cfg["target_column"]
+    paged, rest = region_split(f, {g: v["revenue"] for g, v in rf.items()})
     out = []
-    for g, v in rf.items():
+    for g in paged:
+        v = rf[g]
         rl = f.inp.region_label(g)
         r = v["r"]
         roi = {c: r.channel_roi(c)["roi"] for c in f.channels}
@@ -637,6 +660,69 @@ def region_slides(f: Facts) -> list[Slide]:
                          footnotes=[ONE_ENGINE_REGIONS.format(engine=_ename(hb)),
                                     f"Profit breakeven {fmt.ratio(f.be)} per $1 {rules.margin_label(f.inp.margin)}."]))
         out.append(_region_scenario(f, g, rl, runs[g]))
+    out.extend(_other_regions(f, hb, rf, runs, rest, len(paged)))
+    return out
+
+
+def region_split(f: Facts, revenue: dict) -> tuple[list, list]:
+    """The regions with their own pages (the run file's ``region_pages``
+    largest by revenue, kept in the export's order as the reference has
+    them) and the rest, largest first. ``revenue``: region -> revenue."""
+    order = sorted(revenue, key=lambda g: (-revenue[g], g))
+    n = f.inp.region_pages
+    top = set(order[:n])
+    return [g for g in revenue if g in top], order[n:]
+
+
+OTHER_REGION_ROWS = 14   # rows per summary slide; more regions continue on another
+
+
+def _other_regions(f: Facts, hb, rf: dict, runs: dict, rest: list, n_paged: int) -> list[Slide]:
+    """One table for the regions without their own pages: the figures their
+    pages would lead with, and each scenario's revenue change."""
+    if not rest:
+        return []
+    first = runs[rest[0]][1]
+    py = _per_year(f)
+    cols = [{"label": "Region", "w": 0.16}, {"label": "Revenue", "w": 0.08, "align": "end"},
+            {"label": "Media share of revenue", "w": 0.15, "align": "end"},
+            {"label": "Revenue per $1", "w": 0.10, "align": "end"}]
+    cols += [{"label": f"{r['preset']['name']}: revenue {py}", "w": 0.51 / len(first), "align": "end"}
+             for r in first]
+    rows = []
+    for g in rest:
+        v = rf[g]
+        cells = [{"t": f.inp.region_label(g), "bold": True}, {"t": fmt.compact(v["revenue"])},
+                 {"t": fmt.pct(v["media_share"])}, {"t": fmt.ratio(v["roi"]), "bold": True}]
+        for r in runs[g][1]:
+            rc = r["unconstrained"]["revenue_change"]
+            cells.append({"t": _signed_money(rc["median"]), "sub": _range_text(rc["ci"]),
+                          "tone": _tone(rc["median"])})
+        rows.append({"cells": cells, "geo": g})
+    share = sum(rf[g]["rev_share"] for g in rest)
+    best = max(rest, key=lambda g: rf[g]["roi"])
+    worst = min(rest, key=lambda g: rf[g]["roi"])
+    n = len(rest)
+    lead = (f"The other {fmt.count_word(n)} regions hold {fmt.pct(share)} of revenue" if n_paged else
+            f"All {fmt.count_word(n)} regions, {fmt.pct(share)} of revenue")
+    head = (f"{lead}; {f.inp.region_label(best)} gets the most from each media dollar "
+            f"({fmt.ratio(rf[best]['roi'])}) and {f.inp.region_label(worst)} the least "
+            f"({fmt.ratio(rf[worst]['roi'])})." if n > 1 else
+            f"{lead}; it gets {fmt.ratio(rf[best]['roi'])} from each media dollar.")
+    why = (f"The {fmt.count_word(n_paged)} largest regions by revenue have their own pages; the rest are summarised "
+           "here, largest first." if n_paged else
+           "The run file gives no region its own page, so every region is summarised here, largest first.")
+    notes = [why, f"Scenario columns: revenue change {_a_year(f)}, median (90% range), on {_ename(hb)}'s curves "
+             "for each region with the presets' bands; business constraints apply to the national plan only.",
+             ONE_ENGINE_REGIONS.format(engine=_ename(hb))]
+    chunks = [rows[i:i + OTHER_REGION_ROWS] for i in range(0, len(rows), OTHER_REGION_ROWS)]
+    out = []
+    for k, part in enumerate(chunks):
+        kick = "REGIONS · THE REST" if n_paged else "REGIONS · SUMMARY"
+        if len(chunks) > 1:
+            kick += f" · {k + 1} OF {len(chunks)}"
+        out.append(Slide("table", "appendix", kick, head, "regions.rest_summary",
+                         data={"columns": cols, "rows": part}, footnotes=notes))
     return out
 
 

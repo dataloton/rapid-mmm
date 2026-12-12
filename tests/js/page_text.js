@@ -213,20 +213,23 @@ function isHidden(e, stop) {
   for (let n = e; n && n !== stop; n = n.parentNode) if (n.nodeType === 1 && n.hidden) return true;
   return false;
 }
+// Text inside a closed <details>, other than its <summary>, shows only after
+// a click: it goes in "collapsed", never "visible".
 function read(root) {
-  const visible = [], hover = [];
-  (function go(n) {
+  const visible = [], hover = [], collapsed = [];
+  (function go(n, folded) {
     if (n.nodeType === 3) {
       const t = n.data.replace(/\s+/g, " ").trim();
-      if (t && !isHidden(n.parentNode, root)) visible.push(t);
+      if (t && !isHidden(n.parentNode, root)) (folded ? collapsed : visible).push(t);
       return;
     }
     if (n !== root && n.hidden) return;
     if (n.tagName === "SCRIPT" || n.tagName === "STYLE") return;
     if (n.attributes.title) hover.push(n.attributes.title);
-    n.childNodes.forEach(go);
-  })(root);
-  return { visible, hover };
+    const closed = n.tagName === "DETAILS" && !("open" in n.attributes);
+    n.childNodes.forEach((k) => go(k, folded || (closed && k.tagName !== "SUMMARY")));
+  })(root, false);
+  return { visible, hover, collapsed };
 }
 
 const tabs = {};

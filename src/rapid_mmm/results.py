@@ -350,6 +350,9 @@ class MMMResults:
     # "roi_prior" (Meridian: tests shape the ROI prior) or "likelihood"
     # (PyMC-Marketing: tests are extra observations the model must fit).
     calibration_kind: str = "roi_prior"
+    # The fit's registry search (model_info.calibration_experiments): the
+    # registry folder, the tests used, and a note per test set aside.
+    calibration_experiments: dict = field(default_factory=dict)
     # What fitted the model, e.g. "Google Meridian 2.2.2" or "PyMC-Marketing 1.5.0".
     engine: str = ""
     # How curves are drawn between their points: "pchip" or "linear".
@@ -409,6 +412,7 @@ class MMMResults:
             health=info.get("health") or {},
             calibration_recorded="calibration" in info,
             calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
+            calibration_experiments=info.get("calibration_experiments") or {},
             engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
             interpolation=method,
             uncertainty_kind=kind,

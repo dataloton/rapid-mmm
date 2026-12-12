@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -24,14 +25,41 @@ class TruthFileRefused(ValueError):
     pass
 
 
-def read_text(path: Path) -> str:
-    if "truth" in Path(path).as_posix().lower():
-        raise TruthFileRefused(f"the report never reads truth files: {path}")
+def is_truth_path(path, root=None) -> bool:
+    """True when a folder or file in ``path`` is a truth file: "truth" as a
+    whole word of its name (``truth/``, ``truth.json``, ``test_truth.json``,
+    ``planted_truth_v6.json``). A word that only contains it, as in
+    ``truthful-brand``, is not one.
+
+    With ``root`` (the run file's folder), only the part of the path below
+    it is checked: what the run file names, never the folders it sits in
+    (a run in ``truth-studies/`` loads). A path the run file names outside
+    its folder (absolute) is checked whole."""
+    p = Path(path)
+    if root is not None:
+        try:
+            p = p.relative_to(Path(root))
+        except ValueError:
+            pass
+    for part in p.parts:
+        stem = part.lower().split(".")[0] if not part.startswith(".") else part.lower()
+        if "truth" in re.split(r"[^a-z0-9]+", stem):
+            return True
+    return False
+
+
+def refuse_truth(path, who: str = "the report", root=None) -> None:
+    if is_truth_path(path, root):
+        raise TruthFileRefused(f"{who} never reads truth files: {path}")
+
+
+def read_text(path: Path, root=None) -> str:
+    refuse_truth(path, root=root)
     return Path(path).read_text(encoding="utf-8")
 
 
-def read_json(path: Path):
-    return json.loads(read_text(path))
+def read_json(path: Path, root=None):
+    return json.loads(read_text(path, root))
 
 
 def _median(xs):
@@ -187,15 +215,17 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
     needed."""
     run_path = Path(run_path)
     root = run_path.parent
-    run = {**read_json(run_path), **(overrides or {})}
+    # Truth files are judged on what the run file names, below its folder.
+    rj = lambda p: read_json(p, root)    # noqa: E731
+    rt = lambda p: read_text(p, root)    # noqa: E731
+    run = {**rj(run_path), **(overrides or {})}
     models, left_out = {}, {}
     left_health, all_health = {}, {}   # health only: a left-out model's numbers are never kept
     period = None
     entries = run["models"]
     for key, spec in entries.items():
         folder = root / spec["export"]
-        if "truth" in folder.as_posix().lower():
-            raise TruthFileRefused(f"the report never reads truth files: {folder}")
+        refuse_truth(folder, root=root)
         r = MMMResults.load(folder)
         period = period or r.period
         status = (apply_standard(r.health).get("status") if r.health else None) or "UNKNOWN"
@@ -212,32 +242,32 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         p = run.get(name)
         return reader(root / p) if p else None
 
-    grades = opt("grades", read_json)
+    grades = opt("grades", rj)
     exps = []
     if run.get("experiments"):
         for p in sorted((root / run["experiments"]).glob("*.json")):
-            exps.append(read_json(p))
+            exps.append(rj(p))
     weekly = None
     if run.get("weekly_data"):
         import io
 
         import pandas as pd  # the report extra; the server never imports this module
-        weekly = pd.read_csv(io.StringIO(read_text(root / run["weekly_data"])),
+        weekly = pd.read_csv(io.StringIO(rt(root / run["weekly_data"])),
                              parse_dates=[run.get("date_column", "date")])
-    config = opt("config", read_json)
+    config = opt("config", rj)
     validation = None
     if run.get("driver_validation") and (root / run["driver_validation"]).exists():
-        validation = read_json(root / run["driver_validation"])
+        validation = rj(root / run["driver_validation"])
     media = None
     if run.get("media_detail"):
         import io
 
         import pandas as pd
-        media = pd.read_csv(io.StringIO(read_text(root / run["media_detail"])))
+        media = pd.read_csv(io.StringIO(rt(root / run["media_detail"])))
     run = dict(run)
     if not run.get("period_label") and period:
         run["period_label"] = period_label(period)
-    inp = Inputs(root, run, models, left_out, grades, exps, opt("readout_checks", read_json),
+    inp = Inputs(root, run, models, left_out, grades, exps, opt("readout_checks", rj),
                  weekly, config, validation, media, period, left_health, all_health)
     inp.region_pages   # a bad value stops here, not after the slides are built
     return inp

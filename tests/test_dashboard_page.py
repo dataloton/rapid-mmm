@@ -6,59 +6,18 @@ the text only a hover shows. The dashboard's checks on visible wording are
 built on it, so these tests check the reader itself first: on a made-up
 page whose answer is known, and on sample A and business E.
 
-Needs Node: found through the NODE environment variable, then PATH. Skipped
-without it, unless REQUIRE_NODE=1 (set in CI), where it fails instead.
+Needs Node (tests/dashboard_helpers.py): skipped without it, unless
+REQUIRE_NODE=1 (set in CI), where it fails instead.
 """
 
 from __future__ import annotations
 
 import json
-import os
-import shutil
-import subprocess
-from pathlib import Path
 
 import pytest
 
+from dashboard_helpers import E, embedded as _embedded, node, read_page  # noqa: F401  (node is a fixture)
 from rapid_mmm.dashboard import build
-
-ROOT = Path(__file__).resolve().parents[1]
-READER = ROOT / "tests" / "js" / "page_text.js"
-E = ROOT / "data" / "business_e"
-
-
-def find_node() -> str | None:
-    node = os.environ.get("NODE") or shutil.which("node")
-    if not node:
-        default = Path("C:/Program Files/nodejs/node.exe")
-        node = str(default) if default.exists() else None
-    return node
-
-
-@pytest.fixture(scope="module")
-def node():
-    found = find_node()
-    if not found:
-        if os.environ.get("REQUIRE_NODE") == "1":
-            pytest.fail("REQUIRE_NODE=1 but Node was not found (set NODE or add node to PATH)")
-        pytest.skip("Node not found; set NODE or add node to PATH")
-    return found
-
-
-def read_page(node: str, page: Path, query: str = "", charts: bool = True) -> dict:
-    # Node writes UTF-8; decode it as that, never the console's code page
-    # (Windows runners default to cp1252 and would garble R² and −).
-    cmd = [node, str(READER), str(page), query] + ([] if charts else ["--no-charts"])
-    out = subprocess.run(cmd, capture_output=True, encoding="utf-8", check=True)
-    got = json.loads(out.stdout)
-    assert got["errors"] == [], got["errors"]
-    return got
-
-
-def _embedded(page: Path) -> dict:
-    text = page.read_text(encoding="utf-8")
-    start = text.index('id="mmm-data">') + len('id="mmm-data">')
-    return json.loads(text[start:text.index("</script>", start)])
 
 
 def e_models() -> str:
@@ -102,6 +61,14 @@ TOY = """<!doctype html><html><body>
       gone.textContent = "hidden " + t[0];
       p.appendChild(shown);
       p.appendChild(gone);
+      var fold = document.createElement("details");
+      var sum = document.createElement("summary");
+      sum.textContent = "more " + t[0];
+      var inside = document.createElement("span");
+      inside.textContent = "folded " + t[0];
+      fold.appendChild(sum);
+      fold.appendChild(inside);
+      p.appendChild(fold);
       if (t[0] !== "one" || typeof window.Chart === "undefined") return;
       var cv = document.createElement("canvas");
       cv.id = "toy-chart";
@@ -129,15 +96,16 @@ def test_the_reader_separates_visible_hover_and_hidden_text(node, tmp_path):
     chart = {"id": "toy-chart", "tab": "one", "title": "Toy chart", "type": "bar", "axes": ["Spend"],
              "labels": ["a", "b"], "datasets": [{"label": "spend", "type": "bar", "data": [1, 2.5]}],
              "tooltips": ["value 1", "value 2.5"], "annotations": ["break-even"]}
+    # A closed <details> shows its summary; the rest is "collapsed", one click away.
     assert got["tabs"] == {
-        "one": {"title": "First", "visible": ["shown one"], "hover": ["only on hover one"],
-                "charts": [chart]},
-        "two": {"title": "Second", "visible": ["shown two"], "hover": ["only on hover two"],
-                "charts": []},
+        "one": {"title": "First", "visible": ["shown one", "more one"], "hover": ["only on hover one"],
+                "collapsed": ["folded one"], "charts": [chart]},
+        "two": {"title": "Second", "visible": ["shown two", "more two"], "hover": ["only on hover two"],
+                "collapsed": ["folded two"], "charts": []},
     }
     # Without Chart.js (its CDN request failed) the text is the same and nothing is drawn.
     bare = read_page(node, page, charts=False)
-    assert bare["tabs"]["one"]["visible"] == ["shown one"]
+    assert bare["tabs"]["one"]["visible"] == ["shown one", "more one"]
     assert bare["tabs"]["one"]["charts"] == []
 
 
@@ -158,8 +126,20 @@ def test_the_reader_records_sample_as_charts(pages):
     want_labels, want_points = [], []
     for c in sorted({c for m in models for c in data["per_model"][m]["roi"]}):
         for m in models:
-            want_labels.append(f"{lab['channels'][c]} · {lab['models'][m]}")
+            # Each point names its channel, model and grade (sample A has no
+            # grades file), and a leaky holdout (fixes 4 and 6).
+            leaky = data["per_model"][m]["health"].get("holdout_clean") is False
+            want_labels.append(f"{lab['channels'][c]} · {lab['models'][m]} · not graded"
+                               + (" · holdout not clean" if leaky else ""))
             want_points.append(data["per_model"][m]["roi"][c]["roi"])
+    # Required, not only matched: every point's label carries a grade, and
+    # exactly the leaky models' points carry the flag (sample A has both kinds).
+    leaky_models = {lab["models"][m] for m in models
+                    if data["per_model"][m]["health"].get("holdout_clean") is False}
+    assert leaky_models and leaky_models != {lab["models"][m] for m in models}
+    for got_label in roi["labels"]:
+        assert " · not graded" in got_label, got_label
+        assert got_label.endswith(" · holdout not clean") == (got_label.split(" · ")[1] in leaky_models), got_label
     assert roi["labels"] == want_labels
     assert roi["datasets"][0]["label"] == "ROI"
     assert roi["datasets"][0]["data"] == pytest.approx(want_points, rel=1e-12)
@@ -168,7 +148,7 @@ def test_the_reader_records_sample_as_charts(pages):
     assert roi["annotations"] == ["break-even (1.0)"]
     for c in got["tabs"]["curves"]["charts"]:
         assert c["title"].startswith("Response curve for "), c["title"]
-        assert "estimate" in [d["label"] for d in c["datasets"]], c["id"]
+        assert "estimate (curve not graded)" in [d["label"] for d in c["datasets"]], c["id"]
 
 
 # ---------- the reader on real pages
@@ -183,7 +163,9 @@ def test_the_reader_opens_every_tab_on_sample_a_and_business_e(pages):
     for name, (page, got) in pages.items():
         assert list(got["tabs"]) == expected[name], name
         for tab, t in got["tabs"].items():
-            assert len(t["visible"]) >= 20, (name, tab, t["visible"])
+            # Closed tables count as one click away: their text is "collapsed".
+            assert len(t["visible"]) + len(t["collapsed"]) >= 20, (name, tab, t["visible"])
+            assert len(t["visible"]) >= 10, (name, tab, t["visible"])
         n = len(_embedded(page)["models"])
         assert got["subtitle"].startswith(f"{n} models: "), (name, got["subtitle"])
         # Non-ASCII text comes through intact on every platform: the fit's R²

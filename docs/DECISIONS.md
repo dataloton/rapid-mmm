@@ -759,6 +759,22 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected:** fewer regions on slide 13 (four is what the reference shows); a shorter flag text such as "beyond data" (it would change the wording on every slide that uses the flag); dropping the model-by-model line from the cards (it is the cards' agreement evidence).
 - **Where:** `report.draw_appendix` (`BUSINESS_MIN_TEXT`, `table(min_text=, compact=)`, `_card`, `_kpi_widths`, `_moves`); `tests/test_report.py::test_no_table_text_on_a_business_slide_is_below_13px`.
 
+### The dashboard's evidence wording: standard, calibration, holdout, register, grades (2026-12-13)
+- **Decision:** fixes 2 to 6 of the dashboard step, each worded in Python and shown as text on screen or in chart labels, never only on hover:
+  - **R-hat line:** quotes `health_rules`' thresholds.
+  - **Calibration:** each channel says "calibrated by <test id>, in-model / as a prior / in model selection", "refused: no usable test" (with the set-aside reason), "not calibrated", or "not calibrated (calibration off for this fit)" when the fit ran with registry calibration switched off and calibrated nothing.
+  - **Holdout:** "holdout not clean" sits beside every ROI and fit figure of a leaky model, chart labels included.
+  - **Register:** the Experiments tab uses the report's own A15 rows (`report.appendix.register_entries`).
+  - **Grades:** every ROI point carries the channel's ROI grade, and every mROI point and curve its curve grade, or "not graded". The words come from `build_payload` alone: app.js has no fallback, since nothing else feeds the page.
+  - **Truth files:** "truth" must be a whole word of a path's name, one rule (`report.data.is_truth_path`) for the report and the dashboard, judged only on what the run file names below its own folder.
+  - **Health text:** the health tab's warnings, check messages and notes carry the run file's channel labels (`health_text`, beside the tools' unchanged health block).
+- **Rejected:**
+  - one grade per model, where the plan says the channel's grade, as the report uses;
+  - "not graded" as one line per tab, where the earlier call was a tag beside each number;
+  - showing the record's own set-aside reason in the register, where A15 gives the readout-check reasons and the record's reason is in the calibration table;
+  - matching "truth" anywhere in a path, which refused `truthful-brand`.
+- **Where:** `rapid_mmm.dashboard` (`rhat_line`, `calibration_payload`, `grades_payload`, `register_payload`), `dashboard_assets/app.js`, `report/appendix.py` (`register_entries`), `report/data.py` (`is_truth_path`, `refuse_truth`), `results.MMMResults.calibration_experiments`; `tests/test_dashboard_evidence.py`.
+
 ### The dashboard reads a run file and leaves out failed models (2026-12-13)
 - **Decision:** the dashboard's grades, registry and readout checks come in through `--run report.json`, read by the report's reader, which refuses truth files. Models take the report's engine names; a second fit of one engine adds what its key says, as in "Meridian (calibrated)". A model failing the shared health standard (`apply_standard`) is taken out before the page's data is built. It is named with its failing checks in an overview notice and a health-tab card, never with a result. When every model fails, the page is the health tab alone, matching the report's A17.
 - **Rejected:** three separate flags for grades, registry and readout checks (three ways to point at the wrong business, and none of them refusing truth files); keeping failed models with a badge (the v0.10 behaviour: a "Not reliable" model drove every number).

@@ -77,6 +77,34 @@ a font host. Keep every colour variable in `style.css` a six-digit hex value:
 which breaks silently with `rgb()` or named colours. Charts keep the Okabe-Ito
 channel palette for colour-blind readers; a restyle changes the page around them.
 
+## A test named after a word a rule looks for tests pytest's folder
+
+*2026-12-13, v0.11.* The refusal tests for truth files passed for the wrong
+reason. pytest names `tmp_path` after the test, so
+`test_a_run_file_with_a_truth_export_is_refused` ran in a folder whose name
+had "truth" as a word. The reader refused that folder before it reached the
+planted file. Under the old substring rule, every input in
+`test_a_run_file_naming_a_truth0` was refused the same way.
+
+The tests now name the planted file in the expected error
+(`match="planted_truth.json"`), point every other input at real files, and
+have names without the word. A test of a rule on paths must check which
+path was refused, not only that something was.
+
+The fail-once copies repeated the mistake: a copy named
+`fo26_truth_substring` was refused whole, and so would have been under the
+fixed rule. So the rule now looks only at what the run file names, below its
+own folder (`is_truth_path(path, root)`). The folders a run sits in are the
+user's filing, not inputs. The copies are numbered.
+
+## A closed table is one click away, not on screen
+
+*2026-12-13, v0.11.* The page reader counted the text of a closed
+`<details>` (the "Show the numbers as a table" blocks) as visible. A reader
+sees only the summary until they click. It now reports that text separately
+as `collapsed`. So "beside every number" is checked where it is actually on
+screen: the chart labels and the visible notes.
+
 ## Plant a failed model whose numbers are its own
 
 *2026-12-13, v0.11.* To show a failed model reaches no number on the page,

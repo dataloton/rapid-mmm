@@ -149,6 +149,61 @@ have the details. All data in the repo is synthetic.
   - **The published samples** (A and B) have no failing model and are
     unchanged. Business E's calibrated Meridian fit fails the standard,
     as in the report's A17, so it drops out of business E's page.
+- **The dashboard's health tab follows the shared standard.** The R-hat
+  line no longer says "below 1.2 is converged". It reads, for example,
+  "1.015 (effect_at_ref). Converged at 1.01 or below; up to 1.05 needs a
+  closer look; above 1.05 fails", with the thresholds taken from the
+  standard. Each model's card adds a "Shared standard" line with its
+  status (pass, review or fail) and the standard in full. An undefined
+  R-hat reads "undefined for N parameter elements, so the Convergence
+  check fails", where before the line dropped out.
+- **The dashboard's calibration table names the test and how it was used.**
+  - **Calibrated:** "calibrated by <test id>, in-model", "…, as a prior" or
+    "…, in model selection" (Robyn), as text rather than only on hover. A
+    test with no id is named by its dates ("the lift test of 2026-03-02
+    to 2026-04-12").
+  - **Refused:** "refused: no usable test" when the fit searched the
+    registry and set aside every test for the channel. The reasons are
+    listed under the table as "Tests set aside".
+  - **Not calibrated:** "not calibrated" for a channel with no registered
+    test, and "not calibrated (calibration off for this fit)" for every
+    channel of a fit run with calibration switched off.
+- **The dashboard flags a holdout that isn't clean wherever that model's
+  ROIs and fit figures appear** (Meridian and Robyn leak the held-out
+  weeks). The flag "holdout not clean" now also appears:
+  - on the overview card, with the engine's caveat;
+  - on every ROI and marginal ROI chart point;
+  - in the Compare tab's ROI headers and ranking;
+  - in the benchmark chart and table;
+  - in the health tab's test-fit rows and "what media adds" line.
+
+  It shows with or without a Compare tab. The Compare tab's fit rows said
+  "(not clean)" and now say "(holdout not clean)".
+- **An Experiments tab on the dashboard** when the page is built with
+  `--run` and the run file names a registry. It lists each registered
+  test with its lift (percent and revenue, with 90% ranges), whether it
+  was used or set aside, and why, worded as the report's A15 (one shared
+  function). It also says which models on the page it calibrated.
+- **Grades beside every channel number on the dashboard.** Every ROI chart
+  point carries the channel's ROI grade ("grade C"), and every marginal
+  ROI point its curve grade. Each response curve's heading and legend
+  carry the curve grade, and the curve card says what would raise it.
+  The ROI table gains an Evidence column. Without a grades file each of
+  these says "not graded", and the Channels tab says "Not graded: this
+  page was built without a grades file, so no channel's evidence is
+  graded." The published samples have no grades file, so their pages now
+  show "not graded".
+- **A truth file is now a name in which "truth" is a whole word**
+  (`truth/`, `truth.json`, `test_truth.json`, `planted_truth_v6.json`),
+  in both the report's reader and the dashboard. Only what the run file
+  names, below its own folder, is checked: a run kept in `truth-studies/`
+  loads. Before, any path containing the letters was refused, so a folder
+  named `truthful-brand`, or any folder above the run, couldn't be read.
+- **The dashboard's health tab names channels as the rest of the page
+  does.** Warnings, check messages and notes use the run file's channel
+  labels (or the usual spelling without one). Business E's Curve shape
+  warning said "crm, display_programmatic, ooh_dooh, …" and now says
+  "CRM, Display, Out of home, …".
 
 - **hb now samples at target_accept 0.95 by default, matching the shipped
   configs.** Every shipped hb config already set 0.95; a config without a

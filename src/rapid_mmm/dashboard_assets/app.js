@@ -33,6 +33,26 @@
   function ML(m) { return (DATA.labels.models || {})[m] || m; }
   function CL(c) { return (DATA.labels.channels || {})[c] || c; }
   function pairLabel(chs) { return "Synergy: " + chs.map(CL).join(" × "); }
+  // Fix 4: a model whose holdout isn't clean says so beside every ROI and
+  // fit figure, charts included. Fix 6: every channel number carries its
+  // grade (ROI grade for ROI, curve grade for mROI and curves), or "not
+  // graded". The words come from Python (dashboard.grades_payload).
+  var HOLDOUT_FLAG = "holdout not clean";
+  function holdoutBad(m) { var hh = NATIONAL_PM[m] && NATIONAL_PM[m].health; return !!hh && hh.holdout_clean === false; }
+  // build_payload words every channel's grade, "not graded" included: one
+  // source, so the page has no wording of its own here.
+  function gradeText(c, kind) { return DATA.grades.channels[c][kind + "_text"]; }
+  function raiseText(c) { return DATA.grades.channels[c].raise_text; }
+  function pointLabel(c, m, kind) {
+    return (MODELS.length > 1 ? CL(c) + " · " + ML(m) : CL(c)) + " · " + gradeText(c, kind) +
+      (holdoutBad(m) ? " · " + HOLDOUT_FLAG : "");
+  }
+  function evidenceText(c, m) {
+    var bits = ["ROI " + gradeText(c, "roi"), "curve " + gradeText(c, "curve")];
+    if (raiseText(c)) bits.push(raiseText(c));
+    if (holdoutBad(m)) bits.push(HOLDOUT_FLAG);
+    return bits.join("; ");
+  }
 
   // Okabe-Ito: colour-blind-safe, and never the only cue (shapes, labels, tables).
   var OI = { orange: "#E69F00", sky: "#56B4E9", green: "#009E73", yellow: "#F0E442",
@@ -265,7 +285,7 @@
       MODELS.forEach(function (m, mi) {
         var r = PM[m].roi[c];
         if (!r || r[key] === null || r[key] === undefined) return;
-        labels.push(MODELS.length > 1 ? CL(c) + " · " + ML(m) : CL(c));
+        labels.push(pointLabel(c, m, key === "roi" ? "roi" : "curve"));
         var ci = r[ciKey] || [r[key], r[key]];
         intervals.push(ci);
         points.push(r[key]);
@@ -321,6 +341,7 @@
     { id: "creatives", title: "Creative effectiveness", render: renderCreatives, when: function () { return CREATIVE_MODELS.length > 0; } },
     { id: "compare", title: "Model comparison", render: renderCompare, when: function () { return !!DATA.compare; } },
     { id: "evidence", title: "Other evidence", render: renderEvidence, when: function () { return !!DATA.evidence; } },
+    { id: "experiments", title: "Experiments", render: renderRegister, when: function () { return !!DATA.register; } },
     { id: "health", title: "Model health", render: renderHealth }
   ].filter(function (t) { return HEALTH_ONLY ? t.id === "health" : !t.when || t.when(); });
 
@@ -480,8 +501,10 @@
             kpi("Total media spend", money(s.total_spend, cur)),
             kpi("Incremental " + s.outcome, money(s.total_incremental_outcome, cur),
               s.total_incremental_outcome_ci && range(s.total_incremental_outcome_ci, function (v) { return money(v, cur); })),
-            kpi("ROI", num(s.total_roi),
+            kpi(holdoutBad(m) ? "ROI (" + HOLDOUT_FLAG + ")" : "ROI", num(s.total_roi),
               s.total_roi_ci && range(s.total_roi_ci, num))),
+          holdoutBad(m) ? h("p", { class: "note warn", text: NATIONAL_PM[m].health.holdout_caveat ||
+            "Not a clean holdout: the engine leaks the held-out weeks into the fit." }) : null,
           s.interaction_outcome ? h("p", { class: "note", text: synergyNote(s.interactions, cur) }) : null);
       }))
     ]);
@@ -514,7 +537,8 @@
         if (!r) return;
         rows.push([MODELS.length > 1 ? CL(c) + " · " + ML(m) : CL(c), num(r.roi), range(r.roi_ci, num), num(r.mroi),
           range(r.mroi_ci, num), r.models_with_roi_above_1 ? r.models_with_roi_above_1.text
-            : r.probability_roi_above_1 === undefined ? "n/a" : pct(r.probability_roi_above_1)]);
+            : r.probability_roi_above_1 === undefined ? "n/a" : pct(r.probability_roi_above_1),
+          evidenceText(c, m)]);
       });
     });
     append(panel, [
@@ -522,7 +546,8 @@
       h("p", { class: "lede", text: "ROI is switch-off ROI: the outcome lost if the channel were switched off for the whole period, per unit of its spend, including any synergy it's part of, so it means the same for every engine. Marginal ROI (mROI) is the return on the next unit. Points are estimates, bars are " + bandNote() + ". Contributions below count each synergy once, on its own line, so they add up to the total." }),
       card("Return on investment", takeaway(TK.roi), modelLegend(),
         chartBox("chart-roi", "ROI per channel and model: " + TK.roi, rows.length > 6 ? "tall" : null),
-        dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1) or models"], rows, [1, 2, 3, 4, 5])),
+        gradeNote(),
+        dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1) or models", "Evidence"], rows, [1, 2, 3, 4, 5])),
       card("Marginal return", takeaway(TK.mroi), modelLegend(),
         chartBox("chart-mroi", "Marginal ROI per channel and model: " + TK.mroi, rows.length > 6 ? "tall" : null)),
       synergyCard(),
@@ -532,6 +557,13 @@
     makeChart("chart-roi", function () { return forestConfig("roi", "roi_ci", "break-even (1.0)"); });
     makeChart("chart-mroi", function () { return forestConfig("mroi", "mroi_ci", "break-even (1.0)"); });
     makeChart("chart-contrib", contributionConfig);
+  }
+
+  // What the grades beside the numbers mean, or that there are none.
+  function gradeNote() {
+    return h("p", { class: "note", text: DATA.grades && DATA.grades.graded
+      ? "Each channel's label carries its evidence grade, A (strongest) to D: the ROI grade beside ROI, the curve grade beside marginal ROI and the curves. The table says what would raise it."
+      : "Not graded: this page was built without a grades file, so no channel's evidence is graded." });
   }
 
   function synergyCard() {
@@ -612,31 +644,32 @@
     };
   }
 
+  // Fix 3: each channel's calibration as text on the page: which test, and
+  // whether in-model or as a prior; refusals with their reason below the
+  // table. Worded in Python (dashboard.calibration_payload); the longer
+  // account of each calibration stays on hover.
   function calibrationCard() {
-    var rows = [];
+    var rows = [], refusals = [];
     allChannels.forEach(function (c) {
       var row = [CL(c)];
       MODELS.forEach(function (m) {
         var r = PM[m].roi[c];
-        var cal = r && r.calibration;
-        if (!r) row.push("—");
-        else if (!cal) row.push(badge("neutral", "–", "not recorded"));
-        else if (cal.calibrated) {
-          var e = cal.experiments[0];
-          var q = e.converted_prior && e.converted_prior.q05_q50_q95;
-          var im = e.in_model;
-          var what = e.converted_prior
-            ? " converted prior, median " + (q ? num(q[1]) : "n/a")
-            : im
-              ? " test simulated in the model, predicted " +
-                (im.predicted_lift ? num(im.predicted_lift.median) : "n/a") +
-                " vs measured " + num(im.measured_lift)
-              : " lift test ROI " + num(e.experiment_roi);
-          row.push(h("span", { title: cal.note }, badge("good", "✓", "calibrated"),
-            what + (cal.experiments.length > 1 ? " (+" + (cal.experiments.length - 1) + " more)" : "")));
-        } else row.push(badge("neutral", "–", "not calibrated"));
+        var st = DATA.calibration && DATA.calibration[m] && DATA.calibration[m].channels[c];
+        if (!r || !st) { row.push("—"); return; }
+        if (st.status === "calibrated") row.push(h("span", { title: st.note }, badge("good", "✓", "calibrated"), " " + st.text));
+        else if (st.status === "refused") {
+          row.push(h("span", null, badge("warn", "!", "refused"), " " + st.text));
+          st.refused.forEach(function (x) {
+            refusals.push(CL(c) + " in " + ML(m) + ": " + x.test + " was set aside. " + x.reason);
+          });
+        } else row.push(h("span", null, badge("neutral", "–", st.text)));
       });
       rows.push(row);
+    });
+    MODELS.forEach(function (m) {
+      ((DATA.calibration && DATA.calibration[m] && DATA.calibration[m].set_aside) || []).forEach(function (x) {
+        refusals.push(ML(m) + ": " + x.test + " was set aside. " + x.reason);
+      });
     });
     var calibrated = MODELS.map(function (m) {
       var cc = PM[m].health.calibrated_channels || [];
@@ -645,7 +678,27 @@
     return card("Calibration with experiments",
       takeaway("Channels calibrated with a lift test — " + calibrated.join("; ") + "."),
       table(["Channel"].concat(MODELS.map(ML)), rows),
+      refusals.length ? h("div", null, h("strong", { text: "Tests set aside" }),
+        h("ul", { class: "plain" }, refusals.map(function (t) { return h("li", { text: t }); }))) : null,
       h("p", { class: "note", text: "A calibrated channel's ROI is anchored to a real experiment, so it deserves more weight than an uncalibrated one." }));
+  }
+
+  // Fix 5: the experiments register, worded as the report's A15.
+  function renderRegister(panel) {
+    var R = DATA.register;
+    append(panel, [
+      h("h2", { text: "Experiments register" }),
+      h("p", { class: "lede", text: R.headline + " A test set aside stays on record but never moves a model." }),
+      card(null, table(["Test", "Region", "Start", "Lift", "Lift in revenue (90% range)", "Status", "Why", "Calibrates"],
+        R.rows.map(function (r) {
+          return [r.test, r.regions, r.start + (r.weeks ? " (" + r.weeks + " weeks)" : ""),
+            r.lift_pct + (r.lift_pct_range ? " (" + r.lift_pct_range + ")" : ""),
+            r.lift === null || r.lift === undefined ? "n/a" : money(r.lift, r.currency) +
+              (r.lift_ci ? " (" + range(r.lift_ci, function (v) { return money(v, r.currency); }) + ")" : ""),
+            r.status === "used" ? badge("good", "✓", "used") : badge("warn", "!", "set aside"),
+            r.why, r.calibrated.length ? r.calibrated.join(", ") : "no model on this page"];
+        }), [3, 4]))
+    ]);
   }
 
   // ------------------------------------------------------------ Response curves
@@ -684,7 +737,8 @@
           return [money(s, cur), money(k.mean[i], cur), k.lower ? money(k.lower[i], cur) + " to " + money(k.upper[i], cur) : "n/a"];
         });
         var shape = r.curve_shape;
-        return card(CL(c), h("p", { class: "takeaway", text: line }),
+        return card(CL(c) + " · curve " + gradeText(c, "curve"), h("p", { class: "takeaway", text: line }),
+          raiseText(c) ? h("p", { class: "note", text: "Curve " + gradeText(c, "curve") + "; " + raiseText(c) + "." }) : null,
           // Loud when the estimate itself is S-shaped; a quiet note when
           // only some draws are.
           shape ? h("p", { class: shape.concave ? "note" : "note warn", text: (shape.concave ? "" : "⚠ ") +
@@ -707,7 +761,7 @@
       datasets.push({ label: intervalName(m), data: xy(k.upper), borderWidth: 0, pointRadius: 0,
         fill: "-1", backgroundColor: colour + "40", pointStyle: "rect" });
     }
-    datasets.push({ label: "estimate", data: xy(k.mean), borderColor: colour, backgroundColor: colour, borderWidth: 2.5,
+    datasets.push({ label: "estimate (curve " + gradeText(c, "curve") + ")", data: xy(k.mean), borderColor: colour, backgroundColor: colour, borderWidth: 2.5,
       pointRadius: 0, fill: false, pointStyle: "line" });
     datasets.push({ label: "current spend", data: [{ x: k.current_spend, y: k.current_outcome }], showLine: false,
       pointStyle: "triangle", pointRadius: 9, pointBackgroundColor: css("--text"), pointBorderColor: css("--panel") });
@@ -985,7 +1039,7 @@
       if (!c.fit[split]) return;
       MODELS.forEach(function (m) {
         var f = c.fit[split][m];
-        var flag = c.fit.caveats && c.fit.caveats[m] ? " (not clean)" : "";
+        var flag = (c.fit.caveats && c.fit.caveats[m]) || holdoutBad(m) ? " (" + HOLDOUT_FLAG + ")" : "";
         if (f) fitRows.push([split + " · " + ML(m) + flag, num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
       });
     });
@@ -999,7 +1053,8 @@
       card("In plain English", takeaway(TK.compare), h("p", { class: "summary-text", text: DATA.compare_summary || c.summary })),
       card("Do the models agree on each channel?",
         h("p", { class: "note", text: "✓ agree: ROI intervals overlap by at least half of the narrower one. ✕ disagree: they don't. ? inconclusive: a model's interval is wider than its ROI, so it can't support either call." }),
-        table(["Channel", "Verdict"].concat(MODELS.map(function (m) { return ML(m) + " ROI"; })).concat(["Overlap", "Why"]), chanRows,
+        table(["Channel", "Verdict"].concat(MODELS.map(function (m) {
+          return ML(m) + " ROI" + (holdoutBad(m) ? " (" + HOLDOUT_FLAG + ")" : ""); })).concat(["Overlap", "Why"]), chanRows,
           MODELS.map(function (_, i) { return i + 2; }).concat([MODELS.length + 2]))),
       h("div", { class: "grid" },
         card("Ranking by ROI",
@@ -1007,7 +1062,8 @@
             "The models rank channels differently" + (rank.swapped_pairs.length ? ": they swap " +
               rank.swapped_pairs.map(function (p) { return p.map(CL).join(" and "); }).join("; ") : "") + "."),
           h("ol", { class: "plain" }, MODELS.map(function (m) {
-            return h("li", null, h("strong", { text: ML(m) + ": " }), rank.by_roi[m].map(CL).join(" > "));
+            return h("li", null, h("strong", { text: ML(m) + (holdoutBad(m) ? " (" + HOLDOUT_FLAG + ")" : "") + ": " }),
+              rank.by_roi[m].map(CL).join(" > "));
           }))),
         card("Budget advice",
           takeaway(optRows.some(function (r) { return r[1].textContent.indexOf("conflict") >= 0; })
@@ -1055,7 +1111,7 @@
     var cur = b.currency, rows = [];
     MODELS.forEach(function (m) {
       var a = b.models[m];
-      rows.push([ML(m), a.mmm ? pct(a.mmm.mape, 1) : "n/a", a.mmm ? num(a.mmm.r_squared) : "n/a",
+      rows.push([ML(m) + (holdoutBad(m) ? " (" + HOLDOUT_FLAG + ")" : ""), a.mmm ? pct(a.mmm.mape, 1) : "n/a", a.mmm ? num(a.mmm.r_squared) : "n/a",
         a.comparable ? mediaBadge(a.verdict) : badge("neutral", "?", "not comparable"),
         a.comparable ? signedPct(a.mape_improvement) : "",
         [a.text, a.weeks_compared ? " " + a.weeks_compared : "",
@@ -1105,7 +1161,8 @@
       var by = {};
       (b.models[m].predictions || []).forEach(function (p) { by[p.date] = p.predicted; });
       if (!Object.keys(by).length) return;
-      datasets.push({ label: ML(m), data: labels.map(function (d) { return by[d] === undefined ? null : by[d]; }),
+      datasets.push({ label: ML(m) + (holdoutBad(m) ? " (" + HOLDOUT_FLAG + ")" : ""),
+        data: labels.map(function (d) { return by[d] === undefined ? null : by[d]; }),
         borderColor: modelColour(mi), backgroundColor: modelColour(mi), borderWidth: 1.5,
         pointStyle: MODEL_SHAPES[mi % 4], pointRadius: 5 });
     });
@@ -1209,30 +1266,34 @@
         Object.keys(hh.fit || {}).forEach(function (level) {
           ["all", "train", "test"].forEach(function (split) {
             var f = hh.fit[level][split];
-            if (f) fitRows.push([level + " · " + split, num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
+            if (f) fitRows.push([level + " · " + split + (split === "test" && holdoutBad(m) ? " (" + HOLDOUT_FLAG + ")" : ""),
+              num(f.r_squared), pct(f.mape, 1), pct(f.wmape, 1)]);
           });
         });
         var adds = DATA.evidence ? DATA.evidence.benchmarks.map(function (b) { return b.models[m]; })
           .filter(function (a) { return a && a.comparable; }) : [];
         return card(ML(m), takeaway(TK.health[m]),
           h("p", null, verdictBadge(hh.verdict), " ", hh.explanation),
-          adds.map(function (a) { return h("p", null, mediaBadge(a.verdict), " ", a.text); }),
+          adds.map(function (a) { return h("p", null, mediaBadge(a.verdict), " ", a.text +
+            (holdoutBad(m) ? " (" + HOLDOUT_FLAG + ")" : "")); }),
           hh.warnings.length ? h("div", null, h("strong", { text: "Warnings" }),
-            h("ul", { class: "plain" }, hh.warnings.map(function (w) { return h("li", { text: w }); }))) : null,
+            h("ul", { class: "plain" }, PM[m].health_text.warnings.map(function (w) { return h("li", { text: w }); }))) : null,
           h("dl", { class: "meta" },
             hh.source ? [h("dt", { text: "Source" }), h("dd", { text: hh.source })] : null,
-            hh.max_r_hat !== undefined && hh.max_r_hat !== null ? [h("dt", { text: "Max R-hat" }),
-              h("dd", { text: num(hh.max_r_hat) + (hh.max_r_hat_parameter ? " (" + hh.max_r_hat_parameter + ")" : "") + " — below 1.2 is converged" })] : null,
+            // Worded in Python from the shared standard's constants (fix 2).
+            PM[m].standard.rhat_line ? [h("dt", { text: "Max R-hat" }), h("dd", { text: PM[m].standard.rhat_line })] : null,
+            [h("dt", { text: "Shared standard" }), h("dd", null, statusBadge(PM[m].standard.status),
+              hh.convergence_standard ? " " + hh.convergence_standard : null)],
             hh.health_score !== undefined && hh.health_score !== null ? [h("dt", { text: "Health score" }), h("dd", { text: String(hh.health_score) })] : null,
             [h("dt", { text: "Holdout" }), h("dd", { text: hh.holdout_window && hh.holdout_window.dates
               ? hh.holdout_window.dates.map(function (d) { return d.join(" to "); }).join(", ") +
                 (hh.holdout_caveat ? ". " + hh.holdout_caveat : "") : (hh.holdout ? "yes" : "none") })]),
           hh.checks && hh.checks.length ? h("div", { style: "margin-top:12px" },
             table(["Check", "Status", "Message"], hh.checks.map(function (c) {
-              return [c.name, statusBadge(c.status), c.message || ""]; }))) : null,
+              return [c.name, statusBadge(c.status), PM[m].health_text.checks[hh.checks.indexOf(c)]]; }))) : null,
           fitRows.length ? h("div", { style: "margin-top:12px" },
             table(["Fit", "R²", "MAPE", "wMAPE"], fitRows, [1, 2, 3])) : null,
-          hh.notes ? h("p", { class: "note", text: [].concat(hh.notes).join(" ") }) : null);
+          hh.notes ? h("p", { class: "note", text: PM[m].health_text.notes.join(" ") }) : null);
       })),
       FAILED.length ? h("div", { class: "stack" }, FAILED.map(function (f) {
         // As the report's A17: the failing checks, never a result.

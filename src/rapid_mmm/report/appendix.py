@@ -1323,27 +1323,24 @@ def creative_returns(f: Facts) -> Slide:
                  banner=ILLUSTRATIVE)
 
 
-def register(f: Facts) -> Slide | None:
-    recs = sorted(f.inp.experiments, key=lambda r: r.get("start_date", ""))
-    if not recs:
-        return None
-    rc = (f.inp.readout_checks or {}).get("tests") or {}
+def register_entries(experiments: list[dict], readout_checks: dict | None,
+                     grades: dict | None) -> list[dict]:
+    """The experiments register, one entry per registry record by start date:
+    used as evidence or set aside, and why. Shared by A15 and the
+    dashboard's Experiments tab, so both say the same."""
+    rc = (readout_checks or {}).get("tests") or {}
     flag = {}
-    for m in ((f.inp.grades or {}).get("models") or {}).values():
+    for m in ((grades or {}).get("models") or {}).values():
         for ch in (m.get("channels") or {}).values():
             e = (ch.get("components") or {}).get("experiment") or {}
             for r in ((e.get("value") or {}).get("records") or []):
                 flag[r["id"]] = r.get("readout_check")
-    cols = [{"label": "Test", "w": 0.20}, {"label": "Region", "w": 0.10}, {"label": "Start", "w": 0.12},
-            {"label": "Lift (90% range)", "w": 0.15}, {"label": "Status", "w": 0.10}, {"label": "Why", "w": 0.33}]
-    rows, used, aside = [], 0, 0
-    for r in recs:
+    out = []
+    for r in sorted(experiments, key=lambda r: r.get("start_date", "")):
         lp = r["lift"].get("pct") or {}
         ci = lp.get("ci") or [None, None]
-        geos = (r.get("geos") or {}).get("treatment", [])
         if r.get("exclude_from_calibration"):
-            aside += 1
-            status, tone = "SET ASIDE", "down"
+            used = False
             bits = ["Set aside in the registry before calibration."]
             if ci[0] is not None and ci[0] < 0 < ci[1]:
                 bits.append("Its 90% range includes zero.")
@@ -1352,18 +1349,36 @@ def register(f: Facts) -> Slide | None:
                 bits.append(f"The region drifted {fmt.signed_pct_points(drift, 2)} against the others before the test.")
             why = " ".join(bits)
         else:
-            used += 1
-            status, tone = "USED", "up"
+            used = True
             why = "Used as evidence in the grades."
             if flag.get(r["id"]) in ("warn", "fail"):
                 why += " Its readout is flagged for review, so it holds the channel's grade down."
+        out.append({"record": r, "used": used, "why": why,
+                    "lift_pct": fmt.signed_pct_points(lp.get("estimate", 0.0)),
+                    "lift_pct_range": (f"{fmt.signed_pct_points(ci[0])} to {fmt.signed_pct_points(ci[1])}"
+                                       if ci[0] is not None else "")})
+    return out
+
+
+def register(f: Facts) -> Slide | None:
+    entries = register_entries(f.inp.experiments, f.inp.readout_checks, f.inp.grades)
+    if not entries:
+        return None
+    cols = [{"label": "Test", "w": 0.20}, {"label": "Region", "w": 0.10}, {"label": "Start", "w": 0.12},
+            {"label": "Lift (90% range)", "w": 0.15}, {"label": "Status", "w": 0.10}, {"label": "Why", "w": 0.33}]
+    rows = []
+    for e in entries:
+        r = e["record"]
+        geos = (r.get("geos") or {}).get("treatment", [])
+        status, tone = ("USED", "up") if e["used"] else ("SET ASIDE", "down")
         rows.append({"cells": [{"t": f"{f.lab(r['channel'])} {r['design_type'].replace('_', ' ')}", "bold": True},
                                {"t": ", ".join(f.inp.region_label(g) for g in geos)},
                                {"t": r["start_date"], "sub": f"{r.get('weeks')} weeks"},
-                               {"t": fmt.signed_pct_points(lp.get("estimate", 0.0)),
-                                "sub": f"{fmt.signed_pct_points(ci[0])} to {fmt.signed_pct_points(ci[1])}"
-                                if ci[0] is not None else ""},
-                               {"t": status, "tone": tone, "bold": True}, {"t": why, "wrap": True}]})
+                               {"t": e["lift_pct"], "sub": e["lift_pct_range"]},
+                               {"t": status, "tone": tone, "bold": True}, {"t": e["why"], "wrap": True}]})
+    used = sum(e["used"] for e in entries)
+    aside = len(entries) - used
+    recs = entries
     head = (f"{fmt.count_word(len(recs)).capitalize()} test{'s' if len(recs) != 1 else ''} registered: "
             f"{fmt.count_word(used)} used as evidence and {fmt.count_word(aside)} set aside.")
     return Slide("table", "appendix", "A15 · EXPERIMENTS REGISTER", head, "a15.used_and_set_aside",

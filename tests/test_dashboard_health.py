@@ -19,14 +19,11 @@ from pathlib import Path
 
 import pytest
 
+from dashboard_helpers import E, ROOT, node, read_page  # noqa: F401  (node is a fixture)
 from rapid_mmm.dashboard import build, build_payload, load_run, main, model_status, write_page
 from rapid_mmm.models import ModelSet
-from rapid_mmm.report.data import TruthFileRefused
+from rapid_mmm.report.data import TruthFileRefused, is_truth_path
 from rapid_mmm.results import MMMResults
-from test_dashboard_page import node, read_page  # noqa: F401  (node is a fixture)
-
-ROOT = Path(__file__).resolve().parents[1]
-E = ROOT / "data" / "business_e"
 
 
 # ---------- --run
@@ -41,28 +38,97 @@ def test_a_run_file_gives_the_reports_names_and_inputs():
 
 
 @pytest.mark.parametrize("key", ["grades", "readout_checks", "experiments"])
-def test_a_run_file_naming_a_truth_file_is_refused(tmp_path, key):
+def test_an_input_named_as_an_answer_key_is_refused(tmp_path, key):
+    # Test names stay clear of the word: pytest names tmp_path after them.
+    """Every other input points at business E's real files, so only the
+    planted one can be refused; the message must name it (pytest's own
+    folder names must not be what is refused)."""
     run = json.loads((E / "report.json").read_text(encoding="utf-8"))
     run["models"] = {k: {**v, "export": (E / v["export"]).as_posix()} for k, v in run["models"].items()}
+    for k in ("grades", "readout_checks", "experiments"):
+        run[k] = (E / run[k]).as_posix()
     if key == "experiments":
         (tmp_path / "exps").mkdir()
-        (tmp_path / "exps" / "truth.json").write_text("{}", encoding="utf-8")
+        (tmp_path / "exps" / "planted_truth.json").write_text("{}", encoding="utf-8")
         run[key] = "exps"
     else:
-        (tmp_path / "truth.json").write_text("{}", encoding="utf-8")
-        run[key] = "truth.json"
+        (tmp_path / "planted_truth.json").write_text("{}", encoding="utf-8")
+        run[key] = "planted_truth.json"
     path = tmp_path / "report.json"
     path.write_text(json.dumps(run), encoding="utf-8")
-    with pytest.raises(TruthFileRefused):
+    with pytest.raises(TruthFileRefused, match="planted_truth.json"):
         load_run(path)
 
 
-def test_a_run_file_with_a_truth_export_is_refused(tmp_path):
+def test_an_export_folder_named_as_an_answer_key_is_refused(tmp_path):
     shutil.copytree(E / "pymc_fit", tmp_path / "truth_fit")
     path = tmp_path / "report.json"
     path.write_text(json.dumps({"models": {"x": {"export": "truth_fit", "engine": "pymc"}}}),
                     encoding="utf-8")
-    with pytest.raises(TruthFileRefused):
+    with pytest.raises(TruthFileRefused, match="truth_fit"):
+        load_run(path)
+
+
+TRUTH = ["truth.json", "truth/x.json", "source/truth/experiment_results.json", "test_truth.json",
+         "planted_truth_v6.json", "business_e_truth.py", "TRUTH/x.json", "a/truth-file.json"]
+NOT_TRUTH = ["truthful-brand/grades.json", "untruth.json", "truths.json", "grades.json",
+             "business_e/hb_fit/model_info.json", "notruthhere/x.json"]
+
+
+@pytest.mark.parametrize("path", TRUTH)
+def test_a_truth_file_is_a_word_in_a_name(path):
+    assert is_truth_path(path)
+
+
+@pytest.mark.parametrize("path", NOT_TRUTH)
+def test_a_name_that_only_contains_truth_is_not_a_truth_file(path):
+    assert not is_truth_path(path)
+
+
+def test_a_run_file_in_a_truthful_folder_is_read(tmp_path):
+    """The rule is by name, not substring: a brand folder called
+    truthful-brand holds an ordinary run, and both readers take it."""
+    from rapid_mmm.report.data import read_json
+    d = tmp_path / "truthful-brand"
+    shutil.copytree(E / "pymc_fit", d / "pymc_fit")
+    (d / "grades.json").write_text((E / "grades.json").read_text(encoding="utf-8"), encoding="utf-8")
+    (d / "report.json").write_text(json.dumps({"models": {"pymc_fit": {"export": "pymc_fit", "engine": "pymc"}},
+                                               "grades": "grades.json"}), encoding="utf-8")
+    r = load_run(d / "report.json")
+    assert r.labels == {"pymc_fit": "PyMC-Marketing"} and r.grades == read_json(d / "grades.json")
+
+
+def _run_in(folder, **inputs):
+    folder.mkdir(parents=True)
+    shutil.copytree(E / "pymc_fit", folder / "pymc_fit")
+    for name, src in inputs.items():
+        (folder / src.name).write_text(src.read_text(encoding="utf-8"), encoding="utf-8")
+    run = {"models": {"pymc_fit": {"export": "pymc_fit", "engine": "pymc"}},
+           **{k: v.name for k, v in inputs.items()}}
+    (folder / "report.json").write_text(json.dumps(run), encoding="utf-8")
+    return folder / "report.json"
+
+
+def test_a_run_inside_a_truth_named_folder_loads(tmp_path):
+    """Only what the run file names, below its folder, is judged: a run kept
+    in truth-studies/ (or under a folder named truth) is read by both the
+    dashboard and the report's reader."""
+    from rapid_mmm.report.data import read_json
+    for parent in ("truth-studies", "truth/studies"):
+        path = _run_in(tmp_path / parent / "brand", grades=E / "grades.json")
+        r = load_run(path)
+        assert r.labels == {"pymc_fit": "PyMC-Marketing"} and r.grades, parent
+        assert read_json(path, path.parent)["grades"] == "grades.json"
+        assert is_truth_path(path) and not is_truth_path(path, path.parent)
+
+
+def test_a_truth_file_named_by_a_run_in_such_a_folder_is_still_refused(tmp_path):
+    path = _run_in(tmp_path / "truth-studies" / "brand", grades=E / "grades.json")
+    (path.parent / "planted_truth.json").write_text("{}", encoding="utf-8")
+    run = json.loads(path.read_text(encoding="utf-8"))
+    run["readout_checks"] = "planted_truth.json"
+    path.write_text(json.dumps(run), encoding="utf-8")
+    with pytest.raises(TruthFileRefused, match="planted_truth.json"):
         load_run(path)
 
 
@@ -104,7 +170,7 @@ def _page(node_, payload, tmp_path_factory, name):
 def _strings(page: dict) -> str:
     parts = [page["subtitle"]]
     for t in page["tabs"].values():
-        parts += t["visible"] + t["hover"]
+        parts += t["visible"] + t["hover"] + t["collapsed"]
         for c in t["charts"]:
             parts += [c["title"] or "", *c["labels"], *c["axes"], *c["tooltips"], *c["annotations"],
                       *[d["label"] or "" for d in c["datasets"]]]
@@ -151,6 +217,7 @@ def test_a_failed_model_changes_nothing_but_its_own_notice(node, sample_a, tmp_p
         b = base["tabs"][tab]
         assert t["charts"] == b["charts"], tab
         assert t["hover"] == b["hover"], tab
+        assert t["collapsed"] == b["collapsed"], tab
         if tab == "overview":
             assert t["visible"] == ["Left out:", notice] + b["visible"]
         elif tab == "health":
@@ -168,12 +235,21 @@ def test_a_failed_model_changes_nothing_but_its_own_notice(node, sample_a, tmp_p
     for c in own:
         assert c not in text.lower().replace(" ", "_"), c
     numbers = _chart_numbers(got)
+    # Its ROIs as the page writes them (two decimals) are in no visible,
+    # hover, collapsed or chart text, wherever the page without it doesn't
+    # already show the same figure for another model.
+    base_text, checked = _strings(base), 0
     for c in bad.channels:
         roi = bad.channel_roi(c)
         assert roi["roi"] not in numbers, c
-        assert f"{roi['roi']:.2f}" not in "\n".join(got["tabs"]["health"]["visible"][len(base["tabs"]["health"]["visible"]):]), c
+        shown = f"{roi['roi']:.2f}"
+        if shown not in base_text:
+            checked += 1
+            assert shown not in text, (c, shown)
+    assert checked >= len(bad.channels) // 2, "too few of its ROIs can be told apart from sample A's"
     assert "Planted" not in "\n".join(_strings({"subtitle": "", "tabs": {
-        k: {"visible": [], "hover": [], "charts": t["charts"]} for k, t in got["tabs"].items()}})), \
+        k: {"visible": [], "hover": [], "collapsed": [], "charts": t["charts"]}
+        for k, t in got["tabs"].items()}})), \
         "a failed model's name is in a chart"
 
 

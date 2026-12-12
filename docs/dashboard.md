@@ -80,6 +80,19 @@ than 1% divergences, ESS under 100) is left out of every number and chart,
 as in the report. The overview names it and the health tab lists its
 failing checks. When no model passes, the page shows only the health tab.
 
+With `--run`, the page also shows:
+- **Grades:** each channel's evidence grade beside its ROI, marginal ROI and
+  curve, and what would raise it. Without a grades file these say "not
+  graded".
+- **Experiments tab:** the run file's registry, worded as the report's
+  experiments register.
+- **Calibration:** each channel's calibration names its test and how it
+  was used, or why the test was refused.
+
+On any page, a model whose holdout isn't clean (Meridian and Robyn leak
+the held-out weeks) carries "holdout not clean" beside its ROIs and fit
+figures.
+
 Then open `site/index.html`, or host the folder anywhere static. With no
 `--models` it uses the same lookup as the server (`MMM_MODELS`,
 `MMM_DATA_DIR`, then the samples). `--title` sets the page title.

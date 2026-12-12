@@ -326,7 +326,7 @@ def test_direction_and_verdicts():
 
 def test_agreement_on_business_e(e_scen):
     a = e_scen.agreement
-    assert a and set(a["engines"]) == {"hb_fit", "pymc_fit", "meridian_fit"}
+    assert a and set(a["engines"]) == {"hb_fit", "pymc_likelihood", "meridian_fit"}
     live = [k for k in a["engines"] if k not in a["infeasible"]]
     for c, row in a["channels"].items():
         assert row["verdict"] in ("agree", "same direction", "disagree")

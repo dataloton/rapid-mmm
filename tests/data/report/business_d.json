@@ -1556,7 +1556,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "The models agree on paid search and audio; on the rest their ranges are too wide to compare.",
+   "headline": "Meridian sits apart from the other models on TV; the models agree on paid search and audio.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -1564,8 +1564,8 @@
      {
       "channel": "TV",
       "tag": [
-       "not compared",
-       "#64748B"
+       "Meridian apart",
+       "#B45309"
       ],
       "points": [
        {
@@ -1790,7 +1790,7 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / too wide to compare: the grades' agreement rule on the models' 90% ranges."
+    "Diverge / agree / one model apart / too wide to compare: the grades' agreement rule on the models' 90% ranges."
    ],
    "banner": null,
    "dark": false

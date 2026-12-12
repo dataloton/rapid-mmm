@@ -204,6 +204,58 @@ have the details. All data in the repo is synthetic.
   labels (or the usual spelling without one). Business E's Curve shape
   warning said "crm, display_programmatic, ooh_dooh, …" and now says
   "CRM, Display, Out of home, …".
+- **A test set aside from calibration is explained in the register's
+  words.** The dashboard's "Tests set aside" list gives the reason from
+  the experiments register (as on the report's A15: set aside before
+  calibration, a range that includes zero, the region's drift), not the
+  export's own note. Those notes are written for the analyst and on
+  business E quoted the data's answer key. The Evidence tab's closing
+  line now says lift tests "remain the strongest evidence" (it said
+  "the ground truth"), so no page uses the word.
+- **R-hat never prints as a threshold it is above.** It shows 3 decimals,
+  and more only when 3 would round onto 1.01 or 1.05: business E's
+  PyMC-Marketing fit (1.0103, REVIEW) read "1.010" beside REVIEW and now
+  reads "1.0103", in the health check, the dashboard and the report's A17.
+- **`--run` builds a page for a run whose fits used different data
+  files.** Business D's Meridian fit was trained on its region-masked
+  `meridian_weekly.csv`, the others on `weekly.csv`. The report read that
+  run, but the dashboard stopped with an error from the model comparison.
+  Now the page shows each model, leaves out the Compare tab, and says on
+  the overview which models were fitted on which file.
+- **Business E's report and dashboard use the PyMC-Marketing fit
+  calibrated with the TV go-dark** (`pymc_likelihood`, in-model), in place
+  of the uncalibrated fit (`pymc_fit`), and its grades were rerun to match.
+  TV's grade rises from D to C: with this fit Hierarchical Bayesian and
+  PyMC-Marketing agree on TV and Meridian is the outlier, where before all
+  three disagreed. Every other channel's grade is unchanged.
+- **A synthetic business says so at the top of its Overview.** A run file
+  with `"synthetic": true` and an https `"case_study"` link opens the
+  dashboard's Overview with "Synthetic business: the true returns are
+  known. The case study shows where these models are wrong." and the
+  link. Business E's run file carries both; a page without the flag
+  has no note.
+- **The report's cross-check slide names an outlier engine.** When the
+  grades find one engine apart from the others on a channel, the slide
+  tags it ("Meridian apart") and the headline says so ("Meridian sits
+  apart from the other models on TV; the models agree on radio &
+  print."). Before, that verdict fell through to "not compared" and the
+  headline called the channel too wide to compare. Business D's and E's
+  slide 11 change. The dashboard's Channels tab uses the same wording:
+  on business E it said "they disagree on TV" and now says "Meridian
+  sits apart from the other models on TV", and channels it can't call
+  are "too wide to compare" (it said "too uncertain to call"). The
+  Compare tab's plain-English line uses the same words: on business E
+  and sample A it said "disagree on TV" while its own detail named the
+  outlier.
+- **The dashboard fits a phone screen.** At 390 px no tab is wider than
+  the screen: long words in a card (a sampler parameter's name in Model
+  health) break instead of widening the page, the Compare tab's cards
+  shrink to the screen (their wide tables scroll inside them), and the
+  Dataset dropdown stays inside the header.
+- **`rapid-mmm-dashboard --link TEXT HREF`** adds links to other pages
+  under the subtitle (repeat for each). An href is relative to the page
+  (`business-e/`, so it works under a GitHub Pages project folder) or
+  https.
 
 - **hb now samples at target_accept 0.95 by default, matching the shipped
   configs.** Every shipped hb config already set 0.95; a config without a

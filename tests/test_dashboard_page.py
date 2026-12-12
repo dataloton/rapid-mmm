@@ -59,15 +59,23 @@ TOY = """<!doctype html><html><body>
       var gone = document.createElement("span");
       gone.hidden = true;
       gone.textContent = "hidden " + t[0];
+      var link = document.createElement("a");
+      link.setAttribute("href", "go-" + t[0] + "/");
+      link.textContent = "link " + t[0];
       p.appendChild(shown);
       p.appendChild(gone);
+      p.appendChild(link);
       var fold = document.createElement("details");
       var sum = document.createElement("summary");
       sum.textContent = "more " + t[0];
       var inside = document.createElement("span");
       inside.textContent = "folded " + t[0];
+      var foldedLink = document.createElement("a");
+      foldedLink.setAttribute("href", "folded-" + t[0] + "/");
+      foldedLink.textContent = "folded link " + t[0];
       fold.appendChild(sum);
       fold.appendChild(inside);
+      fold.appendChild(foldedLink);
       p.appendChild(fold);
       if (t[0] !== "one" || typeof window.Chart === "undefined") return;
       var cv = document.createElement("canvas");
@@ -96,16 +104,20 @@ def test_the_reader_separates_visible_hover_and_hidden_text(node, tmp_path):
     chart = {"id": "toy-chart", "tab": "one", "title": "Toy chart", "type": "bar", "axes": ["Spend"],
              "labels": ["a", "b"], "datasets": [{"label": "spend", "type": "bar", "data": [1, 2.5]}],
              "tooltips": ["value 1", "value 2.5"], "annotations": ["break-even"]}
-    # A closed <details> shows its summary; the rest is "collapsed", one click away.
+    # A closed <details> shows its summary; the rest is "collapsed", one click
+    # away, and its links aren't listed: a reader can't follow them yet.
     assert got["tabs"] == {
-        "one": {"title": "First", "visible": ["shown one", "more one"], "hover": ["only on hover one"],
-                "collapsed": ["folded one"], "charts": [chart]},
-        "two": {"title": "Second", "visible": ["shown two", "more two"], "hover": ["only on hover two"],
-                "collapsed": ["folded two"], "charts": []},
+        "one": {"title": "First", "visible": ["shown one", "link one", "more one"], "hover": ["only on hover one"],
+                "collapsed": ["folded one", "folded link one"],
+                "links": [{"text": "link one", "href": "go-one/"}], "charts": [chart]},
+        "two": {"title": "Second", "visible": ["shown two", "link two", "more two"], "hover": ["only on hover two"],
+                "collapsed": ["folded two", "folded link two"],
+                "links": [{"text": "link two", "href": "go-two/"}], "charts": []},
     }
+    assert got["header_links"] == []
     # Without Chart.js (its CDN request failed) the text is the same and nothing is drawn.
     bare = read_page(node, page, charts=False)
-    assert bare["tabs"]["one"]["visible"] == ["shown one", "more one"]
+    assert bare["tabs"]["one"]["visible"] == ["shown one", "link one", "more one"]
     assert bare["tabs"]["one"]["charts"] == []
 
 

@@ -133,7 +133,7 @@ def e_all_fail(tmp_path_factory):
 def test_no_returns_when_no_model_passes(e_all_fail):
     d = build_report(e_all_fail)
     assert d.meta["models"] == []
-    assert set(d.meta["left_out"]) == {"hb_fit", "pymc_fit", "meridian_fit", "meridian_calibrated"}
+    assert set(d.meta["left_out"]) == {"hb_fit", "pymc_likelihood", "meridian_fit", "meridian_calibrated"}
     assert set(d.meta["left_out"].values()) == {"FAIL"}
     assert [s.kind for s in d.slides] == ["cover", "questions"]
     words = " ".join(t for s in d.slides for t in texts(s))
@@ -207,6 +207,61 @@ def test_e_follows_the_reference(reports):
     assert [s.kind for s, k in zip(reports["business_e"].slides, kick) if k is None] == ["cover", "divider"]
 
 
+def _diverge(rep):
+    return next(s for s in rep.slides if s.kind == "diverge")
+
+
+def test_the_cross_check_names_an_outlier_engine_as_its_grade_does(reports):
+    """Business E's TV grade says Meridian is the outlier (HB and
+    PyMC-Marketing agree); the cross-check slide says the same, in the
+    headline and on TV's row, instead of calling TV too wide to compare."""
+    s = _diverge(reports["business_e"])
+    assert s.headline == "Meridian sits apart from the other models on TV; the models agree on radio & print."
+    tags = {r["channel"]: r["tag"][0] for r in s.data["rows"]}
+    assert tags["TV"] == "Meridian apart" and tags["Radio & print"] == "agree"
+    assert "not compared" not in tags.values()
+
+
+def _e_regraded(tmp, unknown_search_outlier):
+    """A copy of business E (truth file left behind) whose grades say
+    PyMC-Marketing is TV's outlier and no channel agrees; optionally search's
+    outlier is a model the run doesn't hold."""
+    import shutil
+    dst = tmp / "business_e"
+    shutil.copytree(ROOT / "data" / "business_e", dst,
+                    ignore=shutil.ignore_patterns("*truth*", "*.pkl", "*model*.nc", "hb_model"))
+    g = json.loads((dst / "grades.json").read_text(encoding="utf-8"))
+    for m in g["models"].values():
+        for ch, c in m["channels"].items():
+            v = (c.get("components") or {}).get("agreement", {}).get("value")
+            if not v:
+                continue
+            if ch == "tv":
+                v["outlier"] = "pymc_likelihood"
+            elif ch == "search" and unknown_search_outlier:
+                v.update(verdict="outlier", outlier="robyn_fit")
+            elif v.get("verdict") == "agree":
+                v["verdict"] = "inconclusive"
+    (dst / "grades.json").write_text(json.dumps(g), encoding="utf-8")
+    return build_report(dst / "report.json")
+
+
+def test_an_outlier_with_nothing_agreeing_ends_on_the_test(tmp_path):
+    s = _diverge(_e_regraded(tmp_path, False))
+    assert s.headline == ("PyMC-Marketing sits apart from the other models on TV: "
+                          "a test, not a model, has to decide.")
+    assert {r["channel"]: r["tag"][0] for r in s.data["rows"]}["TV"] == "PyMC-Marketing apart"
+
+
+def test_an_outlier_the_run_doesnt_hold_reads_diverge(tmp_path):
+    """An outlier model the run doesn't hold can't be named, so that
+    channel reads "diverge" and the headline leads with the divergence."""
+    s = _diverge(_e_regraded(tmp_path, True))
+    tags = {r["channel"]: r["tag"][0] for r in s.data["rows"]}
+    assert tags["TV"] == "PyMC-Marketing apart" and tags["Paid search"] == "diverge"
+    assert s.headline.startswith("The models diverge on paid search:")
+
+
 def test_headlines_name_their_rule(reports):
     for rep in reports.values():
         for s in rep.slides:
@@ -240,6 +295,17 @@ def test_slide_model_snapshot(reports, name):
     want = json.loads(path.read_text(encoding="utf-8"))
     diff = _close(got, want)
     assert not diff, diff[:10]
+
+
+@pytest.mark.parametrize("name", list(RUNS))
+def test_no_slide_mentions_the_answer_key(reports, name):
+    """No slide says "truth" or "true lift": the set-aside reasons come from
+    the register (A15's wording), never an export's own notes, which cite
+    the data's answer key."""
+    import re
+    rep = reports[name]
+    hits = [t for t in texts(list(rep.slides)) + list(rep.notes) if re.search(r"truth|true lift", t, re.I)]
+    assert not hits, hits
 
 
 # ---------- formats ----------

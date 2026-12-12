@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from rapid_mmm.health_rules import rhat_check, rhat_status, sampler_checks
+from rapid_mmm.health_rules import rhat_check, rhat_status, rhat_text, sampler_checks
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -97,5 +97,28 @@ def test_committed_exports_keep_their_rhat_checks():
         assert "Convergence (undefined R-hat)" not in checks, f
         assert checks["Convergence"] == rhat_check(float(h["max_r_hat"]))["status"], f
         assert rhat_status(h) == checks["Convergence"], f
+        seen += 1
+    assert seen >= 10
+
+
+@pytest.mark.parametrize("rhat, text", [
+    (1.0103014597842808, "1.0103"),   # business E's pymc_likelihood: REVIEW, never "1.010"
+    (1.0100001, "1.0100001"), (1.01, "1.010"), (1.0099, "1.010"), (1.004, "1.004"),
+    (1.0504, "1.0504"), (1.05, "1.050"), (1.015, "1.015"), (1.2, "1.200")])
+def test_rhat_text_never_prints_a_threshold_it_is_above(rhat, text):
+    assert rhat_text(rhat) == text
+
+
+def test_every_committed_rhat_reads_on_the_side_of_its_status():
+    """Printed R-hat and its status agree for every committed export: a
+    REVIEW or FAIL value never prints as a threshold it passes."""
+    from rapid_mmm.health_rules import RHAT_PASS, RHAT_REVIEW
+    seen = 0
+    for f, h in _committed_mcmc_health():
+        r = float(h["max_r_hat"])
+        shown = float(rhat_text(r))
+        for t in (RHAT_PASS, RHAT_REVIEW):
+            assert (r > t) == (shown > t), (f, r, rhat_text(r))
+        assert rhat_text(r) in rhat_check(r)["message"], f
         seen += 1
     assert seen >= 10

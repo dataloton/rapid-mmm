@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from statistics import median
 
+from ..health_rules import rhat_text
 from . import fmt, rules
 from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort
 from .data import ENGINE_COLOUR, ENGINE_LABEL
@@ -1435,7 +1436,7 @@ def health(f: Facts) -> Slide:
         verdict = {"PASS": "Healthy", "REVIEW": "Usable with caution"}.get(m.status, m.status.title())
         rows.append({"cells": [{"t": _ename(m), "bold": True}, {"t": m.status, "bold": True,
                                                                 "tone": "up" if m.status == "PASS" else "warn"},
-                               {"t": verdict}, {"t": fmt.index(rh, 3) if rh is not None else "undefined"},
+                               {"t": verdict}, {"t": rhat_text(rh) if rh is not None else "undefined"},
                                {"t": str(h.get("divergences", "–"))},
                                {"t": fmt.ratio(m.roi) + (f" ({fmt.ratio_range(*m.roi_ci)})" if m.roi_ci else "")}]})
     for key, lo in inp.left_out_health.items():
@@ -1447,7 +1448,7 @@ def health(f: Facts) -> Slide:
             {"t": f"{ENGINE_LABEL.get(lo['engine'], lo['engine'])} (another fit)", "bold": True},
             {"t": "FAIL", "tone": "down", "bold": True},
             {"t": "Fails " + (rules.join([n.lower() for n in failing]) or "the standard")},
-            {"t": fmt.index(rh, 3) if rh is not None else "undefined"},
+            {"t": rhat_text(rh) if rh is not None else "undefined"},
             {"t": str(h.get("divergences", "–"))}, {"t": "left out, not shown"}]})
     n_ok, n_out = len(f.models), len(inp.left_out_health)
     n_pass = sum(m.status == "PASS" for m in f.models)

@@ -3,12 +3,14 @@
   "period_label": "Jan 2024 – Dec 2026",
   "period_short": "FY2024–FY2026",
   "footer_note": "Demonstration on synthetic data · Rapid MMM",
+  "synthetic": true,
+  "case_study": "https://github.com/dataloton/rapid-mmm/blob/main/docs/case-study.md",
   "white_label": {"agency": "YOUR AGENCY", "client": "Business E"},
   "currency": "CAD",
   "margin": 0.40,
   "models": {
     "hb_fit": {"export": "hb_fit", "engine": "hb"},
-    "pymc_fit": {"export": "pymc_fit", "engine": "pymc"},
+    "pymc_likelihood": {"export": "pymc_likelihood", "engine": "pymc"},
     "meridian_fit": {"export": "meridian_fit", "engine": "meridian"},
     "meridian_calibrated": {"export": "meridian_calibrated", "engine": "meridian"}
   },
@@ -16,7 +18,7 @@
   "experiments": "experiments",
   "readout_checks": "readout_checks.json",
   "weekly_data": "weekly.csv",
-  "config": "configs/pymc.json",
+  "config": "configs/pymc_likelihood.json",
   "driver_validation": "driver_validation.json",
   "media_detail": "media_detail.csv",
   "media_columns": {

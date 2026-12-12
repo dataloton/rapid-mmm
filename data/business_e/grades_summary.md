@@ -4,11 +4,11 @@ Rules: docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decis
 
 ## Headline per channel
 
-The lowest grade over the models that pass health (hb_fit, pymc_fit, meridian_fit).
+The lowest grade over the models that pass health (hb_fit, pymc_likelihood, meridian_fit).
 
 | Channel | ROI grade | Curve grade | Set by | What would raise it |
 |---|---|---|---|---|
-| tv | D | D | agreement | run a test |
+| tv | C | C | agreement; identifiability; kb | run a test; not mapped: identifiability's data part |
 | olv | C | C | agreement; identifiability; kb | run a test; not mapped: identifiability's data part |
 | streaming_video | C | C | agreement; identifiability; kb | run a test; not mapped: identifiability's data part |
 | social | D | D | identifiability | more spend variation, or run a test |
@@ -26,7 +26,7 @@ The lowest grade over the models that pass health (hb_fit, pymc_fit, meridian_fi
 Channels by share of media spend, largest first.
 
 1. **streaming_video** (20% of spend, grade C): run a test; not mapped: identifiability's data part
-2. **tv** (14% of spend, grade D): run a test
+2. **tv** (14% of spend, grade C): run a test; not mapped: identifiability's data part
 3. **pmax** (13% of spend, grade D): more spend variation, or run a test
 4. **display_programmatic** (11% of spend, grade C): run a test; not mapped: identifiability's data part
 5. **search** (10% of spend, grade D): more spend variation, or run a test
@@ -43,6 +43,6 @@ Channels by share of media spend, largest first.
 ## Not assessed
 
 - prior sensitivity: not run
-- predictive check: hb_fit, meridian_calibrated, meridian_fit, pymc_fit
+- predictive check: hb_fit, meridian_calibrated, meridian_fit, pymc_likelihood
 - priors imply absurd media share: prior_check.json is not committed for any fit
 - converged but wrong: no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)

@@ -3,7 +3,7 @@
   "diagnosis_config": "diagnosis/config.json",
   "models": {
     "hb_fit": {"export": "hb_fit", "config": "configs/hb.json"},
-    "pymc_fit": {"export": "pymc_fit", "config": "configs/pymc.json"},
+    "pymc_likelihood": {"export": "pymc_likelihood", "config": "configs/pymc_likelihood.json"},
     "meridian_fit": {"export": "meridian_fit", "config": "configs/meridian.json"},
     "meridian_calibrated": {"export": "meridian_calibrated", "config": "configs/meridian_calibrated.json",
                             "uncalibrated": "meridian_fit"}

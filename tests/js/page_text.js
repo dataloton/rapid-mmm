@@ -216,7 +216,7 @@ function isHidden(e, stop) {
 // Text inside a closed <details>, other than its <summary>, shows only after
 // a click: it goes in "collapsed", never "visible".
 function read(root) {
-  const visible = [], hover = [], collapsed = [];
+  const visible = [], hover = [], collapsed = [], links = [];
   (function go(n, folded) {
     if (n.nodeType === 3) {
       const t = n.data.replace(/\s+/g, " ").trim();
@@ -226,10 +226,11 @@ function read(root) {
     if (n !== root && n.hidden) return;
     if (n.tagName === "SCRIPT" || n.tagName === "STYLE") return;
     if (n.attributes.title) hover.push(n.attributes.title);
+    if (n.tagName === "A" && !folded) links.push({ text: n.textContent, href: n.attributes.href || null });
     const closed = n.tagName === "DETAILS" && !("open" in n.attributes);
     n.childNodes.forEach((k) => go(k, folded || (closed && k.tagName !== "SUMMARY")));
   })(root, false);
-  return { visible, hover, collapsed };
+  return { visible, hover, collapsed, links };
 }
 
 const tabs = {};
@@ -247,6 +248,7 @@ for (const chart of live.values()) {
 const out = {
   subtitle: document.getElementById("subtitle").textContent,
   controls: read(document.getElementById("controls")).visible,
+  header_links: document.getElementById("links") ? read(document.getElementById("links")).links : [],
   tabs,
   errors: errors.concat(chartErrors),
 };

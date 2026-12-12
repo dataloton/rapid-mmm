@@ -479,9 +479,20 @@
       FAILED.map(function (f) { return f.notice; }).join(" "));
   }
 
+  // Only when the run file marks the business as synthetic.
+  function syntheticNotice() {
+    var s = DATA.synthetic;
+    if (!s) return null;
+    return h("div", { class: "note" }, s.text + " ",
+      h("a", { href: s.case_study, rel: "noopener", text: "Read the case study" }), ".");
+  }
+
   function renderOverview(panel) {
     append(panel, [
+      syntheticNotice(),
       failedNotice(),
+      DATA.not_compared ? h("div", { class: "note warn" }, h("strong", { text: "Not compared: " }),
+        DATA.not_compared) : null,
       h("h2", { text: "Overview" }),
       h("p", { class: "lede", text: (MODELS.length > 1 ? MODELS.length + " models fitted to the same business. "
         : "One model. ") + "Intervals are " + bandNote() + "." }),
@@ -1100,7 +1111,7 @@
       h("p", { class: "lede", text: "Evidence beside the MMMs, never part of the comparison's verdicts. " +
         "A no-media forecast is a benchmark: an MMM should predict held-out weeks better than it, or its media effects aren't helping. " +
         "Multi-touch attribution (MTA) is a digital cross-check: correlational, and blind to offline media. " +
-        "Experiments (lift tests) remain the ground truth." }),
+        "Experiments (lift tests) remain the strongest evidence." }),
       ev.benchmarks.map(benchmarkCard),
       ev.mta.map(mtaCard)
     ]);
@@ -1334,6 +1345,16 @@
     ? "No model passes the health checks, so no results are shown"
     : MODELS.length > 1 ? MODELS.length + " models: " + MODELS.map(ML).join(", ") : "Model: " + ML(MODELS[0])) +
     (GEO ? " · geo: " + GEO : GEOS.length ? " · national" : "");
+  // Links to other pages (--link), under the subtitle; none by default.
+  (function () {
+    var box = document.getElementById("links");
+    var links = RAW.links || [];
+    if (!box) return;
+    box.hidden = !links.length;
+    links.forEach(function (l, i) {
+      append(box, [i ? " · " : null, h("a", { href: l.href, text: l.text })]);
+    });
+  })();
   setupControls();
   document.getElementById("footer").textContent = "Built with " + DATA.generator +
     " from the same results code as the MCP tools. Charts: Chart.js. No data leaves this page.";

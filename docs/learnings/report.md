@@ -147,3 +147,20 @@ headers and ranges included. A test reads every table on a business
 slide from the laid-out page and fails on text under 13 px, on a table
 that runs into the footnotes, and on slide 13's table below 15 px. The
 appendix may still shrink to 10 px.
+
+## Name every verdict a slide reads
+
+*2026-12-12, v0.11.* The cross-check slide (`business.diverge`) reads the
+grades' agreement verdict and had wording for agree, disagree and
+inconclusive. Grading later added "outlier" (the models disagree, with
+one engine apart from the others), and the slide's fallback turned it
+into "not compared". Its headline then counted TV among the channels
+"too wide to compare" on business E, and on D, while both grades named
+Meridian as the outlier. The slide now tags the engine ("Meridian
+apart") and leads with it. An outlier the run doesn't hold can't be
+named, so it reads "diverge", which is still true. The footnote lists
+"one model apart" only on slides that use it, so other reports don't
+change. The wording now lives in `compare` (`named_verdict`,
+`agreement_tag`, `agreement_clause`), shared with the dashboard's
+Channels tab, and raises on a verdict it has no words for. The Compare
+tab, the grades' reason and A7b are plan item 7.

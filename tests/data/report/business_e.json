@@ -3,7 +3,7 @@
   "client": "Business E",
   "models": [
    "hb_fit",
-   "pymc_fit",
+   "pymc_likelihood",
    "meridian_fit"
   ],
   "left_out": {
@@ -121,13 +121,13 @@
     "kpis": [
      {
       "label": "Revenue driven by media",
-      "value": "145M–200M",
+      "value": "143M–200M",
       "sub": "16%–22% of all revenue",
       "warn": false
      },
      {
       "label": "Revenue per $1 of media",
-      "value": "1.92–2.65",
+      "value": "1.89–2.65",
       "sub": "across three models",
       "warn": false
      },
@@ -146,8 +146,8 @@
     ],
     "findings": [
      {
-      "grade": "D",
-      "head": "TV looks strongest: 6.1–8.3 per $1 in every model, but it is not decision-grade.",
+      "grade": "C",
+      "head": "TV is likely the strongest channel: 5.7–8.3 per $1 in every model.",
       "sub": "A test showed it drives sales (-4.1% revenue when it went dark in Atlantic), but not yet how much."
      },
      {
@@ -157,7 +157,7 @@
      },
      {
       "grade": "C",
-      "head": "Streaming video, your biggest budget (20%), likely returns 0.62–1.11 per $1, below profit breakeven in every model.",
+      "head": "Streaming video, your biggest budget (20%), likely returns 0.68–1.11 per $1, below profit breakeven in every model.",
       "sub": "First in line for a test before it is trimmed."
      },
      {
@@ -198,7 +198,7 @@
      {
       "q": "Is media driving revenue?",
       "a": "Yes",
-      "text": "Every model puts it at 1.92–2.65 per $1, and no model's 90% range reaches zero.",
+      "text": "Every model puts it at 1.89–2.65 per $1, and no model's 90% range reaches zero.",
       "path": null
      },
      {
@@ -248,13 +248,13 @@
     "findings": [
      {
       "grade": null,
-      "head": "Media drove 16%–22% of revenue, 1.92–2.65 per $1 across three models.",
+      "head": "Media drove 16%–22% of revenue, 1.89–2.65 per $1 across three models.",
       "sub": "Around profit breakeven at a 40% margin.",
       "n": "01"
      },
      {
-      "grade": "D",
-      "head": "TV looks strongest: 6.1–8.3 per $1 in every model, but it is not decision-grade.",
+      "grade": "C",
+      "head": "TV is likely the strongest channel: 5.7–8.3 per $1 in every model.",
       "sub": "A test showed it drives sales (-4.1% revenue when it went dark in Atlantic), but not yet how much.",
       "n": "02"
      },
@@ -266,8 +266,8 @@
      },
      {
       "grade": "C",
-      "head": "Streaming video, your biggest budget (20%), likely returns 0.62–1.11 per $1, below profit breakeven in every model.",
-      "sub": "The next dollar returns 0.24–0.43 per $1, less than it costs.",
+      "head": "Streaming video, your biggest budget (20%), likely returns 0.68–1.11 per $1, below profit breakeven in every model.",
+      "sub": "The next dollar returns 0.24–0.45 per $1, less than it costs.",
       "n": "04"
      },
      {
@@ -284,7 +284,7 @@
      },
      {
       "grade": "D",
-      "head": "CRM ranges from 1.5 to 31.4 per $1 depending on the model.",
+      "head": "CRM ranges from 1.7 to 31.4 per $1 depending on the model.",
       "sub": "Don't act on any single number for it.",
       "n": "07"
      },
@@ -1444,7 +1444,7 @@
    "kind": "returns",
    "section": "business",
    "kicker": "CHANNEL RETURNS",
-   "headline": "Radio & print likely clears profit breakeven in every model, and TV does too but is not decision-grade; seven channels fall short in every model, streaming video the largest, none graded above C.",
+   "headline": "TV and Radio & print likely clear profit breakeven in every model; seven channels fall short in every model, streaming video the largest, none graded above C.",
    "headline_rule": "returns.breakeven_every_model",
    "data": {
     "chart": "range_rows",
@@ -1465,9 +1465,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 0.6183746679547908,
-        "lo": 0.16489746394782925,
-        "hi": 1.5594090683269097
+        "mid": 0.6826581679805996,
+        "lo": 0.1999967003044843,
+        "hi": 1.4804598444914463
        },
        {
         "engine": "meridian",
@@ -1482,7 +1482,7 @@
       "channel": "TV",
       "share": "14%",
       "share_value": 0.14236368100595034,
-      "grade": "D",
+      "grade": "C",
       "models": [
        {
         "engine": "hb",
@@ -1494,9 +1494,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 6.125745266413677,
-        "lo": 3.742774010396368,
-        "hi": 8.33646786294606
+        "mid": 5.69009649396363,
+        "lo": 3.5692299264505873,
+        "hi": 7.518368653840149
        },
        {
         "engine": "meridian",
@@ -1523,9 +1523,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 0.8273783651731558,
-        "lo": 0.14660515761273502,
-        "hi": 3.734838122974499
+        "mid": 0.8721533948410762,
+        "lo": 0.17604583743400293,
+        "hi": 4.2869778030080345
        },
        {
         "engine": "meridian",
@@ -1552,9 +1552,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 0.5186849510890101,
-        "lo": 0.1119928595122338,
-        "hi": 1.615871689901057
+        "mid": 0.54614957468978,
+        "lo": 0.12185013808977654,
+        "hi": 1.6380150872206791
        },
        {
         "engine": "meridian",
@@ -1581,9 +1581,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 1.381096134752436,
-        "lo": 0.20800729463494844,
-        "hi": 5.50435307052452
+        "mid": 1.379825618958201,
+        "lo": 0.2607721850514633,
+        "hi": 5.202969494908814
        },
        {
         "engine": "meridian",
@@ -1610,9 +1610,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 0.9500619885741661,
-        "lo": 0.1561813444177994,
-        "hi": 4.000662972303697
+        "mid": 1.1014827537791478,
+        "lo": 0.267063779295059,
+        "hi": 4.528955053839564
        },
        {
         "engine": "meridian",
@@ -1639,9 +1639,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 1.3887376144620838,
-        "lo": 0.4876813264866554,
-        "hi": 2.587633529221293
+        "mid": 1.4847536534626546,
+        "lo": 0.6649538808075582,
+        "hi": 2.5411008138868088
        },
        {
         "engine": "meridian",
@@ -1668,9 +1668,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 0.8095562393970371,
-        "lo": 0.19323752076216263,
-        "hi": 2.2655302422544854
+        "mid": 0.8243512025516861,
+        "lo": 0.1994446024679239,
+        "hi": 2.3226019963098183
        },
        {
         "engine": "meridian",
@@ -1697,9 +1697,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 2.6601087901607605,
-        "lo": 1.7520287422248562,
-        "hi": 3.7399711984451716
+        "mid": 2.6536940659992028,
+        "lo": 1.8712247829658548,
+        "hi": 3.751710001528007
        },
        {
         "engine": "meridian",
@@ -1727,9 +1727,9 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "mid": 1.4860184591048327,
-        "lo": 0.23734638468951477,
-        "hi": 9.093573723409273
+        "mid": 1.6830289469095896,
+        "lo": 0.35753508180020965,
+        "hi": 8.390496841290037
        },
        {
         "engine": "meridian",
@@ -1844,10 +1844,10 @@
       "spend": 10763472.77,
       "roi": 6.130384788393904,
       "revenue": 65984229.73949999,
-      "grade": "D",
+      "grade": "C",
       "label": "TV 6.1",
       "faded": true,
-      "dashed": true
+      "dashed": false
      },
      {
       "channel": "Performance Max",
@@ -2010,7 +2010,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "The models diverge on TV: the channel where a test, not a model, has to decide.",
+   "headline": "Meridian sits apart from the other models on TV; the models agree on radio & print.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -2030,7 +2030,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 0.6183746679547908
+        "value": 0.6826581679805996
        },
        {
         "engine": "meridian",
@@ -2042,8 +2042,8 @@
      {
       "channel": "TV",
       "tag": [
-       "diverge",
-       "#DC2626"
+       "Meridian apart",
+       "#B45309"
       ],
       "points": [
        {
@@ -2054,7 +2054,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 6.125745266413677
+        "value": 5.69009649396363
        },
        {
         "engine": "meridian",
@@ -2078,7 +2078,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 0.8273783651731558
+        "value": 0.8721533948410762
        },
        {
         "engine": "meridian",
@@ -2102,7 +2102,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 0.5186849510890101
+        "value": 0.54614957468978
        },
        {
         "engine": "meridian",
@@ -2126,7 +2126,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 1.381096134752436
+        "value": 1.379825618958201
        },
        {
         "engine": "meridian",
@@ -2150,7 +2150,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 0.9500619885741661
+        "value": 1.1014827537791478
        },
        {
         "engine": "meridian",
@@ -2174,7 +2174,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 1.3887376144620838
+        "value": 1.4847536534626546
        },
        {
         "engine": "meridian",
@@ -2198,7 +2198,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 0.8095562393970371
+        "value": 0.8243512025516861
        },
        {
         "engine": "meridian",
@@ -2222,7 +2222,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 2.6601087901607605
+        "value": 2.6536940659992028
        },
        {
         "engine": "meridian",
@@ -2246,7 +2246,7 @@
        {
         "engine": "pymc",
         "colour": "#6D28D9",
-        "value": 1.4860184591048327
+        "value": 1.6830289469095896
        },
        {
         "engine": "meridian",
@@ -2316,7 +2316,7 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / too wide to compare: the grades' agreement rule on the models' 90% ranges."
+    "Diverge / agree / one model apart / too wide to compare: the grades' agreement rule on the models' 90% ranges."
    ],
    "banner": null,
    "dark": false
@@ -2325,14 +2325,14 @@
    "kind": "curves",
    "section": "business",
    "kicker": "DIMINISHING RETURNS",
-   "headline": "The next dollar of TV still returns about $5 (not decision-grade); the next dollar of streaming video returns about 43 cents.",
+   "headline": "The next dollar of TV still returns about $5; the next dollar of streaming video returns about 43 cents.",
    "headline_rule": "curves.next_dollar",
    "data": {
     "panels": [
      {
       "chart": "line_xy",
       "channel": "TV",
-      "grade": "D",
+      "grade": "C",
       "lines": [
        {
         "engine": "hb",
@@ -2472,46 +2472,46 @@
         ],
         "y": [
          0.0,
-         5916945.300724348,
-         11703858.601455081,
-         17356130.09080373,
-         22886676.123621617,
-         28317440.836370584,
-         33583735.043272726,
-         38622921.81713889,
-         43476862.867399566,
-         48145552.99362014,
-         52601561.34759999,
-         56854539.01069283,
-         60927733.62939924,
-         64814109.203238934,
-         68514571.62506156,
-         72051577.66918631,
-         75427881.84599692,
-         78645414.34507166,
-         81719067.27056988,
-         84656297.67059004,
-         87460705.8582,
-         90140950.38594007,
-         92706090.65390123,
-         95160328.24647734,
-         97514098.56612514,
-         99780076.1753206,
-         101939032.82005322,
-         103974695.55456784,
-         105936112.67625922,
-         107839149.34435602,
-         109681104.34890272,
-         111459276.47994399,
-         113170964.52752428,
-         114813467.28168821,
-         116390274.93455872,
-         117918531.71266271,
-         119396497.8215866,
-         120820874.55158637,
-         122188363.1929179,
-         123495665.03583711,
-         124739481.3706
+         5503314.391541602,
+         10884929.886299092,
+         16140503.021651486,
+         21282042.116717093,
+         26330076.82269879,
+         31224418.847533353,
+         35906776.648365065,
+         40416131.27921578,
+         44752683.25328914,
+         48891142.72099999,
+         52840521.01209912,
+         56622470.606124826,
+         60230663.37817328,
+         63666070.973665155,
+         66949481.12484178,
+         70083580.84899233,
+         73070294.47390215,
+         75923388.69279927,
+         78649827.90726373,
+         81253050.9877,
+         83741087.41281506,
+         86122318.66906248,
+         88400711.63846685,
+         90585971.2075291,
+         92689791.0666653,
+         94694418.58196649,
+         96584839.01110522,
+         98406430.00784218,
+         100173883.56495762,
+         101884724.94762543,
+         103536479.42101969,
+         105126672.25031437,
+         106652828.70068346,
+         108118179.9570246,
+         109538531.22793421,
+         110912273.95167659,
+         112236362.51475814,
+         113507751.30368502,
+         114723394.70496354,
+         115880247.1051
         ]
        },
        {
@@ -2643,11 +2643,11 @@
         false
        ],
        [
-        "4.61–6.07",
+        "4.28–6.07",
         true
        ],
        [
-        " · average $1 returns 6.13–8.26",
+        " · average $1 returns 5.69–8.26",
         false
        ]
       ]
@@ -2795,46 +2795,46 @@
         ],
         "y": [
          0.0,
-         1153990.8877370842,
-         2248860.103498478,
-         3279162.2346758284,
-         4245968.790173484,
-         5162345.439284103,
-         6018817.904178616,
-         6805628.1653613085,
-         7534429.579190877,
-         8212272.215179707,
-         8841393.270173104,
-         9426316.693895733,
-         9972297.789955733,
-         10482670.786023084,
-         10960766.36031394,
-         11409578.092776095,
-         11831741.606281767,
-         12229843.189432822,
-         12605805.269508842,
-         12961418.040289203,
-         13298565.1303,
-         13618736.18152633,
-         13923058.178134874,
-         14212870.761924138,
-         14489967.428402258,
-         14755624.015862903,
-         15008031.3140418,
-         15245750.566311028,
-         15474429.244761778,
-         15695954.336086975,
-         15910166.092855409,
-         16116904.767635869,
-         16316010.612997148,
-         16507323.881508028,
-         16691305.033593128,
-         16869711.508977305,
-         17042329.816837557,
-         17208787.474851925,
-         17368712.00069843,
-         17521730.912055112,
-         17667471.7266
+         1177730.5511066443,
+         2299126.210599643,
+         3359406.8756174627,
+         4360124.783289653,
+         5313303.566793355,
+         6207740.306121756,
+         7032072.714777027,
+         7798123.773997325,
+         8512655.481322287,
+         9177202.73837157,
+         9796135.05288315,
+         10374942.31203945,
+         10916839.986626107,
+         11425098.755526459,
+         11902849.331449997,
+         12352760.916292267,
+         12777444.59058555,
+         13178895.384454638,
+         13558963.663634561,
+         13919582.045,
+         14262292.211141061,
+         14588273.816145329,
+         14898916.434133718,
+         15196097.12123898,
+         15481162.82329158,
+         15752175.86187746,
+         16007591.479055727,
+         16253401.033446807,
+         16491604.658821503,
+         16722027.436705507,
+         16944494.44862452,
+         17158830.776104245,
+         17364861.500670366,
+         17563070.00547091,
+         17755319.73690054,
+         17941385.98723495,
+         18120875.428728126,
+         18293394.73363404,
+         18458550.574206673,
+         18615949.6227
         ]
        },
        {
@@ -2966,11 +2966,11 @@
         false
        ],
        [
-        "0.24–0.43",
+        "0.24–0.45",
         true
        ],
        [
-        " · average $1 returns 0.62–1.11",
+        " · average $1 returns 0.68–1.11",
         false
        ]
       ]
@@ -3118,46 +3118,46 @@
         ],
         "y": [
          0.0,
-         722126.8119733889,
-         1434245.065996889,
-         2136137.0855404995,
-         2828849.461702521,
-         3513814.1413475783,
-         4185915.91249038,
-         4840171.693903164,
-         5479239.617802916,
-         6103158.815519386,
-         6710052.7491,
-         7300099.094589273,
-         7874764.221158593,
-         8434104.630545685,
-         8978306.14788013,
-         9508158.165927604,
-         10024412.208083205,
-         10527763.356924297,
-         11018496.033328213,
-         11497285.170222674,
-         11964959.3301,
-         12421884.88172703,
-         12868360.372564258,
-         13305112.633144464,
-         13733130.419444676,
-         14152880.966537725,
-         14562801.577631613,
-         14961618.232709585,
-         15353269.015290169,
-         15739016.29584972,
-         16118635.324911244,
-         16491901.352997748,
-         16858589.63063223,
-         17218475.408337686,
-         17571691.282596014,
-         17919201.87515818,
-         18260931.126383577,
-         18596714.760016326,
-         18926388.499800567,
-         19249788.069480415,
-         19566749.1928
+         731819.9428273865,
+         1453492.5642991697,
+         2164797.069319783,
+         2866785.077274728,
+         3560900.0184501605,
+         4242000.423405478,
+         4905076.187426504,
+         5552791.7662248025,
+         6185203.250534897,
+         6800447.1787,
+         7398701.6409160355,
+         7981434.813110471,
+         8548718.36222384,
+         9100747.210783828,
+         9638304.292956159,
+         10162150.745100057,
+         10672991.662768837,
+         11171107.839229533,
+         11657177.501217727,
+         12132036.3805,
+         12596052.143240888,
+         13049522.731265016,
+         13493179.289829094,
+         13928018.456224395,
+         14354511.175526187,
+         14771074.101497125,
+         15176415.732445173,
+         15574516.393258763,
+         15966650.726673206,
+         16352589.355389064,
+         16732102.902106892,
+         17104961.98952724,
+         17470937.240350667,
+         17830160.784207653,
+         18183607.748227872,
+         18531201.89848694,
+         18872777.80860427,
+         19208170.052199285,
+         19537213.20289139,
+         19859741.8343
         ]
        },
        {
@@ -3293,7 +3293,7 @@
         true
        ],
        [
-        " · average $1 returns 2.66–3.50",
+        " · average $1 returns 2.65–3.50",
         false
        ]
       ]
@@ -3330,7 +3330,7 @@
    "kind": "scenarios",
    "section": "business",
    "kicker": "BUDGET SCENARIOS · ALL REGIONS",
-   "headline": "At a 40% margin every scenario likely raises profit; budget cut makes the most (+4.05M a year).",
+   "headline": "At a 40% margin every scenario likely raises profit; budget cut makes the most (+4.03M a year).",
    "headline_rule": "scenarios.most_profit",
    "data": {
     "cards": [
@@ -3349,26 +3349,26 @@
        ],
        [
         "Revenue change / year",
-        "-2.47M",
-        "90%: -4.52M to -1.23M",
+        "-2.53M",
+        "90%: -4.47M to -1.23M",
         "down"
        ],
        [
         "Profit change at a 40% margin",
-        "+4.05M",
-        "+3.23M to +4.55M",
+        "+4.03M",
+        "+3.25M to +4.55M",
         "up"
        ]
       ],
       "engines": [
        [
         "Hierarchical Bayesian",
-        "-2.57M",
+        "-2.58M",
         "#0F766E"
        ],
        [
         "PyMC-Marketing",
-        "-3.32M",
+        "-3.51M",
         "#6D28D9"
        ],
        [
@@ -3426,14 +3426,14 @@
        ],
        [
         "Revenue change / year",
-        "+7.67M",
-        "90%: +2.55M to +12.4M",
+        "+7.62M",
+        "90%: +2.67M to +12.4M",
         "up"
        ],
        [
         "Profit change at a 40% margin",
-        "+3.07M",
-        "+1.02M to +4.98M",
+        "+3.05M",
+        "+1.07M to +4.98M",
         "up"
        ]
       ],
@@ -3445,12 +3445,12 @@
        ],
        [
         "PyMC-Marketing",
-        "+4.78M",
+        "+4.27M",
         "#6D28D9"
        ],
        [
         "Meridian",
-        "+7.95M",
+        "+7.94M",
         "#2563EB"
        ]
       ],
@@ -3465,7 +3465,7 @@
         "TV",
         "+30%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Display",
@@ -3504,13 +3504,13 @@
        [
         "Revenue change / year",
         "+13.7M",
-        "90%: +7.86M to +21.8M",
+        "90%: +8.05M to +21.8M",
         "up"
        ],
        [
         "Profit change at a 40% margin",
         "+455k",
-        "-1.90M to +3.68M",
+        "-1.82M to +3.68M",
         "up"
        ]
       ],
@@ -3522,7 +3522,7 @@
        ],
        [
         "PyMC-Marketing",
-        "+10.6M",
+        "+10.0M",
         "#6D28D9"
        ],
        [
@@ -3536,7 +3536,7 @@
         "TV",
         "+50%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Paid search",
@@ -3887,7 +3887,7 @@
      {
       "name": "PyMC-Marketing",
       "colour": "#6D28D9",
-      "media": 0.15969600768801384,
+      "media": 0.15718382486071447,
       "media_text": "Media 16%",
       "base_text": "Base 84%"
      },
@@ -9577,7 +9577,7 @@
    "kind": "heatmap",
    "section": "appendix",
    "kicker": "A6 · RETURN BY REGION",
-   "headline": "Radio & print likely clears profit breakeven in every region, and TV and CRM do too but are not decision-grade; display and out of home return less than $1 per $1 in every region.",
+   "headline": "TV and Radio & print likely clear profit breakeven in every region, and CRM does too but is not decision-grade; display and out of home return less than $1 per $1 in every region.",
    "headline_rule": "a6.every_region_pattern",
    "data": {
     "chart": "heatmap",
@@ -10204,7 +10204,7 @@
       },
       {
        "label": "TV",
-       "chip": "D",
+       "chip": "C",
        "value": 5.5142,
        "marker": 6.1646,
        "text": "5.51",
@@ -10436,7 +10436,7 @@
         "TV",
         "+30%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Display",
@@ -10514,7 +10514,7 @@
         "TV",
         "+50%",
         "up",
-        "D: test first"
+        null
        ]
       ],
       "move_keys": [
@@ -11066,7 +11066,7 @@
       },
       {
        "label": "TV",
-       "chip": "D",
+       "chip": "C",
        "value": 5.979,
        "marker": 6.1646,
        "text": "5.98",
@@ -11304,7 +11304,7 @@
         "TV",
         "+30%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Display",
@@ -11364,7 +11364,7 @@
         "TV",
         "+50%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Paid search",
@@ -11928,7 +11928,7 @@
       },
       {
        "label": "TV",
-       "chip": "D",
+       "chip": "C",
        "value": 6.9727,
        "marker": 6.1646,
        "text": "6.97",
@@ -12166,7 +12166,7 @@
         "TV",
         "+30%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Display",
@@ -12220,7 +12220,7 @@
         "TV",
         "+50%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Paid search",
@@ -12786,7 +12786,7 @@
       },
       {
        "label": "TV",
-       "chip": "D",
+       "chip": "C",
        "value": 6.0634,
        "marker": 6.1646,
        "text": "6.06",
@@ -13024,7 +13024,7 @@
         "TV",
         "+30%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Display",
@@ -13078,7 +13078,7 @@
         "TV",
         "+50%",
         "up",
-        "D: test first"
+        null
        ],
        [
         "Paid search",
@@ -13253,7 +13253,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL",
-   "headline": "The flat plan moves money from streaming video, display, out of home and online video, which no scenario raises, to six channels; five of the six aren't decision-grade: test before moving.",
+   "headline": "The flat plan moves money from streaming video, display, out of home and online video, which no scenario raises, to six channels; four of the six aren't decision-grade: test before moving.",
    "headline_rule": "a7.where_money_moves",
    "data": {
     "columns": [
@@ -13299,7 +13299,7 @@
         "t": "5.00M"
        },
        {
-        "t": "2.54M",
+        "t": "2.53M",
         "sub": "-49%",
         "tone": "down",
         "scope": "national",
@@ -13334,7 +13334,7 @@
       "cells": [
        {
         "t": "TV",
-        "chip": "D",
+        "chip": "C",
         "bold": true
        },
        {
@@ -13551,7 +13551,7 @@
         "t": "2.25M"
        },
        {
-        "t": "1.46M",
+        "t": "1.47M",
         "sub": "-35%",
         "tone": "down",
         "scope": "national",
@@ -13662,7 +13662,7 @@
         "plan_kind": "unconstrained"
        },
        {
-        "t": "2.29"
+        "t": "2.33"
        }
       ]
      },
@@ -13822,7 +13822,7 @@
       "cells": [
        {
         "t": "TV",
-        "chip": "D",
+        "chip": "C",
         "bold": true
        },
        {
@@ -13863,7 +13863,7 @@
         "tone": "up"
        },
        {
-        "t": "-576k",
+        "t": "-579k",
         "sub": "down",
         "tone": "down"
        },
@@ -13927,7 +13927,7 @@
         "tone": "up"
        },
        {
-        "t": "+625k",
+        "t": "+600k",
         "sub": "up",
         "tone": "up"
        },
@@ -13959,7 +13959,7 @@
         "tone": "up"
        },
        {
-        "t": "+437k",
+        "t": "+387k",
         "sub": "up",
         "tone": "up"
        },
@@ -14023,7 +14023,7 @@
         "tone": "down"
        },
        {
-        "t": "-322k",
+        "t": "-243k",
         "sub": "down",
         "tone": "down"
        },
@@ -14114,15 +14114,15 @@
      ],
      [
       "Hierarchical Bayesian's plan",
-      "Hierarchical Bayesian +10.5M (+6.97M to +13.9M); PyMC-Marketing +4.72M (+1.57M to +6.91M); Meridian +7.97M (+6.06M to +10.3M)."
+      "Hierarchical Bayesian +10.5M (+6.97M to +13.9M); PyMC-Marketing +4.25M (+1.72M to +6.80M); Meridian +7.97M (+6.06M to +10.3M)."
      ],
      [
       "PyMC-Marketing's plan",
-      "Hierarchical Bayesian +9.6M (+6.30M to +12.9M); PyMC-Marketing +5.48M (+2.54M to +7.73M); Meridian +6.98M (+4.71M to +9.48M)."
+      "Hierarchical Bayesian +9.5M (+6.23M to +12.8M); PyMC-Marketing +4.92M (+2.20M to +7.36M); Meridian +6.93M (+4.74M to +9.41M)."
      ],
      [
       "Meridian's plan",
-      "Hierarchical Bayesian +10.6M (+6.91M to +13.8M); PyMC-Marketing +4.61M (+1.61M to +6.95M); Meridian +8.04M (+6.04M to +10.2M)."
+      "Hierarchical Bayesian +10.6M (+6.91M to +13.8M); PyMC-Marketing +4.20M (+1.72M to +6.77M); Meridian +8.04M (+6.04M to +10.2M)."
      ]
     ],
     "table_w": 0.62,
@@ -14143,7 +14143,7 @@
    "kind": "hbars",
    "section": "appendix",
    "kicker": "A8 · REVENUE DRIVEN BY CHANNEL",
-   "headline": "TV drove the most revenue of any channel (not decision-grade); streaming video, your largest budget, drove 13.3M against 66.0M.",
+   "headline": "TV likely drove the most revenue of any channel; streaming video, your largest budget, drove 13.3M against 66.0M.",
    "headline_rule": "a8.top_vs_largest",
    "data": {
     "chart": "range_rows",
@@ -14152,83 +14152,83 @@
       "rows": [
        {
         "label": "TV",
-        "chip": "D",
+        "chip": "C",
         "value": 65984229.73949999,
-        "lo": 65934292.37100001,
+        "lo": 61245198.67145,
         "hi": 88912644.1604,
-        "text": "65.9M–88.9M",
+        "text": "61.2M–88.9M",
         "colour": "#0F766E"
        },
        {
         "label": "Paid search",
         "chip": "D",
         "value": 13292060.231,
-        "lo": 10355425.14725,
+        "lo": 10345898.8508,
         "hi": 15392954.16775,
-        "text": "10.4M–15.4M",
+        "text": "10.3M–15.4M",
         "colour": "#0F766E"
        },
        {
         "label": "Streaming video",
         "chip": "C",
         "value": 13270485.544400001,
-        "lo": 9280970.8152,
+        "lo": 10245779.5607,
         "hi": 16604522.619299999,
-        "text": "9.28M–16.6M",
+        "text": "10.2M–16.6M",
         "colour": "#0F766E"
        },
        {
         "label": "Performance Max",
         "chip": "D",
         "value": 11579808.105100002,
-        "lo": 7920706.5540000005,
+        "lo": 8349349.465,
         "hi": 20967799.23735,
-        "text": "7.92M–21.0M",
+        "text": "8.35M–21.0M",
         "colour": "#0F766E"
        },
        {
         "label": "Radio & print",
         "chip": "C",
         "value": 11050366.3445,
-        "lo": 8433620.5064,
+        "lo": 8413283.23695,
         "hi": 11081481.74735,
-        "text": "8.43M–11.1M",
+        "text": "8.41M–11.1M",
         "colour": "#0F766E"
        },
        {
         "label": "Online video",
         "chip": "C",
         "value": 9013080.63805,
-        "lo": 4814805.966349999,
+        "lo": 4902798.4657000005,
         "hi": 10053162.2318,
-        "text": "4.81M–10.1M",
+        "text": "4.90M–10.1M",
         "colour": "#0F766E"
        },
        {
         "label": "Paid social",
         "chip": "D",
         "value": 8244969.759649999,
-        "lo": 6520320.954650001,
+        "lo": 7559528.922350001,
         "hi": 10564458.36025,
-        "text": "6.52M–10.6M",
+        "text": "7.56M–10.6M",
         "colour": "#0F766E"
        },
        {
         "label": "Display",
         "chip": "C",
         "value": 5346681.840799999,
-        "lo": 4498343.460200001,
+        "lo": 4736532.961750001,
         "hi": 5913468.0902,
-        "text": "4.50M–5.91M",
+        "text": "4.74M–5.91M",
         "colour": "#0F766E"
        },
        {
         "label": "CRM",
         "chip": "D",
         "value": 4160983.96295,
-        "lo": 2004500.24095,
+        "lo": 2270249.00595,
         "hi": 42367934.0885,
-        "text": "2.00M–42.4M",
+        "text": "2.27M–42.4M",
         "colour": "#0F766E"
        },
        {
@@ -14236,8 +14236,8 @@
         "chip": "C",
         "value": 3273924.5516,
         "lo": 3054638.8411499998,
-        "hi": 9387440.94565,
-        "text": "3.05M–9.39M",
+        "hi": 10036479.9625,
+        "text": "3.05M–10.0M",
         "colour": "#0F766E"
        }
       ],
@@ -14334,7 +14334,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 1 OF 10",
-   "headline": "Streaming video returns 0.62–1.11 per $1, below profit breakeven in every model; directional (C).",
+   "headline": "Streaming video returns 0.68–1.11 per $1, below profit breakeven in every model; directional (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -14346,7 +14346,7 @@
      ],
      [
       "Revenue driven",
-      "9.28M–16.6M",
+      "10.2M–16.6M",
       "range of the three models"
      ],
      [
@@ -14368,7 +14368,7 @@
      ],
      [
       "PyMC-Marketing",
-      "0.62 (0.16–1.56)",
+      "0.68 (0.20–1.48)",
       "#6D28D9"
      ],
      [
@@ -15845,16 +15845,16 @@
         1.0
        ],
        "y": [
-        3607306.855,
-        6550983.5119,
-        8841393.2702,
-        10645458.4932,
-        12099674.8619,
-        13298565.1303,
-        14306482.1856,
-        15167962.2648,
-        16569335.6766,
-        17667471.7266
+        3698426.4635,
+        6765008.3252,
+        9177202.7384,
+        11089826.1753,
+        12638541.9568,
+        13919582.045,
+        14999295.483,
+        15923994.9873,
+        17431662.4865,
+        18615949.6227
        ],
        "sw": 2.2
       },
@@ -15955,7 +15955,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 2 OF 10",
-   "headline": "TV returns 6.13–8.26 per $1, above profit breakeven in every model; not decision-grade (D).",
+   "headline": "TV returns 5.69–8.26 per $1, above profit breakeven in every model; directional (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -15967,7 +15967,7 @@
      ],
      [
       "Revenue driven",
-      "65.9M–88.9M",
+      "61.2M–88.9M",
       "range of the three models"
      ],
      [
@@ -15989,7 +15989,7 @@
      ],
      [
       "PyMC-Marketing",
-      "6.13 (3.74–8.34)",
+      "5.69 (3.57–7.52)",
       "#6D28D9"
      ],
      [
@@ -15998,8 +15998,8 @@
       "#2563EB"
      ]
     ],
-    "grade": "D",
-    "grade_text": "To raise the grade: run a test. Held by: model agreement.",
+    "grade": "C",
+    "grade_text": "To raise the grade: run a test. Held by: identifiability, model agreement, prior knowledge.",
     "regions": [
      [
       "Atlantic",
@@ -17436,16 +17436,16 @@
         1.0
        ],
        "y": [
-        19209503.4272,
-        36968515.7293,
-        52601561.3476,
-        66066836.2857,
-        77589924.9768,
-        87460705.8582,
-        95954488.6048,
-        103308383.289,
-        115345126.8143,
-        124739481.3706
+        17863600.5983,
+        34369628.9328,
+        48891142.721,
+        61393687.9251,
+        72090523.1384,
+        81253050.9877,
+        89138008.6429,
+        95966039.202,
+        107146889.4791,
+        115880247.1051
        ],
        "sw": 2.2
       },
@@ -17511,7 +17511,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 5.14 against an average of 6.13: returns are flattening, but not decision-grade."
+      "The next dollar returns 5.14 against an average of 6.13: returns are flattening, likely."
      ],
      [
       "DATA",
@@ -17519,7 +17519,7 @@
      ],
      [
       "IMPLICATION",
-      "Test before acting on it."
+      "Use to choose tests, not to move budget."
      ]
     ],
     "footer": [
@@ -17538,7 +17538,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 3 OF 10",
-   "headline": "Performance Max returns 0.83–2.19 per $1, below profit breakeven in every model; not decision-grade (D).",
+   "headline": "Performance Max returns 0.87–2.19 per $1, below profit breakeven in every model; not decision-grade (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -17550,7 +17550,7 @@
      ],
      [
       "Revenue driven",
-      "7.92M–21.0M",
+      "8.35M–21.0M",
       "range of the three models"
      ],
      [
@@ -17572,7 +17572,7 @@
      ],
      [
       "PyMC-Marketing",
-      "0.83 (0.15–3.73)",
+      "0.87 (0.18–4.29)",
       "#6D28D9"
      ],
      [
@@ -19010,16 +19010,16 @@
         1.0
        ],
        "y": [
-        4497454.3269,
-        7947079.4774,
-        10411863.1958,
-        12189924.9174,
-        13506446.3966,
-        14507588.5673,
-        15287259.7389,
-        15907057.8926,
-        16820385.4662,
-        17451597.8276
+        4626876.1657,
+        8183194.4271,
+        10723106.9976,
+        12551431.2156,
+        13900621.533,
+        14922322.7098,
+        15714304.0179,
+        16340826.8321,
+        17257566.7308,
+        17885273.5642
        ],
        "sw": 2.2
       },
@@ -19116,7 +19116,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 4 OF 10",
-   "headline": "Display returns 0.52–0.68 per $1, below revenue breakeven in every model; directional (C).",
+   "headline": "Display returns 0.55–0.68 per $1, below revenue breakeven in every model; directional (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -19128,7 +19128,7 @@
      ],
      [
       "Revenue driven",
-      "4.50M–5.91M",
+      "4.74M–5.91M",
       "range of the three models"
      ],
      [
@@ -19150,7 +19150,7 @@
      ],
      [
       "PyMC-Marketing",
-      "0.52 (0.11–1.62)",
+      "0.55 (0.12–1.64)",
       "#6D28D9"
      ],
      [
@@ -20627,16 +20627,16 @@
         1.0
        ],
        "y": [
-        1767759.7064,
-        3325150.6682,
-        4645874.6311,
-        5765411.4047,
-        6722794.938,
-        7550042.0501,
-        8271933.6243,
-        8907505.9085,
-        9975439.4111,
-        10838072.5507
+        1821073.1183,
+        3425868.4156,
+        4785035.2136,
+        5935293.8168,
+        6917635.2856,
+        7765628.6857,
+        8505126.8287,
+        9155890.9889,
+        10248826.6088,
+        11131257.4261
        ],
        "sw": 2.2
       },
@@ -20670,7 +20670,7 @@
        "sw": 2.2
       }
      ],
-     "ymax": 11705118.354756,
+     "ymax": 12021758.020188002,
      "xticks": [
       [
        0.0,
@@ -20749,7 +20749,7 @@
      ],
      [
       "Revenue driven",
-      "10.4M–15.4M",
+      "10.3M–15.4M",
       "range of the three models"
      ],
      [
@@ -20771,7 +20771,7 @@
      ],
      [
       "PyMC-Marketing",
-      "1.38 (0.21–5.50)",
+      "1.38 (0.26–5.20)",
       "#6D28D9"
      ],
      [
@@ -22218,16 +22218,16 @@
         1.0
        ],
        "y": [
-        4777238.9946,
-        8726253.0059,
-        11736579.4622,
-        13994984.2794,
-        15700509.0473,
-        17005956.3253,
-        18020249.9846,
-        18819945.7074,
-        19976491.7498,
-        20750535.6185
+        4825006.078,
+        8804379.8391,
+        11845411.8746,
+        14135413.0891,
+        15869414.1224,
+        17198267.3198,
+        18230797.6408,
+        19044290.4131,
+        20218747.0634,
+        21002653.138
        ],
        "sw": 2.2
       },
@@ -22324,7 +22324,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 6 OF 10",
-   "headline": "Paid social returns 0.95–1.54 per $1, below profit breakeven in every model; not decision-grade (D).",
+   "headline": "Paid social returns 1.10–1.54 per $1, below profit breakeven in every model; not decision-grade (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -22336,7 +22336,7 @@
      ],
      [
       "Revenue driven",
-      "6.52M–10.6M",
+      "7.56M–10.6M",
       "range of the three models"
      ],
      [
@@ -22358,7 +22358,7 @@
      ],
      [
       "PyMC-Marketing",
-      "0.95 (0.16–4.00)",
+      "1.10 (0.27–4.53)",
       "#6D28D9"
      ],
      [
@@ -23835,16 +23835,16 @@
         1.0
        ],
        "y": [
-        3234763.3619,
-        5975830.681,
-        8177547.4527,
-        9942243.1758,
-        11372440.0263,
-        12547412.4506,
-        13525492.3405,
-        14349472.7742,
-        15654171.7303,
-        16633563.0196
+        3200601.8237,
+        5949774.9946,
+        8177735.8285,
+        9969621.6738,
+        11422299.6766,
+        12614096.8366,
+        13603902.6615,
+        14435412.2549,
+        15745915.5938,
+        16722961.5923
        ],
        "sw": 2.2
       },
@@ -23945,7 +23945,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 7 OF 10",
-   "headline": "Out of home returns 0.45–1.39 per $1, below profit breakeven in every model; directional (C).",
+   "headline": "Out of home returns 0.45–1.48 per $1, below profit breakeven in every model; directional (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -23957,7 +23957,7 @@
      ],
      [
       "Revenue driven",
-      "3.05M–9.39M",
+      "3.05M–10.0M",
       "range of the three models"
      ],
      [
@@ -23979,7 +23979,7 @@
      ],
      [
       "PyMC-Marketing",
-      "1.39 (0.49–2.59)",
+      "1.48 (0.66–2.54)",
       "#6D28D9"
      ],
      [
@@ -25456,16 +25456,16 @@
         1.0
        ],
        "y": [
-        2821495.8643,
-        5453650.0438,
-        7817850.1049,
-        9914576.6841,
-        11772206.1043,
-        13423605.2895,
-        14898692.3526,
-        16222867.1899,
-        18499345.3376,
-        20382588.9293
+        2897434.6126,
+        5599240.571,
+        8025243.391,
+        10176800.6227,
+        12083590.6962,
+        13779557.5255,
+        15295384.5179,
+        16657006.6451,
+        19000010.8078,
+        20940531.5655
        ],
        "sw": 2.2
       },
@@ -25499,7 +25499,7 @@
        "sw": 2.2
       }
      ],
-     "ymax": 22013196.043644,
+     "ymax": 22615774.09074,
      "xticks": [
       [
        0.0,
@@ -25566,7 +25566,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 8 OF 10",
-   "headline": "Online video returns 0.81–1.69 per $1, below profit breakeven in every model; directional (C).",
+   "headline": "Online video returns 0.82–1.69 per $1, below profit breakeven in every model; directional (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -25578,7 +25578,7 @@
      ],
      [
       "Revenue driven",
-      "4.81M–10.1M",
+      "4.90M–10.1M",
       "range of the three models"
      ],
      [
@@ -25600,7 +25600,7 @@
      ],
      [
       "PyMC-Marketing",
-      "0.81 (0.19–2.27)",
+      "0.82 (0.20–2.32)",
       "#6D28D9"
      ],
      [
@@ -27060,16 +27060,16 @@
         1.0
        ],
        "y": [
-        1765276.5242,
-        3343700.4489,
-        4694633.9134,
-        5841179.5016,
-        6817261.8712,
-        7653835.8299,
-        8376383.4558,
-        9005264.001,
-        10043362.5567,
-        10862048.1436
+        1884863.3237,
+        3565507.2417,
+        5000755.8533,
+        6217020.7836,
+        7251298.8247,
+        8136944.6621,
+        8901264.5978,
+        9566005.9319,
+        10662125.953,
+        11525285.5389
        ],
        "sw": 2.2
       },
@@ -27162,7 +27162,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 9 OF 10",
-   "headline": "Radio & print returns 2.66–3.50 per $1, above profit breakeven in every model; directional (C).",
+   "headline": "Radio & print returns 2.65–3.50 per $1, above profit breakeven in every model; directional (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -27174,12 +27174,12 @@
      ],
      [
       "Revenue driven",
-      "8.43M–11.1M",
+      "8.41M–11.1M",
       "range of the three models"
      ],
      [
       "Next $1 returns",
-      "2.29",
+      "2.33",
       "middle of the models"
      ],
      [
@@ -27196,7 +27196,7 @@
      ],
      [
       "PyMC-Marketing",
-      "2.66 (1.75–3.74)",
+      "2.65 (1.87–3.75)",
       "#6D28D9"
      ],
      [
@@ -28673,16 +28673,16 @@
         1.0
        ],
        "y": [
-        2367790.9724,
-        4624107.0089,
-        6710052.7491,
-        8617155.7067,
-        10361388.4699,
-        11964959.3301,
-        13448661.6272,
-        14829794.9281,
-        17336886.822,
-        19566749.1928
+        2399556.383,
+        4686092.1644,
+        6800447.1787,
+        8734392.0159,
+        10504131.4866,
+        12132036.3805,
+        13639010.2847,
+        15042429.3071,
+        17591359.6037,
+        19859741.8343
        ],
        "sw": 2.2
       },
@@ -28752,7 +28752,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 2.29 against an average of 3.49: returns are flattening, likely."
+      "The next dollar returns 2.33 against an average of 3.49: returns are flattening, likely."
      ],
      [
       "DATA",
@@ -28779,7 +28779,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 10 OF 10",
-   "headline": "CRM returns 1.49–31.4 per $1, around profit breakeven; not decision-grade (D).",
+   "headline": "CRM returns 1.68–31.4 per $1, around profit breakeven; not decision-grade (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -28791,7 +28791,7 @@
      ],
      [
       "Revenue driven",
-      "2.00M–42.4M",
+      "2.27M–42.4M",
       "range of the three models"
      ],
      [
@@ -28813,7 +28813,7 @@
      ],
      [
       "PyMC-Marketing",
-      "1.49 (0.24–9.09)",
+      "1.68 (0.36–8.39)",
       "#6D28D9"
      ],
      [
@@ -30273,16 +30273,16 @@
         1.0
        ],
        "y": [
-        1019371.6269,
-        1956755.1025,
-        2778053.8142,
-        3482229.477,
-        4081013.1531,
-        4589278.8898,
-        5021341.6855,
-        5389761.4469,
-        5976241.6021,
-        6413270.7006
+        991996.8448,
+        1907546.2123,
+        2712464.1507,
+        3404276.3961,
+        3993579.8437,
+        4494473.0935,
+        4920737.583,
+        5284555.057,
+        5864386.1041,
+        6297038.5762
        ],
        "sw": 2.2
       },
@@ -30767,7 +30767,7 @@
        },
        {
         "t": "",
-        "chip": "D"
+        "chip": "C"
        }
       ]
      },
@@ -30791,7 +30791,7 @@
        },
        {
         "t": "",
-        "chip": "D"
+        "chip": "C"
        }
       ]
      },
@@ -31546,7 +31546,7 @@
        },
        {
         "t": "",
-        "chip": "D"
+        "chip": "C"
        }
       ]
      },
@@ -31865,13 +31865,13 @@
         "t": "Usable with caution"
        },
        {
-        "t": "1.015"
+        "t": "1.0103"
        },
        {
-        "t": "1"
+        "t": "0"
        },
        {
-        "t": "1.92 (1.49–2.43)"
+        "t": "1.89 (1.54–2.42)"
        }
       ]
      },

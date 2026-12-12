@@ -82,10 +82,22 @@ def rhat_status(h: dict) -> str:
     return rhat_check(float(h["max_r_hat"]))["status"]
 
 
+def rhat_text(rhat: float) -> str:
+    """R-hat to 3 decimals, with more only when 3 would print a threshold
+    the value is above: 1.0103 is "1.0103", never "1.010" beside REVIEW. One
+    formatter for the standard's message, the dashboard and the report."""
+    rhat = float(rhat)
+    for nd in range(3, 16):
+        s = f"{rhat:.{nd}f}"
+        if not any(rhat > t and float(s) <= t for t in (RHAT_PASS, RHAT_REVIEW)):
+            return s
+    return repr(rhat)
+
+
 def rhat_check(rhat: float, parameter: str | None = None) -> dict:
     st = "PASS" if rhat <= RHAT_PASS else "REVIEW" if rhat <= RHAT_REVIEW else "FAIL"
     where = f" ({parameter})" if parameter else ""
-    msg = f"Max R-hat is {rhat:.3f}{where}"
+    msg = f"Max R-hat is {rhat_text(rhat)}{where}"
     msg += {"PASS": f", at most {RHAT_PASS}.",
             "REVIEW": f": above {RHAT_PASS}, so the chains aren't fully converged; run "
                       "longer chains before trusting the intervals.",

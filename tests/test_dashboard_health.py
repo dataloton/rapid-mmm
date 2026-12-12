@@ -30,7 +30,7 @@ from rapid_mmm.results import MMMResults
 
 def test_a_run_file_gives_the_reports_names_and_inputs():
     r = load_run(E / "report.json")
-    assert r.labels == {"hb_fit": "Hierarchical Bayesian", "pymc_fit": "PyMC-Marketing",
+    assert r.labels == {"hb_fit": "Hierarchical Bayesian", "pymc_likelihood": "PyMC-Marketing",
                         "meridian_fit": "Meridian", "meridian_calibrated": "Meridian (calibrated)"}
     assert r.models.names == list(r.labels)
     assert r.grades and r.readout_checks
@@ -278,6 +278,11 @@ def test_business_e_with_run_leaves_out_its_failed_fit_everywhere(node, tmp_path
             assert name not in blob and "calibrated" not in blob.lower(), (tab, c["id"])
         if tab not in ("overview", "health"):
             assert name not in " ".join(t["visible"] + t["hover"]), tab
-    assert got["tabs"]["overview"]["visible"][0] == "Left out:"
-    assert got["tabs"]["overview"]["visible"][1].startswith(f"{name} fails ")
+    # Only business E's synthetic-business note (its run file's flag) comes
+    # before the notice.
+    from rapid_mmm.dashboard import SYNTHETIC_NOTE
+    vis = got["tabs"]["overview"]["visible"]
+    i = vis.index("Left out:")
+    assert vis[:i] == [SYNTHETIC_NOTE, "Read the case study", "."]
+    assert vis[i + 1].startswith(f"{name} fails ")
     assert f"{name}: left out" in got["tabs"]["health"]["visible"]

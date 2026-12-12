@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 from statistics import median
 
+from ..compare import agreement_clause, agreement_tag, named_verdict
 from . import fmt, rules
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
 from .model import Slide
@@ -902,26 +903,44 @@ def investment_map(f: Facts) -> Slide:
 
 def diverge(f: Facts) -> Slide:
     rows = []
-    verdicts = {}
+    verdicts, apart = {}, {}
+    engine_of = {m.key: ENGINE_LABEL.get(m.engine, m.engine) for m in f.models}
     for c in f.channels:
-        v = None
+        v = odd = None
         for m in ((f.inp.grades or {}).get("models") or {}).values():
             a = (((m.get("channels") or {}).get(c) or {}).get("components") or {}).get("agreement") or {}
             v = (a.get("value") or {}).get("verdict") or v
+            odd = (a.get("value") or {}).get("outlier") or odd
+        # Grading's "outlier": the models disagree, with one engine apart
+        # from the others, who agree. Named on the slide as in the grade,
+        # in the wording the dashboard uses (compare.named_verdict).
+        v, who = named_verdict(v, odd, engine_of.get)
+        if who:
+            apart[c] = who
         verdicts[c] = v
-        tag = {"disagree": ["diverge", "#DC2626"], "agree": ["agree", "#15803D"],
-               "inconclusive": ["too wide to compare", "#64748B"]}.get(v, ["not compared", "#64748B"])
+        colour = {"disagree": "#DC2626", "agree": "#15803D", "outlier": "#B45309"}.get(v, "#64748B")
+        tag = [agreement_tag(v, who), colour]
         rows.append({"channel": f.lab(c), "tag": tag,
                      "points": [{"engine": m.engine, "colour": ENGINE_COLOUR.get(m.engine, "#64748B"),
                                  "value": m.channels[c].roi} for m in f.models]})
     dis = [c for c in f.channels if verdicts[c] == "disagree"]
     agree = [c for c in f.channels if verdicts[c] == "agree"]
+    by_engine = {}
+    for c in f.channels:
+        if c in apart:
+            by_engine.setdefault(apart[c], []).append(c)
+    def clause(v, cs, who=None):
+        s = agreement_clause(v, f.lows(cs), len(cs), who)
+        return s[:1].upper() + s[1:]
     if dis:
-        head = (f"The models diverge on {f.lows(dis)}: "
+        head = (clause("disagree", dis) + ": "
                 f"{'the channel' if len(dis) == 1 else 'the channels'} where a test, not a model, has to decide.")
+    elif by_engine:
+        head = "; ".join(clause("outlier", cs, e) for e, cs in by_engine.items())
+        head += (f"; {agreement_clause('agree', f.lows(agree), len(agree))}." if agree else
+                 ": a test, not a model, has to decide.")
     elif agree:
-        head = (f"The models agree on {f.lows(agree)}; on the rest their ranges are too wide to "
-                "compare.")
+        head = clause("agree", agree) + "; on the rest their ranges are too wide to compare."
     else:
         head = "The models' ranges are too wide to compare on any channel; tests have to decide."
     blind = [c for c in f.channels if any(
@@ -940,8 +959,9 @@ def diverge(f: Facts) -> Slide:
                        "legend": [[ENGINE_LABEL.get(m.engine, m.engine), ENGINE_COLOUR.get(m.engine, "#64748B")]
                                   for m in f.models],
                        "side": side},
-                 footnotes=["Diverge / agree / too wide to compare: the grades' agreement rule on the models' "
-                            "90% ranges."])
+                 footnotes=[("Diverge / agree / one model apart / too wide to compare" if apart else
+                             "Diverge / agree / too wide to compare")
+                            + ": the grades' agreement rule on the models' 90% ranges."])
 
 
 def curves(f: Facts) -> Slide:

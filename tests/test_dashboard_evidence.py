@@ -18,6 +18,7 @@ REQUIRE_NODE=1, as in CI.
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 
 import pytest
@@ -128,13 +129,14 @@ def test_calibration_names_the_test_and_how_on_screen(page_calibrated, page_a):
     assert "not calibrated" in a
 
 
-def _calibration_row(page, channel):
+def _calibration_row(page, channel, n=7):
     """The calibration table's row for ``channel``, as on screen: the label,
-    then each model's cell (badge mark, badge word, text)."""
+    then each model's cell (badge mark, badge word if any, text): ``n``
+    items in all."""
     vis = page["tabs"]["channels"]["visible"]
     start = vis.index("Calibration with experiments")
     i = vis.index(channel, start)
-    return vis[i:i + 7]
+    return vis[i:i + n]
 
 
 def test_a_set_aside_test_reads_refused_and_no_test_reads_not_calibrated(page_calibrated, run_e):
@@ -151,8 +153,10 @@ def test_a_set_aside_test_reads_refused_and_no_test_reads_not_calibrated(page_ca
     cal = build_payload(ModelSet({"pymc_likelihood": pymc}), None, run_e)["calibration"]["pymc_likelihood"]
     olv, crm = cal["channels"]["olv"], cal["channels"]["crm"]
     assert olv["status"] == "refused" and olv["text"] == "refused: no usable test"
-    reason = next(n for n in pymc.calibration_experiments["notes"] if "e-olv-heavy-up-ontario" in n)
-    assert olv["refused"] == [{"test": "e-olv-heavy-up-ontario", "reason": reason.split("calibration: ", 1)[1]}]
+    # The register's reason (A15's wording), not the export's own note.
+    assert olv["refused"] == [{"test": "e-olv-heavy-up-ontario", "reason":
+                               "Set aside in the registry before calibration. Its 90% range includes zero. "
+                               "The region drifted -0.49% against the others before the test."}]
     assert crm == {"status": "not calibrated", "text": "not calibrated"}
     # On screen: both fits' cells, OLV refused and CRM not calibrated.
     assert _calibration_row(page_calibrated, "Online video") == [
@@ -164,21 +168,27 @@ def test_a_set_aside_test_reads_refused_and_no_test_reads_not_calibrated(page_ca
 
 
 def test_a_fit_with_calibration_off_says_so_on_every_channel(page_e, run_e):
-    """Business E's run-file fits had registry calibration switched off: every
-    channel, OLV (a test set aside elsewhere) and CRM (no test) alike, reads
-    "not calibrated (calibration off for this fit)", never the wording of a
-    channel with no registered test."""
+    """Fits with registry calibration switched off (E's hb_fit, meridian_fit
+    and the replaced pymc_fit): every channel, OLV (a test set aside
+    elsewhere) and CRM (no test) alike, reads "not calibrated (calibration
+    off for this fit)", never the wording of a channel with no registered
+    test. On E's page the run's PyMC-Marketing fit searched the registry, so
+    one row shows both wordings side by side."""
     off = "not calibrated (calibration off for this fit)"
-    for m in ("hb_fit", "pymc_fit", "meridian_fit"):
-        ce = run_e.models.models[m].calibration_experiments
+    ms = ModelSet({m: MMMResults.load(E / m) for m in ("hb_fit", "pymc_fit", "meridian_fit")})
+    for m, r in ms.models.items():
+        ce = r.calibration_experiments
         assert ce["registry"] is None and "switched off" in " ".join(ce["notes"]), m
-    cal = build_payload(run_e.models, run_e.labels, run_e)["calibration"]
-    for m in ("hb_fit", "pymc_fit", "meridian_fit"):
-        assert {c: s["text"] for c, s in cal[m]["channels"].items()} == \
-            {c: off for c in run_e.models.models[m].list_channels()}, m
-    assert _calibration_row(page_e, "Online video") == ["Online video", "–", off, "–", off, "–", off]
-    assert _calibration_row(page_e, "CRM") == ["CRM", "–", off, "–", off, "–", off]
-    assert "not calibrated" not in page_e["tabs"]["channels"]["visible"]
+    cal = build_payload(ms, None, run_e)["calibration"]
+    for m, r in ms.models.items():
+        assert {c: s["text"] for c, s in cal[m]["channels"].items()} == {c: off for c in r.list_channels()}, m
+    # The page's columns: the run's models less meridian_calibrated (FAIL, left out).
+    assert [m for m in run_e.labels if m != "meridian_calibrated"] == ["hb_fit", "pymc_likelihood", "meridian_fit"]
+    assert _calibration_row(page_e, "Online video", 8) == [
+        "Online video", "–", off, "!", "refused", "refused: no usable test", "–", off]
+    assert _calibration_row(page_e, "CRM") == ["CRM", "–", off, "–", "not calibrated", "–", off]
+    assert _calibration_row(page_e, "TV", 8) == [
+        "TV", "–", off, "✓", "calibrated", "calibrated by e-tv-go-dark-atlantic, in-model", "–", off]
 
 
 # ---------- fix 4: holdout not clean, beside every ROI and fit figure
@@ -283,3 +293,147 @@ def test_without_grades_every_channel_number_says_not_graded(page_a):
         assert "estimate (curve not graded)" in [d["label"] for d in c["datasets"]], c["id"]
     assert "Not graded: this page was built without a grades file, so no channel's evidence is graded." \
         in page_a["tabs"]["channels"]["visible"]
+
+
+# ---------- a run the report accepts builds a page
+
+def test_a_run_with_fits_on_different_data_builds_without_a_comparison(node, tmp_path):
+    """Business D's run: Meridian (11C) was fitted on its region-masked
+    meridian_weekly.csv, the others on weekly.csv. The report reads the run;
+    the page must too, with no Compare tab and the reason on the overview,
+    while compare_models itself still refuses."""
+    from rapid_mmm.compare import compare_models
+    from rapid_mmm.dashboard import build
+    run = load_run(ROOT / "data" / "business_d" / "report.json")
+    with pytest.raises(ValueError, match="fitted on different data"):
+        compare_models(run.models.models)
+    page = read_page(node, build(None, tmp_path, run=ROOT / "data" / "business_d" / "report.json"))
+    assert "compare" not in page["tabs"] and "overview" in page["tabs"]
+    assert ("These models aren't compared with each other: they were fitted on different data files "
+            "(Hierarchical Bayesian and PyMC-Marketing on weekly.csv; Meridian on meridian_weekly.csv). "
+            "Each model's own numbers stand; read differences between them with that in mind.") \
+        in page["tabs"]["overview"]["visible"]
+
+
+# ---------- one agreement wording for the report and the page
+
+def test_channels_tab_names_the_outlier_as_the_cross_check_slide_does(page_e, run_e):
+    """Business E's TV: HB and PyMC-Marketing agree, Meridian is apart. The
+    Channels tab says so in slide 11's words, not "they disagree on TV"."""
+    from rapid_mmm.report import build_report
+    for tab in ("channels", "compare"):
+        vis = " ".join(page_e["tabs"][tab]["visible"])
+        assert "; Meridian sits apart from the other models on TV;" in vis, tab
+        assert "disagree on TV" not in vis and "diverge on TV" not in vis, tab
+    slide = next(s for s in build_report(E / "report.json").slides if s.kind == "diverge")
+    assert slide.headline.startswith("Meridian sits apart from the other models on TV")
+
+
+def test_every_agreement_verdict_has_wording():
+    from rapid_mmm.compare import agreement_clause, agreement_tag, named_verdict
+    name = {"meridian_fit": "Meridian"}.get
+    assert named_verdict("outlier", "meridian_fit", name) == ("outlier", "Meridian")
+    assert named_verdict("disagree", "meridian_fit", name) == ("outlier", "Meridian")
+    assert named_verdict("outlier", "robyn_fit", name) == ("disagree", None)
+    assert named_verdict(None, None, name) == (None, None)
+    assert agreement_tag("outlier", "Meridian") == "Meridian apart" and agreement_tag(None) == "not compared"
+    assert agreement_clause("inconclusive", "CRM", 1) == "CRM is too wide to compare"
+    for f in (lambda: named_verdict("split", None, name), lambda: agreement_tag("split"),
+              lambda: agreement_clause("split", "TV", 1)):
+        with pytest.raises(ValueError, match="no wording"):
+            f()
+
+
+# ---------- a synthetic business says so, and only then
+
+CASE_STUDY = "https://github.com/dataloton/rapid-mmm/blob/main/docs/case-study.md"
+
+
+def test_only_a_run_marked_synthetic_opens_with_the_synthetic_note(node, page_a, page_e, tmp_path_factory):
+    """Business E's run file says "synthetic": true with its case-study
+    link, so E's Overview opens with the note and the link. Sample A,
+    sample B and business D's run carry no flag, so no page of theirs has
+    the note, on any tab."""
+    from rapid_mmm.dashboard import SYNTHETIC_NOTE, build
+    assert SYNTHETIC_NOTE == ("Synthetic business: the true returns are known. "
+                              "The case study shows where these models are wrong.")
+    ov = page_e["tabs"]["overview"]
+    assert ov["visible"][0] == SYNTHETIC_NOTE
+    assert {"text": "Read the case study", "href": CASE_STUDY} in ov["links"]
+    others = {"sample_a": page_a,
+              "sample_b": read_page(node, build(str(ROOT / "data" / "hb" / "models.json"),
+                                                tmp_path_factory.mktemp("sb"))),
+              "business_d": read_page(node, build(None, tmp_path_factory.mktemp("d"),
+                                                  run=ROOT / "data" / "business_d" / "report.json"))}
+    for name, page in others.items():
+        assert not any("Synthetic business" in s for s in _all_text(page)), name
+        assert not any(link["href"] == CASE_STUDY for t in page["tabs"].values() for link in t["links"]), name
+
+
+def test_a_synthetic_flag_needs_an_https_case_study_link():
+    from rapid_mmm.dashboard import synthetic_flag
+    assert synthetic_flag({}) is None
+    assert synthetic_flag({"synthetic": "yes", "case_study": CASE_STUDY}) is None
+    assert synthetic_flag({"synthetic": True, "case_study": CASE_STUDY})["case_study"] == CASE_STUDY
+    for bad in (None, "docs/case-study.md", "javascript:alert(1)"):
+        with pytest.raises(ValueError, match="case_study"):
+            synthetic_flag({"synthetic": True, "case_study": bad})
+
+
+def test_the_published_sample_page_links_to_business_e(node, page_e, tmp_path):
+    """The sample page, built with the arguments pages.yml passes (both
+    datasets and --link), links to business E's page by a path relative to
+    itself, so it resolves under the Pages project folder; a page built
+    without --link has no header links."""
+    from rapid_mmm.dashboard import main
+    text = "Business E (synthetic): three engines, grades and experiments"
+    main(["--out", str(tmp_path),
+          "--dataset", "a", "Sample business A: 3 engines", str(ROOT / "data"),
+          "--dataset", "b", "Sample business B: hb with geo and creatives",
+          str(ROOT / "data" / "hb" / "models.json"),
+          "--link", text, "business-e/"])
+    page = read_page(node, tmp_path / "index.html")
+    assert page["header_links"] == [{"text": text, "href": "business-e/"}]
+    assert page_e["header_links"] == []
+
+
+def test_a_link_href_is_relative_or_https():
+    from rapid_mmm.dashboard import page_links
+    assert page_links([("E", "business-e/"), ("Repo", CASE_STUDY)])[1]["href"] == CASE_STUDY
+    assert page_links(None) == []
+    # "/business-e/" would leave the Pages project folder for the domain root.
+    for bad in (("E", "/business-e/"), ("E", "javascript:alert(1)"), ("E", "http://example.com"),
+                ("E", "//example.com"), (" ", "business-e/")):
+        with pytest.raises(ValueError, match="link"):
+            page_links([bad])
+
+
+# ---------- no answer key on any page
+
+ANSWER_KEY = re.compile(r"truth|true lift", re.I)
+
+
+def _all_text(page) -> list[str]:
+    out = [page.get("subtitle") or ""] + list(page.get("controls") or [])
+    for t in page["tabs"].values():
+        out += [t.get("title") or ""] + t["visible"] + t["hover"] + t["collapsed"]
+        for c in t["charts"]:
+            out += [str(c.get("title") or "")] + [str(x) for x in c.get("labels") or []]
+            out += [str(d.get("label") or "") for d in c.get("datasets") or []]
+    return out
+
+
+def test_no_page_mentions_the_answer_key(node, page_a, page_e, page_calibrated, tmp_path_factory):
+    """No visible, hover, collapsed or chart text on any sample page says
+    "truth" or "true lift": a public page that quotes the answer key reads as
+    if the model saw it. The likelihood fits' exports name test_truth.json in
+    their set-aside notes, so page_calibrated is the page that can fail."""
+    from rapid_mmm.dashboard import build
+    pages = {"sample_a": page_a, "business_e_run": page_e, "business_e_likelihood": page_calibrated}
+    pages["sample_b"] = read_page(node, build(str(ROOT / "data" / "hb" / "models.json"),
+                                              tmp_path_factory.mktemp("sample_b")))
+    notes = " ".join(MMMResults.load(E / "pymc_likelihood").calibration_experiments["notes"])
+    assert ANSWER_KEY.search(notes)    # the exports do say it; the page must not
+    for name, page in pages.items():
+        hits = [s for s in _all_text(page) if ANSWER_KEY.search(s)]
+        assert not hits, (name, hits)

@@ -119,6 +119,55 @@ def _outlier(names: list[str], pairs: dict[str, str]) -> str | None:
     return found[0] if len(found) == 1 else None
 
 
+# One wording for the agreement verdicts, shared by the report's cross-check
+# slide and the dashboard's Channels tab. Grading stores "outlier" where
+# channel_verdict says "disagree" with an outlier; both mean one model apart
+# from the others, who agree.
+AGREEMENT_TAGS = {"disagree": "diverge", "agree": "agree", "inconclusive": "too wide to compare"}
+
+
+def named_verdict(verdict: str | None, outlier: str | None, name) -> tuple[str | None, str | None]:
+    """(verdict, outlier's display name). A disagreement with an outlier that
+    ``name`` can name is "outlier"; one it can't name reads "disagree"
+    (still true). None (not compared) stays None; any other verdict without
+    wording raises, rather than falling through to "not compared"."""
+    if verdict is None:
+        return None, None
+    if verdict in ("outlier", "disagree") and outlier:
+        who = name(outlier)
+        return ("outlier", who) if who else ("disagree", None)
+    if verdict == "outlier":
+        return "disagree", None
+    if verdict not in AGREEMENT_TAGS:
+        raise ValueError(f"no wording for the agreement verdict {verdict!r}")
+    return verdict, None
+
+
+def agreement_tag(verdict: str | None, apart: str | None = None) -> str:
+    """The short tag for a channel's row: "Meridian apart", "diverge", ..."""
+    if verdict is None:
+        return "not compared"
+    if verdict == "outlier":
+        return f"{apart} apart"
+    if verdict not in AGREEMENT_TAGS:
+        raise ValueError(f"no wording for the agreement verdict {verdict!r}")
+    return AGREEMENT_TAGS[verdict]
+
+
+def agreement_clause(verdict: str, channels: str, n: int, apart: str | None = None) -> str:
+    """A clause naming ``channels`` (already joined, ``n`` of them) under one
+    verdict, for a headline or a takeaway."""
+    if verdict == "disagree":
+        return f"the models diverge on {channels}"
+    if verdict == "outlier":
+        return f"{apart} sits apart from the other models on {channels}"
+    if verdict == "agree":
+        return f"the models agree on {channels}"
+    if verdict == "inconclusive":
+        return f"{channels} {'is' if n == 1 else 'are'} too wide to compare"
+    raise ValueError(f"no wording for the agreement verdict {verdict!r}")
+
+
 def _min_overlap(rows, pairs, key) -> float:
     return round(min(overlap_share(rows[a][key], rows[b][key]) for a, b in pairs), 4)
 
@@ -263,6 +312,23 @@ def _window_text(w) -> str:
     return str(w)
 
 
+def data_files(models: dict[str, MMMResults]) -> dict[str, list[str]] | None:
+    """When the models' recorded data fingerprints differ, each data file's
+    name and the models fitted on it (``{"weekly.csv": ["hb", ...], ...}``);
+    None when they agree or too few are recorded to tell."""
+    known = {m: r.data_fingerprint for m, r in models.items()
+             if r.data_fingerprint and r.data_fingerprint.get("sha256")}
+    if len({fp["sha256"] for fp in known.values()}) < 2:
+        return None
+    names = {fp["sha256"]: fp.get("file") or "a data file" for fp in known.values()}
+    if len(set(names.values())) < len(names):     # one name, different contents
+        names = {s: f"{n} ({s[:12]})" for s, n in names.items()}
+    out: dict[str, list[str]] = {}
+    for m, fp in known.items():
+        out.setdefault(names[fp["sha256"]], []).append(m)
+    return out
+
+
 def compare_models(models: dict[str, MMMResults],
                    max_change_pct: float | None = None, objective: str = "mean",
                    min_prob_gain: float | None = None,
@@ -278,7 +344,7 @@ def compare_models(models: dict[str, MMMResults],
 
     prints = {m: r.data_fingerprint for m, r in models.items()}
     known = {m: fp for m, fp in prints.items() if fp and fp.get("sha256")}
-    if len({fp["sha256"] for fp in known.values()}) > 1:
+    if data_files(models):
         raise ValueError(
             "These models were fitted on different data, so comparing them would mislead: "
             + "; ".join(f"{m}: {_fp(fp)}" for m, fp in known.items())

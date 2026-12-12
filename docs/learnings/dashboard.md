@@ -150,3 +150,78 @@ Decode Node's output as UTF-8 explicitly. Windows defaults to cp1252,
 which turns the page's R² into "RÂ²" without any replacement character, so
 a check for U+FFFD alone would pass on garbled text. The test checks that R²
 itself comes through.
+
+## Export notes are not client text
+
+Business E's in-model fits record why each registered test was set aside,
+in `calibration_experiments.notes`. Those notes are my analyst's record: two
+of them compare the readout with "the generator's true lift" and name
+`test_truth.json`. The dashboard quoted them in its "Tests set aside" list,
+so a public page read as if the model had seen the answer. Pages and slides
+now give the register's reason (the report's A15 wording), and a test scans
+every sample page's visible, hover, collapsed and chart text, and every
+report slide, for "truth" and "true lift". It failed once with the notes
+put back.
+
+## A rounded value must not cross its threshold
+
+The standard calls R-hat above 1.01 REVIEW. Business E's calibrated
+PyMC-Marketing fit has 1.0103, which printed as "1.010" beside REVIEW and
+read as a pass. `health_rules.rhat_text` prints 3 decimals, and more only
+when 3 would round onto a threshold the value is above. The standard's
+message, the dashboard and the report's A17 all use it, and a test checks
+every committed export's printed R-hat falls on the side of its status.
+
+## A page for fits on different data
+
+`compare_models` refuses models whose data fingerprints differ, and the
+dashboard called it on every page with two models or more. Business D's
+run file pairs Meridian, fitted on `meridian_weekly.csv` (D's data with the
+anomaly region-weeks masked), with hb and PyMC-Marketing on `weekly.csv`.
+The report reads that run, since it never calls `compare_models`, but
+`--run` stopped with the comparison's error. I found it only when a test
+tried every run file. Such a page now shows each model, has no Compare
+tab, and says on the overview which models used which file. The Channels
+tab still shows their ROIs side by side, as the report does.
+
+## A calibrated fit can raise agreement without getting closer to the truth
+
+Replacing E's uncalibrated PyMC-Marketing fit with the one calibrated by
+the TV go-dark moved its TV return from 6.13 (3.74–8.34) to 5.69
+(3.57–7.52). Hierarchical Bayesian and PyMC-Marketing then agree on TV, so
+Meridian becomes the outlier and TV's agreement component rises from D to
+C. TV's true switch-off return is 3.34, below every engine's interval
+before and after. The go-dark measures the experiment, not switch-off ROI,
+so calibrating on it can't fix the shared overstatement; read a grade
+change against the known answer before publishing it.
+
+## Links between published pages are relative
+
+The dashboard is published as a GitHub Pages project site, under
+`/rapid-mmm/`. A link to `/business-e/` would leave that folder for the
+domain's root and find nothing, so `page_links` accepts an href only if
+it's relative to the page (`business-e/`) or https. The same check
+refuses `javascript:` and `//host` links. A synthetic business's note
+links to the case study by its https address on GitHub, because the
+Pages site doesn't serve `docs/`. The page reader
+(`tests/js/page_text.js`) records each tab's links and the header's
+links, so a test can check the href a reader would follow.
+
+## One long word widens a grid on a phone
+
+*2026-12-12, v0.11.* At 390 px business E's Model health tab scrolled
+sideways (459 px). PyMC-Marketing's R-hat line names its worst parameter,
+`intercept_latent_process_raw_hsgp_coefs_offset`, one unbreakable word,
+and `dl.meta`'s `1fr` column can't shrink below its content's minimum.
+The column is now `minmax(0, 1fr)` and its values take
+`overflow-wrap: anywhere`; cards take `overflow-wrap: break-word`. The
+same minimum-content rule made the Compare tab 467–540 px wide (the
+phone grid's `1fr` sized each card to its content), and kept the sample
+page's Dataset dropdown 2 px past the screen: a flex item (the header's
+controls, then their label) doesn't shrink below its content unless it
+has `min-width: 0`, and the select's 6 px margin sits outside its
+`max-width`. Fixing the select alone did nothing; each box from the
+overflowing element up to the page needed it. The page reader runs no
+layout, so this is checked by eye: measure `scrollWidth` against the
+viewport on every tab of every page at 390 px, and compare it with the
+same page's `clientWidth` (a scrollbar changes the latter between tabs).

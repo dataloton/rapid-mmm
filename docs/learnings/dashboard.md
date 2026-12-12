@@ -76,3 +76,24 @@ a font host. Keep every colour variable in `style.css` a six-digit hex value:
 `app.js` reads them for Chart.js and appends an alpha (`css("--muted") + "99"`),
 which breaks silently with `rgb()` or named colours. Charts keep the Okabe-Ito
 channel palette for colour-blind readers; a restyle changes the page around them.
+
+## Check what the reader sees, not what the payload holds
+
+*2026-12-13, v0.11.* The page builds itself in `app.js`, so the payload can
+hold a sentence that never reaches the screen, or reaches it only on hover.
+Business E's calibration note was one: it sat in a `title` attribute. A
+claim about what the dashboard shows needs the page as a reader sees it.
+
+`tests/js/page_text.js` runs a built page's own scripts in Node against a
+small fake DOM written for them, with no new dependency. It opens every tab
+and returns each tab's visible text, apart from hover-only titles and hidden
+elements. A Chart.js stand-in draws nothing but records every live chart:
+its tab, title, axis titles, labels, dataset labels and data. It also runs
+each chart's tooltip callbacks and its plugins' drawing calls, to record the
+text they would show. `tests/test_dashboard_page.py` checks the reader on a
+made-up page with a known answer, then on sample A and business E.
+
+Decode Node's output as UTF-8 explicitly. Windows defaults to cp1252,
+which turns the page's R² into "RÂ²" without any replacement character, so
+a check for U+FFFD alone would pass on garbled text. The test checks that R²
+itself comes through.

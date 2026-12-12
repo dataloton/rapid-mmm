@@ -77,6 +77,31 @@ a font host. Keep every colour variable in `style.css` a six-digit hex value:
 which breaks silently with `rgb()` or named colours. Charts keep the Okabe-Ito
 channel palette for colour-blind readers; a restyle changes the page around them.
 
+## Plant a failed model whose numbers are its own
+
+*2026-12-13, v0.11.* To show a failed model reaches no number on the page,
+plant one and compare the page with and without it. My first idea was to copy
+one of sample A's models and give it a failing R-hat. That can't show a leak:
+its numbers are already on the page under the passing original. The planted
+model is business E's PyMC-Marketing fit instead, with an R-hat of 3.8. Its
+channels and ROIs are its own, so any of them on sample A's page would be a
+leak.
+
+The test reads both pages as a reader sees them. Every chart's data, labels,
+tooltips and annotations must be identical. Each tab's text must be identical
+too, apart from the overview's "Left out" notice and the failed model's card
+at the end of the health tab. Planted first, the model would have been the
+default, so the test also covers falling back to the first model that passes.
+Business E's run file gives a real case: its calibrated Meridian fit fails the
+standard, and the dashboard leaves out exactly the fits the report does.
+
+The first fail-once run let the two main tests through. They found sample A
+through the package's default data folder, and in a broken copy of `src/`
+that folder doesn't exist. So both tests errored in every broken copy
+instead of failing, and the break meant for them (comparing all four
+models) passed unnoticed. They now name `data/models.json` themselves.
+Before counting a fail-once, I check that it reports failures, not errors.
+
 ## Check what the reader sees, not what the payload holds
 
 *2026-12-13, v0.11.* The page builds itself in `app.js`, so the payload can

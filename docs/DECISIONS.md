@@ -759,6 +759,11 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected:** fewer regions on slide 13 (four is what the reference shows); a shorter flag text such as "beyond data" (it would change the wording on every slide that uses the flag); dropping the model-by-model line from the cards (it is the cards' agreement evidence).
 - **Where:** `report.draw_appendix` (`BUSINESS_MIN_TEXT`, `table(min_text=, compact=)`, `_card`, `_kpi_widths`, `_moves`); `tests/test_report.py::test_no_table_text_on_a_business_slide_is_below_13px`.
 
+### The dashboard reads a run file and leaves out failed models (2026-12-13)
+- **Decision:** the dashboard's grades, registry and readout checks come in through `--run report.json`, read by the report's reader, which refuses truth files. Models take the report's engine names; a second fit of one engine adds what its key says, as in "Meridian (calibrated)". A model failing the shared health standard (`apply_standard`) is taken out before the page's data is built. It is named with its failing checks in an overview notice and a health-tab card, never with a result. When every model fails, the page is the health tab alone, matching the report's A17.
+- **Rejected:** three separate flags for grades, registry and readout checks (three ways to point at the wrong business, and none of them refusing truth files); keeping failed models with a badge (the v0.10 behaviour: a "Not reliable" model drove every number).
+- **Where:** `rapid_mmm.dashboard` (`load_run`, `model_status`, `failed_model`, `build_payload`), `dashboard_assets/app.js` (`failedNotice`, `renderHealth`, `HEALTH_ONLY`); `tests/test_dashboard_health.py`.
+
 ### A5 shows a table past four regions (2026-12-13)
 - **Decision:** A5 (revenue by year per region) keeps one panel of yearly bars per region, in one row, up to four regions, as in the reference. With more regions it is a table of the same figures: each year's revenue and the year-on-year changes, coloured by the latest change.
 - **Rejected:** a grid of small panels (business D's 52-week year labels, such as "To 25 Dec 2023", are wider than the bar spacing at five or more panels across); clamping the bar width at zero (the slide would still show no data).

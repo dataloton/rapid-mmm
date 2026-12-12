@@ -20,6 +20,10 @@
       models: DATA.models.filter(function (m) { return gp.models.indexOf(m.model) >= 0; }),
       per_model: gp.per_model, takeaways: gp.takeaways, compare: null, evidence: null });
   }
+  // Models failing the shared health standard: in no number or chart, only
+  // named with their failing checks. With none passing the page is health only.
+  var FAILED = DATA.failed_models || [];
+  var HEALTH_ONLY = !!DATA.health_only;
   var HAS_CHART = typeof window.Chart !== "undefined";
   var MODELS = DATA.models.map(function (m) { return m.model; });
   var PM = DATA.per_model;
@@ -318,7 +322,7 @@
     { id: "compare", title: "Model comparison", render: renderCompare, when: function () { return !!DATA.compare; } },
     { id: "evidence", title: "Other evidence", render: renderEvidence, when: function () { return !!DATA.evidence; } },
     { id: "health", title: "Model health", render: renderHealth }
-  ].filter(function (t) { return !t.when || t.when(); });
+  ].filter(function (t) { return HEALTH_ONLY ? t.id === "health" : !t.when || t.when(); });
 
   function setupTabs() {
     var list = document.getElementById("tabs"), panels = document.getElementById("panels");
@@ -448,8 +452,15 @@
 
   // ------------------------------------------------------------ Overview
 
+  function failedNotice() {
+    if (!FAILED.length) return null;
+    return h("div", { class: "note warn" }, h("strong", { text: "Left out: " }),
+      FAILED.map(function (f) { return f.notice; }).join(" "));
+  }
+
   function renderOverview(panel) {
     append(panel, [
+      failedNotice(),
       h("h2", { text: "Overview" }),
       h("p", { class: "lede", text: (MODELS.length > 1 ? MODELS.length + " models fitted to the same business. "
         : "One model. ") + "Intervals are " + bandNote() + "." }),
@@ -1222,7 +1233,15 @@
           fitRows.length ? h("div", { style: "margin-top:12px" },
             table(["Fit", "R²", "MAPE", "wMAPE"], fitRows, [1, 2, 3])) : null,
           hh.notes ? h("p", { class: "note", text: [].concat(hh.notes).join(" ") }) : null);
-      }))
+      })),
+      FAILED.length ? h("div", { class: "stack" }, FAILED.map(function (f) {
+        // As the report's A17: the failing checks, never a result.
+        return card(f.label + ": left out",
+          h("p", null, verdictBadge("Not reliable"), " ", "Fails the shared health standard, so none of its " +
+            "results are on this page."),
+          table(["Check", "Status", "Message"], f.checks.map(function (c) {
+            return [c.name, statusBadge(c.status), c.message]; })));
+      })) : null
     ]);
   }
 
@@ -1250,8 +1269,9 @@
   applyTheme();
   applyChartDefaults();
   document.getElementById("nochart").hidden = HAS_CHART;
-  document.getElementById("subtitle").textContent = (MODELS.length > 1
-    ? MODELS.length + " models: " + MODELS.map(ML).join(", ") : "Model: " + ML(MODELS[0])) +
+  document.getElementById("subtitle").textContent = (HEALTH_ONLY
+    ? "No model passes the health checks, so no results are shown"
+    : MODELS.length > 1 ? MODELS.length + " models: " + MODELS.map(ML).join(", ") : "Model: " + ML(MODELS[0])) +
     (GEO ? " · geo: " + GEO : GEOS.length ? " · national" : "");
   setupControls();
   document.getElementById("footer").textContent = "Built with " + DATA.generator +

@@ -122,8 +122,33 @@ have the details. All data in the repo is synthetic.
 - **Planted checks save their posteriors and sampler statistics** under
   the git-ignored `results/planted/`, and hb's fit now writes
   `sample_stats.npz` beside its posterior.
+- **The dashboard reads a report run file** (`rapid-mmm-dashboard --run
+  report.json`). It loads the run file's models under the report's names
+  (for business E: Hierarchical Bayesian, PyMC-Marketing, Meridian,
+  Meridian (calibrated)). It also reads the run file's grades, registered
+  experiments and readout checks, all through the report's reader, which
+  refuses truth files. `--run` can't be combined with `--models` or
+  `--dataset`.
 
 ### Changed
+
+- **The dashboard leaves out models that fail the shared health
+  standard**, as the report does. Before, a "Not reliable" model drove
+  the overview, ROI, comparison, optimiser and planner, with only a badge.
+  - **On the page:** a failed model is in no card, chart, comparison,
+    optimiser or planner, and the default model is the first one that
+    passes.
+  - **What it says:** the overview opens with "Left out: <model> fails
+    <checks>, so none of its results are on this page. Its checks are
+    under Model health." The health tab ends with a "<model>: left out"
+    card: "Fails the shared health standard, so none of its results are
+    on this page." The failing checks are listed under it, with no
+    results.
+  - **When every model fails:** the page shows only the health tab, under
+    "No model passes the health checks, so no results are shown".
+  - **The published samples** (A and B) have no failing model and are
+    unchanged. Business E's calibrated Meridian fit fails the standard,
+    as in the report's A17, so it drops out of business E's page.
 
 - **hb now samples at target_accept 0.95 by default, matching the shipped
   configs.** Every shipped hb config already set 0.95; a config without a

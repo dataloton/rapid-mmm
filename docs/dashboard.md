@@ -70,7 +70,15 @@ rapid-mmm-dashboard --models "meridian=exports/q2_meridian,pymc=exports/q2_pymc"
 rapid-mmm-dashboard --out site \
   --dataset a "Sample business A: 3 engines" data \
   --dataset b "Sample business B: hb with geo and creatives" data/hb/models.json
+# or a report run file: its models under the report's names, and its grades,
+# registered experiments and readout checks (truth files are refused)
+rapid-mmm-dashboard --run data/business_e/report.json --out site
 ```
+
+A model that fails the shared health standard (R-hat above 1.05, more
+than 1% divergences, ESS under 100) is left out of every number and chart,
+as in the report. The overview names it and the health tab lists its
+failing checks. When no model passes, the page shows only the health tab.
 
 Then open `site/index.html`, or host the folder anywhere static. With no
 `--models` it uses the same lookup as the server (`MMM_MODELS`,

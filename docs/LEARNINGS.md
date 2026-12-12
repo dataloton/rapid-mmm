@@ -158,6 +158,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-08 · v0.9 · Model splits compare magnitudes (go-dark effects are negative); opposite signs always count. [→](learnings/dashboard.md#model-splits-compare-magnitudes-and-opposite-signs-always-count) [→](learnings/dashboard.md#the-page-is-cached)
 - 2026-12-09 · v0.9 · Restyles name web fonts without downloading them (offline page, strict CSP) and keep every colour variable hex (app.js appends alpha); charts keep Okabe-Ito. [→](learnings/dashboard.md#restyling-no-downloaded-fonts-hex-colours-only)
 - 2026-12-13 · v0.11 · Check what a reader of the dashboard sees, not the payload: `tests/js/page_text.js` runs the page in a fake DOM with a recording Chart.js stand-in (visible text, hover text, every chart's data, tooltips and annotations); decode Node's output as UTF-8 (cp1252 turns R² into RÂ² with no replacement character). [→](learnings/dashboard.md#check-what-the-reader-sees-not-what-the-payload-holds)
+- 2026-12-13 · v0.11 · Test a health gate with a planted failed model whose numbers are its own (business E's PyMC-Marketing fit on sample A's page): a failing copy of a shown model can't reveal a leak. Compare the pages chart by chart and tab by tab. A fail-once counts failures, not errors (sample A found through the package's default errored in copies of src). [→](learnings/dashboard.md#plant-a-failed-model-whose-numbers-are-its-own)
 
 ## Client report
 

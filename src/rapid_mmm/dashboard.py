@@ -22,8 +22,11 @@ import re
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
+from dataclasses import dataclass, field
+
 from .compare import compare_models
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
+from .health_rules import apply_standard
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
 from .results import OBJECTIVES, MMMResults, quantile
 
@@ -242,17 +245,57 @@ def evidence_payload(ms: ModelSet, labels: dict) -> dict | None:
     return out
 
 
-def build_payload(ms: ModelSet) -> dict:
+def model_status(r: MMMResults) -> str:
+    """The model's status on the shared standard (health_rules), as the
+    report judges it: PASS, REVIEW, FAIL, or UNKNOWN without diagnostics."""
+    return (apply_standard(r.health).get("status") if r.health else None) or "UNKNOWN"
+
+
+def failed_model(name: str, r: MMMResults, shown: str) -> dict:
+    """A model left out of the page: its name and its failing checks, never
+    a result. Matches the report's A17."""
+    checks = [{"name": c["name"], "status": c["status"], "message": c.get("message", "")}
+              for c in apply_standard(r.health).get("checks", []) if c.get("status") == "FAIL"]
+    names = _join([c["name"].lower() for c in checks]) or "the shared health standard"
+    return {"model": name, "label": shown, "checks": checks,
+            "notice": f"{shown} fails {names}, so none of its results are on this page. "
+                      "Its checks are under Model health."}
+
+
+def _generator() -> str:
+    try:
+        return f"rapid-mmm {version('rapid-mmm')}"
+    except PackageNotFoundError:  # pragma: no cover
+        return "rapid-mmm dev"
+
+
+def build_payload(ms: ModelSet, labels: dict | None = None) -> dict:
+    """The page's data. Models failing the shared health standard are taken
+    out first, so no card, chart, comparison, optimiser or planner uses them;
+    they are listed with their failing checks. With none left, the page is
+    health only. ``labels``: display names for models (from a run file)."""
+    shown = {m: (labels or {}).get(m) or label(m) for m in ms.names}
+    failed = [failed_model(m, r, shown[m]) for m, r in ms.models.items() if model_status(r) == "FAIL"]
+    out = {f["model"] for f in failed}
+    if len(out) == len(ms.names):
+        return {"generator": _generator(), "health_only": True, "default_model": None, "models": [],
+                "per_model": {}, "compare": None, "evidence": None, "takeaways": {},
+                "optimizer_limits": [limit_key(p) for p in OPTIMIZER_LIMITS],
+                "labels": {"models": shown, "channels": {}}, "failed_models": failed}
+    if out:
+        ms = ModelSet({m: r for m, r in ms.models.items() if m not in out}, ms.evidence)
+    payload = _build_payload(ms, {m: shown[m] for m in ms.names})
+    payload["failed_models"] = failed
+    return payload
+
+
+def _build_payload(ms: ModelSet, model_labels: dict) -> dict:
     per_model = {name: model_payload(r, ms.model_health(name))
                  for name, r in ms.models.items()}
     comparison = (compare_models(ms.models, evidence=ms.evidence)
                   if len(ms.names) > 1 else None)
-    try:
-        pkg = version("rapid-mmm")
-    except PackageNotFoundError:  # pragma: no cover
-        pkg = "dev"
     payload = {
-        "generator": f"rapid-mmm {pkg}",
+        "generator": _generator(),
         "default_model": ms.default,
         "models": [row for row in ms.describe() if row["kind"] == "mmm"],
         "per_model": per_model,
@@ -261,7 +304,7 @@ def build_payload(ms: ModelSet) -> dict:
     }
     payload["default_optimizer_limit"] = default_limit(per_model[ms.default]["optimizer"])
     channels = sorted({c for r in ms.models.values() for c in r.channels})
-    payload["labels"] = {"models": {m: label(m) for m in ms.names},
+    payload["labels"] = {"models": dict(model_labels),
                          "channels": {c: label(c) for c in channels}}
     payload["evidence"] = evidence_payload(ms, payload["labels"])
     if comparison:
@@ -488,6 +531,45 @@ def _clean(obj):
     return obj
 
 
+@dataclass
+class Run:
+    """A report run file's inputs, for the dashboard: its models with the
+    report's display names, and the optional grades, registered experiments
+    and readout checks. Every file goes through the report's reader, which
+    refuses truth files."""
+    models: ModelSet
+    labels: dict[str, str]
+    grades: dict | None = None
+    experiments: list[dict] = field(default_factory=list)
+    readout_checks: dict | None = None
+
+
+def load_run(path: str | Path) -> Run:
+    from .report.data import ENGINE_LABEL, TruthFileRefused, read_json
+
+    path = Path(path)
+    run = read_json(path)
+    root = path.parent
+    folders, labels, seen = {}, {}, {}
+    for key, spec in run["models"].items():
+        folder = root / spec["export"]
+        if "truth" in folder.as_posix().lower():
+            raise TruthFileRefused(f"the dashboard never reads truth files: {folder}")
+        folders[key] = folder
+        engine = spec.get("engine", "")
+        name = ENGINE_LABEL.get(engine) or label(key)
+        if name in seen.values():       # a second fit of one engine: say which
+            rest = key.removeprefix(engine).strip("_").replace("_", " ") or key
+            name = f"{name} ({rest})"
+        seen[key] = labels[key] = name
+    exps = ([read_json(p) for p in sorted((root / run["experiments"]).glob("*.json"))]
+            if run.get("experiments") else [])
+    return Run(ModelSet.load(folders), labels,
+               grades=read_json(root / run["grades"]) if run.get("grades") else None,
+               experiments=exps,
+               readout_checks=read_json(root / run["readout_checks"]) if run.get("readout_checks") else None)
+
+
 def load_models(source: str | None) -> ModelSet:
     """``source``: a folder (one export, or one with models.json), a
     models.json file, or name=folder pairs. None: same lookup as the server."""
@@ -502,10 +584,11 @@ def load_models(source: str | None) -> ModelSet:
 
 
 def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashboard",
-          datasets: list[tuple[str, str, str]] | None = None) -> Path:
+          datasets: list[tuple[str, str, str]] | None = None, run: str | Path | None = None) -> Path:
     """Write the page. ``datasets``: (id, label, source) triples for one page
     with a dataset switcher (the page opens ``?data=<id>``, default the
-    first); otherwise ``source`` alone, as before."""
+    first); ``run``: a report run file (models, names, grades, experiments
+    and readout checks); otherwise ``source`` alone, as before."""
     if datasets:
         ids = [d[0] for d in datasets]
         if len(set(ids)) != len(ids):
@@ -513,12 +596,20 @@ def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashb
         payload = {"datasets": [
             {"id": i, "label": lab, "payload": _clean(build_payload(load_models(src)))}
             for i, lab, src in datasets]}
+    elif run is not None:
+        r = load_run(run)
+        payload = _clean(build_payload(r.models, r.labels))
     else:
         payload = _clean(build_payload(load_models(source)))
+    return write_page(payload, out_dir, title)
+
+
+def write_page(payload: dict, out_dir: str | Path, title: str = "Rapid MMM dashboard") -> Path:
+    """Write ``payload`` (from build_payload) as ``out_dir/index.html``."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     page = out / "index.html"
-    page.write_text(render(payload, title), encoding="utf-8")
+    page.write_text(render(_clean(payload), title), encoding="utf-8")
     return page
 
 
@@ -533,11 +624,13 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--dataset", nargs=3, action="append", metavar=("ID", "LABEL", "MODELS"),
                    help="add a dataset to a page with a dataset switcher (repeat for each); "
                         "MODELS as for --models. The page opens ?data=ID, default the first")
+    p.add_argument("--run", help="a report run file (report.json): its models with the report's "
+                                 "names, and its grades, experiments and readout checks")
     args = p.parse_args(argv)
-    if args.dataset and args.models:
-        p.error("use --models or --dataset, not both")
+    if sum(bool(x) for x in (args.models, args.dataset, args.run)) > 1:
+        p.error("use one of --models, --dataset and --run")
     page = build(args.models, args.out, args.title,
-                 [tuple(d) for d in args.dataset] if args.dataset else None)
+                 [tuple(d) for d in args.dataset] if args.dataset else None, run=args.run)
     print(f"Wrote {page}")
 
 

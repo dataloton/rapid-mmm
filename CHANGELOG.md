@@ -99,6 +99,21 @@ have the details. All data in the repo is synthetic.
   (`health_rules.rhat_status`). Committed exports and timings carry
   `max_r_hat` and none of the new keys, so they load with the status
   they had. A test checks every one.
+- **A calibrated fit that finds no usable test stops, in every engine.**
+  A config asks for calibration when it names a `calibration_method` or
+  sets `"experiments"` itself. Before, hb and PyMC-Marketing fitted
+  uncalibrated in silence when the registry had no usable test: with
+  `"experiments": "auto"`, the registry is read beside the output folder,
+  so an export written elsewhere found none. Meridian stopped only for
+  an empty registry, and had its own message. Now every engine refuses
+  with one error that names the folder it looked in and how it chose it,
+  and gives each registered test's reason for not being used.
+  `"allow_uncalibrated": true` lets the fit run uncalibrated, with a note
+  in the export. A config without `"experiments"` still searches the
+  registry quietly. Each run record now gives the registry folder the fit
+  read (`calibration_registry`; null when the config switched it off).
+  Where: `calibrate.pull`, `calibrate.calibration_requested`,
+  `history.build_record`.
 - **Meridian's converted prior: the family is a choice, and recorded.**
   `converted_prior_family` in a fit config chooses it:
   - `"lognormal_median"` (the default): a LogNormal with the product

@@ -647,6 +647,12 @@ From the plan review on 2026-12-11. The plan is
 - **Also fixed:** E's record (revision 3) has no `structural_sd`, so the likelihood's sigma is the se alone (100,597); adding a tau now would change the readout. The se is about 57% of the true lift, so "small move" or "not helping" on E is a legitimate result; the criteria don't change whatever happens. The baseline file records no saved-model path or absolute local path, and its test checks that.
 - **Where:** [v0.11 plan, phase 2](fitting_plans/v0.11_plan.md#phase-2-experiments-as-an-in-model-likelihood).
 
+### A calibrated fit that finds no usable test stops, with one rule for every engine (2026-12-11)
+- **Decision:** a config that asks for calibration (a `calibration_method`, or `"experiments"` set in the config) and finds no usable registered test stops with an error that names the folder it looked in, how it chose that folder, and each test's reason for not being used. `"allow_uncalibrated": true` lets it run uncalibrated, with a note in the export. The rule is the same for hb, PyMC-Marketing and Meridian: Meridian's earlier empty-registry stop, and its stop when no test converts, now go through it and honour the same opt-in. Each run record names the registry folder read (`calibration_registry`).
+- **Why:** with `"experiments": "auto"` the registry is read beside the output folder. While setting up business E's phase 2 refits, a pull into `results/` found no registry, and hb and PyMC-Marketing would have fitted uncalibrated with nothing said. I caught it before starting the fits.
+- **Rejected:** stopping every config with an empty registry. A config without `"experiments"` searches by default but doesn't ask for calibration, so finding nothing there stays quiet.
+- **Where:** `calibrate.pull`, `calibrate.calibration_requested`, `history.build_record`; `tests/test_calibration_required.py`.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

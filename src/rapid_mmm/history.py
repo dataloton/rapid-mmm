@@ -90,10 +90,14 @@ def build_record(out_dir: str | Path, *, engine: str, engine_version: str | None
         "health": {"verdict": health.get("verdict"), "status": health.get("status")},
         "channels": channels,
     }
-    used = calibration_used if calibration_used is not None else (
-        (info.get("calibration_experiments") or {}).get("used"))
+    cal = info.get("calibration_experiments")
+    used = calibration_used if calibration_used is not None else (cal or {}).get("used")
     if used:
         rec["calibration_experiments"] = used
+    if isinstance(cal, dict):
+        # The registry folder the fit read, repository-relative (None: the
+        # config switched the registry off). Since 2026-12-11.
+        rec["calibration_registry"] = cal.get("registry")
     return rec
 
 

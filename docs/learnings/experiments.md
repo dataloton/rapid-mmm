@@ -830,3 +830,24 @@ Details that cost a run:
 - The local guard hook blocks a path pattern written into a tracked
   file. Reuse the committed-data scan's `LOCAL_PATH` instead of writing
   a new pattern.
+
+## A calibrated fit must stop when it finds no usable test
+
+`"experiments": "auto"` reads `MMM_EXPERIMENTS`, or else the folder
+`experiments/` beside the output folder. Business E's registry is
+`data/business_e/experiments`, so its exports go to
+`data/business_e/<arm>`. Before the phase 2 refits, I checked the
+registry pull with an output folder in `results/`. It found no registry,
+and hb and PyMC-Marketing returned the config unchanged, so the
+"calibrated" fit would have been the before fit again, with nothing
+said. Only Meridian's converted prior stopped, and only for an empty
+registry.
+
+Now every engine follows one rule. A config that asks for calibration (a
+`calibration_method`, or `"experiments"` set itself) and finds no usable
+test stops. The error names the folder it looked in, how it chose it,
+and each test's reason for not being used. `"allow_uncalibrated": true`
+is the explicit way out, and it leaves a note in the export. Each run
+record names the registry folder the fit read. Before a calibrated fit,
+check the pull with the real output folder: which tests it uses, and
+that they are the tests the plan names.

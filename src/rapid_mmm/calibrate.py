@@ -123,11 +123,58 @@ def roas_rows(r: dict, geos: Sequence[str] | None) -> list[dict]:
     return [{**base, "geo": g, "sigma": sigma * math.sqrt(k)} for g in treated]
 
 
+def calibration_requested(config: Mapping) -> bool:
+    """A config asks for calibration when it names a ``calibration_method``
+    or sets ``experiments`` itself (a folder, or ``"auto"`` written out). A
+    config without the key also searches the registry (``"auto"`` is the
+    default) but doesn't ask, so finding nothing there is quiet."""
+    if config.get("calibration_method"):
+        return True
+    s = config.get("experiments")
+    return s is not None and s is not False and s != "off"
+
+
+def _where_looked(config: Mapping, folder: Path | None, out_dir: Path) -> str:
+    s = config.get("experiments", "auto")
+    if folder is None:
+        return 'nowhere: "experiments" switches the registry off'
+    if isinstance(s, str) and s != "auto":
+        how = f'the config\'s "experiments" ({s}, relative to the config\'s folder)'
+    else:
+        how = ('"experiments": "auto", which reads MMM_EXPERIMENTS or else the folder '
+               f"experiments/ beside the output folder ({portable_path(out_dir)})")
+    return f"{portable_path(folder)}, from {how}"
+
+
 def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels: Sequence[str],
          period: tuple[str, str] | None, geos: Sequence[str] | None,
          env: Mapping[str, str] | None = None) -> tuple[dict, dict]:
-    """The config with the registry's matching tests added, and a record of them."""
+    """The config with the registry's matching tests added, and a record of them.
+
+    A config that asks for calibration (``calibration_requested``) and
+    finds no usable test stops with an error naming where it looked: a
+    calibrated fit must never run uncalibrated in silence. ``"allow_uncalibrated":
+    true`` lets it run, with a note in the record (2026-12-11)."""
     folder = registry_folder(config, config_dir, out_dir, env)
+    out, record = _pull(engine, config, folder=folder, config_dir=config_dir, channels=channels,
+                        period=period, geos=geos)
+    if record["used"] or not calibration_requested(config):
+        return out, record
+    where = _where_looked(config, folder, out_dir)
+    if config.get("allow_uncalibrated") is True:
+        record["notes"].append(f"No usable registered test in {where}; fitted uncalibrated "
+                               'because the config sets "allow_uncalibrated": true.')
+        return out, record
+    why = "; ".join(record["notes"]) or "no registered test matches its channels, dates and geos"
+    raise ValueError(
+        f"the config asks for calibration but found no usable registered test. Looked in {where}. "
+        f"{why}. Point MMM_EXPERIMENTS or the config's \"experiments\" at the registry, or set "
+        '"allow_uncalibrated": true to fit without calibration.')
+
+
+def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
+          channels: Sequence[str], period: tuple[str, str] | None,
+          geos: Sequence[str] | None) -> tuple[dict, dict]:
     record = {"registry": portable_path(folder) if folder else None, "used": [], "notes": []}
     if folder is None:
         record["notes"].append("Registry calibration is switched off in the fit config.")
@@ -135,12 +182,8 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
     records = registry.load_all(folder)
     method = config.get("calibration_method")
     if not records:
-        if engine == "meridian" and method == "experiment_prediction":
-            # The config asks for a calibrated fit: an empty or missing
-            # registry must stop it, not fit it uncalibrated in silence.
-            raise ValueError(f'calibration_method "experiment_prediction" found no registered tests '
-                             f"in {portable_path(folder)}: point MMM_EXPERIMENTS (or the config's "
-                             '"experiments") at the registry')
+        # A config that asks for calibration is stopped by pull's shared
+        # rule (every engine, the same opt-in), not here.
         return config, record
     if engine == "meridian" and method == "experiment_prediction":
         return _pull_converted(config, records, config_dir=config_dir, channels=channels,
@@ -223,10 +266,11 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
         used.append({"id": rec["id"], "revision": rec["revision"],
                      "design_type": rec["design_type"]})
     if not priors:
-        raise ValueError('calibration_method "experiment_prediction": no registered test became a '
-                         "converted prior, so the fit would be uncalibrated. "
-                         + (" ".join(notes) if notes else "No test matched the data's channels, "
-                            "dates and geos."))
+        # pull's shared rule refuses this (or, with allow_uncalibrated, notes it).
+        record["notes"] = (['calibration_method "experiment_prediction": no registered test '
+                            "became a converted prior, so the fit would be uncalibrated"]
+                           + (notes or ["No test matched the data's channels, dates and geos."]))
+        return config, record
     if len({p["channel"] for p in priors}) < len(priors):
         raise ValueError("several experiments on one channel: combining their ratios isn't built")
     out = dict(config)

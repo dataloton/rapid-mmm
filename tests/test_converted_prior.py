@@ -306,7 +306,9 @@ def test_a_converted_prior_config_with_no_registry_found_stops_the_fit(tmp_path)
     cfg["csv_path"] = str(ROOT / cfg["csv_path"])
     cfg["meridian_fit"] = str(ROOT / cfg["meridian_fit"])
     out = tmp_path / "out" / "e_tn"
-    with pytest.raises(ValueError, match="found no registered tests"):
+    # The shared rule (calibrate.pull, 2026-12-11): the error names where it looked.
+    with pytest.raises(ValueError, match=r"found no usable registered test\. Looked in "
+                                         r".*out[\\/]experiments, from \"experiments\": \"auto\""):
         pull_for_fit("meridian", dict(cfg), path, out, env={})
     # The workflow's rule: the config's business folder's experiments/.
     reg = path.parent.parent / "experiments"

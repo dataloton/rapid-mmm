@@ -1,0 +1,45 @@
+{
+  "client": "Business E",
+  "period_label": "Jan 2024 – Dec 2026",
+  "period_short": "FY2024–FY2026",
+  "footer_note": "Demonstration on synthetic data · Rapid MMM",
+  "white_label": {"agency": "YOUR AGENCY", "client": "Business E"},
+  "currency": "CAD",
+  "margin": 0.40,
+  "models": {
+    "hb_fit": {"export": "hb_fit", "engine": "hb"},
+    "pymc_fit": {"export": "pymc_fit", "engine": "pymc"},
+    "meridian_fit": {"export": "meridian_fit", "engine": "meridian"},
+    "meridian_calibrated": {"export": "meridian_calibrated", "engine": "meridian"}
+  },
+  "grades": "grades.json",
+  "experiments": "experiments",
+  "readout_checks": "readout_checks.json",
+  "weekly_data": "weekly.csv",
+  "config": "configs/pymc.json",
+  "driver_validation": "driver_validation.json",
+  "context_columns": {
+    "competitor_spend": "competitor_spend",
+    "price": "price",
+    "availability": "osa",
+    "awareness": "brand_awareness"
+  },
+  "channel_labels": {
+    "tv": "TV",
+    "olv": "Online video",
+    "streaming_video": "Streaming video",
+    "social": "Paid social",
+    "search": "Paid search",
+    "pmax": "Performance Max",
+    "display_programmatic": "Display",
+    "radio_print": "Radio & print",
+    "ooh_dooh": "Out of home",
+    "crm": "CRM"
+  },
+  "region_labels": {
+    "atlantic": "Atlantic",
+    "ontario": "Ontario",
+    "quebec": "Quebec",
+    "west": "West"
+  }
+}

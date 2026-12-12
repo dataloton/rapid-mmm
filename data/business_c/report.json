@@ -1,0 +1,15 @@
+{
+  "client": "Business C",
+  "footer_note": "Demonstration on synthetic data · Rapid MMM",
+  "white_label": {"agency": "YOUR AGENCY"},
+  "margin": 0.40,
+  "models": {
+    "hb_before": {"export": "hb_before", "engine": "hb"},
+    "pymc_before": {"export": "pymc_before", "engine": "pymc"},
+    "meridian_before": {"export": "meridian_before", "engine": "meridian"},
+    "robyn_before": {"export": "robyn_before", "engine": "robyn"}
+  },
+  "weekly_data": "weekly.csv",
+  "config": "configs/pymc_before.json",
+  "channel_labels": {"tv": "TV", "search": "Paid search", "social": "Paid social"}
+}

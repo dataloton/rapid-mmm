@@ -1,0 +1,2856 @@
+{
+ "meta": {
+  "client": "Business D",
+  "models": [
+   "hb_plan",
+   "pymc_plan",
+   "meridian_plan_11c"
+  ],
+  "left_out": {},
+  "margin": 0.4,
+  "currency": ""
+ },
+ "slides": [
+  {
+   "kind": "cover",
+   "section": "business",
+   "kicker": "COVER",
+   "headline": "Media drives revenue. Now find out which media.",
+   "headline_rule": "cover.payback_and_grades",
+   "data": {
+    "agency": "YOUR AGENCY",
+    "client": "Business D",
+    "eyebrow": "MARKETING MIX RESULTS · Jan 2023 – Dec 2025",
+    "title": [
+     [
+      [
+       "Media drives revenue.",
+       false
+      ]
+     ],
+     [
+      [
+       "Now find out ",
+       false
+      ],
+      [
+       "which",
+       true
+      ],
+      [
+       " media.",
+       false
+      ]
+     ]
+    ],
+    "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
+    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels · ",
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "1"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": true
+  },
+  {
+   "kind": "agenda",
+   "section": "business",
+   "kicker": "AGENDA",
+   "headline": "What's inside",
+   "headline_rule": "agenda.fixed",
+   "data": {
+    "items": [
+     [
+      "01",
+      "The answer",
+      "What media returned, and how sure we are"
+     ],
+     [
+      "02",
+      "Your questions",
+      "What we can and can't answer yet"
+     ],
+     [
+      "03",
+      "Top 10 findings",
+      "The story in ten lines"
+     ],
+     [
+      "04",
+      "Context",
+      "Market, price, availability and spend"
+     ],
+     [
+      "05",
+      "Channels",
+      "Returns, investment map, model cross-check, saturation"
+     ],
+     [
+      "06",
+      "Experiments & roadmap",
+      "What we tested, what to test next"
+     ],
+     [
+      "A",
+      "Appendix",
+      "Regions, channel deep dives, effectiveness, data checks, model health, method"
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "2"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "exec",
+   "section": "business",
+   "kicker": "EXECUTIVE SUMMARY",
+   "headline": "Media earned about $3–4 for every $1 spent. Don't move budget between channels yet; test first.",
+   "headline_rule": "exec.roi_range_and_grades",
+   "data": {
+    "kpis": [
+     {
+      "label": "Revenue driven by media",
+      "value": "79.4M–98.5M",
+      "sub": "15%–19% of all revenue",
+      "warn": false
+     },
+     {
+      "label": "Revenue per $1 of media",
+      "value": "2.94–3.65",
+      "sub": "across three models",
+      "warn": false
+     },
+     {
+      "label": "Media spend",
+      "value": "27.0M",
+      "sub": "7 channels, three years",
+      "warn": false
+     },
+     {
+      "label": "At a 40% margin",
+      "value": "≈ breakeven",
+      "sub": "profit breakeven is 2.50 per $1",
+      "warn": true
+     }
+    ],
+    "findings": [
+     {
+      "grade": "C",
+      "head": "Paid search is likely the strongest channel: 15.2–18.2 per $1 in every model.",
+      "sub": "Its spend moved too little, or too closely with other channels, to separate."
+     },
+     {
+      "grade": "C",
+      "head": "TV, your biggest budget (36%), likely returns 0.42–1.21 per $1, below profit breakeven in every model.",
+      "sub": "First in line for a test before it is trimmed."
+     },
+     {
+      "grade": "D",
+      "head": "Display can't be read yet.",
+      "sub": "Their budgets moved too little over three years to separate; planned variation fixes that."
+     }
+    ],
+    "decision": {
+     "value": "Hold the channel split this quarter.",
+     "note": "Moving budget now would rest on numbers no model can yet stand behind.",
+     "steps": [
+      "Test TV in matched regions.",
+      "Vary display budgets in planned bursts.",
+      "Re-run the models once the test reads out."
+     ]
+    },
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "3"
+   },
+   "footnotes": [
+    "Return per $1 is revenue. Profit at a 40% margin (a setting to confirm)."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "questions",
+   "section": "business",
+   "kicker": "YOUR QUESTIONS",
+   "headline": "Two of five questions are answered now; the other three have a path to yes.",
+   "headline_rule": "questions.count_yes",
+   "data": {
+    "questions": [
+     {
+      "q": "Is media driving revenue?",
+      "a": "Yes",
+      "text": "Every model puts it at 2.94–3.65 per $1, and no model's 90% range reaches zero.",
+      "path": null
+     },
+     {
+      "q": "Does media pay back in profit at a 40% margin?",
+      "a": "Partly",
+      "text": "Breakeven is 2.50. Three models sit above it, no below.",
+      "path": "Confirm the margin, then one channel test narrows the range."
+     },
+     {
+      "q": "Which channels deserve more budget?",
+      "a": "Not yet",
+      "text": "Paid search looks strongest, but no channel is graded A or B.",
+      "path": "Next steps to a B: a TV test and planned spend variation on display."
+     },
+     {
+      "q": "Which channels should get less?",
+      "a": "Not yet",
+      "text": "Five channels, including TV and paid social, sit below profit breakeven in every model, graded C or D.",
+      "path": "Test before trimming: a low C can still turn out to be wrong."
+     },
+     {
+      "q": "What should we test next?",
+      "a": "Yes",
+      "text": "TV: 36% of spend, graded C, and a test is the only way to raise its grade.",
+      "path": null
+     }
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "4"
+   },
+   "footnotes": [
+    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "top10",
+   "section": "business",
+   "kicker": "TOP 10 FINDINGS",
+   "headline": "Six things the models say, each with how far to trust it.",
+   "headline_rule": "top10.count",
+   "data": {
+    "findings": [
+     {
+      "grade": null,
+      "head": "Media drove 15%–19% of revenue, 2.94–3.65 per $1 across three models.",
+      "sub": "Around profit breakeven at a 40% margin.",
+      "n": "01"
+     },
+     {
+      "grade": "C",
+      "head": "Paid search is likely the strongest channel: 15.2–18.2 per $1 in every model.",
+      "sub": "Its spend moved too little, or too closely with other channels, to separate.",
+      "n": "02"
+     },
+     {
+      "grade": "C",
+      "head": "TV, your biggest budget (36%), likely returns 0.42–1.21 per $1, below profit breakeven in every model.",
+      "sub": "The next dollar returns 0.33–0.95 per $1, less than it costs.",
+      "n": "03"
+     },
+     {
+      "grade": "D",
+      "head": "Paid social, online video, display and influencer return under $1 per $1 in most models.",
+      "sub": "Candidates to trim, after a test.",
+      "n": "04"
+     },
+     {
+      "grade": "D",
+      "head": "Display can't be read yet.",
+      "sub": "Their budgets moved too little over three years to separate; planned variation fixes that.",
+      "n": "05"
+     },
+     {
+      "grade": null,
+      "head": "Media's share of revenue is highest in Bc Vancouver (25%) and lowest in Sk (10%).",
+      "sub": "Regional splits are worth testing before national moves. From the Hierarchical Bayesian model, the one with regions.",
+      "n": "06"
+     }
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "5"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "context",
+   "section": "business",
+   "kicker": "MARKET & BUSINESS CONTEXT",
+   "headline": "Revenue grew 9% from the 52 weeks to 25 Dec 2023 to the 52 weeks to 22 Dec 2025; the models account for price, availability and seasonality before crediting media.",
+   "headline_rule": "context.growth_and_controls",
+   "data": {
+    "panels": [
+     {
+      "type": "bars",
+      "chart": "column",
+      "title": "Revenue",
+      "subtitle": [
+       [
+        "+8%",
+        "up"
+       ],
+       [
+        "0%",
+        "up"
+       ]
+      ],
+      "x": [
+       "To 25 Dec 2023",
+       "To 23 Dec 2024",
+       "To 22 Dec 2025"
+      ],
+      "values": [
+       161992229.4,
+       175611579.74,
+       176113346.2
+      ],
+      "labels": [
+       "162M",
+       "176M",
+       "176M"
+      ]
+     },
+     {
+      "type": "bars",
+      "chart": "column",
+      "title": "Your media spend",
+      "subtitle": [
+       [
+        "0%",
+        "down"
+       ],
+       [
+        "0%",
+        "up"
+       ]
+      ],
+      "x": [
+       "To 25 Dec 2023",
+       "To 23 Dec 2024",
+       "To 22 Dec 2025"
+      ],
+      "values": [
+       9000000.15,
+       8999999.979999999,
+       9000000.06
+      ],
+      "labels": [
+       "9.00M",
+       "9.00M",
+       "9.00M"
+      ]
+     },
+     {
+      "type": "line",
+      "chart": "line",
+      "title": "Average price index",
+      "subtitle": [
+       [
+        "from 2.99 to 3.25",
+        null
+       ]
+      ],
+      "values": [
+       2.96235499791687,
+       2.9600137825179047,
+       2.842255074091835,
+       2.687122906789192,
+       2.800964034801991,
+       2.981729449073052,
+       2.981346354231951,
+       2.9610373888966404,
+       2.8714189515077413,
+       2.78666977434504,
+       2.8642119714742624,
+       2.9249513431965006,
+       2.9225173928093806,
+       2.838588163667232,
+       2.88382008207682,
+       3.089035498227179,
+       3.061270117876056,
+       2.980669988718773,
+       2.9059942010695696,
+       2.98493065437543,
+       3.1305486579216746,
+       3.1312759850622647,
+       3.024327779044473,
+       2.9416531945730013,
+       2.968921375650031,
+       3.0597011789284445,
+       3.1290177706643476,
+       3.133545354191981,
+       3.0405084746282753,
+       3.038532042794406,
+       2.9697462780126744,
+       2.92899756836017,
+       3.0431726269002315,
+       3.0078476006915205,
+       3.032944282126995,
+       3.132077647432946,
+       3.0443953965600774,
+       3.045219063985334,
+       2.9541316780715356,
+       2.952502342664167,
+       3.117446381984313,
+       3.0383359801215652,
+       3.054118762141211,
+       3.1280874812655037,
+       3.1279892612783864,
+       3.047468694132433,
+       3.0175975541047277,
+       3.0997270765519955,
+       3.112968855596783,
+       2.981987868736096,
+       3.001148358682216,
+       3.0091633335955574,
+       3.0079040229260636,
+       3.110374986796455,
+       3.0444511465922397,
+       3.0649274581420944,
+       3.040259795368684,
+       3.0384261895180362,
+       3.1308396875908535,
+       3.1314752211949934,
+       3.0423223619662196,
+       3.1161662779980177,
+       3.1435100848401785,
+       3.162690408969179,
+       3.2572950663372318,
+       3.095692211158834,
+       2.999484952072587,
+       3.14542402232943,
+       3.259582884261763,
+       3.2555938228102197,
+       3.150383643632864,
+       3.0589907996321015,
+       3.159193383228864,
+       3.1585705922787546,
+       3.068772565841438,
+       3.136931676297603,
+       3.2368346731583357,
+       3.1473351385135198,
+       3.090264539759305,
+       3.1881947498502266,
+       3.174401263336974,
+       3.0458547621465395,
+       3.059296613423181,
+       3.1911024110050543,
+       3.258937640402391,
+       3.1134558197769797,
+       2.9652700755937738,
+       3.0628386770147946,
+       3.2386439849620117,
+       3.187350177439933,
+       3.1833521905043356,
+       3.1367201556186375,
+       3.029546531370356,
+       3.1363440943039835,
+       3.258158809904248,
+       3.2592320565216233,
+       3.2408539116382133,
+       3.07968392561434,
+       3.0435531867860366,
+       3.1305153890835906,
+       3.1894680266884072,
+       3.258957591438412,
+       3.2562859584001997,
+       3.12069631236267,
+       3.10768060236143,
+       3.13812072809096,
+       3.1578667475436797,
+       3.2586439023359426,
+       3.1165134465450657,
+       3.118692194595776,
+       3.0968705156488934,
+       3.097940880987048,
+       3.266957676678519,
+       3.2176597965977094,
+       3.2194360968835145,
+       3.321561791261463,
+       3.358158485545702,
+       3.24473749532043,
+       3.2449326894382957,
+       3.199960953218696,
+       3.2016093666218404,
+       3.2993979801325883,
+       3.301901285862765,
+       3.275641128563747,
+       3.282479500408101,
+       3.338066837781756,
+       3.3367279203398317,
+       3.2630917397358123,
+       3.2104304185685995,
+       3.2851346512511674,
+       3.3422013503568926,
+       3.2144220894720252,
+       3.2110545620332793,
+       3.294071874187674,
+       3.2900720131496124,
+       3.361963436624215,
+       3.3048252802152494,
+       3.285984280526559,
+       3.3427850714512894,
+       3.061014090389432,
+       3.061586358221402,
+       3.291553424788066,
+       3.291249660153194,
+       3.347888502664307,
+       3.14658303146305,
+       3.1518974260906827,
+       3.3590116240403236,
+       3.3630593026710836,
+       3.3349486721156163,
+       3.332486200569775,
+       3.1562739936466415,
+       3.0261715128766116,
+       3.1988171005762043,
+       3.3604403555320967,
+       3.359125921661651,
+       3.34685813034432
+      ],
+      "ymin": 2.619529267201003,
+      "ymax": 3.4306529422592726,
+      "yticks": [
+       [
+        2.619529267201003,
+        "2.62"
+       ],
+       [
+        3.025091104730138,
+        "3.03"
+       ],
+       [
+        3.4306529422592726,
+        "3.43"
+       ]
+      ],
+      "x": [
+       "To 25 Dec 2023",
+       "To 23 Dec 2024",
+       "To 22 Dec 2025"
+      ],
+      "xpos": [
+       0.16451612903225807,
+       0.5,
+       0.8354838709677419
+      ]
+     },
+     {
+      "type": "line",
+      "chart": "line",
+      "title": "On-shelf availability",
+      "subtitle": [
+       [
+        "from 7806% to 8193%",
+        null
+       ]
+      ],
+      "values": [
+       77.04936744447222,
+       77.23998958716182,
+       77.08988904232469,
+       77.1510489074299,
+       77.15561259985607,
+       77.43583813144738,
+       77.35910033957616,
+       77.31090804907372,
+       77.26215094859442,
+       77.50614937784349,
+       77.50844790180416,
+       77.54414097239294,
+       77.48932386008916,
+       77.48680762785486,
+       77.55532715788381,
+       77.6154516442622,
+       77.74410740794127,
+       77.87075277938385,
+       77.5348891430351,
+       77.68707943202179,
+       77.72943308111327,
+       77.84401643256868,
+       78.00879183969954,
+       77.96009694755807,
+       77.93986810940636,
+       78.03186342638841,
+       78.17568114274289,
+       78.26197999509772,
+       78.30120281541679,
+       78.28177054570122,
+       78.24325673040958,
+       78.40445861133101,
+       78.35901314724887,
+       78.47635405501646,
+       78.4123415005348,
+       78.4383115205727,
+       78.47298625817007,
+       78.5725849432267,
+       78.51927221713994,
+       78.53168577972735,
+       78.5967334446733,
+       78.64879414601577,
+       78.68804929850667,
+       78.7642055081872,
+       78.72751740567453,
+       78.74551766478196,
+       78.85485716956583,
+       78.83939161145832,
+       78.90906821269625,
+       79.02029547554184,
+       79.06689861855871,
+       78.94899550768258,
+       78.75417510608331,
+       79.18589593617247,
+       79.08289827538145,
+       79.15459268216227,
+       79.19070928545874,
+       79.18270252606321,
+       79.3162608469317,
+       79.4095892017777,
+       79.3291258023203,
+       79.47080964932293,
+       79.49419929789451,
+       79.60038150825667,
+       79.68756157764959,
+       79.59093163806826,
+       79.43071297823103,
+       79.64276785786335,
+       79.79700594638082,
+       79.75875699390971,
+       81.75316743322865,
+       81.41881812499027,
+       81.15857162436414,
+       81.49184076980733,
+       81.64246072016789,
+       82.05960194867218,
+       81.83197058742323,
+       81.47947112687,
+       81.97096453564475,
+       81.96698263041353,
+       81.49010787650843,
+       81.43624938524502,
+       81.68689002459949,
+       81.89748652876571,
+       81.73282281156482,
+       81.72134575975136,
+       81.62562886688939,
+       81.72624346196964,
+       82.15453841875002,
+       82.43411716660096,
+       82.35663767583229,
+       81.95072900981067,
+       82.01235765579395,
+       82.06547762558641,
+       82.03304136570638,
+       82.10429351752485,
+       82.08379055654262,
+       82.28286302262632,
+       82.31671753523467,
+       82.40975400885758,
+       82.3134021759999,
+       82.53302089129218,
+       82.47631332812726,
+       82.24363761064886,
+       82.70393060835056,
+       83.02688957155125,
+       83.01350059001719,
+       82.56472689093819,
+       82.50905425727788,
+       80.52949682509787,
+       81.1586165884683,
+       81.32565478820084,
+       81.11516514990912,
+       81.48566745847462,
+       81.35484590178491,
+       81.21028838066646,
+       81.27179811276287,
+       80.98223534130132,
+       80.95214077690518,
+       81.3048974668113,
+       81.34345551827549,
+       81.57282423904962,
+       81.78158338825703,
+       80.96920483827053,
+       81.36593661623222,
+       81.80965884019643,
+       81.50284662588653,
+       81.71858195159665,
+       82.0952174744413,
+       81.86521202125623,
+       81.59732681310057,
+       81.65326205095268,
+       81.60683757959221,
+       81.9792627410279,
+       82.06970176247177,
+       81.93669670708576,
+       82.22525731318494,
+       82.3912108285275,
+       82.00664337410261,
+       81.68464674451357,
+       81.82030903815003,
+       82.37970312845353,
+       82.45848596528928,
+       82.22881076421824,
+       82.18658038531022,
+       82.12574009945101,
+       82.45674104891381,
+       82.56407642051539,
+       82.5640301573646,
+       82.65673663813533,
+       82.83500415942665,
+       82.38866721451502,
+       82.10791139689371,
+       82.72110848526775,
+       82.74626772585444,
+       82.61749776088092
+      ],
+      "ymin": 76.45161523176432,
+      "ymax": 83.62464178425915,
+      "yticks": [
+       [
+        76.45161523176432,
+        "7645%"
+       ],
+       [
+        80.03812850801174,
+        "8004%"
+       ],
+       [
+        83.62464178425915,
+        "8362%"
+       ]
+      ],
+      "x": [
+       "To 25 Dec 2023",
+       "To 23 Dec 2024",
+       "To 22 Dec 2025"
+      ],
+      "xpos": [
+       0.16451612903225807,
+       0.5,
+       0.8354838709677419
+      ]
+     }
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "6"
+   },
+   "footnotes": [
+    "Price, availability and awareness are revenue-weighted averages across regions.",
+    "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 25 Dec 2023, 52 weeks to 23 Dec 2024 and 52 weeks to 22 Dec 2025."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "waterfall",
+   "section": "business",
+   "kicker": "WHY REVENUE CHANGED",
+   "headline": "Why revenue changed year on year, driver by driver.",
+   "headline_rule": "why_changed.illustrative",
+   "data": {
+    "chart": "waterfall",
+    "steps": [
+     {
+      "label": "Last year",
+      "value": 100.0,
+      "kind": "total",
+      "text": "100.0"
+     },
+     {
+      "label": "Media",
+      "value": 4.1,
+      "kind": "step",
+      "text": "+4.1"
+     },
+     {
+      "label": "Price",
+      "value": -2.4,
+      "kind": "step",
+      "text": "-2.4"
+     },
+     {
+      "label": "Promotion",
+      "value": -2.6,
+      "kind": "step",
+      "text": "-2.6"
+     },
+     {
+      "label": "Availability",
+      "value": 6.2,
+      "kind": "step",
+      "text": "+6.2"
+     },
+     {
+      "label": "Distribution",
+      "value": 1.4,
+      "kind": "step",
+      "text": "+1.4"
+     },
+     {
+      "label": "Competitors",
+      "value": -3.9,
+      "kind": "step",
+      "text": "-3.9"
+     },
+     {
+      "label": "Weather & holidays",
+      "value": -0.8,
+      "kind": "step",
+      "text": "-0.8"
+     },
+     {
+      "label": "Brand health",
+      "value": 2.3,
+      "kind": "step",
+      "text": "+2.3"
+     },
+     {
+      "label": "Season, trend & other",
+      "value": 1.6,
+      "kind": "step",
+      "text": "+1.6"
+     },
+     {
+      "label": "This year",
+      "value": 105.9,
+      "kind": "total",
+      "text": "105.9"
+     }
+    ],
+    "notes": [
+     [
+      "How it's built",
+      "Each driver's weekly contribution from the models, summed by year; the bars add up exactly to the change."
+     ],
+     [
+      "Ranges",
+      "Every bar carries a 90% range from the models; drivers whose range crosses zero are drawn hatched."
+     ],
+     [
+      "Grades",
+      "Media bars carry the channel grades; control drivers carry a fit-quality flag."
+     ],
+     [
+      "Status",
+      "Needs Rapid MMM to export weekly contributions for every driver: next on the plan."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "7"
+   },
+   "footnotes": [],
+   "banner": "ILLUSTRATIVE LAYOUT · values are examples, not this business · real values need the driver-contribution export",
+   "dark": false
+  },
+  {
+   "kind": "investment",
+   "section": "business",
+   "kicker": "MEDIA INVESTMENT",
+   "headline": "Media spend held at 9.00M a year from the 52 weeks to 25 Dec 2023 to the 52 weeks to 22 Dec 2025; TV and paid social take 51% of it.",
+   "headline_rule": "investment.peak_and_top2",
+   "data": {
+    "columns": [
+     "Channel",
+     "To 25 Dec 2023",
+     "To 23 Dec 2024",
+     "To 22 Dec 2025",
+     "Change",
+     "Mix, latest"
+    ],
+    "rows": [
+     {
+      "channel": "TV",
+      "values": [
+       "3.20M",
+       "3.20M",
+       "3.20M"
+      ],
+      "change": [
+       "0%",
+       "down"
+      ],
+      "mix": "36%"
+     },
+     {
+      "channel": "Paid social",
+      "values": [
+       "1.40M",
+       "1.40M",
+       "1.40M"
+      ],
+      "change": [
+       "0%",
+       "up"
+      ],
+      "mix": "16%"
+     },
+     {
+      "channel": "Online video",
+      "values": [
+       "1.40M",
+       "1.40M",
+       "1.40M"
+      ],
+      "change": [
+       "0%",
+       "down"
+      ],
+      "mix": "16%"
+     },
+     {
+      "channel": "Paid search",
+      "values": [
+       "1.30M",
+       "1.30M",
+       "1.30M"
+      ],
+      "change": [
+       "0%",
+       "down"
+      ],
+      "mix": "14%"
+     },
+     {
+      "channel": "Audio",
+      "values": [
+       "800k",
+       "800k",
+       "800k"
+      ],
+      "change": [
+       "0%",
+       "up"
+      ],
+      "mix": "9%"
+     },
+     {
+      "channel": "Display",
+      "values": [
+       "750k",
+       "750k",
+       "750k"
+      ],
+      "change": [
+       "0%",
+       "up"
+      ],
+      "mix": "8%"
+     },
+     {
+      "channel": "Influencer",
+      "values": [
+       "150k",
+       "150k",
+       "150k"
+      ],
+      "change": [
+       "0%",
+       "up"
+      ],
+      "mix": "2%"
+     },
+     {
+      "channel": "Total",
+      "values": [
+       "9.00M",
+       "9.00M",
+       "9.00M"
+      ],
+      "change": [
+       "0%",
+       "up"
+      ],
+      "mix": "100%",
+      "total": true
+     }
+    ],
+    "stack": {
+     "chart": "stacked_column_100",
+     "x": [
+      "To 25 Dec 2023",
+      "To 23 Dec 2024",
+      "To 22 Dec 2025"
+     ],
+     "series": [
+      {
+       "name": "TV",
+       "colour": "#0B1F33",
+       "values": [
+        0.3555555618518518,
+        0.3555555496790123,
+        0.35555554096296305
+       ],
+       "labels": [
+        "36%",
+        "36%",
+        "36%"
+       ]
+      },
+      {
+       "name": "Paid social",
+       "colour": "#0F766E",
+       "values": [
+        0.1555555440740743,
+        0.15555556256790126,
+        0.15555556674074067
+       ],
+       "labels": [
+        "16%",
+        "16%",
+        "16%"
+       ]
+      },
+      {
+       "name": "Online video",
+       "colour": "#2563EB",
+       "values": [
+        0.1555555551851852,
+        0.15555555479012345,
+        0.1555555522962963
+       ],
+       "labels": [
+        "16%",
+        "16%",
+        "16%"
+       ]
+      },
+      {
+       "name": "Paid search",
+       "colour": "#7C3AED",
+       "values": [
+        0.14444444981481475,
+        0.14444445476543213,
+        0.1444444512592592
+       ],
+       "labels": [
+        "14%",
+        "14%",
+        "14%"
+       ]
+      },
+      {
+       "name": "Audio",
+       "colour": "#DB2777",
+       "values": [
+        0.0888888785185187,
+        0.08888888353086417,
+        0.08888888829629629
+       ],
+       "labels": [
+        "9%",
+        "9%",
+        "9%"
+       ]
+      },
+      {
+       "name": "Display",
+       "colour": "#DC2626",
+       "values": [
+        0.0833333441666665,
+        0.08333333351851852,
+        0.08333333388888887
+       ],
+       "labels": [
+        "8%",
+        "8%",
+        "8%"
+       ]
+      },
+      {
+       "name": "Influencer",
+       "colour": "#D97706",
+       "values": [
+        0.016666666388888897,
+        0.016666661148148135,
+        0.016666666555555557
+       ],
+       "labels": [
+        "2%",
+        "2%",
+        "2%"
+       ]
+      }
+     ]
+    },
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "8"
+   },
+   "footnotes": [
+    "Spend in , from the weekly data the models were fitted on.",
+    "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 25 Dec 2023, 52 weeks to 23 Dec 2024 and 52 weeks to 22 Dec 2025."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "returns",
+   "section": "business",
+   "kicker": "CHANNEL RETURNS",
+   "headline": "Paid search likely clears profit breakeven in every model; five channels fall short in every model, TV the largest, none graded above C.",
+   "headline_rule": "returns.breakeven_every_model",
+   "data": {
+    "chart": "range_rows",
+    "rows": [
+     {
+      "channel": "TV",
+      "share": "36%",
+      "share_value": 0.3555555508312757,
+      "grade": "C",
+      "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 0.4433705318075242,
+        "lo": 0.30831469707384185,
+        "hi": 0.6309079765978624
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 0.42165274197907965,
+        "lo": 0.27518412248552576,
+        "hi": 0.5995008487395886
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 1.2147760871236004,
+        "lo": 0.7025616985384066,
+        "hi": 1.723526237084537
+       }
+      ]
+     },
+     {
+      "channel": "Paid social",
+      "share": "16%",
+      "share_value": 0.15555555779423866,
+      "grade": "C",
+      "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 0.6017713328549,
+        "lo": 0.21999706728934856,
+        "hi": 1.5081922210315948
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 1.3190662789723893,
+        "lo": 0.41362816139606323,
+        "hi": 2.8404756702719496
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 0.5812863086033887,
+        "lo": 0.1719796311290079,
+        "hi": 1.4595464718418611
+       }
+      ]
+     },
+     {
+      "channel": "Online video",
+      "share": "16%",
+      "share_value": 0.15555555409053498,
+      "grade": "C",
+      "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 0.5247593620946651,
+        "lo": 0.1959493747522604,
+        "hi": 1.100799913829285
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 0.6222082199576385,
+        "lo": 0.21876390396015216,
+        "hi": 1.1826903746206905
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 0.7283487833651161,
+        "lo": 0.3572782003066148,
+        "hi": 1.304546379066777
+       }
+      ]
+     },
+     {
+      "channel": "Paid search",
+      "share": "14%",
+      "share_value": 0.144444451946502,
+      "grade": "C",
+      "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 17.074020585173145,
+        "lo": 14.37149148594153,
+        "hi": 19.598045583934493,
+        "beyond": "17.1"
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 15.215902866510856,
+        "lo": 12.542159446998289,
+        "hi": 17.745950444417026,
+        "beyond": "15.2"
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 18.175807300798546,
+        "lo": 13.827919619373972,
+        "hi": 21.85625938983342,
+        "beyond": "18.2"
+       }
+      ]
+     },
+     {
+      "channel": "Audio",
+      "share": "9%",
+      "share_value": 0.0888888834485597,
+      "grade": "C",
+      "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 1.8352702082646362,
+        "lo": 1.3075117815610549,
+        "hi": 2.7957135367553163
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 1.9014074744929048,
+        "lo": 1.1859463922200129,
+        "hi": 2.575783491015355
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 2.552248590538465,
+        "lo": 1.8961839970057994,
+        "hi": 3.2182284462769575
+       }
+      ]
+     },
+     {
+      "channel": "Display",
+      "share": "8%",
+      "share_value": 0.08333333719135799,
+      "grade": "D",
+      "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 0.9370990725324939,
+        "lo": 0.2580219239966085,
+        "hi": 2.708359691565259
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 0.8576641313468019,
+        "lo": 0.22606506858986297,
+        "hi": 5.209555644108143
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 0.8770515736239161,
+        "lo": 0.23483771323087752,
+        "hi": 3.2870795218090914
+       }
+      ]
+     },
+     {
+      "channel": "Influencer",
+      "share": "2%",
+      "share_value": 0.016666664697530878,
+      "grade": "C",
+      "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 0.6146897458544163,
+        "lo": 0.20423226785914086,
+        "hi": 1.2412287739809742
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 0.8102784565864951,
+        "lo": 0.23338098482010944,
+        "hi": 1.5998933079881446
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 0.6151715475746165,
+        "lo": 0.20815035055003897,
+        "hi": 1.2965094977454987
+       }
+      ]
+     }
+    ],
+    "xmax": 10.0,
+    "xticks": [
+     [
+      0,
+      "0"
+     ],
+     [
+      2,
+      "2"
+     ],
+     [
+      4,
+      "4"
+     ],
+     [
+      6,
+      "6"
+     ],
+     [
+      8,
+      "8"
+     ],
+     [
+      10,
+      "10"
+     ]
+    ],
+    "revenue_be": [
+     1.0,
+     "revenue breakeven 1.0"
+    ],
+    "profit_be": [
+     2.5,
+     "profit breakeven 2.50 (40% margin)"
+    ],
+    "legend": [
+     [
+      "Hierarchical Bayesian",
+      "#0F766E"
+     ],
+     [
+      "PyMC-Marketing",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
+     ]
+    ],
+    "grade_legend": [
+     [
+      "A",
+      "Decision-grade"
+     ],
+     [
+      "B",
+      "Usable"
+     ],
+     [
+      "C",
+      "Directional"
+     ],
+     [
+      "D",
+      "Not decision-grade"
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "9"
+   },
+   "footnotes": [
+    "Dot: each model's most likely value; line: its 90% range. Grey bar: share of media spend. Ranges above 10 are cut at the edge (Paid search)."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "map",
+   "section": "business",
+   "kicker": "WHERE TO INVEST",
+   "headline": "Your largest budget sits below profit breakeven; your best-looking channel is a mid-sized one.",
+   "headline_rule": "map.largest_vs_best",
+   "data": {
+    "chart": "bubble_log_y",
+    "points": [
+     {
+      "channel": "TV",
+      "spend": 9599999.94,
+      "roi": 0.4433705318075242,
+      "revenue": 4256357.07875,
+      "grade": "C",
+      "label": "TV 0.4",
+      "faded": true,
+      "dashed": false
+     },
+     {
+      "channel": "Paid social",
+      "spend": 4200000.09,
+      "roi": 0.6017713328549,
+      "revenue": 2527439.65215,
+      "grade": "C",
+      "label": "Paid social 0.6",
+      "faded": true,
+      "dashed": false
+     },
+     {
+      "channel": "Online video",
+      "spend": 4199999.99,
+      "roi": 0.6222082199576385,
+      "revenue": 2613274.5176,
+      "grade": "C",
+      "label": "Online video 0.6",
+      "faded": true,
+      "dashed": false
+     },
+     {
+      "channel": "Paid search",
+      "spend": 3900000.23,
+      "roi": 17.074020585173145,
+      "revenue": 66588684.209199995,
+      "grade": "C",
+      "label": "Paid search 17.1",
+      "faded": true,
+      "dashed": false
+     },
+     {
+      "channel": "Audio",
+      "spend": 2399999.87,
+      "roi": 1.9014074744929048,
+      "revenue": 4563377.6916000005,
+      "grade": "C",
+      "label": "Audio 1.9",
+      "faded": true,
+      "dashed": false
+     },
+     {
+      "channel": "Display",
+      "spend": 2250000.12,
+      "roi": 0.8770515736239161,
+      "revenue": 1973366.1459000001,
+      "grade": "D",
+      "label": "Display 0.9",
+      "faded": true,
+      "dashed": true
+     },
+     {
+      "channel": "Influencer",
+      "spend": 449999.95,
+      "roi": 0.6151715475746165,
+      "revenue": 276827.16565000004,
+      "grade": "C",
+      "label": "Influencer 0.6",
+      "faded": true,
+      "dashed": false
+     }
+    ],
+    "be": 2.5,
+    "yticks": [
+     [
+      0.5,
+      "0.5"
+     ],
+     [
+      1,
+      "1"
+     ],
+     [
+      2.5,
+      "2.5"
+     ],
+     [
+      5,
+      "5"
+     ],
+     [
+      10,
+      "10"
+     ],
+     [
+      20,
+      "20"
+     ]
+    ],
+    "ymin": 0.27710658237970265,
+    "ymax": 27.318432936277034,
+    "xmax": 11039999.930999998,
+    "xticks": [
+     [
+      0,
+      "0"
+     ],
+     [
+      4000000,
+      "4M"
+     ],
+     [
+      8000000,
+      "8M"
+     ]
+    ],
+    "xlabel": "Spend over the period ()",
+    "ylabel": "Revenue per $1, middle of the models (log scale)",
+    "side": [
+     [
+      "How to read it",
+      "Higher is a better return per dollar; further right is more spend; bigger bubbles drove more revenue."
+     ],
+     [
+      "",
+      "Faded bubbles are graded C or D: use them to choose tests, not to move money. Dashed outlines are D: the data can't separate them yet."
+     ],
+     [
+      "So what",
+      "Paid search sits furthest above the line. TV holds 36% of budget below it. Both are worth testing first because they move the most money."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "10"
+   },
+   "footnotes": [
+    "Profit breakeven 2.50 at a 40% margin (setting)."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "diverge",
+   "section": "business",
+   "kicker": "MODELS CROSS-CHECKED",
+   "headline": "The models agree on paid search and audio; on the rest their ranges are too wide to compare.",
+   "headline_rule": "diverge.agreement_rule",
+   "data": {
+    "chart": "dot_log_x",
+    "rows": [
+     {
+      "channel": "TV",
+      "tag": [
+       "not compared",
+       "#64748B"
+      ],
+      "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 0.4433705318075242
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 0.42165274197907965
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 1.2147760871236004
+       }
+      ]
+     },
+     {
+      "channel": "Paid social",
+      "tag": [
+       "too wide to compare",
+       "#64748B"
+      ],
+      "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 0.6017713328549
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 1.3190662789723893
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 0.5812863086033887
+       }
+      ]
+     },
+     {
+      "channel": "Online video",
+      "tag": [
+       "too wide to compare",
+       "#64748B"
+      ],
+      "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 0.5247593620946651
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 0.6222082199576385
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 0.7283487833651161
+       }
+      ]
+     },
+     {
+      "channel": "Paid search",
+      "tag": [
+       "agree",
+       "#15803D"
+      ],
+      "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 17.074020585173145
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 15.215902866510856
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 18.175807300798546
+       }
+      ]
+     },
+     {
+      "channel": "Audio",
+      "tag": [
+       "agree",
+       "#15803D"
+      ],
+      "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 1.8352702082646362
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 1.9014074744929048
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 2.552248590538465
+       }
+      ]
+     },
+     {
+      "channel": "Display",
+      "tag": [
+       "too wide to compare",
+       "#64748B"
+      ],
+      "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 0.9370990725324939
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 0.8576641313468019
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 0.8770515736239161
+       }
+      ]
+     },
+     {
+      "channel": "Influencer",
+      "tag": [
+       "too wide to compare",
+       "#64748B"
+      ],
+      "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 0.6146897458544163
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 0.8102784565864951
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 0.6151715475746165
+       }
+      ]
+     }
+    ],
+    "xticks": [
+     [
+      0.5,
+      "0.5"
+     ],
+     [
+      1,
+      "1"
+     ],
+     [
+      2,
+      "2"
+     ],
+     [
+      5,
+      "5"
+     ],
+     [
+      10,
+      "10"
+     ],
+     [
+      30,
+      "30"
+     ]
+    ],
+    "xmin": 0.3,
+    "xmax": 40.0,
+    "xlabel": "Revenue per $1, most likely value per model (log scale)",
+    "legend": [
+     [
+      "Hierarchical Bayesian",
+      "#0F766E"
+     ],
+     [
+      "PyMC-Marketing",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
+     ]
+    ],
+    "side": [
+     [
+      "Why several models",
+      "Each engine makes different assumptions. Where they land close together, the answer doesn't depend on one model's quirks."
+     ],
+     [
+      "Agreement isn't proof",
+      "All of them can share a blind spot: the grades flag paid search and audio for one. A grade rises only with evidence the models don't share, such as a test."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "11"
+   },
+   "footnotes": [
+    "Diverge / agree / too wide to compare: the grades' agreement rule on the models' 90% ranges."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "curves",
+   "section": "business",
+   "kicker": "DIMINISHING RETURNS",
+   "headline": "The next dollar of paid search still returns about $14; the next dollar of TV returns about 33 cents.",
+   "headline_rule": "curves.next_dollar",
+   "data": {
+    "panels": [
+     {
+      "chart": "line_xy",
+      "channel": "Paid search",
+      "grade": "C",
+      "lines": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "x": [
+         0.0,
+         292500.01725,
+         585000.0345,
+         877500.05175,
+         1170000.069,
+         1462500.08625,
+         1755000.1035,
+         2047500.12075,
+         2340000.138,
+         2632500.15525,
+         2925000.1725,
+         3217500.18975,
+         3510000.207,
+         3802500.22425,
+         4095000.2415,
+         4387500.25875,
+         4680000.276,
+         4972500.29325,
+         5265000.3105,
+         5557500.327749999,
+         5850000.345,
+         6142500.362249999,
+         6435000.3795,
+         6727500.39675,
+         7020000.414,
+         7312500.43125,
+         7605000.4485,
+         7897500.4657499995,
+         8190000.483,
+         8482500.50025,
+         8775000.5175,
+         9067500.53475,
+         9360000.552,
+         9652500.569249999,
+         9945000.5865,
+         10237500.60375,
+         10530000.621,
+         10822500.638249999,
+         11115000.655499998,
+         11407500.67275,
+         11700000.69
+        ],
+        "y": [
+         0.0,
+         5030974.466839848,
+         10056641.43537337,
+         15076992.478606518,
+         20092954.52831765,
+         25105386.33333086,
+         30109907.097137846,
+         35102390.76543788,
+         40085665.32816058,
+         45057481.66218765,
+         50013300.7149,
+         54953617.9109709,
+         59879081.17404696,
+         64785380.19996913,
+         69670338.49176188,
+         74536710.17278771,
+         79380993.04553437,
+         84199659.15108924,
+         88995303.81501678,
+         93766197.80851443,
+         98508625.1663,
+         103223141.23879193,
+         107910523.62100759,
+         112567389.71456271,
+         117194367.3799223,
+         121795982.14985235,
+         126358987.2172487,
+         130871480.65861295,
+         135355112.54605287,
+         139814768.56341746,
+         144245854.6644009,
+         148643776.80269715,
+         153003940.9320003,
+         157321753.00600436,
+         161595808.3086759,
+         165833780.70193154,
+         170035906.9518891,
+         174201702.59549162,
+         178330683.1696822,
+         182422364.211404,
+         186476261.2576
+        ]
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "x": [
+         0.0,
+         292500.01725,
+         585000.0345,
+         877500.05175,
+         1170000.069,
+         1462500.08625,
+         1755000.1035,
+         2047500.12075,
+         2340000.138,
+         2632500.15525,
+         2925000.1725,
+         3217500.18975,
+         3510000.207,
+         3802500.22425,
+         4095000.2415,
+         4387500.25875,
+         4680000.276,
+         4972500.29325,
+         5265000.3105,
+         5557500.327749999,
+         5850000.345,
+         6142500.362249999,
+         6435000.3795,
+         6727500.39675,
+         7020000.414,
+         7312500.43125,
+         7605000.4485,
+         7897500.4657499995,
+         8190000.483,
+         8482500.50025,
+         8775000.5175,
+         9067500.53475,
+         9360000.552,
+         9652500.569249999,
+         9945000.5865,
+         10237500.60375,
+         10530000.621,
+         10822500.638249999,
+         11115000.655499998,
+         11407500.67275,
+         11700000.69
+        ],
+        "y": [
+         0.0,
+         4497563.0809137095,
+         8984167.867723908,
+         13459773.998999197,
+         17926264.62025799,
+         22385435.977481492,
+         26828369.23080632,
+         31246655.43836311,
+         35646075.85408741,
+         40022291.75932406,
+         44366340.42,
+         48679265.615816325,
+         52962655.8076752,
+         57208365.28330511,
+         61412353.18470855,
+         65580245.574187525,
+         69705836.66918749,
+         73782842.93668647,
+         77816441.16026708,
+         81804034.09680228,
+         85739371.0201,
+         89623869.10631841,
+         93459568.9147357,
+         97241154.79383959,
+         100970088.50388247,
+         104654703.9928544,
+         108273620.74607116,
+         111807660.40762205,
+         115293362.70955457,
+         118739678.42222117,
+         122139866.69911635,
+         125487186.6937346,
+         128774897.55957037,
+         131996258.45011817,
+         135150386.29246923,
+         138251988.82718274,
+         141300900.59564713,
+         144295588.12876672,
+         147234517.95744583,
+         150116156.61258882,
+         152938970.6251
+        ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         292500.01725,
+         585000.0345,
+         877500.05175,
+         1170000.069,
+         1462500.08625,
+         1755000.1035,
+         2047500.12075,
+         2340000.138,
+         2632500.15525,
+         2925000.1725,
+         3217500.18975,
+         3510000.207,
+         3802500.22425,
+         4095000.2415,
+         4387500.25875,
+         4680000.276,
+         4972500.29325,
+         5265000.3105,
+         5557500.327749999,
+         5850000.345,
+         6142500.362249999,
+         6435000.3795,
+         6727500.39675,
+         7020000.414,
+         7312500.43125,
+         7605000.4485,
+         7897500.4657499995,
+         8190000.483,
+         8482500.50025,
+         8775000.5175,
+         9067500.53475,
+         9360000.552,
+         9652500.569249999,
+         9945000.5865,
+         10237500.60375,
+         10530000.621,
+         10822500.638249999,
+         11115000.655499998,
+         11407500.67275,
+         11700000.69
+        ],
+        "y": [
+         0.0,
+         6958967.429677744,
+         13618914.64528342,
+         19957473.145700675,
+         25965519.655892387,
+         31684468.098645855,
+         37139220.4103543,
+         42351752.70400844,
+         47336728.51915926,
+         52108587.915274024,
+         56683050.3496,
+         61072884.01798624,
+         65287998.522488214,
+         69339825.42966276,
+         73239010.83968866,
+         76993102.3041289,
+         80610512.77450432,
+         84099677.86339198,
+         87466995.01002347,
+         90718686.25235975,
+         93861307.274,
+         96900500.6475909,
+         99840953.20931983,
+         102687787.0380966,
+         105450196.36955702,
+         108135885.00128081,
+         110728409.13509841,
+         113214032.73545137,
+         115633376.27488725,
+         117999326.79268527,
+         120309297.06121041,
+         122560699.85282768,
+         124750947.93990208,
+         126877454.0947986,
+         128942304.98772697,
+         130958244.72561924,
+         132924153.82843332,
+         134837749.9883288,
+         136696750.89746532,
+         138498874.24800253,
+         140241837.7321
+        ]
+       }
+      ],
+      "xmax": 11700000.69,
+      "ymax": 195800074.32048002,
+      "today": 3900000.23,
+      "today_label": "today 3.90M",
+      "xticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        5850000.345,
+        "5.85M"
+       ],
+       [
+        11700000.69,
+        "11.7M"
+       ]
+      ],
+      "yticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        97900037.16024001,
+        "97.9M"
+       ],
+       [
+        195800074.32048002,
+        "196M"
+       ]
+      ],
+      "note": [
+       [
+        "Next $1 returns ",
+        false
+       ],
+       [
+        "13.4–16.7",
+        true
+       ],
+       [
+        " · average $1 returns 15.2–18.2",
+        false
+       ]
+      ]
+     },
+     {
+      "chart": "line_xy",
+      "channel": "TV",
+      "grade": "C",
+      "lines": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "x": [
+         0.0,
+         719999.9955,
+         1439999.991,
+         2159999.9865,
+         2879999.982,
+         3599999.9775,
+         4319999.973,
+         5039999.9685,
+         5759999.964,
+         6479999.9595,
+         7199999.955,
+         7919999.950499999,
+         8639999.946,
+         9359999.9415,
+         10079999.937,
+         10799999.932500001,
+         11519999.928,
+         12239999.9235,
+         12959999.919,
+         13679999.914500002,
+         14399999.91,
+         15119999.9055,
+         15839999.900999999,
+         16559999.8965,
+         17279999.892,
+         17999999.8875,
+         18719999.883,
+         19439999.8785,
+         20159999.874,
+         20879999.8695,
+         21599999.865000002,
+         22319999.8605,
+         23039999.856,
+         23759999.8515,
+         24479999.847,
+         25199999.8425,
+         25919999.838,
+         26639999.8335,
+         27359999.829000004,
+         28079999.824500002,
+         28799999.82
+        ],
+        "y": [
+         0.0,
+         393882.7472590095,
+         777762.6365714503,
+         1151224.9604704408,
+         1515133.4242742404,
+         1871191.8530906525,
+         2214988.1676177955,
+         2542226.837566122,
+         2855822.2507673665,
+         3156152.5134752756,
+         3441774.9795,
+         3713407.0077728475,
+         3972664.175799204,
+         4219451.165250326,
+         4454053.116324407,
+         4677804.38235589,
+         4891114.304323133,
+         5094343.205879906,
+         5288336.485149183,
+         5473646.5568062905,
+         5650678.5138,
+         5819972.398882435,
+         5982051.137359904,
+         6137294.146012455,
+         6286398.581624125,
+         6430051.890173205,
+         6567176.716713578,
+         6696876.6527896505,
+         6822039.301308503,
+         6943610.14424112,
+         7061455.100730385,
+         7175440.08991918,
+         7285431.030950391,
+         7391293.842966897,
+         7493234.80104482,
+         7592201.5722121885,
+         7688093.417731681,
+         7780723.533526755,
+         7869905.115520861,
+         7955451.359637457,
+         8037175.4618
+        ]
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "x": [
+         0.0,
+         719999.9955,
+         1439999.991,
+         2159999.9865,
+         2879999.982,
+         3599999.9775,
+         4319999.973,
+         5039999.9685,
+         5759999.964,
+         6479999.9595,
+         7199999.955,
+         7919999.950499999,
+         8639999.946,
+         9359999.9415,
+         10079999.937,
+         10799999.932500001,
+         11519999.928,
+         12239999.9235,
+         12959999.919,
+         13679999.914500002,
+         14399999.91,
+         15119999.9055,
+         15839999.900999999,
+         16559999.8965,
+         17279999.892,
+         17999999.8875,
+         18719999.883,
+         19439999.8785,
+         20159999.874,
+         20879999.8695,
+         21599999.865000002,
+         22319999.8605,
+         23039999.856,
+         23759999.8515,
+         24479999.847,
+         25199999.8425,
+         25919999.838,
+         26639999.8335,
+         27359999.829000004,
+         28079999.824500002,
+         28799999.82
+        ],
+        "y": [
+         0.0,
+         370151.6762030114,
+         732430.7001320261,
+         1086567.6204720149,
+         1433380.3312382894,
+         1774208.5177173442,
+         2104974.125195911,
+         2421734.341755289,
+         2727124.097140455,
+         3021055.6569484547,
+         3301697.2423,
+         3569640.091985804,
+         3826354.2995567084,
+         4071326.3682736154,
+         4304568.928534805,
+         4527529.19714942,
+         4740356.905908453,
+         4943146.947800497,
+         5136850.625935812,
+         5321939.311541513,
+         5498631.8516,
+         5667474.977388709,
+         5829046.189293839,
+         5983610.487960932,
+         6131826.653183721,
+         6274496.889421187,
+         6410410.375859399,
+         6538542.537361993,
+         6661988.2177830255,
+         6781749.447084811,
+         6897657.3547678655,
+         7009543.070332704,
+         7117237.723279842,
+         7220572.443109795,
+         7319768.347151291,
+         7415905.787263179,
+         7508874.725166297,
+         7598466.896101088,
+         7684474.035308005,
+         7766687.878027491,
+         7844900.1595
+        ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         719999.9955,
+         1439999.991,
+         2159999.9865,
+         2879999.982,
+         3599999.9775,
+         4319999.973,
+         5039999.9685,
+         5759999.964,
+         6479999.9595,
+         7199999.955,
+         7919999.950499999,
+         8639999.946,
+         9359999.9415,
+         10079999.937,
+         10799999.932500001,
+         11519999.928,
+         12239999.9235,
+         12959999.919,
+         13679999.914500002,
+         14399999.91,
+         15119999.9055,
+         15839999.900999999,
+         16559999.8965,
+         17279999.892,
+         17999999.8875,
+         18719999.883,
+         19439999.8785,
+         20159999.874,
+         20879999.8695,
+         21599999.865000002,
+         22319999.8605,
+         23039999.856,
+         23759999.8515,
+         24479999.847,
+         25199999.8425,
+         25919999.838,
+         26639999.8335,
+         27359999.829000004,
+         28079999.824500002,
+         28799999.82
+        ],
+        "y": [
+         0.0,
+         1115597.9058822722,
+         2189078.6366806226,
+         3217727.8441173504,
+         4200193.8129505385,
+         5141280.294696952,
+         6045163.429285561,
+         6915617.2072671205,
+         7753807.338485478,
+         8561741.948447978,
+         9342072.6022,
+         10096311.744214328,
+         10825458.586975798,
+         11531394.84754785,
+         12215673.759683495,
+         12878882.04833965,
+         13522337.176495258,
+         14147373.703959916,
+         14754556.951730115,
+         15344747.094759557,
+         15919003.4883,
+         16477991.298441976,
+         17022220.665846534,
+         17552518.407621194,
+         18070238.19257503,
+         18576307.984191805,
+         19068270.734598488,
+         19544082.96007183,
+         20009689.290559094,
+         20466973.690580722,
+         20915549.099485356,
+         21355028.45662163,
+         21785024.70133817,
+         22205150.772983607,
+         22615640.150331102,
+         23018169.085608516,
+         23412604.359689523,
+         23798659.480981648,
+         24176047.957892418,
+         24544483.29882936,
+         24903679.0122
+        ]
+       }
+      ],
+      "xmax": 28799999.82,
+      "ymax": 26148862.962810002,
+      "today": 9599999.94,
+      "today_label": "today 9.6M",
+      "xticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        14399999.91,
+        "14.4M"
+       ],
+       [
+        28799999.82,
+        "28.8M"
+       ]
+      ],
+      "yticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        13074431.481405001,
+        "13.1M"
+       ],
+       [
+        26148862.962810002,
+        "26.1M"
+       ]
+      ],
+      "note": [
+       [
+        "Next $1 returns ",
+        false
+       ],
+       [
+        "0.33–0.95",
+        true
+       ],
+       [
+        " · average $1 returns 0.42–1.21",
+        false
+       ]
+      ]
+     },
+     {
+      "chart": "line_xy",
+      "channel": "Audio",
+      "grade": "C",
+      "lines": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "x": [
+         0.0,
+         179999.99025,
+         359999.9805,
+         539999.9707500001,
+         719999.961,
+         899999.9512500002,
+         1079999.9415000002,
+         1259999.93175,
+         1439999.922,
+         1619999.91225,
+         1799999.9025000003,
+         1979999.89275,
+         2159999.8830000004,
+         2339999.87325,
+         2519999.8635,
+         2699999.8537500002,
+         2879999.844,
+         3059999.8342500003,
+         3239999.8245,
+         3419999.81475,
+         3599999.8050000006,
+         3779999.79525,
+         3959999.7855,
+         4139999.77575,
+         4319999.766000001,
+         4499999.75625,
+         4679999.7465,
+         4859999.73675,
+         5039999.727,
+         5219999.71725,
+         5399999.7075000005,
+         5579999.69775,
+         5759999.688,
+         5939999.678250001,
+         6119999.668500001,
+         6299999.65875,
+         6479999.649,
+         6659999.639250001,
+         6839999.6295,
+         7019999.619750001,
+         7199999.610000001
+        ],
+        "y": [
+         0.0,
+         694363.4710848033,
+         1318095.6141452647,
+         1854890.4063404617,
+         2299636.564013998,
+         2683918.719953807,
+         3018625.9730668757,
+         3312180.5449782903,
+         3571061.6450566775,
+         3802052.921909842,
+         4012351.7894,
+         4205673.445795796,
+         4382809.972478497,
+         4546574.107979246,
+         4699306.110724565,
+         4841566.034846023,
+         4974528.195842343,
+         5099423.163213345,
+         5216907.3070635805,
+         5327561.570445123,
+         5432055.613999999,
+         5530949.4758995995,
+         5624622.774716927,
+         5713474.541696437,
+         5798098.193891094,
+         5878992.509010911,
+         5955477.259038873,
+         6026998.276270335,
+         6095549.137224883,
+         6161777.54629465,
+         6225596.584500942,
+         6286919.332865066,
+         6345658.872408323,
+         6401728.2841520235,
+         6455291.078858606,
+         6507048.780135427,
+         6556923.113805078,
+         6604772.180091958,
+         6650454.079220471,
+         6693826.911415018,
+         6734748.7769
+        ]
+       },
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "x": [
+         0.0,
+         179999.99025,
+         359999.9805,
+         539999.9707500001,
+         719999.961,
+         899999.9512500002,
+         1079999.9415000002,
+         1259999.93175,
+         1439999.922,
+         1619999.91225,
+         1799999.9025000003,
+         1979999.89275,
+         2159999.8830000004,
+         2339999.87325,
+         2519999.8635,
+         2699999.8537500002,
+         2879999.844,
+         3059999.8342500003,
+         3239999.8245,
+         3419999.81475,
+         3599999.8050000006,
+         3779999.79525,
+         3959999.7855,
+         4139999.77575,
+         4319999.766000001,
+         4499999.75625,
+         4679999.7465,
+         4859999.73675,
+         5039999.727,
+         5219999.71725,
+         5399999.7075000005,
+         5579999.69775,
+         5759999.688,
+         5939999.678250001,
+         6119999.668500001,
+         6299999.65875,
+         6479999.649,
+         6659999.639250001,
+         6839999.6295,
+         7019999.619750001,
+         7199999.610000001
+        ],
+        "y": [
+         0.0,
+         815021.2218584463,
+         1535915.3414038776,
+         2135977.943836431,
+         2611529.836310901,
+         3018548.9864235152,
+         3352730.1562751983,
+         3607014.598409854,
+         3810828.144933283,
+         3978363.467118584,
+         4114112.9246999994,
+         4225670.467824451,
+         4319762.467352511,
+         4399579.914088904,
+         4468208.50666852,
+         4527817.934981095,
+         4580133.171899281,
+         4626821.720788597,
+         4668629.876725285,
+         4706300.050250855,
+         4740740.749299999,
+         4772431.573539803,
+         4801573.394146503,
+         4828656.626318534,
+         4854116.1832848685,
+         4878029.3751387345,
+         4900379.367332712,
+         4921195.715133564,
+         4941023.28099154,
+         4960059.052306873,
+         4978336.08038567,
+         4995887.416534048,
+         5012746.112058117,
+         5028945.218263991,
+         5044550.146236818,
+         5059667.549869651,
+         5074271.649020123,
+         5088327.310933313,
+         5101799.402854305,
+         5114652.792028173,
+         5126852.3457
+        ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         179999.99025,
+         359999.9805,
+         539999.9707500001,
+         719999.961,
+         899999.9512500002,
+         1079999.9415000002,
+         1259999.93175,
+         1439999.922,
+         1619999.91225,
+         1799999.9025000003,
+         1979999.89275,
+         2159999.8830000004,
+         2339999.87325,
+         2519999.8635,
+         2699999.8537500002,
+         2879999.844,
+         3059999.8342500003,
+         3239999.8245,
+         3419999.81475,
+         3599999.8050000006,
+         3779999.79525,
+         3959999.7855,
+         4139999.77575,
+         4319999.766000001,
+         4499999.75625,
+         4679999.7465,
+         4859999.73675,
+         5039999.727,
+         5219999.71725,
+         5399999.7075000005,
+         5579999.69775,
+         5759999.688,
+         5939999.678250001,
+         6119999.668500001,
+         6299999.65875,
+         6479999.649,
+         6659999.639250001,
+         6839999.6295,
+         7019999.619750001,
+         7199999.610000001
+        ],
+        "y": [
+         0.0,
+         1338165.2536568956,
+         2482694.7904460477,
+         3348860.063320152,
+         3910525.017658348,
+         4332191.448617632,
+         4668444.98491222,
+         4959617.60812477,
+         5212799.296490683,
+         5431981.893702565,
+         5626550.738499999,
+         5801797.744386305,
+         5959097.540990732,
+         6101959.541241775,
+         6233297.255720677,
+         6353828.568751017,
+         6465101.644204625,
+         6568714.795564988,
+         6665267.080680604,
+         6755463.947871083,
+         6840213.456499999,
+         6920064.562133771,
+         6995324.531049352,
+         7066538.888676111,
+         7134309.68714227,
+         7198931.084303924,
+         7260040.369054753,
+         7317374.367094245,
+         7372357.38989573,
+         7425477.68412848,
+         7476727.866325104,
+         7526100.55301821,
+         7573588.360740404,
+         7619183.906024296,
+         7663018.80892703,
+         7705497.225809602,
+         7746561.254237835,
+         7786116.632031356,
+         7824069.097009802,
+         7860324.386992806,
+         7894788.2398
+        ]
+       }
+      ],
+      "xmax": 7199999.61,
+      "ymax": 8289527.65179,
+      "today": 2399999.87,
+      "today_label": "today 2.40M",
+      "xticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        3599999.805,
+        "3.6M"
+       ],
+       [
+        7199999.61,
+        "7.2M"
+       ]
+      ],
+      "yticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        4144763.825895,
+        "4.14M"
+       ],
+       [
+        8289527.65179,
+        "8.29M"
+       ]
+      ],
+      "note": [
+       [
+        "Next $1 returns ",
+        false
+       ],
+       [
+        "0.39–0.85",
+        true
+       ],
+       [
+        " · average $1 returns 1.84–2.55",
+        false
+       ]
+      ]
+     }
+    ],
+    "xlabel": "Spend over the period → revenue driven",
+    "legend": [
+     [
+      "Hierarchical Bayesian",
+      "#0F766E"
+     ],
+     [
+      "PyMC-Marketing",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "12"
+   },
+   "footnotes": [
+    "Each line is one model's response curve; the middle value across models is quoted in the headline."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "roadmap",
+   "section": "business",
+   "kicker": "ROADMAP",
+   "headline": "Three steps turn directional answers into budget decisions within a year.",
+   "headline_rule": "roadmap.fixed_steps",
+   "data": {
+    "steps": [
+     {
+      "n": "1",
+      "when": "Next 90 days",
+      "items": [
+       "TV test in matched regions",
+       "Planned spend bursts in display",
+       "Confirm the product margin"
+      ],
+      "aim": "Aim: TV C → B; one channel D → C"
+     },
+     {
+      "n": "2",
+      "when": "3–6 months",
+      "items": [
+       "Re-fit all three models with the test",
+       "Design the online video test"
+      ],
+      "aim": "Aim: budget decisions on the tested channels"
+     },
+     {
+      "n": "3",
+      "when": "6–12 months",
+      "items": [
+       "Run the online video test",
+       "Scenario planning on channels graded B or better",
+       "Quarterly re-fit"
+      ],
+      "aim": "Aim: most of spend at B or better"
+     }
+    ],
+    "note": "Expected outcomes are goals, not promises: each grade moves only when the evidence does.",
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "13"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": false
+  }
+ ],
+ "notes": [
+  "experiments: left out (its input isn't in the run file)."
+ ]
+}

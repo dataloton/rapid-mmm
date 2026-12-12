@@ -23,9 +23,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
+      # report: the client report's tests (reportlab, pypdf, fonttools), which must not skip here.
       - name: Install
-        run: python -m pip install -e ".[dev]"
+        run: python -m pip install -e ".[dev,report]"
       - name: Run tests
         run: pytest -q
         env:
           REQUIRE_NODE: "1"
+          REQUIRE_REPORT: "1"

@@ -16,6 +16,23 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **A client report, stage 1a: the business section as HTML and PDF**
+  (`rapid-mmm-report`, the `report` extra). It follows
+  [docs/design/report_reference.html](docs/design/report_reference.html):
+  the same slide order, chart types and look, with Inter vendored under
+  its OFL licence.
+  - **Headlines:** written by rules from the numbers, and their strength
+    follows each channel's evidence grade.
+  - **What's never shown:** a model that fails health; any return when no
+    model passes; jargon in the business section.
+  - **Formats:** HTML and PDF draw the same layout, and a test checks
+    every number is identical in both.
+  - **Run files:** for businesses A, C, D and E (`report.json`), with
+    snapshots of each slide model.
+  - **Still to come:** the appendix and budget scenarios (stage 1b),
+    driver contributions (stage 2), PowerPoint (stage 3), the planner
+    (stage 4). [The plan](docs/design/report_plan.md).
+
 - **A readout for a test with one treated geo** (`placebo_did`).
   PyFixest's CRV3 errors can't be computed with a single treated geo, so
   such a test used to be read by CausalPy alone and never registered.

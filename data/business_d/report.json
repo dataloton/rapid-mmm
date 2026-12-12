@@ -1,0 +1,17 @@
+{
+  "client": "Business D",
+  "footer_note": "Demonstration on synthetic data · Rapid MMM",
+  "white_label": {"agency": "YOUR AGENCY"},
+  "margin": 0.40,
+  "models": {
+    "hb_plan": {"export": "hb_plan", "engine": "hb"},
+    "pymc_plan": {"export": "pymc_plan", "engine": "pymc"},
+    "meridian_plan_11c": {"export": "meridian_plan_11c", "engine": "meridian"}
+  },
+  "grades": "grades.json",
+  "weekly_data": "weekly.csv",
+  "config": "configs/pymc_plan.json",
+  "context_columns": {"price": "price", "availability": "distribution_acv"},
+  "channel_labels": {"tv": "TV", "olv": "Online video", "search": "Paid search", "social": "Paid social",
+                     "display": "Display", "audio": "Audio", "influencer": "Influencer"}
+}

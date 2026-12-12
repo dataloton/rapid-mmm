@@ -158,6 +158,13 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-08 · v0.9 · Model splits compare magnitudes (go-dark effects are negative); opposite signs always count. [→](learnings/dashboard.md#model-splits-compare-magnitudes-and-opposite-signs-always-count) [→](learnings/dashboard.md#the-page-is-cached)
 - 2026-12-09 · v0.9 · Restyles name web fonts without downloading them (offline page, strict CSP) and keep every colour variable hex (app.js appends alpha); charts keep Okabe-Ito. [→](learnings/dashboard.md#restyling-no-downloaded-fonts-hex-colours-only)
 
+## Client report
+
+- 2026-12-11 · v0.11 · Browsers draw Inter about 2% wider than its metrics: pin each SVG line with `textLength` to the layout's width so HTML places text as the PDF does. [→](learnings/report.md#browsers-measure-inter-wider-than-its-own-metrics)
+- 2026-12-11 · v0.11 · Compare whole years: when a calendar year has under 52 weeks, use 52-week years counted back from the last week, labelled wherever they stand in for years (business C). [→](learnings/report.md#a-year-comparison-needs-whole-years)
+- 2026-12-11 · v0.11 · Run text rules on every business and check each render by eye before recording a snapshot (A, C and D found four problems E couldn't show). [→](learnings/report.md#check-generated-text-on-every-business-not-only-the-one-it-was-written-on)
+- 2026-12-11 · v0.11 · Hatchling ships every file under the package folder (fonts, OFL.txt); confirm with a built wheel, and test that nothing excludes them. [→](learnings/report.md#the-wheel-ships-every-file-under-the-package-folder)
+
 ## Tooling
 
 - 2026-12-05 · v0.1 · MCP SDK 2.x: `MCPServer`, pin `mcp>=2.3,<3`, schemas in `input_schema`. [→](learnings/tooling.md#mcp-sdk-2x)

@@ -660,6 +660,52 @@ From the plan review on 2026-12-11. The plan is
 - **Rejected:** stopping every config with an empty registry. A config without `"experiments"` searches by default but doesn't ask for calibration, so finding nothing there stays quiet.
 - **Where:** `calibrate.pull`, `calibrate.calibration_requested`, `history.build_record`; `tests/test_calibration_required.py`.
 
+## Client report
+
+The plan is [design/report_plan.md](design/report_plan.md). The look and
+the slide order follow [design/report_reference.html](design/report_reference.html).
+
+### The plan's five decisions (2026-12-11)
+- **Decision:**
+  1. Where the reference's wording breaks a report rule (five places, listed in the plan), the rule wins.
+  2. Stage 2's driver export gives weekly means with 90% bands. It keeps draws only for yearly totals, and adds a residual step so the year-on-year bars sum exactly.
+  3. If price can't be told apart from trend, the slide says so as a finding, with no number and no illustrative values.
+  4. Inter is vendored from the official rsms/inter release, with its OFL licence beside the fonts and checksums recorded.
+  5. Stage 1 lands as two commits: 1a (the slide model, the business section, HTML and PDF), then 1b (the appendix and the scenario engine).
+- **Where:** [the plan](design/report_plan.md); `scripts/vendor_inter.py`; `src/rapid_mmm/report/fonts/` (`SHA256SUMS`, `OFL.txt`); [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md).
+
+### One slide model, one layout, two renderers (2026-12-11)
+- **Decision:** `business.py` builds a list of typed slides. Every word and number on them is a finished string from `fmt`. Each chart keeps its kind (`chart`) and its series in the slide data, so stage 3 can build native PowerPoint charts from the model. `draw.py` lays each slide out once, as rectangles, lines and text measured with Inter's own metrics. `html.py` (inline SVG) and `pdf.py` (reportlab) draw those same primitives.
+- **Reason:** a number can't differ between formats when both draw the same strings; a test checks it on business E.
+- **Rejected:**
+  - HTML printed to PDF by a headless browser: it needs a browser in CI, and its text measure differs from the PDF's.
+  - Matplotlib charts: images, not editable charts.
+  - A separate template per format.
+- **Where:** `src/rapid_mmm/report/`; `tests/test_report.py`.
+
+### reportlab and pypdf only in the `report` extra (2026-12-11)
+- **Decision:** the report needs `pip install rapid-mmm[report]`: reportlab, pypdf, fontTools and pandas. The core install and the MCP server don't import them. CI installs `.[dev,report]` and sets `REQUIRE_REPORT=1`, so the report tests can't skip there. `uv lock` resolves every extra, the declared conflicts included.
+- **Where:** `pyproject.toml`; `.github/workflows/tests.yml`.
+
+### Years that aren't whole calendar years become labelled 52-week years (2026-12-11)
+- **Decision:** when any calendar year in the weekly data has fewer than 52 weeks, the context and investment slides compare 52-week years. These are counted back from the last week; the leftover weeks at the start are dropped.
+- **Labels:**
+  - headlines say "the 52 weeks to 22 Jun 2026";
+  - axes and table columns say "To 22 Jun 2026";
+  - a footnote names each period.
+- **Reason:** business C runs July to June, so its calendar 2024 has 26 weeks; comparing it with a full year would show growth that isn't there.
+- **Where:** `business._years`, `_yshort`, `_ynote`.
+
+### A model's middle value beyond the returns chart's edge is written beside it (2026-12-11)
+- **Decision:** the channel-returns axis stays at 0–10, as in the reference. A range beyond the edge is cut there, as before. A middle value beyond the edge is drawn at the edge with its value beside it: business E's CRM 31.4, business D's paid search 15.2–18.2 across its three models.
+- **Rejected:** widening the axis to fit the largest value. On business E that is 0–40, which squeezes every other channel into the first quarter.
+- **Where:** `business.returns`, `draw.draw_returns`.
+
+### Business D's report uses the fits its grades use (2026-12-11)
+- **Decision:** D's run file names `hb_plan`, `pymc_plan` and `meridian_plan_11c`, the exports `grades.json` grades. It doesn't name the older `*_fit` exports, which all fail the shared health standard.
+- **Also:** the "no model passes" report (a cover and one notice, with no return, ratio or percentage anywhere) is tested on its own fixture: a copy of business E, without its truth file, with every export's max R-hat set to 1.20.
+- **Where:** `data/business_d/report.json`; `tests/test_report.py::e_all_fail`.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

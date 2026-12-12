@@ -35,6 +35,9 @@ hb = ["pymc>=5.10", "arviz>=0.17"]
 # it usually lives in its own environment (RAPID_MMM_CAUSALPY_PYTHON).
 pyfixest = ["pyfixest>=0.70,<0.71", "pandas>=2"]
 causalpy = ["causalpy>=0.9,<0.10", "pandas>=2"]
+# Only for the client report (rapid-mmm-report): PDF drawing and reading
+# back, font subsetting for the HTML, and the weekly data.
+report = ["reportlab>=4.2", "pypdf>=5", "fonttools>=4.47", "pandas>=2"]
 
 [project.scripts]
 rapid-mmm-server = "rapid_mmm.server:main"
@@ -53,6 +56,7 @@ rapid-mmm-import-mta = "rapid_mmm.mta:main"
 rapid-mmm-dashboard = "rapid_mmm.dashboard:main"
 rapid-mmm-analyze-experiment = "rapid_mmm.analysis:main"
 rapid-mmm-diagnose = "rapid_mmm.diagnose:main"
+rapid-mmm-report = "rapid_mmm.report.cli:main"
 
 # Engine extras that can't be installed together on any Python, declared
 # for uv, which otherwise resolves every extra together and fails (uv sync).

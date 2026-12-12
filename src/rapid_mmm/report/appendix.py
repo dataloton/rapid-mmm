@@ -539,6 +539,9 @@ def regions_compared(f: Facts) -> Slide | None:
                             "Growth compares the first and last whole years."] + _ynote(years))
 
 
+PANEL_REGIONS = 4   # A5 draws a panel per region in one row up to the reference's four; more go in a table
+
+
 def regions_overview(f: Facts) -> Slide | None:
     hb = _hb(f)
     if not hb or f.inp.weekly is None:
@@ -552,6 +555,22 @@ def regions_overview(f: Facts) -> Slide | None:
     head = (f"{f.inp.region_label(fastest)} grew fastest; {f.inp.region_label(largest)} remains the largest "
             "region by revenue." if fastest != largest else
             f"{f.inp.region_label(largest)} is both the largest region and the fastest growing.")
+    notes = ["Revenue by year from the weekly data."] + _ynote(years)
+    if len(rf) > PANEL_REGIONS:
+        # One panel per region sits in one row: past four, the bars have no
+        # width (business D's 18 drew none), so the same figures go in a table.
+        cols = [{"label": "Region", "w": 0.22}]
+        cols += [{"label": _yshort(y), "w": 0.48 / len(years), "align": "end"} for y in years]
+        cols += [{"label": "Change, year on year", "w": 0.30, "align": "end"}]
+        rows = []
+        for g, v in rf.items():
+            steps = [b / a - 1 for a, b in zip(v["years"], v["years"][1:]) if a]
+            rows.append({"cells": [{"t": f.inp.region_label(g), "bold": True}]
+                         + [{"t": fmt.compact(x)} for x in v["years"]]
+                         + [{"t": " then ".join(fmt.change(s) for s in steps),
+                             "tone": _tone(steps[-1]) if steps else None}], "geo": g})
+        return Slide("table", "appendix", "A5 · REGIONS", head, "a5.fastest_and_largest",
+                     data={"columns": cols, "rows": rows}, footnotes=notes)
     panels = []
     for g, v in rf.items():
         steps = [fmt.change(b / a - 1) for a, b in zip(v["years"], v["years"][1:]) if a]
@@ -559,8 +578,7 @@ def regions_overview(f: Facts) -> Slide | None:
                        "bars": {"values": v["years"], "texts": [fmt.compact(x) for x in v["years"]],
                                 "labels": [_yshort(y) for y in years]}})
     return Slide("panels", "appendix", "A5 · REGIONS", head, "a5.fastest_and_largest",
-                 data={"chart": "column", "panels": panels, "cols": len(panels)},
-                 footnotes=["Revenue by year from the weekly data."] + _ynote(years))
+                 data={"chart": "column", "panels": panels, "cols": len(panels)}, footnotes=notes)
 
 
 def _roi_fill(v: float, be: float) -> str:

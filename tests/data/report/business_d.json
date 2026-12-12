@@ -7951,430 +7951,436 @@
    "dark": false
   },
   {
-   "kind": "panels",
+   "kind": "table",
    "section": "appendix",
    "kicker": "A5 · REGIONS",
    "headline": "QC Rest grew fastest; ON Toronto remains the largest region by revenue.",
    "headline_rule": "a5.fastest_and_largest",
    "data": {
-    "chart": "column",
-    "panels": [
+    "columns": [
      {
-      "title": "AB Calgary",
-      "lines": [
-       "+9% then +3%"
-      ],
-      "bars": {
-       "values": [
-        7688929.850000001,
-        8402201.85,
-        8624842.63
-       ],
-       "texts": [
-        "7.69M",
-        "8.40M",
-        "8.62M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
+      "label": "Region",
+      "w": 0.22
      },
      {
-      "title": "AB Edmonton",
-      "lines": [
-       "+5% then 0%"
-      ],
-      "bars": {
-       "values": [
-        6832725.71,
-        7189637.4,
-        7197083.7
-       ],
-       "texts": [
-        "6.83M",
-        "7.19M",
-        "7.20M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
+      "label": "To 25 Dec 2023",
+      "w": 0.16,
+      "align": "end"
      },
      {
-      "title": "AB Rest",
-      "lines": [
-       "+9% then +4%"
-      ],
-      "bars": {
-       "values": [
-        6983793.68,
-        7596010.06,
-        7904700.16
-       ],
-       "texts": [
-        "6.98M",
-        "7.60M",
-        "7.90M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
+      "label": "To 23 Dec 2024",
+      "w": 0.16,
+      "align": "end"
      },
      {
-      "title": "BC Rest",
-      "lines": [
-       "+4% then +7%"
-      ],
-      "bars": {
-       "values": [
-        11519196.42,
-        11997409.1,
-        12842198.74
-       ],
-       "texts": [
-        "11.5M",
-        "12.0M",
-        "12.8M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
+      "label": "To 22 Dec 2025",
+      "w": 0.16,
+      "align": "end"
      },
      {
-      "title": "BC Vancouver",
-      "lines": [
-       "+9% then +5%"
-      ],
-      "bars": {
-       "values": [
-        12690316.45,
-        13817882.34,
-        14567269.11
-       ],
-       "texts": [
-        "12.7M",
-        "13.8M",
-        "14.6M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "MB",
-      "lines": [
-       "+10% then +1%"
-      ],
-      "bars": {
-       "values": [
-        6453296.07,
-        7118718.21,
-        7172320.89
-       ],
-       "texts": [
-        "6.45M",
-        "7.12M",
-        "7.17M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "NB",
-      "lines": [
-       "+6% then +1%"
-      ],
-      "bars": {
-       "values": [
-        3008913.22,
-        3176850.31,
-        3216758.35
-       ],
-       "texts": [
-        "3.01M",
-        "3.18M",
-        "3.22M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "NL PE",
-      "lines": [
-       "+5% then +6%"
-      ],
-      "bars": {
-       "values": [
-        2695058.62,
-        2827454.37,
-        2985839.06
-       ],
-       "texts": [
-        "2.70M",
-        "2.83M",
-        "2.99M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "NS",
-      "lines": [
-       "+6% then -2%"
-      ],
-      "bars": {
-       "values": [
-        4417754.95,
-        4680110.4799999995,
-        4580121.8
-       ],
-       "texts": [
-        "4.42M",
-        "4.68M",
-        "4.58M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "ON Hamilton Niagara",
-      "lines": [
-       "+7% then -4%"
-      ],
-      "bars": {
-       "values": [
-        5580244.49,
-        5985569.27,
-        5731937.24
-       ],
-       "texts": [
-        "5.58M",
-        "5.99M",
-        "5.73M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "ON Ottawa",
-      "lines": [
-       "+6% then -4%"
-      ],
-      "bars": {
-       "values": [
-        5396003.04,
-        5726274.61,
-        5516284.87
-       ],
-       "texts": [
-        "5.40M",
-        "5.73M",
-        "5.52M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "ON Rest",
-      "lines": [
-       "+6% then -1%"
-      ],
-      "bars": {
-       "values": [
-        13789767.629999999,
-        14581750.31,
-        14443923.32
-       ],
-       "texts": [
-        "13.8M",
-        "14.6M",
-        "14.4M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "ON Southwest",
-      "lines": [
-       "+3% then -3%"
-      ],
-      "bars": {
-       "values": [
-        11034229.07,
-        11321882.81,
-        10932776.89
-       ],
-       "texts": [
-        "11.0M",
-        "11.3M",
-        "10.9M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "ON Toronto",
-      "lines": [
-       "+8% then -7%"
-      ],
-      "bars": {
-       "values": [
-        27782025.47,
-        29989053.11,
-        27886058.38
-       ],
-       "texts": [
-        "27.8M",
-        "30.0M",
-        "27.9M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "QC Montreal",
-      "lines": [
-       "+14% then +2%"
-      ],
-      "bars": {
-       "values": [
-        16686572.97,
-        19021626.13,
-        19413497.7
-       ],
-       "texts": [
-        "16.7M",
-        "19.0M",
-        "19.4M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "QC Quebec",
-      "lines": [
-       "+13% then +4%"
-      ],
-      "bars": {
-       "values": [
-        3038724.73,
-        3447332.24,
-        3577169.06
-       ],
-       "texts": [
-        "3.04M",
-        "3.45M",
-        "3.58M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "QC Rest",
-      "lines": [
-       "+18% then +5%"
-      ],
-      "bars": {
-       "values": [
-        11365861.71,
-        13432596.08,
-        14117393.98
-       ],
-       "texts": [
-        "11.4M",
-        "13.4M",
-        "14.1M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
-     },
-     {
-      "title": "SK",
-      "lines": [
-       "+5% then +2%"
-      ],
-      "bars": {
-       "values": [
-        5028815.32,
-        5299221.06,
-        5403170.32
-       ],
-       "texts": [
-        "5.03M",
-        "5.30M",
-        "5.40M"
-       ],
-       "labels": [
-        "To 25 Dec 2023",
-        "To 23 Dec 2024",
-        "To 22 Dec 2025"
-       ]
-      }
+      "label": "Change, year on year",
+      "w": 0.3,
+      "align": "end"
      }
     ],
-    "cols": 18,
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "AB Calgary",
+        "bold": true
+       },
+       {
+        "t": "7.69M"
+       },
+       {
+        "t": "8.40M"
+       },
+       {
+        "t": "8.62M"
+       },
+       {
+        "t": "+9% then +3%",
+        "tone": "up"
+       }
+      ],
+      "geo": "ab_calgary"
+     },
+     {
+      "cells": [
+       {
+        "t": "AB Edmonton",
+        "bold": true
+       },
+       {
+        "t": "6.83M"
+       },
+       {
+        "t": "7.19M"
+       },
+       {
+        "t": "7.20M"
+       },
+       {
+        "t": "+5% then 0%",
+        "tone": "up"
+       }
+      ],
+      "geo": "ab_edmonton"
+     },
+     {
+      "cells": [
+       {
+        "t": "AB Rest",
+        "bold": true
+       },
+       {
+        "t": "6.98M"
+       },
+       {
+        "t": "7.60M"
+       },
+       {
+        "t": "7.90M"
+       },
+       {
+        "t": "+9% then +4%",
+        "tone": "up"
+       }
+      ],
+      "geo": "ab_rest"
+     },
+     {
+      "cells": [
+       {
+        "t": "BC Rest",
+        "bold": true
+       },
+       {
+        "t": "11.5M"
+       },
+       {
+        "t": "12.0M"
+       },
+       {
+        "t": "12.8M"
+       },
+       {
+        "t": "+4% then +7%",
+        "tone": "up"
+       }
+      ],
+      "geo": "bc_rest"
+     },
+     {
+      "cells": [
+       {
+        "t": "BC Vancouver",
+        "bold": true
+       },
+       {
+        "t": "12.7M"
+       },
+       {
+        "t": "13.8M"
+       },
+       {
+        "t": "14.6M"
+       },
+       {
+        "t": "+9% then +5%",
+        "tone": "up"
+       }
+      ],
+      "geo": "bc_vancouver"
+     },
+     {
+      "cells": [
+       {
+        "t": "MB",
+        "bold": true
+       },
+       {
+        "t": "6.45M"
+       },
+       {
+        "t": "7.12M"
+       },
+       {
+        "t": "7.17M"
+       },
+       {
+        "t": "+10% then +1%",
+        "tone": "up"
+       }
+      ],
+      "geo": "mb"
+     },
+     {
+      "cells": [
+       {
+        "t": "NB",
+        "bold": true
+       },
+       {
+        "t": "3.01M"
+       },
+       {
+        "t": "3.18M"
+       },
+       {
+        "t": "3.22M"
+       },
+       {
+        "t": "+6% then +1%",
+        "tone": "up"
+       }
+      ],
+      "geo": "nb"
+     },
+     {
+      "cells": [
+       {
+        "t": "NL PE",
+        "bold": true
+       },
+       {
+        "t": "2.70M"
+       },
+       {
+        "t": "2.83M"
+       },
+       {
+        "t": "2.99M"
+       },
+       {
+        "t": "+5% then +6%",
+        "tone": "up"
+       }
+      ],
+      "geo": "nl_pe"
+     },
+     {
+      "cells": [
+       {
+        "t": "NS",
+        "bold": true
+       },
+       {
+        "t": "4.42M"
+       },
+       {
+        "t": "4.68M"
+       },
+       {
+        "t": "4.58M"
+       },
+       {
+        "t": "+6% then -2%",
+        "tone": "down"
+       }
+      ],
+      "geo": "ns"
+     },
+     {
+      "cells": [
+       {
+        "t": "ON Hamilton Niagara",
+        "bold": true
+       },
+       {
+        "t": "5.58M"
+       },
+       {
+        "t": "5.99M"
+       },
+       {
+        "t": "5.73M"
+       },
+       {
+        "t": "+7% then -4%",
+        "tone": "down"
+       }
+      ],
+      "geo": "on_hamilton_niagara"
+     },
+     {
+      "cells": [
+       {
+        "t": "ON Ottawa",
+        "bold": true
+       },
+       {
+        "t": "5.40M"
+       },
+       {
+        "t": "5.73M"
+       },
+       {
+        "t": "5.52M"
+       },
+       {
+        "t": "+6% then -4%",
+        "tone": "down"
+       }
+      ],
+      "geo": "on_ottawa"
+     },
+     {
+      "cells": [
+       {
+        "t": "ON Rest",
+        "bold": true
+       },
+       {
+        "t": "13.8M"
+       },
+       {
+        "t": "14.6M"
+       },
+       {
+        "t": "14.4M"
+       },
+       {
+        "t": "+6% then -1%",
+        "tone": "down"
+       }
+      ],
+      "geo": "on_rest"
+     },
+     {
+      "cells": [
+       {
+        "t": "ON Southwest",
+        "bold": true
+       },
+       {
+        "t": "11.0M"
+       },
+       {
+        "t": "11.3M"
+       },
+       {
+        "t": "10.9M"
+       },
+       {
+        "t": "+3% then -3%",
+        "tone": "down"
+       }
+      ],
+      "geo": "on_southwest"
+     },
+     {
+      "cells": [
+       {
+        "t": "ON Toronto",
+        "bold": true
+       },
+       {
+        "t": "27.8M"
+       },
+       {
+        "t": "30.0M"
+       },
+       {
+        "t": "27.9M"
+       },
+       {
+        "t": "+8% then -7%",
+        "tone": "down"
+       }
+      ],
+      "geo": "on_toronto"
+     },
+     {
+      "cells": [
+       {
+        "t": "QC Montreal",
+        "bold": true
+       },
+       {
+        "t": "16.7M"
+       },
+       {
+        "t": "19.0M"
+       },
+       {
+        "t": "19.4M"
+       },
+       {
+        "t": "+14% then +2%",
+        "tone": "up"
+       }
+      ],
+      "geo": "qc_montreal"
+     },
+     {
+      "cells": [
+       {
+        "t": "QC Quebec",
+        "bold": true
+       },
+       {
+        "t": "3.04M"
+       },
+       {
+        "t": "3.45M"
+       },
+       {
+        "t": "3.58M"
+       },
+       {
+        "t": "+13% then +4%",
+        "tone": "up"
+       }
+      ],
+      "geo": "qc_quebec"
+     },
+     {
+      "cells": [
+       {
+        "t": "QC Rest",
+        "bold": true
+       },
+       {
+        "t": "11.4M"
+       },
+       {
+        "t": "13.4M"
+       },
+       {
+        "t": "14.1M"
+       },
+       {
+        "t": "+18% then +5%",
+        "tone": "up"
+       }
+      ],
+      "geo": "qc_rest"
+     },
+     {
+      "cells": [
+       {
+        "t": "SK",
+        "bold": true
+       },
+       {
+        "t": "5.03M"
+       },
+       {
+        "t": "5.30M"
+       },
+       {
+        "t": "5.40M"
+       },
+       {
+        "t": "+5% then +2%",
+        "tone": "up"
+       }
+      ],
+      "geo": "sk"
+     }
+    ],
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"

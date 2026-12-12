@@ -759,6 +759,11 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected:** fewer regions on slide 13 (four is what the reference shows); a shorter flag text such as "beyond data" (it would change the wording on every slide that uses the flag); dropping the model-by-model line from the cards (it is the cards' agreement evidence).
 - **Where:** `report.draw_appendix` (`BUSINESS_MIN_TEXT`, `table(min_text=, compact=)`, `_card`, `_kpi_widths`, `_moves`); `tests/test_report.py::test_no_table_text_on_a_business_slide_is_below_13px`.
 
+### A5 shows a table past four regions (2026-12-13)
+- **Decision:** A5 (revenue by year per region) keeps one panel of yearly bars per region, in one row, up to four regions, as in the reference. With more regions it is a table of the same figures: each year's revenue and the year-on-year changes, coloured by the latest change.
+- **Rejected:** a grid of small panels (business D's 52-week year labels, such as "To 25 Dec 2023", are wider than the bar spacing at five or more panels across); clamping the bar width at zero (the slide would still show no data).
+- **Where:** `report.appendix.regions_overview` (`PANEL_REGIONS`); `tests/test_report.py::test_no_svg_shape_has_a_negative_size`.
+
 ### Business D's report uses the fits its grades use (2026-12-11)
 - **Decision:** D's run file names `hb_plan`, `pymc_plan` and `meridian_plan_11c`, the exports `grades.json` grades. It doesn't name the older `*_fit` exports, which all fail the shared health standard.
 - **Also:** the "no model passes" report (a cover and one notice, with no return, ratio or percentage anywhere) is tested on its own fixture: a copy of business E, without its truth file, with every export's max R-hat set to 1.20.

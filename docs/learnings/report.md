@@ -108,6 +108,23 @@ largest six their own pages, and one table holds the rest. Before
 recording a snapshot, check each slide whose length depends on the data
 on the run with the most items.
 
+## A negative width draws nothing, silently
+
+*2026-12-13, v0.11.* Business D's page logged 54 "negative width"
+errors in the browser console. All of them came from A5, which gave each
+region a panel of three yearly bars, every panel in one row. With 18
+regions each panel is about 56 px wide. The bar width (the panel's
+share minus an 18 px gap) came out at −13.19 px, so the browser drew
+none of the bars. No value had lost its sign; the slide simply showed
+no data on D, and the snapshot recorded it as fine.
+
+A5 now keeps the panels up to the reference's four regions and puts
+more in a table of the same figures. A test renders all four sample
+runs and fails on any SVG shape with a negative width or height. Like
+the region list, a count that comes from the data needs checking on the
+run with the most items, and a shape that collapses must fail a test,
+not just the console.
+
 ## A table that shrinks to fit hides a layout problem
 
 *2026-12-13, v0.11.* With four regions, slide 13's table fit, but in 10

@@ -66,6 +66,10 @@ have the details. All data in the repo is synthetic.
   - Slide 13's region table is drawn at the reference's 15 px (it had
     shrunk to 10 px). The scenario cards above it are more compact, and
     no table text on a business slide goes below 13 px.
+  - A5 (regions by year) shows a panel per region up to four regions
+    and a table of the same figures beyond that. D's A5 previously drew
+    no bars for more than four regions: its 18 panels shared one row,
+    and every bar came out with a negative width.
 
 - **A readout for a test with one treated geo** (`placebo_did`).
   PyFixest's CRV3 errors can't be computed with a single treated geo, so

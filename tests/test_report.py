@@ -327,6 +327,17 @@ def test_no_table_text_on_a_business_slide_is_below_13px(reports, name, monkeypa
         assert [s.kind for _, s, *_ in tables] == ["scenarios"], name
 
 
+@pytest.mark.parametrize("name", list(RUNS))
+def test_no_svg_shape_has_a_negative_size(reports, name):
+    """A negative width or height draws nothing (browsers reject it), so a
+    bar or box that should be there silently vanishes: business D's A5 drew
+    18 regions' bars at -13 px wide. Read from the rendered page."""
+    html = render_html(reports[name])
+    bad = re.findall(r'<(\w+)[^>]*\b(?:width|height)="-[^"]*"', html)
+    assert not bad, (name, len(bad), Counter(bad))
+    assert html.count("<rect") > 100, name      # the check read real shapes
+
+
 def test_charts_carry_their_kind_and_data(reports):
     """Stage 3 draws native PowerPoint charts from the model, so each chart
     keeps its kind and series in the slide data, not only in the layout."""

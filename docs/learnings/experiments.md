@@ -877,3 +877,25 @@ the rest of the curve where the confounded data had put it.
   average depends on (D's heavy-up).
 - A "helps" just over the line on one run is weak evidence. Report the
   margin with it.
+
+## A heavy-up on a saturated channel can't be measured
+
+For business D, phase 2 needed a TV heavy-up whose true per-dollar lift
+was at most half TV's direct ROI (0.40 or less against 0.80). Only then
+would lift ÷ spend and the in-model likelihood point different ways.
+The extra spend has to land on the flat top of the curve to meet that.
+There it adds little lift: at most about 1.5 times the placebo noise's
+sd, because the noise grows with the measured window as fast as the
+lift does.
+
+I sized every lever the design tool supports: flight, heavy-up size,
+geo split, number of treated geos, cool-down, and several flights. The
+best design reached assurance 0.12 under the true lift, against the 0.80
+bar. The plan has the table.
+
+- Before planning a calibration on a test, size the test under the
+  truth where it's known. A condition that makes a test informative
+  (a low per-dollar lift) can also make it unmeasurable.
+- Don't move the bar or the condition to rescue a design. Record that no
+  detectable design exists. That is a product result: the design tool
+  flags the test before anyone pays for it.

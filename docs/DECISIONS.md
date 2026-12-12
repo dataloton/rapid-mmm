@@ -637,6 +637,16 @@ From the plan review on 2026-12-11. The plan is
 - **Rejected:** tuning `target_accept` to a check's outcome. If divergences stay above 1% at 0.95, I don't tune further; the remedy is a reparameterization (v0.12), with a limitations row until then.
 - **Where:** `hb_export.DEFAULT_TARGET_ACCEPT`, `pymc_export.DEFAULT_TARGET_ACCEPT` (applied in `_sample`), `examples/pymc_config.example.json`, `tests/test_sampler_defaults.py`; the planted checks `tests/test_hb_experiment_fit.py`, `test_pymc_experiment_fit.py` and `test_experiment_confounded_fit.py`.
 
+### Phase 2's refits: five additions to the criteria, fixed before the baseline (2026-12-11)
+- **Decision:** five additions to the phase 2 criteria (fixed 2026-12-11), written before any baseline prediction is computed and before any refit:
+  1. **"Converges worse"** means a worse status on the shared standard than the comparison arm (PASS < REVIEW < FAIL). E's before fits are both REVIEW, so a calibrated REVIEW is judged and a FAIL isn't.
+  2. **The ROI thresholds use medians read from the draws**, not the exports' point ROIs (means). The baseline step computes both and reports both; the medians are the thresholds.
+  3. **The calibrated configs are new files** (`hb_likelihood.json`, `pymc_likelihood.json`): the before configs plus `"experiments": "auto"` and `"calibration_method": "experiment_likelihood"`. The existing `*_calibrated.json` (the lift-row route) stay as they are.
+  4. **Today's code must read the old fits the same way.** E's before fits were made with rapid_mmm 0.9.0 and can't be rerun bit for bit (2 cores). Before the baseline, both saved fits are re-exported with today's code; the ROI medians must match the committed exports to rel 1e-9, or I stop.
+  5. **D's design must meet v0.10's sizing bar under the true lift** as well as under each engine; if it can't, I stop before simulating anything.
+- **Also fixed:** E's record (revision 3) has no `structural_sd`, so the likelihood's sigma is the se alone (100,597); adding a tau now would change the readout. The se is about 57% of the true lift, so "small move" or "not helping" on E is a legitimate result; the criteria don't change whatever happens. The baseline file records no saved-model path or absolute local path, and its test checks that.
+- **Where:** [v0.11 plan, phase 2](fitting_plans/v0.11_plan.md#phase-2-experiments-as-an-in-model-likelihood).
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

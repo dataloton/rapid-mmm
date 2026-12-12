@@ -802,3 +802,31 @@ measured weeks. It does this by cloning the model's own
   experiment brings it to within 0.04σ. `diagnose_data` didn't flag
   search on this data (seasonal share 0.60), which is the limitation
   the v0.12 check addresses.
+
+## A baseline prediction needs a hand check that doesn't share its code
+
+Phase 2's baseline reads each before fit's prediction of business E's TV
+go-dark with the same function the likelihood will observe. If that
+function had a mistake, the baseline and the calibrated arm would share
+it, and comparing them would hide it. So each engine has a hand check:
+one draw recomputed from the model's full mean with the change undone.
+- **hb:** `_predict` with the lagged spend changed in every lag.
+- **PyMC-Marketing:** `channel_contribution` evaluated twice with
+  `pm.set_data`, not the graph clone.
+
+The checks agree to 4e-16 and exactly. With the shared function shifted
+by one week, they disagree by 2.8e-2 and 1.1e-2, and a test that
+recomputes the stored draws from the saved models fails too.
+
+Details that cost a run:
+- A loaded PyMC-Marketing model's `target_scale` is a graph variable.
+  Read it with `.values.eval()`.
+- One draw of a posterior is selected with `isel(chain=[c], draw=[d])`.
+  Stacking and renaming back to `draw` conflicts with the existing
+  coordinate.
+- The truth is read only in the final comparison step. A test watches
+  every file opened during the predictions for any name containing
+  "truth".
+- The local guard hook blocks a path pattern written into a tracked
+  file. Reuse the committed-data scan's `LOCAL_PATH` instead of writing
+  a new pattern.

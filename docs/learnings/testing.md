@@ -304,3 +304,20 @@ LogNormal]. It still passed with the components reversed, because that
 fixture reads the same both ways. With the converted channel last, the
 reversal fails it. When a test checks order, make every position
 distinguishable, and fail it once with the order broken.
+
+## Code scanning alerts in test code: fix the pattern, don't dismiss it
+
+*2026-12-13, v0.11.0.* CodeQL raised three alerts on test helpers that
+read the dashboard's HTML: two script-tag patterns that matched only a
+lower-case `<script>` closed by an exact `</script>`, and a single-pass
+tag strip. None was a hole in the product, but each pattern read less
+than it claimed to.
+
+- **The rule:** match tags in any case and any closing form
+  (`</script\b[^>]*>` with `re.I` or `/i`), and strip tags in a loop until
+  nothing changes. The network check in `tests/test_dashboard.py` now
+  reads every script body, attributes and case included; `page_text.js`
+  still runs only bare `<script>` blocks, so the Chart.js tag and the JSON
+  data block stay out.
+- Each fix was failed once: a `fetch(` planted in `app.js`, and text
+  planted in an icon's `innerHTML`.

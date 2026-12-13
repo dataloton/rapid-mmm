@@ -512,3 +512,20 @@ elsewhere, so the two numbers disagreed unseen.
   its context.
 - A count that appears in several places can disagree; check every place
   that states it, against the source (here, the entry files on disk).
+
+## A test holds the version to the CHANGELOG
+
+*2026-12-13, v0.11.0.* v0.11.0 was tagged with `pyproject.toml`,
+`__version__` and `CITATION.cff` still at 0.10.1, and the CHANGELOG's
+section still "Unreleased". Both live dashboard pages read the installed
+package's version, so they said "Built with rapid-mmm 0.10.1". The
+checklist in `docs/RELEASING.md` listed the bump, but nothing checked it.
+
+- **The rule:** `tests/test_version.py` fails when the latest dated
+  `## [X.Y.Z] - YYYY-MM-DD` heading and the three version fields differ.
+  It fails once the CHANGELOG is dated and a field is forgotten; it
+  can't catch a release whose CHANGELOG is left "Unreleased" too, so
+  the checklist still dates it.
+- The fix came after the tag, so the v0.11.0 tag and its source archives
+  still say 0.10.1. Nothing is published to PyPI; the pages rebuild from
+  `main`.

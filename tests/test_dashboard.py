@@ -163,7 +163,8 @@ def test_only_request_is_the_pinned_chart_library(site):
                     'crossorigin="anonymous">']
     assert not re.search(r"<(link|img|iframe|object|embed)\b", html)
     assert "@import" not in html and "url(" not in html
-    scripts = "".join(re.findall(r"<script>(.*?)</script>", html, re.S))
+    # Every script body, whatever the tag's case, attributes or closing form.
+    scripts = "".join(re.findall(r"<script\b[^>]*>(.*?)</script\b[^>]*>", html, re.S | re.I))
     for call in ("fetch(", "XMLHttpRequest", "import(", "WebSocket", "sendBeacon", "EventSource"):
         assert call not in scripts, call
     # The browser enforces it too.

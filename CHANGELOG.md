@@ -14,6 +14,39 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+## [0.11.2] - 2026-12-13
+
+### Fixed
+
+- **An installed wheel finds its sample models.** With no `MMM_MODELS`
+  or `MMM_DATA_DIR`, the server and dashboard looked for
+  `site-packages/../data` and stopped. The wheel now ships the five
+  sample exports and sample A's run file as `rapid_mmm/sample_data`
+  (read-only: registering a test there is refused with what to set
+  instead). A checkout still uses `data/`.
+
+### Changed
+
+- **Ready for PyPI, not yet published.** The package has its licence,
+  author, links and classifiers; the README's relative links become
+  GitHub links on the PyPI page, and its diagram a link. The sdist holds
+  the source and the samples only (1.7 MB, was 33 MB with `.claude/`,
+  `.github/` and the synthetic businesses).
+- `scripts/smoke_wheel.py` checks an installed package with no checkout:
+  every command, the server over stdio, the dashboard, the report as
+  HTML and PDF, and the read-only samples.
+
+### Added
+
+- **A publish workflow** (`.github/workflows/publish.yml`): a published
+  GitHub release builds the package, stops unless the tag is `v` + the
+  built version, smoke-tests the wheel on Linux and Windows, publishes to
+  TestPyPI and checks the install from there, then publishes to PyPI
+  after my approval. Trusted publishing, no API token.
+- **Design note: backtesting** ([docs/design/backtesting.md](docs/design/backtesting.md)):
+  a single 13-week holdout, graded under the approved check, with rolling
+  origin later as an ungraded view; no code.
+
 ## [0.11.1] - 2026-12-13
 
 ### Changed

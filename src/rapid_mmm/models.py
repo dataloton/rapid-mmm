@@ -6,7 +6,9 @@ Where models come from, first match wins:
    ``name=folder,name=folder``.
 2. ``MMM_DATA_DIR``: a folder holding one export (``model_info.json``), or a
    folder with a ``models.json`` listing several.
-3. The bundled sample models in ``data/``.
+3. The bundled sample models: ``data/`` in a checkout; in an installed
+   wheel, ``rapid_mmm/sample_data`` (the same folders, copied in at build
+   time and read-only).
 
 ``models.json`` maps model name to export folder, relative to the file:
 
@@ -28,7 +30,30 @@ from pathlib import Path
 from .evidence import Benchmark, MTAEvidence, folder_kind, health_with_benchmarks
 from .results import MMMResults
 
-DEFAULT_DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+PACKAGED_SAMPLES = Path(__file__).resolve().parent / "sample_data"
+
+
+def default_data_dir(package_dir: Path | None = None) -> Path:
+    """The samples a wheel ships (``sample_data``, written only by the
+    build: pyproject's force-include), else the checkout's ``data/``. Under
+    a wheel, ``parents[2] / "data"`` is ``site-packages/../data``, which
+    doesn't exist, so the server found no models with no configuration."""
+    here = Path(package_dir) if package_dir else Path(__file__).resolve().parent
+    packaged = here / "sample_data"
+    return packaged if packaged.is_dir() else here.parent.parent / "data"
+
+
+DEFAULT_DATA_DIR = default_data_dir()
+
+
+def is_packaged_samples(folder: str | Path) -> bool:
+    """True for a folder inside the installed package's samples, which
+    nothing may write to."""
+    try:
+        Path(folder).resolve().relative_to(PACKAGED_SAMPLES)
+        return True
+    except ValueError:
+        return False
 
 
 def read_models_json(path: str | Path) -> dict[str, Path]:

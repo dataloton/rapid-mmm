@@ -1,0 +1,176 @@
+name: publish
+
+# Publishes rapid-mmm to PyPI when a GitHub release is published, through
+# PyPI trusted publishing (OpenID Connect): no API token is stored. The
+# trusted publishers on pypi.org and test.pypi.org name this repository,
+# this file (publish.yml) and the environments "pypi" and "testpypi".
+#
+# Order: build and check, smoke-test the built wheel with no checkout,
+# publish to TestPyPI, install from TestPyPI and smoke-test again, then
+# publish to PyPI. Any failing step stops the release before PyPI.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Build
+        run: |
+          python -m pip install build twine "readme_renderer[md]"
+          python -m build
+      # First check on the built files, before anything is uploaded (the
+      # artifact included): the tag without its leading "v" must equal the
+      # version inside both the wheel and the sdist.
+      - name: The release tag equals the built package's version
+        id: version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python - <<'EOF'
+          import email, glob, os, sys, tarfile, zipfile
+          tag = os.environ["TAG"]
+          want = tag[1:] if tag.startswith("v") else None
+          whl, = glob.glob("dist/*.whl")
+          sdist, = glob.glob("dist/*.tar.gz")
+          z = zipfile.ZipFile(whl)
+          meta = email.message_from_bytes(z.read(next(n for n in z.namelist() if n.endswith(".dist-info/METADATA"))))
+          t = tarfile.open(sdist)
+          pkg = email.message_from_bytes(t.extractfile(next(m for m in t.getmembers() if m.name.count("/") == 1 and m.name.endswith("/PKG-INFO"))).read())
+          built = {"wheel": meta["Version"], "sdist": pkg["Version"]}
+          if want is None or set(built.values()) != {want}:
+              print(f"::error::Release tag {tag!r} must be 'v' + the built version; built {built}")
+              sys.exit(1)
+          with open(os.environ["GITHUB_OUTPUT"], "a") as f:
+              f.write(f"version={want}\n")
+          print(f"Tag {tag} matches the built version {want}")
+          EOF
+      - name: Check the distributions
+        run: python -m twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  smoke:
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.12", "3.13"]
+    steps:
+      # Only the smoke script, into its own folder: the package under test
+      # comes from the wheel, never from a checkout.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/smoke_wheel.py
+          sparse-checkout-cone-mode: false
+          path: repo
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - name: Install the wheel in a fresh environment
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          py="$RUNNER_TEMP/venv/bin/python"; [ -x "$py" ] || py="$RUNNER_TEMP/venv/Scripts/python.exe"
+          wheel=$(ls dist/*.whl)
+          "$py" -m pip install "${wheel}[report,diagnose]"
+          echo "PY=$py" >> "$GITHUB_ENV"
+      - name: Smoke test
+        shell: bash
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          cp repo/scripts/smoke_wheel.py "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          "$PY" smoke_wheel.py --version "$VERSION"
+
+  testpypi:
+    needs: [build, smoke]
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/rapid-mmm/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          # A re-run of the same release finds its files already there.
+          skip-existing: true
+
+  testpypi-install:
+    needs: [build, testpypi]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/smoke_wheel.py
+          sparse-checkout-cone-mode: false
+          path: repo
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      # Dependencies come from PyPI: TestPyPI holds only rapid-mmm here.
+      - name: Install from TestPyPI and smoke-test
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          for i in 1 2 3 4 5 6; do
+            "$RUNNER_TEMP/venv/bin/python" -m pip install --no-cache-dir \
+              --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ \
+              "rapid-mmm[report,diagnose]==$VERSION" && break
+            echo "Not on TestPyPI's index yet; retrying in 30 s"; sleep 30
+          done
+          cp repo/scripts/smoke_wheel.py "$RUNNER_TEMP/"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/venv/bin/python" smoke_wheel.py --version "$VERSION"
+
+  pypi:
+    needs: testpypi-install
+    runs-on: ubuntu-latest
+    # The "pypi" environment waits for my approval and accepts v* tags only.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/rapid-mmm/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1

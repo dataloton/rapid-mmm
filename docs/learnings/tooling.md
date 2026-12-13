@@ -529,3 +529,42 @@ checklist in `docs/RELEASING.md` listed the bump, but nothing checked it.
 - The fix came after the tag, so the v0.11.0 tag and its source archives
   still say 0.10.1. Nothing is published to PyPI; the pages rebuild from
   `main`.
+
+## Test the installed wheel, not the checkout
+
+*2026-12-13, v0.11.2.* Every test runs from a checkout, where
+`models.DEFAULT_DATA_DIR` (`parents[2] / "data"`) is the repository's
+`data/`. In a wheel installed into a fresh environment it is
+`site-packages/../data`, which doesn't exist, so `list_models` and a
+dashboard with no options stopped. `twine check` passed, every command's
+`--help` worked, and the report, `dashboard --run` and the diagnosis all
+ran, because they read files the user passes in.
+
+- **The fix (code):** the wheel ships `data/models.json`, its five
+  sample folders and sample A's `report.json` as `rapid_mmm/sample_data`
+  (hatch `force-include`); `default_data_dir` prefers it when present, so
+  a checkout is unchanged. Nothing may write there: `registry.register`
+  refuses with what to set instead.
+- **The check:** `scripts/smoke_wheel.py`, run with a fresh
+  environment's Python from an empty folder. Against a wheel built from
+  the old code it fails four checks (server, dashboard, report,
+  read-only). `tests/test_packaging.py` keeps the build configuration in
+  step with `data/models.json` without building.
+- **The sdist** carried everything tracked: `.claude/`, `.github/` and
+  80 MB of synthetic businesses (33 MB compressed). It now holds the
+  source, the samples and the notices (1.7 MB), and the wheel is built
+  from it, which checks it has what the build needs.
+
+## twine check can pass a README it didn't render
+
+*2026-12-13, v0.11.2.* `twine check --strict` printed PASSED for the
+README while `readme_renderer[md]` was missing: it only warns that the
+Markdown renderer isn't available. The current extra builds `comrak`
+from Rust, which failed here (no Windows wheel for Python 3.12 and no
+working linker). `readme_renderer` 43 with `cmarkgfm` installs from
+wheels and renders as PyPI did. Rendered that way, the PyPI page had 28
+relative links and one image that PyPI can't resolve, `#anchor` links
+(PyPI adds no heading ids) and a Mermaid block shown as code.
+`hatch-fancy-pypi-readme` rewrites them at build time;
+`tests/test_packaging.py` applies the same substitutions to README.md
+and fails on any relative link or Mermaid block left.

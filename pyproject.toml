@@ -1,17 +1,42 @@
 [build-system]
-requires = ["hatchling"]
+# hatchling 1.27 reads PEP 639 licence fields; hatch-fancy-pypi-readme
+# rewrites the README's relative links for the PyPI page.
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24.1"]
 build-backend = "hatchling.build"
 
 [project]
 name = "rapid-mmm"
-version = "0.11.1"
-description = "MCP server exposing marketing mix model (MMM) results as tools"
-readme = "README.md"
+version = "0.11.2"
+description = "Marketing mix modelling toolkit and local MCP server: data checks, model comparison, evidence grades and experiment design across Meridian, PyMC-Marketing, Robyn and its own Bayesian engine"
+# The README, with relative links made absolute for PyPI (below).
+dynamic = ["readme"]
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/rapid_mmm/report/fonts/OFL.txt"]
+authors = [{ name = "Youssef Hakim" }]
+keywords = ["marketing mix modelling", "mmm", "mcp", "meridian", "pymc-marketing", "robyn", "bayesian", "geo experiments"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Information Analysis",
+    "Topic :: Office/Business",
+]
 # The versions CI tests (3.12 and 3.13). 3.14 is untested; widen this once
 # it is tested. The extras that can't be installed together are declared
 # under [tool.uv] below.
 requires-python = ">=3.12,<3.14"
 dependencies = ["mcp>=2.3,<3"]
+
+[project.urls]
+Homepage = "https://github.com/dataloton/rapid-mmm"
+Documentation = "https://github.com/dataloton/rapid-mmm/tree/main/docs"
+Changelog = "https://github.com/dataloton/rapid-mmm/blob/main/CHANGELOG.md"
+Issues = "https://github.com/dataloton/rapid-mmm/issues"
+"Live dashboard" = "https://dataloton.github.io/rapid-mmm/"
 
 [project.optional-dependencies]
 # numpy: test_shape_identification, test_carryover, test_experiments and
@@ -74,6 +99,69 @@ conflicts = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rapid_mmm", "src/meridian_mcp"]
+
+# The sample models the server and dashboard load with no configuration
+# (data/models.json and the folders it lists), as rapid_mmm/sample_data,
+# with sample A's report run file, so the report can be tried from the
+# wheel alone. tests/test_packaging.py checks this list against
+# data/models.json.
+[tool.hatch.build.targets.wheel.force-include]
+"data/models.json" = "rapid_mmm/sample_data/models.json"
+"data/report.json" = "rapid_mmm/sample_data/report.json"
+"data/meridian_sample" = "rapid_mmm/sample_data/meridian_sample"
+"data/pymc_sample" = "rapid_mmm/sample_data/pymc_sample"
+"data/robyn_sample" = "rapid_mmm/sample_data/robyn_sample"
+"data/arima_sample" = "rapid_mmm/sample_data/arima_sample"
+"data/mta_sample" = "rapid_mmm/sample_data/mta_sample"
+
+# The sdist holds what the wheel is built from, and the notices; not the
+# synthetic businesses (about 80 MB), tests, docs or repository tooling.
+# No tests: most of them read the synthetic businesses, docs/ or scripts/,
+# so the suite runs from a checkout. Hatchling always adds the root
+# .gitignore (so a wheel built from the sdist ignores the same files);
+# only-include can't remove it.
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "/src",
+    "/data/models.json",
+    "/data/report.json",
+    "/data/meridian_sample",
+    "/data/pymc_sample",
+    "/data/robyn_sample",
+    "/data/arima_sample",
+    "/data/mta_sample",
+    "/README.md",
+    "/LICENSE",
+    "/THIRD_PARTY_NOTICES.md",
+    "/CHANGELOG.md",
+    "/CITATION.cff",
+]
+
+# PyPI shows the README but resolves no relative link and no #anchor (it
+# adds no heading ids): images point at raw files, other links at GitHub.
+# Links follow main, so a page can be newer than the release.
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
+path = "README.md"
+
+# PyPI doesn't draw Mermaid: link to the diagram on GitHub instead.
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '(?s)```mermaid\n.*?\n```'
+replacement = '*The diagram of how it works is in the [README on GitHub](https://github.com/dataloton/rapid-mmm#how-it-works).*'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '!\[([^\]]*)\]\((?!https?://)([^)\s]+)\)'
+replacement = '![\1](https://raw.githubusercontent.com/dataloton/rapid-mmm/main/\2)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\(#([^)\s]+)\)'
+replacement = '](https://github.com/dataloton/rapid-mmm#\1)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?://|mailto:)([^)\s]+)\)'
+replacement = '](https://github.com/dataloton/rapid-mmm/blob/main/\1)'
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

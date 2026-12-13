@@ -228,6 +228,12 @@ def register(folder: str | Path, record: dict, now: str | None = None) -> dict:
     used. Registering an identical record again changes nothing.
     """
     folder = Path(folder)
+    from .models import is_packaged_samples
+    if is_packaged_samples(folder):
+        raise ValueError(
+            "The bundled sample models are read-only, so a test can't be registered "
+            "next to them. Set MMM_DATA_DIR (or MMM_MODELS) to your own models, or "
+            "MMM_EXPERIMENTS to a folder for the registry.")
     rec = validate(record)
     for k in ("revision", "registered_at", "history"):
         rec.pop(k, None)

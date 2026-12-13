@@ -829,6 +829,16 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Also:** the "no model passes" report (a cover and one notice, with no return, ratio or percentage anywhere) is tested on its own fixture: a copy of business E, without its truth file, with every export's max R-hat set to 1.20.
 - **Where:** `data/business_d/report.json`; `tests/test_report.py::e_all_fail`.
 
+### Publishing to PyPI from a GitHub release (2026-12-13)
+- **Decision:** a published GitHub release runs `publish.yml`, which uses PyPI trusted publishing (no API token). It builds, checks that the tag minus its leading "v" equals the version inside the built wheel and sdist before anything is uploaded, smoke-tests the wheel on Linux and Windows, publishes to TestPyPI, installs from there and smoke-tests again, and only then publishes to PyPI through the `pypi` environment, which waits for my approval and accepts `v*` tags only. Actions are pinned at the versions the other workflows use; the publish action stays `pypa/gh-action-pypi-publish@release/v1`.
+- **Rejected:** API tokens in repository secrets; a push or tag trigger (a tag alone would publish without a release page).
+- **Where:** `.github/workflows/publish.yml`; `tests/test_publish_workflow.py`; `scripts/smoke_wheel.py`.
+
+### Backtesting: a single 13-week holdout, graded (2026-12-13)
+- **Decision:** the last 13 weeks are held out once and the grades' predictive check reads them under the approved rule as written; rolling origin comes later as an ungraded stability view; WMAPE is judged at the national level first; the 1.5× WMAPE rule stays until the first results are read.
+- **Rejected for now:** 26 weeks (takes 21% of business E's revenue and its TV go-dark out of training); grading on rolling origin (its windows overlap, and the approved rule doesn't cover a pooled count).
+- **Where:** [design/backtesting.md](design/backtesting.md); not built yet.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

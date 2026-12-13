@@ -367,6 +367,13 @@ pushes, merges, tags or publishes. `$gh` is set as in section 5, and
 
    `$m.Success` must be true; read the notes file before publishing. A
    release body is limited to 125,000 characters.
+
+   Publishing the release starts `publish.yml`: it fails at once if the
+   tag isn't `v` + the built version, then smoke-tests the wheel,
+   publishes to TestPyPI and checks the install from there. The PyPI
+   step waits for my approval in the `pypi` environment; approve it only
+   once every earlier job is green. The workflow must be in the tagged
+   commit, or that release doesn't publish.
 8. [ ] **After the release:** update anything outside the repo that
    names the version or the project (directory listings), and note it
    in STATUS.md.

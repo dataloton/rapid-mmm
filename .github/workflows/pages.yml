@@ -33,6 +33,14 @@ jobs:
           rapid-mmm-dashboard --out site
           --dataset a "Sample business A: 3 engines" data
           --dataset b "Sample business B: hb with geo and creatives" data/hb/models.json
+          --link "Business E (synthetic): three engines, grades and experiments" business-e/
+      - name: Build business E's page
+        # A run file can't share a page with --dataset, so E has its own
+        # page at business-e/, with its grades and experiments register.
+        run: >-
+          rapid-mmm-dashboard --out site/business-e
+          --run data/business_e/report.json
+          --title "Business E (synthetic): three engines, grades and experiments"
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

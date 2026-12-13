@@ -264,6 +264,10 @@ have the details. All data in the repo is synthetic.
   under the subtitle (repeat for each). An href is relative to the page
   (`business-e/`, so it works under a GitHub Pages project folder) or
   https.
+- **The published dashboard gains business E's page** at `business-e/`,
+  linked from the sample page's header: its three engines, grades and
+  experiments register, with the synthetic-business note. Pages deploys
+  from `main` only, so it goes live when v0.11 is merged.
 
 - **hb now samples at target_accept 0.95 by default, matching the shipped
   configs.** Every shipped hb config already set 0.95; a config without a

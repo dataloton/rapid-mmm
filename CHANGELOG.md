@@ -14,6 +14,70 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+## [0.11.1] - 2026-12-13
+
+### Changed
+
+- **The dashboard's return charts read on a phone.** Below 600 px each
+  row of the ROI and marginal ROI charts is labelled on short lines
+  (channel, model, grade, and "holdout not clean" where it applies), with
+  the same words as the one-line desktop label, and the chart grows
+  taller to fit every row. Before, Chart.js cut the labels off on the
+  left. On business E the chart is about 1,600 px tall on a phone: every
+  label shows, at the cost of scrolling.
+- **The Experiments table becomes cards on a phone.** Below 600 px each
+  test is a card, with each value under its column's name. The text is
+  the same as the desktop table's.
+- **Negative numbers use the minus sign "−", not the hyphen "-",** in the
+  report and on the dashboard: A15's and the Experiments tab's "drifted
+  −2.20%", every scenario's "−2.58M", the calibration note's "measured
+  lift −177,364" and an export's own health text ("R-squared = −2.19").
+  40 slides across the four sample runs changed; in each, the sign is the
+  only difference. A number that rounds to zero has no sign.
+
+### Added
+
+- **A run file's notes reach the reader.** A run file's `"notes"` (a text
+  or a list of texts) appear as "Data note:" footnotes on A19 (method and
+  glossary) and at the top of the dashboard's Overview. Business D's note,
+  the Calgary week only Meridian masks, is now on both.
+
+- **A docs link test** (`tests/test_docs_links.py`): every relative link
+  and `#anchor` in the README and `docs/` must resolve. It found none
+  broken.
+
+### Fixed
+
+From the live check of v0.11.0's pages:
+
+- **The Geo picker names regions.** Business E's picker and subtitle read
+  "Atlantic", not "atlantic": the run file's `region_labels`, through the
+  same function as the report (`report.data.region_label`). Without names,
+  a key is written in words as the report writes it (D's "ab_calgary"
+  reads "AB Calgary", sample B's "central" reads "Central"). `?geo=` still
+  takes the key.
+- **No grey scrollbar under the tab bar.** The bar still scrolls sideways
+  (swipe, trackpad, Shift+wheel, arrow keys on a focused tab), and the
+  selected tab is brought into view, so a tab opened from a link (`#health`
+  on a phone) is visible.
+- **The colour-theme button stays in the title's row on a phone.** Below
+  768 px the title and the button share the first row and the pickers
+  take the next; before, the button could sit alone on its own line.
+- **Business D's data note is written for a client:** region names, dates
+  in words and each masked share of revenue (0.08% and 0.05%), with no
+  export, region-key or file names. It also says that Meridian uses each
+  region's population (its fit config maps the column; the other two
+  models' configs don't), where it used to say the models use the same
+  data. A test holds every committed run file's notes to that. Only D's
+  A19 changed.
+- **The "Not compared" note says what differs, not which file.** When fits
+  used different data, the Overview names the extra weeks one group of
+  fits left out, if every export records them; otherwise it says "The
+  models were fitted on different data", pointing to the data note when
+  the run has one. Business D's note is the plain one: PyMC-Marketing's
+  export doesn't record the weeks it left out, and D's two data files
+  differ in their columns, which no export records.
+
 ## [0.11.0] - 2026-12-13
 
 **Learn from experiments.**

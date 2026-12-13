@@ -12,7 +12,11 @@ have the details. All data in the repo is synthetic.
 > release, now v0.11, and "v0.9.1" items other than the CI fix moved to
 > v0.10.0.
 
-## [Unreleased] (v0.11, "Learn from experiments")
+## [Unreleased]
+
+## [0.11.0] - 2026-12-13
+
+**Learn from experiments.**
 
 ### Added
 

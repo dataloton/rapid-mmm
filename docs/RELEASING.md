@@ -61,12 +61,15 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   replaces "Unreleased".
 - [ ] **Bump the version** in one commit, with the Edit tool: `version`
   in `pyproject.toml`, `__version__` in `src/rapid_mmm/__init__.py`,
-  and the CHANGELOG heading, from `## [X.Y.Z] - Unreleased` to
-  `## [X.Y.Z] - YYYY-MM-DD` (the day I tag). The three must
-  match:
+  `version` and `date-released` in `CITATION.cff`, the issue
+  templates' version placeholders, and the CHANGELOG heading, from
+  `## [X.Y.Z] - Unreleased` to `## [X.Y.Z] - YYYY-MM-DD` (the day I
+  tag), with a new empty `## [Unreleased]` above it. They must match;
+  `tests/test_version.py` fails when the latest dated CHANGELOG heading
+  and the three version fields differ (v0.11.0 was tagged at 0.10.1):
 
   ```powershell
-  Select-String -Path pyproject.toml, src\rapid_mmm\__init__.py -Pattern '^(version|__version__) ='
+  Select-String -Path pyproject.toml, src\rapid_mmm\__init__.py, CITATION.cff -Pattern '^(version|__version__)( =|:)'
   Select-String -Path CHANGELOG.md -Pattern '^## \[' | Select-Object -First 2
   ```
 - [ ] `docs/LEARNINGS.md` has a line for every fix, root cause and

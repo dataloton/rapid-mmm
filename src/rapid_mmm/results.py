@@ -350,6 +350,9 @@ class MMMResults:
     # "roi_prior" (Meridian: tests shape the ROI prior) or "likelihood"
     # (PyMC-Marketing: tests are extra observations the model must fit).
     calibration_kind: str = "roi_prior"
+    # The fit's registry search (model_info.calibration_experiments): the
+    # registry folder, the tests used, and a note per test set aside.
+    calibration_experiments: dict = field(default_factory=dict)
     # What fitted the model, e.g. "Google Meridian 2.2.2" or "PyMC-Marketing 1.5.0".
     engine: str = ""
     # How curves are drawn between their points: "pchip" or "linear".
@@ -389,6 +392,13 @@ class MMMResults:
                                "interactions", "interaction_draws", "creative_summary",
                                "creative_attributes_effects")}
         geo_names = sorted({r.get("geo") or "" for r in tables["channel_summary"]} - {""})
+        # Exports written before calibrate.stamp added them (business E's
+        # calibrated Meridian fit) carry a converted ROI prior that the
+        # calibration block doesn't list: add each such channel.
+        if "calibration" in info:
+            from .calibrate import with_converted
+            info["calibration"] = with_converted(info["calibration"],
+                                                 info.get("calibration_experiments"))
         base = dict(
             model_name=info.get("model_name", "mmm"),
             outcome=info.get("outcome", "revenue"),
@@ -402,6 +412,7 @@ class MMMResults:
             health=info.get("health") or {},
             calibration_recorded="calibration" in info,
             calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
+            calibration_experiments=info.get("calibration_experiments") or {},
             engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
             interpolation=method,
             uncertainty_kind=kind,
@@ -784,6 +795,24 @@ class MMMResults:
         tests = tests if isinstance(tests, list) else [tests]
         parts = []
         for t in tests:
+            if "converted_prior" in t:     # Meridian's converted route
+                q = (t["converted_prior"] or {}).get("q05_q50_q95") or []
+                p = f"experiment {t.get('experiment')}"
+                if len(q) == 3:
+                    p += f", converted into an ROI prior with median {q[1]:.2f} (90% {q[0]:.2f} to {q[2]:.2f})"
+                parts.append(p)
+                continue
+            if "in_model" in t:            # hb's and PyMC-Marketing's in-model test
+                im = t["in_model"] or {}
+                p = (f"experiment {t.get('experiment')}, simulated inside the model over its "
+                     f"{im.get('measured_weeks')} measured weeks: measured lift "
+                     f"{im.get('measured_lift', float('nan')):,.0f}")
+                pl = im.get("predicted_lift") or {}
+                if pl.get("ci"):
+                    p += (f", the fit predicts {pl['median']:,.0f} "
+                          f"(90% {pl['ci'][0]:,.0f} to {pl['ci'][1]:,.0f})")
+                parts.append(p)
+                continue
             p = f"lift test ROI {t['experiment_roi']:.2f}"
             if t.get("standard_error") is not None:
                 p += f" (SE {t['standard_error']:.2f})"
@@ -791,7 +820,19 @@ class MMMResults:
                 p += f", {t['start_date']} to {t['end_date']}"
             parts.append(p)
         one = len(tests) == 1
-        if self.calibration_kind == "likelihood":
+        # A channel's entries are all converted or all the engine's own
+        # (calibrate.with_converted adds only channels the engine didn't list).
+        if all("converted_prior" in t for t in tests):
+            how = (" The model's ROI prior for this channel was built from "
+                   + ("this test" if one else "these tests")
+                   + ", scaled by the uncalibrated fit's own prediction of the same "
+                   "experiment. It is a sensitivity: a prior moves the answer only "
+                   "as far as the data allow.")
+        elif all("in_model" in t for t in tests):
+            how = (" The model was fitted with " + ("this test" if one else "these tests")
+                   + " simulated inside it (the regions, weeks and spend change, through its "
+                   "carryover and curve), as an extra observation of the measured lift.")
+        elif self.calibration_kind == "likelihood":
             how = (" The model was fitted with " + ("this test" if one else "these tests")
                    + " as extra observations, which pull its response curve toward "
                    + ("the test's" if one else "the tests'") + " result.")

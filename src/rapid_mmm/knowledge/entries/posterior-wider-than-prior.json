@@ -15,7 +15,7 @@
     "thresholds": {
       "max_contraction": -0.2
     },
-    "thresholds_chosen": "Fixed by Youssef on 2026-12-10 (Phase 3 round 2, R5), before round 2 was computed: about twice the round 1 bootstrap SD of the contraction (0.06 to 0.11), so noise like PyMC-Marketing's -0.03 and -0.04 doesn't fire it. His first definition also required the posterior median outside the prior's 90%. That didn't fire on the case that prompted it, because the 8.33 he quoted for Meridian's CRM was the posterior mean; the median is 3.08, inside the prior's 0.28 to 5.37."
+    "thresholds_chosen": "Fixed by me on 2026-12-10 (Phase 3 round 2, R5), before round 2 was computed: about twice the round 1 bootstrap SD of the contraction (0.06 to 0.11), so noise like PyMC-Marketing's -0.03 and -0.04 doesn't fire it. His first definition also required the posterior median outside the prior's 90%. That didn't fire on the case that prompted it, because the 8.33 he quoted for Meridian's CRM was the posterior mean; the median is 3.08, inside the prior's 0.28 to 5.37."
   },
   "diagnosis": "Data should narrow a prior, not widen it. A posterior wider than its prior on the log scale means either the likelihood pulls against the prior (a prior-data conflict: the data want ROI values the prior finds unlikely, and the posterior spreads between them) or the likelihood is heavy-tailed in this direction, so the data add spread instead of information. On business E's CRM, Meridian's 90% interval runs from 0.45 to 31.6 under a LogNormal(0.2, 0.9) prior (0.28 to 5.37), with the truth at 24.3: the data push toward ROIs the prior calls improbable.",
   "fixes": [

@@ -194,8 +194,10 @@ def test_takeaways(site):
         for key in ("overview", "contribution", "curves", "health"):
             assert t[key][m].endswith("."), (key, m)
         assert set(t["optimizer"][m]) == {"0.1", "0.2", "0.3", "none"}
-    assert t["compare"] == ("The models agree on Search and Social, disagree on TV and "
-                            "give opposite budget advice on Search, Social and TV.")
+    # Slide 11's wording (compare.agreement_clause): TV's disagreement has
+    # PyMC as its outlier, so it is named.
+    assert t["compare"] == ("The models agree on Search and Social; PyMC sits apart from the other "
+                            "models on TV; they give opposite budget advice on Search, Social and TV.")
     assert t["mroi"].endswith("TV in Meridian; TV in Robyn.")
     assert t["overview"]["pymc"].startswith("PyMC: ")
     # Robyn's spread is a range across models, never a probability.

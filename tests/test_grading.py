@@ -406,11 +406,15 @@ def test_coverage_is_also_reported_against_switch_off_without_changing_the_crite
 
 @pytest.mark.parametrize("name", ["business_d", "business_e"])
 def test_committed_validation_covers_switch_off_from_truth(name):
-    """grades_validation.json's switch-off coverage matches a count from the
-    committed grades and truth, computed here independently."""
+    """The latest validation record's switch-off coverage matches a count
+    from the committed grades and truth, computed here independently. Round
+    1 (grades_validation.json) describes the grades before business E's
+    regrade on 2026-12-12 and is kept as it was; the dated record is the one
+    the current grades must match."""
     import validate_grades as vg
 
-    v = json.loads((ROOT / f"data/{name}/grades_validation.json").read_text(encoding="utf-8"))
+    v = json.loads((ROOT / f"data/{name}/grades_validation_2026-12-12.json").read_text(encoding="utf-8"))
+    assert "pymc_likelihood" in v["regrade"]["reason"]
     rows = []
     for b in ("business_d", "business_e"):
         g = json.loads((ROOT / f"data/{b}/grades.json").read_text(encoding="utf-8"))

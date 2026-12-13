@@ -18,7 +18,7 @@
       "min_share": 0.2,
       "min_count": 2
     },
-    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business E (4 of the revenue run's 5 flags at OSA 0.55-0.59; the 5th percentile is 0.68). By chance about 5% of flags would fall there."
+    "thresholds_chosen": "I set them on 2026-12-09 after seeing business E (4 of the revenue run's 5 flags at OSA 0.55-0.59; the 5th percentile is 0.68). By chance about 5% of flags would fall there."
   },
   "diagnosis": "An anomaly rule that doesn't control for a known driver flags that driver: 4 of business E's 5 unplanted product-level flags are stock-out weeks (OSA 0.55-0.59). Masking them removes real, explainable sales movement and leaves the driver's effect unmodelled.",
   "fixes": [

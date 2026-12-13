@@ -22,8 +22,11 @@ import re
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
-from .compare import compare_models
+from dataclasses import dataclass, field
+
+from .compare import agreement_clause, basis_text, compare_models, data_files, named_verdict
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
+from .health_rules import RHAT_PASS, RHAT_REVIEW, apply_standard, rhat_text
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
 from .results import OBJECTIVES, MMMResults, quantile
 
@@ -166,12 +169,30 @@ def scenario_inputs(r: MMMResults) -> dict:
     }
 
 
+def rhat_line(h: dict | None) -> str | None:
+    """The health tab's R-hat line, on the shared standard's thresholds
+    (health_rules), never a number of its own. None for a fit with no R-hat
+    (Robyn, ARIMA). An undefined R-hat is the Convergence check failing."""
+    h = h or {}
+    if h.get("r_hat_undefined"):
+        n = len(h["r_hat_undefined"])
+        return (f"undefined for {n} parameter element{'s' if n != 1 else ''}, so the "
+                "Convergence check fails")
+    if h.get("max_r_hat") is None:
+        return None
+    where = f" ({h['max_r_hat_parameter']})" if h.get("max_r_hat_parameter") else ""
+    return (f"{rhat_text(h['max_r_hat'])}{where}. Converged at {RHAT_PASS} or below; "
+            f"up to {RHAT_REVIEW} needs a closer look; above {RHAT_REVIEW} fails")
+
+
 def model_payload(r: MMMResults, health: dict | None = None) -> dict:
     return {
         "summary": r.summary(),
         "roi": {n: r.channel_roi(n) for n in r.list_channels()},
         "contribution": r.channel_contribution(),
+        # The tools' own health, unchanged; the shared standard's wording beside it.
         "health": health or r.model_health(),
+        "standard": {"rhat_line": rhat_line(r.health), "status": model_status(r)},
         # Per limit, the mean plan and (with draws) the cautious one, which
         # maximises the 10th percentile of total outcome across draws.
         "optimizer": {limit_key(p): {obj: r.optimize_budget(max_change_pct=p, objective=obj)
@@ -242,17 +263,186 @@ def evidence_payload(ms: ModelSet, labels: dict) -> dict | None:
     return out
 
 
-def build_payload(ms: ModelSet) -> dict:
+def model_status(r: MMMResults) -> str:
+    """The model's status on the shared standard (health_rules), as the
+    report judges it: PASS, REVIEW, FAIL, or UNKNOWN without diagnostics."""
+    return (apply_standard(r.health).get("status") if r.health else None) or "UNKNOWN"
+
+
+def failed_model(name: str, r: MMMResults, shown: str) -> dict:
+    """A model left out of the page: its name and its failing checks, never
+    a result. Matches the report's A17."""
+    checks = [{"name": c["name"], "status": c["status"], "message": c.get("message", "")}
+              for c in apply_standard(r.health).get("checks", []) if c.get("status") == "FAIL"]
+    names = _join([c["name"].lower() for c in checks]) or "the shared health standard"
+    return {"model": name, "label": shown, "checks": checks,
+            "notice": f"{shown} fails {names}, so none of its results are on this page. "
+                      "Its checks are under Model health."}
+
+
+def _generator() -> str:
+    try:
+        return f"rapid-mmm {version('rapid-mmm')}"
+    except PackageNotFoundError:  # pragma: no cover
+        return "rapid-mmm dev"
+
+
+def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None" = None) -> dict:
+    """The page's data. Models failing the shared health standard are taken
+    out first, so no card, chart, comparison, optimiser or planner uses them;
+    they are listed with their failing checks. With none left, the page is
+    health only. ``labels``: display names for models (from a run file);
+    ``inputs``: a run file's grades, registry and readout checks."""
+    shown = {m: (labels or {}).get(m) or label(m) for m in ms.names}
+    failed = [failed_model(m, r, shown[m]) for m, r in ms.models.items() if model_status(r) == "FAIL"]
+    out = {f["model"] for f in failed}
+    if len(out) == len(ms.names):
+        return {"generator": _generator(), "health_only": True, "default_model": None, "models": [],
+                "per_model": {}, "compare": None, "evidence": None, "takeaways": {},
+                "optimizer_limits": [limit_key(p) for p in OPTIMIZER_LIMITS],
+                "labels": {"models": shown, "channels": {}}, "failed_models": failed}
+    if out:
+        ms = ModelSet({m: r for m, r in ms.models.items() if m not in out}, ms.evidence)
+    payload = _build_payload(ms, {m: shown[m] for m in ms.names}, inputs)
+    payload["failed_models"] = failed
+    return payload
+
+
+EXCLUDED = re.compile(r"^experiment (\S+) \(revision \d+\) is excluded from calibration: (.*)$", re.S)
+KIND_TEXT = {"in_model": "in-model", "prior": "as a prior", "objective": "in model selection"}
+
+
+def _cal_kind(r: MMMResults, t: dict) -> str:
+    if "in_model" in t or r.calibration_kind == "likelihood":
+        return "in_model"
+    if "converted_prior" in t:
+        return "prior"
+    return "objective" if r.calibration_kind == "objective" else "prior"
+
+
+SET_ASIDE = "Set aside in the registry before calibration."
+
+
+def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
+                        why: dict | None = None) -> dict:
+    """Fix 3: each channel's calibration status for one model, worded here.
+
+    "calibrated by <test id>, in-model" (simulated inside the model, or an
+    extra observation), "…, as a prior" (Meridian's ROI prior),
+    "…, in model selection" (Robyn's objective); "refused: no usable test"
+    when the fit searched the registry and every test for the channel was set
+    aside; "not calibrated"; or "not recorded" for an export that doesn't say.
+    Set-aside tests whose channel isn't known (no registry from a run file)
+    are listed under ``set_aside``.
+
+    The reason shown is the register's (``why``, A15's wording), never the
+    export's own note: those are written for the analyst and can cite the
+    data's answer key. A test the run's registry doesn't hold gets the
+    register's first sentence only."""
+    ce = r.calibration_experiments or {}
+    refused: dict[str, list[dict]] = {}
+    set_aside = []
+    for note in ce.get("notes") or []:
+        m = EXCLUDED.match(note)
+        if not m:
+            continue
+        test = m.group(1)
+        reason = (why or {}).get(test) or SET_ASIDE
+        ch = exp_channel.get(test)
+        (refused.setdefault(ch, []) if ch else set_aside).append({"test": test, "reason": reason})
+    # Calibration off: the fit's registry search was switched off and it
+    # calibrated no channel from its own config either.
+    off = bool(ce) and not ce.get("registry") and not any(r.calibration.values())
+    out = {}
+    for c in r.list_channels():
+        tests = r.calibration.get(c)
+        tests = tests if isinstance(tests, list) else [tests] if tests else []
+        if tests:
+            kinds = sorted({_cal_kind(r, t) for t in tests})
+            ids = [t.get("experiment") or (f"the lift test of {t['start_date']} to {t['end_date']}"
+                                           if t.get("start_date") and t.get("end_date") else "a lift test")
+                   for t in tests]
+            out[c] = {"status": "calibrated", "tests": ids, "kinds": kinds,
+                      "text": f"calibrated by {_join(ids)}, " + " and ".join(KIND_TEXT[k] for k in kinds),
+                      "note": r._calibration_for(c)["note"]}
+        elif c in refused:
+            out[c] = {"status": "refused", "text": "refused: no usable test", "refused": refused[c]}
+        elif off:
+            out[c] = {"status": "calibration off", "text": "not calibrated (calibration off for this fit)"}
+        elif r.calibration_recorded or ce:
+            out[c] = {"status": "not calibrated", "text": "not calibrated"}
+        else:
+            out[c] = {"status": "not recorded", "text": "not recorded"}
+    return {"channels": out, "set_aside": set_aside,
+            "registry": "searched" if ce.get("registry") else "off" if ce else None}
+
+
+def grades_payload(grades: dict | None, channels: list[str]) -> dict:
+    """Fix 6: the channel's grades (the run's ``grades.json`` headline) and
+    what would raise them; "not graded" for every channel without one."""
+    head = (grades or {}).get("headline") or {}
+    out = {}
+    for c in channels:
+        g = head.get(c)
+        if g:
+            raise_ = (g.get("raise_grade") or {}).get("action")
+            out[c] = {"roi": g.get("roi_grade"), "curve": g.get("curve_grade"), "raise": raise_,
+                      "roi_text": f"grade {g.get('roi_grade')}", "curve_text": f"grade {g.get('curve_grade')}",
+                      "raise_text": f"to raise it: {raise_}" if raise_ else None}
+        else:
+            out[c] = {"roi": None, "curve": None, "raise": None,
+                      "roi_text": "not graded", "curve_text": "not graded", "raise_text": None}
+    return {"graded": bool(head), "channels": out}
+
+
+def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
+    """Fix 5: the experiments register, worded as the report's A15
+    (``report.appendix.register_entries``), with each model on the page that
+    was calibrated with the test."""
+    from .report.appendix import register_entries
+
+    rows = []
+    for e in register_entries(inputs.experiments, inputs.readout_checks, inputs.grades):
+        rec = e["record"]
+        lift = rec.get("lift") or {}
+        by = [m for m, r in ms.models.items()
+              if any(u.get("id") == rec["id"] for u in (r.calibration_experiments or {}).get("used") or [])]
+        rows.append({"id": rec["id"], "channel": rec.get("channel"),
+                     "test": f"{inputs.channel_labels.get(rec.get('channel')) or labels['channels'].get(rec.get('channel')) or label(rec.get('channel') or '')} "
+                             f"{(rec.get('design_type') or '').replace('_', ' ')}",
+                     "regions": ", ".join(inputs.region_labels.get(g) or label(g)
+                                          for g in (rec.get("geos") or {}).get("treatment", [])),
+                     "start": rec.get("start_date"), "weeks": rec.get("weeks"),
+                     "lift": lift.get("estimate"), "lift_ci": lift.get("ci"), "currency": rec.get("currency"),
+                     "lift_pct": e["lift_pct"], "lift_pct_range": e["lift_pct_range"],
+                     "status": "used" if e["used"] else "set aside", "why": e["why"],
+                     "calibrated": [labels["models"].get(m, m) for m in by]})
+    from .report.fmt import count_word
+    used = sum(r["status"] == "used" for r in rows)
+    n = len(rows)
+    return {"rows": rows,
+            "headline": f"{count_word(n).capitalize()} test{'s' if n != 1 else ''} registered: "
+                        f"{count_word(used)} used as evidence and {count_word(n - used)} set aside."}
+
+
+def not_compared_text(split: dict[str, list[str]], labels: dict) -> str:
+    """Why a page shows its models side by side but has no comparison."""
+    groups = "; ".join(f"{_join([labels.get(m, m) for m in ms])} on {f}" for f, ms in split.items())
+    return ("These models aren't compared with each other: they were fitted on different data files ("
+            + groups + "). Each model's own numbers stand; read differences between them with that in mind.")
+
+
+def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None) -> dict:
     per_model = {name: model_payload(r, ms.model_health(name))
                  for name, r in ms.models.items()}
+    # Fits on different data files (business D's Meridian on its own
+    # region-masked file) are shown side by side but never compared: no
+    # Compare tab, and the overview says why.
+    split = data_files(ms.models) if len(ms.names) > 1 else None
     comparison = (compare_models(ms.models, evidence=ms.evidence)
-                  if len(ms.names) > 1 else None)
-    try:
-        pkg = version("rapid-mmm")
-    except PackageNotFoundError:  # pragma: no cover
-        pkg = "dev"
+                  if len(ms.names) > 1 and not split else None)
     payload = {
-        "generator": f"rapid-mmm {pkg}",
+        "generator": _generator(),
         "default_model": ms.default,
         "models": [row for row in ms.describe() if row["kind"] == "mmm"],
         "per_model": per_model,
@@ -261,14 +451,35 @@ def build_payload(ms: ModelSet) -> dict:
     }
     payload["default_optimizer_limit"] = default_limit(per_model[ms.default]["optimizer"])
     channels = sorted({c for r in ms.models.values() for c in r.channels})
-    payload["labels"] = {"models": {m: label(m) for m in ms.names},
-                         "channels": {c: label(c) for c in channels}}
+    names = inputs.channel_labels if inputs else {}
+    payload["labels"] = {"models": dict(model_labels),
+                         "channels": {c: names.get(c) or label(c) for c in channels}}
+    payload["not_compared"] = not_compared_text(split, payload["labels"]["models"]) if split else None
+    payload["synthetic"] = inputs.synthetic if inputs else None
+    add_health_text(per_model, payload["labels"])
     payload["evidence"] = evidence_payload(ms, payload["labels"])
     if comparison:
+        # The intro names the models on this page, by the page's labels. It
+        # goes in its own field: payload["compare"] stays the tool's output.
+        ml = payload["labels"]["models"]
+        bm = comparison["basis_models"]
+        payload["compare_basis"] = basis_text([ml.get(m, m) for m in bm["direct"]],
+                                              [ml.get(m, m) for m in bm["with_synergy"]])
         payload["compare_summary"] = relabel(comparison["summary"], payload["labels"])
         payload["compare_warnings"] = [relabel(w, payload["labels"])
                                        for w in comparison["warnings"]]
     payload["takeaways"] = takeaways(ms, payload)
+    exps = list(inputs.experiments) if inputs else []
+    exp_channel = {x["id"]: x.get("channel") for x in exps}
+    why = {}
+    if exps:
+        from .report.appendix import register_entries
+        why = {e["record"]["id"]: e["why"]
+               for e in register_entries(exps, inputs.readout_checks, inputs.grades)}
+    payload["calibration"] = {m: calibration_payload(r, exp_channel, payload["labels"], why)
+                              for m, r in ms.models.items()}
+    payload["grades"] = grades_payload(inputs.grades if inputs else None, channels)
+    payload["register"] = register_payload(inputs, ms, payload["labels"]) if exps else None
     geos = sorted({g for r in ms.models.values() for g in r.geos})
     if geos:
         payload["geos"] = geos
@@ -284,8 +495,23 @@ def geo_payload(ms: ModelSet, geo: str, labels: dict) -> dict:
     out = {"models": list(sub.models), "labels": labels, "compare": None,
            "per_model": {m: model_payload(r, ms.model_health(m))
                          for m, r in sub.models.items()}}
+    add_health_text(out["per_model"], labels)
     out["takeaways"] = takeaways(sub, out)
     return out
+
+
+def add_health_text(per_model: dict, labels: dict) -> None:
+    """The health tab's sentences with channel and model names as labels
+    (the run file's, else ``label``): warnings, check messages and notes,
+    beside the tools' own health block, which stays as the tools give it."""
+    for pm in per_model.values():
+        h = pm["health"]
+        pm["health_text"] = {
+            "warnings": [relabel(w, labels) for w in h.get("warnings") or []],
+            "checks": [relabel(c.get("message") or "", labels) for c in h.get("checks") or []],
+            "notes": [relabel(n, labels) for n in ([h["notes"]] if isinstance(h.get("notes"), str)
+                                                  else h.get("notes") or [])],
+        }
 
 
 def relabel(text: str, labels: dict) -> str:
@@ -299,6 +525,11 @@ def relabel(text: str, labels: dict) -> str:
 
 
 # ---------------------------------------------------------------- takeaways
+
+def _they(clause: str) -> str:
+    """A shared agreement clause after the sentence has named the models."""
+    return "they " + clause[len("the models "):] if clause.startswith("the models ") else clause
+
 
 def takeaways(ms: ModelSet, payload: dict) -> dict:
     """One plain sentence above each chart, written from the embedded numbers."""
@@ -338,12 +569,22 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             f"{L(m)} says {L(c)}" for m, c in tops.items())
     cmp = payload["compare"]
     if cmp:
-        dis = [c["channel"] for c in cmp["channels"] if c["verdict"] == "disagree"]
-        unc = [c["channel"] for c in cmp["channels"] if c["verdict"] == "inconclusive"]
-        if dis:
-            roi += f"; they disagree on {J(dis)}"
-        if unc:
-            roi += f"; {J(unc)} {'is' if len(unc) == 1 else 'are'} too uncertain to call"
+        # The report's cross-check wording (compare.agreement_clause): a
+        # disagreement with one model apart names that model.
+        by: dict = {"disagree": [], "inconclusive": []}
+        apart: dict[str, list[str]] = {}
+        for c in cmp["channels"]:
+            v, who = named_verdict(c["verdict"], c.get("outlier"), lambda k: L(k) if k in names else None)
+            if v == "outlier":
+                apart.setdefault(who, []).append(c["channel"])
+            elif v in by:
+                by[v].append(c["channel"])
+        if by["disagree"]:
+            roi += "; " + _they(agreement_clause("disagree", J(by["disagree"]), len(by["disagree"])))
+        for who, chs in apart.items():
+            roi += "; " + agreement_clause("outlier", J(chs), len(chs), who)
+        if by["inconclusive"]:
+            roi += "; " + agreement_clause("inconclusive", J(by["inconclusive"]), len(by["inconclusive"]))
     t["roi"] = roi + "."
 
     below = {m: sorted(n for n, x in pm[m]["roi"].items()
@@ -423,23 +664,27 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
         t["health"][m] = line + "."
 
     if cmp:
-        by = {v: [c["channel"] for c in cmp["channels"] if c["verdict"] == v]
-              for v in ("agree", "disagree", "inconclusive")}
-        parts = []
-        if by["agree"]:
-            parts.append(f"agree on {J(by['agree'])}")
-        if by["disagree"]:
-            parts.append(f"disagree on {J(by['disagree'])}")
+        # Same verdicts and words as the Channels tab and slide 11.
+        by = {"agree": [], "disagree": [], "inconclusive": []}
+        apart2: dict[str, list[str]] = {}
+        for c in cmp["channels"]:
+            v, who = named_verdict(c["verdict"], c.get("outlier"), lambda k: L(k) if k in names else None)
+            if v == "outlier":
+                apart2.setdefault(who, []).append(c["channel"])
+            elif v in by:
+                by[v].append(c["channel"])
+        parts = [agreement_clause(v, J(by[v]), len(by[v])) for v in ("agree", "disagree") if by[v]]
+        parts += [agreement_clause("outlier", J(chs), len(chs), who) for who, chs in apart2.items()]
         if by["inconclusive"]:
-            parts.append(f"can't call {J(by['inconclusive'])} (intervals too wide)")
+            parts.append(agreement_clause("inconclusive", J(by["inconclusive"]), len(by["inconclusive"])))
         conflicts = [c["channel"] for c in cmp["optimizer"]["channels"]
                      if c["verdict"] == "conflict"]
         if conflicts:
-            parts.append(f"give opposite budget advice on {J(conflicts)}")
+            parts.append(f"the models give opposite budget advice on {J(conflicts)}")
         if not parts:
-            parts.append("have no channels in common")
-        line = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
-        t["compare"] = "The models " + line + "."
+            parts.append("the models have no channels in common")
+        line = "; ".join([parts[0]] + [_they(p) for p in parts[1:]])
+        t["compare"] = line[:1].upper() + line[1:] + "."
     t["scenario"] = ("Move the sliders to try a budget; the change is against current "
                      "spend, computed on every posterior draw"
                      + (" (for Robyn, on each of its Pareto-optimal models)"
@@ -488,6 +733,70 @@ def _clean(obj):
     return obj
 
 
+@dataclass
+class Run:
+    """A report run file's inputs, for the dashboard: its models with the
+    report's display names, and the optional grades, registered experiments
+    and readout checks. Every file goes through the report's reader, which
+    refuses truth files."""
+    models: ModelSet
+    labels: dict[str, str]
+    grades: dict | None = None
+    experiments: list[dict] = field(default_factory=list)
+    readout_checks: dict | None = None
+    channel_labels: dict[str, str] = field(default_factory=dict)
+    region_labels: dict[str, str] = field(default_factory=dict)
+    # Set only when the run file says "synthetic": true; its "case_study" link.
+    synthetic: dict | None = None
+
+
+SYNTHETIC_NOTE = ("Synthetic business: the true returns are known. "
+                  "The case study shows where these models are wrong.")
+
+
+def synthetic_flag(run: dict) -> dict | None:
+    """A run file marks a synthetic business with ``"synthetic": true`` and
+    an https ``"case_study"`` link; anything else is not synthetic."""
+    if run.get("synthetic") is not True:
+        return None
+    link = run.get("case_study")
+    if not (isinstance(link, str) and link.startswith("https://")):
+        raise ValueError(f'a synthetic run needs an https "case_study" link, got {link!r}')
+    return {"text": SYNTHETIC_NOTE, "case_study": link}
+
+
+def load_run(path: str | Path) -> Run:
+    from .report.data import ENGINE_LABEL, read_json as _read, refuse_truth
+
+    path = Path(path)
+    root = path.parent
+    # Truth files are judged on what the run file names, below its folder,
+    # by the report reader's own rule.
+    def read_json(p):
+        return _read(p, root)
+    run = read_json(path)
+    folders, labels, seen = {}, {}, {}
+    for key, spec in run["models"].items():
+        folder = root / spec["export"]
+        refuse_truth(folder, "the dashboard", root=root)
+        folders[key] = folder
+        engine = spec.get("engine", "")
+        name = ENGINE_LABEL.get(engine) or label(key)
+        if name in seen.values():       # a second fit of one engine: say which
+            rest = key.removeprefix(engine).strip("_").replace("_", " ") or key
+            name = f"{name} ({rest})"
+        seen[key] = labels[key] = name
+    exps = ([read_json(p) for p in sorted((root / run["experiments"]).glob("*.json"))]
+            if run.get("experiments") else [])
+    return Run(ModelSet.load(folders), labels,
+               grades=read_json(root / run["grades"]) if run.get("grades") else None,
+               experiments=exps,
+               readout_checks=read_json(root / run["readout_checks"]) if run.get("readout_checks") else None,
+               channel_labels=dict(run.get("channel_labels") or {}),
+               region_labels=dict(run.get("region_labels") or {}),
+               synthetic=synthetic_flag(run))
+
+
 def load_models(source: str | None) -> ModelSet:
     """``source``: a folder (one export, or one with models.json), a
     models.json file, or name=folder pairs. None: same lookup as the server."""
@@ -501,11 +810,28 @@ def load_models(source: str | None) -> ModelSet:
     return ModelSet.load(parse_models_spec(source))
 
 
+def page_links(pairs: list[tuple[str, str]] | None) -> list[dict]:
+    """(text, href) pairs for links to other pages, under the subtitle. An
+    href is a relative path (``business-e/``, resolved against the page, so
+    it works under a Pages project folder) or an https address."""
+    out = []
+    for text, href in pairs or []:
+        relative = ":" not in href and not href.startswith(("/", "\\"))
+        if not text.strip() or not (relative or href.startswith("https://")):
+            raise ValueError(f"a link needs text and a relative or https href, got {text!r} {href!r}")
+        out.append({"text": text, "href": href})
+    return out
+
+
 def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashboard",
-          datasets: list[tuple[str, str, str]] | None = None) -> Path:
+          datasets: list[tuple[str, str, str]] | None = None, run: str | Path | None = None,
+          links: list[tuple[str, str]] | None = None) -> Path:
     """Write the page. ``datasets``: (id, label, source) triples for one page
     with a dataset switcher (the page opens ``?data=<id>``, default the
-    first); otherwise ``source`` alone, as before."""
+    first); ``run``: a report run file (models, names, grades, experiments
+    and readout checks); otherwise ``source`` alone, as before. ``links``:
+    (text, href) pairs shown under the subtitle (``page_links``)."""
+    extra = page_links(links)
     if datasets:
         ids = [d[0] for d in datasets]
         if len(set(ids)) != len(ids):
@@ -513,12 +839,22 @@ def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashb
         payload = {"datasets": [
             {"id": i, "label": lab, "payload": _clean(build_payload(load_models(src)))}
             for i, lab, src in datasets]}
+    elif run is not None:
+        r = load_run(run)
+        payload = _clean(build_payload(r.models, r.labels, r))
     else:
         payload = _clean(build_payload(load_models(source)))
+    if extra:
+        payload["links"] = extra
+    return write_page(payload, out_dir, title)
+
+
+def write_page(payload: dict, out_dir: str | Path, title: str = "Rapid MMM dashboard") -> Path:
+    """Write ``payload`` (from build_payload) as ``out_dir/index.html``."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     page = out / "index.html"
-    page.write_text(render(payload, title), encoding="utf-8")
+    page.write_text(render(_clean(payload), title), encoding="utf-8")
     return page
 
 
@@ -533,11 +869,17 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--dataset", nargs=3, action="append", metavar=("ID", "LABEL", "MODELS"),
                    help="add a dataset to a page with a dataset switcher (repeat for each); "
                         "MODELS as for --models. The page opens ?data=ID, default the first")
+    p.add_argument("--run", help="a report run file (report.json): its models with the report's "
+                                 "names, and its grades, experiments and readout checks")
+    p.add_argument("--link", nargs=2, action="append", metavar=("TEXT", "HREF"),
+                   help="a link to another page, under the subtitle (repeat for each); HREF "
+                        "relative to this page (e.g. business-e/) or https")
     args = p.parse_args(argv)
-    if args.dataset and args.models:
-        p.error("use --models or --dataset, not both")
+    if sum(bool(x) for x in (args.models, args.dataset, args.run)) > 1:
+        p.error("use one of --models, --dataset and --run")
     page = build(args.models, args.out, args.title,
-                 [tuple(d) for d in args.dataset] if args.dataset else None)
+                 [tuple(d) for d in args.dataset] if args.dataset else None, run=args.run,
+                 links=[tuple(x) for x in args.link] if args.link else None)
     print(f"Wrote {page}")
 
 

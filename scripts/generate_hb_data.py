@@ -91,13 +91,33 @@ def _mondays(start: datetime.date, n: int) -> list[str]:
 def simulate(seed: int, n_geos: int = 8, n_weeks: int = 104, synergy: float = 0.06,
              end: datetime.date = datetime.date(2026, 6, 29), analysis_weeks: int = 26,
              holdout_weeks: int = 8, tiny_creative: bool = True,
-             noise_sd: float = 0.03, geo_spread: float = 1.0) -> dict:
+             noise_sd: float = 0.03, geo_spread: float = 1.0,
+             demand: dict | None = None) -> dict:
     """One dataset and its truth. ``geo_spread`` scales the true geo spread
     (0: every geo has the channel's effect; the random draws are the same
     whatever it is, so it changes nothing else in the data). ``synergy`` is gamma in scaled units (the
     lift as a share of a geo's base level when both channels are saturated);
-    0 gives a dataset with no synergy."""
+    0 gives a dataset with no synergy.
+
+    ``demand`` (off by default) adds a hidden demand driver, never written
+    as a column: per geo, d[t] = rho * d[t-1] + e[t], stationary with sd
+    ``sd`` (a share of the base level), drawn from its own stream
+    (``default_rng([seed, 7])``) so the other draws are unchanged. It is
+    added to the revenue level, and search spend is multiplied by
+    max(1 + ``search_response`` * d, 0.05): search rises with demand, so a
+    data-only fit overstates it. Keys: rho, sd, search_response."""
     rng = np.random.default_rng(seed)
+    n_geos_t = (n_geos, n_weeks)
+    hidden = np.zeros(n_geos_t)   # the demand series (zero when off)
+    if demand:
+        rho, sd = float(demand["rho"]), float(demand["sd"])
+        if not (0 <= rho < 1 and sd >= 0):
+            raise ValueError("demand needs 0 <= rho < 1 and sd >= 0")
+        rng_d = np.random.default_rng([seed, 7])
+        hidden[:, 0] = rng_d.normal(0, sd, n_geos)
+        e = rng_d.normal(0, sd * math.sqrt(1 - rho ** 2), n_geos_t)
+        for i in range(1, n_weeks):
+            hidden[:, i] = rho * hidden[:, i - 1] + e[:, i]
     dates = _mondays(end - datetime.timedelta(weeks=n_weeks - 1), n_weeks)
     geos = list(GEO_NAMES[:n_geos])
     size = rng.uniform(0.5, 2.0, n_geos) * 100_000
@@ -117,6 +137,8 @@ def simulate(seed: int, n_geos: int = 8, n_weeks: int = 104, synergy: float = 0.
         else:
             total = level * (1 + 0.25 * np.sin(2 * np.pi * t / 52))[None, :] \
                 * rng.uniform(0.6, 1.4, (n_geos, n_weeks))
+            if demand:   # search follows the hidden demand (after the same draws)
+                total = total * np.maximum(1 + float(demand["search_response"]) * hidden, 0.05)
         if c not in CREATIVES:
             columns[f"{c}_spend"] = (c, None)
             spend[f"{c}_spend"] = total
@@ -174,6 +196,8 @@ def simulate(seed: int, n_geos: int = 8, n_weeks: int = 104, synergy: float = 0.
     # Same draws whatever noise_sd is, so it changes nothing else in the data.
     noise = noise_sd * rng.normal(0, 1, (n_geos, n_weeks))
     level = base - 0.3 * (price - 1) + sum(media.values()) + syn + noise
+    if demand:
+        level = level + hidden
     y = size[:, None] * level
 
     period = slice(n_weeks - analysis_weeks, n_weeks)
@@ -191,6 +215,8 @@ def simulate(seed: int, n_geos: int = 8, n_weeks: int = 104, synergy: float = 0.
         "params": {"alpha": alpha, "lam": lam, "beta": beta, "geo_sd": geo_sd},
         "flagged_creatives": ["social_static_b"] if tiny_creative else [],
     }
+    if demand:
+        truth["hidden_demand"] = {k: float(demand[k]) for k in ("rho", "sd", "search_response")}
     rows = []
     for g, geo in enumerate(geos):
         for i, d in enumerate(dates):
@@ -204,7 +230,8 @@ def simulate(seed: int, n_geos: int = 8, n_weeks: int = 104, synergy: float = 0.
     # The exact true parameters, in the generator's units, for checks that
     # run them through the exporter (not written to truth.json).
     internal = {"size": size, "beta_g": beta_g, "alpha": alpha, "lam": lam,
-                "synergy": synergy, "weights": weights, "noise": noise}
+                "synergy": synergy, "weights": weights, "noise": noise,
+                **({"demand": hidden} if demand else {})}
     return {"rows": rows, "attributes": attributes, "truth": truth, "dates": dates,
             "columns": columns, "holdout": holdout, "internal": internal,
             "analysis_period": [dates[n_weeks - analysis_weeks], dates[-1]]}
@@ -226,6 +253,11 @@ def config_for(ds: dict, csv_path: str, attributes_path: str, sampling: dict | N
         "interactions": [list(p) for p in interactions],
         "model_spec": {"l_max": L_MAX, "saturation": "logistic", "yearly_seasonality": 2},
         "analysis_period": ds["analysis_period"],
+        # Recovery-seed configs keep target_accept 0.9, below hb's 0.95
+        # default (2026-12-11): raising it would change the generated
+        # recovery configs, a data change. DECISIONS.md, "Planted checks
+        # sample at each engine's product default"; pinned in
+        # tests/test_sampler_defaults.py.
         "sampling": sampling or {"chains": 4, "draws": 1000, "tune": 1000,
                                  "target_accept": 0.9, "seed": RECOVERY_SEEDS["sampler"]},
     }

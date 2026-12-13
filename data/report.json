@@ -1,0 +1,12 @@
+{
+  "client": "Sample business A",
+  "footer_note": "Demonstration on made-up exports · Rapid MMM",
+  "white_label": {"agency": "YOUR AGENCY"},
+  "margin": 0.40,
+  "models": {
+    "meridian_sample": {"export": "meridian_sample", "engine": "meridian"},
+    "pymc_sample": {"export": "pymc_sample", "engine": "pymc"},
+    "robyn_sample": {"export": "robyn_sample", "engine": "robyn"}
+  },
+  "channel_labels": {"tv": "TV", "search": "Paid search", "social": "Paid social"}
+}

@@ -4,7 +4,7 @@
  "reads_truth": false,
  "healthy_models": [
   "hb_fit",
-  "pymc_fit",
+  "pymc_likelihood",
   "meridian_fit"
  ],
  "not_assessed": {
@@ -15,7 +15,7 @@
    "hb_fit",
    "meridian_calibrated",
    "meridian_fit",
-   "pymc_fit"
+   "pymc_likelihood"
   ],
   "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
   "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)"
@@ -103,18 +103,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.3646,
-         "pymc_fit": 3.4307,
+         "pymc_likelihood": 3.183,
          "meridian_fit": 3.7321
         }
        }
@@ -218,18 +218,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.9761,
-         "pymc_fit": 2.2622,
+         "pymc_likelihood": 2.2153,
          "meridian_fit": 1.8465
         }
        }
@@ -368,18 +368,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.879,
-         "pymc_fit": 2.1101,
+         "pymc_likelihood": 2.0311,
          "meridian_fit": 1.7495
         }
        }
@@ -508,18 +508,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.5896,
-         "pymc_fit": 1.4318,
+         "pymc_likelihood": 1.2462,
          "meridian_fit": 1.8887
         }
        }
@@ -631,18 +631,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.1353,
-         "pymc_fit": 2.8181,
+         "pymc_likelihood": 3.1355,
          "meridian_fit": 2.9476
         }
        }
@@ -761,18 +761,18 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 76% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.3626,
-         "pymc_fit": 0.7314,
+         "pymc_likelihood": 0.6826,
          "meridian_fit": 0.6635
         }
        }
@@ -866,18 +866,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.3375,
-         "pymc_fit": 2.8376,
+         "pymc_likelihood": 2.6216,
          "meridian_fit": 2.2334
         }
        }
@@ -997,18 +997,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.5974,
-         "pymc_fit": 2.6537,
+         "pymc_likelihood": 2.9338,
          "meridian_fit": 2.1689
         }
        }
@@ -1145,18 +1145,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.1769,
-         "pymc_fit": 1.966,
+         "pymc_likelihood": 1.7329,
          "meridian_fit": 1.5125
         }
        }
@@ -1218,10 +1218,12 @@
      }
     },
     "tv": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "agreement"
+      "identifiability",
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -1276,19 +1278,19 @@
        }
       },
       "agreement": {
-       "level": "D",
+       "level": "C",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "disagree",
-        "outlier": null,
+        "verdict": "outlier",
+        "outlier": "meridian_fit",
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.3769,
-         "pymc_fit": 0.7484,
+         "pymc_likelihood": 0.6924,
          "meridian_fit": 0.3231
         }
        }
@@ -1383,21 +1385,21 @@
     }
    }
   },
-  "pymc_fit": {
-   "export": "data/business_e/pymc_fit",
+  "pymc_likelihood": {
+   "export": "data/business_e/pymc_likelihood",
    "engine": "PyMC-Marketing 1.5.0",
    "health": {
     "status": "REVIEW",
     "verdict": "Usable with caution",
     "failed": false,
-    "max_r_hat": 1.0145895107177034,
-    "divergences": 1,
+    "max_r_hat": 1.0103014597842808,
+    "divergences": 0,
     "draws": 2000,
     "min_ess_bulk": null,
     "identified_r_hat": null,
     "checks": {
      "Convergence": "REVIEW",
-     "Divergences": "REVIEW"
+     "Divergences": "PASS"
     },
     "summary": "Passed with reviews: look at the flagged checks."
    },
@@ -1407,22 +1409,24 @@
    },
    "channels": {
     "tv": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "agreement"
+      "identifiability",
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 6.1381,
+     "roi": 5.7039,
      "roi_ci": [
-      3.742774010396368,
-      8.33646786294606
+      3.569229926450587,
+      7.518368653840149
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -1443,18 +1447,18 @@
         "data_part": "C",
         "prior_part": {
          "level": "A",
-         "contraction": 0.779,
+         "contraction": 0.7887,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.1684425987350475,
           5.580571291936851
          ],
-         "posterior_median": 6.147225206746917,
+         "posterior_median": 5.695167661228799,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:tv",
+          "seed": "0:pymc_likelihood:tv",
           "levels": {
            "A": 1000
           }
@@ -1465,26 +1469,26 @@
        }
       },
       "agreement": {
-       "level": "D",
+       "level": "C",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "disagree",
-        "outlier": null,
+        "verdict": "outlier",
+        "outlier": "meridian_fit",
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.3769,
-         "pymc_fit": 0.7484,
+         "pymc_likelihood": 0.6924,
          "meridian_fit": 0.3231
         }
        }
       },
       "experiment": {
        "level": "B",
-       "reason": "readout flagged for review",
+       "reason": "readout flagged for review; the model was calibrated on it, so the match is not independent",
        "value": {
         "records": [
          {
@@ -1495,15 +1499,15 @@
           "estimate": -177364.0,
           "se": 100597.18,
           "predicted_q05_q95": [
-           -317945.5046519544,
-           -153410.12330109623
+           -298128.9935139338,
+           -145319.97809708715
           ],
           "difference_90": [
-           -126097.60021606053,
-           248760.85742164118
+           -139783.64712174906,
+           238236.292219212
           ],
           "contradicts": false,
-          "used_in_calibration": false
+          "used_in_calibration": true
          }
         ]
        }
@@ -1580,15 +1584,15 @@
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 0.9821,
+     "roi": 1.0453,
      "roi_ci": [
-      0.1932375207621626,
-      2.2655302422544854
+      0.19944460246792386,
+      2.3226019963098183
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -1609,21 +1613,21 @@
         "data_part": "C",
         "prior_part": {
          "level": "B",
-         "contraction": 0.2076,
+         "contraction": 0.2133,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.1791801075044084,
           5.384312149075168
          ],
-         "posterior_median": 0.7791157457630982,
+         "posterior_median": 0.8991038058489537,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:olv",
+          "seed": "0:pymc_likelihood:olv",
           "levels": {
-           "B": 632,
-           "C": 368
+           "B": 717,
+           "C": 283
           }
          }
         },
@@ -1632,18 +1636,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.879,
-         "pymc_fit": 2.1101,
+         "pymc_likelihood": 2.0311,
          "meridian_fit": 1.7495
         }
        }
@@ -1724,15 +1728,15 @@
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 0.7093,
+     "roi": 0.7389,
      "roi_ci": [
-      0.16489746394782925,
-      1.5594090683269097
+      0.19999670030448427,
+      1.4804598444914463
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -1752,18 +1756,18 @@
         "data_part": "C",
         "prior_part": {
          "level": "B",
-         "contraction": 0.3364,
+         "contraction": 0.3262,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.20176251339074347,
           4.32404411220674
          ],
-         "posterior_median": 0.6439864142938991,
+         "posterior_median": 0.676035909971081,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:streaming_video",
+          "seed": "0:pymc_likelihood:streaming_video",
           "levels": {
            "B": 1000
           }
@@ -1774,18 +1778,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.1769,
-         "pymc_fit": 1.966,
+         "pymc_likelihood": 1.7329,
          "meridian_fit": 1.5125
         }
        }
@@ -1857,15 +1861,15 @@
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
-     "roi": 1.4487,
+     "roi": 1.4527,
      "roi_ci": [
-      0.15618134441779938,
-      4.000662972303697
+      0.267063779295059,
+      4.528955053839564
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -1887,22 +1891,22 @@
         "data_part": "C",
         "prior_part": {
          "level": "C",
-         "contraction": 0.1416,
+         "contraction": 0.1046,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.1901091644916458,
           5.86124777734322
          ],
-         "posterior_median": 1.0330626457501821,
+         "posterior_median": 1.0557872932716266,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:social",
+          "seed": "0:pymc_likelihood:social",
           "levels": {
-           "B": 63,
-           "C": 922,
-           "D": 15
+           "B": 29,
+           "C": 851,
+           "D": 120
           }
          }
         },
@@ -1911,18 +1915,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.5974,
-         "pymc_fit": 2.6537,
+         "pymc_likelihood": 2.9338,
          "meridian_fit": 2.1689
         }
        }
@@ -1989,40 +1993,38 @@
      },
      "stability": {
       "roi_grade": {
-       "holds": 0.985,
+       "holds": 0.88,
        "resamples": 1000
       },
       "curve_grade": {
-       "holds": 0.985,
+       "holds": 0.88,
        "resamples": 1000
       }
      }
     },
     "search": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "kb"
+      "identifiability"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 1.8665,
+     "roi": 1.8852,
      "roi_ci": [
-      0.20800729463494833,
-      5.50435307052452
+      0.26077218505146316,
+      5.202969494908814
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
       },
       "identifiability": {
-       "level": "C",
+       "level": "D",
        "reason": "lower of the data part and the prior part; prior sensitivity not run",
        "value": {
         "on_air_share": 1.0,
@@ -2033,22 +2035,22 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "C",
-         "contraction": 0.0581,
+         "level": "D",
+         "contraction": 0.0333,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.188409621369984,
           4.951162741897449
          ],
-         "posterior_median": 1.3621001139223528,
+         "posterior_median": 1.2821305356607378,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:search",
+          "seed": "0:pymc_likelihood:search",
           "levels": {
-           "C": 671,
-           "D": 329
+           "C": 336,
+           "D": 664
           }
          }
         },
@@ -2057,18 +2059,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.3375,
-         "pymc_fit": 2.8376,
+         "pymc_likelihood": 2.6216,
          "meridian_fit": 2.2334
         }
        }
@@ -2110,16 +2112,16 @@
      },
      "stability": {
       "roi_grade": {
-       "holds": 0.671,
+       "holds": 0.664,
        "resamples": 1000,
-       "alternative": "D",
-       "label": "borderline C/D"
+       "alternative": "C",
+       "label": "borderline D/C"
       },
       "curve_grade": {
-       "holds": 0.671,
+       "holds": 0.664,
        "resamples": 1000,
-       "alternative": "D",
-       "label": "borderline C/D"
+       "alternative": "C",
+       "label": "borderline D/C"
       }
      }
     },
@@ -2134,15 +2136,15 @@
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
-     "roi": 1.2733,
+     "roi": 1.3111,
      "roi_ci": [
-      0.14660515761273502,
-      3.734838122974499
+      0.17604583743400287,
+      4.2869778030080345
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -2160,21 +2162,22 @@
         "data_part": "C",
         "prior_part": {
          "level": "C",
-         "contraction": 0.0751,
+         "contraction": 0.0663,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.18838763240373116,
           5.012838642805589
          ],
-         "posterior_median": 0.8850924953880032,
+         "posterior_median": 0.920090578248256,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:pmax",
+          "seed": "0:pymc_likelihood:pmax",
           "levels": {
-           "C": 790,
-           "D": 210
+           "B": 1,
+           "C": 697,
+           "D": 302
           }
          }
         },
@@ -2183,18 +2186,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.1353,
-         "pymc_fit": 2.8181,
+         "pymc_likelihood": 3.1355,
          "meridian_fit": 2.9476
         }
        }
@@ -2251,13 +2254,13 @@
      },
      "stability": {
       "roi_grade": {
-       "holds": 0.79,
+       "holds": 0.698,
        "resamples": 1000,
        "alternative": "D",
        "label": "borderline C/D"
       },
       "curve_grade": {
-       "holds": 0.79,
+       "holds": 0.698,
        "resamples": 1000,
        "alternative": "D",
        "label": "borderline C/D"
@@ -2274,15 +2277,15 @@
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 0.6648,
+     "roi": 0.6844,
      "roi_ci": [
-      0.11199285951223378,
-      1.615871689901057
+      0.12185013808977653,
+      1.6380150872206791
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -2304,23 +2307,22 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "C",
-         "contraction": 0.166,
+         "level": "B",
+         "contraction": 0.2276,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.20422585127343568,
           5.229683105627884
          ],
-         "posterior_median": 0.5680855947758182,
+         "posterior_median": 0.5797511284168128,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:display_programmatic",
+          "seed": "0:pymc_likelihood:display_programmatic",
           "levels": {
-           "B": 173,
-           "C": 826,
-           "D": 1
+           "B": 805,
+           "C": 195
           }
          }
         },
@@ -2329,18 +2331,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.9761,
-         "pymc_fit": 2.2622,
+         "pymc_likelihood": 2.2153,
          "meridian_fit": 1.8465
         }
        }
@@ -2407,11 +2409,11 @@
      },
      "stability": {
       "roi_grade": {
-       "holds": 0.999,
+       "holds": 1.0,
        "resamples": 1000
       },
       "curve_grade": {
-       "holds": 0.999,
+       "holds": 1.0,
        "resamples": 1000
       }
      }
@@ -2424,15 +2426,15 @@
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 2.718,
+     "roi": 2.755,
      "roi_ci": [
-      1.752028742224856,
-      3.7399711984451716
+      1.8712247829658548,
+      3.751710001528007
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -2453,12 +2455,12 @@
           0.20301353096890248,
           5.258663572123415
          ],
-         "posterior_median": 2.7334884047779675,
+         "posterior_median": 2.7390616058478456,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:radio_print",
+          "seed": "0:pymc_likelihood:radio_print",
           "levels": {
            "A": 1000
           }
@@ -2469,18 +2471,18 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 76% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.3626,
-         "pymc_fit": 0.7314,
+         "pymc_likelihood": 0.6826,
          "meridian_fit": 0.6635
         }
        }
@@ -2524,15 +2526,15 @@
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 1.4667,
+     "roi": 1.5055,
      "roi_ci": [
-      0.4876813264866554,
-      2.587633529221293
+      0.6649538808075581,
+      2.5411008138868088
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -2550,22 +2552,22 @@
         ],
         "data_part": "C",
         "prior_part": {
-         "level": "B",
-         "contraction": 0.4875,
+         "level": "A",
+         "contraction": 0.5361,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.17794248955893446,
           5.92199878082285
          ],
-         "posterior_median": 1.3817832106826113,
+         "posterior_median": 1.418430548650738,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:ooh_dooh",
+          "seed": "0:pymc_likelihood:ooh_dooh",
           "levels": {
-           "A": 279,
-           "B": 721
+           "A": 926,
+           "B": 74
           }
          }
         },
@@ -2574,18 +2576,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.5896,
-         "pymc_fit": 1.4318,
+         "pymc_likelihood": 1.2462,
          "meridian_fit": 1.8887
         }
        }
@@ -2644,15 +2646,15 @@
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
-     "roi": 2.5815,
+     "roi": 2.5237,
      "roi_ci": [
-      0.23734638468951472,
-      9.093573723409273
+      0.35753508180020954,
+      8.390496841290037
      ],
      "components": {
       "convergence": {
        "level": "B",
-       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0145895107177034)",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0103014597842808)",
        "value": {
         "identified_r_hat": null
        }
@@ -2667,21 +2669,21 @@
         "data_part": "A",
         "prior_part": {
          "level": "D",
-         "contraction": -0.0352,
+         "contraction": 0.0202,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
           0.1775935250070481,
           5.415411310000278
          ],
-         "posterior_median": 1.6178761079366621,
+         "posterior_median": 1.4831866629344048,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
           "resamples": 1000,
-          "seed": "0:pymc_fit:crm",
+          "seed": "0:pymc_likelihood:crm",
           "levels": {
-           "C": 11,
-           "D": 989
+           "C": 195,
+           "D": 805
           }
          }
         },
@@ -2690,18 +2692,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.3646,
-         "pymc_fit": 3.4307,
+         "pymc_likelihood": 3.183,
          "meridian_fit": 3.7321
         }
        }
@@ -2732,11 +2734,11 @@
      },
      "stability": {
       "roi_grade": {
-       "holds": 0.989,
+       "holds": 0.805,
        "resamples": 1000
       },
       "curve_grade": {
-       "holds": 0.989,
+       "holds": 0.805,
        "resamples": 1000
       }
      }
@@ -2773,10 +2775,12 @@
    },
    "channels": {
     "tv": {
-     "roi_grade": "D",
-     "curve_grade": "D",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
-      "agreement"
+      "identifiability",
+      "agreement",
+      "kb"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -2837,19 +2841,19 @@
        }
       },
       "agreement": {
-       "level": "D",
+       "level": "C",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "disagree",
-        "outlier": null,
+        "verdict": "outlier",
+        "outlier": "meridian_fit",
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.3769,
-         "pymc_fit": 0.7484,
+         "pymc_likelihood": 0.6924,
          "meridian_fit": 0.3231
         }
        }
@@ -3010,18 +3014,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.879,
-         "pymc_fit": 2.1101,
+         "pymc_likelihood": 2.0311,
          "meridian_fit": 1.7495
         }
        }
@@ -3158,18 +3162,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.1769,
-         "pymc_fit": 1.966,
+         "pymc_likelihood": 1.7329,
          "meridian_fit": 1.5125
         }
        }
@@ -3297,18 +3301,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.5974,
-         "pymc_fit": 2.6537,
+         "pymc_likelihood": 2.9338,
          "meridian_fit": 2.1689
         }
        }
@@ -3447,18 +3451,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.3375,
-         "pymc_fit": 2.8376,
+         "pymc_likelihood": 2.6216,
          "meridian_fit": 2.2334
         }
        }
@@ -3572,18 +3576,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 2.1353,
-         "pymc_fit": 2.8181,
+         "pymc_likelihood": 3.1355,
          "meridian_fit": 2.9476
         }
        }
@@ -3718,18 +3722,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.9761,
-         "pymc_fit": 2.2622,
+         "pymc_likelihood": 2.2153,
          "meridian_fit": 1.8465
         }
        }
@@ -3864,18 +3868,18 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 76% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.3626,
-         "pymc_fit": 0.7314,
+         "pymc_likelihood": 0.6826,
          "meridian_fit": 0.6635
         }
        }
@@ -3974,18 +3978,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.5896,
-         "pymc_fit": 1.4318,
+         "pymc_likelihood": 1.2462,
          "meridian_fit": 1.8887
         }
        }
@@ -4104,18 +4108,18 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_fit, pymc_fit and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit",
+         "pymc_likelihood",
          "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 1.3646,
-         "pymc_fit": 3.4307,
+         "pymc_likelihood": 3.183,
          "meridian_fit": 3.7321
         }
        }
@@ -5506,22 +5510,28 @@
  },
  "headline": {
   "tv": {
-   "roi_grade": "D",
-   "curve_grade": "D",
+   "roi_grade": "C",
+   "curve_grade": "C",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
     "hb_fit": [
-     "agreement"
+     "identifiability",
+     "agreement",
+     "kb"
     ],
-    "pymc_fit": [
-     "agreement"
+    "pymc_likelihood": [
+     "identifiability",
+     "agreement",
+     "kb"
     ],
     "meridian_fit": [
-     "agreement"
+     "identifiability",
+     "agreement",
+     "kb"
     ]
    },
    "stability": {
@@ -5536,22 +5546,54 @@
    },
    "raise_grade": {
     "action": "run a test",
-    "unmapped": [],
+    "unmapped": [
+     "identifiability's data part"
+    ],
     "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "identifiability's data part",
+      "action": null
+     },
      {
       "model": "hb_fit",
       "reason": "disagreement",
       "action": "run a test"
      },
      {
-      "model": "pymc_fit",
+      "model": "hb_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "pymc_likelihood",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc_likelihood",
       "reason": "disagreement",
       "action": "run a test"
+     },
+     {
+      "model": "pymc_likelihood",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "identifiability's data part",
+      "action": null
      },
      {
       "model": "meridian_fit",
       "reason": "disagreement",
       "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      }
     ]
    }
@@ -5561,7 +5603,7 @@
    "curve_grade": "C",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
@@ -5570,7 +5612,7 @@
      "agreement",
      "kb"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability",
      "agreement",
      "kb"
@@ -5613,17 +5655,17 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "identifiability's data part",
       "action": null
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "disagreement",
       "action": "run a test"
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
      },
@@ -5650,7 +5692,7 @@
    "curve_grade": "C",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
@@ -5659,7 +5701,7 @@
      "agreement",
      "kb"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability",
      "agreement",
      "kb"
@@ -5702,17 +5744,17 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "identifiability's data part",
       "action": null
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "disagreement",
       "action": "run a test"
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
      },
@@ -5739,7 +5781,7 @@
    "curve_grade": "D",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
@@ -5749,11 +5791,11 @@
    },
    "stability": {
     "roi_grade": {
-     "holds": 0.966,
+     "holds": 0.97,
      "resamples": 1000
     },
     "curve_grade": {
-     "holds": 0.966,
+     "holds": 0.97,
      "resamples": 1000
     }
    },
@@ -5774,21 +5816,24 @@
    "curve_grade": "D",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
+    "pymc_likelihood": [
+     "identifiability"
+    ],
     "meridian_fit": [
      "identifiability"
     ]
    },
    "stability": {
     "roi_grade": {
-     "holds": 0.998,
+     "holds": 0.999,
      "resamples": 1000
     },
     "curve_grade": {
-     "holds": 0.998,
+     "holds": 0.999,
      "resamples": 1000
     }
    },
@@ -5796,6 +5841,11 @@
     "action": "more spend variation, or run a test",
     "unmapped": [],
     "binding": [
+     {
+      "model": "pymc_likelihood",
+      "reason": "low contraction",
+      "action": "more spend variation, or run a test"
+     },
      {
       "model": "meridian_fit",
       "reason": "low contraction",
@@ -5809,7 +5859,7 @@
    "curve_grade": "D",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
@@ -5819,11 +5869,11 @@
    },
    "stability": {
     "roi_grade": {
-     "holds": 0.976,
+     "holds": 0.977,
      "resamples": 1000
     },
     "curve_grade": {
-     "holds": 0.976,
+     "holds": 0.977,
      "resamples": 1000
     }
    },
@@ -5844,7 +5894,7 @@
    "curve_grade": "C",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
@@ -5853,7 +5903,7 @@
      "agreement",
      "kb"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability",
      "agreement",
      "kb"
@@ -5866,11 +5916,11 @@
    },
    "stability": {
     "roi_grade": {
-     "holds": 0.999,
+     "holds": 1.0,
      "resamples": 1000
     },
     "curve_grade": {
-     "holds": 0.999,
+     "holds": 1.0,
      "resamples": 1000
     }
    },
@@ -5896,17 +5946,17 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
-      "model": "pymc_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
+      "model": "pymc_likelihood",
+      "reason": "identifiability's data part",
+      "action": null
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "disagreement",
       "action": "run a test"
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
      },
@@ -5933,14 +5983,14 @@
    "curve_grade": "C",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
     "hb_fit": [
      "kb"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "kb"
     ],
     "meridian_fit": [
@@ -5967,7 +6017,7 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
      },
@@ -5984,7 +6034,7 @@
    "curve_grade": "C",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
@@ -5992,7 +6042,7 @@
      "identifiability",
      "agreement"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability",
      "agreement"
     ],
@@ -6028,12 +6078,12 @@
       "action": "run a test"
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "identifiability's data part",
       "action": null
      },
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "disagreement",
       "action": "run a test"
      },
@@ -6055,11 +6105,11 @@
    "curve_grade": "D",
    "models": [
     "hb_fit",
-    "pymc_fit",
+    "pymc_likelihood",
     "meridian_fit"
    ],
    "set_by": {
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability"
     ],
     "meridian_fit": [
@@ -6081,7 +6131,7 @@
     "unmapped": [],
     "binding": [
      {
-      "model": "pymc_fit",
+      "model": "pymc_likelihood",
       "reason": "low contraction",
       "action": "more spend variation, or run a test"
      },
@@ -6107,9 +6157,11 @@
   {
    "channel": "tv",
    "spend_share": 0.1424,
-   "roi_grade": "D",
+   "roi_grade": "C",
    "action": "run a test",
-   "unmapped": []
+   "unmapped": [
+    "identifiability's data part"
+   ]
   },
   {
    "channel": "pmax",

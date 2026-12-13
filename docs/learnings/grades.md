@@ -62,7 +62,7 @@ Criterion 2 compared the median error of 3 A/B units with that of 48 C/D
 units. With 3 units it turns on a single unit: hb's 0.72 against a true
 1.40 on D's social. It stays recorded as **failed** for this round.
 
-Decision (2026-12-10, Youssef):
+Decision (2026-12-10):
 
 - from the next validation round, a criterion is judged only when it
   has a minimum count (e.g. at least 8 A/B results);
@@ -101,6 +101,27 @@ before.
 
 Business C's meridian_before is still lenient. Its data is frozen, so
 there is a strict xfail on it.
+
+Checks are matched by name: `apply_standard`, the loader's
+`model_health` and grading's per-check record each key them that way.
+So two checks with one name in a health result lose one of them. The
+undefined-R-hat FAIL (2026-12-11) was first named "Convergence", the
+same as the finite R-hat check. When a fit had both, `apply_standard`
+listed "Convergence PASS" under an overall FAIL (found in review). It
+is now "Convergence (undefined R-hat)", and a test checks that names
+are unique in the builders, in every committed export and after the
+standard is applied.
+
+hb had its own R-hat loop. It skipped every non-finite value and started
+the maximum at 0.0, so a one-chain hb fit wrote `max_r_hat: 0.0` and
+passed. A default value that is also a passing value hides a check that
+never ran. Both engines now call one function
+(`health_rules.rhat_summary`). It leaves `max_r_hat` out when no element
+has a finite R-hat, and readers treat an absent `max_r_hat` on an MCMC
+fit as a failure (`health_rules.rhat_status`), never as "not checked".
+Older records keep their status because they always carry a finite
+`max_r_hat`. A test reads every committed export and timing to confirm
+it (2026-12-11).
 
 ## Prior ROI draws take the posterior's path
 
@@ -222,7 +243,7 @@ So no channel is capped by `collinear-channels-swap-a-brand-effect` in
 round 2. Eight of business E's 17 pairs (the TV, OLV, streaming and
 display group, and social with search and display) are at or above 0.7.
 They would be flagged if the rule didn't also require
-`regions_cannot_separate`. That's Youssef's decision, not made here.
+`regions_cannot_separate`. That was my decision, not one this analysis made.
 
 ## A summary that can't disagree with the data
 

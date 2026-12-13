@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use Rapid MMM, please cite it as below."
+title: "Rapid MMM"
+abstract: "A marketing mix modelling toolkit and local MCP server: data checks, model comparison, evidence grades and experiment design across Meridian, PyMC-Marketing, Robyn and its own hierarchical Bayesian engine."
+type: software
+authors:
+  - family-names: "Hakim"
+    given-names: "Youssef"
+    email: "youssef.hakim.ca@gmail.com"
+contact:
+  - family-names: "Hakim"
+    given-names: "Youssef"
+    email: "youssef.hakim.ca@gmail.com"
+version: "0.10.1"
+date-released: "2026-12-11"
+license: MIT
+repository-code: "https://github.com/dataloton/rapid-mmm"
+url: "https://github.com/dataloton/rapid-mmm"

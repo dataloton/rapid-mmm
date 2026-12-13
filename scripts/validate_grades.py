@@ -16,9 +16,12 @@ Criteria (docs/fitting_plans/phase3_evidence.md, approved 2026-12-10):
 
 Graded units are each healthy model x channel (the models in the
 headline) and each channel's headline; failing models are listed apart.
-Writes data/<business>/grades_validation.json.
+Writes data/<business>/grades_validation.json, or, with --record, a new
+dated record beside it (an earlier record is never rewritten) whose
+"regrade" field says what changed since the last one.
 
     python scripts/validate_grades.py
+    python scripts/validate_grades.py --record grades_validation_2026-12-12.json --reason "..."
 """
 from __future__ import annotations
 
@@ -100,7 +103,18 @@ def coverage_criterion(units: list[dict]) -> tuple[dict, dict]:
     return crit, disc
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    p = argparse.ArgumentParser()
+    p.add_argument("--record", default="grades_validation.json",
+                   help="file name for the record, in each business's folder; a new name never "
+                        "rewrites an earlier record")
+    p.add_argument("--reason", help="what changed since the last record (written as regrade.reason)")
+    args = p.parse_args(argv)
+    if args.record != "grades_validation.json":
+        for name in ("business_d", "business_e"):
+            if (ROOT / "data" / name / args.record).exists():
+                raise SystemExit(f"data/{name}/{args.record} exists: records are never rewritten")
     all_rows, failures, report = [], [], {}
     gs = {}
     for name in ("business_d", "business_e"):
@@ -147,7 +161,9 @@ def main() -> int:
                "not_judged": [k for k, v in report.items() if v.get("judged") is False],
                "round_1": ROUND_1, "table": table,
                "failing_models": [m for m in g["models"] if m not in g["healthy_models"]]}
-        (ROOT / "data" / name / "grades_validation.json").write_text(
+        if args.reason:
+            out["regrade"] = {"reason": args.reason, "healthy_models": g["healthy_models"]}
+        (ROOT / "data" / name / args.record).write_text(
             json.dumps(out, indent=1, default=float) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "violations"} | (
         {"violations": [(r["dataset"], r["model"], r["channel"], r["grade"], round(r["roi"], 2),

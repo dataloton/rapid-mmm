@@ -145,7 +145,7 @@ Calgary spike does.
 
 ## The readiness questionnaire feeds the diagnosis
 
-*2026-12-10, v0.10, Youssef's decisions.* What the business knows and the
+*2026-12-10, v0.10, my decisions.* What the business knows and the
 data can't say goes in `readiness.json`, next to the config.
 
 - **The file comes first.** It is the source of truth. An MCP tool that

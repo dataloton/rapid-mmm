@@ -24,7 +24,10 @@ of the four engines. Back to the [README](../README.md).
   PyMC-Marketing the draws come from the posterior. Robyn has no posterior:
   its draws are the Pareto-optimal models it kept, so its intervals are the
   range across those models and its probabilities are counts ("12 of 15
-  models"), labelled as model-selection spread everywhere they appear.
+  models"), labelled as model-selection spread everywhere they appear. That
+  range says how much the answer depends on which good model you pick, not
+  how likely each value is, and with few models (the check flags fewer than
+  5) it understates uncertainty.
 - **Smooth curves.** Between exported points, curves are drawn with monotone
   cubic (PCHIP) interpolation, so returns fall off smoothly instead of in
   straight-line steps, and the optimiser no longer parks spend on curve points.
@@ -36,6 +39,12 @@ of the four engines. Back to the [README](../README.md).
   it into account. The hb engine estimates synergy for pairs you declare,
   with its uncertainty carried draw by draw (see
   [the hb engine](#fit-with-rapid-mmms-own-hierarchical-bayesian-engine-hb)).
+- **Calibration nudges, it doesn't overrule.** In Meridian a lift test
+  shapes a channel's ROI prior; in PyMC-Marketing and hb it is one more
+  observation to fit; in Robyn it is one more objective for choosing models.
+  Either way the model can still move away from it if the data disagrees,
+  so compare the model's ROI with the test's before treating it as
+  confirmed.
 - **[`results.py`](../src/rapid_mmm/results.py)** holds all the logic and has
   no MCP dependency, so it is tested on its own.
   **[`server.py`](../src/rapid_mmm/server.py)** is a thin layer that registers
@@ -500,6 +509,14 @@ predictions. The export checks the
 server's synergy scaling (the formula above) against the model's own
 synergy term at other spend levels and records the worst gap in the notes
 (1.1% on the sample).
+
+**What it keeps simple.** Each channel has one adstock and saturation shape
+nationally (only the effect size varies by geo). Creative mix is held at its
+historical shares when curves are drawn, creative effects are estimated
+nationally, and there are no time-varying effects. Geo curves are each
+geo's own, but `compare_models` and the benchmark stay national. Two
+channels' joint effect is weakly identified from observational data: on the
+sample, the synergy's interval spans zero.
 
 ## Holdout predictions
 

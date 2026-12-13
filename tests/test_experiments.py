@@ -284,28 +284,52 @@ def _fake_methods(monkeypatch, calls, fail=()):
     monkeypatch.setattr(analysis, "run_method", fake)
 
 
-def test_one_treated_geo_skips_pyfixest_with_a_clear_reason_and_runs_causalpy(
+def test_one_treated_geo_reads_with_the_placebo_readout_in_pyfixests_place(
         monkeypatch, tmp_path):
     """PyFixest's CRV3 can't run with one treated geo (it stopped on a raw
     collinearity error on business E's tests). It is skipped with a reason
-    naming the geo and v0.11, and CausalPy still runs and gives the result."""
+    naming the geo, the placebo readout runs in its place (v0.11), and the
+    verdict compares it with CausalPy as it would PyFixest."""
     calls = []
     _fake_methods(monkeypatch, calls)
     res = analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07")
-    assert calls == ["causalpy"]
-    assert set(res["methods"]) == {"causalpy"} and res["verdict"] == "single_method"
+    assert calls == ["placebo_did", "causalpy"]
+    assert set(res["methods"]) == {"placebo_did", "causalpy"} and res["verdict"] == "agree"
     why = res["unavailable"]["pyfixest"]
     assert "at least two geos in every group" in why and "1 treatment geo (atlantic)" in why
-    assert "v0.11" in why and why in res["summary"]
+    assert "placebo readout (placebo_did) reads it in PyFixest's place" in why
 
 
-def test_one_treated_geo_with_pyfixest_alone_fails_clearly(monkeypatch, tmp_path):
+def test_one_treated_geo_with_pyfixest_asked_for_reads_with_the_placebo_readout(
+        monkeypatch, tmp_path):
     calls = []
     _fake_methods(monkeypatch, calls)
-    with pytest.raises(analysis.AnalysisFailed, match=r"at least two geos.*v0\.11"):
-        analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07",
-                         methods=["pyfixest"])
-    assert calls == []
+    res = analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07",
+                           methods=["pyfixest"])
+    assert calls == ["placebo_did"]
+    assert res["verdict"] == "single_method" and set(res["methods"]) == {"placebo_did"}
+    assert res["summary"] == "Only placebo_did ran."
+
+
+def test_a_one_geo_factorial_cell_still_has_no_frequentist_method(monkeypatch, tmp_path):
+    """The placebo readout reads lift tests only, so a factorial with a
+    one-geo cell is CausalPy's alone, and the reason says so."""
+    calls = []
+    _fake_methods(monkeypatch, calls)
+    design = {"geos": {"a_on_b_on": ["g01"], "a_on_b_off": ["g02", "g03"],
+                       "a_off_b_on": ["g04", "g05"], "a_off_b_off": ["g06", "g07"]}}
+    res = analysis.analyze(GEO_SPEC, tmp_path, design, "2026-07-20", "2026-09-07")
+    assert calls == ["causalpy"] and res["verdict"] == "single_method"
+    assert "no frequentist method reads this test" in res["unavailable"]["pyfixest"]
+
+
+def test_other_tests_weeks_run_to_the_end_of_their_measured_weeks():
+    recs = [{"id": "a", "start_date": "2026-07-20", "end_date": "2026-09-07", "weeks": 8,
+             "measured_weeks": 10},
+            {"id": "b", "start_date": "2026-01-05", "end_date": "2026-02-16", "weeks": 7},
+            {"id": "me", "start_date": "2026-03-02", "end_date": "2026-04-20"}]
+    assert analysis.other_tests_weeks(recs, "me") == [("2026-07-20", "2026-09-21"),
+                                                      ("2026-01-05", "2026-02-16")]
 
 
 def test_two_treated_geos_still_run_pyfixest(monkeypatch, tmp_path):
@@ -327,10 +351,11 @@ def test_a_failing_method_does_not_stop_the_other(monkeypatch, tmp_path):
 
 def test_when_every_method_fails_both_reasons_are_reported(monkeypatch, tmp_path):
     calls = []
-    _fake_methods(monkeypatch, calls, fail=("causalpy",))
+    _fake_methods(monkeypatch, calls, fail=("placebo_did", "causalpy"))
     with pytest.raises(analysis.AnalysisFailed) as e:
         analysis.analyze(GEO_SPEC, tmp_path, ONE_TREATED, "2026-07-20", "2026-09-07")
     assert "pyfixest: not run" in str(e.value) and "causalpy failed: something broke" in str(e.value)
+    assert "placebo_did failed: something broke" in str(e.value)
 
 
 def _workspace_with_test(tmp_path, monkeypatch, treatment):
@@ -350,7 +375,7 @@ def _workspace_with_test(tmp_path, monkeypatch, treatment):
 
 
 @pytest.mark.parametrize("treatment, methods", [
-    (["g01"], None),                  # PyFixest skipped: one treated geo
+    (["g01"], ["causalpy"]),          # one treated geo, CausalPy alone asked for
     (["g01", "g02"], ["causalpy"]),   # one method asked for
 ])
 def test_a_causalpy_only_result_is_a_readout_not_registered(monkeypatch, tmp_path,
@@ -379,6 +404,226 @@ def test_an_agreed_result_is_still_registered(monkeypatch, tmp_path):
     assert "calibration" not in out
     rec = registry.get(folder, "c-tv-test")
     assert rec["revision"] == 2 and rec["lift"]["method"] == "pyfixest"
+
+
+@pytest.mark.parametrize("freq", ["pyfixest", "placebo_did"])
+def test_differ_in_certainty_registers_the_more_uncertain_method(freq):
+    """Phase 1 item 2: the methods agree on the size but only one interval
+    excludes zero, so calibration takes the more uncertain method's numbers,
+    here CausalPy's, and says why. ``agree`` keeps the frequentist method's."""
+    design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
+              "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
+              "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
+    narrow = _res(freq, -100.0, -150.0, -50.0)
+    wide = _res("causalpy", -90.0, -200.0, 20.0)
+    res = {"methods": {freq: narrow, "causalpy": wide}, "summary": ""}
+    v, _ = analysis.verdict(narrow, wide)
+    assert v == "differ_in_certainty"
+    rec = analysis.build_record(design, {**res, "verdict": v}, exp_id="t",
+                                start_date="2026-07-06", end_date="2026-08-24")
+    assert rec["lift"]["method"] == "causalpy" and rec["lift"]["se"] == wide["se"]
+    assert rec["lift"]["ci"] == [-200.0, 20.0]
+    assert rec["lift"]["chosen_because"] == "larger se (differ_in_certainty)"
+    agreed = analysis.build_record(design, {**res, "verdict": "agree"}, exp_id="t",
+                                   start_date="2026-07-06", end_date="2026-08-24")
+    assert agreed["lift"]["method"] == freq and "chosen_because" not in agreed["lift"]
+
+
+@pytest.mark.parametrize("freq", ["pyfixest", "placebo_did"])
+def test_differ_in_certainty_chooses_by_se_not_by_interval_width(freq):
+    """"More uncertain" is the larger se, the number calibration uses
+    (sqrt(se^2 + tau^2)). Placebo and posterior quantiles needn't be 3.29 se
+    wide, so here the frequentist interval is the wider one, from heavy
+    placebo tails, while CausalPy has the larger se: CausalPy is registered.
+    Choosing by width would register the smaller se."""
+    design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
+              "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
+              "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
+    heavy_tails = {**_res(freq, -100.0, -210.0, 15.0), "se": 40.0}      # width 225
+    posterior = {**_res("causalpy", -95.0, -150.0, -40.0), "se": 60.0}  # width 110
+    assert analysis.verdict(heavy_tails, posterior)[0] == "differ_in_certainty"
+    res = {"methods": {freq: heavy_tails, "causalpy": posterior},
+           "verdict": "differ_in_certainty", "summary": ""}
+    rec = analysis.build_record(design, res, exp_id="t", start_date="2026-07-06",
+                                end_date="2026-08-24")
+    assert rec["lift"]["method"] == "causalpy" and rec["lift"]["se"] == 60.0
+
+
+@pytest.mark.parametrize("order", ["causalpy_first", "frequentist_first"])
+def test_differ_in_certainty_on_equal_se_keeps_the_frequentist_method_and_says_so(order):
+    """Second review: on a tie, max() took whichever method came first and
+    still said "larger se"."""
+    design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
+              "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
+              "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
+    a = {**_res("pyfixest", -100.0, -190.0, -10.0), "se": 50.0}
+    b = {**_res("causalpy", -95.0, -180.0, 5.0), "se": 50.0}
+    methods = {"causalpy": b, "pyfixest": a} if order == "causalpy_first" else \
+        {"pyfixest": a, "causalpy": b}
+    res = {"methods": methods, "verdict": "differ_in_certainty", "summary": ""}
+    rec = analysis.build_record(design, res, exp_id="t", start_date="2026-07-06",
+                                end_date="2026-08-24")
+    assert rec["lift"]["method"] == "pyfixest"
+    assert rec["lift"]["chosen_because"] == "equal se: the frequentist method (differ_in_certainty)"
+
+
+def test_analyze_experiment_reads_a_records_measured_weeks_by_default(monkeypatch, tmp_path):
+    """Phase 1 item 4: a record with a cool-down (``measured_weeks``) is read
+    over those weeks, the window its true lift covers, and the new revision
+    keeps ``weeks`` as the weeks spend changed."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01", "g02"])
+    rec = registry.get(folder, "c-tv-test")
+    rec["measured_weeks"] = 10                      # 8 test weeks plus 2
+    registry.register(folder, rec)
+    seen = []
+
+    def fake(method, spec, env=None):
+        seen.append((spec["start_date"], spec["end_date"]))
+        return {**_res(method, -170000, -330000, -10000), "weeks": 10}
+    monkeypatch.setattr(analysis, "run_method", fake)
+    out = server.analyze_experiment("c-tv-test")
+    assert set(seen) == {("2026-07-06", "2026-09-07")}
+    new = registry.get(folder, "c-tv-test")
+    assert out["registered"]["revision"] == new["revision"] == 3
+    assert (new["weeks"], new["measured_weeks"], new["cooldown_weeks"]) == (8, 10, 2)
+    assert new["end_date"] == rec["end_date"] == "2026-08-24"   # the test weeks' end, kept
+    assert analysis.measured_dates({"start_date": "2026-07-06", "end_date": "2026-08-24"}) == \
+        ("2026-07-06", "2026-08-24")
+
+
+def test_every_method_must_read_the_whole_window():
+    """Second review: the check looked at the first method only, so a
+    CausalPy read of 10 weeks beside a PyFixest read of 8 registered."""
+    rec = {"start_date": "2026-07-06", "end_date": "2026-08-24", "weeks": 8,
+           "measured_weeks": 10}
+    res = {"methods": {"causalpy": {"weeks": 10}, "pyfixest": {"weeks": 8}}}
+    assert "read 8/10 weeks" in analysis.window_note(rec, res)
+    assert analysis.window_note(rec, {"methods": {"causalpy": {"weeks": 10},
+                                                  "pyfixest": {"weeks": 10}}}) is None
+
+
+def test_a_records_own_dates_count_when_they_span_more_than_its_weeks():
+    """A hand-entered record whose end_date covers a cool-down it doesn't
+    count in measured_weeks is read, and registered, over its own dates."""
+    rec = {"start_date": "2026-07-06", "end_date": "2026-09-07", "weeks": 8}
+    assert analysis.planned_weeks(rec) == 10
+    assert analysis.window_note(rec, {"methods": {"pyfixest": {"weeks": 10}}}) is None
+
+
+@pytest.mark.parametrize("read", [6, 8, 9])
+def test_a_read_shorter_than_the_measured_window_is_a_readout_not_a_record(
+        monkeypatch, tmp_path, read):
+    """An interim read, or a window whose last weeks aren't in the geo data
+    yet, comes back as a readout. Registering it would shrink ``weeks``
+    (the spend weeks) or the measured window for every later revision."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01", "g02"])
+    rec = registry.get(folder, "c-tv-test")
+    rec["measured_weeks"] = 10
+    registry.register(folder, rec)
+    weeks = {"n": read}
+
+    def fake(method, spec, env=None):
+        return {**_res(method, -170000, -330000, -10000), "weeks": weeks["n"]}
+    monkeypatch.setattr(analysis, "run_method", fake)
+    out = server.analyze_experiment("c-tv-test")
+    assert out["registered"] is None
+    assert f"read {read} weeks" in out["calibration"] and "10 weeks" in out["calibration"]
+    after = registry.get(folder, "c-tv-test")
+    assert after["revision"] == 2 and (after["weeks"], after["measured_weeks"]) == (8, 10)
+    # The next, complete read still divides by the 8 weeks spend changed.
+    weeks["n"] = 10
+    out = server.analyze_experiment("c-tv-test")
+    full = registry.get(folder, "c-tv-test")
+    assert out["registered"]["revision"] == full["revision"] == 3
+    assert (full["weeks"], full["measured_weeks"], full["cooldown_weeks"]) == (8, 10, 2)
+
+
+def test_build_record_refuses_a_read_shorter_than_the_spend_weeks():
+    design = {"design_type": "go_dark", "channel": "tv", "weeks": 8,
+              "geos": {"treatment": ["g01"], "control": ["g02", "g03"]},
+              "spend": {"x": {"g01": 1000.0}, "delta_x": {"g01": -1000.0}}}
+    res = {"methods": {"pyfixest": {**_res("pyfixest", -1.0, -2.0, -0.5), "weeks": 6}},
+           "verdict": "single_method", "summary": ""}
+    with pytest.raises(ValueError, match="fewer than the 8 weeks spend changed"):
+        analysis.build_record(design, res, exp_id="t", start_date="2026-07-06",
+                              end_date="2026-08-10")
+
+
+def test_a_new_revision_keeps_the_exclusion_and_records_its_own_pre_period(
+        monkeypatch, tmp_path):
+    """Re-analysing a record must not put an excluded test back into
+    calibration: business E's OLV, social and search records carry
+    ``exclude_from_calibration``, and before this fix their next revision
+    dropped it. The pre-period is the new readout's own (the methods' pre
+    weeks before the start), not the earlier readout's."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01"])
+    rec = registry.get(folder, "c-tv-test")
+    rec["exclude_from_calibration"] = "the readout fails its check against the exact test"
+    rec["pre_period"] = {"start_date": "2026-04-06", "end_date": "2026-06-29"}
+    registry.register(folder, rec)
+
+    def fake(method, spec, env=None):
+        return {**_res(method, -170000, -330000, -10000), "pre_weeks": 26}
+    monkeypatch.setattr(analysis, "run_method", fake)
+    out = server.analyze_experiment("c-tv-test")
+    new = registry.get(folder, "c-tv-test")
+    assert out["registered"]["revision"] == new["revision"] == 3 and "lift" in new
+    assert new["exclude_from_calibration"] == rec["exclude_from_calibration"]
+    # 26 weeks before 2026-07-06, through the week before it
+    assert new["pre_period"] == {"start_date": "2026-01-05", "end_date": "2026-06-29"}
+    found, notes = registry.matching(registry.load_all(folder), ["tv"])
+    assert found == [] and any("excluded from calibration" in n for n in notes)
+
+
+def test_business_es_excluded_tests_stay_out_after_a_placebo_readout(tmp_path):
+    """On a copy of business E's registry: every test re-registered from a
+    two-method readout, and still only TV calibrates."""
+    import shutil
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[1] / "data" / "business_e" / "experiments"
+    folder = tmp_path / "experiments"
+    shutil.copytree(src, folder)
+    for rec in registry.load_all(folder):
+        res = {"methods": {m: {**_res(m, -1.0, -2.0, -0.5), "weeks": rec["measured_weeks"]}
+                           for m in ("placebo_did", "causalpy")},
+               "verdict": "agree", "summary": ""}
+        start, end = analysis.measured_dates(rec)
+        registry.register(folder, analysis.build_record(
+            rec, res, exp_id=rec["id"], start_date=start, end_date=end,
+            currency=rec.get("currency"), source="simulated", notes=rec.get("notes", "")))
+    recs = registry.load_all(folder)
+    assert all(r["revision"] == 4 for r in recs if r["id"] == "e-tv-go-dark-atlantic")
+    found, _ = registry.matching(recs, ["tv", "olv", "social", "search"])
+    assert [r["id"] for r in found] == ["e-tv-go-dark-atlantic"]
+    assert all((r["weeks"], r["measured_weeks"]) in {(7, 9), (8, 10)} for r in recs)
+
+
+def test_a_one_geo_test_is_registered_when_the_placebo_readout_and_causalpy_agree(
+        monkeypatch, tmp_path):
+    """The two-method rule, unchanged: with one treated geo the placebo
+    readout is the frequentist method, its numbers are registered, and the
+    other registered tests' weeks are handed to it to avoid."""
+    from rapid_mmm import server
+    folder = _workspace_with_test(tmp_path, monkeypatch, ["g01"])
+    registry.register(folder, {
+        "id": "c-other", "design_type": "go_dark", "channel": "search", "outcome": "revenue",
+        "start_date": "2026-03-02", "end_date": "2026-04-20", "weeks": 8, "measured_weeks": 10,
+        "geos": {"treatment": ["g02"], "control": ["g03", "g04"]}, "source": "planned",
+        "spend": {"x": {"g02": 1.0}, "delta_x": {"g02": -1.0}}})
+    specs = []
+
+    def fake(method, spec, env=None):
+        specs.append((method, spec))
+        return _res(method, -170000, -330000, -10000)
+    monkeypatch.setattr(analysis, "run_method", fake)
+    out = server.analyze_experiment("c-tv-test")
+    assert [m for m, _ in specs] == ["placebo_did", "causalpy"]
+    assert specs[0][1]["exclude_dates"] == [["2026-03-02", "2026-05-04"]]
+    assert out["verdict"] == "agree" and out["registered"]["revision"] == 2
+    assert registry.get(folder, "c-tv-test")["lift"]["method"] == "placebo_did"
 
 
 @pytest.mark.pyfixest
@@ -943,7 +1188,7 @@ def test_the_default_uses_every_window_and_reports_the_effective_count(models, p
 
 def test_the_false_positive_rate_says_when_its_windows_cant_tell_5_from_10():
     """A rule of thumb: a rate resting on fewer than 20 effective windows is
-    too rough to tell 5% from 10% (Youssef's example: 9 windows)."""
+    too rough to tell 5% from 10% (my example: 9 windows)."""
     from rapid_mmm import design as dz
 
     assert dz.MAX_FPR == 0.05 and dz.FPR_RESOLUTION_WINDOWS == 20

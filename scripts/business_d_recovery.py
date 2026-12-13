@@ -8,7 +8,7 @@ health checks (``model_health``), then compares them with the truth.
 
 - **Primary target: direct ROI** (``truth.json`` ``roi_split.<channel>.direct``),
   as revised in ``data/business_d/fit_plan.json`` ``criteria_revisions``
-  (decided by the user on 2026-12-09). P1 and P2 keep their thresholds.
+  (decided on 2026-12-09, before any refit). P1 and P2 keep their thresholds.
 - **Upper reference: switch-off ROI.** The same checks are reported against
   it, labelled as the reference and not as pass or fail.
 - **Judged** only when the fit passes the repo's one convergence standard
@@ -30,7 +30,8 @@ D = ROOT / "data" / "business_d"
 
 P1_CHANNELS = ("tv", "social")
 P2_MIN_COVERED = 5
-SAMPLING_CHECKS = ("Convergence", "Divergences", "Effective sample size")
+SAMPLING_CHECKS = ("Convergence", "Convergence (undefined R-hat)", "Divergences",
+                   "Effective sample size")
 FAILING_VERDICTS = ("FAIL", "NOT RELIABLE")
 
 

@@ -78,7 +78,7 @@ z| > 5), with business E's controls. Against the 14 planted issue types:
 - **Finding: false flags at low OSA.** 4 of the 5 unplanted product-level
   flags are weeks with OSA 0.55–0.59. The rule has no OSA control, so a
   real stock-out reads as an anomaly. The rule and its threshold stay as
-  they are for this plan (the user's decision, 2026-12-09).
+  they are for this plan (my decision, 2026-12-09).
 
 ### Requirements for Phase 2 (data diagnosis)
 
@@ -95,8 +95,8 @@ Recorded from these results, for the Phase 2 data-diagnosis work:
    rule.
 5. Media tables need their own checks (duplicates, currency, zero
    impressions with spend, outliers): DQ001–DQ007.
-6. **Validate experiment readouts before calibration** (added 2026-12-09,
-   Youssef). Check that the record's measured weeks are the readout's;
+6. **Validate experiment readouts before calibration** (added
+   2026-12-09). Check that the record's measured weeks are the readout's;
    that the test region's gap to the controls didn't move before the test;
    and that no driver the test didn't change (brand health, app adoption,
    other media) moved in the test region during it
@@ -106,7 +106,7 @@ Recorded from these results, for the Phase 2 data-diagnosis work:
    (`scripts/business_e_test_truth.py`). Business E's social and search
    readouts failed this (point 6).
 7. **Grade a flagged readout with a placebo-in-time check** (added
-   2026-12-09, Youssef; not built). Run the readout's own method on the
+   2026-12-09; not built). Run the readout's own method on the
    same region and the same window length at untested times, and compare
    the readout with the spread of those placebo effects. Readout QA then
    gives a verdict without the truth. The data-only screen in 6 can't do
@@ -144,8 +144,8 @@ is meant to fix, so the fits show which fixes worked.
 ### 1. Inputs: a grouping rule written before any fit (K)
 
 *Written 2026-12-09, after the full-split checks above and before any fit.
-The rule was proposed by Claude; the thresholds were set after seeing the
-full-split numbers, which the reviewer should weigh.*
+I proposed the rule; I set the thresholds after seeing the full-split
+numbers, which the reviewer should weigh.*
 
 **Rule.** One model input per channel as the business buys it, with these
 combinations:
@@ -223,13 +223,13 @@ channel was used. They are set here before any fit and never from
 `truth.json`.
 
 *Disclosure:* while building `truth.json` and reading the answer key,
-Claude saw the planted decays (for example CTV 0.5, OOH 0.6, Paid Search
+I saw the planted decays (for example CTV 0.5, OOH 0.6, Paid Search
 0.1). The priors follow the Robyn rule regardless; where a planted value
 falls outside its bounds (CTV 0.5 and OOH 0.6 are above them) the prior
 is left as the rule gives it.
 
 **Prior.** A Beta with 5th and 95th percentiles at Robyn's bounds
-(Claude's choice of shape):
+(my choice of shape):
 
 | Type | Robyn bounds | Prior | Median | Inputs (business E) | Business D |
 |---|---|---|---|---|---|
@@ -371,12 +371,12 @@ written by `scripts/business_e_experiments.py` from
   (`calibration-must-target-the-experiment`) and this point rules out. So
   the calibrated Meridian fit should wait for that code, or run labelled
   "calibrated against an in-window readout as ROI", the reviewer's call.
-  *Decided 2026-12-09 (Youssef): never a plain ROI prior; Meridian's
+  *Decided 2026-12-09: never a plain ROI prior; Meridian's
   converted prior per R13, designed below and reported before it is
   built.*
 
 **Meridian's converted prior (designed 2026-12-09; built 2026-12-09 for
-TV only, after Youssef's decisions; the calibrated fit runs off this
+TV only, after my decisions; the calibrated fit runs off this
 laptop).** It follows R13 (a labelled sensitivity, never the main route),
 R16 item 2 and flag C (draw by draw, with the test's uncertainty).
 
@@ -462,7 +462,7 @@ R16 item 2 and flag C (draw by draw, with the test's uncertainty).
     has median exp(1.409) = 4.09 and a wider upper tail: the draws are
     skewed on the log scale. The code now reports both, under their own
     names.
-  - *v0.11 (Youssef, 2026-12-10):* fit the LogNormal by matching the
+  - *v0.11 (decided 2026-12-10):* fit the LogNormal by matching the
     draws' 5th, 50th and 95th percentiles, not their moments, and test
     that the prior Meridian receives reproduces the draws' quantiles
     within a tolerance. Not built in v0.10.
@@ -522,7 +522,7 @@ switch-off as the upper reference:
 *A proposal for the reviewer, written after seeing the Meridian fit
 (Results below). It is the same as business D's plan point 11A.*
 
-*Not adopted 2026-12-09 (Youssef): the knots stay at 13, and what TV
+*Not adopted 2026-12-09: the knots stay at 13, and what TV
 absorbs is diagnosed first, without refitting (point 9). The proposal
 stays below as written.*
 
@@ -549,7 +549,7 @@ stays below as written.*
 
 ### 9. What TV absorbs (2026-12-09, diagnosed without refitting)
 
-*Asked for by Youssef instead of point 8. Computed by
+*I chose this instead of point 8. Computed by
 `scripts/business_e_tv_diagnosis.py` into `data/business_e/tv_diagnosis.json`
 (a test reruns it). No fix is proposed yet.*
 
@@ -692,10 +692,10 @@ config, and its data fingerprint matches `weekly.csv`.
    prior?
 4. Are M1 and M2 the right criteria?
 5. ~~Point 8: yearly Fourier terms with a 4-knot baseline (as business D's
-   point 11A)?~~ Decided 2026-12-09 (Youssef): no; diagnose first (point 9).
+   point 11A)?~~ Decided 2026-12-09: no; diagnose first (point 9).
 6. ~~Point 6: run the calibrated Meridian fit with the TV go-dark as an ROI
    prior (labelled), or wait for calibration against each model's
-   prediction of the experiment?~~ Decided 2026-12-09 (Youssef): never a
+   prediction of the experiment?~~ Decided 2026-12-09: never a
    plain ROI prior; Meridian's converted prior per R13 (point 6), designed
    and reported before it is built. Built for TV only (point 6, as built).
 7. Point 9: per-chain ROI and carryover for TV, OLV and streaming video

@@ -32,6 +32,8 @@ sys.path.insert(0, str(ROOT / "src"))
 
 import generate_hb_data as gen  # noqa: E402
 
+from rapid_mmm.health_rules import rhat_status  # noqa: E402
+
 N_GEOS = 4
 N_DRAWS = 400
 
@@ -76,7 +78,8 @@ def one(seed: int, sampling: dict | None = None) -> dict:
             t = 1 / truth["attribute_effects"][f"{r['attribute']}={r['reference']}"]
         out[f"attribute {r['label']}"] = [t, r["effect_low"], r["effect_high"]]
     h = export["model_info"]["health"]
-    return {"seed": seed, "seconds": seconds, "max_r_hat": h["max_r_hat"],
+    return {"seed": seed, "seconds": seconds, "max_r_hat": h.get("max_r_hat"),
+            "r_hat_undefined": h.get("r_hat_undefined", []), "r_hat_status": rhat_status(h),
             "divergences": h["divergences"], "intervals": out}
 
 
@@ -87,6 +90,16 @@ def clopper_pearson(k: int, n: int, level: float = 0.95) -> list[float]:
     lo = 0.0 if k == 0 else float(beta.ppf(a, k, n - k + 1))
     hi = 1.0 if k == n else float(beta.ppf(1 - a, k + 1, n - k))
     return [lo, hi]
+
+
+def rhat_line(rows: list[dict]) -> str:
+    """R-hat over the datasets. A row whose R-hat is undefined (no
+    max_r_hat, or r_hat_undefined) counts as a convergence failure, never as
+    missing; rows written before 2026-12-11 always carry max_r_hat."""
+    finite = [r["max_r_hat"] for r in rows if r.get("max_r_hat") is not None]
+    failed = sum(rhat_status(r) == "FAIL" for r in rows)
+    top = f"max R-hat {max(finite):.3f}" if finite else "no finite R-hat"
+    return f"{top}; datasets failing R-hat {failed} (undefined counted as failing)"
 
 
 def summarise(rows: list[dict]) -> list[dict]:
@@ -119,7 +132,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.summarise:
         rows = [r for f in args.summarise for r in read(Path(f))]
         print(f"{len(rows)} datasets; mean fit time {sum(r['seconds'] for r in rows) / len(rows):.0f}s; "
-              f"max R-hat {max(r['max_r_hat'] for r in rows):.3f}; "
+              f"{rhat_line(rows)}; "
               f"datasets with divergences {sum(r['divergences'] > 0 for r in rows)}")
         for s in summarise(rows):
             lo, hi = s["coverage_95ci"]

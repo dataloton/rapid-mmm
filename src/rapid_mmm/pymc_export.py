@@ -29,8 +29,17 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
+from .experiment_config import (  # noqa: F401  (calibration_record: re-exported)
+    calibration_record,
+    flag,
+    parse_experiment_calibration,
+    parse_pymc_calibration,
+    with_experiments,
+)
 from .history import record_run
-from .health_rules import sampler_checks
+from .health_rules import HOLDOUT_MAPE_REVIEW  # noqa: F401  (re-exported)
+from .health_rules import fit_checks as _checks
+from .health_rules import rhat_summary as shared_rhat_summary
 from .export_common import (
     CONTRACTION_DRAWS,
     DEFAULT_MULTIPLIERS,
@@ -46,11 +55,15 @@ from .export_common import (
     write_export,
 )
 
-HOLDOUT_MAPE_REVIEW = 0.20
 ATTR_HOLDOUT = "rapid_mmm_holdout"
 ATTR_CALIBRATION = "rapid_mmm_calibration"
 ATTR_SAMPLER = "rapid_mmm_sampler"
 ATTR_PLAN = "rapid_mmm_plan_options"
+ATTR_EXPERIMENTS = "rapid_mmm_experiments"
+# The sampler's target acceptance when a config gives none. PyMC-Marketing
+# 1.5's own default is the same (ModelBuilder.default_sampler_config); set
+# here so a library change can't move it away from the shipped configs.
+DEFAULT_TARGET_ACCEPT = 0.95
 
 ADSTOCKS = {"geometric": "GeometricAdstock", "delayed": "DelayedAdstock",
             "weibull_pdf": "WeibullPDFAdstock", "weibull_cdf": "WeibullCDFAdstock"}
@@ -58,90 +71,201 @@ SATURATIONS = {"logistic": "LogisticSaturation", "hill": "HillSaturation",
                "michaelis_menten": "MichaelisMentenSaturation",
                "tanh": "TanhSaturation"}
 
-ROI_ONLY_WARNING = (
-    "{where} ({channel}) gives an ROI instead of delta_y and sigma, so it is "
-    "converted with delta_y = roi x delta_x and sigma = standard_error x "
-    "delta_x. That is only right if the ROI was measured on this exact spend "
-    "change: on a saturating curve the lift from adding delta_x on top of x "
-    "shrinks as x grows, so an ROI measured from zero spend (a holdout test) "
-    "overstates the lift at a high x. Prefer the test's own delta_y and sigma.")
-
 
 # ------------------------------------------------------- config (no PyMC)
-
-def parse_pymc_calibration(tests: list | None) -> tuple[list[dict], list[str]]:
-    """Validate the fit config's ``calibration`` list for PyMC-Marketing.
-
-    PyMC-Marketing calibrates with lift tests on the response curve: at spend
-    ``x`` per period, changing spend by ``delta_x`` changed the outcome by
-    ``delta_y`` (standard deviation ``sigma``). Each entry needs ``channel``,
-    ``x`` and ``delta_x`` from the test, plus either ``delta_y`` and
-    ``sigma``, or ``roi`` and ``standard_error`` (converted, with a warning
-    about saturation). Optional: ``geo`` (required when the model has geos),
-    ``start_date`` and ``end_date`` (recorded only).
-
-    Returns the parsed tests and any warnings.
-    """
-    if not tests:
-        return [], []
-    if not isinstance(tests, list):
-        raise ValueError("calibration must be a list of lift tests")
-    out, notes = [], []
-    for i, t in enumerate(tests):
-        where = f"calibration[{i}]"
-        missing = [k for k in ("channel", "x", "delta_x") if k not in t]
-        if missing:
-            raise ValueError(f"{where} is missing {', '.join(missing)} (PyMC-Marketing "
-                             "lift tests need the pre-test spend level x and the spend "
-                             "change delta_x from the test)")
-        x, dx = float(t["x"]), float(t["delta_x"])
-        if x < 0:
-            raise ValueError(f"{where}.x must be >= 0")
-        if dx == 0:
-            raise ValueError(f"{where}.delta_x must not be 0")
-        has_lift = "delta_y" in t or "sigma" in t
-        has_roi = "roi" in t or "standard_error" in t
-        if has_lift and has_roi:
-            raise ValueError(f"{where}: give delta_y and sigma, or roi and "
-                             "standard_error, not both")
-        if has_lift:
-            if "delta_y" not in t or "sigma" not in t:
-                raise ValueError(f"{where} needs both delta_y and sigma")
-            dy, sigma, source = float(t["delta_y"]), float(t["sigma"]), "lift"
-        elif has_roi:
-            if "roi" not in t or "standard_error" not in t:
-                raise ValueError(f"{where} needs both roi and standard_error")
-            dy = float(t["roi"]) * dx
-            sigma = float(t["standard_error"]) * abs(dx)
-            source = "roi"
-            notes.append(ROI_ONLY_WARNING.format(where=where, channel=t["channel"]))
-        else:
-            raise ValueError(f"{where} needs delta_y and sigma (or roi and standard_error)")
-        if sigma <= 0:
-            raise ValueError(f"{where}: sigma (or standard_error) must be positive")
-        row = {"channel": str(t["channel"]), "x": x, "delta_x": dx, "delta_y": dy,
-               "sigma": sigma, "experiment_roi": dy / dx,
-               "standard_error": sigma / abs(dx), "input": source}
-        if "geo" in t:
-            row["geo"] = str(t["geo"])
-        for key in ("start_date", "end_date"):
-            if key in t:
-                row[key] = _parse_date(t[key], f"{where}.{key}")
-        if row.get("start_date") and row.get("end_date") and row["start_date"] > row["end_date"]:
-            raise ValueError(f"{where} ends before it starts")
-        out.append(row)
-    return out, notes
+# parse_pymc_calibration and calibration_record live in experiment_config
+# (shared with hb, no engine imports) and are imported above.
 
 
-def calibration_record(tests: list[dict], notes: list[str] | None = None) -> dict:
-    by_channel: dict[str, list[dict]] = defaultdict(list)
+EXPERIMENT_HOLDOUT_LEAK = (
+    "Not a clean holdout: an in-model experiment's measured weeks overlap the holdout "
+    "(experiment_holdout_overlap). The fit that scores the holdout leaves that experiment out, "
+    "since its weeks aren't in that fit, but the exported fit uses its readout, the outcome in "
+    "held-out weeks.")
+
+
+def experiment_window(test: dict, dates: list[str]) -> list[int]:
+    """The indices of a test's measured weeks in the data's sorted weeks."""
+    name = test.get("experiment")
+    where = f"experiment {name} ({test['channel']})" if name else f"experiment ({test['channel']})"
+    if test["start_date"] not in dates:
+        raise ValueError(f"{where}: start_date {test['start_date']} is not one of the data's weeks")
+    t0 = dates.index(test["start_date"])
+    if t0 + test["measured_weeks"] > len(dates):
+        raise ValueError(f"{where}: its measured weeks run past the data's last week; "
+                         "the data must cover the test and its cool-down")
+    return list(range(t0, t0 + test["measured_weeks"]))
+
+
+def experiments_in_holdout(tests: list[dict], dates: list[str], holdout_start: str | None,
+                           allow: bool) -> list[bool]:
+    """Which tests' measured weeks overlap the holdout. Refused unless
+    ``allow`` (the config's ``experiment_holdout_overlap``): a readout is the
+    outcome in its measured weeks, so it would leak held-out weeks."""
+    out = []
     for t in tests:
-        by_channel[t["channel"]].append({k: v for k, v in t.items() if k != "channel"})
-    rec = {"method": "Lift tests added with PyMC-Marketing's add_lift_test_measurements",
-           "kind": "likelihood", "channels": dict(by_channel)}
-    if notes:
-        rec["warnings"] = list(notes)
-    return rec
+        weeks = [dates[i] for i in experiment_window(t, dates)]
+        hit = holdout_start is not None and weeks[-1] >= holdout_start
+        if hit and not allow:
+            raise ValueError(f"experiment {t.get('experiment', t['channel'])}: its measured weeks "
+                             "overlap the holdout, so its readout would leak held-out outcomes "
+                             "into the fit. Move the holdout, leave the test out, or set "
+                             '"experiment_holdout_overlap": true (the holdout is then marked '
+                             "not clean)")
+        out.append(hit)
+    return out
+
+
+def check_experiments(tests: list[dict], df, date: str, geo: str | None) -> None:
+    """The checks add_experiment_likelihoods makes, run on the data frame
+    before any fit: each test's weeks lie in the data, its geos exist, and
+    undoing its change leaves no negative spend. A test the holdout-scoring
+    fit leaves out is otherwise first built after that fit has sampled."""
+    days = df[date].dt.strftime("%Y-%m-%d")
+    dates = sorted(days.unique())
+    for i, t in enumerate(tests):
+        where = f"experiment {t.get('experiment', i + 1)} ({t['channel']})"
+        tm = experiment_window(t, dates)
+        weeks = set(dates[tm[0]:tm[0] + t["weeks"]])
+        if geo:
+            missing = [g for g in t["delta_x"] if g not in set(df[geo].astype(str))]
+            if missing:
+                raise ValueError(f"{where}: delta_x names geo(s) {missing} not in the data")
+            for g, dx in t["delta_x"].items():
+                spend = df.loc[(df[geo].astype(str) == g) & days.isin(weeks), t["channel"]]
+                if (spend - dx < -1e-9).any():
+                    raise ValueError(f"{where}: undoing the change gives negative spend; check "
+                                     "delta_x's sign (the data's spend is the spend with the "
+                                     "change)")
+        else:
+            spend = df.loc[days.isin(weeks)].groupby(date)[t["channel"]].sum()
+            if (spend - sum(t["delta_x"].values()) < -1e-9).any():
+                raise ValueError(f"{where}: undoing the change gives negative spend; check "
+                                 "delta_x's sign")
+
+
+def experiment_holdout_leak(attrs: Mapping) -> str | None:
+    """The export's ``health.holdout_leak`` when an in-model experiment
+    overlapping the holdout was let in (``experiment_holdout_overlap``)."""
+    exps = json.loads(attrs.get(ATTR_EXPERIMENTS) or "null")
+    return EXPERIMENT_HOLDOUT_LEAK if exps and any(exps["in_holdout"]) else None
+
+
+def add_experiment_likelihoods(mmm, tests: list[dict], observe: bool = True,
+                               prefix: str = "experiment") -> list[str]:
+    """Add each test to a built PyMC-Marketing model as a likelihood on the
+    model's own prediction of it: the channel's contribution with the data's
+    spend, less the same with ``delta_x`` undone in the test weeks, summed
+    over the treated geos and the measured weeks only, in outcome units.
+
+    The counterfactual reuses the model's own graph: ``channel_contribution``
+    is cloned with ``channel_data`` replaced, so the adstock, saturation,
+    scaling and geo structure are the model's. Each prediction is kept as a
+    Deterministic (``<prefix>_<i>_lift``) for the export; ``observe=False``
+    adds only those, to read a fit's prediction of a test it wasn't given
+    (``pm.compute_deterministics``). Returns their names."""
+    import numpy as np
+    import pymc as pm
+    import pytensor.tensor as pt
+    from pytensor.graph.replace import graph_replace
+    from pytensor.xtensor.type import as_xtensor
+
+    model = mmm.model
+    cd, cc = model["channel_data"], model["channel_contribution"]
+    data_dims, cc_dims = tuple(cd.type.dims), tuple(cc.type.dims)
+    raw = mmm.xarray_dataset["_channel"].transpose(*data_dims).values.astype(float)
+    dates = [str(d)[:10] for d in model.coords["date"]]
+    channels = [str(c) for c in model.coords["channel"]]
+    geo_dims = [d for d in data_dims if d not in ("date", "channel")]
+    geo_dim = geo_dims[0] if geo_dims else None
+    geos = [str(g) for g in model.coords[geo_dim]] if geo_dim else []
+    ts = model["target_scale"]
+    ts_dims, ts_val = tuple(ts.type.dims), ts.values
+    names = []
+    with model:
+        for i, t in enumerate(tests):
+            where = f"experiment {t.get('experiment', i + 1)} ({t['channel']})"
+            tm = experiment_window(t, dates)
+            t0, c = tm[0], channels.index(t["channel"])
+            cf = raw.copy()
+            ax = {d: k for k, d in enumerate(data_dims)}
+            if geo_dim:
+                missing = [g for g in t["delta_x"] if g not in geos]
+                if missing:
+                    raise ValueError(f"{where}: delta_x names geo(s) {missing} not in the data")
+                gi = [geos.index(g) for g in t["delta_x"]]
+                for g, dx in t["delta_x"].items():
+                    idx = [slice(None)] * cf.ndim
+                    idx[ax["date"]] = slice(t0, t0 + t["weeks"])
+                    idx[ax[geo_dim]] = geos.index(g)
+                    idx[ax["channel"]] = c
+                    cf[tuple(idx)] -= dx
+            else:
+                # A national model: the treated geos' changes add up in the
+                # national series.
+                gi = None
+                idx = [slice(None)] * cf.ndim
+                idx[ax["date"]] = slice(t0, t0 + t["weeks"])
+                idx[ax["channel"]] = c
+                cf[tuple(idx)] -= sum(t["delta_x"].values())
+            if np.any(cf < -1e-9):
+                raise ValueError(f"{where}: undoing the change gives negative spend; check "
+                                 "delta_x's sign (the data's spend is the spend with the change)")
+            # Both arms read the fit's spend as constants, not the shared
+            # channel_data: predicting other weeks swaps that data (the
+            # holdout prediction does), and the test's weeks must stay put.
+            act_x = as_xtensor(pt.constant(raw), dims=data_dims)
+            cf_x = as_xtensor(pt.constant(cf), dims=data_dims)
+            diff = (graph_replace(cc, {cd: act_x}, strict=False).values
+                    - graph_replace(cc, {cd: cf_x}, strict=False).values)
+            # Select the measured weeks, the channel and the treated geos by name.
+            order = [cc_dims.index(d) for d in ("date", *([geo_dim] if geo_dim else []), "channel")]
+            diff = diff.transpose(*order)[np.asarray(tm)][..., c]         # (Tm,) or (Tm, G)
+            if geo_dim:
+                if ts_dims == (geo_dim,):
+                    diff = diff * ts_val[None, :]
+                elif ts_dims:
+                    raise ValueError(f"target scale with dims {ts_dims} isn't handled")
+                else:
+                    diff = diff * ts_val
+                lift = diff[:, np.asarray(gi)].sum()
+            else:
+                lift = (diff * ts_val).sum()
+            pred = pm.Deterministic(f"{prefix}_{i}_lift", lift)
+            names.append(pred.name)
+            if observe:
+                pm.Normal(f"{prefix}_{i}", mu=pred, sigma=t["sigma"], observed=t["lift"])
+    return names
+
+
+def experiment_record(mmm, ci_level: float) -> dict:
+    """The export's ``calibration.experiments``: each in-model experiment's
+    measured lift, sigma and the fit's predicted median and interval."""
+    import numpy as np
+
+    stored = json.loads(mmm.idata.attrs.get(ATTR_EXPERIMENTS) or "null")
+    if not stored:
+        return {}
+    post = mmm.idata["posterior"].to_dataset()
+    lo, hi = (1 - ci_level) / 2 * 100, (1 + ci_level) / 2 * 100
+    rows = []
+    for i, t in enumerate(stored["tests"]):
+        name = f"experiment_{i}_lift"
+        pred = np.asarray(post[name]).ravel() if name in post else None
+        rows.append({**t, "measured_lift": t["lift"],
+                     **({"predicted_lift": {"median": float(np.median(pred)),
+                                            "ci": [float(np.percentile(pred, lo)),
+                                                   float(np.percentile(pred, hi))]}}
+                        if pred is not None else {}),
+                     **({"note": "the measured weeks overlap the holdout (allowed by "
+                                 "experiment_holdout_overlap; the holdout is not clean)"}
+                        if stored["in_holdout"][i] else {})})
+        rows[-1].pop("lift", None)
+    return {"experiments": rows,
+            "experiments_method": "Each test simulated inside the model (its geos, weeks and "
+                                  "spend change, through the model's own adstock and saturation "
+                                  "graph, over the measured weeks only) and observed against the "
+                                  "measured lift"}
 
 
 def parse_pymc_holdout(cfg: dict | None) -> dict | None:
@@ -420,6 +544,7 @@ def extract(
         calibration = calibration_from_model(mmm)
     else:
         calibration = calibration_record(calibration_tests, calibration_notes)
+    calibration = with_experiments(calibration, experiment_record(mmm, ci_level))
     model_info = {
         "model_name": model_name,
         "engine": _engine(),
@@ -518,6 +643,21 @@ def calibration_from_model(mmm) -> dict:
     return calibration_record(tests)
 
 
+def rhat_summary(mmm) -> dict:
+    """The largest R-hat over the sampled parameters, element by element.
+
+    An element constant across every draw has no R-hat (NaN) and is left
+    out, listed in ``r_hat_constant``. A NaN R-hat on an element that
+    varies (one chain, say) is not left out: it is listed in
+    ``r_hat_undefined``, and the shared standard fails it. The rule is
+    ``health_rules.rhat_summary``, which hb uses too."""
+    free = [v.name for v in mmm.model.free_RVs]
+    post = mmm.idata["posterior"].to_dataset()
+    names = [v for v in free if v in post] or list(post.data_vars)
+    return shared_rhat_summary({n: post[n].transpose("chain", "draw", ...).values
+                                for n in names})
+
+
 def extract_health(mmm, fit_seed: int | None = None) -> dict:
     """Fit diagnostics in the format meridian_export.extract_health writes.
 
@@ -538,17 +678,7 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
     dims = _custom_dims(mmm)
 
     try:
-        import arviz as az
-
-        free = [v.name for v in mmm.model.free_RVs]
-        post = mmm.idata["posterior"].to_dataset()
-        r = az.rhat(post[[v for v in free if v in post] or list(post.data_vars)])
-        r = r.to_dataset() if hasattr(r, "to_dataset") else r
-        finite = {k: float(np.nanmax(np.asarray(v))) for k, v in r.data_vars.items()
-                  if np.asarray(v).size and not np.all(np.isnan(np.asarray(v)))}
-        if finite:
-            param = max(finite, key=finite.get)
-            health["max_r_hat"], health["max_r_hat_parameter"] = finite[param], param
+        health.update(rhat_summary(mmm))
     except Exception as e:
         notes.append(f"R-hat unavailable: {e}")
 
@@ -575,6 +705,9 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
     if stored:
         hold = json.loads(stored)
         health["holdout_window"] = hold["window"]
+        leak = experiment_holdout_leak(mmm.idata.attrs)
+        if leak:
+            health["holdout_leak"] = leak
         if hold.get("predictions"):
             health["holdout_predictions"] = hold["predictions"]
         for level, sets in hold["fit"].items():
@@ -594,20 +727,6 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
     if notes:
         health["notes"] = notes
     return health
-
-
-def _checks(h: dict) -> list[dict]:
-    checks = sampler_checks(h)   # the shared convergence standard (health_rules)
-    fit = h.get("fit", {}).get("national", {})
-    test, label = (fit.get("test"), "Holdout") if fit.get("test") else (fit.get("all"), "In-sample")
-    if test:
-        r2, mape = test.get("r_squared"), test.get("mape")
-        bad = (r2 is not None and r2 < 0) or (mape is not None and mape > HOLDOUT_MAPE_REVIEW)
-        checks.append({"name": "Goodness of fit", "status": "REVIEW" if bad else "PASS",
-                       "channels": [],
-                       "message": f"{label} R² {r2:.2f}, MAPE {mape:.1%}." if r2 is not None
-                       and mape is not None else f"{label} fit metrics incomplete."})
-    return checks
 
 
 # ---------------------------------------------------------------- fit/load
@@ -956,6 +1075,7 @@ def _sample(mmm, X, y, config: dict):
     s = dict(config.get("sampling", {}))
     seed = s.pop("seed", 0)
     s.setdefault("progressbar", False)
+    s.setdefault("target_accept", DEFAULT_TARGET_ACCEPT)
     nuts, note = resolve_nuts_sampler(s.pop("nuts_sampler", "pymc"), s.get("chains"))
     if nuts != "pymc":
         s["nuts_sampler"] = nuts
@@ -990,6 +1110,12 @@ def fit(config: dict):
     for n in notes:
         warnings.warn(n, stacklevel=2)
     lift = _lift_frame(tests, config, channels) if tests else None
+    experiments = parse_experiment_calibration(config.get("experiment_calibration"), channels)
+    allow_overlap = flag(config, "experiment_holdout_overlap")
+    link = (config.get("model_spec") or {}).get("link", "identity")
+    if experiments and link != "identity":
+        raise ValueError(f'experiment_calibration needs the identity link (model_spec.link is '
+                         f'{link!r}): the prediction adds channel contributions in outcome units')
     roas_tests = parse_roas_calibration(config.get("roas_calibration"), channels,
                                         config.get("geo_column"))
     roas = _roas_frame(roas_tests, config) if roas_tests else None
@@ -1004,7 +1130,12 @@ def fit(config: dict):
     def scaled(frame, scaling):
         return apply_control_scaling(frame, scaling) if scaling else frame
 
-    def fitted(frame):
+    all_days = sorted(df[date].dt.strftime("%Y-%m-%d").unique())
+    check_experiments(experiments, df, date, geo)
+    in_holdout = experiments_in_holdout(
+        experiments, all_days, holdout["dates"][0][0] if holdout else None, allow_overlap)
+
+    def fitted(frame, exp_tests):
         # Controls are standardised with the rows this fit sees (plan point 3);
         # held-out rows use the same numbers, so nothing leaks.
         scaling = control_scaling(frame, config["control_columns"]) if standardise else None
@@ -1014,6 +1145,8 @@ def fit(config: dict):
         m.build_model(X, y)
         if lift is not None:
             m.add_lift_test_measurements(lift)
+        if exp_tests:
+            add_experiment_likelihoods(m, exp_tests)
         if roas is not None:
             m.add_cost_per_target_calibration(X, roas, target_column="roas",
                                               target_per_cost=True)
@@ -1036,7 +1169,9 @@ def fit(config: dict):
         if not test_mask.any() or test_mask.all():
             raise ValueError(f"holdout {start} to {end} leaves no training or no test weeks")
         train_df, test_df = df[~test_mask], df[test_mask]
-        m = fitted(train_df)
+        # The holdout-scoring fit can't simulate a test whose weeks reach the
+        # holdout (allowed only with experiment_holdout_overlap): it is left out.
+        m = fitted(train_df, [t for t, h in zip(experiments, in_holdout) if not h])
         sets = {}
         # Seeded, so the holdout predictions are reproducible (and the leakage
         # test can compare two fits exactly).
@@ -1060,9 +1195,12 @@ def fit(config: dict):
                 "note": "train/test from a fit without the held-out weeks; 'all' "
                         "from the exported fit on every week"}
 
-    mmm = fitted(df)
+    mmm = fitted(df, experiments)
     if hold:
         mmm.idata.attrs[ATTR_HOLDOUT] = json.dumps(hold)
+    if experiments:
+        mmm.idata.attrs[ATTR_EXPERIMENTS] = json.dumps({"tests": experiments,
+                                                        "in_holdout": in_holdout})
     if tests or roas_tests:
         rec = calibration_record(tests, notes) if tests else {"kind": "likelihood", "channels": {}}
         if roas_tests:

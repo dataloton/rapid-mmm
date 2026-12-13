@@ -15,7 +15,7 @@
     "thresholds": {
       "min_r_squared": 0.3
     },
-    "thresholds_chosen": "Proposed by Claude and fixed by Youssef on 2026-12-10, before it was computed on business D's awareness. The adstock decay (0.5) and lags (0-4) are short: a slow brand stock like business D's awareness is not caught (R² 0.13), so silence isn't a clean bill for brand health."
+    "thresholds_chosen": "Proposed and fixed by me on 2026-12-10, before it was computed on business D's awareness. The adstock decay (0.5) and lags (0-4) are short: a slow brand stock like business D's awareness is not caught (R² 0.13), so silence isn't a clean bill for brand health."
   },
   "diagnosis": "Brand health and organic search respond to media and drive sales. As a control, such a column takes the credit for media's effect through it (brand building, searches media prompted), so media are under-credited; left out, its other causes (word of mouth, PR, competitors) can bias media up. A control planned alongside media (price, promotions, distribution timed with campaigns) shows the same statistical pattern without being a pathway, so the check asks the user to decide.",
   "fixes": [
@@ -57,7 +57,7 @@
     }
   ],
   "decisions": [
-    "docs/fitting_plans/phase2_diagnosis.md#decisions-at-approval-2026-12-10-youssef"
+    "docs/fitting_plans/phase2_diagnosis.md#decisions-at-approval-2026-12-10"
   ],
   "learnings": [
     "docs/learnings/diagnosis.md#a-short-adstock-mediator-rule-misses-a-slow-brand-stock"

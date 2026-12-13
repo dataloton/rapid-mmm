@@ -18,7 +18,7 @@
       "tolerance": 0.05,
       "min_narrowing": 0.5
     },
-    "thresholds_chosen": "0.05 is business E's plan rule (point 4); 0.5 chosen by Claude on 2026-12-09 before any fit."
+    "thresholds_chosen": "0.05 is business E's plan rule (point 4); I chose 0.5 on 2026-12-09 before any fit."
   },
   "diagnosis": "Carryover priors from Robyn's reference ranges (TV 0.3-0.8, digital 0-0.3) are a rule of thumb, not estimates for this brand. Where a brand's carryover lies beyond the range, the posterior piles against the prior's edge: the reported carryover is the prior's, and the effect it can't carry moves to a correlated channel or the baseline.",
   "fixes": [

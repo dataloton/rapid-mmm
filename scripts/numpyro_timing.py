@@ -62,13 +62,15 @@ cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
 cfg["experiments"] = False
 cfg["sampling"] = {**cfg["sampling"], "draws": int(draws), "tune": int(tune),
                    "chains": int(chains), "nuts_sampler": sampler}
+from rapid_mmm.health_rules import rhat_status   # undefined R-hat: FAIL
 if engine == "hb":
     from rapid_mmm import hb_export as hb
     spec = hb.parse_hb_config(cfg, cfg_path.parent)
     model = hb.build_model(hb.prepare(spec, hb.read_panel(spec)))
     _, diag = hb.sample(model, spec["sampling"])
     res = {"sampler_used": diag["sampler"], "note": diag["sampler_note"],
-           "seconds": diag["sampling_seconds"], "max_r_hat": diag["max_r_hat"],
+           "seconds": diag["sampling_seconds"], "max_r_hat": diag.get("max_r_hat"),
+           "r_hat_undefined": diag.get("r_hat_undefined", []), "r_hat_status": rhat_status(diag),
            "min_ess_bulk": diag["min_ess_bulk"], "divergences": diag["divergences"]}
 else:
     import os
@@ -83,7 +85,8 @@ else:
     d = diagnostics({v: np.asarray(post[v].values, dtype=float) for v in free},
                     np.asarray(mmm.idata.sample_stats["diverging"].values))
     res = {"sampler_used": s["sampler"], "note": s["note"], "seconds": s["sampling_seconds"],
-           "max_r_hat": d["max_r_hat"], "min_ess_bulk": d["min_ess_bulk"],
+           "max_r_hat": d.get("max_r_hat"), "r_hat_undefined": d.get("r_hat_undefined", []),
+           "r_hat_status": rhat_status(d), "min_ess_bulk": d["min_ess_bulk"],
            "divergences": d["divergences"]}
 Path(out).write_text(json.dumps(res), encoding="utf-8")
 '''
@@ -228,6 +231,15 @@ def median(xs: list[float]) -> float:
     return s[n // 2] if n % 2 else (s[n // 2 - 1] + s[n // 2]) / 2
 
 
+def run_rhat_status(runs: list[dict]) -> str:
+    """The worst R-hat status over a configuration's runs. A run whose R-hat
+    is undefined (no max_r_hat, or r_hat_undefined) is a convergence
+    failure, never a missing value (health_rules.rhat_status)."""
+    from rapid_mmm.health_rules import rhat_status
+    order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
+    return max((rhat_status(x) for x in runs), key=order.get)
+
+
 def summarise(engine: str, sampler: str, runs: list[dict]) -> dict:
     """One configuration's repeats: median and min-max of the sampling time."""
     ok = [x for x in runs if "seconds" in x]
@@ -243,7 +255,10 @@ def summarise(engine: str, sampler: str, runs: list[dict]) -> dict:
         "note": ok[0].get("note"),
         "seconds_median": round(median(secs), 1),
         "seconds_min": min(secs), "seconds_max": max(secs),
-        "max_r_hat": ok[0]["max_r_hat"], "min_ess_bulk": ok[0]["min_ess_bulk"],
+        "max_r_hat": ok[0]["max_r_hat"],
+        # An undefined R-hat in any run is a convergence failure.
+        "r_hat_status": run_rhat_status(ok),
+        "min_ess_bulk": ok[0]["min_ess_bulk"],
         "divergences": ok[0]["divergences"],
         # Same seed and data: the draws should match run to run.
         "same_draws_every_run": len({(x["max_r_hat"], x["min_ess_bulk"]) for x in ok}) == 1,

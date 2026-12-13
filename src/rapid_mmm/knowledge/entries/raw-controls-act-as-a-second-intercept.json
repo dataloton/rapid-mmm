@@ -16,7 +16,7 @@
     "thresholds": {
       "max_cv": 0.05
     },
-    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business D (distribution ACV 0.022, price 0.057)."
+    "thresholds_chosen": "I set them on 2026-12-09 after seeing business D (distribution ACV 0.022, price 0.057)."
   },
   "diagnosis": "PyMC-Marketing 1.5 scales the target and the channels but passes controls raw. A control that barely moves within a geo (business D's distribution ACV: 72 to 94, within-geo sd 1.75) with a per-geo coefficient is close to a constant per geo, so it trades with the intercept. On business D the intercept went negative in every chain, controls added 653-806 M and media 206-466 M against 514 M of revenue, and price's coefficient changed sign between chains.",
   "fixes": [

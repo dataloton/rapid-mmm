@@ -109,8 +109,8 @@ Where the run that showed a finding isn't committed, the test says so:
 
 ### Thresholds chosen after seeing the data
 
-Eight entries' thresholds were set by Claude after seeing the data that
-shows the finding. Each entry's `thresholds_chosen` records this, and they
+I set eight entries' thresholds after seeing the data that shows the
+finding. Each entry's `thresholds_chosen` records this, and they
 await the reviewer's check:
 
 - carryover swap

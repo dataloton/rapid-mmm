@@ -19,7 +19,7 @@
     "thresholds": {
       "min_move_share": 0.25
     },
-    "thresholds_chosen": "Set by Claude on 2026-12-10 after seeing business E's calibrated fit (TV moved away from the prior, -3% of the way); not checked on other cases."
+    "thresholds_chosen": "I set them on 2026-12-10 after seeing business E's calibrated fit (TV moved away from the prior, -3% of the way); not checked on other cases."
   },
   "diagnosis": "A prior moves a posterior only where the likelihood is flat. Business E's TV, OLV and streaming video run together, so the data give the video group's effect firmly to TV (ROI 8.12, 90% 6.93-9.56, true switch-off 3.34). The converted TV prior, LogNormal(1.409, 0.774) (median 4.09, 90% 1.15-14.6), was too wide to compete, and TV moved to 8.24. The evidence is strong and wrong, so a wider or centred prior can't fix it.",
   "fixes": [

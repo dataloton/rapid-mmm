@@ -1,0 +1,3579 @@
+{
+ "meta": {
+  "client": "Sample business A",
+  "models": [
+   "pymc_sample",
+   "meridian_sample",
+   "robyn_sample"
+  ],
+  "left_out": {},
+  "margin": 0.4,
+  "currency": "USD"
+ },
+ "slides": [
+  {
+   "kind": "cover",
+   "section": "business",
+   "kicker": "COVER",
+   "headline": "Media drives revenue. Now find out which media.",
+   "headline_rule": "cover.payback_and_grades",
+   "data": {
+    "agency": "YOUR AGENCY",
+    "client": "Sample business A",
+    "eyebrow": "MARKETING MIX RESULTS · Jan 2026 – Jun 2026",
+    "title": [
+     [
+      [
+       "Media drives revenue.",
+       false
+      ]
+     ],
+     [
+      [
+       "Now find out ",
+       false
+      ],
+      [
+       "which",
+       true
+      ],
+      [
+       " media.",
+       false
+      ]
+     ]
+    ],
+    "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
+    "meta": "Period Jan 2026 – Jun 2026 · 3 channels · USD",
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "1"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": true
+  },
+  {
+   "kind": "agenda",
+   "section": "business",
+   "kicker": "AGENDA",
+   "headline": "What's inside",
+   "headline_rule": "agenda.fixed",
+   "data": {
+    "items": [
+     [
+      "01",
+      "The answer",
+      "What media returned, and how sure we are"
+     ],
+     [
+      "02",
+      "Your questions",
+      "What we can and can't answer yet"
+     ],
+     [
+      "03",
+      "Top 10 findings",
+      "The story in ten lines"
+     ],
+     [
+      "04",
+      "Context",
+      "Market, price, availability and spend"
+     ],
+     [
+      "05",
+      "Channels",
+      "Returns, investment map, model cross-check, saturation"
+     ],
+     [
+      "06",
+      "Experiments & roadmap",
+      "What we tested, what to test next"
+     ],
+     [
+      "A",
+      "Appendix",
+      "Regions, channel deep dives, effectiveness, data checks, model health, method"
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "2"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "exec",
+   "section": "business",
+   "kicker": "EXECUTIVE SUMMARY",
+   "headline": "Media earned about $2–3 for every $1 spent. Don't move budget between channels yet; test first.",
+   "headline_rule": "exec.roi_range_and_grades",
+   "data": {
+    "kpis": [
+     {
+      "label": "Revenue driven by media",
+      "value": "773k–1.07M",
+      "sub": "31%–43% of all revenue",
+      "warn": false
+     },
+     {
+      "label": "Revenue per $1 of media",
+      "value": "2.03–2.81",
+      "sub": "across three models",
+      "warn": false
+     },
+     {
+      "label": "Media spend",
+      "value": "380k",
+      "sub": "3 channels",
+      "warn": false
+     },
+     {
+      "label": "At a 40% margin",
+      "value": "≈ breakeven",
+      "sub": "profit breakeven is 2.50 per $1",
+      "warn": true
+     }
+    ],
+    "findings": [
+     {
+      "grade": null,
+      "head": "Paid search is likely the strongest channel: 3.4–3.8 per $1 in every model.",
+      "sub": ""
+     },
+     {
+      "grade": null,
+      "head": "TV, your biggest budget (53%), likely returns 1.30–2.76 per $1, on both sides of profit breakeven, depending on the model.",
+      "sub": ""
+     }
+    ],
+    "decision": {
+     "value": "Hold the channel split this quarter.",
+     "note": "Moving budget now would rest on numbers no model can yet stand behind.",
+     "steps": [
+      "Re-run the models when the next quarter's data is in."
+     ]
+    },
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "3"
+   },
+   "footnotes": [
+    "Return per $1 is revenue. Profit at a 40% margin (a setting to confirm)."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "questions",
+   "section": "business",
+   "kicker": "YOUR QUESTIONS",
+   "headline": "One of five questions is answered now; the other four have a path to yes.",
+   "headline_rule": "questions.count_yes",
+   "data": {
+    "questions": [
+     {
+      "q": "Is media driving revenue?",
+      "a": "Yes",
+      "text": "Every model puts it at 2.03–2.81 per $1, and no model's 90% range reaches zero.",
+      "path": null
+     },
+     {
+      "q": "Does media pay back in profit at a 40% margin?",
+      "a": "Partly",
+      "text": "Breakeven is 2.50. One model sits above it, two below.",
+      "path": "Confirm the margin, then one channel test narrows the range."
+     },
+     {
+      "q": "Which channels deserve more budget?",
+      "a": "Not yet",
+      "text": "Paid search looks strongest, but no channel is graded A or B.",
+      "path": null
+     },
+     {
+      "q": "Which channels should get less?",
+      "a": "Not yet",
+      "text": "Paid social sit below profit breakeven in every model, graded ungraded.",
+      "path": "Test before trimming: a low C can still turn out to be wrong."
+     },
+     {
+      "q": "What should we test next?",
+      "a": "Not yet",
+      "text": "No channel's grade is held down by something only a test can fix.",
+      "path": "Planned spend variation comes first."
+     }
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "4"
+   },
+   "footnotes": [
+    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "top10",
+   "section": "business",
+   "kicker": "TOP 10 FINDINGS",
+   "headline": "Three things the models say, each with how far to trust it.",
+   "headline_rule": "top10.count",
+   "data": {
+    "findings": [
+     {
+      "grade": null,
+      "head": "Media drove 31%–43% of revenue, 2.03–2.81 per $1 across three models.",
+      "sub": "Around profit breakeven at a 40% margin.",
+      "n": "01"
+     },
+     {
+      "grade": null,
+      "head": "Paid search is likely the strongest channel: 3.4–3.8 per $1 in every model.",
+      "sub": "",
+      "n": "02"
+     },
+     {
+      "grade": null,
+      "head": "TV, your biggest budget (53%), likely returns 1.30–2.76 per $1, on both sides of profit breakeven, depending on the model.",
+      "sub": "The next dollar returns 0.60–2.18 per $1.",
+      "n": "03"
+     }
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "5"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "waterfall",
+   "section": "business",
+   "kicker": "WHY REVENUE CHANGED",
+   "headline": "Why revenue changed year on year, driver by driver.",
+   "headline_rule": "why_changed.illustrative",
+   "data": {
+    "chart": "waterfall",
+    "steps": [
+     {
+      "label": "Last year",
+      "value": 100.0,
+      "kind": "total",
+      "text": "100.0"
+     },
+     {
+      "label": "Media",
+      "value": 4.1,
+      "kind": "step",
+      "text": "+4.1"
+     },
+     {
+      "label": "Price",
+      "value": -2.4,
+      "kind": "step",
+      "text": "-2.4"
+     },
+     {
+      "label": "Promotion",
+      "value": -2.6,
+      "kind": "step",
+      "text": "-2.6"
+     },
+     {
+      "label": "Availability",
+      "value": 6.2,
+      "kind": "step",
+      "text": "+6.2"
+     },
+     {
+      "label": "Distribution",
+      "value": 1.4,
+      "kind": "step",
+      "text": "+1.4"
+     },
+     {
+      "label": "Competitors",
+      "value": -3.9,
+      "kind": "step",
+      "text": "-3.9"
+     },
+     {
+      "label": "Weather & holidays",
+      "value": -0.8,
+      "kind": "step",
+      "text": "-0.8"
+     },
+     {
+      "label": "Brand health",
+      "value": 2.3,
+      "kind": "step",
+      "text": "+2.3"
+     },
+     {
+      "label": "Season, trend & other",
+      "value": 1.6,
+      "kind": "step",
+      "text": "+1.6"
+     },
+     {
+      "label": "This year",
+      "value": 105.9,
+      "kind": "total",
+      "text": "105.9"
+     }
+    ],
+    "notes": [
+     [
+      "How it's built",
+      "Each driver's weekly contribution from the models, summed by year; the bars add up exactly to the change."
+     ],
+     [
+      "Ranges",
+      "Every bar carries a 90% range from the models; drivers whose range crosses zero are drawn hatched."
+     ],
+     [
+      "Grades",
+      "Media bars carry the channel grades; control drivers carry a fit-quality flag."
+     ],
+     [
+      "Status",
+      "Needs Rapid MMM to export weekly contributions for every driver: next on the plan."
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "6"
+   },
+   "footnotes": [],
+   "banner": "ILLUSTRATIVE LAYOUT · values are examples, not this business · real values need the driver-contribution export",
+   "dark": false
+  },
+  {
+   "kind": "returns",
+   "section": "business",
+   "kicker": "CHANNEL RETURNS",
+   "headline": "Paid search likely clears profit breakeven in every model; paid social likely falls short in every model.",
+   "headline_rule": "returns.breakeven_every_model",
+   "data": {
+    "chart": "range_rows",
+    "rows": [
+     {
+      "channel": "TV",
+      "share": "53%",
+      "share_value": 0.5263157894736842,
+      "grade": null,
+      "models": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 2.7597506249999997,
+        "lo": 2.287798865,
+        "hi": 3.4747573924999995
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 1.3193845499999999,
+        "lo": 0.920288275,
+        "hi": 1.9759618749999996
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "mid": 1.3021653,
+        "lo": 0.8360345199999999,
+        "hi": 1.8127624449999997
+       }
+      ]
+     },
+     {
+      "channel": "Paid search",
+      "share": "26%",
+      "share_value": 0.2631578947368421,
+      "grade": null,
+      "models": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 3.4284807500000003,
+        "lo": 2.7873653050000002,
+        "hi": 4.114932969999999
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 3.81651745,
+        "lo": 3.179301605,
+        "hi": 4.43099524
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "mid": 3.555383,
+        "lo": 3.16083278,
+        "hi": 3.931956789999999
+       }
+      ]
+     },
+     {
+      "channel": "Paid social",
+      "share": "21%",
+      "share_value": 0.21052631578947367,
+      "grade": null,
+      "models": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "mid": 2.059643125,
+        "lo": 1.5179397062500002,
+        "hi": 2.93518759375
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 1.9551283124999999,
+        "lo": 1.3329053625,
+        "hi": 2.8530890624999983
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "mid": 1.908606,
+        "lo": 1.5075545000000001,
+        "hi": 2.0665186749999997
+       }
+      ]
+     }
+    ],
+    "xmax": 10.0,
+    "xticks": [
+     [
+      0,
+      "0"
+     ],
+     [
+      2,
+      "2"
+     ],
+     [
+      4,
+      "4"
+     ],
+     [
+      6,
+      "6"
+     ],
+     [
+      8,
+      "8"
+     ],
+     [
+      10,
+      "10"
+     ]
+    ],
+    "revenue_be": [
+     1.0,
+     "revenue breakeven 1.0"
+    ],
+    "profit_be": [
+     2.5,
+     "profit breakeven 2.50 (40% margin)"
+    ],
+    "legend": [
+     [
+      "PyMC-Marketing",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
+     ],
+     [
+      "Robyn",
+      "#DB2777"
+     ]
+    ],
+    "grade_legend": [
+     [
+      "A",
+      "Decision-grade"
+     ],
+     [
+      "B",
+      "Usable"
+     ],
+     [
+      "C",
+      "Directional"
+     ],
+     [
+      "D",
+      "Not decision-grade"
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "7"
+   },
+   "footnotes": [
+    "Dot: each model's most likely value; line: its 90% range. Grey bar: share of media spend."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "map",
+   "section": "business",
+   "kicker": "WHERE TO INVEST",
+   "headline": "Your largest budget sits below profit breakeven; your best-looking channel is a mid-sized one.",
+   "headline_rule": "map.largest_vs_best",
+   "data": {
+    "chart": "bubble_log_y",
+    "points": [
+     {
+      "channel": "TV",
+      "spend": 200000.0,
+      "roi": 1.3193845499999999,
+      "revenue": 263876.91,
+      "grade": null,
+      "label": "TV 1.3",
+      "faded": true,
+      "dashed": false
+     },
+     {
+      "channel": "Paid search",
+      "spend": 100000.0,
+      "roi": 3.555383,
+      "revenue": 355538.3,
+      "grade": null,
+      "label": "Paid search 3.6",
+      "faded": true,
+      "dashed": false
+     },
+     {
+      "channel": "Paid social",
+      "spend": 80000.0,
+      "roi": 1.9551283124999999,
+      "revenue": 156410.26499999998,
+      "grade": null,
+      "label": "Paid social 2.0",
+      "faded": true,
+      "dashed": false
+     }
+    ],
+    "be": 2.5,
+    "yticks": [
+     [
+      0.5,
+      "0.5"
+     ],
+     [
+      1,
+      "1"
+     ],
+     [
+      2.5,
+      "2.5"
+     ],
+     [
+      5,
+      "5"
+     ],
+     [
+      10,
+      "10"
+     ]
+    ],
+    "ymin": 0.3,
+    "ymax": 14.0,
+    "xmax": 200000,
+    "xticks": [
+     [
+      0,
+      "0"
+     ],
+     [
+      50000,
+      "50k"
+     ],
+     [
+      100000,
+      "100k"
+     ],
+     [
+      150000,
+      "150k"
+     ],
+     [
+      200000,
+      "200k"
+     ]
+    ],
+    "xlabel": "Spend over the period (USD)",
+    "ylabel": "Revenue per $1, middle of the models (log scale)",
+    "side": [
+     [
+      "How to read it",
+      "Higher is a better return per dollar; further right is more spend; bigger bubbles drove more revenue."
+     ],
+     [
+      "",
+      "Faded bubbles are graded C or D: use them to choose tests, not to move money. Dashed outlines are D: the data can't separate them yet."
+     ],
+     [
+      "So what",
+      "Paid search sits furthest above the line. TV holds 53% of budget below it. Both are worth testing first because they move the most money."
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "8"
+   },
+   "footnotes": [
+    "Profit breakeven 2.50 at a 40% margin (setting)."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "diverge",
+   "section": "business",
+   "kicker": "MODELS CROSS-CHECKED",
+   "headline": "The models' ranges are too wide to compare on any channel; tests have to decide.",
+   "headline_rule": "diverge.agreement_rule",
+   "data": {
+    "chart": "dot_log_x",
+    "rows": [
+     {
+      "channel": "TV",
+      "tag": [
+       "not compared",
+       "#64748B"
+      ],
+      "points": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 2.7597506249999997
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 1.3193845499999999
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "value": 1.3021653
+       }
+      ]
+     },
+     {
+      "channel": "Paid search",
+      "tag": [
+       "not compared",
+       "#64748B"
+      ],
+      "points": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 3.4284807500000003
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 3.81651745
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "value": 3.555383
+       }
+      ]
+     },
+     {
+      "channel": "Paid social",
+      "tag": [
+       "not compared",
+       "#64748B"
+      ],
+      "points": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "value": 2.059643125
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 1.9551283124999999
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "value": 1.908606
+       }
+      ]
+     }
+    ],
+    "xticks": [
+     [
+      0.5,
+      "0.5"
+     ],
+     [
+      1,
+      "1"
+     ],
+     [
+      2,
+      "2"
+     ],
+     [
+      5,
+      "5"
+     ],
+     [
+      10,
+      "10"
+     ],
+     [
+      30,
+      "30"
+     ]
+    ],
+    "xmin": 0.3,
+    "xmax": 40.0,
+    "xlabel": "Revenue per $1, most likely value per model (log scale)",
+    "legend": [
+     [
+      "PyMC-Marketing",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
+     ],
+     [
+      "Robyn",
+      "#DB2777"
+     ]
+    ],
+    "side": [
+     [
+      "Why several models",
+      "Each engine makes different assumptions. Where they land close together, the answer doesn't depend on one model's quirks."
+     ],
+     [
+      "Agreement isn't proof",
+      "All of them can share a blind spot. A grade rises only with evidence the models don't share, such as a test."
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "9"
+   },
+   "footnotes": [
+    "Diverge / agree / too wide to compare: the grades' agreement rule on the models' 90% ranges."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "curves",
+   "section": "business",
+   "kicker": "DIMINISHING RETURNS",
+   "headline": "The next dollar of paid search still returns about $2; the next dollar of TV returns about 72 cents.",
+   "headline_rule": "curves.next_dollar",
+   "data": {
+    "panels": [
+     {
+      "chart": "line_xy",
+      "channel": "Paid search",
+      "grade": null,
+      "lines": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "x": [
+         0.0,
+         7500.0,
+         15000.0,
+         22500.0,
+         30000.0,
+         37500.0,
+         45000.0,
+         52500.0,
+         60000.0,
+         67500.0,
+         75000.0,
+         82500.0,
+         90000.0,
+         97500.0,
+         105000.0,
+         112500.0,
+         120000.0,
+         127500.0,
+         135000.0,
+         142500.0,
+         150000.0,
+         157500.0,
+         165000.0,
+         172500.0,
+         180000.0,
+         187500.0,
+         195000.0,
+         202500.0,
+         210000.0,
+         217500.0,
+         225000.0,
+         232500.0,
+         240000.0,
+         247500.0,
+         255000.0,
+         262500.0,
+         270000.0,
+         277500.0,
+         285000.0,
+         292500.0,
+         300000.0
+        ],
+        "y": [
+         0.0,
+         38215.3125,
+         74700.44117647059,
+         109214.17279411768,
+         141515.29411764705,
+         171362.5919117647,
+         198514.85294117648,
+         222811.84122355835,
+         245161.40249203128,
+         265947.34089756594,
+         285253.64024920313,
+         303164.2843559838,
+         319763.25702694873,
+         335134.5420711388,
+         349488.8559739501,
+         363216.99924855976,
+         376211.90214577946,
+         388330.60916757124,
+         399430.1648158971,
+         409367.61359271937,
+         418000.0,
+         425759.39194915246,
+         433090.55932203383,
+         439869.59957627126,
+         445972.61016949156,
+         451275.68855932204,
+         455654.9322033898,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0,
+         458000.0
+        ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         7500.0,
+         15000.0,
+         22500.0,
+         30000.0,
+         37500.0,
+         45000.0,
+         52500.0,
+         60000.0,
+         67500.0,
+         75000.0,
+         82500.0,
+         90000.0,
+         97500.0,
+         105000.0,
+         112500.0,
+         120000.0,
+         127500.0,
+         135000.0,
+         142500.0,
+         150000.0,
+         157500.0,
+         165000.0,
+         172500.0,
+         180000.0,
+         187500.0,
+         195000.0,
+         202500.0,
+         210000.0,
+         217500.0,
+         225000.0,
+         232500.0,
+         240000.0,
+         247500.0,
+         255000.0,
+         262500.0,
+         270000.0,
+         277500.0,
+         285000.0,
+         292500.0,
+         300000.0
+        ],
+        "y": [
+         0.0,
+         38958.80357142857,
+         76179.0,
+         111426.26785714287,
+         144466.2857142857,
+         175064.73214285713,
+         202987.2857142857,
+         228081.97619047615,
+         251269.3333333333,
+         272907.8333333333,
+         293047.61904761905,
+         311738.8333333333,
+         329031.61904761905,
+         344976.11904761905,
+         359782.8571428572,
+         373928.5714285714,
+         387302.85714285716,
+         399751.42857142864,
+         411119.99999999994,
+         421254.2857142857,
+         430000.0,
+         437827.49999999994,
+         445219.99999999994,
+         452042.5,
+         458160.0,
+         463437.5,
+         467740.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0,
+         470000.0
+        ]
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "x": [
+         0.0,
+         7500.0,
+         15000.0,
+         22500.0,
+         30000.0,
+         37500.0,
+         45000.0,
+         52500.0,
+         60000.0,
+         67500.0,
+         75000.0,
+         82500.0,
+         90000.0,
+         97500.0,
+         105000.0,
+         112500.0,
+         120000.0,
+         127500.0,
+         135000.0,
+         142500.0,
+         150000.0,
+         157500.0,
+         165000.0,
+         172500.0,
+         180000.0,
+         187500.0,
+         195000.0,
+         202500.0,
+         210000.0,
+         217500.0,
+         225000.0,
+         232500.0,
+         240000.0,
+         247500.0,
+         255000.0,
+         262500.0,
+         270000.0,
+         277500.0,
+         285000.0,
+         292500.0,
+         300000.0
+        ],
+        "y": [
+         0.0,
+         40049.35299295775,
+         78275.80985915494,
+         114421.96742957749,
+         148230.42253521128,
+         179443.77200704225,
+         207804.61267605633,
+         233134.46364231902,
+         256323.65542089744,
+         277810.9245004913,
+         297749.7543399934,
+         316293.6283982968,
+         333596.0301342942,
+         349810.4430068784,
+         365216.446511628,
+         380186.1918604651,
+         394499.4604651163,
+         407896.86395348836,
+         420119.0139534884,
+         430906.52209302323,
+         440000.0,
+         447990.9124999999,
+         455534.29999999993,
+         462466.13750000007,
+         468622.4,
+         473839.0625,
+         477952.1,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0,
+         480000.0
+        ]
+       }
+      ],
+      "xmax": 300000.0,
+      "ymax": 504000.0,
+      "today": 100000.0,
+      "today_label": "today 100k",
+      "xticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        150000.0,
+        "150k"
+       ],
+       [
+        300000.0,
+        "300k"
+       ]
+      ],
+      "yticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        252000.0,
+        "252k"
+       ],
+       [
+        504000.0,
+        "504k"
+       ]
+      ],
+      "note": [
+       [
+        "Next $1 returns ",
+        false
+       ],
+       [
+        "1.92–2.15",
+        true
+       ],
+       [
+        " · average $1 returns 3.43–3.82",
+        false
+       ]
+      ]
+     },
+     {
+      "chart": "line_xy",
+      "channel": "TV",
+      "grade": null,
+      "lines": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "x": [
+         0.0,
+         15000.0,
+         30000.0,
+         45000.0,
+         60000.0,
+         75000.0,
+         90000.0,
+         105000.0,
+         120000.0,
+         135000.0,
+         150000.0,
+         165000.0,
+         180000.0,
+         195000.0,
+         210000.0,
+         225000.0,
+         240000.0,
+         255000.0,
+         270000.0,
+         285000.0,
+         300000.0,
+         315000.0,
+         330000.0,
+         345000.0,
+         360000.0,
+         375000.0,
+         390000.0,
+         405000.0,
+         420000.0,
+         435000.0,
+         450000.0,
+         465000.0,
+         480000.0,
+         495000.0,
+         510000.0,
+         525000.0,
+         540000.0,
+         555000.0,
+         570000.0,
+         585000.0,
+         600000.0
+        ],
+        "y": [
+         0.0,
+         53209.28571428572,
+         104760.0,
+         154536.42857142858,
+         202422.85714285716,
+         248303.57142857142,
+         292062.85714285716,
+         333598.961038961,
+         373086.7532467532,
+         410807.2727272727,
+         447012.987012987,
+         481956.3636363637,
+         515889.87012987025,
+         549065.9740259739,
+         581800.0,
+         614261.3636363635,
+         646109.0909090909,
+         676975.0,
+         706490.9090909091,
+         734288.6363636362,
+         760000.0,
+         782016.2499999999,
+         802929.9999999999,
+         822538.75,
+         840640.0,
+         857031.25,
+         871510.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0,
+         880000.0
+        ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         15000.0,
+         30000.0,
+         45000.0,
+         60000.0,
+         75000.0,
+         90000.0,
+         105000.0,
+         120000.0,
+         135000.0,
+         150000.0,
+         165000.0,
+         180000.0,
+         195000.0,
+         210000.0,
+         225000.0,
+         240000.0,
+         255000.0,
+         270000.0,
+         285000.0,
+         300000.0,
+         315000.0,
+         330000.0,
+         345000.0,
+         360000.0,
+         375000.0,
+         390000.0,
+         405000.0,
+         420000.0,
+         435000.0,
+         450000.0,
+         465000.0,
+         480000.0,
+         495000.0,
+         510000.0,
+         525000.0,
+         540000.0,
+         555000.0,
+         570000.0,
+         585000.0,
+         600000.0
+        ],
+        "y": [
+         0.0,
+         26468.4375,
+         51772.5,
+         75760.31250000001,
+         98280.0,
+         119179.6875,
+         138307.5,
+         155576.38392857142,
+         171702.85714285713,
+         186874.6875,
+         201026.7857142857,
+         214094.0625,
+         226011.4285714286,
+         236713.79464285713,
+         246307.1428571429,
+         255290.17857142858,
+         263657.1428571429,
+         271359.8214285715,
+         278350.0,
+         284579.4642857143,
+         290000.0,
+         294892.1875,
+         299512.5,
+         303776.5625,
+         307600.0,
+         310898.4375,
+         313587.5,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0,
+         315000.0
+        ]
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "x": [
+         0.0,
+         15000.0,
+         30000.0,
+         45000.0,
+         60000.0,
+         75000.0,
+         90000.0,
+         105000.0,
+         120000.0,
+         135000.0,
+         150000.0,
+         165000.0,
+         180000.0,
+         195000.0,
+         210000.0,
+         225000.0,
+         240000.0,
+         255000.0,
+         270000.0,
+         285000.0,
+         300000.0,
+         315000.0,
+         330000.0,
+         345000.0,
+         360000.0,
+         375000.0,
+         390000.0,
+         405000.0,
+         420000.0,
+         435000.0,
+         450000.0,
+         465000.0,
+         480000.0,
+         495000.0,
+         510000.0,
+         525000.0,
+         540000.0,
+         555000.0,
+         570000.0,
+         585000.0,
+         600000.0
+        ],
+        "y": [
+         0.0,
+         30835.384615384617,
+         60175.38461538462,
+         87770.76923076925,
+         113372.30769230769,
+         136730.76923076922,
+         157596.92307692306,
+         175820.86538461535,
+         192504.61538461538,
+         207983.75,
+         222211.53846153847,
+         235141.25,
+         246726.15384615387,
+         256919.51923076922,
+         265870.7692307693,
+         274170.67307692306,
+         281821.53846153844,
+         288776.6346153846,
+         294989.23076923075,
+         300412.5961538461,
+         305000.0,
+         309072.7163461539,
+         312918.2692307692,
+         316439.3028846154,
+         319538.46153846156,
+         322118.38942307694,
+         324081.73076923075,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0,
+         325000.0
+        ]
+       }
+      ],
+      "xmax": 600000.0,
+      "ymax": 924000.0,
+      "today": 200000.0,
+      "today_label": "today 200k",
+      "xticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        300000.0,
+        "300k"
+       ],
+       [
+        600000.0,
+        "600k"
+       ]
+      ],
+      "yticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        462000.0,
+        "462k"
+       ],
+       [
+        924000.0,
+        "924k"
+       ]
+      ],
+      "note": [
+       [
+        "Next $1 returns ",
+        false
+       ],
+       [
+        "0.60–2.18",
+        true
+       ],
+       [
+        " · average $1 returns 1.30–2.76",
+        false
+       ]
+      ]
+     },
+     {
+      "chart": "line_xy",
+      "channel": "Paid social",
+      "grade": null,
+      "lines": [
+       {
+        "engine": "pymc",
+        "colour": "#6D28D9",
+        "x": [
+         0.0,
+         6000.0,
+         12000.0,
+         18000.0,
+         24000.0,
+         30000.0,
+         36000.0,
+         42000.0,
+         48000.0,
+         54000.0,
+         60000.0,
+         66000.0,
+         72000.0,
+         78000.0,
+         84000.0,
+         90000.0,
+         96000.0,
+         102000.0,
+         108000.0,
+         114000.0,
+         120000.0,
+         126000.0,
+         132000.0,
+         138000.0,
+         144000.0,
+         150000.0,
+         156000.0,
+         162000.0,
+         168000.0,
+         174000.0,
+         180000.0,
+         186000.0,
+         192000.0,
+         198000.0,
+         204000.0,
+         210000.0,
+         216000.0,
+         222000.0,
+         228000.0,
+         234000.0,
+         240000.0
+        ],
+        "y": [
+         0.0,
+         17098.285714285714,
+         33552.0,
+         49299.42857142858,
+         64278.857142857145,
+         78428.57142857143,
+         91686.85714285714,
+         104019.08333333331,
+         115724.19047619046,
+         126875.58333333331,
+         137440.4761904762,
+         147386.08333333334,
+         156679.61904761908,
+         165288.2976190476,
+         173280.1848739496,
+         180932.5105042017,
+         188200.0672268908,
+         195011.72478991598,
+         201296.35294117645,
+         206982.8214285714,
+         212000.0,
+         216556.24999999997,
+         220867.6470588235,
+         224874.6323529412,
+         228517.64705882355,
+         231737.13235294117,
+         234473.5294117647,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0,
+         236000.0
+        ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         6000.0,
+         12000.0,
+         18000.0,
+         24000.0,
+         30000.0,
+         36000.0,
+         42000.0,
+         48000.0,
+         54000.0,
+         60000.0,
+         66000.0,
+         72000.0,
+         78000.0,
+         84000.0,
+         90000.0,
+         96000.0,
+         102000.0,
+         108000.0,
+         114000.0,
+         120000.0,
+         126000.0,
+         132000.0,
+         138000.0,
+         144000.0,
+         150000.0,
+         156000.0,
+         162000.0,
+         168000.0,
+         174000.0,
+         180000.0,
+         186000.0,
+         192000.0,
+         198000.0,
+         204000.0,
+         210000.0,
+         216000.0,
+         222000.0,
+         228000.0,
+         234000.0,
+         240000.0
+        ],
+        "y": [
+         0.0,
+         16216.2890625,
+         31827.1875,
+         46775.74218750001,
+         61005.0,
+         74458.0078125,
+         87077.8125,
+         98828.02911931816,
+         109938.18181818181,
+         120493.24928977274,
+         130500.71022727272,
+         139968.04332386365,
+         148902.7272727273,
+         157312.24076704544,
+         165278.44155844155,
+         173003.24675324676,
+         180412.46753246753,
+         187411.42857142858,
+         193905.45454545453,
+         199799.8701298701,
+         205000.0,
+         209715.3571428571,
+         214179.99999999997,
+         218336.07142857145,
+         222125.71428571432,
+         225491.07142857142,
+         228374.2857142857,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0,
+         230000.0
+        ]
+       },
+       {
+        "engine": "robyn",
+        "colour": "#DB2777",
+        "x": [
+         0.0,
+         6000.0,
+         12000.0,
+         18000.0,
+         24000.0,
+         30000.0,
+         36000.0,
+         42000.0,
+         48000.0,
+         54000.0,
+         60000.0,
+         66000.0,
+         72000.0,
+         78000.0,
+         84000.0,
+         90000.0,
+         96000.0,
+         102000.0,
+         108000.0,
+         114000.0,
+         120000.0,
+         126000.0,
+         132000.0,
+         138000.0,
+         144000.0,
+         150000.0,
+         156000.0,
+         162000.0,
+         168000.0,
+         174000.0,
+         180000.0,
+         186000.0,
+         192000.0,
+         198000.0,
+         204000.0,
+         210000.0,
+         216000.0,
+         222000.0,
+         228000.0,
+         234000.0,
+         240000.0
+        ],
+        "y": [
+         0.0,
+         15132.308467741936,
+         29752.016129032258,
+         43818.29637096775,
+         57290.32258064517,
+         70127.26814516129,
+         82288.30645161291,
+         93754.53143667859,
+         104765.63918757466,
+         115354.59640083634,
+         125465.57646356036,
+         135042.7527628435,
+         144030.29868578256,
+         152372.38761947432,
+         160119.24626865672,
+         167553.36598258707,
+         174631.96019900497,
+         181285.47481343284,
+         187444.35572139302,
+         193039.04881840793,
+         198000.0,
+         202519.28451492536,
+         206798.97761194027,
+         210784.52518656716,
+         214421.37313432837,
+         217654.96735074627,
+         220430.75373134328,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0,
+         222000.0
+        ]
+       }
+      ],
+      "xmax": 240000.0,
+      "ymax": 247800.0,
+      "today": 80000.0,
+      "today_label": "today 80.0k",
+      "xticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        120000.0,
+        "120k"
+       ],
+       [
+        240000.0,
+        "240k"
+       ]
+      ],
+      "yticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        123900.0,
+        "124k"
+       ],
+       [
+        247800.0,
+        "248k"
+       ]
+      ],
+      "note": [
+       [
+        "Next $1 returns ",
+        false
+       ],
+       [
+        "1.29–1.33",
+        true
+       ],
+       [
+        " · average $1 returns 1.91–2.06",
+        false
+       ]
+      ]
+     }
+    ],
+    "xlabel": "Spend over the period → revenue driven",
+    "legend": [
+     [
+      "PyMC-Marketing",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
+     ],
+     [
+      "Robyn",
+      "#DB2777"
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "10"
+   },
+   "footnotes": [
+    "Each line is one model's response curve; the middle value across models is quoted in the headline."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "scenarios",
+   "section": "business",
+   "kicker": "BUDGET SCENARIOS · ALL REGIONS",
+   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+43.8k over the period).",
+   "headline_rule": "scenarios.most_profit",
+   "data": {
+    "cards": [
+     {
+      "name": "Budget cut",
+      "sub": "20% less budget; each channel kept between 0.5× and 1.0× of today's spend",
+      "colour": "#B91C1C",
+      "scope": "national",
+      "preset_key": "cut",
+      "kpis": [
+       [
+        "Media budget / period",
+        "304k",
+        "-20% vs 380k",
+        null
+       ],
+       [
+        "Revenue change / period",
+        "-80.6k",
+        "90%: -186k to -41.6k",
+        "down"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+43.8k",
+        "+1.62k to +59.4k",
+        "up"
+       ]
+      ],
+      "engines": [
+       [
+        "PyMC-Marketing",
+        "-162k",
+        "#6D28D9"
+       ],
+       [
+        "Meridian",
+        "-72.3k",
+        "#2563EB"
+       ],
+       [
+        "Robyn",
+        "-60.8k",
+        "#DB2777"
+       ]
+      ],
+      "moves": [
+       [
+        "TV",
+        "-32%",
+        "down",
+        null
+       ],
+       [
+        "Paid social",
+        "-14%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Optimized flat",
+      "sub": "Same budget; each channel kept between 0.7× and 1.3× of today's spend",
+      "colour": "#0F766E",
+      "scope": "national",
+      "preset_key": "flat",
+      "kpis": [
+       [
+        "Media budget / period",
+        "380k",
+        "0% vs 380k",
+        null
+       ],
+       [
+        "Revenue change / period",
+        "+29.8k",
+        "90%: -26.9k to +49.7k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+11.9k",
+        "-10.8k to +19.9k",
+        "up"
+       ]
+      ],
+      "engines": [
+       [
+        "PyMC-Marketing",
+        "-13.8k",
+        "#6D28D9"
+       ],
+       [
+        "Meridian",
+        "+33.5k",
+        "#2563EB"
+       ],
+       [
+        "Robyn",
+        "+33.2k",
+        "#DB2777"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+30%",
+        "up",
+        null
+       ],
+       [
+        "TV",
+        "-15%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "tv"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Best case",
+      "sub": "20% more budget; each channel kept between 1.0× and 1.5× of today's spend",
+      "colour": "#2563EB",
+      "scope": "national",
+      "preset_key": "best",
+      "kpis": [
+       [
+        "Media budget / period",
+        "456k",
+        "+20% vs 380k",
+        null
+       ],
+       [
+        "Revenue change / period",
+        "+114k",
+        "90%: +92.7k to +138k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "-30.6k",
+        "-38.9k to -20.8k",
+        "down"
+       ]
+      ],
+      "engines": [
+       [
+        "PyMC-Marketing",
+        "+121k",
+        "#6D28D9"
+       ],
+       [
+        "Meridian",
+        "+116k",
+        "#2563EB"
+       ],
+       [
+        "Robyn",
+        "+104k",
+        "#DB2777"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+48%",
+        "up",
+        null
+       ],
+       [
+        "Paid social",
+        "+22%",
+        "up",
+        null
+       ],
+       [
+        "TV",
+        "+5%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "social",
+       "tv"
+      ],
+      "plan_kind": "unconstrained"
+     }
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "11"
+   },
+   "footnotes": [
+    "Over the period (an export gives no period length). Plans are optimised on the mean curve across three models and scored on every model's draws (90% ranges). D-graded moves are flagged: test first.",
+    "Robyn's part of each range is the spread across its candidate models, not a measure of uncertainty, so the ranges show how much those models differ too."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "roadmap",
+   "section": "business",
+   "kicker": "ROADMAP",
+   "headline": "Three steps turn directional answers into budget decisions within a year.",
+   "headline_rule": "roadmap.fixed_steps",
+   "data": {
+    "steps": [
+     {
+      "n": "1",
+      "when": "Next 90 days",
+      "items": [
+       "Confirm the product margin"
+      ],
+      "aim": "Aim: first test read"
+     },
+     {
+      "n": "2",
+      "when": "3–6 months",
+      "items": [
+       "Re-fit all three models with the test"
+      ],
+      "aim": "Aim: budget decisions on the tested channels"
+     },
+     {
+      "n": "3",
+      "when": "6–12 months",
+      "items": [
+       "A second channel test",
+       "Scenario planning on channels graded B or better",
+       "Quarterly re-fit"
+      ],
+      "aim": "Aim: most of spend at B or better"
+     }
+    ],
+    "note": "Expected outcomes are goals, not promises: each grade moves only when the evidence does.",
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "12"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "divider",
+   "section": "appendix",
+   "kicker": "APPENDIX",
+   "headline": "The detail behind the answers",
+   "headline_rule": "appendix.divider",
+   "data": {
+    "sub": "Data, model health and method, for the analytics team.",
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "13"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": true
+  },
+  {
+   "kind": "breakdown",
+   "section": "appendix",
+   "kicker": "A1 · REVENUE BREAKDOWN",
+   "headline": "Most revenue would happen without media; the models put media's share at 31%–43%.",
+   "headline_rule": "a1.media_share_range",
+   "data": {
+    "chart": "stacked_column_100",
+    "models": [
+     {
+      "name": "PyMC-Marketing",
+      "colour": "#6D28D9",
+      "media": 0.42682609800000004,
+      "media_text": "Media 43%",
+      "base_text": "Base 57%"
+     },
+     {
+      "name": "Meridian",
+      "colour": "#2563EB",
+      "media": 0.31022565999999996,
+      "media_text": "Media 31%",
+      "base_text": "Base 69%"
+     },
+     {
+      "name": "Robyn",
+      "colour": "#DB2777",
+      "media": 0.309069152,
+      "media_text": "Media 31%",
+      "base_text": "Base 69%"
+     }
+    ],
+    "regions": [],
+    "regions_title": "",
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "14"
+   },
+   "footnotes": [
+    "Base = revenue the models attribute to everything except paid media: seasonality, price, promotion, availability, distribution, trend and brand. Shares use each model's total over the full period."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL",
+   "headline": "The flat plan moves money from TV to paid search.",
+   "headline_rule": "a7.where_money_moves",
+   "data": {
+    "columns": [
+     {
+      "label": "Channel",
+      "w": 0.17
+     },
+     {
+      "label": "Today / period",
+      "w": 0.09,
+      "align": "end"
+     },
+     {
+      "label": "Budget cut",
+      "w": 0.21,
+      "align": "end"
+     },
+     {
+      "label": "Optimized flat",
+      "w": 0.21,
+      "align": "end"
+     },
+     {
+      "label": "Best case",
+      "w": 0.21,
+      "align": "end"
+     },
+     {
+      "label": "Next $1 returns",
+      "w": 0.11,
+      "align": "end"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "TV",
+        "chip": null,
+        "bold": true
+       },
+       {
+        "t": "200k"
+       },
+       {
+        "t": "135k",
+        "sub": "-32%",
+        "tone": "down",
+        "scope": "national",
+        "channel": "tv",
+        "preset_key": "cut",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "170k",
+        "sub": "-15%",
+        "tone": "down",
+        "scope": "national",
+        "channel": "tv",
+        "preset_key": "flat",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "210k",
+        "sub": "+5%",
+        "tone": "up",
+        "scope": "national",
+        "channel": "tv",
+        "preset_key": "best",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "0.72"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Paid search",
+        "chip": null,
+        "bold": true
+       },
+       {
+        "t": "100k"
+       },
+       {
+        "t": "100k",
+        "sub": "0%",
+        "tone": null,
+        "scope": "national",
+        "channel": "search",
+        "preset_key": "cut",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "130k",
+        "sub": "+30%",
+        "tone": "up",
+        "scope": "national",
+        "channel": "search",
+        "preset_key": "flat",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "148k",
+        "sub": "+48%",
+        "tone": "up",
+        "scope": "national",
+        "channel": "search",
+        "preset_key": "best",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "2.05"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Paid social",
+        "chip": null,
+        "bold": true
+       },
+       {
+        "t": "80.0k"
+       },
+       {
+        "t": "68.7k",
+        "sub": "-14%",
+        "tone": "down",
+        "scope": "national",
+        "channel": "social",
+        "preset_key": "cut",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "79.7k",
+        "sub": "0%",
+        "tone": null,
+        "scope": "national",
+        "channel": "social",
+        "preset_key": "flat",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "97.7k",
+        "sub": "+22%",
+        "tone": "up",
+        "scope": "national",
+        "channel": "social",
+        "preset_key": "best",
+        "plan_kind": "unconstrained"
+       },
+       {
+        "t": "1.33"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Total",
+        "bold": true
+       },
+       {
+        "t": "380k"
+       },
+       {
+        "t": "304k"
+       },
+       {
+        "t": "380k"
+       },
+       {
+        "t": "456k"
+       },
+       {
+        "t": ""
+       }
+      ],
+      "total": true
+     }
+    ],
+    "below": [],
+    "size": 15,
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "15"
+   },
+   "footnotes": [
+    "Each scenario keeps every channel within its band so no plan strays far from spend the data has seen.",
+    "Costs are revenue over the period, scored on every model's draws; profit at a 40% margin is the margin times the revenue figure (spend is the same in both plans).",
+    "Robyn's part of each range is the spread across its candidate models, not a measure of uncertainty, so the ranges show how much those models differ too."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "A7b · DO THE ENGINES AGREE ON THE ALLOCATION?",
+   "headline": "The engines disagree on three channels; the largest split is TV, where PyMC-Marketing would add 33.5k and Robyn cut 54.0k.",
+   "headline_rule": "a7b.verdict_counts_and_largest_split",
+   "data": {
+    "columns": [
+     {
+      "label": "Channel",
+      "w": 0.18823529411764706
+     },
+     {
+      "label": "PyMC-Marketing",
+      "w": 0.15294117647058822,
+      "align": "end"
+     },
+     {
+      "label": "Meridian",
+      "w": 0.15294117647058822,
+      "align": "end"
+     },
+     {
+      "label": "Robyn",
+      "w": 0.15294117647058822,
+      "align": "end"
+     },
+     {
+      "label": "Verdict",
+      "w": 0.16470588235294117
+     },
+     {
+      "label": "Rank of money added",
+      "w": 0.18823529411764706,
+      "align": "end"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "TV",
+        "chip": null,
+        "bold": true
+       },
+       {
+        "t": "+33.5k",
+        "sub": "up",
+        "tone": "up"
+       },
+       {
+        "t": "-54.0k",
+        "sub": "down",
+        "tone": "down"
+       },
+       {
+        "t": "-54.0k",
+        "sub": "down",
+        "tone": "down"
+       },
+       {
+        "t": "disagree",
+        "bold": true,
+        "tone": "down"
+       },
+       {
+        "t": "1 / 3 / 3"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Paid search",
+        "chip": null,
+        "bold": true
+       },
+       {
+        "t": "-9.49k",
+        "sub": "down",
+        "tone": "down"
+       },
+       {
+        "t": "+30.0k",
+        "sub": "up",
+        "tone": "up"
+       },
+       {
+        "t": "+30.0k",
+        "sub": "up",
+        "tone": "up"
+       },
+       {
+        "t": "disagree",
+        "bold": true,
+        "tone": "down"
+       },
+       {
+        "t": "2 / 1 / 1"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Paid social",
+        "chip": null,
+        "bold": true
+       },
+       {
+        "t": "-24.0k",
+        "sub": "down",
+        "tone": "down"
+       },
+       {
+        "t": "+24.0k",
+        "sub": "up",
+        "tone": "up"
+       },
+       {
+        "t": "+24.0k",
+        "sub": "up",
+        "tone": "up"
+       },
+       {
+        "t": "disagree",
+        "bold": true,
+        "tone": "down"
+       },
+       {
+        "t": "3 / 2 / 2"
+       }
+      ]
+     }
+    ],
+    "side": [
+     [
+      "Each plan scored under every engine",
+      "Revenue change over the period, median (90% range). Each row is one engine's own optimum; columns score it."
+     ],
+     [
+      "PyMC-Marketing's plan",
+      "PyMC-Marketing +16.1k (-6.73k to +40.9k); Meridian -36.1k (-57.6k to -13.9k); Robyn -35.6k (-50.5k to -23.2k). Loses under Meridian and Robyn."
+     ],
+     [
+      "Meridian's plan",
+      "PyMC-Marketing -41.5k (-75.5k to -8.48k); Meridian +41.6k (+10.3k to +72.6k); Robyn +38.3k (+19.8k to +67.5k). Loses under PyMC-Marketing."
+     ],
+     [
+      "Robyn's plan",
+      "PyMC-Marketing -41.5k (-75.5k to -8.48k); Meridian +41.6k (+10.3k to +72.6k); Robyn +38.3k (+19.8k to +67.5k). Loses under PyMC-Marketing."
+     ]
+    ],
+    "table_w": 0.62,
+    "size": 15,
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "16"
+   },
+   "footnotes": [
+    "Each engine's own optimum under \"Optimized flat\". Direction: up, down, or hold (within ±5% of today's spend). Agree: same direction and sizes within a factor of 1.5; same direction: only the direction matches. Rank: where each engine puts the channel in its order of money added (1 = most)."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "hbars",
+   "section": "appendix",
+   "kicker": "A8 · REVENUE DRIVEN BY CHANNEL",
+   "headline": "Paid search likely drove the most revenue of any channel; TV, your largest budget, drove 264k against 356k.",
+   "headline_rule": "a8.top_vs_largest",
+   "data": {
+    "chart": "range_rows",
+    "panels": [
+     {
+      "rows": [
+       {
+        "label": "Paid search",
+        "chip": null,
+        "value": 355538.3,
+        "lo": 342848.075,
+        "hi": 381651.745,
+        "text": "343k–382k",
+        "colour": "#0F766E"
+       },
+       {
+        "label": "TV",
+        "chip": null,
+        "value": 263876.91,
+        "lo": 260433.06,
+        "hi": 551950.1249999999,
+        "text": "260k–552k",
+        "colour": "#0F766E"
+       },
+       {
+        "label": "Paid social",
+        "chip": null,
+        "value": 156410.26499999998,
+        "lo": 152688.48,
+        "hi": 164771.45,
+        "text": "153k–165k",
+        "colour": "#0F766E"
+       }
+      ],
+      "xmax": 579547.6312499999,
+      "label_w": 250,
+      "text_w": 170,
+      "ticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        200000,
+        "200k"
+       ],
+       [
+        400000,
+        "400k"
+       ]
+      ]
+     }
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "17"
+   },
+   "footnotes": [
+    "Bar: middle of the models. Whiskers: lowest to highest model. Revenue over the full period."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "deepdive",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 1 OF 3",
+   "headline": "TV returns 1.30–2.76 per $1, around profit breakeven.",
+   "headline_rule": "deepdive.range_and_grade",
+   "data": {
+    "chart": "line_xy",
+    "kpis": [
+     [
+      "Spend, whole period",
+      "200k",
+      "53% of media"
+     ],
+     [
+      "Revenue driven",
+      "260k–552k",
+      "range of the three models"
+     ],
+     [
+      "Next $1 returns",
+      "0.72",
+      "middle of the models"
+     ],
+     [
+      "Weeks on air",
+      "–",
+      ""
+     ]
+    ],
+    "by_model": [
+     [
+      "PyMC-Marketing",
+      "2.76 (2.29–3.47)",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "1.32 (0.92–1.98)",
+      "#2563EB"
+     ],
+     [
+      "Robyn",
+      "1.30 (0.84–1.81)",
+      "#DB2777"
+     ]
+    ],
+    "grade": null,
+    "grade_text": "",
+    "regions": [],
+    "weekly": {
+     "series": [],
+     "ymax": 1,
+     "yticks": [],
+     "xticks": []
+    },
+    "regions_text": null,
+    "weekly_legend": [],
+    "weekly_title": "Weekly spend, all regions",
+    "vendors": null,
+    "funnel": null,
+    "curve": {
+     "series": [
+      {
+       "name": "PyMC-Marketing",
+       "colour": "#6D28D9",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        320000.0,
+        560000.0,
+        760000.0,
+        880000.0
+       ],
+       "sw": 2.2
+      },
+      {
+       "name": "Meridian",
+       "colour": "#2563EB",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        150000.0,
+        240000.0,
+        290000.0,
+        315000.0
+       ],
+       "sw": 2.2
+      },
+      {
+       "name": "Robyn",
+       "colour": "#DB2777",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        170000.0,
+        260000.0,
+        305000.0,
+        325000.0
+       ],
+       "sw": 2.2
+      }
+     ],
+     "ymax": 950400.0000000001,
+     "xticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.5,
+       "200k"
+      ],
+      [
+       1.0,
+       "400k"
+      ]
+     ],
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       500000,
+       "500k"
+      ]
+     ],
+     "today": 0.5,
+     "today_label": "today 200k"
+    },
+    "curve_note": "Spend (USD, whole period) → revenue driven, each model's mean curve.",
+    "strip": [
+     [
+      "PERFORMANCE",
+      "Clears profit breakeven in some models but not others."
+     ],
+     [
+      "SATURATION",
+      "The next dollar returns 0.72 against an average of 1.32: returns are flattening."
+     ],
+     [
+      "DATA",
+      "Its spend varies on its own, so the models can separate it."
+     ],
+     [
+      "IMPLICATION",
+      "Use to choose tests."
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "18"
+   },
+   "footnotes": [
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "deepdive",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 2 OF 3",
+   "headline": "Paid search returns 3.43–3.82 per $1, above profit breakeven in every model.",
+   "headline_rule": "deepdive.range_and_grade",
+   "data": {
+    "chart": "line_xy",
+    "kpis": [
+     [
+      "Spend, whole period",
+      "100k",
+      "26% of media"
+     ],
+     [
+      "Revenue driven",
+      "343k–382k",
+      "range of the three models"
+     ],
+     [
+      "Next $1 returns",
+      "2.05",
+      "middle of the models"
+     ],
+     [
+      "Weeks on air",
+      "–",
+      ""
+     ]
+    ],
+    "by_model": [
+     [
+      "PyMC-Marketing",
+      "3.43 (2.79–4.11)",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "3.82 (3.18–4.43)",
+      "#2563EB"
+     ],
+     [
+      "Robyn",
+      "3.56 (3.16–3.93)",
+      "#DB2777"
+     ]
+    ],
+    "grade": null,
+    "grade_text": "",
+    "regions": [],
+    "weekly": {
+     "series": [],
+     "ymax": 1,
+     "yticks": [],
+     "xticks": []
+    },
+    "regions_text": null,
+    "weekly_legend": [],
+    "weekly_title": "Weekly spend, all regions",
+    "vendors": null,
+    "funnel": null,
+    "curve": {
+     "series": [
+      {
+       "name": "PyMC-Marketing",
+       "colour": "#6D28D9",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        215000.0,
+        340000.0,
+        418000.0,
+        458000.0
+       ],
+       "sw": 2.2
+      },
+      {
+       "name": "Meridian",
+       "colour": "#2563EB",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        220000.0,
+        350000.0,
+        430000.0,
+        470000.0
+       ],
+       "sw": 2.2
+      },
+      {
+       "name": "Robyn",
+       "colour": "#DB2777",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        225000.0,
+        355000.0,
+        440000.0,
+        480000.0
+       ],
+       "sw": 2.2
+      }
+     ],
+     "ymax": 518400.00000000006,
+     "xticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.5,
+       "100k"
+      ],
+      [
+       1.0,
+       "200k"
+      ]
+     ],
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       200000,
+       "200k"
+      ],
+      [
+       400000,
+       "400k"
+      ]
+     ],
+     "today": 0.5,
+     "today_label": "today 100k"
+    },
+    "curve_note": "Spend (USD, whole period) → revenue driven, each model's mean curve.",
+    "strip": [
+     [
+      "PERFORMANCE",
+      "Clears profit breakeven (2.50) in every model."
+     ],
+     [
+      "SATURATION",
+      "The next dollar returns 2.05 against an average of 3.56: returns are flattening."
+     ],
+     [
+      "DATA",
+      "Its spend varies on its own, so the models can separate it."
+     ],
+     [
+      "IMPLICATION",
+      "Use to choose tests."
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "19"
+   },
+   "footnotes": [
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "deepdive",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 3 OF 3",
+   "headline": "Paid social returns 1.91–2.06 per $1, below profit breakeven in every model.",
+   "headline_rule": "deepdive.range_and_grade",
+   "data": {
+    "chart": "line_xy",
+    "kpis": [
+     [
+      "Spend, whole period",
+      "80.0k",
+      "21% of media"
+     ],
+     [
+      "Revenue driven",
+      "153k–165k",
+      "range of the three models"
+     ],
+     [
+      "Next $1 returns",
+      "1.33",
+      "middle of the models"
+     ],
+     [
+      "Weeks on air",
+      "–",
+      ""
+     ]
+    ],
+    "by_model": [
+     [
+      "PyMC-Marketing",
+      "2.06 (1.52–2.94)",
+      "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "1.96 (1.33–2.85)",
+      "#2563EB"
+     ],
+     [
+      "Robyn",
+      "1.91 (1.51–2.07)",
+      "#DB2777"
+     ]
+    ],
+    "grade": null,
+    "grade_text": "",
+    "regions": [],
+    "weekly": {
+     "series": [],
+     "ymax": 1,
+     "yticks": [],
+     "xticks": []
+    },
+    "regions_text": null,
+    "weekly_legend": [],
+    "weekly_title": "Weekly spend, all regions",
+    "vendors": null,
+    "funnel": null,
+    "curve": {
+     "series": [
+      {
+       "name": "PyMC-Marketing",
+       "colour": "#6D28D9",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        100000.0,
+        168000.0,
+        212000.0,
+        236000.0
+       ],
+       "sw": 2.2
+      },
+      {
+       "name": "Meridian",
+       "colour": "#2563EB",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        95000.0,
+        160000.0,
+        205000.0,
+        230000.0
+       ],
+       "sw": 2.2
+      },
+      {
+       "name": "Robyn",
+       "colour": "#DB2777",
+       "x": [
+        0.25,
+        0.5,
+        0.75,
+        1.0
+       ],
+       "y": [
+        90000.0,
+        155000.0,
+        198000.0,
+        222000.0
+       ],
+       "sw": 2.2
+      }
+     ],
+     "ymax": 254880.00000000003,
+     "xticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.625,
+       "100k"
+      ]
+     ],
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       100000,
+       "100k"
+      ],
+      [
+       200000,
+       "200k"
+      ]
+     ],
+     "today": 0.5,
+     "today_label": "today 80.0k"
+    },
+    "curve_note": "Spend (USD, whole period) → revenue driven, each model's mean curve.",
+    "strip": [
+     [
+      "PERFORMANCE",
+      "Earns back its cost in revenue in some models but not its profit at a 40% margin."
+     ],
+     [
+      "SATURATION",
+      "The next dollar returns 1.33 against an average of 1.96: returns are flattening."
+     ],
+     [
+      "DATA",
+      "Its spend varies on its own, so the models can separate it."
+     ],
+     [
+      "IMPLICATION",
+      "Use to choose tests."
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "20"
+   },
+   "footnotes": [
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "A10 · PRICE, PROMOTION & AVAILABILITY",
+   "headline": "How price, promotion and availability will be shown once the driver export is validated.",
+   "headline_rule": "a10.illustrative",
+   "data": {
+    "columns": [
+     {
+      "label": "Driver",
+      "w": 0.22
+     },
+     {
+      "label": "Effect",
+      "w": 0.1,
+      "align": "end"
+     },
+     {
+      "label": "90% range",
+      "w": 0.17,
+      "align": "end"
+     },
+     {
+      "label": "What it means",
+      "w": 0.51
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Price",
+        "bold": true
+       },
+       {
+        "t": "−1.2"
+       },
+       {
+        "t": "−1.5 to −0.9"
+       },
+       {
+        "t": "A 1% price rise costs about 1.2% of revenue",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Promotion depth",
+        "bold": true
+       },
+       {
+        "t": "+0.6"
+       },
+       {
+        "t": "+0.3 to +0.9"
+       },
+       {
+        "t": "Each extra point of discount adds 0.6% of revenue",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "On-shelf availability",
+        "bold": true
+       },
+       {
+        "t": "+1.4"
+       },
+       {
+        "t": "+1.0 to +1.8"
+       },
+       {
+        "t": "Each point of availability is worth 1.4% of revenue",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Distribution",
+        "bold": true
+       },
+       {
+        "t": "+0.5"
+       },
+       {
+        "t": "+0.1 to +0.9"
+       },
+       {
+        "t": "1% more stores carrying the product adds 0.5%",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Competitor media",
+        "bold": true
+       },
+       {
+        "t": "−0.08"
+       },
+       {
+        "t": "−0.15 to −0.01"
+       },
+       {
+        "t": "Doubling competitor spend costs about 5% of revenue",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Brand awareness",
+        "bold": true
+       },
+       {
+        "t": "+0.3"
+       },
+       {
+        "t": "+0.1 to +0.5"
+       },
+       {
+        "t": "Each awareness point adds 0.3% of revenue",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "21"
+   },
+   "footnotes": [
+    "Effects will come from the same models that measure media, so media is credited only after these drivers are accounted for. Each row will carry the agreement of the models, as the channel grades do."
+   ],
+   "banner": "ILLUSTRATIVE LAYOUT · values are examples, not this business · real values need the driver-contribution export",
+   "dark": false
+  },
+  {
+   "kind": "hbars",
+   "section": "appendix",
+   "kicker": "A14 · RETURNS BY CREATIVE",
+   "headline": "How returns by creative will be shown once the creative export is validated.",
+   "headline_rule": "a14.illustrative",
+   "data": {
+    "chart": "range_rows",
+    "panels": [
+     {
+      "rows": [
+       {
+        "label": "TV · brand story",
+        "value": 2.4,
+        "lo": 1.7,
+        "hi": 3.2,
+        "text": "2.4 (1.7–3.2)",
+        "chip": "B",
+        "colour": "#0F766E"
+       },
+       {
+        "label": "TV · offer-led",
+        "value": 1.9,
+        "lo": 1.2,
+        "hi": 2.7,
+        "text": "1.9 (1.2–2.7)",
+        "chip": "C",
+        "colour": "#0F766E"
+       },
+       {
+        "label": "Online video · brand story",
+        "value": 1.5,
+        "lo": 0.8,
+        "hi": 2.3,
+        "text": "1.5 (0.8–2.3)",
+        "chip": "C",
+        "colour": "#2563EB"
+       },
+       {
+        "label": "Online video · offer-led",
+        "value": 1.8,
+        "lo": 0.9,
+        "hi": 2.8,
+        "text": "1.8 (0.9–2.8)",
+        "chip": "C",
+        "colour": "#2563EB"
+       }
+      ],
+      "xmax": 4.0,
+      "label_w": 300,
+      "text_w": 130,
+      "ticks": [
+       [
+        0,
+        "0"
+       ],
+       [
+        1,
+        "1"
+       ],
+       [
+        2,
+        "2"
+       ],
+       [
+        3,
+        "3"
+       ],
+       [
+        4,
+        "4"
+       ]
+      ]
+     }
+    ],
+    "side": [
+     [
+      "How it's built",
+      "The hierarchical engine splits each channel by creative or message theme, sharing strength across them."
+     ],
+     [
+      "Grades",
+      "Each creative gets its own grade; creatives that always ran together are flagged, not ranked."
+     ],
+     [
+      "Use",
+      "Shift weight between creatives within a channel before moving budget between channels."
+     ],
+     [
+      "Status",
+      "The split model exists; its export to the report is stage 2, and these rows go live only when it passes validation."
+     ]
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "22"
+   },
+   "footnotes": [],
+   "banner": "ILLUSTRATIVE LAYOUT · values are examples, not this business · real values need the driver-contribution export",
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "A17 · MODEL HEALTH",
+   "headline": "One of three models passes the shared health standard and the rest are usable with caution.",
+   "headline_rule": "a17.pass_and_left_out",
+   "data": {
+    "columns": [
+     {
+      "label": "Model",
+      "w": 0.22
+     },
+     {
+      "label": "Status",
+      "w": 0.1
+     },
+     {
+      "label": "Verdict",
+      "w": 0.22
+     },
+     {
+      "label": "Max R-hat",
+      "w": 0.12,
+      "align": "end"
+     },
+     {
+      "label": "Divergences",
+      "w": 0.12,
+      "align": "end"
+     },
+     {
+      "label": "Media revenue per $1 (90%)",
+      "w": 0.22,
+      "align": "end"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "PyMC-Marketing",
+        "bold": true
+       },
+       {
+        "t": "PASS",
+        "bold": true,
+        "tone": "up"
+       },
+       {
+        "t": "Healthy"
+       },
+       {
+        "t": "1.010"
+       },
+       {
+        "t": "0"
+       },
+       {
+        "t": "2.81 (2.49–3.19)"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Meridian",
+        "bold": true
+       },
+       {
+        "t": "REVIEW",
+        "bold": true,
+        "tone": "warn"
+       },
+       {
+        "t": "Usable with caution"
+       },
+       {
+        "t": "1.040"
+       },
+       {
+        "t": "–"
+       },
+       {
+        "t": "2.04 (1.72–2.48)"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Robyn",
+        "bold": true
+       },
+       {
+        "t": "REVIEW",
+        "bold": true,
+        "tone": "warn"
+       },
+       {
+        "t": "Usable with caution"
+       },
+       {
+        "t": "undefined"
+       },
+       {
+        "t": "–"
+       },
+       {
+        "t": "2.03 (1.76–2.35)"
+       }
+      ]
+     }
+    ],
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "23"
+   },
+   "footnotes": [
+    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences under 1% of draws. A model that fails is never shown as a number, because a number on a page gets quoted."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "panels",
+   "section": "appendix",
+   "kicker": "A19 · METHOD & GLOSSARY",
+   "headline": "How the numbers in this report were made, and what the terms mean.",
+   "headline_rule": "a19.fixed",
+   "data": {
+    "panels": [
+     {
+      "title": "Three models",
+      "lines": [
+       "PyMC-Marketing, Meridian and Robyn fit the same data. Each makes different assumptions, so agreement means something."
+      ]
+     },
+     {
+      "title": "Health first",
+      "lines": [
+       "Every fit must pass one shared standard (R-hat, divergences, effective samples). A model that fails is left out of every number."
+      ]
+     },
+     {
+      "title": "Evidence grades",
+      "lines": [
+       "A: decision-grade. B: usable for budget moves. C: directional, choose tests with it. D: not decision-grade. Grades are set by fixed rules on agreement, identifiability and prior knowledge, never by the analyst."
+      ]
+     },
+     {
+      "title": "Experiments",
+      "lines": [
+       "Tests are designed to a sizing bar before any spend, read with two methods, and fed back into the models only if they pass the checks."
+      ]
+     },
+     {
+      "title": "Terms",
+      "lines": [
+       [
+        "Revenue per $1",
+        "Revenue the channel drove ÷ what it cost, over the period."
+       ],
+       [
+        "Next $1 returns",
+        "What one more dollar would bring at today's spend."
+       ],
+       [
+        "90% range",
+        "The models give 9-in-10 odds the true value is inside it."
+       ],
+       [
+        "Profit breakeven",
+        "Revenue per $1 needed to cover the cost at a 40% margin (2.50 = 1 ÷ margin)."
+       ],
+       [
+        "Base",
+        "Revenue the models attribute to everything except paid media."
+       ]
+      ]
+     },
+     {
+      "title": "Scenarios",
+      "lines": [
+       "Plans are solved on the models' mean curves within each scenario's bands and the business constraints, then scored on every draw. Funnel and regional splits use historical shares, not model estimates."
+      ]
+     }
+    ],
+    "cols": 3,
+    "footer": [
+     "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
+     "Demonstration on made-up exports · Rapid MMM"
+    ],
+    "page": "24"
+   },
+   "footnotes": [],
+   "banner": null,
+   "dark": false
+  }
+ ],
+ "notes": [
+  "context: left out (its input isn't in the run file).",
+  "investment: left out (its input isn't in the run file).",
+  "experiments: left out (its input isn't in the run file).",
+  "seasonality: left out (its input isn't in the run file).",
+  "calendar: left out (its input isn't in the run file).",
+  "regions_compared: left out (its input isn't in the run file).",
+  "regions_overview: left out (its input isn't in the run file).",
+  "region_returns: left out (its input isn't in the run file).",
+  "region_slides: left out (no model exports regions or the weekly data is missing).",
+  "funnel_view: left out (its input isn't in the run file).",
+  "effectiveness: left out (its input isn't in the run file).",
+  "vendors: left out (its input isn't in the run file).",
+  "creative_spend: left out (its input isn't in the run file).",
+  "register: left out (its input isn't in the run file).",
+  "data_checks: left out (its input isn't in the run file).",
+  "data_overview: left out (its input isn't in the run file)."
+ ]
+}

@@ -7,6 +7,13 @@ imported here (or by the server):
   effects with CRV3 cluster-robust errors by geo (methods/pyfixest_did.py).
 - ``causalpy``: Bayesian synthetic control (methods/causalpy_sc.py).
 
+With one treated geo, PyFixest's CRV3 errors can't be computed, so the
+frequentist method is ``placebo_did`` instead (v0.11): the same
+difference in differences, with its null from placebo assignments over
+the untreated geos and past windows (rapid_mmm.placebo_did, standard
+library, run in this process). The verdict and the two-method rule are
+unchanged.
+
 Which Python runs each: ``RAPID_MMM_PYFIXEST_PYTHON`` and
 ``RAPID_MMM_CAUSALPY_PYTHON``, else this one. CausalPy 0.9 needs PyMC < 6,
 so it usually has its own environment (see docs/experiments.md).
@@ -41,6 +48,7 @@ _MODULE = {"pyfixest": "rapid_mmm.methods.pyfixest_did", "causalpy": "rapid_mmm.
 _ENV = {"pyfixest": "RAPID_MMM_PYFIXEST_PYTHON", "causalpy": "RAPID_MMM_CAUSALPY_PYTHON"}
 _EXTRA = {"pyfixest": "pyfixest", "causalpy": "causalpy"}
 PRIMARY = "pyfixest"
+SINGLE_GEO = "placebo_did"   # the frequentist method when a lift test has one treated geo
 
 
 class MethodUnavailable(RuntimeError):
@@ -64,9 +72,48 @@ def single_method_note(analysis: Mapping) -> str | None:
         return None
     ran = ", ".join(analysis.get("methods") or {}) or "one method"
     return (f"Not registered for calibration: only {ran} ran, and calibration needs both "
-            "methods (pyfixest and causalpy) to agree. Read this as a readout. To calibrate on "
+            "methods (the frequentist one, pyfixest or for one treated geo placebo_did, and "
+            "causalpy) to agree. Read this as a readout. To calibrate on "
             "it anyway, make that a manual decision: register the result by hand, with the "
             "reason in its notes.")
+
+
+def planned_weeks(record: Mapping) -> int:
+    """The weeks a record's lift should cover: its measured weeks (test
+    weeks plus cool-down), else its test weeks, or the span of its own
+    dates when that is longer (a hand-entered record whose ``end_date``
+    includes a cool-down it doesn't count)."""
+    import datetime
+    n = int(record.get("measured_weeks")
+            or int(record["weeks"]) + int(record.get("cooldown_weeks") or 0))
+    if record.get("start_date") and record.get("end_date"):
+        span = (datetime.date.fromisoformat(record["end_date"])
+                - datetime.date.fromisoformat(record["start_date"])).days // 7 + 1
+        n = max(n, span)
+    return n
+
+
+def window_note(record: Mapping, analysis: Mapping) -> str | None:
+    """Why an analysis isn't registered because of its window, or None.
+
+    A revision's lift must cover the record's whole measured window, so
+    that calibration compares it with the same weeks of spend change and
+    carryover. A read that found fewer weeks (an interim read, or weeks
+    not yet in the geo data) or a different window is returned as a
+    readout, not registered (v0.11).
+    """
+    res = analysis.get("methods") or {}
+    if not res:
+        return None
+    want = planned_weeks(record)
+    reads = sorted({int(r["weeks"]) for r in res.values()})
+    if reads == [want]:
+        return None
+    read = "/".join(str(n) for n in reads)   # every method must read the whole window
+    return (f"Not registered for calibration: the analysis read {read} weeks and the record's "
+            f"measured window is {want} weeks (its test weeks plus any cool-down). Read this as "
+            "a readout; analyse again once the whole window is in the geo data, over the "
+            "record's own dates.")
 
 
 def cannot_run(method: str, groups: Mapping) -> str | None:
@@ -75,9 +122,8 @@ def cannot_run(method: str, groups: Mapping) -> str | None:
     PyFixest's CRV3 errors refit the model leaving out one geo at a time, so
     every group needs at least two geos: with one treated geo, leaving it out
     leaves the treatment term nothing to vary over and PyFixest stops on a
-    collinearity error. The inference isn't changed for v0.10.0; a readout
-    for a single treated geo (placebo over the untreated geos) is planned
-    for v0.11.
+    collinearity error. A lift test with one treated geo and at least two
+    untreated ones is read by ``placebo_did`` in its place (v0.11).
     """
     if method != "pyfixest":
         return None
@@ -86,9 +132,19 @@ def cannot_run(method: str, groups: Mapping) -> str | None:
         return None
     named = "; ".join(f"{len(v)} {g.replace('_', ' ')} geo ({', '.join(v) or 'none'})"
                       for g, v in small.items())
+    then = (" The placebo readout (placebo_did) reads it in PyFixest's place."
+            if placebo_applies(groups) else
+            " The placebo readout covers only a lift test with one treated geo and at least "
+            "two untreated ones, so no frequentist method reads this test.")
     return ("pyfixest: not run. Its cluster-robust errors (CRV3, by geo) need at least two "
-            f"geos in every group, and this test has {named}. A readout for a single "
-            "treated geo is planned for v0.11.")
+            f"geos in every group, and this test has {named}." + then)
+
+
+def placebo_applies(groups: Mapping) -> bool:
+    """Whether ``placebo_did`` can read the test: a lift test with one
+    treated geo and at least two untreated ones."""
+    return (set(groups) == {"treatment", "control"} and len(groups["treatment"]) == 1
+            and len(groups["control"]) >= 2)
 
 
 def interpreter(method: str, env: Mapping[str, str] | None = None) -> str:
@@ -98,7 +154,14 @@ def interpreter(method: str, env: Mapping[str, str] | None = None) -> str:
 
 def run_method(method: str, spec: dict, env: Mapping[str, str] | None = None,
                timeout: float = 3600) -> dict:
-    """Run one method in a subprocess and return its result."""
+    """Run one method and return its result: PyFixest and CausalPy in a
+    subprocess, ``placebo_did`` (standard library) in this process."""
+    if method == SINGLE_GEO:
+        from . import placebo_did
+        try:
+            return placebo_did.analyse(spec)
+        except (ValueError, OSError, KeyError) as e:
+            raise RuntimeError(f"{SINGLE_GEO} failed: {e}") from e
     if method not in METHODS:
         raise ValueError(f"method must be one of {', '.join(METHODS)}")
     py = interpreter(method, env)
@@ -149,9 +212,13 @@ def verdict(a: dict, b: dict) -> tuple[str, str]:
 def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end_date: str,
             methods: Sequence[str] = METHODS, ci_level: float = 0.9, seed: int = 0,
             pre_weeks: int = 26, sampling: Mapping | None = None,
-            env: Mapping[str, str] | None = None) -> dict:
+            env: Mapping[str, str] | None = None,
+            exclude_dates: Sequence[tuple[str, str]] = ()) -> dict:
     """Analyse a test laid out by ``design`` (design_experiment's output or
-    a registered record) on the geo data, from ``start_date`` to ``end_date``."""
+    a registered record) on the geo data, from ``start_date`` to ``end_date``.
+
+    ``exclude_dates``: (first, last) date ranges the placebo readout's past
+    windows must avoid, such as other tests' weeks."""
     groups = design["geos"]
     spec = {"csv": str((Path(base) / geo_spec["csv"]).resolve()),
             "date_column": geo_spec.get("date_column", "date"),
@@ -159,30 +226,68 @@ def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end
             "outcome_column": geo_spec.get("outcome_column", "revenue"),
             "groups": groups, "start_date": start_date, "end_date": end_date,
             "pre_weeks": pre_weeks, "ci_level": ci_level, "seed": seed,
-            "sampling": dict(sampling or {})}
+            "sampling": dict(sampling or {}),
+            "exclude_dates": [list(w) for w in exclude_dates]}
     results, errors = {}, {}
     only_unavailable = True
     for m in methods:
         why = cannot_run(m, groups)
         if why:
             errors[m], only_unavailable = why, False
-            continue
+            if not placebo_applies(groups):
+                continue
+            m = SINGLE_GEO   # the frequentist method for one treated geo
         try:
             results[m] = run_method(m, spec, env)
         except MethodUnavailable as e:
             errors[m] = str(e)
         except RuntimeError as e:  # one method failing never stops the other
             errors[m], only_unavailable = str(e), False
-    if len(results) == 2:
-        v, text = verdict(results["pyfixest"], results["causalpy"])
+    freq = results.get(PRIMARY) or results.get(SINGLE_GEO)
+    if freq and "causalpy" in results:
+        v, text = verdict(freq, results["causalpy"])
     elif results:
+        # PyFixest's reason isn't news when the placebo readout ran in its place.
+        missing = [t for k, t in errors.items() if not (k == PRIMARY and SINGLE_GEO in results)]
         v, text = "single_method", (f"Only {next(iter(results))} ran"
-                                    + (f": {'; '.join(errors.values())}" if errors else "."))
+                                    + (f": {'; '.join(missing)}" if missing else "."))
     else:
         cls = MethodUnavailable if only_unavailable else AnalysisFailed
         raise cls("No method could analyse this test: " + "; ".join(errors.values()))
     return {"methods": results, "unavailable": errors, "verdict": v, "summary": text,
             "measures": next(iter(results.values()))["measures"]}
+
+
+def other_tests_weeks(records: Sequence[Mapping], skip_id: str) -> list[tuple[str, str]]:
+    """Each other registered test's weeks, from its start to the end of its
+    measured weeks (cool-down included): the placebo readout's past windows
+    avoid them in every geo."""
+    import datetime
+    out = []
+    for r in records:
+        if r.get("id") == skip_id or not r.get("start_date"):
+            continue
+        measured = int(r.get("measured_weeks") or r.get("weeks") or 0)
+        end = r.get("end_date") or r["start_date"]
+        if measured:
+            last = (datetime.date.fromisoformat(r["start_date"])
+                    + datetime.timedelta(weeks=measured - 1)).isoformat()
+            end = max(end, last)
+        out.append((r["start_date"], end))
+    return out
+
+
+def measured_dates(record: Mapping) -> tuple[str, str]:
+    """A record's start and the end of its measured weeks: the test weeks
+    plus any cool-down (``measured_weeks``), else its own ``end_date``. The
+    window its true lift and phase 2's prediction cover."""
+    import datetime
+    measured = record.get("measured_weeks")
+    if not measured:
+        return record["start_date"], record["end_date"]
+    end = (datetime.date.fromisoformat(record["start_date"])
+           + datetime.timedelta(weeks=int(measured) - 1)).isoformat()
+    return record["start_date"], end
 
 
 def test_dates(after: str, weeks: int) -> tuple[str, str]:
@@ -213,32 +318,70 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
                  source: str = "real", notes: str = "") -> dict:
     """A registry record from a design and its analysis.
 
-    The registered estimate is PyFixest's when it ran (else CausalPy's);
+    The registered estimate is the frequentist method's when it ran
+    (PyFixest, or ``placebo_did`` for one treated geo; else CausalPy's),
+    except under ``differ_in_certainty``: then the method with the larger
+    ``se``, the uncertainty calibration uses, with ``chosen_because`` saying
+    so (v0.11);
     ``structural_sd`` is the placebo check's spread of null effects (tau),
     so a calibration's se is sqrt(se^2 + tau^2).
     """
     res = analysis["methods"]
     est = None
     if res:
-        primary = res.get(PRIMARY) or next(iter(res.values()))
+        primary = res.get(PRIMARY) or res.get(SINGLE_GEO) or next(iter(res.values()))
+        why = None
+        if analysis.get("verdict") == "differ_in_certainty":
+            # The methods agree on the size but only one interval excludes
+            # zero: calibrate on the more uncertain method's numbers. "More
+            # uncertain" is the larger se, the quantity calibration passes
+            # on (sqrt(se^2 + tau^2)), not the interval's width: placebo and
+            # posterior quantiles needn't be 3.29 se wide (v0.11).
+            top = max(r["se"] for r in res.values())
+            if primary["se"] < top:
+                primary = max(res.values(), key=lambda r: r["se"])
+            # A tie keeps the frequentist method, and says so.
+            tied = sum(r["se"] == top for r in res.values()) > 1
+            why = ("equal se: the frequentist method (differ_in_certainty)" if tied
+                   else "larger se (differ_in_certainty)")
         est = {k: primary[k] for k in ("estimate", "se", "ci", "ci_level")}
         est["method"] = primary["method"]
+        if why:
+            est["chosen_because"] = why
         tau = (((design.get("reliability") or {}).get("null_model") or {}).get("tau")
                or {}).get("mean")
         if tau is not None:
             est["structural_sd"] = tau
-    weeks = next(iter(res.values()))["weeks"] if res else design["weeks"]
-    cooldown = int(design.get("cooldown_weeks") or 0)
+    # ``weeks`` is always the weeks spend changed: calibration divides the
+    # spend change and the lift by it. A design has ``cooldown_weeks``; a
+    # registered record may have only ``measured_weeks`` (business E's
+    # readouts), which counts the same way. The lift is measured over
+    # ``measured_weeks``, the cool-down included, so carryover counts.
+    spend_weeks = int(design["weeks"])
+    read = int(next(iter(res.values()))["weeks"]) if res else planned_weeks(design)
+    if read < spend_weeks:
+        raise ValueError(f"the analysis read {read} weeks, fewer than the {spend_weeks} weeks "
+                         "spend changed: an interim read is a readout, not a record "
+                         "(analysis.window_note)")
     rec = {"id": exp_id, "design_type": design["design_type"], "start_date": start_date,
-           "end_date": end_date, "weeks": weeks, "geos": design["geos"],
+           "end_date": end_date, "weeks": spend_weeks, "geos": design["geos"],
            "spend": design["spend"], "outcome": outcome, "source": source}
-    if cooldown:
-        # ``weeks`` stays the weeks spend changed (calibration divides the
-        # spend change and the lift by it); the lift is measured over
-        # ``measured_weeks``, the cool-down included, so carryover counts.
-        rec["weeks"] = int(design["weeks"])
-        rec["cooldown_weeks"] = cooldown
-        rec["measured_weeks"] = int(weeks if res else design["weeks"] + cooldown)
+    if read > spend_weeks:
+        rec["cooldown_weeks"] = read - spend_weeks
+        rec["measured_weeks"] = read
+    # A reason to keep the test out of calibration is a person's decision
+    # the analysis can't make, so it stays. The pre-period is this
+    # readout's own: the weeks before the start that the methods compared
+    # against (the record's earlier one described an earlier readout).
+    if design.get("exclude_from_calibration"):
+        rec["exclude_from_calibration"] = design["exclude_from_calibration"]
+    pre = [int(r["pre_weeks"]) for r in res.values() if r.get("pre_weeks")]
+    if pre:
+        import datetime
+        first = datetime.date.fromisoformat(start_date)
+        rec["pre_period"] = {
+            "start_date": (first - datetime.timedelta(weeks=max(pre))).isoformat(),
+            "end_date": (first - datetime.timedelta(weeks=1)).isoformat()}
     if res:
         rec["analysis"] = {"verdict": analysis["verdict"], "summary": analysis["summary"],
                            "methods": res}
@@ -296,7 +439,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(res["summary"])
     if a.output:
         Path(a.output).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8", newline="\n")
-    note = single_method_note(res)
+    note = single_method_note(res) or window_note(design, res)
     if a.register and note:
         print(note)
     elif a.register:

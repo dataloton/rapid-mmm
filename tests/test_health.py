@@ -1,6 +1,7 @@
 """Model health verdicts, calibration notes and the server's import hygiene."""
 
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -133,6 +134,80 @@ def test_calibrated_channel(tmp_path):
     assert c["note"].startswith("Calibrated with experiment: lift test ROI 3.30 (SE 0.45)")
     assert r.channel_roi("tv")["calibration"]["calibrated"] is False
     assert r.summary()["calibrated_channels"] == ["search"]
+
+
+def test_business_es_converted_meridian_fit_lists_tv_as_calibrated():
+    """Reporting bug: Meridian's converted ROI prior left calibration.channels
+    empty, so business E's calibrated fit said TV was "Not calibrated". The
+    committed export stays as published; the reader takes the channel from
+    calibration_experiments.converted."""
+    root = Path(__file__).resolve().parent.parent / "data" / "business_e" / "meridian_calibrated"
+    r = MMMResults.load(root)
+    assert r.summary()["calibrated_channels"] == ["tv"]
+    c = r.channel_roi("tv")["calibration"]
+    assert c["calibrated"] is True
+    # The prior's own quantiles, computed independently with scipy from the
+    # committed record's mu and sigma (LogNormal(1.408723, 0.774004): 1.15,
+    # 4.09, 14.61). The record's q05_q50_q95 holds the draws' (0.98, 4.79,
+    # 9.21), which must not be shown as the prior's (review blocker).
+    stats = pytest.importorskip("scipy.stats")
+    info = json.loads((root / "model_info.json").read_text(encoding="utf-8"))
+    prior = info["calibration_experiments"]["converted"][0]["prior"]
+    want = stats.lognorm(s=prior["sigma"], scale=math.exp(prior["mu"])).ppf([0.05, 0.5, 0.95])
+    assert c["experiments"][0]["converted_prior"]["q05_q50_q95"] == pytest.approx(want, rel=1e-6)
+    assert list(want) == pytest.approx([1.15, 4.09, 14.61], abs=0.01)
+    assert c["note"].startswith("Calibrated with experiment: experiment e-tv-go-dark-atlantic, "
+                                "converted into an ROI prior with median 4.09 (90% 1.15 to 14.61)")
+    assert "uncalibrated fit's own prediction" in c["note"]
+    assert r.channel_roi("olv")["calibration"]["calibrated"] is False
+
+
+def test_stamp_fills_an_empty_calibration_block_from_a_converted_prior(tmp_path):
+    """New exports carry the channel in the file itself, not only through the reader."""
+    from rapid_mmm.calibrate import stamp
+
+    (tmp_path / "model_info.json").write_text(json.dumps(
+        {"calibration": {"method": "Read from the model's calibrated ROI priors", "channels": {}}}),
+        encoding="utf-8")
+    rec = {"mode": "converted_roi_prior", "converted": [
+        {"experiment": "x-go-dark", "revision": 1, "channel": "tv", "label": "sensitivity",
+         "prior": {"distribution": "LogNormal", "mu": 1.0, "sigma": 0.5,
+                   "q05_q50_q95": [1.2, 2.7, 6.1]}}]}
+    stamp(tmp_path, rec)
+    cal = json.loads((tmp_path / "model_info.json").read_text(encoding="utf-8"))["calibration"]
+    z = 1.6448536269514722     # closed form, written here: exp(mu + k z sigma)
+    tv = {"experiment": "x-go-dark", "revision": 1, "label": "sensitivity",
+          "converted_prior": {"distribution": "LogNormal",          # exp(mu + k z sigma)
+                              "q05_q50_q95": [round(math.exp(1.0 + k * z * 0.5), 6)
+                                              for k in (-1, 0, 1)]}}
+    assert cal["channels"] == {"tv": [tv]}
+    # A block with the engine's own lift test for another channel keeps it,
+    # and gains TV; the engine's own entry for a channel is never replaced.
+    (tmp_path / "model_info.json").write_text(json.dumps(
+        {"calibration": {"channels": {"search": [{"experiment_roi": 3.0}]}}}), encoding="utf-8")
+    stamp(tmp_path, rec)
+    cal = json.loads((tmp_path / "model_info.json").read_text(encoding="utf-8"))["calibration"]
+    assert cal == {"channels": {"search": [{"experiment_roi": 3.0}], "tv": [tv]}}
+    (tmp_path / "model_info.json").write_text(json.dumps(
+        {"calibration": {"channels": {"tv": [{"experiment_roi": 3.0}]}}}), encoding="utf-8")
+    stamp(tmp_path, rec)
+    cal = json.loads((tmp_path / "model_info.json").read_text(encoding="utf-8"))["calibration"]
+    assert cal == {"channels": {"tv": [{"experiment_roi": 3.0}]}}
+
+
+def test_a_converted_truncated_normals_quantiles_match_scipy():
+    """converted_channels computes a TruncatedNormal prior's quantiles from
+    loc, scale, low and high; scipy's truncnorm is the reference."""
+    stats = pytest.importorskip("scipy.stats")
+    from rapid_mmm.calibrate import converted_channels
+
+    p = {"distribution": "TruncatedNormal", "loc": 4.608555, "scale": 2.775584,
+         "low": 0.0, "high": 115.631903,
+         "q05_q50_q95": [0.98, 4.79, 9.21]}          # a stored field it must not echo
+    got = converted_channels({"converted": [{"channel": "tv", "experiment": "x", "prior": p}]})
+    want = stats.truncnorm((p["low"] - p["loc"]) / p["scale"], (p["high"] - p["loc"]) / p["scale"],
+                           loc=p["loc"], scale=p["scale"]).ppf([0.05, 0.5, 0.95])
+    assert got["tv"][0]["converted_prior"]["q05_q50_q95"] == pytest.approx(want, rel=1e-5)
 
 
 def test_calibration_without_dates(tmp_path):
@@ -448,3 +523,46 @@ def test_regrading_status_in_place_records_it(tmp_path):
     saved = json.loads((d / "model_info.json").read_text(encoding="utf-8"))["health"]
     assert saved["status"] == "REVIEW" and saved["regraded"][-1] == note
     assert regrade_status(d, date="2026-12-11") == {}            # once only
+
+
+def test_an_undefined_rhat_fail_survives_beside_a_finite_max():
+    """Some varying elements with an undefined R-hat and others finite: the
+    FAIL must stay in the checks list, not be overwritten by the finite
+    R-hat check of the same name (found in review, 2026-12-11)."""
+    from rapid_mmm.health_rules import apply_standard, sampler_checks
+
+    h = {"status": "PASS", "max_r_hat": 1.003, "max_r_hat_parameter": "beta",
+         "r_hat_undefined": ["alpha[0]"], "divergences": 0, "draws": 2000}
+    names = [c["name"] for c in sampler_checks(h)]
+    assert len(names) == len(set(names))
+    out = apply_standard(h)
+    assert out["status"] == "FAIL"
+    assert [c for c in out["checks"] if c["status"] == "FAIL"]
+
+
+def _names_unique(checks) -> list[str]:
+    names = [c.get("name") for c in checks]
+    return sorted({n for n in names if names.count(n) > 1})
+
+
+def test_check_names_are_unique_within_one_health_result():
+    """Checks are matched and replaced by name (apply_standard, the loader's
+    model_health, grading's per-check record), so two checks sharing a name
+    in one health result would lose one of them."""
+    from rapid_mmm.health_rules import apply_standard, fit_checks, sampler_checks
+
+    every = {"max_r_hat": 1.02, "max_r_hat_parameter": "beta", "r_hat_undefined": ["a[0]"],
+             "divergences": 3, "draws": 2000, "min_ess_bulk": 150.0, "min_ess_parameter": "b",
+             "fit": {"national": {"test": {"r_squared": 0.5, "mape": 0.1}}}}
+    assert _names_unique(sampler_checks(every)) == []
+    assert _names_unique(fit_checks(every)) == []
+    root = Path(__file__).resolve().parent.parent
+    seen = 0
+    for p in sorted(root.glob("data/**/model_info.json")):
+        h = json.loads(p.read_text(encoding="utf-8")).get("health") or {}
+        rel = p.relative_to(root).as_posix()
+        assert _names_unique(h.get("checks") or []) == [], rel
+        assert _names_unique(apply_standard(h).get("checks") or []) == [], rel
+        assert _names_unique(apply_standard({**h, **every}).get("checks") or []) == [], rel
+        seen += 1
+    assert seen >= 20

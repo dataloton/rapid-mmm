@@ -17,7 +17,7 @@
       "min_share": 0.9,
       "sustained_max_weeks": 13
     },
-    "thresholds_chosen": "0.9 is design_experiment's own cool-down target (cooldown_for_90pct); 13 weeks is the plans' adstock window (R23 c1). Set by Claude on 2026-12-09 after seeing business C's grid (0.61 to 0.70 at 2 dark weeks)."
+    "thresholds_chosen": "0.9 is design_experiment's own cool-down target (cooldown_for_90pct); 13 weeks is the plans' adstock window (R23 c1). I set the rule on 2026-12-09 after seeing business C's grid (0.61 to 0.70 at 2 dark weeks)."
   },
   "diagnosis": "While a channel is dark its adstock drains only partly, and the effect keeps arriving after spend resumes, so the measured weeks hold part of the eventual effect. Business C's TV (adstock about 0.6) keeps 76% inside a 4-week window. A test sized or read as if each dark week lost a full week's effect expects more than it can see, and its result understates the channel.",
   "fixes": [

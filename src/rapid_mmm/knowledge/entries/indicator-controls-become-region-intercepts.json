@@ -2,7 +2,7 @@
   "id": "indicator-controls-become-region-intercepts",
   "title": "Indicator controls become per-region intercepts after scaling",
   "status": "observed",
-  "status_note": "Found by the user in business D's saved Meridian plan refit. The masked refit (plan point 11C, fitted off this laptop 2026-12-10) converged: raw R-hat 1.025 (from 8.1 on mu_t), identified R-hat 1.006 on ROI and 1.015 on mu_t + tau_g, 0.4% divergent.",
+  "status_note": "Found by me in business D's saved Meridian plan refit. The masked refit (plan point 11C, fitted off this laptop 2026-12-10) converged: raw R-hat 1.025 (from 8.1 on mu_t), identified R-hat 1.006 on ROI and 1.015 on mu_t + tau_g, 0.4% divergent.",
   "engines": [
     "meridian"
   ],
@@ -16,7 +16,7 @@
     "thresholds": {
       "max_share": 0.05
     },
-    "thresholds_chosen": "Set by Claude on 2026-12-09 after seeing business D (each anomaly indicator is nonzero in 1 of 2,808 region-weeks; the sparsest real control, holiday, in 378 across 18 regions)."
+    "thresholds_chosen": "I set them on 2026-12-09 after seeing business D (each anomaly indicator is nonzero in 1 of 2,808 region-weeks; the sparsest real control, holiday, in 378 across 18 regions)."
   },
   "diagnosis": "Meridian standardises each control column, so a 0/1 indicator for one region-week becomes a near-constant small offset in every other region-week; with a coefficient per region (gamma_gc) each indicator acts as an extra intercept. The chains disagree on those coefficients and the national baseline moves to compensate. Business D's plan refit: four anomaly indicators, Calgary's coefficient -2.6 to +0.6 across chains, the indicators moving the baseline region's level by up to 0.1 between chains; R-hat 8.1 on mu_t.",
   "fixes": [

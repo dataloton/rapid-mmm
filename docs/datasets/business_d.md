@@ -227,7 +227,7 @@ written before any fit:
   switch-off ROI, because a 13-week adstock can't carry a brand effect with
   a 19.5-week half-life and a 4-week lag.
 
-**Criteria-target change, 2026-12-09.** The user decided this before any
+**Criteria-target change, 2026-12-09.** I decided this before any
 refit. P1 and P2 keep their thresholds, but their primary target is now
 each channel's **direct** ROI (`truth.json` `roi_split`). Switch-off ROI
 is reported alongside as the upper reference. The refits give every

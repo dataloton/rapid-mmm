@@ -1,0 +1,18 @@
+{
+  "client": "Business D",
+  "notes": ["Meridian (meridian_plan_11c, on meridian_weekly.csv) also masks ab_calgary on 2025-07-07, besides the three on_southwest weeks (2024-09-02 to 2024-09-16) all three fits mask; the files otherwise share revenue, weeks, regions and controls."],
+  "footer_note": "Demonstration on synthetic data · Rapid MMM",
+  "white_label": {"agency": "YOUR AGENCY"},
+  "margin": 0.40,
+  "models": {
+    "hb_plan": {"export": "hb_plan", "engine": "hb"},
+    "pymc_plan": {"export": "pymc_plan", "engine": "pymc"},
+    "meridian_plan_11c": {"export": "meridian_plan_11c", "engine": "meridian"}
+  },
+  "grades": "grades.json",
+  "weekly_data": "weekly.csv",
+  "config": "configs/pymc_plan.json",
+  "context_columns": {"price": "price", "availability": "distribution_acv"},
+  "channel_labels": {"tv": "TV", "olv": "Online video", "search": "Paid search", "social": "Paid social",
+                     "display": "Display", "audio": "Audio", "influencer": "Influencer"}
+}

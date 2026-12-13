@@ -1,0 +1,172 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-12T00:52:28Z",
+  "action": "fit",
+  "model_name": "pymc-e-likelihood",
+  "engine": "pymc",
+  "engine_version": "PyMC-Marketing 1.5.0",
+  "rapid_mmm_version": "0.10.1",
+  "config_sha256": "a8c9fe9c318a3f30dee01f3b508768680304863a2067d6fb0c089fe7ff39c49d",
+  "data_fingerprint": {
+    "sha256": "89cce34a412e406ae4e343736ad6bb461992d56aa7207a83eefa72daf4c636aa",
+    "file": "weekly.csv"
+  },
+  "export_folder": "pymc_likelihood",
+  "period": "2024-01-08/2026-12-28",
+  "outcome": "revenue",
+  "currency": "CAD",
+  "uncertainty_kind": "posterior",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Usable with caution",
+    "status": "REVIEW"
+  },
+  "channels": {
+    "crm": {
+      "spend": 1348906.69,
+      "roi": 2.5237,
+      "mroi": 1.8867,
+      "roi_ci": [
+        0.357535,
+        8.390497
+      ],
+      "mroi_ci": [
+        0.227412,
+        6.507454
+      ],
+      "roi_definition": "switch_off"
+    },
+    "display_programmatic": {
+      "spend": 8672592.9695,
+      "roi": 0.6844,
+      "mroi": 0.4874,
+      "roi_ci": [
+        0.12185,
+        1.638015
+      ],
+      "mroi_ci": [
+        0.111779,
+        1.09511
+      ],
+      "roi_definition": "switch_off"
+    },
+    "olv": {
+      "spend": 5947463.2299,
+      "roi": 1.0453,
+      "mroi": 0.7503,
+      "roi_ci": [
+        0.199445,
+        2.322602
+      ],
+      "mroi_ci": [
+        0.150986,
+        1.776072
+      ],
+      "roi_definition": "switch_off"
+    },
+    "ooh_dooh": {
+      "spend": 6759693.7304,
+      "roi": 1.5055,
+      "mroi": 1.1945,
+      "roi_ci": [
+        0.664954,
+        2.541101
+      ],
+      "mroi_ci": [
+        0.509935,
+        2.048476
+      ],
+      "roi_definition": "switch_off"
+    },
+    "pmax": {
+      "spend": 9573258.0007,
+      "roi": 1.3111,
+      "mroi": 0.6469,
+      "roi_ci": [
+        0.176046,
+        4.286978
+      ],
+      "mroi_ci": [
+        0.137024,
+        1.702681
+      ],
+      "roi_definition": "switch_off"
+    },
+    "radio_print": {
+      "spend": 3170404.36,
+      "roi": 2.755,
+      "mroi": 2.3277,
+      "roi_ci": [
+        1.871225,
+        3.75171
+      ],
+      "mroi_ci": [
+        1.620737,
+        3.099837
+      ],
+      "roi_definition": "switch_off"
+    },
+    "search": {
+      "spend": 7497975.62,
+      "roi": 1.8852,
+      "mroi": 1.052,
+      "roi_ci": [
+        0.260772,
+        5.202969
+      ],
+      "mroi_ci": [
+        0.168831,
+        2.60149
+      ],
+      "roi_definition": "switch_off"
+    },
+    "social": {
+      "spend": 6863047.9201,
+      "roi": 1.4527,
+      "mroi": 0.933,
+      "roi_ci": [
+        0.267064,
+        4.528955
+      ],
+      "mroi_ci": [
+        0.22373,
+        2.795312
+      ],
+      "roi_definition": "switch_off"
+    },
+    "streaming_video": {
+      "spend": 15008652.9998,
+      "roi": 0.7389,
+      "mroi": 0.4542,
+      "roi_ci": [
+        0.199997,
+        1.48046
+      ],
+      "mroi_ci": [
+        0.138447,
+        0.936666
+      ],
+      "roi_definition": "switch_off"
+    },
+    "tv": {
+      "spend": 10763472.77,
+      "roi": 5.7039,
+      "mroi": 4.2809,
+      "roi_ci": [
+        3.56923,
+        7.518369
+      ],
+      "mroi_ci": [
+        2.437481,
+        6.027962
+      ],
+      "roi_definition": "switch_off"
+    }
+  },
+  "calibration_experiments": [
+    {
+      "id": "e-tv-go-dark-atlantic",
+      "revision": 3
+    }
+  ]
+}

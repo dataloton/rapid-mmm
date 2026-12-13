@@ -1,0 +1,344 @@
+{
+ "note": "Business E's regional tests read by the placebo readout and CausalPy over their measured weeks (scripts/business_e_placebo_readouts.py). The truth was read after every readout, only to report coverage.",
+ "seed": 0,
+ "tests": [
+  {
+   "id": "e-social-double-quebec",
+   "channel": "social",
+   "treated": [
+    "quebec"
+   ],
+   "controls": [
+    "atlantic",
+    "ontario",
+    "west"
+   ],
+   "start_date": "2026-01-05",
+   "end_date": "2026-03-02",
+   "measured_weeks": 9,
+   "verdict": "differ_in_certainty",
+   "summary": "The methods agree on the size, but only causalpy's 90% interval excludes zero (placebo_did's is -145,318 to 1,494,762).",
+   "unavailable": {
+    "pyfixest": "pyfixest: not run. Its cluster-robust errors (CRV3, by geo) need at least two geos in every group, and this test has 1 treatment geo (quebec). The placebo readout (placebo_did) reads it in PyFixest's place."
+   },
+   "methods": {
+    "placebo_did": {
+     "estimate": 666853.1478892682,
+     "se": 508862.7895073509,
+     "ci": [
+      -145318.44164837588,
+      1494762.0785670767
+     ],
+     "ci_level": 0.9,
+     "weeks": 9,
+     "pre_weeks": 26,
+     "p_value": 0.1815,
+     "placebos": {
+      "space": 3,
+      "time": 64,
+      "space_time": 192,
+      "total": 259,
+      "windows": 64,
+      "separate_windows": 8,
+      "effective": 35
+     },
+     "false_positive_check": {
+      "held_out": 259,
+      "excluded_zero": 22,
+      "rate": 0.08494208494208494,
+      "allowed": 36,
+      "target": 0.1,
+      "passes": true,
+      "note": "Each placebo held out in turn; at most 10% of intervals may exclude zero, plus the binomial 2.5% tail for this count. Placebos that share weeks aren't independent, so the allowance is approximate."
+     },
+     "library": "rapid-mmm placebo_did",
+     "inference": "difference in differences against 259 placebo assignments (3 in space, 64 in time, 192 in space x time; 35 effective), pooled with the placebo-in-time null model",
+     "covers_true_lift": true,
+     "error": 615305.3178892683
+    },
+    "causalpy": {
+     "estimate": 653355.674507011,
+     "se": 29809.283151218846,
+     "ci": [
+      605262.9856020022,
+      703354.7850902912
+     ],
+     "ci_level": 0.9,
+     "weeks": 9,
+     "library": "CausalPy 0.9.0",
+     "inference": "posterior of the cumulative effect (equal-tailed interval)",
+     "draws": 4000,
+     "covers_true_lift": false,
+     "error": 601807.844507011
+    }
+   },
+   "registered_readout": {
+    "estimate": 467845.0,
+    "se": 197110.33,
+    "ci": [
+     136234.77,
+     784670.06
+    ]
+   },
+   "truth": {
+    "true_lift_readout_window_cad": 51547.83
+   }
+  },
+  {
+   "id": "e-olv-heavy-up-ontario",
+   "channel": "olv",
+   "treated": [
+    "ontario"
+   ],
+   "controls": [
+    "atlantic",
+    "quebec",
+    "west"
+   ],
+   "start_date": "2026-03-02",
+   "end_date": "2026-05-04",
+   "measured_weeks": 10,
+   "verdict": "differ_in_certainty",
+   "summary": "The methods agree on the size, but only causalpy's 90% interval excludes zero (placebo_did's is -1,872,514 to 1,659,393).",
+   "unavailable": {
+    "pyfixest": "pyfixest: not run. Its cluster-robust errors (CRV3, by geo) need at least two geos in every group, and this test has 1 treatment geo (ontario). The placebo readout (placebo_did) reads it in PyFixest's place."
+   },
+   "methods": {
+    "placebo_did": {
+     "estimate": -115801.75126337502,
+     "se": 1095299.702619535,
+     "ci": [
+      -1872513.9504197654,
+      1659392.762758036
+     ],
+     "ci_level": 0.9,
+     "weeks": 10,
+     "pre_weeks": 26,
+     "p_value": 0.916,
+     "placebos": {
+      "space": 3,
+      "time": 61,
+      "space_time": 183,
+      "total": 247,
+      "windows": 61,
+      "separate_windows": 6,
+      "effective": 27
+     },
+     "false_positive_check": {
+      "held_out": 247,
+      "excluded_zero": 19,
+      "rate": 0.07692307692307693,
+      "allowed": 34,
+      "target": 0.1,
+      "passes": true,
+      "note": "Each placebo held out in turn; at most 10% of intervals may exclude zero, plus the binomial 2.5% tail for this count. Placebos that share weeks aren't independent, so the allowance is approximate."
+     },
+     "library": "rapid-mmm placebo_did",
+     "inference": "difference in differences against 247 placebo assignments (3 in space, 61 in time, 183 in space x time; 27 effective), pooled with the placebo-in-time null model"
+    },
+    "causalpy": {
+     "estimate": -164971.19986945874,
+     "se": 81275.22396573811,
+     "ci": [
+      -280732.70236736705,
+      -21619.693369700184
+     ],
+     "ci_level": 0.9,
+     "weeks": 10,
+     "library": "CausalPy 0.9.0",
+     "inference": "posterior of the cumulative effect (equal-tailed interval)",
+     "draws": 4000
+    }
+   },
+   "registered_readout": {
+    "estimate": -723002.0,
+    "se": 494687.07,
+    "ci": [
+     -1398797.68,
+     228577.95
+    ]
+   },
+   "truth": null,
+   "coverage_note": "no true lift recorded in test_truth.json for this test"
+  },
+  {
+   "id": "e-search-pause-west",
+   "channel": "search",
+   "treated": [
+    "west"
+   ],
+   "controls": [
+    "atlantic",
+    "ontario",
+    "quebec"
+   ],
+   "start_date": "2026-05-11",
+   "end_date": "2026-07-13",
+   "measured_weeks": 10,
+   "verdict": "differ_in_certainty",
+   "summary": "The methods agree on the size, but only causalpy's 90% interval excludes zero (placebo_did's is -2,268,882 to 909,322).",
+   "unavailable": {
+    "pyfixest": "pyfixest: not run. Its cluster-robust errors (CRV3, by geo) need at least two geos in every group, and this test has 1 treatment geo (west). The placebo readout (placebo_did) reads it in PyFixest's place."
+   },
+   "methods": {
+    "placebo_did": {
+     "estimate": -688744.1357436561,
+     "se": 985078.5521883066,
+     "ci": [
+      -2268882.077862295,
+      909322.3850181344
+     ],
+     "ci_level": 0.9,
+     "weeks": 10,
+     "pre_weeks": 26,
+     "p_value": 0.4795,
+     "placebos": {
+      "space": 3,
+      "time": 58,
+      "space_time": 174,
+      "total": 235,
+      "windows": 58,
+      "separate_windows": 6,
+      "effective": 27
+     },
+     "false_positive_check": {
+      "held_out": 235,
+      "excluded_zero": 17,
+      "rate": 0.07234042553191489,
+      "allowed": 33,
+      "target": 0.1,
+      "passes": true,
+      "note": "Each placebo held out in turn; at most 10% of intervals may exclude zero, plus the binomial 2.5% tail for this count. Placebos that share weeks aren't independent, so the allowance is approximate."
+     },
+     "library": "rapid-mmm placebo_did",
+     "inference": "difference in differences against 235 placebo assignments (3 in space, 58 in time, 174 in space x time; 27 effective), pooled with the placebo-in-time null model",
+     "covers_true_lift": true,
+     "error": -212556.93574365607
+    },
+    "causalpy": {
+     "estimate": -541956.6733692102,
+     "se": 110569.31628694774,
+     "ci": [
+      -723533.9540027197,
+      -360284.89031528245
+     ],
+     "ci_level": 0.9,
+     "weeks": 10,
+     "library": "CausalPy 0.9.0",
+     "inference": "posterior of the cumulative effect (equal-tailed interval)",
+     "draws": 4000,
+     "covers_true_lift": true,
+     "error": -65769.4733692102
+    }
+   },
+   "registered_readout": {
+    "estimate": -933257.0,
+    "se": 250103.01,
+    "ci": [
+     -1367330.02,
+     -544564.34
+    ]
+   },
+   "truth": {
+    "true_lift_readout_window_cad": -476187.2
+   }
+  },
+  {
+   "id": "e-tv-go-dark-atlantic",
+   "channel": "tv",
+   "treated": [
+    "atlantic"
+   ],
+   "controls": [
+    "ontario",
+    "quebec",
+    "west"
+   ],
+   "start_date": "2026-07-20",
+   "end_date": "2026-09-21",
+   "measured_weeks": 10,
+   "verdict": "differ_in_certainty",
+   "summary": "The methods agree on the size, but only causalpy's 90% interval excludes zero (placebo_did's is -559,218 to 12,399).",
+   "unavailable": {
+    "pyfixest": "pyfixest: not run. Its cluster-robust errors (CRV3, by geo) need at least two geos in every group, and this test has 1 treatment geo (atlantic). The placebo readout (placebo_did) reads it in PyFixest's place."
+   },
+   "methods": {
+    "placebo_did": {
+     "estimate": -274969.68234445597,
+     "se": 177215.13801191954,
+     "ci": [
+      -559218.1116651074,
+      12398.672240814165
+     ],
+     "ci_level": 0.9,
+     "weeks": 10,
+     "pre_weeks": 26,
+     "p_value": 0.114,
+     "placebos": {
+      "space": 3,
+      "time": 55,
+      "space_time": 165,
+      "total": 223,
+      "windows": 55,
+      "separate_windows": 6,
+      "effective": 27
+     },
+     "false_positive_check": {
+      "held_out": 223,
+      "excluded_zero": 15,
+      "rate": 0.06726457399103139,
+      "allowed": 31,
+      "target": 0.1,
+      "passes": true,
+      "note": "Each placebo held out in turn; at most 10% of intervals may exclude zero, plus the binomial 2.5% tail for this count. Placebos that share weeks aren't independent, so the allowance is approximate."
+     },
+     "library": "rapid-mmm placebo_did",
+     "inference": "difference in differences against 223 placebo assignments (3 in space, 55 in time, 165 in space x time; 27 effective), pooled with the placebo-in-time null model",
+     "covers_true_lift": true,
+     "error": -98942.18234445597
+    },
+    "causalpy": {
+     "estimate": -283244.7560589261,
+     "se": 36200.757934684094,
+     "ci": [
+      -344724.779257892,
+      -223870.60324968048
+     ],
+     "ci_level": 0.9,
+     "weeks": 10,
+     "library": "CausalPy 0.9.0",
+     "inference": "posterior of the cumulative effect (equal-tailed interval)",
+     "draws": 4000,
+     "covers_true_lift": false,
+     "error": -107217.25605892611
+    }
+   },
+   "registered_readout": {
+    "estimate": -177364.0,
+    "se": 100597.18,
+    "ci": [
+     -342182.74,
+     -11247.47
+    ]
+   },
+   "truth": {
+    "true_lift_readout_window_cad": -176027.5
+   }
+  }
+ ],
+ "coverage": {
+  "placebo_did": {
+   "covered": 3,
+   "of": 3
+  },
+  "causalpy": {
+   "covered": 1,
+   "of": 3
+  }
+ },
+ "false_positive_check": {
+  "tests": 4,
+  "pass": 4,
+  "criterion": "at most 10% of held-out placebo intervals exclude zero, plus the binomial 2.5% tail (fixed 2026-12-11)"
+ }
+}

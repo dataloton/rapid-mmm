@@ -11,14 +11,16 @@
 // aria-label), axis titles, labels, dataset labels and data, the text each
 // tooltip would show, and the text its plugins would draw (annotations).
 // With --no-charts the page runs without Chart.js, as when its CDN request
-// fails.
+// fails. With --narrow every max-width media query matches, as on a phone;
+// a label Chart.js draws on several lines is recorded as a list of lines.
 "use strict";
 const fs = require("fs");
 const vm = require("vm");
 
 const args = process.argv.slice(2);
 const noCharts = args.includes("--no-charts");
-const [pagePath, query = ""] = args.filter((a) => a !== "--no-charts");
+const narrow = args.includes("--narrow");
+const [pagePath, query = ""] = args.filter((a) => a !== "--no-charts" && a !== "--narrow");
 const page = fs.readFileSync(pagePath, "utf8");
 
 // ------------------------------------------------------------ fake DOM
@@ -115,7 +117,7 @@ const document = {
 const location = { search: query, hash: "", pathname: "/index.html", href: "" };
 const errors = [];
 const window = {
-  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  matchMedia: (q) => ({ matches: narrow && /max-width/.test(q), addEventListener() {} }),
   addEventListener() {},
 };
 const ctx = {
@@ -158,7 +160,7 @@ class FakeChart {
     return { hidden: false, data: (this.data.datasets[di].data || []).map(() => ({ x: 1000, base: 0, y: 0 })) };
   }
   record() {
-    const labels = (this.data.labels || []).map(String);
+    const labels = (this.data.labels || []).map((l) => (Array.isArray(l) ? l.map(String) : String(l)));
     const datasets = this.data.datasets || [];
     const tip = (this.options.plugins || {}).tooltip || {};
     const cb = tip.callbacks || {};
@@ -221,7 +223,7 @@ function isHidden(e, stop) {
 // Text inside a closed <details>, other than its <summary>, shows only after
 // a click: it goes in "collapsed", never "visible".
 function read(root) {
-  const visible = [], hover = [], collapsed = [], links = [];
+  const visible = [], hover = [], collapsed = [], links = [], stacked = [];
   (function go(n, folded) {
     if (n.nodeType === 3) {
       const t = n.data.replace(/\s+/g, " ").trim();
@@ -231,11 +233,23 @@ function read(root) {
     if (n !== root && n.hidden) return;
     if (n.tagName === "SCRIPT" || n.tagName === "STYLE") return;
     if (n.attributes.title) hover.push(n.attributes.title);
+    // A table that stacks into cards on a phone: each body row's column
+    // names, as the cells carry them (data-label).
+    if (n.tagName === "TABLE" && /(^|\s)stack(\s|$)/.test(n.className)) {
+      const rows = [];
+      n.walk((e) => {
+        if (e.tagName === "TR" && e.parentNode && e.parentNode.tagName === "TBODY") {
+          rows.push(e.childNodes.filter((k) => k.nodeType === 1)
+            .map((k) => (k.attributes["data-label"] === undefined ? null : k.attributes["data-label"])));
+        }
+      });
+      stacked.push(rows);
+    }
     if (n.tagName === "A" && !folded) links.push({ text: n.textContent, href: n.attributes.href || null });
     const closed = n.tagName === "DETAILS" && !("open" in n.attributes);
     n.childNodes.forEach((k) => go(k, folded || (closed && k.tagName !== "SUMMARY")));
   })(root, false);
-  return { visible, hover, collapsed, links };
+  return { visible, hover, collapsed, links, ...(stacked.length ? { stacked } : {}) };
 }
 
 const tabs = {};

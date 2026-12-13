@@ -305,6 +305,25 @@ fixture reads the same both ways. With the converted channel last, the
 reversal fails it. When a test checks order, make every position
 distinguishable, and fail it once with the order broken.
 
+## Docs links are checked by a test
+
+*2026-12-12, v0.11.1.* Links in the docs were checked by hand, with a
+scratch script, before each release. `tests/test_docs_links.py` now
+checks every relative link and `#anchor` in `README.md` and the tracked
+`docs/**/*.md`:
+- **Anchors** follow GitHub's rule: lowercase, punctuation other than
+  `-` and `_` dropped, spaces to `-`, a repeated heading gets `-1`,
+  `-2`. Explicit `<a id>` and `<a name>` targets count too.
+- **Code isn't links:** fenced blocks and inline code are skipped. The
+  first scan flagged a PowerShell regex in `RELEASING.md` as a broken
+  link.
+- **Ignored files:** a link to a git-ignored path may be absent, as it is
+  in CI, but only inside a folder that exists (the rule from
+  [tests that need git-ignored files](#tests-that-need-git-ignored-files-skip-where-they-are-absent)).
+
+It found no broken link in v0.11. It failed once on each of a misspelled
+file, a missing anchor and a wrong slug rule, run in fresh clones.
+
 ## Code scanning alerts in test code: fix the pattern, don't dismiss it
 
 *2026-12-13, v0.11.0.* CodeQL raised three alerts on test helpers that

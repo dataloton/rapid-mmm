@@ -148,7 +148,7 @@
      {
       "grade": "C",
       "head": "TV is likely the strongest channel: 5.7–8.3 per $1 in every model.",
-      "sub": "A test showed it drives sales (-4.1% revenue when it went dark in Atlantic), but not yet how much."
+      "sub": "A test showed it drives sales (−4.1% revenue when it went dark in Atlantic), but not yet how much."
      },
      {
       "grade": "C",
@@ -255,7 +255,7 @@
      {
       "grade": "C",
       "head": "TV is likely the strongest channel: 5.7–8.3 per $1 in every model.",
-      "sub": "A test showed it drives sales (-4.1% revenue when it went dark in Atlantic), but not yet how much.",
+      "sub": "A test showed it drives sales (−4.1% revenue when it went dark in Atlantic), but not yet how much.",
       "n": "02"
      },
      {
@@ -365,7 +365,7 @@
         "up"
        ],
        [
-        "-12%",
+        "−12%",
         "down"
        ]
       ],
@@ -1038,13 +1038,13 @@
       "label": "Price",
       "value": -2.4,
       "kind": "step",
-      "text": "-2.4"
+      "text": "−2.4"
      },
      {
       "label": "Promotion",
       "value": -2.6,
       "kind": "step",
-      "text": "-2.6"
+      "text": "−2.6"
      },
      {
       "label": "Availability",
@@ -1062,13 +1062,13 @@
       "label": "Competitors",
       "value": -3.9,
       "kind": "step",
-      "text": "-3.9"
+      "text": "−3.9"
      },
      {
       "label": "Weather & holidays",
       "value": -0.8,
       "kind": "step",
-      "text": "-0.8"
+      "text": "−0.8"
      },
      {
       "label": "Brand health",
@@ -1167,7 +1167,7 @@
        "3.89M"
       ],
       "change": [
-       "-22%",
+       "−22%",
        "down"
       ],
       "mix": "13%"
@@ -1180,7 +1180,7 @@
        "3.66M"
       ],
       "change": [
-       "-10%",
+       "−10%",
        "down"
       ],
       "mix": "13%"
@@ -1232,7 +1232,7 @@
        "892k"
       ],
       "change": [
-       "-76%",
+       "−76%",
        "down"
       ],
       "mix": "3%"
@@ -1245,7 +1245,7 @@
        "675k"
       ],
       "change": [
-       "-71%",
+       "−71%",
        "down"
       ],
       "mix": "2%"
@@ -1271,7 +1271,7 @@
        "28.9M"
       ],
       "change": [
-       "-12%",
+       "−12%",
        "down"
       ],
       "mix": "100%",
@@ -3344,13 +3344,13 @@
        [
         "Media budget / year",
         "20.2M",
-        "-20% vs 25.2M",
+        "−20% vs 25.2M",
         null
        ],
        [
         "Revenue change / year",
-        "-2.53M",
-        "90%: -4.47M to -1.23M",
+        "−2.53M",
+        "90%: −4.47M to −1.23M",
         "down"
        ],
        [
@@ -3363,42 +3363,42 @@
       "engines": [
        [
         "Hierarchical Bayesian",
-        "-2.58M",
+        "−2.58M",
         "#0F766E"
        ],
        [
         "PyMC-Marketing",
-        "-3.51M",
+        "−3.51M",
         "#6D28D9"
        ],
        [
         "Meridian",
-        "-1.71M",
+        "−1.71M",
         "#2563EB"
        ]
       ],
       "moves": [
        [
         "Display",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Streaming video",
-        "-49%",
+        "−49%",
         "down",
         null
        ],
        [
         "Out of home",
-        "-35%",
+        "−35%",
         "down",
         null
        ],
        [
         "Online video",
-        "-17%",
+        "−17%",
         "down",
         null
        ]
@@ -3457,7 +3457,7 @@
       "moves": [
        [
         "Streaming video",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -3469,7 +3469,7 @@
        ],
        [
         "Display",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -3510,7 +3510,7 @@
        [
         "Profit change at a 40% margin",
         "+455k",
-        "-1.82M to +3.68M",
+        "−1.82M to +3.68M",
         "up"
        ]
       ],
@@ -3600,8 +3600,8 @@
          "t": "1.63M"
         },
         {
-         "t": "-163k",
-         "sub": "-228k to -105k",
+         "t": "−163k",
+         "sub": "−228k to −105k",
          "tone": "down",
          "bold": true
         },
@@ -3630,8 +3630,8 @@
          "t": "10.2M"
         },
         {
-         "t": "-1.02M",
-         "sub": "-1.48M to -607k",
+         "t": "−1.02M",
+         "sub": "−1.48M to −607k",
          "tone": "down",
          "bold": true
         },
@@ -3660,8 +3660,8 @@
          "t": "5.43M"
         },
         {
-         "t": "-480k",
-         "sub": "-682k to -289k",
+         "t": "−480k",
+         "sub": "−682k to −289k",
          "tone": "down",
          "bold": true
         },
@@ -3690,8 +3690,8 @@
          "t": "7.94M"
         },
         {
-         "t": "-845k",
-         "sub": "-1.28M to -493k",
+         "t": "−845k",
+         "sub": "−1.28M to −493k",
          "tone": "down",
          "bold": true
         },
@@ -3754,9 +3754,9 @@
      ],
      "start": "20 Jul 2026",
      "end": "7 Sep 2026 + 2 wks",
-     "lift": "-4.1%",
+     "lift": "−4.1%",
      "lift_text": "revenue in Atlantic vs. the control regions",
-     "range": "90% range -7.9% to -0.3%",
+     "range": "90% range −7.9% to −0.3%",
      "range_text": "entirely below zero",
      "note": "The readout is flagged for review: the regions' revenue drifted 3.1% apart in the weeks before the test. The range is wide, so it confirms the direction but can't yet pin the return; a larger test would."
     },
@@ -10190,7 +10190,7 @@
     },
     "weekly_title": "Weekly revenue",
     "tests": [
-     "TV go dark from 2026-07-20: -4.1% (used)"
+     "TV go dark from 2026-07-20: −4.1% (used)"
     ],
     "bars": {
      "rows": [
@@ -10355,13 +10355,13 @@
        [
         "Media budget / year",
         "1.30M",
-        "-20% vs 1.63M",
+        "−20% vs 1.63M",
         null
        ],
        [
         "Revenue change / year",
-        "-163k",
-        "90%: -228k to -105k",
+        "−163k",
+        "90%: −228k to −105k",
         "down"
        ],
        [
@@ -10374,25 +10374,25 @@
       "moves": [
        [
         "Display",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Out of home",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Online video",
-        "-39%",
+        "−39%",
         "down",
         null
        ],
        [
         "Streaming video",
-        "-34%",
+        "−34%",
         "down",
         null
        ]
@@ -10440,7 +10440,7 @@
        ],
        [
         "Display",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -10487,7 +10487,7 @@
        [
         "Profit change at a 40% margin",
         "+150k",
-        "-4.23k to +315k",
+        "−4.23k to +315k",
         "up"
        ]
       ],
@@ -10634,11 +10634,11 @@
      "ticks": [
       [
        -0.5,
-       "-50%"
+       "−50%"
       ],
       [
        -0.25,
-       "-25%"
+       "−25%"
       ],
       [
        0,
@@ -11052,7 +11052,7 @@
     },
     "weekly_title": "Weekly revenue",
     "tests": [
-     "Online video scale up from 2026-03-02: -2.9% (set aside)"
+     "Online video scale up from 2026-03-02: −2.9% (set aside)"
     ],
     "bars": {
      "rows": [
@@ -11217,13 +11217,13 @@
        [
         "Media budget / year",
         "8.16M",
-        "-20% vs 10.2M",
+        "−20% vs 10.2M",
         null
        ],
        [
         "Revenue change / year",
-        "-1.02M",
-        "90%: -1.48M to -607k",
+        "−1.02M",
+        "90%: −1.48M to −607k",
         "down"
        ],
        [
@@ -11236,25 +11236,25 @@
       "moves": [
        [
         "Display",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Out of home",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Streaming video",
-        "-39%",
+        "−39%",
         "down",
         null
        ],
        [
         "Online video",
-        "-25%",
+        "−25%",
         "down",
         null
        ]
@@ -11296,7 +11296,7 @@
       "moves": [
        [
         "Streaming video",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -11308,7 +11308,7 @@
        ],
        [
         "Display",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -11496,11 +11496,11 @@
      "ticks": [
       [
        -0.5,
-       "-50%"
+       "−50%"
       ],
       [
        -0.25,
-       "-25%"
+       "−25%"
       ],
       [
        0,
@@ -12079,13 +12079,13 @@
        [
         "Media budget / year",
         "4.35M",
-        "-20% vs 5.43M",
+        "−20% vs 5.43M",
         null
        ],
        [
         "Revenue change / year",
-        "-480k",
-        "90%: -682k to -289k",
+        "−480k",
+        "90%: −682k to −289k",
         "down"
        ],
        [
@@ -12098,25 +12098,25 @@
       "moves": [
        [
         "Display",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Out of home",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Streaming video",
-        "-36%",
+        "−36%",
         "down",
         null
        ],
        [
         "Online video",
-        "-25%",
+        "−25%",
         "down",
         null
        ]
@@ -12158,7 +12158,7 @@
       "moves": [
        [
         "Streaming video",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -12170,7 +12170,7 @@
        ],
        [
         "Display",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -12358,11 +12358,11 @@
      "ticks": [
       [
        -0.5,
-       "-50%"
+       "−50%"
       ],
       [
        -0.25,
-       "-25%"
+       "−25%"
       ],
       [
        0,
@@ -12772,7 +12772,7 @@
     },
     "weekly_title": "Weekly revenue",
     "tests": [
-     "Paid search go dark from 2026-05-11: -4.7% (set aside)"
+     "Paid search go dark from 2026-05-11: −4.7% (set aside)"
     ],
     "bars": {
      "rows": [
@@ -12937,13 +12937,13 @@
        [
         "Media budget / year",
         "6.35M",
-        "-20% vs 7.94M",
+        "−20% vs 7.94M",
         null
        ],
        [
         "Revenue change / year",
-        "-845k",
-        "90%: -1.28M to -493k",
+        "−845k",
+        "90%: −1.28M to −493k",
         "down"
        ],
        [
@@ -12956,25 +12956,25 @@
       "moves": [
        [
         "Display",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Out of home",
-        "-50%",
+        "−50%",
         "down",
         null
        ],
        [
         "Streaming video",
-        "-39%",
+        "−39%",
         "down",
         null
        ],
        [
         "Online video",
-        "-29%",
+        "−29%",
         "down",
         null
        ]
@@ -13016,7 +13016,7 @@
       "moves": [
        [
         "Streaming video",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -13028,7 +13028,7 @@
        ],
        [
         "Display",
-        "-30%",
+        "−30%",
         "down",
         null
        ],
@@ -13216,11 +13216,11 @@
      "ticks": [
       [
        -0.5,
-       "-50%"
+       "−50%"
       ],
       [
        -0.25,
-       "-25%"
+       "−25%"
       ],
       [
        0,
@@ -13300,7 +13300,7 @@
        },
        {
         "t": "2.53M",
-        "sub": "-49%",
+        "sub": "−49%",
         "tone": "down",
         "scope": "national",
         "channel": "streaming_video",
@@ -13309,7 +13309,7 @@
        },
        {
         "t": "3.50M",
-        "sub": "-30%",
+        "sub": "−30%",
         "tone": "down",
         "scope": "national",
         "channel": "streaming_video",
@@ -13426,7 +13426,7 @@
        },
        {
         "t": "1.45M",
-        "sub": "-50%",
+        "sub": "−50%",
         "tone": "down",
         "scope": "national",
         "channel": "display_programmatic",
@@ -13435,7 +13435,7 @@
        },
        {
         "t": "2.02M",
-        "sub": "-30%",
+        "sub": "−30%",
         "tone": "down",
         "scope": "national",
         "channel": "display_programmatic",
@@ -13552,7 +13552,7 @@
        },
        {
         "t": "1.47M",
-        "sub": "-35%",
+        "sub": "−35%",
         "tone": "down",
         "scope": "national",
         "channel": "ooh_dooh",
@@ -13561,7 +13561,7 @@
        },
        {
         "t": "1.58M",
-        "sub": "-30%",
+        "sub": "−30%",
         "tone": "down",
         "scope": "national",
         "channel": "ooh_dooh",
@@ -13594,7 +13594,7 @@
        },
        {
         "t": "1.65M",
-        "sub": "-17%",
+        "sub": "−17%",
         "tone": "down",
         "scope": "national",
         "channel": "olv",
@@ -13603,7 +13603,7 @@
        },
        {
         "t": "1.61M",
-        "sub": "-19%",
+        "sub": "−19%",
         "tone": "down",
         "scope": "national",
         "channel": "olv",
@@ -13794,17 +13794,17 @@
         "bold": true
        },
        {
-        "t": "-1.50M",
+        "t": "−1.50M",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-1.50M",
+        "t": "−1.50M",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-1.50M",
+        "t": "−1.50M",
         "sub": "down",
         "tone": "down"
        },
@@ -13863,7 +13863,7 @@
         "tone": "up"
        },
        {
-        "t": "-579k",
+        "t": "−579k",
         "sub": "down",
         "tone": "down"
        },
@@ -13890,17 +13890,17 @@
         "bold": true
        },
        {
-        "t": "-867k",
+        "t": "−867k",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-867k",
+        "t": "−867k",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-867k",
+        "t": "−867k",
         "sub": "down",
         "tone": "down"
        },
@@ -13986,7 +13986,7 @@
         "bold": true
        },
        {
-        "t": "-676k",
+        "t": "−676k",
         "sub": "down",
         "tone": "down"
        },
@@ -13996,7 +13996,7 @@
         "tone": "up"
        },
        {
-        "t": "-676k",
+        "t": "−676k",
         "sub": "down",
         "tone": "down"
        },
@@ -14018,17 +14018,17 @@
         "bold": true
        },
        {
-        "t": "-496k",
+        "t": "−496k",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-243k",
+        "t": "−243k",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-595k",
+        "t": "−595k",
         "sub": "down",
         "tone": "down"
        },
@@ -31350,7 +31350,7 @@
         "bold": true
        },
        {
-        "t": "Set aside in the registry before calibration. The region drifted -2.20% against the others before the test.",
+        "t": "Set aside in the registry before calibration. The region drifted −2.20% against the others before the test.",
         "wrap": true
        }
       ]
@@ -31369,8 +31369,8 @@
         "sub": "8 weeks"
        },
        {
-        "t": "-2.9%",
-        "sub": "-5.6% to +0.9%"
+        "t": "−2.9%",
+        "sub": "−5.6% to +0.9%"
        },
        {
         "t": "SET ASIDE",
@@ -31378,7 +31378,7 @@
         "bold": true
        },
        {
-        "t": "Set aside in the registry before calibration. Its 90% range includes zero. The region drifted -0.49% against the others before the test.",
+        "t": "Set aside in the registry before calibration. Its 90% range includes zero. The region drifted −0.49% against the others before the test.",
         "wrap": true
        }
       ]
@@ -31397,8 +31397,8 @@
         "sub": "8 weeks"
        },
        {
-        "t": "-4.7%",
-        "sub": "-6.9% to -2.8%"
+        "t": "−4.7%",
+        "sub": "−6.9% to −2.8%"
        },
        {
         "t": "SET ASIDE",
@@ -31406,7 +31406,7 @@
         "bold": true
        },
        {
-        "t": "Set aside in the registry before calibration. The region drifted -2.37% against the others before the test.",
+        "t": "Set aside in the registry before calibration. The region drifted −2.37% against the others before the test.",
         "wrap": true
        }
       ]
@@ -31425,8 +31425,8 @@
         "sub": "8 weeks"
        },
        {
-        "t": "-4.1%",
-        "sub": "-7.9% to -0.3%"
+        "t": "−4.1%",
+        "sub": "−7.9% to −0.3%"
        },
        {
         "t": "USED",

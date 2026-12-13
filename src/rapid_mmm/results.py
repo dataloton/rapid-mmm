@@ -72,6 +72,13 @@ UNCERTAINTY_KINDS = ("posterior", "model_selection")
 OBJECTIVES = ("mean", "p10")
 
 
+def signed_int(v: float) -> str:
+    """A whole number with thousands separators and the minus sign "−":
+    −177,364 (never the hyphen)."""
+    s = f"{v:,.0f}"
+    return "−" + s[1:] if s.startswith("-") and s.strip("-0,") else s.lstrip("-")
+
+
 def interpolate(points: Points, spend: float, method: str = "pchip") -> float:
     """Incremental outcome at ``spend`` on a response curve.
 
@@ -806,11 +813,11 @@ class MMMResults:
                 im = t["in_model"] or {}
                 p = (f"experiment {t.get('experiment')}, simulated inside the model over its "
                      f"{im.get('measured_weeks')} measured weeks: measured lift "
-                     f"{im.get('measured_lift', float('nan')):,.0f}")
+                     f"{signed_int(im.get('measured_lift', float('nan')))}")
                 pl = im.get("predicted_lift") or {}
                 if pl.get("ci"):
-                    p += (f", the fit predicts {pl['median']:,.0f} "
-                          f"(90% {pl['ci'][0]:,.0f} to {pl['ci'][1]:,.0f})")
+                    p += (f", the fit predicts {signed_int(pl['median'])} "
+                          f"(90% {signed_int(pl['ci'][0])} to {signed_int(pl['ci'][1])})")
                 parts.append(p)
                 continue
             p = f"lift test ROI {t['experiment_roi']:.2f}"

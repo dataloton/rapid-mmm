@@ -286,13 +286,13 @@
       "label": "Price",
       "value": -2.4,
       "kind": "step",
-      "text": "-2.4"
+      "text": "−2.4"
      },
      {
       "label": "Promotion",
       "value": -2.6,
       "kind": "step",
-      "text": "-2.6"
+      "text": "−2.6"
      },
      {
       "label": "Availability",
@@ -310,13 +310,13 @@
       "label": "Competitors",
       "value": -3.9,
       "kind": "step",
-      "text": "-3.9"
+      "text": "−3.9"
      },
      {
       "label": "Weather & holidays",
       "value": -0.8,
       "kind": "step",
-      "text": "-0.8"
+      "text": "−0.8"
      },
      {
       "label": "Brand health",
@@ -1827,13 +1827,13 @@
        [
         "Media budget / period",
         "304k",
-        "-20% vs 380k",
+        "−20% vs 380k",
         null
        ],
        [
         "Revenue change / period",
-        "-80.6k",
-        "90%: -186k to -41.6k",
+        "−80.6k",
+        "90%: −186k to −41.6k",
         "down"
        ],
        [
@@ -1846,30 +1846,30 @@
       "engines": [
        [
         "PyMC-Marketing",
-        "-162k",
+        "−162k",
         "#6D28D9"
        ],
        [
         "Meridian",
-        "-72.3k",
+        "−72.3k",
         "#2563EB"
        ],
        [
         "Robyn",
-        "-60.8k",
+        "−60.8k",
         "#DB2777"
        ]
       ],
       "moves": [
        [
         "TV",
-        "-32%",
+        "−32%",
         "down",
         null
        ],
        [
         "Paid social",
-        "-14%",
+        "−14%",
         "down",
         null
        ]
@@ -1896,20 +1896,20 @@
        [
         "Revenue change / period",
         "+29.8k",
-        "90%: -26.9k to +49.7k",
+        "90%: −26.9k to +49.7k",
         "up"
        ],
        [
         "Profit change at a 40% margin",
         "+11.9k",
-        "-10.8k to +19.9k",
+        "−10.8k to +19.9k",
         "up"
        ]
       ],
       "engines": [
        [
         "PyMC-Marketing",
-        "-13.8k",
+        "−13.8k",
         "#6D28D9"
        ],
        [
@@ -1932,7 +1932,7 @@
        ],
        [
         "TV",
-        "-15%",
+        "−15%",
         "down",
         null
        ]
@@ -1964,8 +1964,8 @@
        ],
        [
         "Profit change at a 40% margin",
-        "-30.6k",
-        "-38.9k to -20.8k",
+        "−30.6k",
+        "−38.9k to −20.8k",
         "down"
        ]
       ],
@@ -2187,7 +2187,7 @@
        },
        {
         "t": "135k",
-        "sub": "-32%",
+        "sub": "−32%",
         "tone": "down",
         "scope": "national",
         "channel": "tv",
@@ -2196,7 +2196,7 @@
        },
        {
         "t": "170k",
-        "sub": "-15%",
+        "sub": "−15%",
         "tone": "down",
         "scope": "national",
         "channel": "tv",
@@ -2271,7 +2271,7 @@
        },
        {
         "t": "68.7k",
-        "sub": "-14%",
+        "sub": "−14%",
         "tone": "down",
         "scope": "national",
         "channel": "social",
@@ -2393,12 +2393,12 @@
         "tone": "up"
        },
        {
-        "t": "-54.0k",
+        "t": "−54.0k",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-54.0k",
+        "t": "−54.0k",
         "sub": "down",
         "tone": "down"
        },
@@ -2420,7 +2420,7 @@
         "bold": true
        },
        {
-        "t": "-9.49k",
+        "t": "−9.49k",
         "sub": "down",
         "tone": "down"
        },
@@ -2452,7 +2452,7 @@
         "bold": true
        },
        {
-        "t": "-24.0k",
+        "t": "−24.0k",
         "sub": "down",
         "tone": "down"
        },
@@ -2484,15 +2484,15 @@
      ],
      [
       "PyMC-Marketing's plan",
-      "PyMC-Marketing +16.1k (-6.73k to +40.9k); Meridian -36.1k (-57.6k to -13.9k); Robyn -35.6k (-50.5k to -23.2k). Loses under Meridian and Robyn."
+      "PyMC-Marketing +16.1k (−6.73k to +40.9k); Meridian −36.1k (−57.6k to −13.9k); Robyn −35.6k (−50.5k to −23.2k). Loses under Meridian and Robyn."
      ],
      [
       "Meridian's plan",
-      "PyMC-Marketing -41.5k (-75.5k to -8.48k); Meridian +41.6k (+10.3k to +72.6k); Robyn +38.3k (+19.8k to +67.5k). Loses under PyMC-Marketing."
+      "PyMC-Marketing −41.5k (−75.5k to −8.48k); Meridian +41.6k (+10.3k to +72.6k); Robyn +38.3k (+19.8k to +67.5k). Loses under PyMC-Marketing."
      ],
      [
       "Robyn's plan",
-      "PyMC-Marketing -41.5k (-75.5k to -8.48k); Meridian +41.6k (+10.3k to +72.6k); Robyn +38.3k (+19.8k to +67.5k). Loses under PyMC-Marketing."
+      "PyMC-Marketing −41.5k (−75.5k to −8.48k); Meridian +41.6k (+10.3k to +72.6k); Robyn +38.3k (+19.8k to +67.5k). Loses under PyMC-Marketing."
      ]
     ],
     "table_w": 0.62,

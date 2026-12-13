@@ -15,7 +15,7 @@ from statistics import median
 from ..health_rules import rhat_text
 from . import fmt, rules
 from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort
-from .data import ENGINE_COLOUR, ENGINE_LABEL
+from .data import ENGINE_COLOUR, ENGINE_LABEL, run_notes
 from .model import Slide
 
 PRESET_COLOUR = {"cut": "#B91C1C", "flat": "#0F766E", "best": "#2563EB"}
@@ -61,7 +61,7 @@ def _a_year(f: Facts) -> str:
 
 def _signed_money(v: float) -> str:
     s = fmt.compact(v)
-    return s if s.startswith("-") else f"+{s}"
+    return s if s.startswith(fmt.MINUS) else f"+{s}"
 
 
 def _range_text(ci) -> str:
@@ -1532,9 +1532,14 @@ def glossary(f: Facts) -> Slide:
         {"title": "Scenarios", "lines": ["Plans are solved on the models' mean curves within each scenario's bands "
                                          "and the business constraints, then scored on every draw. Funnel and "
                                          "regional splits use historical shares, not model estimates."]}]
+    # The run file's own notes on the data (business D: a region-week only
+    # Meridian masks), as the dashboard's Overview shows them.
+    chans = set().union(*(m.channels for m in f.inp.models.values())) if f.inp.models else set()
+    notes = run_notes(f.inp.run, {c: f.lab(c) for c in chans})
     return Slide("panels", "appendix", "A19 · METHOD & GLOSSARY",
                  "How the numbers in this report were made, and what the terms mean.", "a19.fixed",
-                 data={"panels": panels, "cols": 3})
+                 data={"panels": panels, "cols": 3},
+                 footnotes=[f"Data note: {n}" for n in notes])
 
 
 def build(f: Facts) -> tuple[list[Slide], list[str]]:

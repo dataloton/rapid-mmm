@@ -13,6 +13,8 @@
   // A geo-level model: ?geo=<geo> shows that geo's curves, spend and synergy.
   var GEOS = DATA.geos || [];
   var GEO = GEOS.indexOf(QS.get("geo")) >= 0 ? QS.get("geo") : null;
+  // A geo's name for the reader (the run file's region names); the key stays in ?geo=.
+  function GL(g) { return (DATA.geo_labels || {})[g] || g; }
   var NATIONAL_PM = DATA.per_model;
   if (GEO) {
     var gp = DATA.geo_payloads[GEO];
@@ -46,6 +48,14 @@
   function pointLabel(c, m, kind) {
     return (MODELS.length > 1 ? CL(c) + " · " + ML(m) : CL(c)) + " · " + gradeText(c, kind) +
       (holdoutBad(m) ? " · " + HOLDOUT_FLAG : "");
+  }
+  // On a phone the same words, one part per line (Chart.js draws an array
+  // as lines), so the axis needs a third of the width.
+  var NARROW = "(max-width: 600px)";
+  function narrow() { return window.matchMedia(NARROW).matches; }
+  function pointLines(c, m, kind) {
+    return [CL(c)].concat(MODELS.length > 1 ? [ML(m)] : [], [gradeText(c, kind)],
+      holdoutBad(m) ? [HOLDOUT_FLAG] : []);
   }
   function evidenceText(c, m) {
     var bits = ["ROI " + gradeText(c, "roi"), "curve " + gradeText(c, "curve")];
@@ -106,9 +116,12 @@
     return sym ? sign + sym + body : sign + body + (cur ? " " + cur : "");
   }
   function signedMoney(v, cur) { return (v > 0 ? "+" : "") + money(v, cur); }
-  function num(v, d) { return v === null || v === undefined ? "n/a" : Number(v).toFixed(d === undefined ? 2 : d); }
+  // A negative number takes the minus sign "−", never the hyphen; one that
+  // rounds to zero has no sign ("0.00", not "−0.00").
+  function minus(s) { s = String(s); return /^-[0.]*%?$/.test(s) ? s.slice(1) : s.replace(/^-/, "−"); }
+  function num(v, d) { return v === null || v === undefined ? "n/a" : minus(Number(v).toFixed(d === undefined ? 2 : d)); }
   // Whole percents round half up, as dashboard._pct does in Python.
-  function pct(v, d) { return v === null || v === undefined ? "n/a" : d ? (v * 100).toFixed(d) + "%" : Math.round(v * 100) + "%"; }
+  function pct(v, d) { return v === null || v === undefined ? "n/a" : minus(d ? (v * 100).toFixed(d) + "%" : Math.round(v * 100) + "%"); }
   function signedPct(v) { return Math.round(v * 100) === 0 ? "0%" : (v > 0 ? "+" : "") + pct(v); }
   function range(ci, f) { return ci ? f(ci[0]) + " to " + f(ci[1]) : ""; }
   function ciLevel(m) { return PM[m].summary.ci_level || 0.9; }
@@ -155,16 +168,18 @@
     return badge("neutral", "?", s.toLowerCase() || "n/a");
   }
 
-  function table(head, rows, numCols) {
+  // stack: on a phone each row becomes a card, each cell under its
+  // column's name (data-label, drawn by CSS, so the text is the same).
+  function table(head, rows, numCols, stack) {
     numCols = numCols || [];
-    return h("div", { class: "table-wrap" }, h("table", null,
+    return h("div", { class: "table-wrap" }, h("table", { class: stack ? "stack" : null },
       h("thead", null, h("tr", null, head.map(function (t, i) {
         return h("th", { scope: "col", class: numCols.indexOf(i) >= 0 ? "num" : null, text: t });
       }))),
       h("tbody", null, rows.map(function (r) {
         return h("tr", null, r.map(function (c, i) {
           var td = h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null,
-            class: numCols.indexOf(i) >= 0 ? "num" : null });
+            class: numCols.indexOf(i) >= 0 ? "num" : null, "data-label": stack ? head[i] : null });
           append(td, c);
           return td;
         }));
@@ -281,11 +296,15 @@
   // Forest plot: one row per (channel, model), point + interval.
   function forestConfig(key, ciKey, refText) {
     var labels = [], intervals = [], points = [], colours = [], shapes = [], tips = [];
+    var small = narrow(), lines = 0;
     allChannels.forEach(function (c) {
       MODELS.forEach(function (m, mi) {
         var r = PM[m].roi[c];
         if (!r || r[key] === null || r[key] === undefined) return;
-        labels.push(pointLabel(c, m, key === "roi" ? "roi" : "curve"));
+        var kind = key === "roi" ? "roi" : "curve";
+        var label = small ? pointLines(c, m, kind) : pointLabel(c, m, kind);
+        lines += small ? label.length : 1;
+        labels.push(label);
         var ci = r[ciKey] || [r[key], r[key]];
         intervals.push(ci);
         points.push(r[key]);
@@ -294,6 +313,10 @@
         tips.push(num(r[key]) + (r[ciKey] ? " (" + intervalName(m) + " " + range(r[ciKey], num) + ")" : ""));
       });
     });
+    // A phone gets every label (no skipping) and room for its lines: about
+    // 14 px a line and 10 px between rows, plus the axis title.
+    var canvas = document.getElementById("chart-" + key);
+    if (canvas && canvas.parentNode) canvas.parentNode.style.height = small ? (lines * 14 + labels.length * 10 + 70) + "px" : "";
     return {
       type: "bar",
       data: {
@@ -316,7 +339,7 @@
         scales: {
           x: { beginAtZero: true, title: { display: true, text: key === "roi"
             ? "Incremental outcome per unit of spend" : "Return on the next unit of spend" } },
-          y: { grid: { display: false } }
+          y: { grid: { display: false }, ticks: small ? { autoSkip: false, font: { size: 11 } } : {} }
         }
       },
       plugins: [refLine(1, refText)]
@@ -382,8 +405,18 @@
       tab.setAttribute("tabindex", on ? "0" : "-1");
       panel.hidden = !on;
       if (on && !rendered[t.id]) { rendered[t.id] = true; t.render(panel); }
+      if (on) revealTab(tab);
     });
     if (push && location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
+  }
+  // The tab bar scrolls sideways without a visible scrollbar, so the
+  // selected tab is brought into view (sideways only; the page doesn't move).
+  function revealTab(tab) {
+    var bar = tab.closest ? tab.closest(".tabs-wrap") : null;
+    if (!bar || !bar.getBoundingClientRect) return;
+    var b = bar.getBoundingClientRect(), r = tab.getBoundingClientRect();
+    if (r.left < b.left) bar.scrollLeft -= b.left - r.left + 16;
+    else if (r.right > b.right) bar.scrollLeft += r.right - b.right + 16;
   }
 
   // ------------------------------------------------------------ Creatives
@@ -487,10 +520,19 @@
       h("a", { href: s.case_study, rel: "noopener", text: "Read the case study" }), ".");
   }
 
+  // The run file's notes on the data (the report's A19 shows the same).
+  function dataNotes() {
+    var n = DATA.data_notes || [];
+    if (!n.length) return null;
+    return h("div", { class: "note" }, h("strong", { text: (n.length > 1 ? "Data notes" : "Data note") + ": " }),
+      n.join(" "));
+  }
+
   function renderOverview(panel) {
     append(panel, [
       syntheticNotice(),
       failedNotice(),
+      dataNotes(),
       DATA.not_compared ? h("div", { class: "note warn" }, h("strong", { text: "Not compared: " }),
         DATA.not_compared) : null,
       h("h2", { text: "Overview" }),
@@ -649,7 +691,7 @@
         scales: { x: { stacked: true, max: 100, ticks: { callback: function (v) { return v + "%"; } } },
                   y: { stacked: true, grid: { display: false } } },
         plugins: { legend: { position: "bottom", labels: { boxWidth: 14 } },
-          tooltip: { callbacks: { label: function (it) { return it.dataset.label + ": " + it.raw.toFixed(1) + "%"; } } } }
+          tooltip: { callbacks: { label: function (it) { return it.dataset.label + ": " + minus(it.raw.toFixed(1)) + "%"; } } } }
       },
       plugins: [segmentLabels]
     };
@@ -708,7 +750,7 @@
               (r.lift_ci ? " (" + range(r.lift_ci, function (v) { return money(v, r.currency); }) + ")" : ""),
             r.status === "used" ? badge("good", "✓", "used") : badge("warn", "!", "set aside"),
             r.why, r.calibrated.length ? r.calibrated.join(", ") : "no model on this page"];
-        }), [3, 4]))
+        }), [3, 4], true))
     ]);
   }
 
@@ -1323,6 +1365,8 @@
   var themePref = "auto";
   try { themePref = localStorage.getItem("rapid-mmm-theme") || "auto"; } catch (e) { /* storage off */ }
   var mql = window.matchMedia("(prefers-color-scheme: dark)");
+  // Crossing the phone width redraws the charts with that width's labels.
+  window.matchMedia(NARROW).addEventListener("change", rebuildCharts);
   function applyTheme() {
     var dark = themePref === "dark" || (themePref === "auto" && mql.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -1344,7 +1388,7 @@
   document.getElementById("subtitle").textContent = (HEALTH_ONLY
     ? "No model passes the health checks, so no results are shown"
     : MODELS.length > 1 ? MODELS.length + " models: " + MODELS.map(ML).join(", ") : "Model: " + ML(MODELS[0])) +
-    (GEO ? " · geo: " + GEO : GEOS.length ? " · national" : "");
+    (GEO ? " · geo: " + GL(GEO) : GEOS.length ? " · national" : "");
   // Links to other pages (--link), under the subtitle; none by default.
   (function () {
     var box = document.getElementById("links");
@@ -1380,7 +1424,7 @@
       append(box, h("label", { class: "ctl" }, "Geo ",
         h("select", { id: "geo-select", onchange: function (e) { go(DSET && DSET.id, e.target.value); } },
           [h("option", { value: "", selected: !GEO, text: "National (all geos)" })].concat(
-            GEOS.map(function (g) { return h("option", { value: g, selected: g === GEO, text: g }); })))));
+            GEOS.map(function (g) { return h("option", { value: g, selected: g === GEO, text: GL(g) }); })))));
     }
   }
 })();

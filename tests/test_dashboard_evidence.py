@@ -156,7 +156,7 @@ def test_a_set_aside_test_reads_refused_and_no_test_reads_not_calibrated(page_ca
     # The register's reason (A15's wording), not the export's own note.
     assert olv["refused"] == [{"test": "e-olv-heavy-up-ontario", "reason":
                                "Set aside in the registry before calibration. Its 90% range includes zero. "
-                               "The region drifted -0.49% against the others before the test."}]
+                               "The region drifted −0.49% against the others before the test."}]
     assert crm == {"status": "not calibrated", "text": "not calibrated"}
     # On screen: both fits' cells, OLV refused and CRM not calibrated.
     assert _calibration_row(page_calibrated, "Online video") == [
@@ -309,9 +309,11 @@ def test_a_run_with_fits_on_different_data_builds_without_a_comparison(node, tmp
         compare_models(run.models.models)
     page = read_page(node, build(None, tmp_path, run=ROOT / "data" / "business_d" / "report.json"))
     assert "compare" not in page["tabs"] and "overview" in page["tabs"]
-    assert ("These models aren't compared with each other: they were fitted on different data files "
-            "(Hierarchical Bayesian and PyMC-Marketing on weekly.csv; Meridian on meridian_weekly.csv). "
-            "Each model's own numbers stand; read differences between them with that in mind.") \
+    # Worded for a client (v0.11.1): PyMC-Marketing's export doesn't record
+    # the weeks it left out, so the difference can't be described and the
+    # banner points to the data note; never a file name.
+    assert ("The models were fitted on different data, so their results aren't compared line by line. "
+            "The data note above says what differs. Each model's own numbers stand.") \
         in page["tabs"]["overview"]["visible"]
 
 
@@ -342,6 +344,44 @@ def test_every_agreement_verdict_has_wording():
               lambda: agreement_clause("split", "TV", 1)):
         with pytest.raises(ValueError, match="no wording"):
             f()
+
+
+# At 390 px the forest chart's canvas is about 322 px wide (16 px page
+# padding and 18 px card padding each side). At 11 px a character is about
+# 6 px, so 24 characters (about 144 px) leaves more than half for the plot.
+MAX_LINE = 24
+
+
+@pytest.mark.parametrize("which", ["e", "a"])
+def test_on_a_phone_each_forest_label_breaks_into_short_lines(node, run_e, tmp_path, which):
+    """Plan item 8: on a phone the ROI and mROI charts label each row on
+    short lines (channel, model, grade, flag), with the same words as the
+    desktop label, so Chart.js doesn't cut them off."""
+    if which == "e":
+        payload = build_payload(run_e.models, run_e.labels, run_e)
+    else:
+        payload = build_payload(ModelSet.from_env({"MMM_MODELS": SAMPLE_A}))
+    page = write_page(payload, tmp_path)
+    wide, phone = read_page(node, page), read_page(node, page, narrow=True)
+    for cid in ("chart-roi", "chart-mroi"):
+        w = next(c for c in wide["tabs"]["channels"]["charts"] if c["id"] == cid)["labels"]
+        p = next(c for c in phone["tabs"]["channels"]["charts"] if c["id"] == cid)["labels"]
+        assert all(isinstance(x, str) for x in w)
+        assert len(p) == len(w) > 0
+        assert [" · ".join(x) for x in p] == w
+        assert max(len(line) for x in p for line in x) <= MAX_LINE, cid
+    assert phone["tabs"]["channels"]["visible"] == wide["tabs"]["channels"]["visible"]
+
+
+def test_the_experiments_table_stacks_into_cards_under_its_column_names(page_e):
+    """Plan item 8: every cell of the register's table carries its column's
+    name, which CSS shows above it when a phone stacks the rows into cards."""
+    head = ["Test", "Region", "Start", "Lift", "Lift in revenue (90% range)", "Status", "Why", "Calibrates"]
+    vis = page_e["tabs"]["experiments"]["visible"]
+    assert vis[vis.index(head[0]):vis.index(head[0]) + len(head)] == head
+    (rows,) = page_e["tabs"]["experiments"]["stacked"]
+    assert len(rows) == 4 and all(r == head for r in rows)
+    assert not any("stacked" in t for k, t in page_e["tabs"].items() if k != "experiments")
 
 
 BASIS_HEAD = ("Switch-off ROI for every model: the outcome lost if the channel were off for the whole "

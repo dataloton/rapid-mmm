@@ -306,7 +306,7 @@
       "title": "Your media spend",
       "subtitle": [
        [
-        "-19%",
+        "−19%",
         "down"
        ]
       ],
@@ -362,13 +362,13 @@
       "label": "Price",
       "value": -2.4,
       "kind": "step",
-      "text": "-2.4"
+      "text": "−2.4"
      },
      {
       "label": "Promotion",
       "value": -2.6,
       "kind": "step",
-      "text": "-2.6"
+      "text": "−2.6"
      },
      {
       "label": "Availability",
@@ -386,13 +386,13 @@
       "label": "Competitors",
       "value": -3.9,
       "kind": "step",
-      "text": "-3.9"
+      "text": "−3.9"
      },
      {
       "label": "Weather & holidays",
       "value": -0.8,
       "kind": "step",
-      "text": "-0.8"
+      "text": "−0.8"
      },
      {
       "label": "Brand health",
@@ -487,7 +487,7 @@
        "150k"
       ],
       "change": [
-       "-44%",
+       "−44%",
        "down"
       ],
       "mix": "29%"
@@ -499,7 +499,7 @@
        "513k"
       ],
       "change": [
-       "-19%",
+       "−19%",
        "down"
       ],
       "mix": "100%",
@@ -2026,13 +2026,13 @@
        [
         "Media budget / year",
         "457k",
-        "-20% vs 572k",
+        "−20% vs 572k",
         null
        ],
        [
         "Revenue change / year",
-        "-107k",
-        "90%: -128k to -75.3k",
+        "−107k",
+        "90%: −128k to −75.3k",
         "down"
        ],
        [
@@ -2045,30 +2045,30 @@
       "engines": [
        [
         "PyMC-Marketing",
-        "-93.3k",
+        "−93.3k",
         "#6D28D9"
        ],
        [
         "Meridian",
-        "-113k",
+        "−113k",
         "#2563EB"
        ],
        [
         "Robyn",
-        "-112k",
+        "−112k",
         "#DB2777"
        ]
       ],
       "moves": [
        [
         "TV",
-        "-50%",
+        "−50%",
         "down",
         "beyond observed spend"
        ],
        [
         "Paid social",
-        "-6%",
+        "−6%",
         "down",
         null
        ]
@@ -2095,13 +2095,13 @@
        [
         "Revenue change / year",
         "+33.3k",
-        "90%: -18.4k to +211k",
+        "90%: −18.4k to +211k",
         "up"
        ],
        [
         "Profit change at a 40% margin",
         "+13.3k",
-        "-7.35k to +84.2k",
+        "−7.35k to +84.2k",
         "up"
        ]
       ],
@@ -2118,7 +2118,7 @@
        ],
        [
         "Robyn",
-        "-14.7k",
+        "−14.7k",
         "#DB2777"
        ]
       ],
@@ -2131,13 +2131,13 @@
        ],
        [
         "TV",
-        "-27%",
+        "−27%",
         "down",
         "beyond observed spend"
        ],
        [
         "Paid social",
-        "-2%",
+        "−2%",
         "down",
         null
        ]
@@ -2170,8 +2170,8 @@
        ],
        [
         "Profit change at a 40% margin",
-        "-67.2k",
-        "-92.6k to +50.7k",
+        "−67.2k",
+        "−92.6k to +50.7k",
         "down"
        ]
       ],
@@ -3789,7 +3789,7 @@
        },
        {
         "t": "105k",
-        "sub": "-50%",
+        "sub": "−50%",
         "tone": "down",
         "scope": "national",
         "channel": "tv",
@@ -3798,7 +3798,7 @@
        },
        {
         "t": "153k",
-        "sub": "-27%",
+        "sub": "−27%",
         "tone": "down",
         "scope": "national",
         "channel": "tv",
@@ -3873,7 +3873,7 @@
        },
        {
         "t": "153k",
-        "sub": "-6%",
+        "sub": "−6%",
         "tone": "down",
         "scope": "national",
         "channel": "social",
@@ -3882,7 +3882,7 @@
        },
        {
         "t": "160k",
-        "sub": "-2%",
+        "sub": "−2%",
         "tone": "down",
         "scope": "national",
         "channel": "social",
@@ -3990,12 +3990,12 @@
         "bold": true
        },
        {
-        "t": "-62.8k",
+        "t": "−62.8k",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-26.8k",
+        "t": "−26.8k",
         "sub": "down",
         "tone": "down"
        },
@@ -4059,12 +4059,12 @@
         "tone": "up"
        },
        {
-        "t": "-33.0k",
+        "t": "−33.0k",
         "sub": "down",
         "tone": "down"
        },
        {
-        "t": "-45.4k",
+        "t": "−45.4k",
         "sub": "down",
         "tone": "down"
        },
@@ -4086,15 +4086,15 @@
      ],
      [
       "PyMC-Marketing's plan",
-      "PyMC-Marketing +52.3k (+5.47k to +87.1k); Meridian +95.1k (+55.4k to +138k); Robyn -26.9k (-30.1k to -24.9k). Loses under Robyn."
+      "PyMC-Marketing +52.3k (+5.47k to +87.1k); Meridian +95.1k (+55.4k to +138k); Robyn −26.9k (−30.1k to −24.9k). Loses under Robyn."
      ],
      [
       "Meridian's plan",
-      "PyMC-Marketing -4.12k (-68.0k to +67.5k); Meridian +177k (+112k to +233k); Robyn -602 (-3.50k to +2.95k). Loses under PyMC-Marketing and Robyn."
+      "PyMC-Marketing −4.12k (−68.0k to +67.5k); Meridian +177k (+112k to +233k); Robyn −602 (−3.50k to +2.95k). Loses under PyMC-Marketing and Robyn."
      ],
      [
       "Robyn's plan",
-      "PyMC-Marketing -48.7k (-109k to -1.74k); Meridian +66.2k (+5.19k to +106k); Robyn +9.9k (+9.47k to +12.5k). Loses under PyMC-Marketing."
+      "PyMC-Marketing −48.7k (−109k to −1.74k); Meridian +66.2k (+5.19k to +106k); Robyn +9.9k (+9.47k to +12.5k). Loses under PyMC-Marketing."
      ]
     ],
     "table_w": 0.62,

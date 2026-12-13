@@ -41,7 +41,7 @@ the creative estimates sit near 1: the model can tell that the channels
 work, not which creative works best. The synergy can't be pinned down
 either (P(synergy > 0) is 49%), and the dashboard tells you not to plan on
 it. A scenario carries that through: the synergy part of moving TV +20% is
-−$14k with an interval of −$104k to +$82k.
+−\$14k with an interval of −\$104k to +\$82k.
 
 ```jsonc
 // get_creative_effectiveness(channel="tv"), abridged

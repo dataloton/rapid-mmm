@@ -30,9 +30,9 @@ self-contained HTML page, for people who'd rather look than ask. Tabs:
   average and the cautious one (best 10th percentile) side by side. Tight
   limits often bind, and then the two plans are the same (as for Meridian and
   Robyn at ±10-30%), so the tab opens on "No limit" when that's where they
-  differ. For Meridian with no limit, the cautious plan moves about $7.6k
-  back into TV, giving up $450 of expected gain to raise the 10th-percentile
-  gain from $16.0k to $19.1k. Each plan shows spend per channel, expected
+  differ. For Meridian with no limit, the cautious plan moves about \$7.6k
+  back into TV, giving up \$450 of expected gain to raise the 10th-percentile
+  gain from \$16.0k to \$19.1k. Each plan shows spend per channel, expected
   gain and interval, P(gain) and the 10th-percentile gain.
 - **Model comparison:** the `compare_models` verdicts (with pairwise verdicts
   and the outlier when there are three or more models), ranking, budget

@@ -14,6 +14,28 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-12-13
+
+### Fixed
+
+- **Dollar amounts on the PyPI page.** PyPI runs MathJax over the page,
+  so text between two dollar signs (the example conversation's
+  intervals) showed as maths. The README and the docs it links to write
+  every dollar as `\$`, and the PyPI build turns that into `\\$`, which
+  MathJax shows as a plain dollar. A test fails on any unescaped dollar.
+
+### Changed
+
+- **The quick start leads with `pip install rapid-mmm`**, says first
+  that it needs Python 3.12 or 3.13 (pip on 3.14 finds no version) and
+  gives the commands for a 3.12 environment on Windows and on macOS or
+  Linux. The Windows steps call the environment's `python.exe`, so a
+  blocked `Activate.ps1` doesn't stop them. Cloning the repo stays the
+  route for contributors and for businesses B to E.
+- The v0.11.x plan has an item for Python 3.14: check every dependency
+  and engine, and widen the supported versions only if the full suite
+  passes there.
+
 ## [0.11.2] - 2026-12-13
 
 ### Fixed

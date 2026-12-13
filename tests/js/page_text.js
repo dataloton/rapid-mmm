@@ -62,7 +62,10 @@ class Element {
   // app.js sets innerHTML only for small SVG icons, which carry no text.
   set innerHTML(v) {
     this.childNodes = [];
-    if (v.replace(/<[^>]*>/g, "").trim()) throw new Error("innerHTML with text: " + v);
+    // Strip tags until nothing changes, so no text hides inside a tag.
+    let rest = v, prev;
+    do { prev = rest; rest = rest.replace(/<[^>]*>/g, ""); } while (rest !== prev);
+    if (rest.trim()) throw new Error("innerHTML with text: " + v);
     this.appendChild(new Element("svg"));
   }
   addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
@@ -202,8 +205,10 @@ if (!noCharts) window.Chart = FakeChart;
 ctx.Chart = noCharts ? undefined : FakeChart;
 vm.createContext(ctx);
 
-// The page's inline scripts, in order (mmm.js, then app.js).
-for (const m of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+// The page's inline scripts, in order (mmm.js, then app.js): a bare
+// <script> opening tag, so the Chart.js tag and the JSON data block are
+// left out; any case, and any closing form.
+for (const m of page.matchAll(/<script>([\s\S]*?)<\/script\b[^>]*>/gi)) {
   vm.runInContext(m[1], ctx, { filename: "page-script" });
 }
 

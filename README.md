@@ -63,7 +63,7 @@ Code, Claude can run it for you. The tools then read the exports.
 - *"Which TV creative works best?"* (hb models)
 
 **What should we do with the budget?**
-- *"What if we move $50k from TV to search?"* The predicted change, its
+- *"What if we move \$50k from TV to search?"* The predicted change, its
   interval and the chance it's a gain, flagged when the plan goes
   beyond the spend levels in the data.
 - *"What's the best split if no channel moves more than 30%?"* The best
@@ -108,29 +108,49 @@ More in [Engines](docs/engines.md#how-it-works).
 
 ## Quick start
 
-Requires Python 3.12 or 3.13.
+**Requires Python 3.12 or 3.13.** On a newer default Python (3.14 or
+later), pip answers "Could not find a version that satisfies the
+requirement rapid-mmm", so create a 3.12 environment first and install
+into it.
+
+On Windows (with the [Python install manager](https://www.python.org/downloads/)
+or the `py` launcher, and Python 3.12 installed), in PowerShell:
 
 ```powershell
-git clone https://github.com/dataloton/rapid-mmm.git
-cd rapid-mmm
 py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+& .venv\Scripts\python.exe --version
+& .venv\Scripts\python.exe -m pip install rapid-mmm
 ```
 
-On macOS or Linux, use `python3.12 -m venv .venv` and
-`source .venv/bin/activate` instead.
+These call the environment's own `python.exe`, so nothing needs
+activating. `.venv\Scripts\Activate.ps1` also works if your execution
+policy allows scripts; if it says "running scripts is disabled", you can
+allow your own with
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` (optional).
+
+On macOS or Linux (with `python3.12` on your PATH, for example from
+Homebrew, your package manager or pyenv):
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+python --version
+pip install rapid-mmm
+```
+
+The version check should print 3.12 or 3.13 before you install.
 
 The server needs nothing more. To fit models yourself, install an
-engine's extra. Meridian and PyMC-Marketing need separate environments,
-and so do CausalPy and PyMC-Marketing: pip and uv both refuse to install
-those pairs together
+engine's extra, for example `pip install "rapid-mmm[hb]"`; the PDF
+report needs `rapid-mmm[report]`. Meridian and PyMC-Marketing need
+separate environments, and so do CausalPy and PyMC-Marketing: pip and uv
+both refuse to install those pairs together
 ([which extras can share one](docs/engines.md#which-extras-can-share-an-environment)).
 
 **Connect it to Claude Code:**
 
 ```powershell
-claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\rapid-mmm-server.exe
+claude mcp add mmm -- C:\path\to\.venv\Scripts\rapid-mmm-server.exe
 ```
 
 **Or Claude Desktop**, in `claude_desktop_config.json`:
@@ -139,19 +159,36 @@ claude mcp add mmm -- C:\path\to\rapid-mmm\.venv\Scripts\rapid-mmm-server.exe
 {
   "mcpServers": {
     "mmm": {
-      "command": "C:\\path\\to\\rapid-mmm\\.venv\\Scripts\\rapid-mmm-server.exe"
+      "command": "C:\\path\\to\\.venv\\Scripts\\rapid-mmm-server.exe"
     }
   }
 }
 ```
 
+**To contribute, or to use businesses B to E**, work from a clone
+instead; it installs the same commands plus the test suite:
+
+```powershell
+git clone https://github.com/dataloton/rapid-mmm.git
+cd rapid-mmm
+py -3.12 -m venv .venv
+& .venv\Scripts\python.exe -m pip install -e ".[dev]"
+```
+
+(On macOS or Linux: `python3.12 -m venv .venv`, then
+`.venv/bin/python -m pip install -e ".[dev]"`.)
+
 ### Try it first on the sample data
 
-The repo ships synthetic businesses, A to E, so you can try every tool
-before using your own data. With no setup, the server loads business
-A's three sample models (Meridian, PyMC-Marketing and Robyn). Ask:
+With no setup, the server loads business A's three sample models
+(Meridian, PyMC-Marketing and Robyn), which come with the package. Ask:
 
 - *"Do our models agree on TV?"*
+- *"What if we move \$50k from TV to search?"*
+
+A clone of the repo has synthetic businesses B to E as well, with their
+data and fits, so you can try every tool before using your own data:
+
 - *"Is business E's data ready for a marketing mix model?"* (Claude
   calls `diagnose_data` on `data/business_e/diagnosis/config.json`.)
 - *"How far can I trust business E's models?"* (`grade_models` on
@@ -171,7 +208,7 @@ there, give the full path.
    `config.json`, then answer the questionnaire. Fix anything marked
    blocking before you fit.
 3. **Fit and export.** Install the engine you want (for example
-   `pip install -e ".[hb]"`) and run its fit command;
+   `pip install "rapid-mmm[hb]"`) and run its fit command;
    [Engines](docs/engines.md) gives the config and command for each.
 4. **Point the server at the exports.** Set `MMM_DATA_DIR` to the
    export folder, for example
@@ -185,19 +222,19 @@ Run against business A's three sample models. Every number comes from a
 tool call. ROI is switch-off ROI throughout: what the channel earns,
 synergy included, if it were switched off for the whole period.
 
-> **You:** We have an extra $50k for next half. Where should it go?
+> **You:** We have an extra \$50k for next half. Where should it go?
 >
 > **Assistant:** *calls `run_budget_scenario` once per channel*
 >
-> Search. Adding the $50k to each channel in turn gives:
+> Search. Adding the \$50k to each channel in turn gives:
 >
-> | Extra $50k goes to | Added revenue | 90% credible interval |
+> | Extra \$50k goes to | Added revenue | 90% credible interval |
 > | --- | --- | --- |
-> | Search | +$86,900 | $66,300 to $109,000 |
-> | Social | +$52,700 | $30,800 to $84,400 |
-> | TV | +$32,500 | $12,200 to $55,600 |
+> | Search | +\$86,900 | \$66,300 to \$109,000 |
+> | Social | +\$52,700 | \$30,800 to \$84,400 |
+> | TV | +\$32,500 | \$12,200 to \$55,600 |
 >
-> Search's number includes about $6,900 of extra TV × search synergy, because
+> Search's number includes about \$6,900 of extra TV × search synergy, because
 > a bigger search response amplifies the halo TV already creates. All three
 > options are positive in every posterior draw, but search is the clear winner.
 >
@@ -206,10 +243,10 @@ synergy included, if it were switched off for the whole period.
 >
 > **Assistant:** *calls `optimize_budget` with `max_change_pct: 0.3`*
 >
-> Move $54k out of TV: search to $130k (+30%), social to $104k (+30%), TV to
-> $146k (−27%). Same $380k total, about **+$39,100** in revenue. The model is
+> Move \$54k out of TV: search to \$130k (+30%), social to \$104k (+30%), TV to
+> \$146k (−27%). Same \$380k total, about **+\$39,100** in revenue. The model is
 > confident: the gain is positive in 97% of posterior draws, and the 90%
-> interval runs from +$10,300 to +$72,600. It's wide mostly because TV's own
+> interval runs from +\$10,300 to +\$72,600. It's wide mostly because TV's own
 > response is among the least certain parts of the model. A cautious plan
 > (`objective: "p10"`) comes out the same here: the limits already bind.
 >

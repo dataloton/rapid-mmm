@@ -568,3 +568,19 @@ relative links and one image that PyPI can't resolve, `#anchor` links
 `hatch-fancy-pypi-readme` rewrites them at build time;
 `tests/test_packaging.py` applies the same substitutions to README.md
 and fails on any relative link or Mermaid block left.
+
+## PyPI renders dollars as maths
+
+*2026-12-13, v0.11.3.* On the published 0.11.2 page, "\$66,300 to
+\$109,000" showed as maths. PyPI's HTML was correct; the page loads
+MathJax 3.2.2 with `inlineMath` set to `$…$` and `\(…\)`, which pairs any
+two dollars in one paragraph, across lines too. My rendering check read
+the HTML only, so it missed it.
+
+GitHub treats `\$` as a plain dollar. On PyPI it isn't enough: Markdown
+turns `\$` into a bare `$`, which MathJax still pairs. `\\$` gives `\$`
+in the HTML, and MathJax (escapes on by default) shows it as a dollar.
+So the README writes `\$`, and a hatch-fancy-pypi-readme substitution
+turns every `\$` into `\\$` for PyPI only. `tests/test_packaging.py`
+fails on any unescaped dollar in the README's prose or in the docs it
+links to, and on any dollar on the PyPI text that isn't `\\$`.

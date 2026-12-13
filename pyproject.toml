@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rapid-mmm"
-version = "0.11.2"
+version = "0.11.3"
 description = "Marketing mix modelling toolkit and local MCP server: data checks, model comparison, evidence grades and experiment design across Meridian, PyMC-Marketing, Robyn and its own Bayesian engine"
 # The README, with relative links made absolute for PyPI (below).
 dynamic = ["readme"]
@@ -162,6 +162,15 @@ replacement = '](https://github.com/dataloton/rapid-mmm#\1)'
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\]\((?!https?://|mailto:)([^)\s]+)\)'
 replacement = '](https://github.com/dataloton/rapid-mmm/blob/main/\1)'
+
+# PyPI runs MathJax over the rendered page, so two dollar signs in one
+# paragraph become maths. The README writes every dollar as \$ (a dollar
+# on GitHub); Markdown turns \$ into a bare $, which MathJax would still
+# pair, so PyPI gets \\$: Markdown leaves \$ in the page and MathJax
+# shows it as a plain dollar.
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\\\$'
+replacement = '\\\\$'
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

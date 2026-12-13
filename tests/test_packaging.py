@@ -89,3 +89,60 @@ def test_the_pypi_readme_has_only_absolute_links_and_no_mermaid():
     assert re.findall(r'(?:href|src)="(?!https?://)', text) == [], "relative HTML link"
     assert "```mermaid" not in text
     assert "https://raw.githubusercontent.com/dataloton/rapid-mmm/main/docs/images/" in text
+
+
+def prose(text: str) -> list[tuple[int, str]]:
+    """Numbered lines outside fenced code blocks (indented ones too), with
+    inline code spans removed: the text a maths renderer would scan."""
+    out, fenced = [], False
+    for n, line in enumerate(text.split("\n"), 1):
+        if re.match(r"^\s*```", line):
+            fenced = not fenced
+            continue
+        if not fenced:
+            out.append((n, re.sub(r"`[^`]*`", "", line)))
+    return out
+
+
+def unescaped_dollars(line: str) -> int:
+    """Dollar signs not written as \\$ (a \\\\$ counts as escaped too)."""
+    return len(re.findall(r"(?<!\\)\$", line))
+
+
+def readme_linked_docs() -> list[Path]:
+    """The repo's Markdown files the README links to (on PyPI they open
+    on GitHub, which renders maths between dollar signs too)."""
+    targets = {m.split("#")[0] for m in re.findall(r"\]\(([^)\s:]+\.md)(?:#[^)\s]*)?\)",
+                                                   (ROOT / "README.md").read_text(encoding="utf-8"))}
+    assert targets, "no linked docs found: the pattern is broken"
+    return sorted(ROOT / t for t in targets)
+
+
+def test_the_readme_has_no_unescaped_pair_of_dollars_on_one_line():
+    """PyPI runs MathJax over the page, so "$66,300 to $109,000" became
+    maths. Every dollar in the README's prose is written as \\$; this is
+    stricter than one line, because MathJax pairs dollars across the lines
+    of a paragraph too."""
+    lines = prose((ROOT / "README.md").read_text(encoding="utf-8"))
+    assert any("\\$" in x for _, x in lines), "no escaped dollars found: the check is vacuous"
+    assert [(n, x) for n, x in lines if unescaped_dollars(x) >= 2] == [], "pair on one line"
+    assert [(n, x) for n, x in lines if unescaped_dollars(x)] == []
+
+
+def test_the_docs_the_readme_links_to_escape_their_dollars():
+    bad = {}
+    for path in readme_linked_docs():
+        lines = [(n, x) for n, x in prose(path.read_text(encoding="utf-8")) if unescaped_dollars(x)]
+        if lines:
+            bad[path.relative_to(ROOT).as_posix()] = lines
+    assert bad == {}
+
+
+def test_every_dollar_on_the_pypi_page_reaches_mathjax_escaped():
+    """Markdown turns \\$ into a bare $, which MathJax would still pair; the
+    build's substitution writes \\\\$, so the page holds \\$ and MathJax
+    shows a plain dollar."""
+    lines = prose(pypi_readme())
+    dollars = [x for _, x in lines if "$" in x]
+    assert dollars, "no dollars on the PyPI page: the check is vacuous"
+    assert [x for x in dollars if "$" in x.replace("\\\\$", "")] == []

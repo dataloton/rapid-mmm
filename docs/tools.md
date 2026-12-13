@@ -203,10 +203,10 @@ properly trained Robyn fit is the meaningful test.
 }
 ```
 
-The point estimate says TV returns $1.35 per dollar, but the interval runs
-from $0.92 to $1.98, and there's about a one-in-ten chance it doesn't pay
+The point estimate says TV returns \$1.35 per dollar, but the interval runs
+from \$0.92 to \$1.98, and there's about a one-in-ten chance it doesn't pay
 back at all. `mroi` (marginal ROI) is the return on the *next* dollar, which is what
-matters for budget decisions: at $0.72, TV is past the point where more spend
+matters for budget decisions: at \$0.72, TV is past the point where more spend
 pays back. Meridian's review flags the same thing in `model_warnings`.
 `curve_shape` appears only when something isn't concave: here the estimate is,
 but a few draws aren't (see [Smooth response curves](#smooth-response-curves)).
@@ -253,7 +253,7 @@ are never summed.
 
 ## `run_budget_scenario`
 
-*"What if we move $50k from TV to search?"*
+*"What if we move \$50k from TV to search?"*
 
 ```jsonc
 // call: channels you leave out keep their current spend
@@ -277,7 +277,7 @@ are never summed.
 }
 ```
 
-At the same total budget the shift adds about $42k, and it does so in 97% of
+At the same total budget the shift adds about \$42k, and it does so in 97% of
 posterior draws. The synergy barely moves, because TV's lower response and
 search's higher response roughly cancel out.
 
@@ -356,7 +356,7 @@ sample, the model most bullish on TV, with each channel limited to ±20%:
 | `p10` | 98,430 | 64,000 | 217,570 | +11,337 (−2,221 to +25,914) | 91.5% | +1,650 |
 | `mean`, `min_prob_gain` 0.95 | 102,230 | 68,560 | 209,210 | +7,775 (+20 to +15,513) | 95% | +1,218 |
 
-The cautious plan gives up about $1k of expected gain to turn a 10th
+The cautious plan gives up about \$1k of expected gain to turn a 10th
 percentile loss into a gain, by moving less money into TV, the channel the
 model is least sure about. The floor goes further. Every result names the
 objective it used in `optimizer.objective` and reports all three scores, so
@@ -366,12 +366,12 @@ without a limit its plans differ (see [Dashboard](dashboard.md)).
 
 ## `get_channel_contribution` and `get_model_summary`
 
-`get_channel_contribution()` splits the $2.5M of revenue into baseline
-($1.72M, 68.8%), each channel (search 14.0%, TV 9.6%, social 6.4%, each with
-an interval) and the TV × search synergy ($30k, 1.2%). Pass
+`get_channel_contribution()` splits the \$2.5M of revenue into baseline
+(\$1.72M, 68.8%), each channel (search 14.0%, TV 9.6%, social 6.4%, each with
+an interval) and the TV × search synergy (\$30k, 1.2%). Pass
 `{ "channel": "tv" }` for a single channel.
 
-`get_model_summary()` returns totals (spend $380k, incremental revenue $780k,
+`get_model_summary()` returns totals (spend \$380k, incremental revenue \$780k,
 overall ROI 2.05 with a 90% interval of 1.72 to 2.48), the health verdict
 (`"model_health": "Usable with caution"`), the calibrated channels and the
 `get_channel_roi` figures for every channel in one call.

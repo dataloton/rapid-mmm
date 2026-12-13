@@ -235,6 +235,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.10.0 · The "JAX was already loaded" note fires even after the device count was set, and the GitHub run's log has no chain_method or sequential-chains line, so NumPyro's chain mode is unknown: report its timings as measured, never as one backend being faster; record the device count (proposed for v0.11). [→](learnings/tooling.md#numpyro-needs-one-host-device-per-chain)
 - 2026-12-13 · v0.11.2 · Test the wheel, not the checkout: installed alone, it had no sample models (`parents[2] / "data"`); samples ship as `rapid_mmm/sample_data`, read-only, and `scripts/smoke_wheel.py` runs from an empty folder. [→](learnings/tooling.md#test-the-installed-wheel-not-the-checkout)
 - 2026-12-13 · v0.11.2 · `twine check` passes a README it couldn't render (`readme_renderer[md]` missing warns only; its comrak backend has no Windows wheel): render with `readme_renderer` 43 and cmarkgfm, and check links after hatch-fancy-pypi-readme. [→](learnings/tooling.md#twine-check-can-pass-a-readme-it-didnt-render)
+- 2026-12-13 · v0.11.3 · PyPI runs MathJax (`$…$` inline) over the rendered README, so two dollars in a paragraph become maths; `\$` isn't enough there (Markdown turns it back into `$`): write `\$` and let the build turn it into `\\$`. Check a page's scripts, not only its HTML. [→](learnings/tooling.md#pypi-renders-dollars-as-maths)
 
 ## Data diagnosis
 

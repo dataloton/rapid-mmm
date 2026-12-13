@@ -247,6 +247,14 @@ have the details. All data in the repo is synthetic.
   Compare tab's plain-English line uses the same words: on business E
   and sample A it said "disagree on TV" while its own detail named the
   outlier.
+- **The Compare tab's intro names the models on the page.** It said
+  "Meridian, PyMC-Marketing and Robyn report this directly; hb adds its
+  synergy" on every page. It now lists the page's own models by their
+  labels, split by what they do: business E's reads "Hierarchical
+  Bayesian, PyMC-Marketing and Meridian report this directly"; sample
+  A's says Meridian adds its synergy, as a synergy was supplied with it.
+  `compare_models` writes the same sentence with model keys, and adds
+  `basis_models`.
 - **The dashboard fits a phone screen.** At 390 px no tab is wider than
   the screen: long words in a card (a sampler parameter's name in Model
   health) break instead of widening the page, the Compare tab's cards

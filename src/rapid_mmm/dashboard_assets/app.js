@@ -1058,7 +1058,7 @@
       return h("li", null, h("strong", { text: ML(m) + ": " }), c.fit.caveats[m]); }) : [];
     append(panel, [
       h("h2", { text: "Model comparison" }),
-      h("p", { class: "lede", text: c.basis }),
+      h("p", { class: "lede", text: DATA.compare_basis || c.basis }),
       c.warnings.length ? h("div", { class: "note warn" }, h("strong", { text: "Before you compare: " }),
         h("ul", { class: "plain" }, (DATA.compare_warnings || c.warnings).map(function (w) { return h("li", { text: w }); }))) : null,
       card("In plain English", takeaway(TK.compare), h("p", { class: "summary-text", text: DATA.compare_summary || c.summary })),

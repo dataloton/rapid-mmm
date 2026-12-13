@@ -207,6 +207,26 @@ Pages site doesn't serve `docs/`. The page reader
 (`tests/js/page_text.js`) records each tab's links and the header's
 links, so a test can check the href a reader would follow.
 
+## Text that names engines comes from the models shown
+
+*2026-12-12, v0.11.* The Compare tab's intro was a fixed sentence,
+`compare.BASIS`, written for sample A: "Meridian, PyMC-Marketing and
+Robyn report this directly; hb adds its synergy to the channel's own
+effect." Business E's page has no Robyn, and calls hb "Hierarchical
+Bayesian". `compare.basis_text` now builds it from the models being
+compared, split by behaviour: a model with a synergy term adds it to the
+channel's own effect, and any other reports switch-off ROI directly.
+Sorting by engine name would be wrong both ways: E's hb fits have no
+synergy term, and sample A's Meridian was given one. The dashboard calls
+the same function with the page's labels rather than relabelling the
+key-named sentence, since relabelling also rewrites any channel name that
+happens to appear in the text. The labelled sentence goes in its own
+field (`compare_basis`, as `compare_summary` does): the first version
+overwrote `compare["basis"]`, and the parity test
+(`test_embedded_numbers_match_the_tools`, the page's `compare` equals the
+tool's) failed in the clean clone. A page-only wording never edits a
+tool's block.
+
 ## One long word widens a grid on a phone
 
 *2026-12-12, v0.11.* At 390 px business E's Model health tab scrolled

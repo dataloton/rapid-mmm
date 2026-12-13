@@ -23,11 +23,28 @@ HOLD_BAND = 0.02
 # Current spend differing by more than this between models gets a warning.
 SPEND_MISMATCH = 0.05
 
-BASIS = ("Switch-off ROI for every model: the outcome lost if the channel were off for "
-         "the whole period, per unit of its spend, including any synergy the channel is "
-         "part of. Meridian, PyMC-Marketing and Robyn report this directly; hb adds its "
-         "synergy to the channel's own effect. hb's own-effect ROI is not compared. The "
-         "optimiser runs on each model as loaded, synergy included.")
+def basis_text(direct: list[str], with_synergy: list[str]) -> str:
+    """What the comparison compares, naming the models being compared:
+    ``direct`` report switch-off ROI as their channel ROI (no synergy term),
+    ``with_synergy`` add their synergy to the channel's own effect. Names
+    are whatever the caller shows (model keys here, the page's labels on the
+    dashboard)."""
+    parts = []
+    if direct:
+        parts.append(f"{_join(direct)} report{'s' if len(direct) == 1 else ''} this directly")
+    if with_synergy:
+        one = len(with_synergy) == 1
+        parts.append(f"{_join(with_synergy)} add{'s' if one else ''} {'its' if one else 'their'} "
+                     "synergy to the channel's own effect")
+    text = ("Switch-off ROI for every model: the outcome lost if the channel were off for "
+            "the whole period, per unit of its spend, including any synergy the channel is "
+            "part of.")
+    if parts:
+        text += " " + "; ".join(parts)[:1].upper() + "; ".join(parts)[1:] + "."
+    if with_synergy:
+        text += (f" {_join(with_synergy)}'s own-effect ROI is not compared." if len(with_synergy) == 1
+                 else " Their own-effect ROIs are not compared.")
+    return text + " The optimiser runs on each model as loaded, synergy included."
 
 CURVES_ONLY_LABEL = (
     "Secondary view, not the verdict: channel response curves only, every synergy left "
@@ -476,7 +493,9 @@ def compare_models(models: dict[str, MMMResults],
                     **({"pareto_models": r.n_draws} if r.model_selection else {}),
                     "calibrated_channels": sorted(r.calibration)}
                    for m, r in models.items()],
-        "basis": BASIS,
+        "basis": basis_text([m for m in models if not synergy[m]], [m for m in models if synergy[m]]),
+        "basis_models": {"direct": [m for m in models if not synergy[m]],
+                         "with_synergy": [m for m in models if synergy[m]]},
         "roi_definition": ROI_DEFINITION,
         "synergy": {m: syn or None for m, syn in synergy.items()},
         "ci_level": {m: ("range across models" if r.model_selection else r.ci_level)

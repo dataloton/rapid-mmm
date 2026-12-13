@@ -24,7 +24,7 @@ from pathlib import Path
 
 from dataclasses import dataclass, field
 
-from .compare import agreement_clause, compare_models, data_files, named_verdict
+from .compare import agreement_clause, basis_text, compare_models, data_files, named_verdict
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
 from .health_rules import RHAT_PASS, RHAT_REVIEW, apply_standard, rhat_text
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
@@ -459,6 +459,12 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
     add_health_text(per_model, payload["labels"])
     payload["evidence"] = evidence_payload(ms, payload["labels"])
     if comparison:
+        # The intro names the models on this page, by the page's labels. It
+        # goes in its own field: payload["compare"] stays the tool's output.
+        ml = payload["labels"]["models"]
+        bm = comparison["basis_models"]
+        payload["compare_basis"] = basis_text([ml.get(m, m) for m in bm["direct"]],
+                                              [ml.get(m, m) for m in bm["with_synergy"]])
         payload["compare_summary"] = relabel(comparison["summary"], payload["labels"])
         payload["compare_warnings"] = [relabel(w, payload["labels"])
                                        for w in comparison["warnings"]]

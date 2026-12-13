@@ -344,6 +344,30 @@ def test_every_agreement_verdict_has_wording():
             f()
 
 
+BASIS_HEAD = ("Switch-off ROI for every model: the outcome lost if the channel were off for the whole "
+              "period, per unit of its spend, including any synergy the channel is part of. ")
+BASIS_TAIL = " The optimiser runs on each model as loaded, synergy included."
+
+
+def test_the_compare_intro_names_the_models_on_the_page(page_e, page_a):
+    """The Compare tab's intro names the page's own models by the page's
+    labels and says which add a synergy: E's three fits have none (no
+    Robyn, no "hb"); sample A's Meridian was given one."""
+    e = page_e["tabs"]["compare"]["visible"]
+    assert BASIS_HEAD + "Hierarchical Bayesian, PyMC-Marketing and Meridian report this directly." + BASIS_TAIL in e
+    assert not any(re.search(r"\bRobyn\b|\bhb\b", s) for s in e)
+    a = page_a["tabs"]["compare"]["visible"]
+    assert (BASIS_HEAD + "PyMC and Robyn report this directly; Meridian adds its synergy to the channel's "
+            "own effect. Meridian's own-effect ROI is not compared." + BASIS_TAIL) in a
+
+
+def test_basis_text_forms():
+    from rapid_mmm.compare import basis_text
+    assert basis_text(["A"], []) == BASIS_HEAD + "A reports this directly." + BASIS_TAIL
+    assert basis_text([], ["A", "B"]) == (BASIS_HEAD + "A and B add their synergy to the channel's own effect. "
+                                          "Their own-effect ROIs are not compared." + BASIS_TAIL)
+
+
 # ---------- a synthetic business says so, and only then
 
 CASE_STUDY = "https://github.com/dataloton/rapid-mmm/blob/main/docs/case-study.md"

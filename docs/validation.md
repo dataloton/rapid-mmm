@@ -365,6 +365,13 @@ switch-off ROI, 23 of the 51 cover it: **45%** (business D 6 of 21,
 business E 17 of 30). **The intervals run narrow either way.** Every
 result was graded C or D, so none of them was offered as reliable.
 
+*2026-12-12:* business E was regraded with the PyMC-Marketing fit
+calibrated in the model by the TV go-dark in place of the uncalibrated
+one. Against the true switch-off ROI, 22 of 51 now cover it (43%):
+the calibrated fit's search interval (0.26–5.20) misses search's 5.22.
+Against the true direct ROI the count is unchanged at 36 of 51. Record:
+[`data/business_e/grades_validation_2026-12-12.json`](../data/business_e/grades_validation_2026-12-12.json).
+
 **Read it with three caveats:**
 - **The 51 aren't independent.** Three engines fit the same data, and the
   misses come in channel groups:

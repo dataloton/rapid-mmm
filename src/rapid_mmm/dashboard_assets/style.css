@@ -48,7 +48,10 @@ h1::before { content: ""; display: inline-block; width: 10px; height: 10px; back
 .theme-btn { font: 500 .875rem/1 var(--sans); color: var(--on-ink); background: var(--ink); border: 0;
   border-radius: 0; height: 40px; padding: 0 16px; cursor: pointer; white-space: nowrap; }
 
-.tabs-wrap { max-width: none; background: var(--band); overflow-x: auto; scrollbar-width: thin; }
+/* The tab bar scrolls sideways (swipe, trackpad, Shift+wheel, arrow keys on a
+   focused tab) with no visible scrollbar; app.js brings the selected tab into view. */
+.tabs-wrap { max-width: none; background: var(--band); overflow-x: auto; scrollbar-width: none; }
+.tabs-wrap::-webkit-scrollbar { display: none; }
 .tabs { display: flex; gap: 8px; padding: 10px 0; min-width: max-content; max-width: 1264px; margin: 0 auto; }
 .tabs [role="tab"] { font: 500 .9375rem/1 var(--sans); background: var(--pill); color: var(--band-text); border: 0;
   border-radius: 20px; height: 36px; padding: 0 16px; cursor: pointer; white-space: nowrap; }
@@ -152,7 +155,12 @@ ul.plain li::marker { color: var(--mark); }
   body { font-size: 15px; }
   .wrap { padding: 0 16px; }
   .top { position: static; }
-  .top-row { flex-wrap: wrap; }
+  /* Title and theme button share the first row; the pickers take the next. */
+  .top-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; }
+  .top-row > div:first-child { grid-column: 1; grid-row: 1; min-width: 0; }
+  .top-row .theme-btn { grid-column: 2; grid-row: 1; }
+  .top-row .controls { grid-column: 1 / -1; grid-row: 2; margin-left: 0; }
+  .top-row .controls:empty { display: none; }
   .grid { grid-template-columns: minmax(0, 1fr); }
   .chart { height: 280px; }
   .chart.tall { height: 360px; }
@@ -163,6 +171,20 @@ ul.plain li::marker { color: var(--mark); }
   section[role="tabpanel"] > h2 { font-size: 1.5rem; }
   .card { padding: 18px; }
   .foot { padding: 24px 16px 32px; }
+}
+/* A stacked table on a phone: each row a card, each cell under its
+   column's name. The header row stays for screen readers. */
+@media (max-width: 600px) {
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  table.stack, table.stack tbody, table.stack tr { display: block; width: 100%; }
+  table.stack tr { border: 1px solid var(--line); margin-bottom: 12px; padding: 6px 0; }
+  table.stack tbody th, table.stack td { display: block; border: 0; padding: 4px 12px; text-align: left;
+    white-space: normal; overflow-wrap: anywhere; }
+  table.stack tbody th { color: var(--text); font: 600 .9375rem/1.4 var(--sans); text-transform: none;
+    letter-spacing: 0; }
+  table.stack td[data-label]::before { content: attr(data-label); display: block; color: var(--muted);
+    font: 500 11px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .03em; }
+  table.stack tbody tr:hover td { background: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 @media print { .top { position: static; } .tabs-wrap, .theme-btn { display: none; }

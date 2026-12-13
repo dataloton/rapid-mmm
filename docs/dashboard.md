@@ -53,7 +53,9 @@ self-contained HTML page, for people who'd rather look than ask. Tabs:
 The live page holds both samples, with a **Dataset** switcher in the header:
 "Sample business A: 3 engines" (the default) and "Sample business B: hb
 with geo and creatives" (`?data=b`). For a geo-level model a **Geo** picker
-appears beside it: choosing a geo (`?geo=north`) shows that geo's own ROI,
+appears beside it, naming each region as the run file does (`region_labels`;
+without one, the key in words, as in the report): choosing a geo
+(`?geo=north`, the key) shows that geo's own ROI,
 curves, scenario planner and optimiser; the comparison and benchmark stay
 national and their tabs are hidden at geo level. An estimated synergy gets
 its own card on the Channels tab: its lift, interval, P(synergy > 0) and
@@ -88,6 +90,11 @@ With `--run`, the page also shows:
   experiments register.
 - **Calibration:** each channel's calibration names its test and how it
   was used, or why the test was refused.
+- **Data notes:** the run file's `"notes"` (a text or a list of texts) at
+  the top of the Overview, as the report's A19 shows them in its
+  footnotes. Business D's says which weeks the models leave out. Notes are
+  for the client: region names and dates in words, no export, region-key
+  or file names (a test checks every committed run file).
 
 On any page, a model whose holdout isn't clean (Meridian and Robyn leak
 the held-out weeks) carries "holdout not clean" beside its ROIs and fit

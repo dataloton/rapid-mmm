@@ -129,6 +129,35 @@ ENGINE_COLOUR = {"hb": "#0F766E", "pymc": "#6D28D9", "meridian": "#2563EB", "rob
                  "arima": "#64748B"}
 
 
+def region_label(region_labels: dict[str, str] | None, geo: str) -> str:
+    """A region's name for the reader: the run file's ``region_labels``,
+    else the key in words; parts of two letters or fewer are codes
+    (province, state) and stay upper case: ab_calgary -> AB Calgary,
+    nl_pe -> NL PE. The report and the dashboard's Geo picker both use it."""
+    lab = (region_labels or {}).get(geo)
+    if lab:
+        return lab
+    return " ".join(p.upper() if len(p) <= 2 else p.title() for p in geo.split("_") if p)
+
+
+def run_notes(run: dict, channel_labels: dict[str, str]) -> list[str]:
+    """The run file's ``notes`` (a text or a list of texts) as a reader sees
+    them, with channel keys as their labels. The report's A19 and the
+    dashboard's Overview both show these, so they read the same."""
+    notes = run.get("notes")
+    if notes is None:
+        return []
+    if isinstance(notes, str):
+        notes = [notes]
+    if not isinstance(notes, list) or not all(isinstance(n, str) for n in notes):
+        raise ValueError(f'a run file\'s "notes" must be a text or a list of texts, got {notes!r}')
+    names = {k: v for k, v in channel_labels.items() if k != v}
+    pattern = (re.compile(r"(?<![\w-])(" + "|".join(re.escape(k) for k in sorted(names, key=len, reverse=True))
+                          + r")(?![\w-])") if names else None)
+    out = [" ".join(n.split()) for n in notes]
+    return [pattern.sub(lambda m: names[m.group(1)], n) if pattern else n for n in out if n]
+
+
 @dataclass
 class Inputs:
     root: Path
@@ -180,13 +209,8 @@ class Inputs:
         return channel.replace("_", " ").capitalize()
 
     def region_label(self, geo: str) -> str:
-        """The run file's label, else the key in words; parts of two letters
-        or fewer are codes (province, state) and stay upper case: ab_calgary
-        -> AB Calgary, nl_pe -> NL PE."""
-        lab = (self.run.get("region_labels") or {}).get(geo)
-        if lab:
-            return lab
-        return " ".join(p.upper() if len(p) <= 2 else p.title() for p in geo.split("_") if p)
+        """The run file's label, else the key in words (``region_label``)."""
+        return region_label(self.run.get("region_labels"), geo)
 
     def channels(self) -> list[str]:
         """Channels every healthy model has, by spend (largest first)."""

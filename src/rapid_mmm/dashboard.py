@@ -287,6 +287,16 @@ def _generator() -> str:
         return "rapid-mmm dev"
 
 
+def _run_notes(run: dict, channel_labels: dict) -> list[str]:
+    from .report.data import run_notes   # imported here, as load_run does
+    return run_notes(run, channel_labels)
+
+
+def _region_label(region_labels: dict | None, geo: str) -> str:
+    from .report.data import region_label   # imported here, as load_run does
+    return region_label(region_labels, geo)
+
+
 def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None" = None) -> dict:
     """The page's data. Models failing the shared health standard are taken
     out first, so no card, chart, comparison, optimiser or planner uses them;
@@ -425,11 +435,49 @@ def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
                         f"{count_word(used)} used as evidence and {count_word(n - used)} set aside."}
 
 
-def not_compared_text(split: dict[str, list[str]], labels: dict) -> str:
-    """Why a page shows its models side by side but has no comparison."""
-    groups = "; ".join(f"{_join([labels.get(m, m) for m in ms])} on {f}" for f, ms in split.items())
-    return ("These models aren't compared with each other: they were fitted on different data files ("
-            + groups + "). Each model's own numbers stand; read differences between them with that in mind.")
+def left_out_weeks(r) -> set[tuple[str, str]] | None:
+    """The region-weeks a fit left out, as its export records them: Meridian's
+    ``health.masked_geo_weeks``, hb's ``notes.plan_options.excluded_geo_weeks``.
+    None when the export doesn't say (PyMC-Marketing's exports record none)."""
+    health = getattr(r, "health", None) or {}
+    if "masked_geo_weeks" in health:
+        return {tuple(w) for w in health["masked_geo_weeks"] or []}
+    plan = (getattr(r, "notes", None) or {}).get("plan_options")
+    if isinstance(plan, dict) and "excluded_geo_weeks" in plan:
+        return {tuple(w) for w in plan["excluded_geo_weeks"] or []}
+    return None
+
+
+_COUNT = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
+
+
+def not_compared_text(split: dict[str, list[str]], labels: dict, models: dict | None = None,
+                      region_labels: dict | None = None, has_notes: bool = False) -> str:
+    """Why a page shows its models side by side but has no comparison, for a
+    client: what differs between the fits, never file names. The weeks a fit
+    left out are named when every model records them and one group of fits
+    left out more than the rest; otherwise the text says only that the data
+    differed (the files' columns aren't recorded in an export)."""
+    see = "; see the data note" if has_notes else ""
+    weeks = {m: left_out_weeks(r) for m, r in (models or {}).items()}
+    groups = list(split.values())
+    if len(groups) == 2 and weeks and all(w is not None for w in weeks.values()):
+        sets = [{frozenset(weeks[m]) for m in g} for g in groups]
+        if all(len(s) == 1 for s in sets):
+            (a,), (b,) = sets
+            for more, less, who in ((a, b, groups[0]), (b, a, groups[1])):
+                extra = more - less
+                if less < more:
+                    n = len(extra)
+                    places = _join(sorted({_region_label(region_labels, g) for g, _ in extra}))
+                    return (f"{_join([labels.get(m, m) for m in who])} "
+                            f"{'was' if len(who) == 1 else 'were'} fitted with "
+                            f"{_COUNT.get(n, str(n))} more week{'s' if n > 1 else ''} left out "
+                            f"({places}{see}), so {'its' if len(who) == 1 else 'their'} results "
+                            "aren't compared line by line with the other models.")
+    return ("The models were fitted on different data, so their results aren't compared line by line"
+            + (". The data note above says what differs" if has_notes else "")
+            + ". Each model's own numbers stand.")
 
 
 def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None) -> dict:
@@ -454,8 +502,13 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
     names = inputs.channel_labels if inputs else {}
     payload["labels"] = {"models": dict(model_labels),
                          "channels": {c: names.get(c) or label(c) for c in channels}}
-    payload["not_compared"] = not_compared_text(split, payload["labels"]["models"]) if split else None
+    payload["not_compared"] = (not_compared_text(split, payload["labels"]["models"], ms.models,
+                                                 inputs.region_labels if inputs else None,
+                                                 bool(inputs and inputs.notes))
+                               if split else None)
     payload["synthetic"] = inputs.synthetic if inputs else None
+    payload["data_notes"] = (_run_notes({"notes": inputs.notes}, payload["labels"]["channels"])
+                             if inputs else [])
     add_health_text(per_model, payload["labels"])
     payload["evidence"] = evidence_payload(ms, payload["labels"])
     if comparison:
@@ -483,6 +536,9 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
     geos = sorted({g for r in ms.models.values() for g in r.geos})
     if geos:
         payload["geos"] = geos
+        # The Geo picker's names: the run file's region names, as in the report.
+        payload["geo_labels"] = {g: _region_label(inputs.region_labels if inputs else None, g)
+                                 for g in geos}
         payload["geo_payloads"] = {g: geo_payload(ms, g, payload["labels"]) for g in geos}
     return payload
 
@@ -504,14 +560,28 @@ def add_health_text(per_model: dict, labels: dict) -> None:
     """The health tab's sentences with channel and model names as labels
     (the run file's, else ``label``): warnings, check messages and notes,
     beside the tools' own health block, which stays as the tools give it."""
+    def say(text: str) -> str:
+        return minus_signs(relabel(text, labels))
+
     for pm in per_model.values():
         h = pm["health"]
         pm["health_text"] = {
-            "warnings": [relabel(w, labels) for w in h.get("warnings") or []],
-            "checks": [relabel(c.get("message") or "", labels) for c in h.get("checks") or []],
-            "notes": [relabel(n, labels) for n in ([h["notes"]] if isinstance(h.get("notes"), str)
-                                                  else h.get("notes") or [])],
+            "warnings": [say(w) for w in h.get("warnings") or []],
+            "checks": [say(c.get("message") or "") for c in h.get("checks") or []],
+            "notes": [say(n) for n in ([h["notes"]] if isinstance(h.get("notes"), str)
+                                       else h.get("notes") or [])],
         }
+
+
+# A hyphen that starts a number (after a space, a bracket or the start):
+# "R-squared = -2.1855". Not one between digits (dates, "lags 0-4") or
+# inside a word (R-hat).
+_HYPHEN_MINUS = re.compile(r"(?<![\w.\-])-(?=\d)")
+
+
+def minus_signs(text: str) -> str:
+    """An export's own text with the minus sign "−" for negative numbers."""
+    return _HYPHEN_MINUS.sub("−", text)
 
 
 def relabel(text: str, labels: dict) -> str:
@@ -748,6 +818,9 @@ class Run:
     region_labels: dict[str, str] = field(default_factory=dict)
     # Set only when the run file says "synthetic": true; its "case_study" link.
     synthetic: dict | None = None
+    # The run file's "notes" on the data, checked at load; the page puts the
+    # channel labels in (report.data.run_notes, as the report's A19 does).
+    notes: list[str] = field(default_factory=list)
 
 
 SYNTHETIC_NOTE = ("Synthetic business: the true returns are known. "
@@ -766,7 +839,7 @@ def synthetic_flag(run: dict) -> dict | None:
 
 
 def load_run(path: str | Path) -> Run:
-    from .report.data import ENGINE_LABEL, read_json as _read, refuse_truth
+    from .report.data import ENGINE_LABEL, read_json as _read, refuse_truth, run_notes
 
     path = Path(path)
     root = path.parent
@@ -794,7 +867,8 @@ def load_run(path: str | Path) -> Run:
                readout_checks=read_json(root / run["readout_checks"]) if run.get("readout_checks") else None,
                channel_labels=dict(run.get("channel_labels") or {}),
                region_labels=dict(run.get("region_labels") or {}),
-               synthetic=synthetic_flag(run))
+               synthetic=synthetic_flag(run),
+               notes=run_notes(run, {}))
 
 
 def load_models(source: str | None) -> ModelSet:

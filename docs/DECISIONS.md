@@ -771,6 +771,13 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Why:** `--run` must read any run file the report reads. Business D's run pairs Meridian on its region-masked `meridian_weekly.csv` with hb and PyMC-Marketing on `weekly.csv`, and the page stopped on the comparison's error.
 - **Rejected:** letting the comparison run across data files (its verdicts and optimiser would compare unlike fits); refusing the run with a message (the report already accepts it, so the page would be the only place it fails).
 - **Where:** `compare.data_files`, `dashboard._build_payload` and `not_compared_text`, the overview's "Not compared" note; test `test_a_run_with_fits_on_different_data_builds_without_a_comparison`.
+- *Superseded 2026-12-13 for the note's wording* by the next entry: the note no longer names files.
+
+### The "Not compared" note says what differs, never file names (2026-12-13)
+- **Decision:** the note names the extra weeks one group of fits left out when every model's export records its left-out weeks (Meridian's `health.masked_geo_weeks`, hb's `notes.plan_options.excluded_geo_weeks`) and one group's weeks contain the other's. Otherwise it says only "The models were fitted on different data", pointing to the run file's data note when there is one. It never names a data file.
+- **Why:** the live check of v0.11.0 found file names (`weekly.csv`, `meridian_weekly.csv`) on a client page. On business D the files differ in their columns (Meridian's adds anomaly indicators and population), which no export records, and PyMC-Marketing's export doesn't record the weeks it left out, so D's note is the plain one and the data note carries the detail.
+- **Rejected:** inferring the difference from what one model records (unknown isn't "none left out"); reading the data files from the dashboard (design note [pooled fits' data fingerprint](design/pooled_fits_data_fingerprint.md)); naming the masked weeks as the reason the files differ (on D they aren't).
+- **Where:** `dashboard.left_out_weeks`, `dashboard.not_compared_text`; tests in `tests/test_dashboard_header.py`.
 
 ### Set-aside reasons and R-hat digits on client pages (2026-12-12)
 - **Decision:** a set-aside test's reason on the dashboard is the register's (`report.appendix.register_entries`, A15's wording), never the export's `calibration_experiments.notes`; a test the run's registry doesn't hold gets "Set aside in the registry before calibration." alone. R-hat is printed by one function (`health_rules.rhat_text`): 3 decimals, more only when 3 would round onto a threshold the value is above.

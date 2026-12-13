@@ -227,6 +227,51 @@ overwrote `compare["basis"]`, and the parity test
 tool's) failed in the clean clone. A page-only wording never edits a
 tool's block.
 
+## Negative numbers take the minus sign
+
+*2026-12-12, v0.11.1.* The dashboard's `money` already wrote "−", but the
+report's `fmt` and the dashboard's `num`/`pct` wrote "-", so A15 and the
+Experiments tab said "drifted -2.20%". The sign now goes in where the
+numbers become text:
+- the report: `fmt._fixed` and `fmt.compact` (every report number goes
+  through them); `change` and `signed_pct_points` test for `fmt.MINUS`;
+- the page: `minus()` in app.js wraps `num`, `pct` and a tooltip, and drops
+  the sign from a value that rounds to zero ("0.0%", never "−0.0%");
+- text the tools write themselves: the calibration note
+  (`results.signed_int`) and an export's own health text, which the
+  dashboard passes through `dashboard.minus_signs` (a hyphen after a space
+  or bracket and before a digit; "R-hat", "lags 0-4" and dates stay).
+
+The guard (`tests/test_minus_signs.py`) scans every string of every slide
+and every visible, hover, closed-table and chart text of the pages for a
+hyphen before a number. Before re-recording the snapshots, every changed
+field was checked to equal the old one with "−" turned back into "-": 40
+slides changed and nothing else did.
+
+A run file's `notes` go through `report.data.run_notes` for both A19's
+footnotes and the Overview, with channel keys as labels, so the two show
+the same text.
+
+## Phone layouts: lines for chart labels, cards for wide tables
+
+*2026-12-12, v0.11.1.* Business E's ROI chart labels each row "channel
+· model · grade", up to about 35 characters. At 390 px Chart.js gave
+the axis what it could and cut the rest off on the left.
+- **Chart labels:** below 600 px each label is an array (channel, model,
+  grade, flag), which Chart.js draws as lines. The y axis turns off
+  `autoSkip`, so no row loses its label, and the box's height comes from
+  the line count. On E the axis takes 121 of the canvas's 322 px.
+- **Wide tables:** the register's eight columns become a card per test
+  below 600 px. Each cell carries `data-label` (its column's name) and
+  CSS draws it with `::before`. The DOM text is identical, so the page
+  reader's visible text, and every test on it, doesn't depend on width.
+  The header row is hidden visually but kept for screen readers.
+- **Testing:** the page reader's `--narrow` makes every `max-width` query
+  match and records a multi-line label as a list. The tests check each
+  line's length against a cap fixed from the layout, not the output (24
+  characters at 11 px, under half the canvas), and that the lines join
+  back into the desktop label.
+
 ## One long word widens a grid on a phone
 
 *2026-12-12, v0.11.* At 390 px business E's Model health tab scrolled
@@ -245,3 +290,35 @@ overflowing element up to the page needed it. The page reader runs no
 layout, so this is checked by eye: measure `scrollWidth` against the
 viewport on every tab of every page at 390 px, and compare it with the
 same page's `clientWidth` (a scrollbar changes the latter between tabs).
+
+## Names on the page are the reader's, not the data's
+
+*2026-12-13, v0.11.1.* The live check of v0.11.0 found two places where
+the page showed the data's own names: business E's Geo picker listed
+"atlantic" and "ontario", and D's data note named an export folder
+(`meridian_plan_11c`), a data file and region keys.
+
+- **The rule:** anything a reader sees goes through the function the
+  report uses for it. Regions: `report.data.region_label` (the run file's
+  `region_labels`, else the key in words: "AB Calgary"). The key stays in
+  the URL (`?geo=atlantic`). Notes: written for the client in the run file;
+  `tests/test_dashboard_header.py` fails on a snake_case key or a file
+  name in any committed run file's notes.
+- Reading a note's numbers back from the data before publishing caught a
+  vague claim: "less than 0.1% each" became "0.08% and 0.05% of revenue".
+- **Say only what the exports record.** D's "Not compared" note named its
+  two data files. The obvious rewording ("Meridian left out one extra
+  week") would have been wrong twice: the files differ in their columns,
+  not the masked weeks (masks are in the fit configs), and
+  PyMC-Marketing's export doesn't record its left-out weeks at all. A
+  model that records nothing is unknown, not "none left out"; the note
+  then says only that the data differed and points to the data note.
+
+## Screenshots at phone width need device emulation
+
+*2026-12-13, v0.11.1.* Headless Chrome on Windows won't make a window
+narrower than about 500 px: `--window-size=390,844` lays the page out
+wider and crops it, so a phone screenshot looks broken when the page is
+fine. Set the viewport through the DevTools protocol instead
+(`Emulation.setDeviceMetricsOverride`, width 390), and check
+`innerWidth` in the page before trusting a shot.

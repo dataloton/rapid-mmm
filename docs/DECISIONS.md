@@ -967,6 +967,10 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 
 ## Open (no decision yet)
 
+- **For v0.12.1, a data check for national data:** not built. Every check in `rapid_mmm.diagnose` compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data`, and `rapid-mmm init` says the check wasn't run on a national file. To decide: which checks carry over to one row per week (weekly spacing, history length, repeated weeks, dark runs) and what replaces the ones that need regions.
+- **For v0.12.1, "NA" and "N/A" in a spend or outcome column:** `rapid-mmm init` and the geo panel refuse them as values that aren't plain numbers (`rapid_mmm.number_columns`), while the data check reads the file with pandas, which takes them as missing values. To decide: one reading for all readers, either refuse everywhere or treat as a missing value everywhere and report it as a gap.
+- **For v0.12.1, `tests/test_sample_geo_data.py` fails when run alone:** `test_the_geo_data_is_business_c_from_its_seeded_generator` imports `generate_business_c`, which is found only when another test has already put `scripts/` on `sys.path` (`No module named 'generate_business_c'` otherwise). A test-isolation bug, older than the v0.12-messy branch; the test should add the path itself or load the script by its file.
+
 - **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.
 - **R22:** absolute local paths remain in the published v0.9.0 history (fixed on `main`). The reviewer suggests leaving the history; the call is mine, not yet made.
 - **R27:** what of business E to commit: generator, seed and CSVs with the workbooks attached to a release, Git LFS, or everything (built as the first, see above).

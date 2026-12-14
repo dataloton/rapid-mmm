@@ -41,6 +41,7 @@ from .history import record_run
 from .textfiles import write_text
 from .health_rules import HOLDOUT_MAPE_REVIEW  # noqa: F401  (re-exported)
 from .health_rules import fit_checks as _checks
+from .health_rules import ess_summary, posterior_arrays
 from .health_rules import rhat_summary as shared_rhat_summary
 from .export_common import (
     CONTRACTION_DRAWS,
@@ -683,11 +684,15 @@ def rhat_summary(mmm) -> dict:
     varies (one chain, say) is not left out: it is listed in
     ``r_hat_undefined``, and the shared standard fails it. The rule is
     ``health_rules.rhat_summary``, which hb uses too."""
+    return shared_rhat_summary(_free_posterior(mmm))
+
+
+def _free_posterior(mmm) -> dict:
+    """The sampled (free) parameters' draws, chain and draw first; every
+    posterior variable when the model's free variables aren't in it."""
     free = [v.name for v in mmm.model.free_RVs]
     post = mmm.idata["posterior"].to_dataset()
-    names = [v for v in free if v in post] or list(post.data_vars)
-    return shared_rhat_summary({n: post[n].transpose("chain", "draw", ...).values
-                                for n in names})
+    return posterior_arrays(post, [v for v in free if v in post] or None)
 
 
 def extract_health(mmm, fit_seed: int | None = None) -> dict:
@@ -705,7 +710,9 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
     """
     import numpy as np
 
-    health: dict = {"source": _engine()}
+    # mcmc: the shared standard judges this block even when every sampler
+    # number below failed to compute (each then reads "not assessed").
+    health: dict = {"source": _engine(), "mcmc": True}
     notes: list[str] = []
     dims = _custom_dims(mmm)
 
@@ -713,6 +720,11 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
         health.update(rhat_summary(mmm))
     except Exception as e:
         notes.append(f"R-hat unavailable: {e}")
+    try:
+        # v0.12: bulk ESS as hb computes it, so a well-mixed fit can PASS.
+        health.update(ess_summary(_free_posterior(mmm)))
+    except Exception as e:
+        notes.append(f"Bulk ESS unavailable: {e}")
 
     try:
         ss = mmm.idata["sample_stats"].to_dataset()
@@ -750,7 +762,11 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
     checks = _checks(health)
     health["checks"] = checks
     order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
-    status = max((c["status"] for c in checks), key=order.get, default="PASS")
+    # Never PASS when a part raised (its check reads "not assessed") or no
+    # check ran at all (v0.12).
+    raised = [n for n in notes if " unavailable: " in n]
+    status = max([c["status"] for c in checks] + (["REVIEW"] if raised or not checks else []),
+                 key=order.get)
     health["status"] = status
     health["summary"] = {"PASS": "All checks passed.",
                          "REVIEW": "Passed with reviews: look at the flagged checks.",

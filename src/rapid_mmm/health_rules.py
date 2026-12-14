@@ -71,6 +71,47 @@ def rhat_summary(arrays: dict) -> dict:
     return out
 
 
+def ess_summary(arrays: dict) -> dict:
+    """The smallest bulk effective sample size over sampled parameters,
+    element by element, from ``{name: array with chain and draw as its first
+    two axes}``: hb's rule, shared with the PyMC-Marketing and Meridian
+    exporters (v0.12, so their fits can reach PASS). An element with no
+    finite ESS (constant across draws) is left out; ``{}`` when none has
+    one, so the check reads "not assessed"."""
+    import math
+    import warnings
+
+    import arviz as az
+    import numpy as np
+
+    worst, where = math.inf, None
+    for name, arr in arrays.items():
+        vals = np.asarray(arr, dtype=float)
+        flat = vals.reshape(vals.shape[0], vals.shape[1], -1)
+        for j in range(flat.shape[2]):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", RuntimeWarning)
+                e = float(np.asarray(az.ess(flat[:, :, j], method="bulk")))
+            if math.isfinite(e) and e < worst:
+                worst, where = e, name
+    return {"min_ess_bulk": worst, "min_ess_parameter": where} if where else {}
+
+
+def posterior_arrays(posterior, names=None) -> dict:
+    """``{name: array}`` with chain and draw first, from an xarray posterior
+    (every variable, or ``names``)."""
+    names = [n for n in (names or posterior.data_vars) if n in posterior]
+    return {n: posterior[n].transpose("chain", "draw", ...).values for n in names}
+
+
+def posterior_sampler_numbers(posterior, need_rhat: bool) -> dict:
+    """Bulk ESS (and R-hat when ``need_rhat``) from an xarray posterior,
+    every variable: Meridian's exporter, which can't name its free
+    parameters the way PyMC-Marketing can."""
+    arrays = posterior_arrays(posterior)
+    return {**(rhat_summary(arrays) if need_rhat else {}), **ess_summary(arrays)}
+
+
 def rhat_status(h: dict) -> str:
     """R-hat's own status for a health block or a result row: FAIL when an
     element's R-hat is undefined or no finite R-hat was recorded (absent
@@ -126,8 +167,30 @@ def ess_check(ess: float, parameter: str | None = None) -> dict:
     return {"name": "Effective sample size", "status": st, "channels": [], "message": msg}
 
 
+SAMPLER_KEYS = ("max_r_hat", "r_hat_undefined", "divergences", "draws", "min_ess_bulk")
+NOT_ASSESSED_STATUS = "REVIEW"     # a check that can't be done caps; it never passes
+
+
+def sampled(h: dict) -> bool:
+    """Whether a health block comes from an MCMC fit: its exporter marks it
+    (``mcmc``, v0.12) or it carries any sampler number. Robyn and ARIMA
+    blocks carry none and are judged by their own checks."""
+    return bool(h.get("mcmc")) or any(h.get(k) is not None for k in SAMPLER_KEYS)
+
+
+def not_assessed_check(name: str, why: str) -> dict:
+    """A check the export can't support: "not assessed", held at REVIEW."""
+    return {"name": name, "status": NOT_ASSESSED_STATUS, "assessed": False, "channels": [],
+            "message": f"{name} not assessed: {why}. The status is held at "
+                       f"{NOT_ASSESSED_STATUS} until it can be checked."}
+
+
 def sampler_checks(h: dict) -> list[dict]:
-    """The shared checks for whatever numbers an export's health carries."""
+    """The shared checks for an MCMC export's health block (none for a block
+    that isn't sampled). A number the export doesn't carry gives a "not
+    assessed" check held at REVIEW (v0.12), never a silent pass."""
+    if not sampled(h):
+        return []
     out = []
     if h.get("r_hat_undefined"):
         bad = h["r_hat_undefined"]
@@ -139,10 +202,19 @@ def sampler_checks(h: dict) -> list[dict]:
                                "didn't move, can't be judged."})
     if h.get("max_r_hat") is not None:
         out.append(rhat_check(float(h["max_r_hat"]), h.get("max_r_hat_parameter")))
+    elif not h.get("r_hat_undefined"):
+        out.append(not_assessed_check("Convergence", "the export records no R-hat"))
     if h.get("divergences") is not None and h.get("draws"):
         out.append(divergence_check(int(h["divergences"]), int(h["draws"])))
+    else:
+        out.append(not_assessed_check(
+            "Divergences", "the export records no divergence count" if h.get("divergences") is None
+            else "the export records divergences but not the number of draws"))
     if h.get("min_ess_bulk") is not None:
         out.append(ess_check(float(h["min_ess_bulk"]), h.get("min_ess_parameter")))
+    else:
+        out.append(not_assessed_check("Effective sample size",
+                                      "the export records no bulk effective sample size"))
     return out
 
 
@@ -166,6 +238,7 @@ def fit_checks(h: dict) -> list[dict]:
 
 
 ORDER = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
+ENGINE_REVIEW = "Engine review"
 STANDARD_NOTE = ("The status follows the shared convergence standard (health_rules); the "
                  "engine's own review was more lenient and is kept as engine_status.")
 
@@ -177,12 +250,19 @@ def apply_standard(health: dict) -> dict:
     the engine's status as ``engine_status`` where it differs), missing ones
     are added, and ``status`` becomes the worst of the engine's own status
     and the shared checks. The engine's status, if more lenient, is kept as
-    ``engine_status``, explained in ``status_standard``. Pure and idempotent; a block without
-    sampler numbers (Robyn, ARIMA) comes back unchanged."""
+    ``engine_status``, explained in ``status_standard``. An MCMC block with no
+    status of its own never starts as PASS (v0.12): the engine's review is a
+    "not assessed" check held at REVIEW. Pure and idempotent; a block that
+    isn't sampled (Robyn, ARIMA) comes back unchanged."""
     shared = sampler_checks(health)
     if not shared:
         return health
     out = dict(health)
+    own = (health["engine_status"] if "engine_status" in health else health.get("status"))
+    own = own.upper() if own else None
+    if own is None and not any(c.get("name") == ENGINE_REVIEW for c in health.get("checks") or []):
+        shared = shared + [not_assessed_check(ENGINE_REVIEW, "the export records no status of "
+                                                             "the engine's own")]
     by = {c["name"]: c for c in shared}
     checks = []
     for c in health.get("checks") or []:
@@ -190,11 +270,11 @@ def apply_standard(health: dict) -> dict:
         if s is None:
             checks.append(c)
             continue
-        own = c.get("engine_status", c.get("status"))
-        checks.append(dict(s, engine_status=own) if own and own != s["status"] else s)
+        own_c = c.get("engine_status", c.get("status"))
+        checks.append(dict(s, engine_status=own_c) if own_c and own_c != s["status"] else s)
     out["checks"] = checks + list(by.values())
-    own = (health.get("engine_status") or health.get("status") or "PASS").upper()
-    worst = max([own, *(c["status"] for c in shared)], key=lambda s: ORDER.get(s, 0))
+    judged = shared + [c for c in health.get("checks") or [] if c.get("name") == ENGINE_REVIEW]
+    worst = max(([own] if own else []) + [c["status"] for c in judged], key=lambda s: ORDER.get(s, 0))
     if worst != own:
         # Not in health["notes"]: those record parts of an export that failed.
         out["engine_status"] = own
@@ -202,7 +282,7 @@ def apply_standard(health: dict) -> dict:
         out["status_standard"] = STANDARD_NOTE
         # The engine's own summary would contradict the status (R36).
         engine_summary = health.get("engine_summary", health.get("summary"))
-        why = "; ".join(c["message"].rstrip(".") for c in shared if c["status"] == worst)
+        why = "; ".join(c["message"].rstrip(".") for c in judged if c["status"] == worst)
         out["summary"] = (f"{worst} on the shared convergence standard ({why})."
                           + (f" The engine's own summary: {engine_summary}" if engine_summary else ""))
         out["engine_summary"] = engine_summary      # None too, so a second pass doesn't nest

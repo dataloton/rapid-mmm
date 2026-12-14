@@ -243,3 +243,19 @@ def test_export_cli_from_saved_model(tmp_path, capsys):
     assert "Wrote" in capsys.readouterr().out
     with pytest.raises(FileNotFoundError, match="rapid-mmm-fit-robyn"):
         rx.load_saved(tmp_path)
+
+
+def test_robyn_missing_diagnostics_are_not_assessed_never_pass(saved):
+    """v0.12 sweep: no convergence messages used to read "converged on every
+    objective", and a lift row without MAPE.LIFT a 0% miss."""
+    import copy
+    raw, job, extras = saved
+    bare = copy.deepcopy(raw)
+    bare["convergence"] = []
+    for row in bare.get("calibration") or []:
+        row.pop("mape_lift", None)
+    assert raw.get("calibration"), "the fixture needs lift rows"
+    checks = {c["name"]: c for c in rx.extract(bare, job, extras)["model_info"]["health"]["checks"]}
+    for name in ("Convergence", "Calibration"):
+        assert (checks[name]["status"], checks[name].get("assessed")) == ("REVIEW", False), name
+        assert "not assessed" in checks[name]["message"]

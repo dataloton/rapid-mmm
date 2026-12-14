@@ -987,8 +987,15 @@ class MMMResults:
         shared = {c["name"]: c for c in sampler_checks(h)}
         exported = h.get("checks", [])
         checks = [shared.pop(c.get("name"), c) for c in exported] + list(shared.values())
+        if not checks and not h.get("status"):
+            # Diagnostics with nothing to judge (v0.12): unknown, never healthy.
+            return {"verdict": "Unknown",
+                    "explanation": "The exported diagnostics have no status and no checks, so "
+                                   "this model's fit can't be judged. Re-export it.",
+                    "warnings": []}
         order = {"PASS": 0, "REVIEW": 1, "FAIL": 2}
-        status = max(((c.get("status") or "PASS").upper() for c in checks),
+        # A check without a status is not a pass (v0.12).
+        status = max(((c.get("status") or "REVIEW").upper() for c in checks),
                      key=lambda x: order.get(x, 0), default=(h.get("status") or "").upper())
         for chk in checks:
             st = (chk.get("status") or "").upper()
@@ -998,7 +1005,9 @@ class MMMResults:
                 for is_fatal, msg in own.pop(name):
                     (fatal if is_fatal or st == "FAIL" else caution).append(msg)
                 continue
-            msg = f"{name}: {chk.get('message') or st.lower()}"
+            text = chk.get("message") or st.lower()
+            # A "not assessed" message already starts with the check's name.
+            msg = text if text.startswith(name) else f"{name}: {text}"
             if st == "FAIL":
                 fatal.append(msg)
             elif st == "REVIEW":

@@ -393,3 +393,64 @@ and "also limited by", because analysts read them.
   deep dive lays them out in flow, so the regions block moves down: on
   business E's longest (6 lines), the region tiles end at y = 655 of
   900 and the bottom panels start at 706.
+
+## A health check that can't be done is "not assessed"
+
+v0.12, from the "missing equals fine" sweep. Seven places turned a
+missing diagnostic into a pass:
+
+- `sampler_checks` left out an R-hat, divergence or ESS check when the
+  export didn't carry its number. PyMC-Marketing and Meridian never
+  compute bulk ESS, so their ESS check never ran.
+- `apply_standard` started a block with no status of its own at PASS.
+- PyMC-Marketing's exporter wrote "All checks passed." when R-hat and
+  divergences had raised (`max(..., default="PASS")`).
+- Grading counted a model with no diagnostics as healthy, so it entered
+  the agreement pool.
+- The report averaged an UNKNOWN-health model into every number.
+- Robyn's export said "converged on every objective" for an empty
+  convergence list, and "within 0%" for a lift row without MAPE.LIFT.
+
+Now each missing piece is a check with `"assessed": False` and status
+REVIEW, worded "<check> not assessed: <why>". REVIEW is the health
+version of the grading rule: a check that can't be done caps and never
+raises. Exporters mark MCMC blocks with `mcmc`, so a block whose sampler
+numbers all failed is still judged, while Robyn and ARIMA blocks are
+not. "Unknown" health (nothing to judge) is out of every pool. Grading
+caps its grades at D with "the model's health is unknown", and the
+report leaves it out and names it on A17.
+
+With only that rule, no new PyMC-Marketing or Meridian fit could pass:
+neither exporter computed bulk ESS. Both now compute it from the
+posterior they already have, with hb's rule (`health_rules.ess_summary`,
+minimum bulk ESS over every element). PyMC-Marketing uses its free
+parameters; Meridian uses every posterior variable, and also computes
+R-hat when `get_rhat` gives none. On a synthetic posterior (4 chains of
+1,000 draws), independent draws pass the ESS and R-hat checks and a
+random walk per chain fails them. Meridian's part ran here only on that
+synthetic posterior: it needs a cloud check (`-m meridian`) before a fit
+relies on it.
+
+Fail-once: all eleven new tests fail on main's code. Existing tests
+changed for the new rule. No threshold, seed or criterion changed:
+
+- The healthy fixture in `test_health.py` gains ESS, divergences and
+  draws. The one-check tests pick the assessed check.
+- The real Meridian 2.2.2 block (from before divergences and ESS were
+  exported) now gives 7 warnings, not 5.
+- The committed-export test checks a file's stored status against the
+  numbers it stores, and the read path against every check.
+- `grade_changes.py` allows change 4: `health.unknown` and the
+  not-assessed ESS check, with no status or verdict moving.
+- Sample A's report snapshot was re-recorded. Only A17 changes:
+  `pymc_sample`'s row and the headline.
+- `test_models.py::test_describe`: `pymc_sample` reads "Usable with
+  caution", not "Healthy".
+- `test_evidence.py::test_not_beating_the_benchmark_warns_and_downgrades`
+  completes `pymc_sample`'s health block in the test, so the downgrade
+  still starts from Healthy.
+- `test_pymc_fit.py::test_health_is_exported_with_holdout` (a real fit)
+  expects the "Effective sample size" check, assessed, with a positive
+  `min_ess_bulk`. Status of every committed export, old
+code against new: only `data/pymc_sample` changes, PASS to REVIEW, with
+reasons naming the missing ESS and the missing draw count.

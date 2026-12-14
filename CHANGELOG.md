@@ -132,6 +132,18 @@ have the details. All data in the repo is synthetic.
 - **The core tests can't skip unnoticed in CI.** With `REQUIRE_CORE=1`,
   a skipped test fails the run unless the skip is for an engine extra
   that isn't installed, an opt-in fit or a git-ignored file.
+- **A missing health diagnostic no longer reads as a pass.** A sampler
+  check an export can't support (R-hat, divergences, bulk ESS), a missing
+  engine status, and Robyn's missing convergence messages or MAPE.LIFT
+  are "not assessed" and hold the status at REVIEW. PyMC-Marketing never
+  writes "All checks passed." after a part of its health raised. A model
+  whose health is unknown is left out of grading pools (its grades are
+  capped at D) and of the report, which names it on the health slide.
+  The PyMC-Marketing and Meridian exporters now compute bulk ESS (and
+  Meridian R-hat, when its own gives none) from the posterior, as hb
+  does, so a well-mixed new fit can pass. Exports written before this
+  carry no ESS and are held at REVIEW; of the committed ones only the
+  synthetic `pymc_sample` changes, from PASS to REVIEW.
 
 ## [0.11.3] - 2026-12-13
 

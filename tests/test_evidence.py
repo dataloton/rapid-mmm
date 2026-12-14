@@ -308,7 +308,11 @@ def test_media_adds_verdicts(ms, bench_mape, verdict):
 
 
 def test_not_beating_the_benchmark_warns_and_downgrades(ms):
-    r = ms.models["pymc"]
+    import dataclasses
+    # v0.12: pymc_sample records no bulk ESS or draw count, so it reads REVIEW.
+    # Complete its health block so the downgrade starts from Healthy.
+    r0 = ms.models["pymc"]
+    r = dataclasses.replace(r0, health={**r0.health, "min_ess_bulk": 1000.0, "draws": 4000})
     assert r.model_health()["verdict"] == "Healthy"
     worse = ModelSet({"pymc": r}, {"b": _bench(0.05)})
     h = worse.model_health()

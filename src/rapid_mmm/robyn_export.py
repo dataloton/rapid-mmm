@@ -42,6 +42,7 @@ from pathlib import Path, PureWindowsPath
 
 from .calibrate import pull_for_fit, stamp
 from .errors import UserFacingError, UserFileNotFoundError, UserRuntimeError, UserValueError
+from .health_rules import not_assessed_check
 from .history import record_run
 from .textfiles import open_text, write_text
 from .export_common import (
@@ -532,9 +533,14 @@ def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
         fit["test"] = fit_stats(y[val_end:], yhat[val_end:])
         window = {"dates": [[ds[val_end], ds[-1]]]}
     m = raw.get("metrics") or {}
-    ok, bad = _converged(list(raw.get("convergence") or []))
+    conv = list(raw.get("convergence") or [])
+    ok, bad = _converged(conv)
     n_models = len(raw["cluster"]["models"])
-    checks = [{
+    # No convergence record is "not assessed", held at REVIEW (v0.12): an
+    # empty list used to read "converged on every objective".
+    checks = [not_assessed_check("Convergence", "the export has no convergence message "
+                                                "saying converged or NOT converged")
+              if not (ok or bad) else {
         "name": "Convergence",
         "status": "REVIEW" if bad else "PASS",
         "message": ("Robyn's Nevergrad search did not settle: " + "; ".join(bad)
@@ -574,8 +580,14 @@ def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
                     f"{n_models} Pareto-optimal models in the selected cluster give the "
                     "range (model-selection spread, not a posterior).")})
     lift_rows = raw.get("calibration") or []
-    if lift_rows:
-        worst = max(r.get("mape_lift") or 0 for r in lift_rows)
+    missing = [r for r in lift_rows if r.get("mape_lift") is None]
+    if missing:
+        # A row without MAPE.LIFT used to count as a 0% miss (v0.12).
+        checks.append(not_assessed_check(
+            "Calibration", f"{len(missing)} of {len(lift_rows)} lift test row(s) have no "
+                           "MAPE.LIFT, so the model's miss on them is unknown"))
+    elif lift_rows:
+        worst = max(r["mape_lift"] for r in lift_rows)
         checks.append({
             "name": "Calibration",
             "status": "REVIEW" if worst > LIFT_MAPE_REVIEW else "PASS",

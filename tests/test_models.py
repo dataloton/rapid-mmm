@@ -71,7 +71,8 @@ def test_describe():
     rows = ModelSet.from_env({"MMM_DATA_DIR": str(DATA)}).describe()   # sample A
     assert [r["default"] for r in rows] == [True, False, False, False, False]
     assert [r["kind"] for r in rows] == ["mmm", "mmm", "mmm", "benchmark", "mta"]
-    assert rows[1]["health_verdict"] == "Healthy"
+    # v0.12: pymc_sample records no bulk ESS, so it reads REVIEW (was Healthy).
+    assert rows[1]["health_verdict"] == "Usable with caution"
     assert rows[0]["calibrated_channels"] == ["search"]
 
 

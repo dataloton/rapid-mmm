@@ -32,8 +32,11 @@ def _health(status="PASS", rhat=1.01, test=None, checks=(), channel_warnings=Non
     fit = {"national": {"all": {"r_squared": 0.9, "mape": 0.05, "wmape": 0.05}}}
     if test:
         fit["national"]["test"] = test
+    # v0.12: a complete sampled block (ESS, divergences and draws), or the
+    # missing numbers would be "not assessed" and hold it at REVIEW.
     return {"status": status, "summary": "s", "health_score": 90.0,
             "max_r_hat": rhat, "max_r_hat_parameter": "beta_m", "fit": fit,
+            "min_ess_bulk": 1000.0, "divergences": 0, "draws": 4000,
             "checks": list(checks), "channel_warnings": channel_warnings or {}}
 
 
@@ -88,8 +91,11 @@ def test_unconverged_chains(tmp_path):
 def test_shared_convergence_standard(health, status):
     from rapid_mmm.health_rules import sampler_checks
 
-    (check,) = sampler_checks(health)
+    # v0.12: the checks the block can't support come back "not assessed".
+    checks = sampler_checks(health)
+    (check,) = [c for c in checks if c.get("assessed", True)]
     assert check["status"] == status, check
+    assert {c["status"] for c in checks if c is not check} <= {"REVIEW"}
 
 
 def test_holdout_metrics(tmp_path):
@@ -305,7 +311,11 @@ def test_real_meridian_health_block(tmp_path):
     assert any(x.startswith("Holdout error is high: MAPE 30%") for x in w)
     assert any(x.startswith("Prior-posterior shift:") for x in w)
     assert any(x.startswith("Potential bias:") for x in w)
-    assert len(w) == 5
+    # v0.12: this block (from before divergences and ESS were exported) has
+    # neither number, so both checks are "not assessed".
+    assert [x.split(":")[0] for x in w if "not assessed" in x] == ["Divergences not assessed",
+                                                                  "Effective sample size not assessed"]
+    assert len(w) == 7
 
 
 def test_meridian_divergences_come_from_sample_stats():
@@ -322,7 +332,7 @@ def test_meridian_divergences_come_from_sample_stats():
     assert divergence_count(None) is None
     # 12 of 2000 is 0.6%: a review under the shared rule.
     from rapid_mmm.health_rules import sampler_checks
-    (chk,) = sampler_checks({"divergences": 12, "draws": 2000})
+    (chk,) = [c for c in sampler_checks({"divergences": 12, "draws": 2000}) if c.get("assessed", True)]
     assert chk["status"] == "REVIEW"
 
 
@@ -414,7 +424,9 @@ def test_apply_standard_raises_a_lenient_engine_status():
     assert out["status"] == "FAIL" and out["engine_status"] == "PASS"
     conv = next(c for c in out["checks"] if c["name"] == "Convergence")
     assert conv["status"] == "FAIL" and conv["engine_status"] == "PASS"
-    assert [c["name"] for c in out["checks"]] == ["Convergence", "Baseline", "Divergences"]
+    # v0.12: the block has no bulk ESS, so that check is added as "not assessed".
+    assert [c["name"] for c in out["checks"]] == ["Convergence", "Baseline", "Divergences",
+                                                  "Effective sample size"]
     assert out["status_standard"] == STANDARD_NOTE
     assert "notes" not in out                                   # notes record failures only
     assert apply_standard(out) == out                          # idempotent
@@ -437,7 +449,7 @@ def test_a_raised_status_rewrites_the_summary():
     assert out["summary"].endswith("The engine's own summary: " + own)
     assert out["engine_summary"] == own
     assert apply_standard(out) == out                           # no nesting on a second pass
-    assert apply_standard({**h, "max_r_hat": 1.0})["summary"] == own   # not raised: untouched
+    assert apply_standard({**h, "max_r_hat": 1.0, "min_ess_bulk": 900})["summary"] == own   # not raised: untouched
 
 
 def test_every_committed_raised_status_says_so_in_its_summary():
@@ -506,12 +518,21 @@ def test_meridian_exporter_status_follows_the_standard(monkeypatch):
 def test_every_committed_export_status_follows_the_standard(path):
     from rapid_mmm.health_rules import sampler_checks
 
+    from rapid_mmm.health_rules import apply_standard
+
     h = json.loads((ROOT / path).read_text(encoding="utf-8")).get("health") or {}
     shared = sampler_checks(h)
     if not shared:
         pytest.skip("no sampler numbers (Robyn, ARIMA or MTA)")
-    worst = max((c["status"] for c in shared), key=_ORDER.get)
-    assert _ORDER[h["status"]] >= _ORDER[worst], (path, h["status"], worst)
+    # The stored status against the numbers the file stores. The v0.12
+    # "not assessed" rule (a number the file lacks) is applied on read, since
+    # committed exports aren't rewritten: checked on the read path below.
+    stored = [c["status"] for c in shared if c.get("assessed", True)]
+    if stored:
+        worst = max(stored, key=_ORDER.get)
+        assert _ORDER[h["status"]] >= _ORDER[worst], (path, h["status"], worst)
+    read = apply_standard(h)["status"]
+    assert _ORDER[read] >= max(_ORDER[c["status"]] for c in shared), (path, read)
 
 
 @pytest.mark.xfail(strict=True, reason="business C's data is frozen: its Meridian export says "
@@ -580,3 +601,137 @@ def test_check_names_are_unique_within_one_health_result():
         assert _names_unique(apply_standard({**h, **every}).get("checks") or []) == [], rel
         seen += 1
     assert seen >= 20
+
+
+# ---------- v0.12 sweep: a check that can't be done is "not assessed", never PASS
+
+def test_a_sampler_number_the_export_lacks_is_not_assessed_and_holds_review():
+    from rapid_mmm import health_rules as hr
+    h = {"mcmc": True, "max_r_hat": 1.001, "divergences": 0, "draws": 4000}     # no bulk ESS
+    checks = {c["name"]: c for c in hr.sampler_checks(h)}
+    ess = checks["Effective sample size"]
+    assert (ess["status"], ess["assessed"]) == ("REVIEW", False)
+    assert "not assessed" in ess["message"]
+    assert checks["Convergence"]["status"] == "PASS"
+    assert hr.apply_standard({**h, "status": "PASS", "checks": []})["status"] == "REVIEW"
+    # Nothing computed at all, on a block its exporter marks as MCMC.
+    assert {c["name"]: c["status"] for c in hr.sampler_checks({"mcmc": True})} == {
+        "Convergence": "REVIEW", "Divergences": "REVIEW", "Effective sample size": "REVIEW"}
+    # Divergences without the number of draws can't be judged either.
+    d = {c["name"]: c for c in hr.sampler_checks({"divergences": 0, "max_r_hat": 1.0, "min_ess_bulk": 900})}
+    assert d["Divergences"]["assessed"] is False
+    # A block that isn't sampled (Robyn, ARIMA) is judged by its own checks.
+    assert hr.sampler_checks({"status": "REVIEW", "checks": []}) == []
+
+
+def test_a_missing_engine_status_never_starts_as_pass():
+    from rapid_mmm import health_rules as hr
+    h = {"mcmc": True, "max_r_hat": 1.001, "divergences": 0, "draws": 4000, "min_ess_bulk": 900}
+    out = hr.apply_standard(h)
+    assert out["status"] == "REVIEW"
+    review = [c for c in out["checks"] if c["name"] == hr.ENGINE_REVIEW]
+    assert len(review) == 1 and review[0]["assessed"] is False
+    assert hr.apply_standard(out) == out                       # idempotent
+    assert hr.apply_standard({**h, "status": "PASS"})["status"] == "PASS"   # all checks done
+
+
+def test_pymc_export_never_says_all_checks_passed_after_a_part_raised():
+    """Every part of PyMC-Marketing's health raises (no posterior, no sample
+    stats, no fit data): the block reads "not assessed", never PASS."""
+    from types import SimpleNamespace
+
+    from rapid_mmm import pymc_export as pe
+
+    class NoIdata:
+        attrs: dict = {}
+
+        def __getitem__(self, key):
+            raise KeyError(key)
+
+    h = pe.extract_health(SimpleNamespace(dims=(), idata=NoIdata(), model=None), fit_seed=0)
+    assert h["status"] != "PASS"
+    assert h["summary"] != "All checks passed."
+    checks = {c["name"]: c for c in h["checks"]}
+    assert checks["Convergence"]["assessed"] is False and checks["Divergences"]["assessed"] is False
+    assert any("R-hat unavailable" in n for n in h["notes"])
+
+
+def _posterior(mixing: str, seed: int = 0):
+    """A synthetic posterior, 4 chains x 1,000 draws: independent draws
+    ("good") or a random walk per chain ("poor", bulk ESS in single digits)."""
+    import numpy as np
+    xr = pytest.importorskip("xarray")
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=(4, 1000, 3))
+    if mixing == "poor":
+        x = np.cumsum(x, axis=1)
+    return xr.Dataset({"beta": (("chain", "draw", "channel"), x),
+                       "sigma": (("chain", "draw"), np.abs(x[:, :, 0]) + 1.0)},
+                      coords={"chain": range(4), "draw": range(1000), "channel": ["a", "b", "c"]})
+
+
+@pytest.mark.parametrize("mixing, passes", [("good", True), ("poor", False)])
+def test_pymc_export_computes_bulk_ess_so_a_well_mixed_fit_can_pass(mixing, passes):
+    """v0.12: PyMC-Marketing's exporter computes bulk ESS (hb's rule) from
+    the posterior it already has; before, the ESS check was never run."""
+    pytest.importorskip("arviz")
+    import numpy as np
+    from types import SimpleNamespace
+
+    from rapid_mmm import pymc_export as pe
+    post = _posterior(mixing)
+    xr = pytest.importorskip("xarray")
+    stats = xr.Dataset({"diverging": (("chain", "draw"), np.zeros((4, 1000), bool))})
+
+    class Group:
+        def __init__(self, ds):
+            self.ds = ds
+
+        def to_dataset(self):
+            return self.ds
+
+    class Idata:
+        attrs: dict = {}
+
+        def __getitem__(self, key):
+            return {"posterior": Group(post), "sample_stats": Group(stats)}[key]
+
+    mmm = SimpleNamespace(dims=(), idata=Idata(),
+                          model=SimpleNamespace(free_RVs=[SimpleNamespace(name="beta"),
+                                                          SimpleNamespace(name="sigma")]))
+    h = pe.extract_health(mmm, fit_seed=0)
+    ess = next(c for c in h["checks"] if c["name"] == "Effective sample size")
+    assert h["min_ess_bulk"] is not None and ess.get("assessed", True)
+    assert (ess["status"] == "PASS") is passes, (h["min_ess_bulk"], ess)
+    conv = next(c for c in h["checks"] if c["name"] == "Convergence")
+    assert (conv["status"] == "PASS") is passes
+
+
+@pytest.mark.parametrize("mixing, passes", [("good", True), ("poor", False)])
+def test_meridian_posterior_gives_ess_and_rhat_when_get_rhat_gave_none(mixing, passes):
+    """Meridian's exporter calls this on mmm.inference_data.posterior."""
+    pytest.importorskip("arviz")
+    from rapid_mmm import health_rules as hr
+    nums = hr.posterior_sampler_numbers(_posterior(mixing), need_rhat=True)
+    assert {"max_r_hat", "min_ess_bulk"} <= set(nums)
+    assert (hr.ess_check(nums["min_ess_bulk"])["status"] == "PASS") is passes
+    assert (hr.rhat_check(nums["max_r_hat"])["status"] == "PASS") is passes
+    assert "max_r_hat" not in hr.posterior_sampler_numbers(_posterior(mixing), need_rhat=False)
+
+
+def test_unknown_health_is_not_healthy_in_grading(tmp_path):
+    from rapid_mmm import grades, grading
+    r = _load_with(tmp_path, health=None)
+    raw = grading.raw_health(r)
+    assert raw["unknown"] is True
+    g = grades.grade_channel({"convergence": "A", "identifiability": "A", "agreement": "A",
+                              "experiment": "A", "kb": "A"}, health_unknown=True)
+    assert g["roi_grade"] == "D" and grades.HEALTH_UNKNOWN in g["set_by"]
+    assert grades.client_words(grades.HEALTH_UNKNOWN)
+    assert grades.client_words("agreement not assessed: " + grades.HEALTH_UNKNOWN) != \
+        grades.client_words("agreement not assessed: a derived file")
+
+
+def test_a_health_block_with_nothing_to_judge_is_unknown(tmp_path):
+    r = _load_with(tmp_path, health={"source": "x", "notes": ["everything failed"]})
+    assert r.model_health()["verdict"] == "Unknown"

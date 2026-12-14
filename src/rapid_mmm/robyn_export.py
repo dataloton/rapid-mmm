@@ -339,7 +339,8 @@ def read_national(config: dict) -> tuple[list[dict], list[str]]:
     media = list(config["channel_columns"])
     controls = list(config.get("control_columns") or [])
     geo = config.get("geo_column")
-    with path.open(newline="", encoding="utf-8") as f:
+    # utf-8-sig, as hb reads: Excel's "CSV UTF-8" starts with a byte-order mark.
+    with path.open(newline="", encoding="utf-8-sig") as f:
         raw = list(csv.DictReader(f))
     if not raw:
         raise UserValueError(

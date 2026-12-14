@@ -600,3 +600,22 @@ intercept is still the weakest-identified parameter. That makes it a
 model issue for v0.13: intercept identifiability. The tuned fit ships in
 the default sample (REVIEW, like the others; approved 2026-12-13). The
 failed refit stays out of the repository.
+
+## Read user CSVs with utf-8-sig
+
+v0.12. Excel's "CSV UTF-8" format starts with a byte-order mark. Read
+with `utf-8`, the mark becomes part of the first column's name
+(U+FEFF, then `week`), so Robyn's reader said the file had no `week` column.
+hb already read with `utf-8-sig`, which drops the mark and reads a file
+without one unchanged.
+
+Robyn's reader (`robyn_export.read_national`) wasn't the only one on the
+path: the export's spend range (`export_common.spend_range`, used by
+every exporter) reads the same file and failed next with a `KeyError`.
+Both now read with `utf-8-sig`. The test feeds one file with and without
+the mark to both and expects identical results. It failed on each reader
+in turn before the fix.
+
+The converted Meridian prior (`converted_prior.py`) reads the weekly CSV
+with `utf-8` too. It is fixed with the calibration changes, which touch
+that file.

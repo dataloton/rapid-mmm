@@ -55,6 +55,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-13 · v0.12 · Ask the CPU for AVX2 before Meridian is imported (Windows feature 40 from build 19041, `/proc/cpuinfo`, `sysctl`; ARM unchecked); on this laptop the import raised (jaxlib's guard, TensorFlow's DLL), but a build without a guard stops the process. [→](learnings/engines.md#ask-the-cpu-for-avx2-before-importing-meridian)
 - 2026-12-13 · v0.12 · hb on business C: tune 3000 and `target_accept` 0.99 (same seed) took it from FAIL (64 divergences, ESS 98, R-hat 1.027) to REVIEW (1 divergence, ESS 211, R-hat 1.018), still worst on the intercept; intercept identifiability is a v0.13 model issue; the tuned fit ships in the default sample. [→](learnings/engines.md#hb-on-business-c-more-tuning-moves-it-from-fail-to-review)
 - 2026-12-09 · v0.10 · Before blaming seasonality for an over-credited channel, residualise on the model's baseline and see what the channel's variation moves with (business E TV: OLV and streaming at 0.85, promotion ≤ 0.08). [→](learnings/engines.md#check-what-a-channels-own-variation-moves-with-before-blaming-the-season)
+- 2026-12-14 · v0.12 · Read a user's CSV with `utf-8-sig`: Excel's "CSV UTF-8" starts with a byte-order mark, which put U+FEFF in front of Robyn's first column name; fix every reader on the path (Robyn's reader and `export_common.spend_range`), not just the first to fail; `init`'s copy without the mark stays, now belt and braces. [→](learnings/engines.md#read-user-csvs-with-utf-8-sig)
 
 ## Experiments
 

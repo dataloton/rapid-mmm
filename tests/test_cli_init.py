@@ -215,15 +215,15 @@ def checked(path: Path) -> derived_data.Derivation:
 
 def test_a_byte_order_mark_is_taken_off_in_a_copy_all_four_configs_read(data, tmp_path):
     """Excel's "CSV UTF-8" starts with a byte-order mark, which Robyn's reader
-    takes as part of the first column's name. init writes a copy without it,
-    as a recorded derivation, and every config reads the copy."""
+    took as part of the first column's name before v0.12 (it reads with
+    utf-8-sig now). init writes a copy without it, as a recorded
+    derivation, and every config reads the copy."""
     from rapid_mmm import robyn_export
     data.write_bytes(BOM + WEEKLY)
     roles = [r for r in ROLES if r not in ("--geo", "geo")]            # national: one data file
     robyn = {"csv_path": str(data), "date_column": "date", "target_column": "revenue",
              "channel_columns": {"tv_spend": "tv"}}
-    with pytest.raises(errors.UserValueError, match="no column 'date'"):   # why the copy is needed
-        robyn_export.read_national(robyn)
+    with_mark = robyn_export.read_national(robyn)                      # the reader takes the mark off
     out = tmp_path / "models"
     code, shown = call("init", data, *roles, "--out", out)
     assert code == 0
@@ -237,7 +237,7 @@ def test_a_byte_order_mark_is_taken_off_in_a_copy_all_four_configs_read(data, tm
     d = checked(copy)
     assert d.problem is None and d.source["sha256"] == derived_data.sha256(data.read_bytes())
     assert d.step == {"kind": "remove_byte_order_mark"}
-    robyn_export.read_national({**robyn, "csv_path": str(copy)})       # Robyn reads the copy
+    assert robyn_export.read_national({**robyn, "csv_path": str(copy)}) == with_mark   # the same rows
     assert "byte-order mark" in shown and str(copy) in shown
     assert data.read_bytes() == BOM + WEEKLY                           # the original is untouched
     data.write_bytes(BOM + WEEKLY.replace(b"6469.44", b"6469.45", 1))

@@ -52,7 +52,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from .. import derived_data, errors
+from .. import derived_data, errors, number_columns
 from ..errors import UserFileNotFoundError, UserValueError
 from ..textfiles import write_text
 from .common import end_block, full_path, parser
@@ -428,6 +428,10 @@ def main(argv: list[str] | None = None) -> int:
                            f"[--geo REGION] [--controls C1 C2]. Columns in the file: {', '.join(columns)}."))
         given = ask_roles(columns, given)
     roles = check_roles(csv_path, columns, given)
+    # Before anything is written: numbers stored as text ("1,234.50") are
+    # refused with the column and the first bad value, never converted.
+    number_columns.check_file(csv_path, [roles["outcome"], *roles["channels"],
+                                         *([roles["population"]] if roles["population"] else [])])
 
     out = Path(a.out).resolve()
     today = date.today().isoformat()

@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .. import number_columns
 from ..knowledge import signals
 from . import anomalies, panel, questionnaire, readout
 
@@ -109,6 +110,10 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
         groups.setdefault(name, []).append(col)
     for col, spec in ((cfg.get("creatives") or {}).get("spend_columns") or {}).items():
         groups.setdefault(spec[0] if isinstance(spec, list) else spec, []).append(col)
+    # Numbers written as text ("1,234.50") are refused here, with the column
+    # and the first bad value, before any check adds them up. Never converted.
+    number_columns.check_frame(csv if csv.exists() else Path(cfg["csv_path"]), df,
+                               [cfg["target_column"], *(c for members in groups.values() for c in members)])
     for name, members in groups.items():
         if members != [name]:
             df[name] = df[members].sum(axis=1, min_count=1)

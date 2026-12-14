@@ -21,6 +21,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import number_columns
 from .errors import UserFileNotFoundError, UserValueError
 
 
@@ -74,8 +75,14 @@ class GeoPanel:
                 next_step=("add the missing geo-weeks (with 0 spend where nothing ran), or drop the "
                            "geos or weeks that are incomplete."))
 
+        row_number = {id(r): n for n, r in enumerate(rows, start=2)}   # the header is row 1
+
         def num(r, c):
-            v = float(r[c])
+            text = "" if r[c] is None else str(r[c])
+            if not text.strip() or not number_columns.is_number(text):
+                # never converted: what a comma or a currency sign means isn't guessed
+                number_columns.refuse(path, c, text, row_number[id(r)])
+            v = float(text)
             if not math.isfinite(v):
                 raise UserValueError(
                     what=f"{path}: {c} isn't a finite number ({r[c]!r} for geo {r[geo_column]} on {r[date_column]}).",

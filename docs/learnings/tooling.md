@@ -1041,3 +1041,23 @@ message was wrong for a write. With the folder there, it would have
 written outside `--out`. The command now refuses an empty stem, `.`, `..`
 and any stem holding `/`, `\` or `:` before anything is built, and says
 the folder goes in `--out`.
+
+**Numbers as text are refused where the file is read, with one message.**
+Revenue and spend written as `"1,234.50"` ended in "Something went wrong
+inside Rapid MMM" on six paths, through three readers: pandas in the data
+check (`TypeError: Cannot interpret '<StringDtype…>'`, which also stopped
+`grade_models`), `float()` in the geo panel (its "isn't a finite number"
+refusal sat after the `float()` that raised) and pandas in the report.
+`init` wrote four configs for the file and named `check` as the next
+step. One module, `rapid_mmm.number_columns` (standard library, so the
+server stays light), now makes the refusal: the file, the column, the
+first bad value, its row, and how to save the file. It is called by the
+data check's loader, the geo panel, `init` (before anything is written)
+and `rapid-mmm report` (before anything is built; the report package
+belongs to another branch, so the command checks the columns its run
+file's config names). Nothing is converted: a guess about what a comma
+means that is wrong changes every number without a sign that it did. I
+fixed the readers, not the command wrappers, so a tool call and a script
+get the same message. The tests take each reader's refusal from the
+generated awkward file, and with the number check switched off each one
+fails with the error the run found.

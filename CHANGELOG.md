@@ -118,6 +118,13 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **Numbers written as text are refused, not guessed.** A data file with
+  `"1,234.50"`, `£1234` or `12%` in the outcome or a spend column is
+  refused by `rapid-mmm init`, the data check (`rapid-mmm check`,
+  `diagnose_data`, `grade_models`), the experiment tools and
+  `rapid-mmm report`. The message names the column, the first such value
+  and its row, and says how to save the file. Before, these paths stopped
+  with an internal error, and `init` accepted the file.
 - **Errors say what happened, why and what to do.** Every message a tool
   or command gives for a problem has those three parts. Tool errors now
   reach the MCP client as errors: before, most arrived as a bare "Error

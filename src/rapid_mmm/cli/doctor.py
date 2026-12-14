@@ -250,7 +250,10 @@ def _writable(folder: Path) -> bool:
 
 def _folders(models_ok: bool) -> list[dict]:
     home = errors.user_data_dir()
-    how = "set by RAPID_MMM_HOME" if os.environ.get("RAPID_MMM_HOME") else "the default for this system"
+    how = ("set by RAPID_MMM_HOME" if os.environ.get("RAPID_MMM_HOME")
+           else "outside AppData, shared with Claude Desktop from the Microsoft Store (made by rapid-mmm connect)"
+           if errors.this_platform() == "win32" and home == Path(os.path.realpath(errors.shared_home()))
+           else "the default for this system")
     rows = [{"name": "User folder", "path": str(home), "note": how, "writable": _writable(home),
              "core": True},
             {"name": "Error logs", "path": str(home / "logs"), "note": "",
@@ -413,6 +416,11 @@ def render(facts: dict) -> tuple[str, list[str]]:
                 out.append(_line("note", f"{a['label']}: not connected ({why} {a['path']})"))
                 which = f' --config "{a["path"]}"' if a.get("several") else ""
                 out.append(_indent(f"to connect it: rapid-mmm connect {a['app']}{which}"))
+            if a.get("apart"):
+                which = f' --config "{a["path"]}"' if a.get("several") else ""
+                out.append(_indent("its server keeps rapid-mmm's records in the app's private copy of AppData, "
+                                   "which rapid-mmm in a terminal doesn't read; to give both one folder: "
+                                   f"rapid-mmm connect {a['app']}{which}"))
             if a.get("logs"):
                 out.append(_indent(f"its logs (mcp.log says why a server didn't start): {a['logs']}"))
 

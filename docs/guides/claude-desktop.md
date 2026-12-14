@@ -99,13 +99,17 @@ Claude Desktop installed from the Microsoft Store is a packaged app, and it keep
 
 To tell which version you have, run `rapid-mmm doctor`: it names the Store version "Claude Desktop (Microsoft Store)".
 
-**One thing differs for the Store version.** Windows gives a packaged app, and the programs it starts, a private copy of the AppData folder for new files. Rapid MMM keeps its own records (error logs, and the experiment registry for the built-in sample) in `%LOCALAPPDATA%\rapid-mmm`. When the Store version starts the server, those records go to `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Local\rapid-mmm` instead, so:
+**One thing differs for the Store version: where Rapid MMM keeps its own records.** Windows gives a packaged app, and the programs it starts, a private copy of the AppData folder for new files. Rapid MMM normally keeps its records (error logs, and the experiment registry for the built-in sample) in `%LOCALAPPDATA%\rapid-mmm`. A server started by the Store version would write them to `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Local\rapid-mmm` instead, where `rapid-mmm` commands in a terminal never look, and which Windows removes when the app is uninstalled.
 
-- an experiment you register in a chat on the built-in sample isn't seen by `rapid-mmm` commands in a terminal, and the other way round;
-- the server's error logs are in that folder, not the one `rapid-mmm doctor` shows;
-- uninstalling Claude Desktop removes that folder.
+So for the Store version `rapid-mmm connect claude-desktop` also does this, and says so before it asks:
 
-With your own models (step 4) the experiment registry is the `experiments` folder beside your `models.json`, which is outside AppData, so the app and the terminal share it.
+- it adds `RAPID_MMM_HOME` to the entry, pointing the server at `.rapid-mmm` in your home folder, which is outside AppData and so not redirected;
+- it makes that folder and copies your terminal's existing records into it, checking each copy against its original and leaving the originals where they were;
+- from then on `rapid-mmm` commands in a terminal use that folder too, so an experiment you register in a chat is the one the terminal sees.
+
+Records the app's server wrote to its private copy before this are named and left there; connect doesn't merge two sets of records. If you connected by hand, or with an earlier version, `rapid-mmm doctor` says the server keeps its records apart and gives the command.
+
+With your own models (step 4) the experiment registry is the `experiments` folder beside your `models.json`, which was never in AppData.
 
 ## Do it by hand
 
@@ -142,7 +146,7 @@ If you'd rather edit the config yourself, or `connect` can't find it:
    }
    ```
 
-   Replace `<full path from step 1>` with the path you copied, without the angle brackets and inside the quotes. Leave the `env` block out to use the built-in sample. On Windows, double every backslash inside JSON: a path that ends in `.venv\Scripts\rapid-mmm-server.exe` is written `.venv\\Scripts\\rapid-mmm-server.exe`. On macOS and Linux the path is written as it is.
+   Replace `<full path from step 1>` with the path you copied, without the angle brackets and inside the quotes. Leave the `env` block out to use the built-in sample. For the Microsoft Store version, add `"RAPID_MMM_HOME": "<a folder outside AppData>"` to `env` and set the same variable in your terminal (see the section above for why). On Windows, double every backslash inside JSON: a path that ends in `.venv\Scripts\rapid-mmm-server.exe` is written `.venv\\Scripts\\rapid-mmm-server.exe`. On macOS and Linux the path is written as it is.
 
 4. Save the file, quit Claude Desktop completely, and open it again.
 

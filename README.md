@@ -203,6 +203,12 @@ registry sits next to them (`experiments/` beside `models.json`), and
 `MMM_EXPERIMENTS` overrides both: when it is set, the registry is there.
 Messages always print the folder's full real path.
 
+On Windows, if `.rapid-mmm` exists in your home folder, that is the user
+folder instead. `rapid-mmm connect claude-desktop` makes it for Claude
+Desktop from the Microsoft Store, whose server can't share a folder under
+AppData with a terminal
+([why](docs/guides/claude-desktop.md#the-microsoft-store-version-on-windows)).
+
 Python from the Microsoft Store redirects `%LOCALAPPDATA%` into a hidden
 private copy (under `%LOCALAPPDATA%\Packages\PythonSoftwareFoundation...\LocalCache\Local`),
 so the folder is not where Explorer would look. Use the path the message

@@ -93,6 +93,16 @@ have the details. All data in the repo is synthetic.
   config in `%LOCALAPPDATA%\Claude-Data\claude_<id>`, and `doctor` gives
   the folder of its logs; with more than one Claude Desktop, `connect`
   lists them and asks which.
+- **One user folder for the Store version and the terminal.** Windows
+  gives a Store app, and the server it starts, a private copy of AppData
+  for new files, so that server kept its records (the sample's experiment
+  registry, error logs) where no `rapid-mmm` command in a terminal looked.
+  For a Store install `connect` now sets `RAPID_MMM_HOME` in the entry to
+  `.rapid-mmm` in the home folder, makes the folder and copies the
+  terminal's records into it (every copy checked, originals left, never a
+  merge). On Windows that folder, once it exists, is the user folder when
+  `RAPID_MMM_HOME` isn't set. `doctor` says when a Store app's server
+  still keeps its records apart.
 - **`rapid-mmm check`, `health`, `report`, `dashboard` and `server`.**
   The data check, the client report, the dashboard and the server under
   the one name, running the same code as `rapid-mmm-diagnose`,

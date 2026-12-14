@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import os
 from datetime import date
 from pathlib import Path, PureWindowsPath
 
@@ -395,6 +396,8 @@ def windows(tmp_path, monkeypatch):
     local.mkdir(parents=True)
     monkeypatch.setattr(connect, "this_platform", lambda: "win32")
     monkeypatch.setattr(connect, "home", lambda: profile)
+    monkeypatch.setattr(errors, "this_platform", lambda: "win32")
+    monkeypatch.setattr(errors, "shared_home", lambda: profile / ".rapid-mmm")
     monkeypatch.setenv("APPDATA", str(roaming))
     monkeypatch.setenv("LOCALAPPDATA", str(local))
     return {"regular": roaming / "Claude" / "claude_desktop_config.json",
@@ -513,3 +516,187 @@ def test_a_regular_folder_holding_only_the_store_apps_marker_is_not_an_install(w
     assert not windows["regular"].exists()
     (windows["regular"].parent / "logs").mkdir()           # anything else: the regular app was used here
     assert [c["kind"] for c in connect.desktop_configs()] == ["regular", "store"]
+
+
+# ------------------------------------------- one user folder for the Store app and the terminal
+#
+# Windows gives a packaged app, and the programs it starts, a private copy
+# of AppData for new files: the server started by the Store version wrote
+# its records to Packages\Claude_<id>\LocalCache\Local\rapid-mmm, which no
+# rapid-mmm command in a terminal reads. Locations outside AppData are not
+# redirected, so connect points the server at one and the terminal uses it.
+
+def records(folder: Path, files: dict) -> None:
+    for rel, text in files.items():
+        path = folder / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+
+def tree(folder: Path) -> dict:
+    return {p.relative_to(folder).as_posix(): p.read_bytes() for p in sorted(folder.rglob("*")) if p.is_file()}
+
+
+@pytest.fixture
+def store(windows, monkeypatch):
+    """The Store version alone, and a terminal with records in the default
+    user folder (no RAPID_MMM_HOME)."""
+    monkeypatch.delenv("RAPID_MMM_HOME", raising=False)
+    install(windows, "store")
+    windows["mine"] = windows["local"] / "rapid-mmm"
+    windows["shared"] = windows["store"].parents[4] / ".rapid-mmm"       # <profile>\.rapid-mmm
+    windows["private"] = windows["logs"].parents[1] / "rapid-mmm"        # the app's private copy
+    records(windows["mine"], {"experiments/t1.json": '{"id": "t1"}', "logs/error1.txt": "boom"})
+    return windows
+
+
+def test_the_default_user_folder_moves_out_of_appdata_only_once_the_shared_one_exists(store):
+    assert errors.user_data_dir() == Path(os.path.realpath(store["mine"]))
+    assert not store["shared"].exists()                       # asking where it is makes nothing there
+    store["shared"].mkdir()
+    assert errors.user_data_dir() == Path(os.path.realpath(store["shared"]))
+
+
+def test_the_shared_folder_is_a_windows_rule(store, monkeypatch):
+    store["shared"].mkdir()
+    monkeypatch.setattr(errors, "this_platform", lambda: "linux")
+    monkeypatch.setenv("XDG_DATA_HOME", str(store["local"] / "xdg"))
+    assert errors.user_data_dir() == Path(os.path.realpath(store["local"] / "xdg" / "rapid-mmm"))
+
+
+def test_the_store_apps_server_and_the_terminal_get_one_folder_outside_appdata(store):
+    before = tree(store["mine"])
+    code, out = call("connect", "claude-desktop", "--yes")
+    assert code == 0
+    env = read(store["store"])["mcpServers"]["rapid-mmm"]["env"]
+    assert env == {"RAPID_MMM_HOME": str(store["shared"])}
+    assert store["local"] not in store["shared"].parents      # outside AppData
+    assert tree(store["shared"]) == before                    # the terminal's records came along
+    assert tree(store["mine"]) == before                      # and the originals are as they were
+    assert errors.user_data_dir() == Path(os.path.realpath(store["shared"]))   # the terminal reads it too
+    assert str(store["shared"]) in out and str(store["mine"]) in out and "2 files" in out
+
+
+def test_print_only_and_a_no_make_no_folder(store, monkeypatch):
+    call("connect", "claude-desktop", "--print-only")
+    assert not store["shared"].exists()
+    monkeypatch.setattr(connect, "interactive", lambda: True)
+    monkeypatch.setattr(connect, "ask", lambda q: "n")
+    call("connect", "claude-desktop")
+    assert not store["shared"].exists() and not store["store"].exists()
+
+
+def test_the_regular_app_gets_no_folder_change(windows, monkeypatch):
+    monkeypatch.delenv("RAPID_MMM_HOME", raising=False)
+    install(windows, "regular", config=OTHERS)
+    call("connect", "claude-desktop", "--yes")
+    assert "env" not in read(windows["regular"])["mcpServers"]["rapid-mmm"]
+    assert not (windows["regular"].parents[3] / ".rapid-mmm").exists()
+
+
+def test_records_already_in_the_shared_folder_are_never_overwritten_or_merged(store):
+    records(store["shared"], {"experiments/t1.json": '{"id": "t1", "revised": true}'})
+    kept = tree(store["shared"])
+    code, out = call("connect", "claude-desktop", "--yes")
+    assert code == 0 and tree(store["shared"]) == kept
+    assert "copied into it" not in out                        # and nothing claims a copy
+    assert read(store["store"])["mcpServers"]["rapid-mmm"]["env"]["RAPID_MMM_HOME"] == str(store["shared"])
+
+
+def test_what_the_apps_server_already_wrote_is_named_and_left(store):
+    records(store["private"], {"experiments/chat.json": '{"id": "chat"}'})
+    code, out = call("connect", "claude-desktop", "--yes")
+    assert code == 0 and str(store["private"]) in out and "1 file" in out
+    assert "experiments/chat.json" not in tree(store["shared"])      # not merged
+    assert tree(store["private"]) == {"experiments/chat.json": b'{"id": "chat"}'}
+
+
+def test_a_folder_the_entry_already_names_outside_appdata_is_kept(store, tmp_path):
+    chosen = tmp_path / "my records"
+    store["store"].write_text(json.dumps({"mcpServers": {"rapid-mmm": {
+        "command": SERVER, "env": {"RAPID_MMM_HOME": str(chosen)}}}}), encoding="utf-8")
+    code, out = call("connect", "claude-desktop", "--yes")
+    assert code == 0 and read(store["store"])["mcpServers"]["rapid-mmm"]["env"]["RAPID_MMM_HOME"] == str(chosen)
+    assert not store["shared"].exists()
+    assert "RAPID_MMM_HOME" in out and str(chosen) in out     # how the terminal shares it
+
+
+def test_a_terminal_folder_under_appdata_isnt_given_to_the_store_app(store, monkeypatch):
+    inside = store["local"] / "custom-home"
+    monkeypatch.setenv("RAPID_MMM_HOME", str(inside))
+    code, out = call("connect", "claude-desktop", "--yes")
+    assert code == 0
+    assert read(store["store"])["mcpServers"]["rapid-mmm"]["env"]["RAPID_MMM_HOME"] == str(store["shared"])
+    assert "RAPID_MMM_HOME" in out and str(inside) in out     # this terminal won't share until it changes
+
+
+def test_models_and_the_shared_folder_sit_in_one_env_block(store, tmp_path):
+    (tmp_path / "models").mkdir()
+    call("connect", "claude-desktop", "--yes", "--models", tmp_path / "models")
+    env = read(store["store"])["mcpServers"]["rapid-mmm"]["env"]
+    assert env["RAPID_MMM_HOME"] == str(store["shared"]) and env["MMM_DATA_DIR"] == str(tmp_path / "models")
+
+
+def test_naming_the_store_apps_config_with_config_shares_the_folder_too(store):
+    install(store, "regular", config=OTHERS)                  # two installs: the file is named
+    call("connect", "claude-desktop", "--yes", "--config", store["store"])
+    assert read(store["store"])["mcpServers"]["rapid-mmm"]["env"] == {"RAPID_MMM_HOME": str(store["shared"])}
+
+
+def test_doctor_says_when_the_store_apps_server_keeps_its_records_apart(store, monkeypatch):
+    from rapid_mmm.cli import doctor
+    monkeypatch.setattr(doctor, "_r_for_robyn", lambda: {"rscript": None, "fix": "install R"})
+    store["store"].write_text(json.dumps({"mcpServers": {"rapid-mmm": {"command": SERVER}}}), encoding="utf-8")
+    out = call("doctor")[1]
+    section = out[out.index("AI apps"):out.index("Folders")]
+    assert "private copy of AppData" in section and "rapid-mmm connect claude-desktop" in section
+    call("connect", "claude-desktop", "--yes")
+    out = call("doctor")[1]
+    section = out[out.index("AI apps"):out.index("Folders")]
+    assert "private copy of AppData" not in section
+    folders = out[out.index("Folders"):]
+    assert str(store["shared"]) in folders and "shared with Claude Desktop" in folders
+
+
+def test_an_empty_shared_folder_still_gets_the_terminals_records(store):
+    store["shared"].mkdir()                                   # made by hand, or left by a stopped run
+    before = tree(store["mine"])
+    code, _ = call("connect", "claude-desktop", "--yes")
+    assert code == 0 and tree(store["shared"]) == before
+
+
+def test_a_copy_that_doesnt_match_changes_nothing(store, monkeypatch):
+    real = connect.shutil.copy2
+
+    def short(src, dst):
+        real(src, dst)
+        if Path(dst).name == "t1.json":
+            Path(dst).write_bytes(b"{")                       # a full disk
+    monkeypatch.setattr(connect.shutil, "copy2", short)
+    e = refusal("connect", "claude-desktop", "--yes")
+    assert "Nothing was changed" in e.message or "nothing was changed" in e.message
+    assert not store["shared"].exists() and not store["store"].exists()
+    assert not (store["shared"].parent / ".rapid-mmm.partial").exists()
+    assert sorted(tree(store["mine"])) == ["experiments/t1.json", "logs/error1.txt"]
+
+
+def test_records_arent_copied_into_a_folder_this_terminal_wont_read(store, tmp_path):
+    """The entry names its own folder and the terminal keeps the default:
+    copying there would make a second set that nothing keeps in step."""
+    chosen = tmp_path / "server records"
+    store["store"].write_text(json.dumps({"mcpServers": {"rapid-mmm": {
+        "command": "C:/old/rapid-mmm-server.exe", "env": {"RAPID_MMM_HOME": str(chosen)}}}}), encoding="utf-8")
+    code, out = call("connect", "claude-desktop", "--yes")
+    assert code == 0 and tree(chosen) == {} and "copied into it" not in out
+    assert "Note: this terminal keeps its records in" in out
+
+
+def test_doctor_never_makes_the_shared_folder(store, monkeypatch):
+    """Looking is not connecting: once the folder exists every rapid-mmm
+    program moves to it, so only connect may make it (doctor did, while
+    working out what to call the user folder)."""
+    from rapid_mmm.cli import doctor
+    monkeypatch.setattr(doctor, "_r_for_robyn", lambda: {"rscript": None, "fix": "install R"})
+    out = call("doctor")[1]
+    assert not store["shared"].exists()
+    assert str(store["mine"]) in out[out.index("Folders"):] and "the default for this system" in out

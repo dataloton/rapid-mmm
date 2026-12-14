@@ -271,6 +271,18 @@ last read on 2026-12-14:
   being told. A `%APPDATA%\Claude` folder that holds only the Store
   version's `.user-data-left.<id>` marker isn't counted as the regular
   app.
+- **The Store version and the user folder.** Windows gives a Store app,
+  and the server it starts, a private copy of AppData for new files, so
+  the server's records (the sample's experiment registry, error logs)
+  would sit where no terminal looks. For a Store install `connect` adds
+  `RAPID_MMM_HOME` to the entry, pointing at `.rapid-mmm` in the home
+  folder, makes that folder and copies the terminal's records into it
+  (each copy checked, originals left). Once the folder exists, rapid-mmm
+  on Windows uses it as the user folder when `RAPID_MMM_HOME` isn't set.
+  A folder the entry already names outside AppData is kept, and so is the
+  terminal's own `RAPID_MMM_HOME` when it is outside AppData; where the
+  two would still differ, connect says so. It never merges: records the
+  app's server already wrote to its private copy are named and left.
 - **More than one Claude Desktop** (the regular installer and the Store
   version, or two Store installs): `connect` lists each with its config
   and asks which to connect. With nobody to ask it changes nothing and

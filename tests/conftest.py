@@ -12,6 +12,14 @@ def _user_folder_in_tmp(tmp_path_factory, monkeypatch):
     a test sets its own."""
     monkeypatch.setenv("RAPID_MMM_HOME", str(tmp_path_factory.mktemp("rapid-mmm-home")))
     import sys
+    # Nor to the folder outside AppData that Windows shares with a Store
+    # app: a doctor test made an empty one in the real home folder, which
+    # would have moved this computer's own user folder.
+    errors = sys.modules.get("rapid_mmm.errors")
+    if errors is None:
+        from rapid_mmm import errors
+    monkeypatch.setattr(errors, "shared_home",
+                        lambda: tmp_path_factory.getbasetemp() / "no-shared-home" / ".rapid-mmm")
     registry = sys.modules.get("rapid_mmm.registry")
     if registry is not None:
         registry.take_move_notes()         # a notice left by an earlier test never leaks into this one

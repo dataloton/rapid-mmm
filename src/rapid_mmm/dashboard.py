@@ -241,20 +241,32 @@ def evidence_payload(ms: ModelSet, labels: dict) -> dict | None:
                          "predictions": list(r.holdout_predictions)}
         ok = [m for m, a in models.items() if a.get("verdict") == "better"]
         weak = [m for m, a in models.items() if a.get("comparable") and m not in ok]
+        # A model that couldn't be compared hasn't been shown to predict
+        # better: it stays in the sentence, and "every" and "both" are said
+        # only when every model on the page was compared.
+        apart = [m for m, a in models.items() if not a.get("comparable")]
         lab = [labels["models"].get(m, m) for m in ok]
         if ok and not weak:
-            line = (("Every model predicts" if len(ok) > 2 else "Both models predict"
-                     if len(ok) == 2 else f"{lab[0]} predicts")
-                    + " the held-out weeks better than a forecast using the same controls "
-                      "but no media: " + ", ".join(
-                        f"{labels['models'].get(m, m)} {_pct(models[m]['mape_improvement'])}"
-                        for m in ok) + " lower MAPE.")
+            who = (f"{lab[0]} predicts" if len(ok) == 1
+                   else f"{_join(lab)} predict" if apart
+                   else "Every model predicts" if len(ok) > 2 else "Both models predict")
+            line = (who + " the held-out weeks better than a forecast using the same controls "
+                          "but no media: " + ", ".join(
+                              f"{labels['models'].get(m, m)} {_pct(models[m]['mape_improvement'])}"
+                              for m in ok) + " lower MAPE.")
         elif weak:
             line = (f"{_join([labels['models'].get(m, m) for m in weak])} "
                     f"{'does' if len(weak) == 1 else 'do'} not beat a forecast using the same "
                     "controls but no media: treat their channel results with caution.")
         else:
-            line = "No model held out the same weeks as the benchmark, so they can't be compared."
+            line = ""
+        if apart:
+            # The reasons differ by model (other weeks, other data, no
+            # holdout error exported) and each model's row gives its own.
+            names = _join([labels["models"].get(m, m) for m in apart])
+            rows = "its row says" if len(apart) == 1 else "their rows say"
+            line = (f"{line} {names} couldn't be compared with it ({rows} why)." if line else
+                    f"{names} couldn't be compared with the benchmark ({rows} why).")
         out["benchmarks"].append({"name": name, **b.summary(), "forecast": list(b.forecast),
                                   "models": models, "takeaway": line})
     for name, e in ms.mta.items():
@@ -673,12 +685,25 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
 
     below = {m: sorted(n for n, x in pm[m]["roi"].items()
                        if x["mroi"] is not None and x["mroi"] < 1) for m in names}
+    # A channel with no marginal ROI hasn't been shown to pay back: it is
+    # named, and "every channel" is said only when every one has a number.
+    unknown = {m: sorted(n for n, x in pm[m]["roi"].items() if x["mroi"] is None) for m in names}
+    missing = "; ".join(f"{J(v)} in {L(m)}" for m, v in unknown.items() if v)
+    known = any(x["mroi"] is not None for m in names for x in pm[m]["roi"].values())
     if any(below.values()):
         parts = [f"{J(v)} in {L(m)}" for m, v in below.items() if v]
         t["mroi"] = ("Marginal ROI below 1 means the next unit of spend returns less than "
                      f"it costs: {'; '.join(parts)}.")
+    elif not known:
+        t["mroi"] = ("No model gives a marginal ROI, so whether the next unit of spend pays "
+                     "back isn't known.")
+    elif missing:
+        t["mroi"] = ("Where a marginal ROI was estimated, the next unit of spend still "
+                     "returns more than it costs.")
     else:
         t["mroi"] = "Every channel's next unit of spend still returns more than it costs."
+    if missing and known:
+        t["mroi"] += f" No marginal ROI for {missing}."
 
     for m in names:
         c = pm[m]["contribution"]

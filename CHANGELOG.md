@@ -258,6 +258,16 @@ have the details. All data in the repo is synthetic.
   fixed: a deep dive's "Return by region" heading could start inside the
   grade chip, A16's headline read "no of three channels", and slide 13's
   region table shrank when Robyn's note took its own line.
+- **Two dashboard sentences said "every" about things they hadn't
+  checked.** "Every channel's next unit of spend still returns more than
+  it costs" counted a channel with no marginal ROI as one that pays back;
+  such channels are now named ("No marginal ROI for ..."), and the
+  sentence claims only the channels that have one. "Every model predicts
+  the held-out weeks better than a forecast with no media" (or "Both
+  models") left out models that couldn't be compared with the benchmark;
+  now the models that were compared are named and so are the ones that
+  weren't. With none comparable it no longer gives "held out different
+  weeks" as the reason, which was only one of four.
 - **Robyn couldn't read a CSV saved from Excel as "CSV UTF-8".** The
   byte-order mark at its start became part of the first column's name.
   Robyn's reader and the spend range every export writes now read it,

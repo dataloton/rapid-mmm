@@ -16,6 +16,11 @@ from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by, cl
 from ..health_rules import rhat_text
 from . import fmt, rules
 from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort
+
+# v0.12: A14's rows carry example grade chips, and its data is creative-level,
+# not the driver-contribution export the shared banner names.
+ILLUSTRATIVE_CREATIVE = ("ILLUSTRATIVE LAYOUT · values and grades are examples, not this business · "
+                         "real values need creative-level data")
 from .data import ENGINE_COLOUR, ENGINE_LABEL, run_notes
 from .model import Slide
 
@@ -150,6 +155,8 @@ def _moves(f: Facts, cur: dict, plan: dict, extrap: dict, preset: dict, widened:
             flag = WIDENED
         elif f.grade[c] == "D":
             flag = "D: test first"
+        elif f.grade[c] == rules.NOT_GRADED:          # v0.12: ungraded moves carried no flag
+            flag = "not graded: test first"
         elif c in extrap:
             flag = "beyond observed spend"
         rows.append((abs(ch), c, ch, flag))
@@ -264,7 +271,7 @@ def scenarios_overview(f: Facts) -> Slide:
         else:
             lead = f"{m.capitalize()} not every scenario raises profit"
         moved = [c for c in f.channels if abs(best["spend"][c] / sc.pool.current[c] - 1) >= 0.05]
-        weak = [c for c in moved if f.grade[c] == "D"]
+        weak = [c for c in moved if f.grade[c] in ("D", rules.NOT_GRADED)]
         money = f"{_signed_money(best['profit_change']['median'])} {_a_year(f)}"
         if n_out and len(live) == 1:
             verb = ("raises" if sure else "likely raises" if pos else "doesn't clearly raise")
@@ -274,7 +281,8 @@ def scenarios_overview(f: Facts) -> Slide:
         else:
             head = f"{lead}; {best_r['preset']['name'].lower()} makes the most ({money})"
         if weak and len(weak) * 2 >= len(moved):
-            head += ", but most of its moves are on channels that aren't decision-grade"
+            head += (", but most of its moves are on channels that aren't decision-grade" if f.graded
+                     else ", but the channels aren't graded yet, so test before moving money")
         head += "."
     else:
         head = "No scenario can be planned under the business constraints as set; each names the conflict."
@@ -292,10 +300,16 @@ def scenarios_overview(f: Facts) -> Slide:
         if shown:
             data["table"] = _region_table(f, hb, shown)
     per = "Per year." if sc.annualised else "Over the period (an export gives no period length)."
-    notes = [f"{per} Plans are optimised on the mean curve across {fmt.count_word(f.n)} models and "
-             "scored on every model's draws (90% ranges). D-graded moves are flagged: test first."
-             if f.n > 1 else f"{per} Scored on the model's draws (90% ranges)."]
-    notes += _robyn_note(f)
+    # v0.12 (wording approved 2026-12-14): Robyn's caveat rides in the first
+    # note's brackets, so its own footnote doesn't push the region table
+    # below the reference's 15 px.
+    robyn = (" (for Robyn, the range shows how much its candidate models differ, not statistical "
+             "uncertainty)") if _robyn_note(f) else ""
+    notes = [f"{per} Plans are built on the average curve across {fmt.count_word(f.n)} models and "
+             f"checked against each model's 90% range{robyn}. "
+             + ("Moves graded D are flagged: test first." if f.graded else
+                "The channels aren't graded, so every move is flagged: test first.")
+             if f.n > 1 else f"{per} Plans are checked against the model's 90% range{robyn}."]
     if data.get("table"):
         notes.append(f"Regions: each region optimised on its own {_ename(hb)} curves.")
     if n_more:
@@ -306,9 +320,9 @@ def scenarios_overview(f: Facts) -> Slide:
                          f"{'their' if n_more != 1 else 'its'} own or in the regional summary.")
         else:
             notes.append(f"{fmt.count_word(n_more).capitalize()} more {regs} not shown: the region pages "
-                         "need the weekly data, which isn't in the run file.")
+                         "need the weekly data, which this report wasn't given.")
     if sc.constraints:
-        notes.append("Plans follow the business constraints in the run file; A7 shows the unconstrained "
+        notes.append("Plans follow the business constraints set for this report; A7 shows the unconstrained "
                      "optimum beside each.")
     return Slide("scenarios", "business", "BUDGET SCENARIOS · ALL REGIONS", head, "scenarios.most_profit",
                  data=data, footnotes=notes + _footnotes_for(f))
@@ -729,7 +743,7 @@ def _other_regions(f: Facts, hb, rf: dict, runs: dict, rest: list, n_paged: int)
             f"{lead}; it gets {fmt.ratio(rf[best]['roi'])} from each media dollar.")
     why = (f"The {fmt.count_word(n_paged)} largest regions by revenue have their own pages; the rest are summarised "
            "here, largest first." if n_paged else
-           "The run file gives no region its own page, so every region is summarised here, largest first.")
+           "No region has a page of its own in this report, so every region is summarised here, largest first.")
     notes = [why, f"Scenario columns: revenue change {_a_year(f)}, median (90% range), on {_ename(hb)}'s curves "
              "for each region with the presets' bands; business constraints apply to the national plan only.",
              ONE_ENGINE_REGIONS.format(engine=_ename(hb))]
@@ -843,6 +857,10 @@ def scenarios_by_channel(f: Facts) -> Slide:
             src += ", which no scenario raises,"
         head = f"The flat plan moves money from {src} to {names(up) or 'no channel'}"
         weak = [c for c in up if f.grade[c] == "D"]
+        ungraded = [c for c in up if f.grade[c] == rules.NOT_GRADED]     # v0.12: carried no flag
+        if ungraded:
+            head += (f"; {f.lows(ungraded)} {'isn' if len(ungraded) == 1 else 'aren'}'t graded yet: "
+                     "test before moving")
         if weak:
             if len(weak) == 1:
                 head += f"; {f.low(weak[0])} is not decision-grade: test before moving it"
@@ -877,7 +895,7 @@ def scenarios_by_channel(f: Facts) -> Slide:
              "constraints' costs come from relaxing each alone and don't add up to the total."
              if cons else
              "Each scenario keeps every channel within its band so no plan strays far from spend the data has seen."]
-    notes.append(f"Costs are revenue {_a_year(f)}, scored on every model's draws; profit {rules.margin_label(f.inp.margin)} "
+    notes.append(f"Costs are revenue {_a_year(f)}, checked against each model's 90% range; profit {rules.margin_label(f.inp.margin)} "
                  "is the margin times the revenue figure (spend is the same in both plans).")
     return Slide("table", "appendix", "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL", head, "a7.where_money_moves",
                  data={"columns": cols, "rows": rows, "below": below, "size": 15},
@@ -1084,6 +1102,7 @@ def deep_dives(f: Facts) -> list[Slide]:
         sb = [client_words(r) for r in f.reasons(c)]
         also = [client_words(r) for r in also_limited_by(inp.headline(c))]
         grade_text = " ".join(t for t in (
+            "Not graded: this report has no evidence grade for this channel yet." if g == rules.NOT_GRADED else "",
             f"To raise the grade: {act}." if act else "",
             f"{CLIENT_SET_BY_LABEL}: {' '.join(sb)}" if sb else "",
             f"{CLIENT_ALSO_LABEL}: {' '.join(also)}" if also else "") if t)
@@ -1232,7 +1251,7 @@ def effectiveness(f: Facts) -> Slide | None:
     for c in dear:
         if f.roi_lo[c] > f.be:
             parts.append(f"{f.low(c)} earns its cost back")
-        elif f.grade[c] in ("C", "D"):
+        elif f.grade[c] in ("C", "D", rules.NOT_GRADED):
             parts.append(f"{f.low(c)}'s return is still unclear")
         else:
             parts.append(f"{f.low(c)} returns {fmt.ratio(f.roi_mid[c])} per $1")
@@ -1313,6 +1332,9 @@ def creative_returns(f: Facts) -> Slide:
              "chip": "C", "colour": "#2563EB"},
             {"label": "Online video · offer-led", "value": 1.8, "lo": 0.9, "hi": 2.8, "text": "1.8 (0.9–2.8)",
              "chip": "C", "colour": "#2563EB"}]
+    if not f.graded:        # v0.12: an ungraded deck shows no grade, not even an example one
+        for r in rows:
+            r["chip"] = rules.NOT_GRADED
     side = [["How it's built", "The hierarchical engine splits each channel by creative or message theme, sharing "
                                "strength across them."],
             ["Grades", "Each creative gets its own grade; creatives that always ran together are flagged, not ranked."],
@@ -1324,7 +1346,7 @@ def creative_returns(f: Facts) -> Slide:
                  data={"chart": "range_rows", "panels": [{"rows": rows, "xmax": 4.0, "label_w": 300, "text_w": 130,
                                                           "ticks": [[t, fmt.index(t, 0)] for t in (0, 1, 2, 3, 4)]}],
                        "side": side},
-                 banner=ILLUSTRATIVE)
+                 banner=ILLUSTRATIVE_CREATIVE)
 
 
 def register_entries(experiments: list[dict], readout_checks: dict | None,
@@ -1343,6 +1365,7 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
     for r in sorted(experiments, key=lambda r: r.get("start_date", "")):
         lp = r["lift"].get("pct") or {}
         ci = lp.get("ci") or [None, None]
+        est = lp.get("estimate")
         if r.get("exclude_from_calibration"):
             used = False
             bits = ["Set aside in the registry before calibration."]
@@ -1352,13 +1375,19 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
             if drift is not None:
                 bits.append(f"The region drifted {fmt.signed_pct_points(drift, 2)} against the others before the test.")
             why = " ".join(bits)
+        elif grades is None:
+            # v0.12: with no grades nothing is used in them (it said "Used as
+            # evidence in the grades"); the test isn't set aside either.
+            used = None
+            why = "Not graded: this report has no evidence grades yet, so the test isn't used as evidence."
         else:
             used = True
             why = "Used as evidence in the grades."
             if flag.get(r["id"]) in ("warn", "fail"):
                 why += " Its readout is flagged for review, so it holds the channel's grade down."
         out.append({"record": r, "used": used, "why": why,
-                    "lift_pct": fmt.signed_pct_points(lp.get("estimate", 0.0)),
+                    # v0.12: a missing estimate read "0.0%".
+                    "lift_pct": fmt.signed_pct_points(est) if est is not None else "–",
                     "lift_pct_range": (f"{fmt.signed_pct_points(ci[0])} to {fmt.signed_pct_points(ci[1])}"
                                        if ci[0] is not None else "")})
     return out
@@ -1374,17 +1403,23 @@ def register(f: Facts) -> Slide | None:
     for e in entries:
         r = e["record"]
         geos = (r.get("geos") or {}).get("treatment", [])
-        status, tone = ("USED", "up") if e["used"] else ("SET ASIDE", "down")
+        status, tone = (("USED", "up") if e["used"] else ("NOT GRADED", None) if e["used"] is None
+                        else ("SET ASIDE", "down"))
         rows.append({"cells": [{"t": f"{f.lab(r['channel'])} {r['design_type'].replace('_', ' ')}", "bold": True},
                                {"t": ", ".join(f.inp.region_label(g) for g in geos)},
                                {"t": r["start_date"], "sub": f"{r.get('weeks')} weeks"},
                                {"t": e["lift_pct"], "sub": e["lift_pct_range"]},
                                {"t": status, "tone": tone, "bold": True}, {"t": e["why"], "wrap": True}]})
-    used = sum(e["used"] for e in entries)
-    aside = len(entries) - used
+    used = sum(e["used"] is True for e in entries)
+    aside = sum(e["used"] is False for e in entries)
     recs = entries
-    head = (f"{fmt.count_word(len(recs)).capitalize()} test{'s' if len(recs) != 1 else ''} registered: "
-            f"{fmt.count_word(used)} used as evidence and {fmt.count_word(aside)} set aside.")
+    if f.inp.grades is None:
+        head = (f"{fmt.count_word(len(recs)).capitalize()} test{'s' if len(recs) != 1 else ''} registered: "
+                f"{fmt.count_word(aside)} set aside, and none used as evidence yet because the channels "
+                "aren't graded.")
+    else:
+        head = (f"{fmt.count_word(len(recs)).capitalize()} test{'s' if len(recs) != 1 else ''} registered: "
+                f"{fmt.count_word(used)} used as evidence and {fmt.count_word(aside)} set aside.")
     return Slide("table", "appendix", "A15 · EXPERIMENTS REGISTER", head, "a15.used_and_set_aside",
                  data={"columns": cols, "rows": rows, "size": 15},
                  footnotes=["Every test is read with two methods and checked for regions drifting apart before it "
@@ -1417,8 +1452,14 @@ def data_checks(f: Facts) -> Slide | None:
                                {"t": "", "chip": f.grade[c]}]})
     pairs = [c for c in f.channels if ((((first.get("channels") or {}).get(c) or {}).get("components") or {})
                                          .get("identifiability") or {}).get("value", {}).get("pairs")]
-    head = (f"The data explains the grades: {fmt.count_word(len(pairs))} of {fmt.count_word(len(f.channels))} channels "
-            "move with others, which no model can separate without tests or planned bursts.")
+    n = fmt.count_word(len(f.channels))
+    if not pairs:      # v0.12: was "no of three channels move with others"
+        head = (f"None of the {n} channels moves with another, so the data doesn't hold the grades back; "
+                "each channel's deep dive names what does.")
+    else:
+        head = (f"The data explains the grades: {fmt.count_word(len(pairs))} of {n} channels "
+                f"{'moves' if len(pairs) == 1 else 'move'} with others, which no model can separate "
+                "without tests or planned bursts.")
     return Slide("table", "appendix", "A16 · DATA CHECKS", head, "a16.pairs_explain_grades",
                  data={"columns": cols, "rows": rows, "size": 14},
                  footnotes=["Weeks on air and variation from the grades' identifiability check (within-region "
@@ -1481,8 +1522,8 @@ def health(f: Facts) -> Slide:
     return Slide("table", "appendix", "A17 · MODEL HEALTH", head, "a17.pass_and_left_out",
                  data={"columns": cols, "rows": rows},
                  footnotes=[f"Standard: R-hat ≤ {fmt.index(PASS_R_HAT, 2)} passes, ≤ {fmt.index(REVIEW_R_HAT, 2)} needs "
-                            "review, above fails, and undefined R-hat fails the convergence check; divergences under "
-                            "1% of draws. A model that fails is never shown as a number, because a number on a page "
+                            "review, above fails, and undefined R-hat fails the convergence check; divergences in "
+                            "under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page "
                             "gets quoted."])
 
 
@@ -1545,7 +1586,7 @@ def glossary(f: Facts) -> Slide:
                                                           f"({fmt.ratio(f.be)} = 1 ÷ margin)."],
                                      ["Base", "Revenue the models attribute to everything except paid media."]]},
         {"title": "Scenarios", "lines": ["Plans are solved on the models' mean curves within each scenario's bands "
-                                         "and the business constraints, then scored on every draw. Funnel and "
+                                         "and the business constraints, then checked against each model's 90% range. Funnel and "
                                          "regional splits use historical shares, not model estimates."]}]
     # The run file's own notes on the data (business D: a region-week only
     # Meridian masks), as the dashboard's Overview shows them.

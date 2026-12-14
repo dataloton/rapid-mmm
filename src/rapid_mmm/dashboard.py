@@ -433,14 +433,20 @@ def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
                      "start": rec.get("start_date"), "weeks": rec.get("weeks"),
                      "lift": lift.get("estimate"), "lift_ci": lift.get("ci"), "currency": rec.get("currency"),
                      "lift_pct": e["lift_pct"], "lift_pct_range": e["lift_pct_range"],
-                     "status": "used" if e["used"] else "set aside", "why": e["why"],
+                     "status": ("used" if e["used"] else "not graded" if e["used"] is None
+                                else "set aside"), "why": e["why"],
                      "calibrated": [labels["models"].get(m, m) for m in by]})
     from .report.fmt import count_word
     used = sum(r["status"] == "used" for r in rows)
+    aside = sum(r["status"] == "set aside" for r in rows)
     n = len(rows)
-    return {"rows": rows,
-            "headline": f"{count_word(n).capitalize()} test{'s' if n != 1 else ''} registered: "
-                        f"{count_word(used)} used as evidence and {count_word(n - used)} set aside."}
+    if any(r["status"] == "not graded" for r in rows):
+        head = (f"{count_word(n).capitalize()} test{'s' if n != 1 else ''} registered: {count_word(aside)} "
+                "set aside, and none used as evidence yet because the channels aren't graded.")
+    else:
+        head = (f"{count_word(n).capitalize()} test{'s' if n != 1 else ''} registered: "
+                f"{count_word(used)} used as evidence and {count_word(aside)} set aside.")
+    return {"rows": rows, "headline": head}
 
 
 def left_out_weeks(r) -> set[tuple[str, str]] | None:

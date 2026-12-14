@@ -221,6 +221,20 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **A report without grades showed grades.** A run with no grades file
+  gave every channel a C chip, "likely" claims and moves graded C, and
+  listed tests as used in grades that didn't exist. Such a report now
+  says the channels aren't graded, shows "–" with a note, flags every
+  move "test first", and lists tests as "not graded". A grades file that
+  grades other models than the run stops the report. Business C's sample
+  run now comes with its grades (`report_2026-12-14.json`); the
+  2026-12-13 run file is kept as it was.
+- **Client slides named files, hashes and analyst terms.** The model
+  comparison's data note gave file names and hashes; some footnotes said
+  "run", "draws" or "agreement rule". They now use plain wording. Also
+  fixed: a deep dive's "Return by region" heading could start inside the
+  grade chip, A16's headline read "no of three channels", and slide 13's
+  region table shrank when Robyn's note took its own line.
 - **Robyn couldn't read a CSV saved from Excel as "CSV UTF-8".** The
   byte-order mark at its start became part of the first column's name.
   Robyn's reader and the spend range every export writes now read it,

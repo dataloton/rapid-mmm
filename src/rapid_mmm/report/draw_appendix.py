@@ -574,7 +574,9 @@ def draw_deepdive(c: Canvas, s: Slide, top: float):
         yy += 26
     yy += 6
     c.chip(x, yy, d["grade"], 26)
-    yy = c.para(x + 36, yy + 2, cw - 36, d["grade_text"], 14, "r", SLATE, lh=1.35) + 12
+    # v0.12: the next heading starts below the chip as well as its text; with
+    # an empty or one-line text the heading used to start inside the chip.
+    yy = max(yy + 26, c.para(x + 36, yy + 2, cw - 36, d["grade_text"], 14, "r", SLATE, lh=1.35)) + 12
     if d.get("regions"):
         c.text(x, yy + 14, "Return by region", 15, "b", INK)
         yy += 24

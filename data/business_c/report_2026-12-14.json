@@ -1,0 +1,17 @@
+{
+  "about": "Business C's report run from 2026-12-14: the 2026-12-13 run (the four models the default sample loads and grades, with hb as the tuned refit) plus its evidence grades, grades.json, written by grade_models from grading.json. report_2026-12-13.json and report.json are kept as they were. workspace.json's report_run points here.",
+  "client": "Business C",
+  "footer_note": "Demonstration on synthetic data · Rapid MMM",
+  "white_label": {"agency": "YOUR AGENCY"},
+  "margin": 0.40,
+  "models": {
+    "hb_tuned": {"export": "hb_tuned_2026-12-13", "engine": "hb"},
+    "pymc_before": {"export": "pymc_before", "engine": "pymc"},
+    "meridian_before": {"export": "meridian_before", "engine": "meridian"},
+    "robyn_before": {"export": "robyn_before", "engine": "robyn"}
+  },
+  "grades": "grades.json",
+  "weekly_data": "weekly.csv",
+  "config": "configs/pymc_before.json",
+  "channel_labels": {"tv": "TV", "search": "Paid search", "social": "Paid social"}
+}

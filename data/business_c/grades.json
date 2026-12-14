@@ -1,0 +1,1468 @@
+{
+ "dataset": "business_c",
+ "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)",
+ "reads_truth": false,
+ "healthy_models": [
+  "meridian",
+  "pymc",
+  "robyn",
+  "hb"
+ ],
+ "not_assessed": {
+  "prior_contraction": [
+   "meridian",
+   "pymc",
+   "robyn"
+  ],
+  "prior_contraction_reason": {
+   "meridian": "no prior ROI draws in this export",
+   "pymc": "no prior ROI draws in this export",
+   "robyn": "Robyn has no prior"
+  },
+  "prior_sensitivity": "not run",
+  "predictive_check": [
+   "hb",
+   "meridian",
+   "pymc",
+   "robyn"
+  ],
+  "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
+  "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)"
+ },
+ "models": {
+  "meridian": {
+   "export": "meridian_before",
+   "engine": "Google Meridian 2.2.2",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "unknown": false,
+    "max_r_hat": 1.024110935439726,
+    "divergences": 20,
+    "draws": 4000,
+    "min_ess_bulk": null,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "REVIEW",
+     "Effective sample size": "REVIEW"
+    },
+    "summary": "Passed with reviews: Review is needed."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "agreement"
+     ],
+     "also_limited_by": [
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 1.3323,
+     "roi_ci": [
+      1.0544204824258214,
+      1.6856295245995816
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.024110935439726)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.433,
+        "within_geo_cv": 0.105,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "D",
+       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "disagree",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 0.4738,
+         "pymc": 0.2485,
+         "robyn": 0.188,
+         "hb": 0.2462
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 9.5747,
+     "roi_ci": [
+      7.056413003438022,
+      12.836010885620773
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.024110935439726)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.133,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 0.6036,
+         "pymc": 2.5366,
+         "robyn": 0.1176,
+         "hb": 1.8749
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 2.1256,
+     "roi_ci": [
+      0.3798648935910549,
+      7.348074196749192
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.024110935439726)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.226,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in meridian, pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 3.2782,
+         "pymc": 2.2287,
+         "robyn": 0.1398,
+         "hb": 2.3309
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    }
+   }
+  },
+  "pymc": {
+   "export": "pymc_before",
+   "engine": "PyMC-Marketing 1.5.0",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "unknown": false,
+    "max_r_hat": 1.0136861516268352,
+    "divergences": 13,
+    "draws": 2000,
+    "min_ess_bulk": null,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "REVIEW",
+     "Effective sample size": "REVIEW"
+    },
+    "summary": "Passed with reviews: look at the flagged checks."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "agreement"
+     ],
+     "also_limited_by": [
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 1.0448,
+     "roi_ci": [
+      0.9225847642231233,
+      1.1822357229388174
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0136861516268352)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.433,
+        "within_geo_cv": 0.105,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "D",
+       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "disagree",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 0.4738,
+         "pymc": 0.2485,
+         "robyn": 0.188,
+         "hb": 0.2462
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 8.9775,
+     "roi_ci": [
+      1.7357395452462538,
+      24.507843117035566
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0136861516268352)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.133,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 0.6036,
+         "pymc": 2.5366,
+         "robyn": 0.1176,
+         "hb": 1.8749
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 5.5605,
+     "roi_ci": [
+      1.2449640935047546,
+      13.637679623777721
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0136861516268352)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (no prior ROI draws in this export); prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.226,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "no prior ROI draws in this export"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in meridian, pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 3.2782,
+         "pymc": 2.2287,
+         "robyn": 0.1398,
+         "hb": 2.3309
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    }
+   }
+  },
+  "robyn": {
+   "export": "robyn_before",
+   "engine": "Robyn 3.12.1 (R 4.6.2)",
+   "health": {
+    "status": null,
+    "verdict": "Usable with caution",
+    "failed": false,
+    "unknown": false,
+    "max_r_hat": null,
+    "divergences": null,
+    "draws": null,
+    "min_ess_bulk": null,
+    "identified_r_hat": null,
+    "checks": {},
+    "summary": "Passed with reviews: review the flagged checks."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "agreement"
+     ],
+     "also_limited_by": [
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout",
+      "Robyn"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 0.6979,
+     "roi_ci": [
+      0.6489812456347849,
+      0.7802095331880955
+     ],
+     "components": {
+      "convergence": {
+       "level": null,
+       "reason": "Robyn has no posterior"
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (Robyn has no prior); prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.433,
+        "within_geo_cv": 0.105,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "Robyn has no prior"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "D",
+       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "disagree",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 0.4738,
+         "pymc": 0.2485,
+         "robyn": 0.188,
+         "hb": 0.2462
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "predictive check not assessed: the export has no holdout",
+      "Robyn"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 0.5662,
+     "roi_ci": [
+      0.5281094986134647,
+      0.5947044498107419
+     ],
+     "components": {
+      "convergence": {
+       "level": null,
+       "reason": "Robyn has no posterior"
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (Robyn has no prior); prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.133,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "Robyn has no prior"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 0.6036,
+         "pymc": 2.5366,
+         "robyn": 0.1176,
+         "hb": 1.8749
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "identifiability",
+      "agreement",
+      "predictive check not assessed: the export has no holdout",
+      "Robyn"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 0.5498,
+     "roi_ci": [
+      0.5139852706995139,
+      0.5908664526005549
+     ],
+     "components": {
+      "convergence": {
+       "level": null,
+       "reason": "Robyn has no posterior"
+      },
+      "identifiability": {
+       "level": "C",
+       "reason": "lower of the data part and C: prior part not assessed (Robyn has no prior); prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.226,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": null,
+         "reason": "Robyn has no prior"
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in meridian, pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 3.2782,
+         "pymc": 2.2287,
+         "robyn": 0.1398,
+         "hb": 2.3309
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     }
+    }
+   }
+  },
+  "hb": {
+   "export": "hb_tuned_2026-12-13",
+   "engine": "rapid-mmm hb (PyMC 6.4.0)",
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "unknown": false,
+    "max_r_hat": 1.0182328189987606,
+    "divergences": 1,
+    "draws": 2000,
+    "min_ess_bulk": 210.6970626916236,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "REVIEW",
+     "Divergences": "REVIEW",
+     "Effective sample size": "REVIEW"
+    },
+    "summary": "Passed with reviews: look at the flagged checks."
+   },
+   "predictive_check": {
+    "level": null,
+    "reason": "not assessed: the export has no holdout"
+   },
+   "channels": {
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "D",
+     "set_by": [
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 1.7685387632693272,
+     "roi_ci": [
+      0.1573589610386936,
+      3.4731160799075758
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0182328189987606)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "B",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.133,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.2516,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.42462815329850073,
+          12.668662277756328
+         ],
+         "posterior_median": 1.5821847437154979,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb:search",
+          "levels": {
+           "B": 892,
+           "C": 108
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 0.6036,
+         "pymc": 2.5366,
+         "robyn": 0.1176,
+         "hb": 1.8749
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.4132,
+     "roi_ci": [
+      0.18709082251442513,
+      3.4811792864911317
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0182328189987606)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "B",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.226,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "B",
+         "contraction": 0.3286,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.519288513348509,
+          16.055413818744736
+         ],
+         "posterior_median": 1.19373221805576,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb:social",
+          "levels": {
+           "B": 984,
+           "C": 16
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "ROI is too uncertain in meridian, pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 3.2782,
+         "pymc": 2.2287,
+         "robyn": 0.1398,
+         "hb": 2.3309
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "tv": {
+     "roi_grade": "D",
+     "curve_grade": "D",
+     "set_by": [
+      "agreement"
+     ],
+     "also_limited_by": [
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "curve_identifiable": false,
+     "shared_blind_spot": false,
+     "roi": 1.179710279819208,
+     "roi_ci": [
+      1.039294514582832,
+      1.3297538671347529
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0182328189987606)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 0.433,
+        "within_geo_cv": 0.105,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9121,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.08260611065895705,
+          5.686151878117296
+         ],
+         "posterior_median": 1.1737895619361505,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "D",
+       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "disagree",
+        "outlier": null,
+        "models": [
+         "meridian",
+         "pymc",
+         "robyn",
+         "hb"
+        ],
+        "relative_widths": {
+         "meridian": 0.4738,
+         "pymc": 0.2485,
+         "robyn": 0.188,
+         "hb": 0.2462
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  }
+ },
+ "headline": {
+  "tv": {
+   "roi_grade": "D",
+   "curve_grade": "D",
+   "models": [
+    "meridian",
+    "pymc",
+    "robyn",
+    "hb"
+   ],
+   "set_by": {
+    "meridian": [
+     "agreement"
+    ],
+    "pymc": [
+     "agreement"
+    ],
+    "robyn": [
+     "agreement"
+    ],
+    "hb": [
+     "agreement"
+    ]
+   },
+   "also_limited_by": {
+    "meridian": [
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
+    ],
+    "pymc": [
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
+    ],
+    "robyn": [
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout",
+     "Robyn"
+    ],
+    "hb": [
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "meridian",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "robyn",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb",
+      "reason": "disagreement",
+      "action": "run a test"
+     }
+    ]
+   }
+  },
+  "search": {
+   "roi_grade": "C",
+   "curve_grade": "D",
+   "models": [
+    "meridian",
+    "pymc",
+    "robyn",
+    "hb"
+   ],
+   "set_by": {
+    "meridian": [
+     "identifiability",
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
+    ],
+    "pymc": [
+     "identifiability",
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
+    ],
+    "robyn": [
+     "identifiability",
+     "agreement",
+     "predictive check not assessed: the export has no holdout",
+     "Robyn"
+    ],
+    "hb": [
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "meridian": [
+     "no experiment backing"
+    ],
+    "pymc": [
+     "no experiment backing"
+    ],
+    "robyn": [
+     "no experiment backing"
+    ],
+    "hb": [
+     "no experiment backing"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout",
+     "Robyn"
+    ],
+    "binding": [
+     {
+      "model": "meridian",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
+      "model": "pymc",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
+      "model": "robyn",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "robyn",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "robyn",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
+      "model": "robyn",
+      "reason": "Robyn",
+      "action": null
+     },
+     {
+      "model": "hb",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     }
+    ]
+   }
+  },
+  "social": {
+   "roi_grade": "C",
+   "curve_grade": "C",
+   "models": [
+    "meridian",
+    "pymc",
+    "robyn",
+    "hb"
+   ],
+   "set_by": {
+    "meridian": [
+     "identifiability",
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
+    ],
+    "pymc": [
+     "identifiability",
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
+    ],
+    "robyn": [
+     "identifiability",
+     "agreement",
+     "predictive check not assessed: the export has no holdout",
+     "Robyn"
+    ],
+    "hb": [
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "meridian": [
+     "no experiment backing"
+    ],
+    "pymc": [
+     "no experiment backing"
+    ],
+    "robyn": [
+     "no experiment backing"
+    ],
+    "hb": [
+     "no experiment backing"
+    ]
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout",
+     "Robyn"
+    ],
+    "binding": [
+     {
+      "model": "meridian",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "meridian",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "meridian",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
+      "model": "pymc",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "pymc",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
+      "model": "robyn",
+      "reason": "identifiability's data part",
+      "action": null
+     },
+     {
+      "model": "robyn",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "robyn",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
+      "model": "robyn",
+      "reason": "Robyn",
+      "action": null
+     },
+     {
+      "model": "hb",
+      "reason": "disagreement",
+      "action": "run a test"
+     },
+     {
+      "model": "hb",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     }
+    ]
+   }
+  }
+ },
+ "raise_ranking": [
+  {
+   "channel": "tv",
+   "spend_share": 0.3664,
+   "roi_grade": "D",
+   "action": "run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "search",
+   "spend_share": 0.3484,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout",
+    "Robyn"
+   ]
+  },
+  {
+   "channel": "social",
+   "spend_share": 0.2852,
+   "roi_grade": "C",
+   "action": "run a test",
+   "unmapped": [
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout",
+    "Robyn"
+   ]
+  }
+ ],
+ "flagged_pairs": []
+}

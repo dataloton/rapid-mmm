@@ -394,6 +394,39 @@ and "also limited by", because analysts read them.
   business E's longest (6 lines), the region tiles end at y = 655 of
   900 and the bottom panels start at 706.
 
+## A missing grade is "not graded", never a letter
+
+*2026-12-14, v0.12.* A run file without a `grades` key gave every channel
+the default grade C. Sample A's deck and business C's showed C chips,
+"likely" claims, moves graded C, and tests "used in the grades" that no
+grade used (sweep HIGH 23–25, 28, 32). The default is now "–"
+(`report.rules.NOT_GRADED`), and the slides say the channels aren't
+graded. A post-pass in `business.build` adds the "–" note to each slide
+that draws the chip, so no slide shows it unexplained.
+
+- Not D: D says the evidence was looked at and isn't decision-grade. An
+  ungraded channel hasn't been looked at.
+- A grades file for other models stops the report
+  (`report.data.check_grades_match`). Showing the deck as ungraded
+  instead would hide a mistake in the run file. The test points a run at
+  a grades file with one export swapped and expects the refusal.
+- Grades files give export paths two ways: D's and E's from the
+  repository root, C's from its own folder. The check reads both, and
+  falls back to the folder name beside the grades file, because the
+  tests copy business E's folder elsewhere.
+- Business C's 2026-12-13 run file is committed on `main`, so it wasn't
+  given grades: run records aren't rewritten. The graded run is a new
+  file, `report_2026-12-14.json`, and `workspace.json` points to it. The
+  12-13 file stays as the ungraded case in the snapshots
+  (`business_c_history`).
+- The client-term test now bans "run", "draws", "agreement rule", file
+  names and hashes. It caught the model comparison's data note, which
+  gave the Meridian input's file name and hash.
+- An empty grade text let a deep dive's next heading start inside the
+  chip: the layout advanced by the text's height, not the chip's. The
+  layout test checks the heading starts below both, on a graded and an
+  ungraded run, with real, empty and one-line grade text.
+
 ## A health check that can't be done is "not assessed"
 
 v0.12, from the "missing equals fine" sweep. Seven places turned a

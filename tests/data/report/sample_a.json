@@ -43,7 +43,7 @@
       ]
      ]
     ],
-    "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
+    "subtitle": "Three independent models and the tests that turn directional answers into decisions. The channels aren't graded yet.",
     "meta": "Period Jan 2026 – Jun 2026 · 3 channels · USD",
     "footer": [
      "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
@@ -113,7 +113,7 @@
    "kind": "exec",
    "section": "business",
    "kicker": "EXECUTIVE SUMMARY",
-   "headline": "Media earned about $2–3 for every $1 spent. Don't move budget between channels yet; test first.",
+   "headline": "Media earned about $2–3 for every $1 spent. The channels aren't graded yet, so don't move budget between them.",
    "headline_rule": "exec.roi_range_and_grades",
    "data": {
     "kpis": [
@@ -144,19 +144,19 @@
     ],
     "findings": [
      {
-      "grade": null,
-      "head": "Paid search is likely the strongest channel: 3.4–3.8 per $1 in every model.",
+      "grade": "–",
+      "head": "Paid search is the strongest signal: 3.4–3.8 per $1 in every model (not graded).",
       "sub": ""
      },
      {
-      "grade": null,
-      "head": "TV, your biggest budget (53%), likely returns 1.30–2.76 per $1, on both sides of profit breakeven, depending on the model.",
+      "grade": "–",
+      "head": "TV, your biggest budget (53%), returns 1.30–2.76 per $1, on both sides of profit breakeven, depending on the model (not graded).",
       "sub": ""
      }
     ],
     "decision": {
      "value": "Hold the channel split this quarter.",
-     "note": "Moving budget now would rest on numbers no model can yet stand behind.",
+     "note": "The channels aren't graded yet, so no budget move has evidence behind it.",
      "steps": [
       "Re-run the models when the next quarter's data is in."
      ]
@@ -168,7 +168,8 @@
     "page": "3"
    },
    "footnotes": [
-    "Return per $1 is revenue. Profit at a 40% margin (a setting to confirm)."
+    "Return per $1 is revenue. Profit at a 40% margin (a setting to confirm).",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -196,20 +197,20 @@
      {
       "q": "Which channels deserve more budget?",
       "a": "Not yet",
-      "text": "Paid search looks strongest, but no channel is graded A or B.",
-      "path": null
+      "text": "Paid search looks strongest, but the channels aren't graded yet.",
+      "path": "Grading the models shows which channels can carry a budget move."
      },
      {
       "q": "Which channels should get less?",
       "a": "Not yet",
-      "text": "Paid social sit below profit breakeven in every model, graded ungraded.",
-      "path": "Test before trimming: a low C can still turn out to be wrong."
+      "text": "Paid social sits below profit breakeven in every model, not graded.",
+      "path": "Test before cutting a channel: without a grade, its estimated return could be off in either direction."
      },
      {
       "q": "What should we test next?",
       "a": "Not yet",
-      "text": "No channel's grade is held down by something only a test can fix.",
-      "path": "Planned spend variation comes first."
+      "text": "The channels aren't graded yet, so no test is ranked.",
+      "path": "Grading the models ranks the tests."
      }
     ],
     "footer": [
@@ -219,7 +220,7 @@
     "page": "4"
    },
    "footnotes": [
-    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades."
+    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report has no channel grades yet."
    ],
    "banner": null,
    "dark": false
@@ -239,14 +240,14 @@
       "n": "01"
      },
      {
-      "grade": null,
-      "head": "Paid search is likely the strongest channel: 3.4–3.8 per $1 in every model.",
+      "grade": "–",
+      "head": "Paid search is the strongest signal: 3.4–3.8 per $1 in every model (not graded).",
       "sub": "",
       "n": "02"
      },
      {
-      "grade": null,
-      "head": "TV, your biggest budget (53%), likely returns 1.30–2.76 per $1, on both sides of profit breakeven, depending on the model.",
+      "grade": "–",
+      "head": "TV, your biggest budget (53%), returns 1.30–2.76 per $1, on both sides of profit breakeven, depending on the model (not graded).",
       "sub": "The next dollar returns 0.60–2.18 per $1.",
       "n": "03"
      }
@@ -257,7 +258,9 @@
     ],
     "page": "5"
    },
-   "footnotes": [],
+   "footnotes": [
+    "–: not graded. This report has no evidence grades for these channels yet."
+   ],
    "banner": null,
    "dark": false
   },
@@ -369,7 +372,7 @@
    "kind": "returns",
    "section": "business",
    "kicker": "CHANNEL RETURNS",
-   "headline": "Paid search likely clears profit breakeven in every model; paid social likely falls short in every model.",
+   "headline": "Paid search clears profit breakeven in every model (not graded); paid social falls short in every model (not graded).",
    "headline_rule": "returns.breakeven_every_model",
    "data": {
     "chart": "range_rows",
@@ -378,7 +381,7 @@
       "channel": "TV",
       "share": "53%",
       "share_value": 0.5263157894736842,
-      "grade": null,
+      "grade": "–",
       "models": [
        {
         "engine": "pymc",
@@ -407,7 +410,7 @@
       "channel": "Paid search",
       "share": "26%",
       "share_value": 0.2631578947368421,
-      "grade": null,
+      "grade": "–",
       "models": [
        {
         "engine": "pymc",
@@ -436,7 +439,7 @@
       "channel": "Paid social",
       "share": "21%",
       "share_value": 0.21052631578947367,
-      "grade": null,
+      "grade": "–",
       "models": [
        {
         "engine": "pymc",
@@ -513,20 +516,8 @@
     ],
     "grade_legend": [
      [
-      "A",
-      "Decision-grade"
-     ],
-     [
-      "B",
-      "Usable"
-     ],
-     [
-      "C",
-      "Directional"
-     ],
-     [
-      "D",
-      "Not decision-grade"
+      "–",
+      "Not graded"
      ]
     ],
     "footer": [
@@ -536,7 +527,8 @@
     "page": "7"
    },
    "footnotes": [
-    "Dot: each model's most likely value; line: its 90% range. Grey bar: share of media spend."
+    "Dot: each model's most likely value; line: its 90% range. Grey bar: share of media spend.",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -555,7 +547,7 @@
       "spend": 200000.0,
       "roi": 1.3193845499999999,
       "revenue": 263876.91,
-      "grade": null,
+      "grade": "–",
       "label": "TV 1.3",
       "faded": true,
       "dashed": false
@@ -565,7 +557,7 @@
       "spend": 100000.0,
       "roi": 3.555383,
       "revenue": 355538.3,
-      "grade": null,
+      "grade": "–",
       "label": "Paid search 3.6",
       "faded": true,
       "dashed": false
@@ -575,7 +567,7 @@
       "spend": 80000.0,
       "roi": 1.9551283124999999,
       "revenue": 156410.26499999998,
-      "grade": null,
+      "grade": "–",
       "label": "Paid social 2.0",
       "faded": true,
       "dashed": false
@@ -638,7 +630,7 @@
      ],
      [
       "",
-      "Faded bubbles are graded C or D: use them to choose tests, not to move money. Dashed outlines are D: the data can't separate them yet."
+      "Every bubble is faded: the channels aren't graded yet, so use them to choose tests, not to move money."
      ],
      [
       "So what",
@@ -652,7 +644,8 @@
     "page": "8"
    },
    "footnotes": [
-    "Profit breakeven 2.50 at a 40% margin (setting)."
+    "Profit breakeven 2.50 at a 40% margin (setting).",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -661,7 +654,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "The models' ranges are too wide to compare on any channel; tests have to decide.",
+   "headline": "The models' ranges weren't compared: the channels aren't graded yet.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -799,7 +792,7 @@
     "page": "9"
    },
    "footnotes": [
-    "Diverge / agree / too wide to compare: the grades' agreement rule on the models' 90% ranges."
+    "Not compared: this report has no grades yet, so the models' ranges weren't checked against each other."
    ],
    "banner": null,
    "dark": false
@@ -815,7 +808,7 @@
      {
       "chart": "line_xy",
       "channel": "Paid search",
-      "grade": null,
+      "grade": "–",
       "lines": [
        {
         "engine": "pymc",
@@ -1138,7 +1131,7 @@
      {
       "chart": "line_xy",
       "channel": "TV",
-      "grade": null,
+      "grade": "–",
       "lines": [
        {
         "engine": "pymc",
@@ -1461,7 +1454,7 @@
      {
       "chart": "line_xy",
       "channel": "Paid social",
-      "grade": null,
+      "grade": "–",
       "lines": [
        {
         "engine": "pymc",
@@ -1804,7 +1797,8 @@
     "page": "10"
    },
    "footnotes": [
-    "Each line is one model's response curve; the middle value across models is quoted in the headline."
+    "Each line is one model's response curve; the middle value across models is quoted in the headline.",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -1813,7 +1807,7 @@
    "kind": "scenarios",
    "section": "business",
    "kicker": "BUDGET SCENARIOS · ALL REGIONS",
-   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+43.8k over the period).",
+   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+43.8k over the period), but the channels aren't graded yet, so test before moving money.",
    "headline_rule": "scenarios.most_profit",
    "data": {
     "cards": [
@@ -1865,13 +1859,13 @@
         "TV",
         "−32%",
         "down",
-        null
+        "not graded: test first"
        ],
        [
         "Paid social",
         "−14%",
         "down",
-        null
+        "not graded: test first"
        ]
       ],
       "move_keys": [
@@ -1928,13 +1922,13 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        "not graded: test first"
        ],
        [
         "TV",
         "−15%",
         "down",
-        null
+        "not graded: test first"
        ]
       ],
       "move_keys": [
@@ -1991,19 +1985,19 @@
         "Paid search",
         "+48%",
         "up",
-        null
+        "not graded: test first"
        ],
        [
         "Paid social",
         "+22%",
         "up",
-        null
+        "not graded: test first"
        ],
        [
         "TV",
         "+5%",
         "up",
-        null
+        "not graded: test first"
        ]
       ],
       "move_keys": [
@@ -2021,8 +2015,7 @@
     "page": "11"
    },
    "footnotes": [
-    "Over the period (an export gives no period length). Plans are optimised on the mean curve across three models and scored on every model's draws (90% ranges). D-graded moves are flagged: test first.",
-    "Robyn's part of each range is the spread across its candidate models, not a measure of uncertainty, so the ranges show how much those models differ too."
+    "Over the period (an export gives no period length). Plans are built on the average curve across three models and checked against each model's 90% range (for Robyn, the range shows how much its candidate models differ, not statistical uncertainty). The channels aren't graded, so every move is flagged: test first."
    ],
    "banner": null,
    "dark": false
@@ -2039,9 +2032,10 @@
       "n": "1",
       "when": "Next 90 days",
       "items": [
+       "Grade the models",
        "Confirm the product margin"
       ],
-      "aim": "Aim: first test read"
+      "aim": "Aim: every channel graded"
      },
      {
       "n": "2",
@@ -2056,7 +2050,7 @@
       "when": "6–12 months",
       "items": [
        "A second channel test",
-       "Scenario planning on channels graded B or better",
+       "Scenario planning on the channels the grades and tests support",
        "Quarterly re-fit"
       ],
       "aim": "Aim: most of spend at B or better"
@@ -2140,7 +2134,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL",
-   "headline": "The flat plan moves money from TV to paid search.",
+   "headline": "The flat plan moves money from TV to paid search; paid search isn't graded yet: test before moving.",
    "headline_rule": "a7.where_money_moves",
    "data": {
     "columns": [
@@ -2179,7 +2173,7 @@
       "cells": [
        {
         "t": "TV",
-        "chip": null,
+        "chip": "–",
         "bold": true
        },
        {
@@ -2221,7 +2215,7 @@
       "cells": [
        {
         "t": "Paid search",
-        "chip": null,
+        "chip": "–",
         "bold": true
        },
        {
@@ -2263,7 +2257,7 @@
       "cells": [
        {
         "t": "Paid social",
-        "chip": null,
+        "chip": "–",
         "bold": true
        },
        {
@@ -2336,8 +2330,9 @@
    },
    "footnotes": [
     "Each scenario keeps every channel within its band so no plan strays far from spend the data has seen.",
-    "Costs are revenue over the period, scored on every model's draws; profit at a 40% margin is the margin times the revenue figure (spend is the same in both plans).",
-    "Robyn's part of each range is the spread across its candidate models, not a measure of uncertainty, so the ranges show how much those models differ too."
+    "Costs are revenue over the period, checked against each model's 90% range; profit at a 40% margin is the margin times the revenue figure (spend is the same in both plans).",
+    "Robyn's part of each range is the spread across its candidate models, not a measure of uncertainty, so the ranges show how much those models differ too.",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -2384,7 +2379,7 @@
       "cells": [
        {
         "t": "TV",
-        "chip": null,
+        "chip": "–",
         "bold": true
        },
        {
@@ -2416,7 +2411,7 @@
       "cells": [
        {
         "t": "Paid search",
-        "chip": null,
+        "chip": "–",
         "bold": true
        },
        {
@@ -2448,7 +2443,7 @@
       "cells": [
        {
         "t": "Paid social",
-        "chip": null,
+        "chip": "–",
         "bold": true
        },
        {
@@ -2504,7 +2499,8 @@
     "page": "16"
    },
    "footnotes": [
-    "Each engine's own optimum under \"Optimized flat\". Direction: up, down, or hold (within ±5% of today's spend). Agree: same direction and sizes within a factor of 1.5; same direction: only the direction matches. Rank: where each engine puts the channel in its order of money added (1 = most)."
+    "Each engine's own optimum under \"Optimized flat\". Direction: up, down, or hold (within ±5% of today's spend). Agree: same direction and sizes within a factor of 1.5; same direction: only the direction matches. Rank: where each engine puts the channel in its order of money added (1 = most).",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -2513,7 +2509,7 @@
    "kind": "hbars",
    "section": "appendix",
    "kicker": "A8 · REVENUE DRIVEN BY CHANNEL",
-   "headline": "Paid search likely drove the most revenue of any channel; TV, your largest budget, drove 264k against 356k.",
+   "headline": "Paid search drove the most revenue of any channel (not graded); TV, your largest budget, drove 264k against 356k.",
    "headline_rule": "a8.top_vs_largest",
    "data": {
     "chart": "range_rows",
@@ -2522,7 +2518,7 @@
       "rows": [
        {
         "label": "Paid search",
-        "chip": null,
+        "chip": "–",
         "value": 355538.3,
         "lo": 342848.075,
         "hi": 381651.745,
@@ -2531,7 +2527,7 @@
        },
        {
         "label": "TV",
-        "chip": null,
+        "chip": "–",
         "value": 263876.91,
         "lo": 260433.06,
         "hi": 551950.1249999999,
@@ -2540,7 +2536,7 @@
        },
        {
         "label": "Paid social",
-        "chip": null,
+        "chip": "–",
         "value": 156410.26499999998,
         "lo": 152688.48,
         "hi": 164771.45,
@@ -2574,7 +2570,8 @@
     "page": "17"
    },
    "footnotes": [
-    "Bar: middle of the models. Whiskers: lowest to highest model. Revenue over the full period."
+    "Bar: middle of the models. Whiskers: lowest to highest model. Revenue over the full period.",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -2626,8 +2623,8 @@
       "#DB2777"
      ]
     ],
-    "grade": null,
-    "grade_text": "",
+    "grade": "–",
+    "grade_text": "Not graded: this report has no evidence grade for this channel yet.",
     "regions": [],
     "weekly": {
      "series": [],
@@ -2748,7 +2745,8 @@
     "page": "18"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -2800,8 +2798,8 @@
       "#DB2777"
      ]
     ],
-    "grade": null,
-    "grade_text": "",
+    "grade": "–",
+    "grade_text": "Not graded: this report has no evidence grade for this channel yet.",
     "regions": [],
     "weekly": {
      "series": [],
@@ -2926,7 +2924,8 @@
     "page": "19"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -2978,8 +2977,8 @@
       "#DB2777"
      ]
     ],
-    "grade": null,
-    "grade_text": "",
+    "grade": "–",
+    "grade_text": "Not graded: this report has no evidence grade for this channel yet.",
     "regions": [],
     "weekly": {
      "series": [],
@@ -3100,7 +3099,8 @@
     "page": "20"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
    "dark": false
@@ -3271,7 +3271,7 @@
         "lo": 1.7,
         "hi": 3.2,
         "text": "2.4 (1.7–3.2)",
-        "chip": "B",
+        "chip": "–",
         "colour": "#0F766E"
        },
        {
@@ -3280,7 +3280,7 @@
         "lo": 1.2,
         "hi": 2.7,
         "text": "1.9 (1.2–2.7)",
-        "chip": "C",
+        "chip": "–",
         "colour": "#0F766E"
        },
        {
@@ -3289,7 +3289,7 @@
         "lo": 0.8,
         "hi": 2.3,
         "text": "1.5 (0.8–2.3)",
-        "chip": "C",
+        "chip": "–",
         "colour": "#2563EB"
        },
        {
@@ -3298,7 +3298,7 @@
         "lo": 0.9,
         "hi": 2.8,
         "text": "1.8 (0.9–2.8)",
-        "chip": "C",
+        "chip": "–",
         "colour": "#2563EB"
        }
       ],
@@ -3353,8 +3353,10 @@
     ],
     "page": "22"
    },
-   "footnotes": [],
-   "banner": "ILLUSTRATIVE LAYOUT · values are examples, not this business · real values need the driver-contribution export",
+   "footnotes": [
+    "–: not graded. This report has no evidence grades for these channels yet."
+   ],
+   "banner": "ILLUSTRATIVE LAYOUT · values and grades are examples, not this business · real values need creative-level data",
    "dark": false
   },
   {
@@ -3477,7 +3479,7 @@
     "page": "23"
    },
    "footnotes": [
-    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences under 1% of draws. A model that fails is never shown as a number, because a number on a page gets quoted."
+    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences in under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page gets quoted."
    ],
    "banner": null,
    "dark": false
@@ -3542,7 +3544,7 @@
      {
       "title": "Scenarios",
       "lines": [
-       "Plans are solved on the models' mean curves within each scenario's bands and the business constraints, then scored on every draw. Funnel and regional splits use historical shares, not model estimates."
+       "Plans are solved on the models' mean curves within each scenario's bands and the business constraints, then checked against each model's 90% range. Funnel and regional splits use historical shares, not model estimates."
       ]
      }
     ],

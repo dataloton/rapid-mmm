@@ -46,6 +46,9 @@ def business_c_sources() -> set[str]:
     geo = ws["geo_data"]["csv"]
     out = {rel(c / n) for n in ("models.json", "workspace.json", "grading.json", geo,
                                 grading["diagnosis_config"], ws["report_run"])}
+    run = json.loads((c / ws["report_run"]).read_text(encoding="utf-8"))
+    if run.get("grades"):                 # v0.12: the run's grades ship with it
+        out.add(rel(c / run["grades"]))
     out |= {rel(c / m["config"]) for m in grading["models"].values()}
     assert {m["export"] for m in grading["models"].values()} == set(listed.values())
     for folder in listed.values():

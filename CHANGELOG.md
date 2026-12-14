@@ -184,6 +184,10 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **Robyn couldn't read a CSV saved from Excel as "CSV UTF-8".** The
+  byte-order mark at its start became part of the first column's name.
+  Robyn's reader and the spend range every export writes now read it,
+  as hb already did.
 - **Files written on Windows had CRLF line endings.** Exports, registry
   and run records, logs and other text files are now written in UTF-8
   with LF on every system. Older CRLF files aren't rewritten, and they

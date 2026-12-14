@@ -161,7 +161,7 @@ def spend_range(csv_path: str | Path, date_col: str, columns: dict[str, str],
     exclude = exclude or []
     nat: dict[str, dict[str, float]] = {}
     geo: dict[str, dict[str, dict[str, float]]] = {}
-    with Path(csv_path).open(newline="", encoding="utf-8") as f:
+    with Path(csv_path).open(newline="", encoding="utf-8-sig") as f:   # a BOM, as Excel writes
         for row in csv.DictReader(f):
             d = str(row[date_col])[:10]
             if any(lo <= d <= hi for lo, hi in exclude):

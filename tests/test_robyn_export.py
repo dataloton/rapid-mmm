@@ -79,6 +79,22 @@ def test_national_rows_sum_geos(config):
     assert "2 geos" in notes[0]
 
 
+def test_national_rows_read_a_csv_with_a_byte_order_mark(config, tmp_path):
+    """v0.12: Excel saves "CSV UTF-8" with a BOM, which made the first
+    column's name "\\ufeffweek" and the date column unreadable. hb already
+    reads with utf-8-sig; Robyn does too."""
+    plain = rx.read_national(config)
+    bom = tmp_path / "weekly_bom.csv"
+    bom.write_bytes(b"\xef\xbb\xbf" + Path(config["csv_path"]).read_bytes())
+    assert bom.read_bytes()[:3] == b"\xef\xbb\xbf"
+    assert rx.read_national({**config, "csv_path": str(bom)}) == plain
+    # The export's spend range reads the same file on Robyn's export path.
+    from rapid_mmm.export_common import spend_range
+    cols = {c: c for c in config["channel_columns"]}
+    args = (config["date_column"], cols, config.get("geo_column"))
+    assert spend_range(bom, *args) == spend_range(config["csv_path"], *args)
+
+
 def test_calibration_maps_to_robyns_lift(config):
     rows, _ = rx.read_national(config)
     column_of = {v: k for k, v in config["channel_columns"].items()}

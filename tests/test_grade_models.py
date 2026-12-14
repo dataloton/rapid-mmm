@@ -169,6 +169,9 @@ def test_bad_arguments_are_errors_and_write_nothing(kwargs, message, monkeypatch
     # v0.12: with no arguments the tool grades the loaded sample when it has a
     # grading.json (business C, the default); sample A's folder has none.
     monkeypatch.setenv("MMM_DATA_DIR", str(ROOT / "data"))
+    # v0.12: the tool writes only inside the models folder or the user folder,
+    # so the folder this test hands it as out_dir is made the user folder.
+    monkeypatch.setenv("RAPID_MMM_HOME", str(tmp_path))
     server.get_models.cache_clear()
     called = []
     monkeypatch.setattr(grading, "write_grades", lambda *a, **k: called.append(a))

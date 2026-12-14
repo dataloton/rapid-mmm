@@ -1093,3 +1093,24 @@ an autouse fixture; the tests of the check ask for the real function,
 saved at import (the lesson from the doctor tests). I showed they can
 fail twice: against `init` as it was, and with the blocking branch
 switched off.
+
+**A tool writes only inside the models folder or the user folder.**
+`grade_models` wrote `grades.json` into any `out_dir`, and
+`readiness_questionnaire` wrote `readiness.json` next to any `config`:
+the path probes put files two folders above the scratch workspace. The
+arguments of a tool call are chosen by the AI app, so the server now
+resolves the place first (`..` and links are judged by where they lead)
+and refuses one outside both folders, before grading or the questionnaire
+runs (`server._refuse_write_outside`). Three things the tests pinned
+down: a sibling folder whose name starts with the models folder's name
+is outside (compare path parts, not string prefixes); the default output
+folder is checked too, since it sits beside whatever dataset was named;
+and `answers={}` still writes the file, so only a call with no answers
+is free of the rule. With the packaged sample loaded the models folder
+is inside the installed package, so only the user folder is left. The
+rule lives in the server: `grading.grade_models` and the questionnaire's
+`session` are also called by scripts and commands, where the person
+typing names the folder. Sixteen existing tests failed on it, all
+because they handed the tools a temporary folder outside both places; I
+changed their setup (the temporary folder becomes the user folder or the
+models folder) and no assertion.

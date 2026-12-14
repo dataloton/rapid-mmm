@@ -952,6 +952,17 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Not tested:** `server` against a real app.
 - **Where:** `src/rapid_mmm/cli/wrappers.py`, `cli/__init__.py`; `docs/commands.md`; tests `tests/test_cli_wrappers.py`.
 
+### Awkward data files: refuse, don't repair (2026-12-14)
+- **Context:** I ran six generated files, one problem each (`scripts/make_messy_data.py`), through every path that takes data. Four gaps were mine to close; grades that rise and report figures that shift on such files belong to the grading and report work.
+- **Numbers as text are refused, never converted** (`rapid_mmm.number_columns`, called by the data check's loader, the geo panel, `init` and `rapid-mmm report`). The message names the column, the first bad value and its row. **Rejected:** stripping separators: `1,234` is a different number in different countries, and a wrong guess changes every figure with no sign that it did.
+- **The geo panel must be weekly** (`GeoPanel.load`): dates as YYYY-MM-DD, 7 days apart, or a refusal naming the first gap. **Rejected:** a warning beside the design (a number is read, a warning often isn't; the data check already calls the same file blocking); filling a missing week with zeros (its spend and sales aren't known).
+- **`init` runs the data check after writing** and exits 1 on "not ready", as `check` does. The configs stay written: they hold the column roles, which a blocked file doesn't make wrong, so the fix is to the data and the next step is `check`. **Rejected:** writing nothing for a blocked file (the roles would have to be given again after every fix); exit 0 with a message (a script chaining `init` and a fit would go on).
+- **Tools write only inside the models folder or rapid-mmm's user folder** (`server._refuse_write_outside`): `grade_models`' output folder, explicit or default, and `readiness_questionnaire`'s `readiness.json`. The AI app chooses a tool's arguments, so a place to write is checked after resolving `..` and links. With the packaged sample loaded only the user folder is left. Reading is not confined, and asking the questionnaire's questions writes nothing, so it works for a config anywhere. The rule is in the server, not in `grading` or `diagnose`: a script or command the user types names its own folders. `diagnose_data` writes nothing.
+- **Consequence:** a fit config kept outside the models folder can't have answers saved through the tool until the app is connected to that folder (`rapid-mmm connect APP --models FOLDER`); grading a dataset outside the models folder needs `out_dir` inside one of the two folders.
+- **`report --stem` is a plain file name:** a stem with a folder, a drive or `..` is refused before anything is built; the folder goes in `--out`.
+- **Test changes:** three existing tests handed the tools a temporary folder outside both places; their setup now makes that folder the user folder or the models folder. No assertion changed.
+- **Where:** `src/rapid_mmm/number_columns.py`, `geo_data.py`, `diagnose/checks.py`, `cli/init.py`, `cli/wrappers.py`, `server.py`; tests `tests/test_number_columns.py`, `test_geo_weekly_spacing.py`, `test_cli_init.py`, `test_tool_writes.py`, `test_cli_wrappers.py`, `test_messy_data.py`.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

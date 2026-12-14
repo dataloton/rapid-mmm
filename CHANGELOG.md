@@ -125,6 +125,19 @@ have the details. All data in the repo is synthetic.
   `rapid-mmm report`. The message names the column, the first such value
   and its row, and says how to save the file. Before, these paths stopped
   with an internal error, and `init` accepted the file.
+- **Tools write only inside the models folder or rapid-mmm's user
+  folder.** `grade_models` refuses an output folder anywhere else (an
+  `out_dir`, or the default beside a dataset elsewhere), and
+  `readiness_questionnaire` saves answers only beside a config inside one
+  of the two. Paths are judged after `..` and links are resolved. Before,
+  both wrote wherever the arguments pointed, and an AI app chooses those
+  arguments. Reading isn't limited, and asking the questionnaire's
+  questions works for any config. If you kept fit configs outside the
+  models folder, connect the app to their folder:
+  `rapid-mmm connect APP --models FOLDER`.
+- **`rapid-mmm report --stem` takes a plain file name.** A stem with a
+  folder or `..` is refused with the reason (the folder goes in `--out`);
+  before, it ended in a misleading "couldn't find" message.
 - **`rapid-mmm init` checks the data it was given.** After writing the
   configs it runs the data check and prints the verdict. A file that
   isn't ready (repeated rows, missing weeks, a 12-week history) gets each

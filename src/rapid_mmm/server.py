@@ -660,10 +660,45 @@ def readiness_questionnaire(config: str, answers: dict | None = None, group: str
     written and the problems are returned. Otherwise they are merged into
     readiness.json next to `config`, and diagnose_data runs with it; the
     tool returns the verdict, the summary and the next group's questions.
+    Answers are saved only when `config` is inside the models folder or
+    rapid-mmm's user data folder; asking, without answers, works anywhere.
     """
     require_extra("diagnose", "readiness_questionnaire")   # numpy and pandas
-    from .diagnose.questionnaire import session
+    from .diagnose.questionnaire import FILE_NAME, session
+    if answers is not None:                 # asking writes nothing; any answers, even none, write the file
+        _refuse_write_outside(
+            Path(config).parent / FILE_NAME, f"the answers ({FILE_NAME}, written next to the config)",
+            "keep the fit config inside the models folder (rapid-mmm init writes its configs there), or "
+            "connect the app to the folder the config is in: rapid-mmm connect APP --models FOLDER. "
+            "Asking the questions, without answers, works for a config anywhere.")
     return session(config, answers, group=group)
+
+
+def _refuse_write_outside(target: Path, writes: str, next_step: str) -> None:
+    """A tool writes only inside the models folder or rapid-mmm's user folder.
+
+    The AI app chooses a tool's arguments, so a place to write is checked,
+    not trusted: before this, grade_models wrote grades.json into any
+    `out_dir`, and readiness_questionnaire wrote readiness.json next to any
+    `config`. The target is resolved first, so `..` and links are judged by
+    where they lead. The packaged sample is never written to, so with it
+    loaded only the user folder is left. Reading is not confined.
+    """
+    from .errors import user_data_dir
+    from .models import is_packaged_samples
+    models, user = Path(_workspace()).resolve(), user_data_dir().resolve()
+    packaged = is_packaged_samples(models)
+    resolved = Path(target).resolve()
+    if any(resolved == folder or folder in resolved.parents
+           for folder in ([user] if packaged else [models, user])):
+        return
+    raise UserValueError(
+        what=f"{writes} would go to {resolved}, where rapid-mmm's tools don't write.",
+        why=(f"a tool writes only inside the models folder ({models}) or rapid-mmm's own folder "
+             f"({user}), because the app, not you, chooses a tool's arguments"
+             + ("; and the models folder here is the sample inside the installed package, which "
+                "nothing writes to." if packaged else ".")),
+        next_step=next_step)
 
 
 @tool()
@@ -690,10 +725,12 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     Never reads a truth file. With no `dataset` or `exports`, grades the
     loaded models' folder when it has a grading.json (the bundled sample
     does); for the bundled sample the files go to rapid-mmm's user data
-    folder, never inside the installed package.
+    folder, never inside the installed package. The files are written
+    only inside the models folder or rapid-mmm's user data folder: an
+    `out_dir` (or a default) anywhere else is refused.
     """
     require_extra("diagnose", "grade_models")   # numpy and pandas
-    from .grading import MANIFEST
+    from .grading import DEFAULT_OUT, MANIFEST
     from .grading import grade_models as _grade
     if not dataset and not exports:
         ws = Path(_workspace())
@@ -704,6 +741,22 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
                 from .errors import user_data_dir
                 rel = ws.resolve().relative_to(PACKAGED_SAMPLES)
                 out_dir = str(user_data_dir() / rel / "grades_output")
+    target = None                           # where the grades would go: grading's own rule for the default
+    if out_dir:
+        target = Path(out_dir)
+    elif dataset:
+        target = Path(dataset) / DEFAULT_OUT
+    elif exports:
+        try:
+            target = Path(os.path.commonpath([str(Path(e).resolve().parent) for e in exports])) / DEFAULT_OUT
+        except ValueError:                  # folders on different drives: grading refuses them itself
+            target = None
+    if target is not None:
+        from .errors import user_data_dir
+        _refuse_write_outside(
+            target, "the grades (grades.json and grades_summary.md)",
+            f"give out_dir a folder inside one of those two, for example {user_data_dir() / 'grades'}. "
+            "The models can be read from anywhere; only the folder the grades are written to is limited.")
     return _grade(dataset=dataset, exports=exports, configs=configs, diagnosis_config=diagnosis_config,
                   uncalibrated=uncalibrated, out_dir=out_dir)
 

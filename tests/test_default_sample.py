@@ -134,13 +134,14 @@ def test_each_packaged_sample_has_its_own_registry_in_the_user_folder(tmp_path, 
     assert not str(c).startswith(str(pkg))
 
 
-def test_the_grade_tool_shows_the_deciding_cap_and_the_others(tmp_path, default_sample):
+def test_the_grade_tool_shows_the_deciding_cap_and_the_others(tmp_path, monkeypatch, default_sample):
     """MCP result: business C's TV is held at D by agreement, and Robyn's
     cap, no experiment backing and the missing holdout (all looser) apply
     too. The summary names the deciding reason first, the others after
     "also limited by", and the grade is the stricter one."""
     pytest.importorskip("numpy")
     pytest.importorskip("pandas")
+    monkeypatch.setenv("RAPID_MMM_HOME", str(tmp_path))   # v0.12: out_dir must be in the user or models folder
     out = server.grade_models(out_dir=str(tmp_path / "g"))
     lines = out["summary"].split("\n")
     assert "| Channel | ROI grade | Curve grade | Set by | What would raise it |" in lines

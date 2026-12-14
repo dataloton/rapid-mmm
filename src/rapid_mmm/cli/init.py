@@ -1,0 +1,491 @@
+"""rapid-mmm init: one CSV and its column roles in, four engine configs and
+models.json out.
+
+    rapid-mmm init weekly.csv --date date --outcome revenue --geo geo \\
+        --channels tv_spend search_spend social_spend --controls promo
+
+With no role flags, in a terminal, it shows the file's columns and asks for
+each role, offering its guess. A generator only: it writes files and fits
+nothing, and nothing is translated at fit time.
+
+What it writes, in `--out` (default: rapid-mmm-models in this folder):
+
+    configs/meridian.json, pymc.json, robyn.json, hb.json
+    models.json                      the four models, by export folder
+    meridian/meridian_<csv> and meridian/data_derivation_<date>.json
+                                     only when Meridian needs them (below)
+    data/<csv> and data/data_derivation_<date>.json
+                                     only for a CSV with a byte-order mark
+
+- **A byte-order mark** (Excel's "CSV UTF-8" writes one) is taken off in a
+  copy, `data/<csv>`, as a recorded derivation with its note beside it, and
+  all four configs read the copy: Robyn's reader would take the mark as
+  part of the first column's name. The user's file is never changed.
+- **One data file.** Every config names the CSV by its full path. hb reads
+  a relative `csv_path` from the config's folder and the other engines from
+  the working folder, so only a full path is read the same way by all four.
+- **No sampler settings.** The configs carry no `sampling` or `model_spec`,
+  so each engine's own defaults apply and can't drift from a copy here.
+- **Meridian's population.** Meridian needs a population per region. With
+  `--population COLUMN` it reads the same CSV. Without one, on regional
+  data, init builds Meridian's file as the CSV plus `population` = 1 through
+  `rapid_mmm.derived_data` (the step business C's Meridian fit used) and
+  writes the derivation note beside it, in the folder the Meridian export
+  goes to. The same-data check reruns that step, so a comparison can prove
+  the four fits read the same data rather than assume it.
+- **Never overwrites** a file that is there, unless `--force`. With it,
+  every file an earlier init wrote is replaced or removed (the configs, and
+  each derived data file with its note), so none survives a re-run it no
+  longer belongs to. A fit's export and anyone else's notes in the same
+  folders are left alone, and models.json keeps every entry it already has.
+
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import os
+import sys
+from datetime import date
+from pathlib import Path
+
+from .. import derived_data, errors
+from ..errors import UserFileNotFoundError, UserValueError
+from ..textfiles import write_text
+from .common import end_block, full_path, parser
+
+ENGINES = ("meridian", "pymc", "robyn", "hb")
+DEFAULT_OUT = "rapid-mmm-models"
+POPULATION = {"kind": "add_constant_column", "column": "population", "value": 1}
+UNMARK = {"kind": "remove_byte_order_mark"}
+MARK = b"\xef\xbb\xbf"
+SCRIPT = "rapid-mmm init"                 # how init's own derivation notes are told from others
+ENGINES_DOC = f"{errors.DOCS}/engines.md#all-four-engines-in-one-comparison-step-by-step"
+GUESSES = {
+    "date": ("date", "week", "week_start", "time", "period", "day"),
+    "outcome": ("revenue", "sales", "kpi", "conversions", "orders", "outcome", "target"),
+    "geo": ("geo", "region", "dma", "market", "state", "country"),
+    "population": ("population", "pop", "people"),
+}
+SPEND_ENDINGS = ("_spend", "_cost", "_spent")
+
+
+# ---------------------------------------------------------------- the CSV
+
+def read_header(path: Path) -> list[str]:
+    """The CSV's column names (a byte-order mark at the start is not part
+    of the first one). Refuses a file that isn't there or has no rows."""
+    if not path.is_file():
+        raise UserFileNotFoundError(
+            what=f"rapid-mmm init couldn't find the data file {path}.",
+            why=("nothing exists at that path" if path.is_absolute() else
+                 f"relative paths are read from the folder this was started in, {Path.cwd()}") + ".",
+            next_step="check the spelling, or give the file's full path.")
+    try:
+        text = path.read_bytes().decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise UserValueError(
+            what=f"{path} isn't UTF-8 text.",
+            why="the engines read the data file as UTF-8, and this one has bytes that aren't.",
+            next_step="save it as a UTF-8 CSV (a spreadsheet's \"CSV\" export, not .xlsx) and try again.") from None
+    rows = csv.reader(io.StringIO(text, newline=""))
+    header = [h.strip() for h in next(rows, [])]
+    if not any(header) or next(rows, None) is None:
+        raise UserValueError(
+            what=f"{path} has no rows of data under a header.",
+            why="the engines fit weekly rows: one per week, or one per week and region.",
+            next_step="point rapid-mmm init at the weekly data file (see docs/data_requirements.md).")
+    return header
+
+
+# ---------------------------------------------------------------- the roles
+
+def interactive() -> bool:
+    """Whether a person can be asked (a function, so a test can say so)."""
+    return bool(sys.stdin and sys.stdin.isatty())
+
+
+def ask(question: str) -> str:
+    return input(question).strip()
+
+
+def _guess(role: str, columns: list[str]) -> str | None:
+    lower = {c.lower(): c for c in columns}
+    return next((lower[name] for name in GUESSES[role] if name in lower), None)
+
+
+def _guess_channels(columns: list[str]) -> list[str]:
+    return [c for c in columns if c.lower().endswith(SPEND_ENDINGS)]
+
+
+def channel_name(column: str) -> str:
+    """tv_spend -> tv."""
+    low = column.lower()
+    for ending in SPEND_ENDINGS:
+        if low.endswith(ending) and len(column) > len(ending):
+            return column[:-len(ending)]
+    return column
+
+
+def parse_channels(items: list[str]) -> dict[str, str]:
+    """["tv_spend", "search_spend=paid_search"] -> {column: channel name}."""
+    out = {}
+    for item in items:
+        column, sep, name = item.partition("=")
+        column, name = column.strip(), name.strip()
+        if column:
+            out[column] = name if sep and name else channel_name(column)
+    return out
+
+
+def _split(answer: str) -> list[str]:
+    return [x.strip() for x in answer.replace(";", ",").split(",") if x.strip()]
+
+
+def ask_roles(columns: list[str], given: dict) -> dict:
+    """Ask for each role not given as a flag. Enter takes the guess; an
+    answer that isn't a column is asked again."""
+    print(f"Columns in the file: {', '.join(columns)}")
+    roles = dict(given)
+
+    def one(role: str, question: str, optional: bool) -> str | None:
+        guess = _guess(role, columns)
+        hint = f" [{guess}]" if guess else (" [none]" if optional else "")
+        while True:
+            answer = ask(f"{question}{hint}: ")
+            if not answer:
+                if guess or optional:
+                    return guess
+            elif optional and answer.lower() in ("none", "no", "-"):
+                return None
+            elif answer in columns:
+                return answer
+            print(f"  {answer or 'That'} isn't one of the columns. Columns: {', '.join(columns)}")
+
+    def several(question: str, guess: list[str]) -> list[str]:
+        hint = f" [{', '.join(guess)}]" if guess else " [none]"
+        while True:
+            answer = ask(f"{question}{hint}: ")
+            items = guess if not answer else [] if answer.lower() in ("none", "no", "-") else _split(answer)
+            unknown = [i for i in items if i.partition("=")[0].strip() not in columns]
+            if not unknown:
+                return items
+            print(f"  Not columns: {', '.join(unknown)}. Columns: {', '.join(columns)}")
+
+    if not roles.get("date"):
+        roles["date"] = one("date", "Which column is the week's date?", False)
+    if not roles.get("outcome"):
+        roles["outcome"] = one("outcome", "Which column is the outcome (revenue or sales)?", False)
+    if not roles.get("geo"):
+        roles["geo"] = one("geo", "Which column is the region, if the data is by region? "
+                                  "(\"none\" for national data)", True)
+    if roles.get("geo") and not roles.get("population"):
+        roles["population"] = one("population", "Which column is each region's population? "
+                                                "(\"none\" to use 1 for every region)", True)
+    if not roles.get("channels"):
+        roles["channels"] = several("Which columns are media spend, separated by commas? "
+                                    "(column=name renames a channel)", _guess_channels(columns))
+    if roles.get("controls") is None:
+        roles["controls"] = several("Which columns are controls (promotions, price, holidays)?", [])
+    return roles
+
+
+def check_roles(path: Path, columns: list[str], roles: dict) -> dict:
+    """The roles, checked against the file: {date, outcome, geo, population,
+    channels: {column: name}, controls: [column]}."""
+    channels = parse_channels(roles.get("channels") or [])
+    controls = list(roles.get("controls") or [])
+    single = {"--date": roles.get("date"), "--outcome": roles.get("outcome"),
+              "--geo": roles.get("geo"), "--population": roles.get("population")}
+    if not channels:
+        raise UserValueError(
+            what="rapid-mmm init was given no media spend columns.",
+            why="a marketing mix model needs at least one channel's weekly spend.",
+            next_step=f"name them with --channels. Columns in {path.name}: {', '.join(columns)}.")
+    used: list[tuple[str, str]] = [(c, flag) for flag, c in single.items() if c]
+    used += [(c, "--channels") for c in channels] + [(c, "--controls") for c in controls]
+    for column, flag in used:
+        if column not in columns:
+            raise UserValueError(
+                what=f"{path} has no column {column!r} ({flag}).",
+                why="each role must name a column as it is spelt in the file's header.",
+                next_step=f"use one of the file's columns: {', '.join(columns)}.")
+    seen: dict[str, str] = {}
+    for column, flag in used:
+        if column in seen:
+            both = flag if seen[column] == flag else f"{seen[column]} and {flag}"
+            raise UserValueError(
+                what=f"the column {column!r} is given two roles ({both}).",
+                why="each column plays one part in the model: date, outcome, region, population, a channel or a control.",
+                next_step="give each column one role.")
+        seen[column] = flag
+    names: dict[str, str] = {}
+    for column, name in channels.items():
+        if name in names:
+            raise UserValueError(
+                what=f"two spend columns are both called channel {name!r}: {names[name]} and {column}.",
+                why="each channel needs its own name; the tools ask for a channel by it.",
+                next_step=f"rename one, e.g. --channels {names[name]}={name} {column}={name}_2.")
+        names[name] = column
+    return {"date": roles["date"], "outcome": roles["outcome"], "geo": roles.get("geo") or None,
+            "population": roles.get("population") or None, "channels": channels, "controls": controls}
+
+
+# ---------------------------------------------------------------- the configs
+
+def shared_config(csv_path: Path, roles: dict) -> dict:
+    """The config PyMC-Marketing, Robyn and hb all read."""
+    out = {"csv_path": csv_path.as_posix(), "date_column": roles["date"],
+           "target_column": roles["outcome"]}
+    if roles["geo"]:
+        out["geo_column"] = roles["geo"]
+    out["channel_columns"] = dict(roles["channels"])
+    if roles["controls"]:
+        out["control_columns"] = list(roles["controls"])
+    return out
+
+
+def meridian_config(csv_path: Path, roles: dict, population: str | None, kpi_type: str) -> dict:
+    coords = {"time": roles["date"]}
+    if roles["geo"]:
+        coords["geo"] = roles["geo"]
+    coords["kpi"] = roles["outcome"]
+    if population:
+        coords["population"] = population
+    if roles["controls"]:
+        coords["controls"] = list(roles["controls"])
+    coords["media"] = coords["media_spend"] = list(roles["channels"])
+    return {"csv_path": csv_path.as_posix(), "kpi_type": kpi_type, "coord_to_columns": coords,
+            "media_to_channel": dict(roles["channels"]),
+            "media_spend_to_channel": dict(roles["channels"])}
+
+
+def derivation_note(source: Path, fitted: Path, raw: bytes, built: bytes, step: dict,
+                    about: str, today: str) -> dict:
+    """The note derived_data.check reads, beside the file it describes."""
+    try:
+        path = Path(os.path.relpath(source, fitted.parent)).as_posix()
+    except ValueError:                     # another drive (Windows): no relative path exists
+        path = source.as_posix()
+    return {
+        "about": (f"{about} rapid-mmm rebuilds {fitted.name} from {source.name} and checks both "
+                  f"fingerprints before treating a fit on it as fitted on {source.name}."),
+        "date": today,
+        "fitted_on": {"file": fitted.name, "sha256": derived_data.sha256(built)},
+        "derived_from": {"file": source.name, "path": path, "sha256": derived_data.sha256(raw)},
+        "step": dict(step),
+        "script": f"{SCRIPT}, through rapid_mmm.derived_data.{step['kind']}",
+    }
+
+
+def plan(source: Path, columns: list[str], roles: dict, out: Path, kpi_type: str,
+         today: str) -> tuple[dict[Path, str], dict]:
+    """Every file to write, as {path: text}, and what was derived:
+    {"data": the file the configs name, "unmarked": whether that is a copy
+    without the source's byte-order mark, "population_1": whether Meridian
+    reads a copy with population = 1}."""
+    derived: dict[Path, str] = {}
+
+    def derive(source: Path, raw: bytes, fitted: Path, step: dict, about: str) -> bytes:
+        built = derived_data.rebuild(raw, step)
+        derived[fitted] = built.decode("utf-8")
+        note = derivation_note(source, fitted, raw, built, step, about, today)
+        derived[fitted.parent / f"data_derivation_{today}.json"] = json.dumps(note, indent=2) + "\n"
+        return built
+
+    data, raw = source, source.read_bytes()
+    unmarked = raw.startswith(MARK)
+    if unmarked:
+        data = out / "data" / source.name
+        raw = derive(source, raw, data, UNMARK, (
+            f"{source.name} starts with a byte-order mark (Excel's \"CSV UTF-8\" writes one), which "
+            "one engine's reader takes as part of the first column's name. So rapid-mmm init wrote "
+            f"this copy without the mark, every other character unchanged, for all four engines."))
+    meridian_csv, population = data, roles["population"]
+    population_1 = bool(roles["geo"] and not population)
+    if population_1:
+        population = POPULATION["column"]
+        if population in columns:
+            raise UserValueError(
+                what=f"{source} already has a column called {population!r}, but no population column was named.",
+                why="without --population, init adds a population column of 1s for Meridian, and the name is taken.",
+                next_step=f"if that column is each region's population, add --population {population}; otherwise rename it.")
+        meridian_csv = out / "meridian" / f"meridian_{source.name}"
+        derive(data, raw, meridian_csv, POPULATION, (
+            f"Meridian needs a population per region and {data.name} has none, so rapid-mmm init "
+            f"wrote {meridian_csv.name}: {data.name} with population = 1 added to every row, every "
+            "other value unchanged."))
+    shared = shared_config(data, roles)
+    configs = {"meridian": meridian_config(meridian_csv, roles, population, kpi_type),
+               "pymc": shared, "robyn": shared, "hb": shared}
+    ordered = {out / "configs" / f"{e}.json": json.dumps(configs[e], indent=2) + "\n" for e in ENGINES}
+    return ({**ordered, out / "models.json": "", **derived},
+            {"data": data, "unmarked": unmarked, "population_1": population_1})
+
+
+def managed(out: Path) -> list[Path]:
+    """The files an earlier init wrote in ``out`` and may replace or remove:
+    the four configs, and each derived data file with its note. A note is
+    init's own only when it says so (``script``), so a fit's export and
+    anyone else's notes in the same folder are never touched. models.json
+    is kept and added to, never removed."""
+    found = [out / "configs" / f"{e}.json" for e in ENGINES]
+    for folder in (out / "data", out / "meridian"):
+        for note in sorted(folder.glob(derived_data.NOTE_GLOB)):
+            try:
+                rec = json.loads(note.read_text(encoding="utf-8"))
+                name = Path(str(rec["fitted_on"]["file"])).name
+                own = str(rec["script"]).startswith(SCRIPT)
+            except (OSError, ValueError, KeyError, TypeError):
+                continue
+            if own:
+                found += [note, folder / name]
+    return [p for p in dict.fromkeys(found) if p.is_file()]
+
+
+def clear(out: Path, files: list[Path]) -> None:
+    """Remove an earlier run's files, and the two data folders if that empties them."""
+    for path in files:
+        path.unlink()
+    for folder in (out / "data", out / "meridian"):
+        if folder.is_dir() and not any(folder.iterdir()):
+            folder.rmdir()
+
+
+def models_json(path: Path) -> str:
+    """models.json with the four engines added; every entry already there is kept as it is."""
+    listed: dict = {}
+    if path.is_file():
+        try:
+            listed = json.loads(path.read_text(encoding="utf-8"))
+        except ValueError:
+            listed = None
+        if not isinstance(listed, dict):
+            raise UserValueError(
+                what=f"{path} is there but isn't a models.json rapid-mmm can read.",
+                why="it must be a JSON object of model name to export folder, and init adds to it, never replaces it.",
+                next_step="fix or move that file, then run rapid-mmm init again.")
+    return json.dumps({**listed, **{e: e for e in ENGINES if e not in listed}}, indent=2) + "\n"
+
+
+# ---------------------------------------------------------------- the command
+
+def _q(path: Path) -> str:
+    return f'"{path}"'
+
+
+def fit_lines(out: Path) -> list[str]:
+    """The fit command for each engine, with the engines this computer can't run marked."""
+    cant = errors.engines_this_python_cant_run()
+    cfg = out / "configs"
+    commands = {
+        "meridian": f"rapid-mmm-fit --config {_q(cfg / 'meridian.json')} --out {_q(out / 'meridian')}",
+        "pymc": f"rapid-mmm-fit-pymc --config {_q(cfg / 'pymc.json')} --out {_q(out / 'pymc')}",
+        "robyn": f"rapid-mmm-fit-robyn --config {_q(cfg / 'robyn.json')} --out {_q(out / 'robyn')}",
+        "hb": f"rapid-mmm-fit-hb --config {_q(cfg / 'hb.json')} --out {_q(out / 'hb')}",
+    }
+    lines = []
+    for engine, command in commands.items():
+        note = "  (can't run on this computer: rapid-mmm doctor says why)" if engine in cant else ""
+        lines.append(f"  {engine}: {command}{note}")
+    return lines
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = parser("init", "From one CSV and its column roles, write the four engine configs and "
+                       "models.json, all reading the same data. Fits nothing.",
+               "rapid-mmm init weekly.csv --date date --outcome revenue --geo geo "
+               "--channels tv_spend search_spend --controls promo")
+    p.add_argument("csv", help="the weekly data: one row per week, or per week and region")
+    p.add_argument("--date", help="the column with each week's date")
+    p.add_argument("--outcome", help="the column to explain (revenue, sales, conversions)")
+    p.add_argument("--geo", help="the region column, for data by region")
+    p.add_argument("--channels", nargs="+", metavar="COLUMN[=NAME]",
+                   help="the media spend columns; column=name names the channel (default: tv_spend -> tv)")
+    p.add_argument("--controls", nargs="*", metavar="COLUMN", help="control columns (promotions, price, holidays)")
+    p.add_argument("--population", metavar="COLUMN",
+                   help="each region's population, for Meridian (default: 1 for every region)")
+    p.add_argument("--kpi-type", choices=("revenue", "non-revenue"), default="revenue",
+                   help="Meridian's kpi_type: revenue (default), or non-revenue for counts such as orders")
+    p.add_argument("--out", default=DEFAULT_OUT, help=f"the folder to write to (default: {DEFAULT_OUT})")
+    p.add_argument("--force", action="store_true", help="replace configs that are already there")
+    a = p.parse_args(argv)
+
+    csv_path = Path(a.csv).resolve() if Path(a.csv).is_file() else Path(a.csv)
+    columns = read_header(csv_path)
+    given = {"date": a.date, "outcome": a.outcome, "geo": a.geo, "population": a.population,
+             "channels": a.channels, "controls": a.controls}
+    if not (a.date and a.outcome and a.channels):
+        if not interactive():
+            raise UserValueError(
+                what="rapid-mmm init wasn't told which columns are the date, the outcome and the media spend.",
+                why="it asks for them in a terminal, and this isn't one (the command was started by another program).",
+                next_step=("give them as flags, e.g. rapid-mmm init "
+                           f"{_q(csv_path)} --date DATE --outcome OUTCOME --channels SPEND1 SPEND2 "
+                           f"[--geo REGION] [--controls C1 C2]. Columns in the file: {', '.join(columns)}."))
+        given = ask_roles(columns, given)
+    roles = check_roles(csv_path, columns, given)
+
+    out = Path(a.out).resolve()
+    today = date.today().isoformat()
+    files, derived = plan(csv_path, columns, roles, out, a.kpi_type, today)
+    models_path = out / "models.json"
+    files[models_path] = models_json(models_path)
+    earlier = managed(out)
+    if csv_path.resolve() in {p.resolve() for p in [*files, *earlier]}:
+        raise UserValueError(
+            what=f"the data file {csv_path.resolve()} is one of the files rapid-mmm init writes or removes in {out}.",
+            why=("it is where init keeps its own copy of the data, or it is a copy an earlier run made, "
+                 "so this run would overwrite or remove the file it reads."),
+            next_step=("give init your original data file, not the copy in the models folder; or keep "
+                       "this file and write somewhere else with --out."))
+    there =list(dict.fromkeys([*earlier, *(f for f in files if f.exists() and f != models_path)]))
+    if there and not a.force:
+        raise UserValueError(
+            what=("rapid-mmm init found files from an earlier run that it would replace or remove: "
+                  f"{', '.join(f.name for f in there)} in {out}."),
+            why=("it never overwrites a config, which may hold settings added by hand, and it leaves "
+                 "no data file from an earlier run beside the new ones."),
+            next_step="choose another folder with --out, or add --force to replace them (models.json keeps its entries either way).")
+    clear(out, earlier)
+    for path, text in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_text(path, text)
+
+    n = len(roles["channels"])
+    print(f"Read {csv_path.name}: {len(columns)} columns; {n} channel{'s' if n != 1 else ''} "
+          f"({', '.join(roles['channels'].values())}), "
+          + (f"by region ({roles['geo']})" if roles["geo"] else "national") + ".")
+    data = derived["data"]
+    if derived["unmarked"]:
+        print(f"{csv_path.name} starts with a byte-order mark (Excel's \"CSV UTF-8\" writes one), "
+              "which Robyn's reader would take as part of the first column's name. So all four "
+              f"configs read a copy without it, {data}: every value is the same, your file is "
+              "untouched, and the note beside the copy records the step so it can be checked. "
+              f"If {csv_path.name} changes, run rapid-mmm init again with --force.")
+    print(f"Every config names the data by its full path, {data}. If the file moves, run "
+          "rapid-mmm init again.")
+    if derived["population_1"]:
+        print("Meridian needs a population per region and none was named, so population was set "
+              "to 1 for every region, in a copy of the data that only Meridian reads. The note "
+              "beside it records the step, so a comparison can check that all four engines fitted "
+              "the same data. To give real populations, add the column to the CSV and run init "
+              "again with --population COLUMN.")
+    print()
+    print("To fit, once the data check passes (each engine needs its extra; "
+          f"{ENGINES_DOC} has the environments and the export steps):")
+    print("\n".join(fit_lines(out)))
+    print()
+    labels = {**{out / "configs" / f"{e}.json": f"{e} config" for e in ENGINES},
+              models_path: "Model list"}
+    kinds = {"data": "Data without the mark", "meridian": "Meridian's data"}
+    made = [(labels.get(path) or (f"Note for {kinds[path.parent.name][0].lower()}{kinds[path.parent.name][1:]}"
+                                  if path.name.startswith("data_derivation_") else kinds[path.parent.name]),
+             path) for path in files]
+    from . import SUBCOMMANDS
+    check = "rapid-mmm check" if "check" in SUBCOMMANDS else "rapid-mmm-diagnose"
+    print(end_block(made, f"check the data before any fit: {check} {_q(out / 'configs' / 'hb.json')}"))
+    return 0

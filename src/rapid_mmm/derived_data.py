@@ -48,7 +48,22 @@ def add_constant_column(text: str, column: str, value) -> str:
     return out.getvalue()
 
 
-STEPS = {"add_constant_column": add_constant_column}
+BYTE_ORDER_MARK = chr(0xFEFF)      # written as a code point: the character itself is invisible in source
+
+
+def remove_byte_order_mark(text: str) -> str:
+    """``text`` without the byte-order mark it starts with (Excel's "CSV
+    UTF-8" writes one); every other character unchanged."""
+    if not text.startswith(BYTE_ORDER_MARK):
+        raise UserValueError(
+            what="the recorded step removes a byte-order mark, but the source file doesn't start with one.",
+            why="the step can only take off a mark that is there, so it can't rebuild the file it describes.",
+            next_step="check the data derivation note beside the file names the right source file.")
+    return text[len(BYTE_ORDER_MARK):]
+
+
+STEPS = {"add_constant_column": add_constant_column,
+         "remove_byte_order_mark": remove_byte_order_mark}
 
 
 def _normalised(raw: bytes) -> bytes:
@@ -86,7 +101,9 @@ class Derivation:
     def describe(self) -> str:
         s, src = self.step, self.derived_from
         how = (f"plus a constant {s.get('column')} column (= {s.get('value')})"
-               if s.get("kind") == "add_constant_column" else f"through {s.get('kind')}")
+               if s.get("kind") == "add_constant_column" else
+               "without its byte-order mark" if s.get("kind") == "remove_byte_order_mark"
+               else f"through {s.get('kind')}")
         return (f"{self.fitted_on.get('file')} ({str(self.fitted_on.get('sha256', ''))[:12]}), which is "
                 f"{src.get('file')} ({str(src.get('sha256', ''))[:12]}) {how}")
 

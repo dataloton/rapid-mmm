@@ -66,7 +66,43 @@ have the details. All data in the repo is synthetic.
   bundled sample's four engines compared channel by channel, and its
   evidence grades, with nothing fitted and no engine loaded. `start`
   runs `doctor` in brief, then the sample, then says what to do next:
-  connect an AI app, or set up your own data.
+  connect an AI app, or set up your own data. Each next step names a
+  `rapid-mmm` subcommand only once that subcommand exists.
+- **`rapid-mmm init`.** From one CSV and its column roles (flags, or
+  questions in a terminal), it writes a fit config for each of the four
+  engines and a `models.json`, all reading the same data by its full
+  path. It fits nothing. On regional data with no population column it
+  builds Meridian's file with population = 1 through
+  `rapid_mmm.derived_data` and writes the derivation note beside it, so
+  the same-data check can rebuild the file and show the four fits read
+  the same data; `--population` names a real one. A CSV with a
+  byte-order mark (Excel's "CSV UTF-8") is accepted: the four configs
+  read a copy without the mark, recorded the same way (a new
+  `remove_byte_order_mark` step in `rapid_mmm.derived_data`). It never
+  replaces a config without `--force`; with it, every file an earlier
+  `init` wrote is replaced or removed, and nothing else is.
+- **`rapid-mmm connect`.** Registers the server in Claude Desktop,
+  Claude Code or Cursor. It shows the app's config path, the entry before
+  and after and the servers it keeps, asks, copies the config to a dated
+  backup, then changes its one entry; `--print-only` changes nothing. An
+  entry under any name that already runs `rapid-mmm-server` (or
+  `meridian-mcp`) is updated, never joined by a duplicate. For Claude
+  Code it runs the documented `claude mcp add` and doesn't edit
+  `~/.claude.json`. `doctor` lists which apps are connected.
+- **Connection guides** for Claude Desktop, Claude Code, ChatGPT desktop
+  and Codex, and Google's Gemini tools, in `docs/guides/`, checked
+  against each platform's docs on 2026-12-14 and not yet tested end to
+  end. They install `rapid-mmm[diagnose]`, which the evidence grades
+  need.
+- **`start` and `sample` without the `diagnose` extra** show the
+  comparison, then say in three parts that the grades need the extra,
+  with the install command for this installation.
+- **The server is called `rapid-mmm` in every example** (the README said
+  `mmm`). An entry called `mmm` keeps working, and `connect` updates it
+  in place.
+- **`rapid-mmm doctor` names fit configs whose data file is gone.** For
+  each config beside your models it says when the CSV is no longer at the
+  path the config names, and how to point the configs at it again.
 
 ### Changed
 

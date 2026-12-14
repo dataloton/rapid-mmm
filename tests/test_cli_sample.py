@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import re
 import sys
 from pathlib import Path
 
@@ -103,11 +104,19 @@ def test_without_the_data_extra_the_comparison_still_shows_and_the_grades_say_wh
     def missing(extra, for_what):
         raise errors.missing_extra(extra, for_what)
     monkeypatch.setattr(sample, "require_extra", missing)
-    code, out = call("sample")
-    assert code == 0
-    assert "meridian" in out and "ROI by channel" in out
-    assert "Left out: the evidence grades" in out
-    assert errors.install_command("diagnose") in out
+    for command in ("sample", "start"):
+        code, out = call(command)
+        assert code in (0, 1), out                       # start's status is doctor's, never the grades'
+        assert "meridian" in out and "ROI by channel" in out
+        # After the comparison, the three parts, in order, with this install's own command.
+        after = out[out.index("ROI by channel"):]
+        what, why, do = (after.index(label) for label in ("What happened:", "Why:", "What to do:"))
+        assert what < why < do < after.index("Made:")
+        assert "the diagnose extra" in after[what:why]
+        assert errors.install_command("diagnose") in after[do:after.index("Made:")]
+        assert "Left out: the evidence grades" in out
+        assert "Traceback" not in out
+    assert call("sample")[0] == 0
 
 
 def test_start_runs_doctor_then_the_sample_then_gives_both_next_steps(monkeypatch, no_grading):
@@ -120,7 +129,18 @@ def test_start_runs_doctor_then_the_sample_then_gives_both_next_steps(monkeypatc
     assert first < out.index("Python {}.{}".format(*sys.version_info[:2])) < second
     assert second < out.index("ROI by channel") < third
     tail = out[third:]
-    assert "rapid-mmm connect" in tail and "rapid-mmm init" in tail
+    assert "an AI app" in tail and "your own data" in tail
+    named = set(re.findall(r"rapid-mmm ([a-z]+)", tail))
+    assert named <= set(cli.SUBCOMMANDS), f"start names commands that don't exist: {named}"
+
+
+def test_a_next_step_names_a_command_only_once_it_exists(monkeypatch):
+    monkeypatch.setattr(cli, "SUBCOMMANDS", {k: v for k, v in cli.SUBCOMMANDS.items()
+                                             if k not in ("connect", "init")})
+    assert not re.search(r"rapid-mmm [a-z]", " ".join(sample.next_steps()))
+    monkeypatch.setattr(cli, "SUBCOMMANDS", {**cli.SUBCOMMANDS, "connect": None, "init": None})
+    steps = " ".join(sample.next_steps())
+    assert "rapid-mmm connect claude-desktop" in steps and "rapid-mmm init" in steps
 
 
 def test_start_carries_on_past_a_doctor_finding_and_exits_1(monkeypatch, tmp_path, no_grading):

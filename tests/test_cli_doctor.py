@@ -84,7 +84,9 @@ def test_every_subcommand_answers_help_with_an_example_and_a_docs_link(capsys, n
     assert code == 0, out
     assert f"rapid-mmm {name}" in out
     assert "Example:" in out
-    assert "https://github.com/dataloton/rapid-mmm/" in out
+    # The docs line, compared for equality: this command's section of the commands page.
+    docs = [line.strip() for line in out.splitlines() if line.strip().startswith("Docs:")]
+    assert docs == [f"Docs: https://github.com/dataloton/rapid-mmm/blob/main/docs/commands.md#{name}"]
     extra = cli.SUBCOMMANDS[name].extra
     if extra:
         assert f"[{extra}]" in out                  # the extra it needs is named
@@ -197,7 +199,11 @@ def test_r_for_robyn_is_found_or_comes_with_what_to_install(capsys, monkeypatch)
     monkeypatch.setattr(robyn_export, "find_rscript", no_r)
     out = run(capsys, "doctor")[1]
     assert "R (Rscript) wasn't found" in out
-    assert "https://www.r-project.org/" in out and 'install.packages("Robyn")' in out
+    # The whole line, compared for equality: the download address is the one in the code.
+    assert doctor.R_DOWNLOAD == "https://www.r-project.org/"
+    fix = ('install R from https://www.r-project.org/, then in R run: install.packages("Robyn"). '
+           "If R is installed somewhere unusual, set RSCRIPT to the full path of Rscript.")
+    assert fix in [line.strip() for line in out.splitlines()]
 
 
 def test_the_registry_follows_the_setting(capsys, tmp_path, monkeypatch):

@@ -43,6 +43,28 @@ def full_path(path: str | Path) -> str:
     return str(Path(path).resolve())
 
 
+def missing_csv(config: str | Path) -> Path | None:
+    """The data file a fit config names, when it is no longer there; None
+    when it is there, or the file isn't a fit config. `doctor` and `check`
+    both say this plainly, since init writes the CSV's full path into every
+    config and the file can move afterwards.
+
+    A relative path counts as there if it is found from the config's folder
+    (how hb reads it) or from the working folder (how the other engines do).
+    """
+    import json
+    config = Path(config)
+    try:
+        named = json.loads(config.read_text(encoding="utf-8")).get("csv_path")
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not named or not isinstance(named, str):
+        return None
+    path = Path(named)
+    tries = [path] if path.is_absolute() else [config.parent / path, Path.cwd() / path]
+    return None if any(t.is_file() for t in tries) else tries[0]
+
+
 def end_block(made: list[tuple[str, str | Path]], next_step: str, *, nothing: str = "nothing",
               left_out: list[str] | None = None) -> str:
     """The last lines of every subcommand: each thing made with its full

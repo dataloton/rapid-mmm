@@ -35,6 +35,10 @@ SUBCOMMANDS: dict[str, Sub] = {
     "doctor": Sub("cli.doctor", "main", None, "what's installed, what works here, and what to fix"),
     "sample": Sub("cli.sample", "main", None,
                   "the sample's four engines compared and graded, with no fitting"),
+    "init": Sub("cli.init", "main", None,
+                "from one CSV and its column roles, the four engine configs and models.json"),
+    "connect": Sub("cli.connect", "main", None,
+                   "register the server in Claude Desktop, Claude Code or Cursor"),
 }
 
 

@@ -866,3 +866,98 @@ code page and stops with UnicodeEncodeError. `cli.main` sets
 and `grading.grade_models`, and the test compares each printed ROI with
 the comparison function's own output, so the command can't show a number
 the tools wouldn't.
+
+## init writes the data's full path into every config
+
+`rapid-mmm init` writes four configs for one CSV. The engines don't read
+a relative `csv_path` the same way:
+
+- hb reads it from the config's folder;
+- PyMC-Marketing, Meridian and Robyn read it from the folder the command
+  runs in.
+
+So no relative path means the same file to all four, and init writes the
+full path. A full path breaks when the file moves, so `rapid-mmm doctor`
+lists each config beside the models whose data file is no longer there
+(`cli.common.missing_csv`, written for `check` to use too). Reading a
+relative path one way in every engine is for v0.12.1: it changes the
+exporters, which the command phase doesn't touch.
+
+Two more things init settles before it writes anything:
+
+- **Population for Meridian.** Without a population column, Meridian's
+  file is the CSV plus population = 1, built by
+  `derived_data.rebuild`, with the derivation note in the folder the
+  Meridian export goes to. A test runs `derived_data.check` on the result
+  and then changes the source, to see the check fail.
+- **A byte-order mark.** Excel's "CSV UTF-8" starts the file with three
+  hidden bytes. pandas (PyMC-Marketing, Meridian) and hb (`utf-8-sig`)
+  drop them; Robyn's reader (`utf-8`) keeps them in the first column's
+  name and then reports no `date` column. I first had init refuse the
+  file, but Excel's "CSV UTF-8" is common, so init now writes a copy
+  without the mark as a recorded derivation (`remove_byte_order_mark` in
+  `derived_data.STEPS`, note beside the copy) and points all four configs
+  at it. With no population column, Meridian's file is then derived from
+  the copy, so its fit counts as fitted on the file the other three name.
+  I also first wrote that hb broke too; reading its `open` call showed it
+  doesn't, and the test now shows Robyn's failure itself.
+- **Files from an earlier run.** `--force` first replaced only the files
+  the new run writes, so a regional run's Meridian copy and note survived
+  a national re-run. init now finds its own files (the four configs, and
+  every derivation note whose `script` says init wrote it, with the file
+  the note names) and removes them before writing. A note that doesn't
+  say so, and a fit's export in the same folder, are never touched; the
+  test plants both.
+
+## A screen names only subcommands that exist
+
+`rapid-mmm start` ended with "rapid-mmm connect …" and "rapid-mmm init …"
+before either was built: the screen was written from the plan, not from
+the dispatcher. Each next step now carries two texts, keyed by the
+subcommand it names: the command once it is in `cli.SUBCOMMANDS`, and a
+docs link until then. Tests collect every `rapid-mmm <name>` a screen
+prints (start's and init's closing lines) and fail on a name the
+dispatcher doesn't have. init's closing line does the same for `check`:
+it says `rapid-mmm-diagnose` until `rapid-mmm check` exists.
+
+## An invisible character in source
+
+`derived_data.BYTE_ORDER_MARK` was meant to be the escape for U+FEFF. The
+edit that wrote it put the character itself between the quotes: three
+bytes in the file, nothing on screen. It worked, and every test passed.
+The hazard is the next edit: an editor or formatter that drops the
+character leaves an empty string, `text.startswith("")` is always true,
+and the step then strips the first character of any file. It is now
+`chr(0xFEFF)`. After writing any escape for a character that doesn't
+print, search the file for its bytes.
+
+The review also showed what the first tests couldn't catch, since their
+one fixture had one mark: a step that stripped every mark, and a step
+with no guard. The tests now carry a second mark inside a field, two
+marks at the start, CRLF, a lone CR, no final newline and non-ASCII text,
+and the refusal of a file with no mark. Changing the step to strip every
+mark fails two of them.
+
+## connect: one entry, found by what it runs
+
+- **By command, not name.** The README called the server `mmm`; the
+  guides and connect call it `rapid-mmm`. connect looks for an entry
+  whose command or arguments run `rapid-mmm-server` or `meridian-mcp`
+  and updates it under its own name, so nobody ends up with two entries
+  and every tool twice. A test holds that a command that only looks
+  similar (`not-rapid-mmm-server`) isn't taken for it.
+- **The date beside the location.** Each app's config path comes from
+  its own docs, read on the date in `connect.CHECKED`. Cursor's docs URL
+  redirected that day to another host under another product name and
+  still gave `~/.cursor/mcp.json`. A path copied from memory would have
+  hidden that.
+- **Claude Code.** Its user-scope servers are in `~/.claude.json` with
+  the app's other state. connect runs the documented `claude mcp add`
+  (an option between `--env` and the name, or the name is read as one
+  more variable) and never edits the file. The tests replace the
+  command, so the real one has not been run.
+- **The guides' install line.** They installed the base package and
+  then promised a comparison "and grades". `grade_models` needs the
+  `diagnose` extra. The guides now install `rapid-mmm[diagnose]`, and
+  `start` and `sample` explain the missing extra in three parts instead
+  of a one-line "left out".

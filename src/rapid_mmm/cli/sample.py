@@ -32,9 +32,23 @@ VERDICTS = {"agree": "the models agree", "disagree": "the models disagree",
 INTRO = ("The sample is business C, a made-up business. Meridian, PyMC-Marketing, Robyn and hb "
          "(Rapid MMM's own engine) were each fitted on the same weekly data. Nothing is fitted "
          "now: these are their saved results, read from the package.")
-NEXT_APP = ("ask an AI app about these models: rapid-mmm connect claude-desktop "
-            "(or claude-code, or cursor)")
-NEXT_OWN = "set up your own data: rapid-mmm init your_data.csv"
+# Each next step, by the subcommand it names: shown only once that
+# subcommand exists, so the screen never sends anyone to a command that
+# isn't there. The second text is what to say until then.
+NEXT = {
+    "connect": ("ask an AI app about these models: rapid-mmm connect claude-desktop "
+                "(or claude-code, or cursor)",
+                "ask an AI app about these models: "
+                "https://github.com/dataloton/rapid-mmm#quick-start"),
+    "init": ("set up your own data: rapid-mmm init your_data.csv",
+             f"fit your own data: {errors.DOCS}/engines.md"),
+}
+
+
+def next_steps() -> list[str]:
+    from . import SUBCOMMANDS
+    steps = [ready if name in SUBCOMMANDS else until for name, (ready, until) in NEXT.items()]
+    return [steps[0], *(f"or {s}" for s in steps[1:])]
 
 
 def comparison() -> dict:
@@ -96,8 +110,11 @@ def show() -> tuple[list[tuple[str, Path]], list[str]]:
         missing = errors.from_exception(exc, "the sample's evidence grades")
         if missing is None:
             raise
-        left_out.append("the evidence grades, which need numpy and pandas (the diagnose extra): "
-                        f"{missing.next_step}")
+        # The comparison above needs no extra; the grades do. Say so in the
+        # same three parts as any error, and carry on: this isn't a failure.
+        print("The evidence grades aren't shown:")
+        print(missing.message)
+        left_out.append("the evidence grades (see above for the one command that adds them)")
     else:
         print(render_grades(result))
         made = [("Grades", out_dir / "grades.json"), ("Grade summary", out_dir / "grades_summary.md")]
@@ -110,7 +127,7 @@ def main(argv: list[str] | None = None) -> int:
                          "Nothing is fitted.", "rapid-mmm sample")
     p.parse_args(argv)
     made, left_out = show()
-    print(end_block(made, f"{NEXT_APP}\n      or {NEXT_OWN}",
+    print(end_block(made, "\n      ".join(next_steps()),
                     nothing="nothing: the comparison only reads", left_out=left_out))
     return 0
 
@@ -126,7 +143,7 @@ def main_start(argv: list[str] | None = None) -> int:
     print()
     print("Step 2 of 2: the sample models, with no fitting")
     made, left_out = show()
-    steps = [NEXT_APP, f"or {NEXT_OWN}"]
+    steps = next_steps()
     if fixes:
         steps.insert(0, "do the first fix above (rapid-mmm doctor lists them again), then:")
     print(end_block(made, "\n      ".join(steps),

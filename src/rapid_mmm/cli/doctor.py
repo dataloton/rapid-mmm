@@ -187,6 +187,31 @@ def _models() -> dict:
     return out
 
 
+def _configs(models: dict) -> list[dict]:
+    """The fit configs beside the user's own models (never the bundled
+    sample's), each with the data file it names when that file is gone."""
+    from .common import missing_csv
+    from .init import DEFAULT_OUT
+    folders = [Path.cwd() / DEFAULT_OUT]
+    if models["source"] != "the bundled sample":
+        where = Path(models["where"])
+        folders.insert(0, where if where.is_dir() else where.parent)
+    rows, seen = [], set()
+    for folder in folders:
+        for config in sorted((folder / "configs").glob("*.json")):
+            if config.resolve() in seen:
+                continue
+            seen.add(config.resolve())
+            rows.append({"config": str(config), "missing": missing_csv(config)})
+    return rows
+
+
+def _apps() -> list[dict]:
+    """Which AI apps have the server registered for this user (read-only)."""
+    from .connect import connected
+    return connected()
+
+
 def _writable(folder: Path) -> bool:
     """Whether a file can be made in `folder` (tried, when it exists), or,
     for a folder that isn't there yet, in the nearest one above it."""
@@ -242,7 +267,8 @@ def gather() -> dict:
     return {"version": __version__, "python": _python(), "install": install,
             "command": _command(install["mode"]), "extras": extras,
             "r": _r_for_robyn() if robyn["state"] != "unavailable" else None,
-            "models": models, "folders": _folders("problem" not in models)}
+            "models": models, "configs": _configs(models), "apps": _apps(),
+            "folders": _folders("problem" not in models)}
 
 
 def core_works(facts: dict) -> bool:
@@ -336,6 +362,35 @@ def render(facts: dict) -> tuple[str, list[str]]:
         n = len(m["names"])
         out.append(_line("ok", f"{m['source']} ({m['where']}): {n} model{'s' if n != 1 else ''} "
                                f"load{'s' if n == 1 else ''}: {', '.join(m['names'])}"))
+
+    configs = facts.get("configs") or []
+    if configs:
+        out += ["", "Fit configs"]
+        gone: dict[str, list[str]] = {}
+        for c in configs:
+            if c["missing"] is None:
+                out.append(_line("ok", f"{c['config']}: its data file is there"))
+            else:
+                out.append(_line("fix", f"{c['config']}: its data file is no longer there"))
+                out.append(_indent(f"csv_path names {c['missing']}, and nothing is at that path."))
+                gone.setdefault(str(c["missing"]), []).append(Path(c["config"]).name)
+        for path, names in gone.items():
+            fixes.append(f"the data file {path} is no longer there ({', '.join(names)} can't fit "
+                         "or be checked without it): put the file back, or point the configs at "
+                         "where it is now with rapid-mmm init NEW_PATH ... --force")
+
+    apps = facts.get("apps") or []
+    if apps:
+        out += ["", "AI apps"]
+        for a in apps:
+            if a["names"]:
+                names = ", ".join(f'"{n}"' for n in a["names"])
+                twice = " (more than one entry: the app shows every tool twice)" if len(a["names"]) > 1 else ""
+                out.append(_line("ok", f"{a['label']}: connected as {names}{twice} in {a['path']}"))
+            else:
+                why = "no rapid-mmm server in" if a["there"] else "no config at"
+                out.append(_line("note", f"{a['label']}: not connected ({why} {a['path']})"))
+                out.append(_indent(f"to connect it: rapid-mmm connect {a['app']}"))
 
     out += ["", "Folders"]
     for f in facts["folders"]:

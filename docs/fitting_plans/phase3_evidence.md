@@ -298,10 +298,26 @@ headline.
    - a contradicting validated experiment → D (decision 14);
    - a shared blind spot → at most C (decision 3);
    - no experiment backing → at most B (decision 1);
-   - agreement not assessed → at most B;
+   - agreement not assessed → at most B (*amended 2026-12-13: at most C*);
    - the predictive check failed → at most C;
    - Robyn → at most C (decision 7);
    - the model failed health → D.
+
+   *Amendment, 2026-12-13 (approved): a check that can't be done is
+   missing evidence, not good evidence, so it never raises a grade. A
+   component or check that isn't assessed caps the grade where weak
+   measured evidence would, and "set by" says "<check> not assessed:
+   <why>". Agreement (excluded data, one healthy engine, no fingerprint) →
+   at most C. Convergence without a sampler status → at most C (Robyn's
+   own cap already does this). A prior part that can't be assessed →
+   identifiability at most C. A data part with no on-air share or
+   within-region CV → C. The predictive check not assessed → at most C.
+   No experiment backing stays at most B, the level of a flagged but
+   consistent readout. Tests: `tests/test_grades.py`, a not-assessed check
+   never grades better than one measured as poor. On businesses D and E
+   no grade changes: every unit was already C or D. The cap that decides
+   the grade is the main reason; the other caps that apply are listed as
+   "also limited by".*
 3. **Two grades:**
    - **ROI grade:** steps 1 and 2. It covers total and switch-off ROI and
      contribution.

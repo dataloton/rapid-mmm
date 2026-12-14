@@ -322,3 +322,24 @@ wider and crops it, so a phone screenshot looks broken when the page is
 fine. Set the viewport through the DevTools protocol instead
 (`Emulation.setDeviceMetricsOverride`, width 390), and check
 `innerWidth` in the page before trusting a shot.
+
+## A free-text column keeps a readable width on a phone
+
+*2026-12-14, v0.12.* The Channels table scrolls sideways on a phone
+inside `.table-wrap`. Its Evidence column holds sentences (grade, what
+sets it, what else limits it, what would raise it). At 390 px the browser
+gave that column 107 px, so a 143-character reason ran to about 16 lines
+of one or two words.
+
+`table()` now takes the free-text columns (`proseCols`), whose cells get
+the class `prose`. Under 768 px they keep `min-width: 35ch` and
+`line-height: 1.5`. That follows the UI/UX Pro Max guidance for long
+text in a table on mobile: keep the table scrolling in its wrapper, and
+keep lines around 35–60 characters. At 390 px the same reason reads in
+5 lines of about 29 characters, in a 257 px cell, with the table
+scrolling 322 of 868 px. At 1366 px the rule is off and nothing changes:
+the cell is 515 px wide and the table fits.
+
+The page reader (`tests/js/page_text.js`) has no layout, so the test
+checks the cells' class and the stylesheet's rule. I measured the widths
+in a browser.

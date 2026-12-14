@@ -218,8 +218,63 @@ def test_no_experiment_caps_at_b():
     assert g["roi_grade"] == "B" and "no experiment backing" in g["set_by"]
 
 
-def test_one_healthy_engine_caps_at_b():
-    assert ev.grade_channel({**FULL, "agreement": None})["roi_grade"] == "B"
+def test_agreement_not_assessed_caps_at_c_and_says_why():
+    # Was "one healthy engine caps at B" until 2026-12-13: a check that can't
+    # be done is missing evidence, so it caps where weak agreement would (C).
+    g = ev.grade_channel({**FULL, "agreement": None},
+                         not_assessed_why={"agreement": "one healthy engine"})
+    assert g["roi_grade"] == "C"
+    assert "agreement not assessed: one healthy engine" in g["set_by"]
+
+
+LEVELS = (*ev.GRADES, None)
+
+
+@pytest.mark.parametrize("component, poor", [("agreement", "C"), ("convergence", "C")])
+def test_not_assessed_never_grades_better_than_measured_poor(component, poor):
+    """Every combination of the other components and the flags: the grade
+    with the component not assessed is never better than with it measured
+    at its weak level (agreement: an outlier or too wide to support, C;
+    convergence: C)."""
+    import itertools
+    others = [k for k in FULL if k != component]
+    flags = ("contradicted", "shared_blind_spot", "ppc_failed", "robyn", "health_failed")
+    checked = 0
+    for levels in itertools.product(LEVELS, repeat=len(others)):
+        base = dict(zip(others, levels))
+        for on in itertools.product((False, True), repeat=len(flags)):
+            kw = dict(zip(flags, on))
+            for curve in (True, False):
+                missing = ev.grade_channel({**base, component: None}, curve_identifiable=curve, **kw)
+                measured = ev.grade_channel({**base, component: poor}, curve_identifiable=curve, **kw)
+                for g in ("roi_grade", "curve_grade"):
+                    assert ev.GRADES.index(missing[g]) >= ev.GRADES.index(measured[g]), \
+                        (component, base, kw, curve, g, missing[g], measured[g])
+                checked += 1
+    assert checked == 5 ** len(others) * 2 ** len(flags) * 2
+
+
+def test_a_predictive_check_not_assessed_never_grades_better_than_a_failed_one():
+    import itertools
+    for levels in itertools.product(LEVELS, repeat=len(FULL)):
+        comps = dict(zip(FULL, levels))
+        for robyn, curve in itertools.product((False, True), repeat=2):
+            missing = ev.grade_channel(comps, robyn=robyn, curve_identifiable=curve,
+                                       predictive_check_not_assessed="the export has no holdout")
+            failed = ev.grade_channel(comps, robyn=robyn, curve_identifiable=curve, ppc_failed=True)
+            for g in ("roi_grade", "curve_grade"):
+                assert ev.GRADES.index(missing[g]) >= ev.GRADES.index(failed[g]), (comps, g)
+    g = ev.grade_channel(FULL, predictive_check_not_assessed="the export has no holdout")
+    assert g["roi_grade"] == "C"
+    assert "predictive check not assessed: the export has no holdout" in g["set_by"]
+
+
+@pytest.mark.parametrize("share, cv", [(None, 0.5), (0.5, None), (None, None)])
+def test_an_unmeasured_data_part_never_grades_better_than_weak_variation(share, cv):
+    for pair in (False, True):
+        missing = ev.data_level(on_air_share=share, within_geo_cv=cv, in_flagged_pair=pair)
+        weak = ev.data_level(on_air_share=0.5, within_geo_cv=0.09, in_flagged_pair=pair)
+        assert ev.GRADES.index(missing) >= ev.GRADES.index(weak), (share, cv, pair)
 
 
 @pytest.mark.parametrize("flag,grade", [("contradicted", "D"), ("shared_blind_spot", "C"),
@@ -227,6 +282,18 @@ def test_one_healthy_engine_caps_at_b():
                                         ("health_failed", "D")])
 def test_caps(flag, grade):
     assert ev.grade_channel(FULL, **{flag: True})["roi_grade"] == grade
+
+
+def test_with_two_caps_the_stricter_decides_and_the_looser_is_secondary():
+    g = ev.grade_channel({**FULL, "experiment": None, "agreement": None},
+                         not_assessed_why={"agreement": "one healthy engine"})
+    assert g["roi_grade"] == "C"
+    assert g["set_by"] == ["agreement not assessed: one healthy engine"]
+    assert g["also_limited_by"] == ["no experiment backing"]
+    # The same when the looser cap comes after the stricter one.
+    g = ev.grade_channel({**FULL, "experiment": None}, robyn=True)
+    assert (g["roi_grade"], g["set_by"], g["also_limited_by"]) == ("C", ["Robyn"], ["no experiment backing"])
+    assert ev.grade_channel(FULL)["also_limited_by"] == []
 
 
 def test_caps_never_raise_a_grade():

@@ -36,7 +36,8 @@ def P(path, conv, non=0, rev=None):
 
 @pytest.fixture(scope="module")
 def ms():
-    return ModelSet.from_env({})
+    # Sample A, with its benchmark and MTA (v0.12: no longer the default).
+    return ModelSet.from_env({"MMM_DATA_DIR": str(DATA)})
 
 
 # ------------------------------------------------------------ attribution
@@ -359,6 +360,8 @@ def test_evidence_never_enters_verdicts(ms):
 
 def test_channel_tools_refuse_evidence(ms, monkeypatch):
     from rapid_mmm import server
+    monkeypatch.setenv("MMM_DATA_DIR", str(DATA))     # sample A, as `ms`
+    server.get_models.cache_clear()
 
     assert ms.names == ["meridian", "pymc", "robyn"] and ms.default == "meridian"
     for name, word in (("arima", "benchmark"), ("mta", "attribution")):

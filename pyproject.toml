@@ -131,6 +131,39 @@ packages = ["src/rapid_mmm", "src/meridian_mcp"]
 [tool.hatch.build.targets.wheel.force-include]
 "data/models.json" = "rapid_mmm/sample_data/models.json"
 "data/report.json" = "rapid_mmm/sample_data/report.json"
+"data/workspace.json" = "rapid_mmm/sample_data/workspace.json"
+"data/business_c/weekly.csv" = "rapid_mmm/sample_data/business_c/weekly.csv"
+# Business C, the default sample from v0.12: four engines fitted on one data
+# file, checked by fingerprint. hb is the tuned refit (REVIEW, like the
+# others); no truth.json, no saved models or run records.
+"data/business_c/models.json" = "rapid_mmm/sample_data/business_c/models.json"
+"data/business_c/workspace.json" = "rapid_mmm/sample_data/business_c/workspace.json"
+"data/business_c/report_2026-12-13.json" = "rapid_mmm/sample_data/business_c/report_2026-12-13.json"
+"data/business_c/grading.json" = "rapid_mmm/sample_data/business_c/grading.json"
+"data/business_c/diagnosis/config.json" = "rapid_mmm/sample_data/business_c/diagnosis/config.json"
+"data/business_c/configs/meridian_before.json" = "rapid_mmm/sample_data/business_c/configs/meridian_before.json"
+"data/business_c/configs/pymc_before.json" = "rapid_mmm/sample_data/business_c/configs/pymc_before.json"
+"data/business_c/configs/robyn_before.json" = "rapid_mmm/sample_data/business_c/configs/robyn_before.json"
+"data/business_c/meridian_before/model_info.json" = "rapid_mmm/sample_data/business_c/meridian_before/model_info.json"
+"data/business_c/meridian_before/channel_summary.csv" = "rapid_mmm/sample_data/business_c/meridian_before/channel_summary.csv"
+"data/business_c/meridian_before/response_curves.csv" = "rapid_mmm/sample_data/business_c/meridian_before/response_curves.csv"
+"data/business_c/meridian_before/response_curve_draws.csv" = "rapid_mmm/sample_data/business_c/meridian_before/response_curve_draws.csv"
+"data/business_c/meridian_before/data_derivation_2026-12-13.json" = "rapid_mmm/sample_data/business_c/meridian_before/data_derivation_2026-12-13.json"
+"data/business_c/pymc_before/model_info.json" = "rapid_mmm/sample_data/business_c/pymc_before/model_info.json"
+"data/business_c/pymc_before/channel_summary.csv" = "rapid_mmm/sample_data/business_c/pymc_before/channel_summary.csv"
+"data/business_c/pymc_before/response_curves.csv" = "rapid_mmm/sample_data/business_c/pymc_before/response_curves.csv"
+"data/business_c/pymc_before/response_curve_draws.csv" = "rapid_mmm/sample_data/business_c/pymc_before/response_curve_draws.csv"
+"data/business_c/robyn_before/model_info.json" = "rapid_mmm/sample_data/business_c/robyn_before/model_info.json"
+"data/business_c/robyn_before/channel_summary.csv" = "rapid_mmm/sample_data/business_c/robyn_before/channel_summary.csv"
+"data/business_c/robyn_before/response_curves.csv" = "rapid_mmm/sample_data/business_c/robyn_before/response_curves.csv"
+"data/business_c/robyn_before/response_curve_draws.csv" = "rapid_mmm/sample_data/business_c/robyn_before/response_curve_draws.csv"
+"data/business_c/configs/hb_tuned.json" = "rapid_mmm/sample_data/business_c/configs/hb_tuned.json"
+"data/business_c/hb_tuned_2026-12-13/model_info.json" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/model_info.json"
+"data/business_c/hb_tuned_2026-12-13/channel_summary.csv" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/channel_summary.csv"
+"data/business_c/hb_tuned_2026-12-13/response_curves.csv" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/response_curves.csv"
+"data/business_c/hb_tuned_2026-12-13/response_curve_draws.csv" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/response_curve_draws.csv"
+"data/business_c/hb_tuned_2026-12-13/interactions.csv" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/interactions.csv"
+"data/business_c/hb_tuned_2026-12-13/interaction_draws.csv" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/interaction_draws.csv"
 "data/meridian_sample" = "rapid_mmm/sample_data/meridian_sample"
 "data/pymc_sample" = "rapid_mmm/sample_data/pymc_sample"
 "data/robyn_sample" = "rapid_mmm/sample_data/robyn_sample"
@@ -148,6 +181,36 @@ only-include = [
     "/src",
     "/data/models.json",
     "/data/report.json",
+    "/data/workspace.json",
+    "/data/business_c/weekly.csv",
+    "/data/business_c/models.json",
+    "/data/business_c/workspace.json",
+    "/data/business_c/report_2026-12-13.json",
+    "/data/business_c/grading.json",
+    "/data/business_c/diagnosis/config.json",
+    "/data/business_c/configs/meridian_before.json",
+    "/data/business_c/configs/pymc_before.json",
+    "/data/business_c/configs/robyn_before.json",
+    "/data/business_c/meridian_before/model_info.json",
+    "/data/business_c/meridian_before/channel_summary.csv",
+    "/data/business_c/meridian_before/response_curves.csv",
+    "/data/business_c/meridian_before/response_curve_draws.csv",
+    "/data/business_c/meridian_before/data_derivation_2026-12-13.json",
+    "/data/business_c/pymc_before/model_info.json",
+    "/data/business_c/pymc_before/channel_summary.csv",
+    "/data/business_c/pymc_before/response_curves.csv",
+    "/data/business_c/pymc_before/response_curve_draws.csv",
+    "/data/business_c/robyn_before/model_info.json",
+    "/data/business_c/robyn_before/channel_summary.csv",
+    "/data/business_c/robyn_before/response_curves.csv",
+    "/data/business_c/robyn_before/response_curve_draws.csv",
+    "/data/business_c/configs/hb_tuned.json",
+    "/data/business_c/hb_tuned_2026-12-13/model_info.json",
+    "/data/business_c/hb_tuned_2026-12-13/channel_summary.csv",
+    "/data/business_c/hb_tuned_2026-12-13/response_curves.csv",
+    "/data/business_c/hb_tuned_2026-12-13/response_curve_draws.csv",
+    "/data/business_c/hb_tuned_2026-12-13/interactions.csv",
+    "/data/business_c/hb_tuned_2026-12-13/interaction_draws.csv",
     "/data/meridian_sample",
     "/data/pymc_sample",
     "/data/robyn_sample",

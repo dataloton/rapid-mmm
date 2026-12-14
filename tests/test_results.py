@@ -212,8 +212,12 @@ def test_optimizer_infeasible_constraints(results):
 
 # ------------------------------------------------------------------ server
 
-def test_server_tools_registered():
+def test_server_tools_registered(monkeypatch):
     from rapid_mmm import server
+    # The figures below are sample A's (v0.12: no longer the default sample).
+    monkeypatch.setenv("MMM_DATA_DIR", str(DATA_DIR.parent))
+    monkeypatch.delenv("MMM_MODELS", raising=False)
+    server.get_models.cache_clear()
 
     names = {t.name for t in asyncio.run(server.mcp.list_tools())}
     assert names == {

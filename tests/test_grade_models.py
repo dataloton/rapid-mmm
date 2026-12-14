@@ -117,11 +117,17 @@ def test_the_tool_reproduces_the_committed_grades(run_without_truth):
     tool["dataset"] = "data/business_d"
     for m in tool["models"].values():
         m["export"] = "data/business_d/" + m["export"]
-    committed = (D / "grades.json").read_bytes().replace(b"\r\n", b"\n").decode("utf-8")
-    assert json.dumps(tool, indent=1) + "\n" == committed
-    summary = (dataset / OUT / "grades_summary.md").read_text(encoding="utf-8").split("\n")
-    expected = (D / "grades_summary.md").read_text(encoding="utf-8").replace("\r\n", "\n").split("\n")
-    assert summary[0] == "# Evidence grades: business_d" and summary[1:] == expected[1:]
+    # v0.12 (approved 2026-12-13): Meridian 11C is left out of agreement and
+    # checks that can't be done cap grades, so the tool's files differ from
+    # the committed (historical) ones only as tests/grade_changes.py says.
+    from grade_changes import check
+    from rapid_mmm.grades import summary_markdown
+    committed = json.loads((D / "grades.json").read_text(encoding="utf-8"))
+    check("business_d", tool, committed)
+    # The summary is the summary of the tool's own grades.json.
+    own = json.loads((dataset / OUT / "grades.json").read_text(encoding="utf-8"))
+    summary = (dataset / OUT / "grades_summary.md").read_text(encoding="utf-8")
+    assert summary.startswith("# Evidence grades: business_d") and summary == summary_markdown(own)
 
 
 def test_export_folders_give_the_same_models_as_the_manifest():
@@ -140,7 +146,8 @@ def test_export_folders_give_the_same_models_as_the_manifest():
 @pytest.mark.parametrize("kwargs, message", [
     ({}, "give a dataset folder or at least one export folder"),
     ({"dataset": "data/business_d", "exports": ["data/business_d/hb_plan"]}, "not both"),
-    ({"dataset": "data/business_c"}, "has no grading.json"),
+    # v0.12: business C now ships a grading.json; sample A's hb folder has none.
+    ({"dataset": "data/hb"}, "has no grading.json"),
     ({"exports": ["data/business_d/hb_plan"], "configs": ["data/business_d/configs/hb_plan.json"]},
      "diagnosis config"),
     ({"exports": ["data/business_d/hb_plan", "data/business_d/pymc_plan"],
@@ -159,10 +166,18 @@ def test_export_folders_give_the_same_models_as_the_manifest():
 ])
 def test_bad_arguments_are_errors_and_write_nothing(kwargs, message, monkeypatch, tmp_path):
     monkeypatch.chdir(ROOT)
+    # v0.12: with no arguments the tool grades the loaded sample when it has a
+    # grading.json (business C, the default); sample A's folder has none.
+    monkeypatch.setenv("MMM_DATA_DIR", str(ROOT / "data"))
+    server.get_models.cache_clear()
     called = []
     monkeypatch.setattr(grading, "write_grades", lambda *a, **k: called.append(a))
-    out = server.grade_models(out_dir=str(tmp_path), **kwargs)
-    assert message in out["error"], out
+    # v0.12: the tool raises a three-part error (the client sees it as an
+    # error) instead of returning {"error": ...}, which MCP delivered as a success.
+    from rapid_mmm.errors import UserFacingError
+    with pytest.raises(UserFacingError) as caught:
+        server.grade_models(out_dir=str(tmp_path), **kwargs)
+    assert message in str(caught.value), caught.value
     assert not called and not list(tmp_path.iterdir())
 
 

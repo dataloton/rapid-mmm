@@ -305,8 +305,11 @@ def test_a_run_with_fits_on_different_data_builds_without_a_comparison(node, tmp
     from rapid_mmm.compare import compare_models
     from rapid_mmm.dashboard import build
     run = load_run(ROOT / "data" / "business_d" / "report.json")
-    with pytest.raises(ValueError, match="fitted on different data"):
-        compare_models(run.models.models)
+    # v0.12 (approved 2026-12-13): compare_models leaves the preprocessed
+    # Meridian fit out, names the changes, and compares the other two.
+    out = compare_models(run.models.models)
+    assert [m["model"] for m in out["models"]] == ["hb_plan", "pymc_plan"]
+    assert any("was fitted on a preprocessed version of weekly.csv" in w for w in out["warnings"])
     page = read_page(node, build(None, tmp_path, run=ROOT / "data" / "business_d" / "report.json"))
     assert "compare" not in page["tabs"] and "overview" in page["tabs"]
     # Worded for a client (v0.11.1): PyMC-Marketing's export doesn't record
@@ -371,6 +374,43 @@ def test_on_a_phone_each_forest_label_breaks_into_short_lines(node, run_e, tmp_p
         assert [" · ".join(x) for x in p] == w
         assert max(len(line) for x in p for line in x) <= MAX_LINE, cid
     assert phone["tabs"]["channels"]["visible"] == wide["tabs"]["channels"]["visible"]
+
+
+def test_a_grade_with_two_caps_shows_what_sets_it_and_what_also_limits_it(node, run_e, tmp_path):
+    """TV graded C by one cap, with a looser B cap also applying: the
+    Channels table and the curve card say what the grade is set by, then
+    the other cap, in the grading's own terms, at laptop and phone width."""
+    import copy
+    from grade_changes import TWO_CAPS_ALSO, TWO_CAPS_MAIN, give_two_caps
+    run = replace(run_e, grades=give_two_caps(copy.deepcopy(run_e.grades), "tv"))
+    payload = build_payload(run.models, run.labels, run)
+    want = f"set by: {TWO_CAPS_MAIN}; also limited by: {TWO_CAPS_ALSO}"
+    assert payload["grades"]["channels"]["tv"]["also_text"] == f"also limited by: {TWO_CAPS_ALSO}"
+    page = write_page(payload, tmp_path)
+    for got in (read_page(node, page), read_page(node, page, narrow=True)):
+        # The Channels table is folded under its chart; the curve card's note is on show.
+        table = " ".join(got["tabs"]["channels"]["collapsed"])
+        assert f"ROI grade C; curve grade C; {want}; to raise it: run a test" in table
+        assert f"Curve grade C, {want}." in got["tabs"]["curves"]["visible"]
+    # Without a secondary cap, neither line appears (the page as before).
+    plain = build_payload(run_e.models, run_e.labels, run_e)
+    assert all(c["also_text"] is None for c in plain["grades"]["channels"].values())
+
+
+def test_the_evidence_column_keeps_a_readable_width_on_a_phone(page_e, run_e):
+    """The Channels table scrolls sideways on a phone; its Evidence column
+    (grade reasons, sentences) is the only free-text column and keeps at
+    least 35 characters a line there, so the reasons don't squeeze to a
+    word or two a line."""
+    prose = page_e["tabs"]["channels"]["prose"]
+    assert prose[0] == "Evidence"
+    rows = [t for t in page_e["tabs"]["channels"]["collapsed"] if t.startswith("ROI grade ")]
+    assert prose[1:] == rows and len(rows) >= 3
+    assert not any("prose" in t for k, t in page_e["tabs"].items() if k != "channels")
+    css = (ROOT / "src" / "rapid_mmm" / "dashboard_assets" / "style.css").read_text(encoding="utf-8")
+    narrow = css[css.index("@media (max-width: 768px)"):]
+    narrow = narrow[:narrow.index("\n}\n")]
+    assert re.search(r"th\.prose, td\.prose \{ min-width: 35ch; line-height: 1\.5;", narrow)
 
 
 def test_the_experiments_table_stacks_into_cards_under_its_column_names(page_e):

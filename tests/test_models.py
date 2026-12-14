@@ -15,7 +15,8 @@ PYMC = DATA / "pymc_sample"
 
 
 def test_bundled_samples_load_in_order():
-    ms = ModelSet.from_env({})
+    # Sample A (v0.12: no longer the default; test_default_sample covers C).
+    ms = ModelSet.from_env({"MMM_DATA_DIR": str(DATA)})
     assert ms.names == ["meridian", "pymc", "robyn"]
     assert ms.default == "meridian"
     assert ms.get().model_name == "sample-meridian-mmm"
@@ -67,7 +68,7 @@ def test_unknown_model_and_missing_folder(tmp_path):
 
 
 def test_describe():
-    rows = ModelSet.from_env({}).describe()
+    rows = ModelSet.from_env({"MMM_DATA_DIR": str(DATA)}).describe()   # sample A
     assert [r["default"] for r in rows] == [True, False, False, False, False]
     assert [r["kind"] for r in rows] == ["mmm", "mmm", "mmm", "benchmark", "mta"]
     assert rows[1]["health_verdict"] == "Healthy"
@@ -76,8 +77,10 @@ def test_describe():
 
 # ------------------------------------------------------------------ server
 
-def test_tools_default_to_first_model_and_accept_model():
+def test_tools_default_to_first_model_and_accept_model(monkeypatch):
     from rapid_mmm import server
+    monkeypatch.setenv("MMM_DATA_DIR", str(DATA))     # sample A (v0.12: no longer the default)
+    server.get_models.cache_clear()
 
     roi = server.get_channel_roi("search")
     assert roi["model"] == "meridian" and roi["roi"] == pytest.approx(3.8)  # switch-off ROI since v0.9: own 3.5 + supplied tv x search synergy 30,000 / 100,000

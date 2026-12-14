@@ -854,10 +854,41 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Decision:** a 9-line Dockerfile installs `rapid-mmm[report]` from PyPI on `python:3.12-slim-bookworm` and runs `rapid-mmm-server` as a non-root user. It is labelled server and report only.
 - **Rejected for now:** an all-engines image (R, Meridian's AVX2, separate PyMC environments). It moves to v0.13.
 
+### hb on business C (2026-12-13)
+- **Decision:** business C ships without hb. A refit with the v0.8 settings (`hb_2026-12-13`) fails health (64 divergences, ESS 98 on the intercept, R-hat 1.027). One sampler change was approved: tune 3000 and `target_accept` 0.99, with the same seed and nothing else changed (`configs/hb_tuned.json`). If it passes, it is added later as an addition. If it fails, the cause goes to v0.13 as a model issue (intercept identifiability). Neither run is committed until then.
+- **Then (approved 2026-12-13):** the tuned run gave REVIEW, the same band as the other three: 1 divergence (0.05%), bulk ESS 211 and R-hat 1.018, both worst on the intercept, with in-sample R² 0.92. I ship it for consistency, as an addition only. Business C's `models.json` and `grading.json` gain `hb` → `hb_tuned_2026-12-13`, fitted on `weekly.csv` (`9646150f…`), so it passes the fingerprint check directly. The sample note gives hb's REVIEW reason in plain words. The config (`configs/hb_tuned.json`), the export with its saved model (`hb_model`, 1.84 MB, like `hb_before`'s 1.72 MB) and the run record (`runs/20261214T002601Z_hb-tuned-2026-12-13_44e67eb9.json`) go in the repository. The package gets the config and export files only. The intercept's identifiability stays a v0.13 item. The failed `hb_2026-12-13` refit and its run record stay out of the repository.
+
+### Same data only through a checked derivation; a preprocessed input is named and left out (2026-12-13)
+- **Decision:** two exports count as fitted on the same data only when their fingerprints match, or when a dated `data_derivation_<date>.json` beside one export records a step that rapid-mmm reruns. The source file's fingerprint must match, and the rebuilt file's fingerprint must equal the export's own. Only listed steps can be recorded (now `add_constant_column`). A fit on a preprocessed file (rows left out, columns added or dropped) gets a `data_preprocessing_<date>.json` naming the changes. `compare_models` and `grade_models` say so and leave it out of same-data agreement; the engine-comparison slide says so in its own data note.
+- **Why:** business C's Meridian fit read `weekly.csv` plus population = 1, and the link has to be checked, not assumed. Business D's Meridian fit read a different input (one more region-week left out, at 0.05% of revenue, indicator and population columns added, awareness dropped), even if a sensible one.
+- **Rejected:** loosening the fingerprint check in general; treating D's preprocessing as a derivation; quietly updating D's tests to accept it.
+- **Effect:** business C compares and grades all four engines (three at first; hb's tuned refit was added the same day). Business D compares hb and PyMC-Marketing, and grades Meridian without an agreement component. D's committed grades and report are not rewritten: dated notes sit beside them (`data/business_d/note_2026-12-13_meridian_input.md`, `tests/data/report/business_d_note_2026-12-13.md`). Without Meridian, TV's grade stays C, and its action becomes "run flights in off-peak weeks, or run a test". The report snapshots for C and D gain one data-note line on slide 11. `grade_models` now refuses models fitted on different data (the v0.11 gap).
+- **Where:** `derived_data`, `compare.same_data_fingerprint`, `compare.preprocessed`, `grading.grade_models`, `report.business.diverge`; tests `test_derived_data.py`, `test_report.py::test_the_engine_comparison_slide_names_a_derived_or_preprocessed_input`.
+
+### Business C is the default sample; sample A is generated, and says so (2026-12-13)
+- **Decision:** with no configuration, the server loads business C's Meridian, PyMC-Marketing, Robyn and hb fits (hb: the tuned refit, see "hb on business C"), packaged with their configs, diagnosis config and grading.json. The first outputs (`list_models`, `compare_models`, `get_model_health`) carry a plain note on the sample and on what REVIEW ("Usable with caution") means. Sample A stays packaged and loads through `MMM_DATA_DIR`. Its comparison says its models are generated, not fitted. Each packaged sample has its own registry in the user folder (sample A keeps 0.11's), and `grade_models` with no arguments grades the sample into the user folder.
+- **Why:** sample A's three models were generated to illustrate one story, not fitted on data, and 0.11's comparison didn't say so. Business C's were fitted on one data file, checked by fingerprint.
+- **Rejected:** shipping C with the v0.8 hb fit (fails health); truth.json, saved models and run records in the package.
+- **Where:** `models.DEFAULT_DATA_DIR`, `models.SAMPLE_A_DIR`, `server.DEFAULT_SAMPLE_NOTE`, `server.grade_models`, `registry.registry_dir`, pyproject force-include; `tests/test_default_sample.py`; the CHANGELOG correction.
+
 ### The hb fit command checks its extra at the start of the fit (2026-12-13)
 - **Decision:** `rapid-mmm-fit-hb` runs the checkout guard and the data-readiness gate (which checks its own extra) before checking the hb extra, and checks it at the start of `fit()`, before the config is parsed or PyMC loads.
 - **Why:** v0.12 had put the check first, so the guard and gate tests failed wherever hb isn't installed (CI installs `.[dev,report]`). hb installs on Python 3.15 (PyMC 6.5.0, numba 0.68.1), so a skip on 3.15 would have been wrong.
 - **Where:** `hb_export.main_fit`, `hb_export.fit`; test `test_install_command.py::test_the_hb_fit_command_names_the_hb_extra_before_any_fitting`.
+
+### A check that can't be done never raises a grade (2026-12-13)
+- **Decision:** a grading component or check that isn't assessed caps the grade where weak measured evidence would, and "set by" names it as "<check> not assessed: <why>". The caps:
+  - agreement (excluded data, one healthy engine, no fingerprint) → C, was B;
+  - convergence without a sampler status → C;
+  - a prior part that can't be assessed → identifiability C;
+  - an unmeasured on-air share or within-region CV → data part C;
+  - the predictive check not assessed → C;
+  - experiment backing stays B, the level of a flagged but consistent readout.
+- **Why:** leaving D's Meridian 11C out of agreement raised its social grades from C to B: missing evidence graded better than weak evidence.
+- **Rejected:** holding a left-out model at its pooled grade (fixes one case, not the rule); capping not-assessed agreement at D, the level of a measured disagreement.
+- **Also:** the cap that decides the grade is the main reason ("set by"). Every other cap that applies is listed as a secondary reason ("also limited by", `also_limited_by` in grades.json), so nothing true is hidden and a looser B cap never reads as the grade. Every surface uses the grading's two terms, from one place (`grades.SET_BY_LABEL`, `grades.ALSO_LABEL`): the grade tool's summary ("Set by" column, secondary caps in brackets), the report's channel deep dive ("Set by: …. Also limited by: …."; it said "Held by" before) and the dashboard (Channels table and curve card, only when a secondary cap applies).
+- **Effect:** no grade on businesses D or E changes (every unit was already C or D). Only "set by", "what would raise it" and the new "also limited by" name the missing checks. The committed grade files aren't regenerated.
+- **Where:** `grades.NOT_ASSESSED_CAP`, `grades.grade_channel`, `grades.data_level`, `grading.grade_dataset`; `docs/fitting_plans/phase3_evidence.md` (amendment); tests in `tests/test_grades.py` and `tests/grade_changes.py`.
 
 ## Open (no decision yet)
 

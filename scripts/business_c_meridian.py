@@ -31,7 +31,6 @@ timing and ROI summary in data/business_c/meridian_runs.json.
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import platform
 import subprocess
@@ -62,15 +61,16 @@ def test_csv() -> Path:
     return out
 
 
+POPULATION = {"kind": "add_constant_column", "column": "population", "value": 1}
+
+
 def meridian_csv(src: Path) -> Path:
+    """meridian_<name>.csv: the source plus population = 1, built by the same
+    step the same-data check reruns (rapid_mmm.derived_data), so the
+    fit's recorded derivation can be checked (data_derivation_*.json)."""
+    from rapid_mmm.derived_data import rebuild
     dst = src.with_name(f"meridian_{src.name}")
-    with open(src, newline="", encoding="utf-8") as f, \
-            open(dst, "w", newline="", encoding="utf-8") as g:
-        r = csv.DictReader(f)
-        w = csv.DictWriter(g, [*r.fieldnames, "population"], lineterminator="\n")
-        w.writeheader()
-        for row in r:
-            w.writerow({**row, "population": 1})
+    dst.write_bytes(rebuild(src.read_bytes(), POPULATION))
     return dst
 
 

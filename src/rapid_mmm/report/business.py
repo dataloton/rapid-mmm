@@ -952,6 +952,18 @@ def diverge(f: Facts) -> Slide:
              + (f": the grades flag {f.lows(blind)} for one." if blind else ".")
              + " A grade rises only with evidence the models don't share, such as a test."]]
     ticks = [v for v in (0.5, 1, 2, 5, 10, 30)]
+    # A model fitted on a derived or preprocessed file says so on the slide
+    # that compares engines, not only in the run file (v0.12).
+    data_notes = []
+    for m in f.models:
+        r, label = m.results, ENGINE_LABEL.get(m.engine, m.engine)
+        p, d = getattr(r, "data_preprocessing", None), getattr(r, "data_derivation", None)
+        if p is not None:
+            data_notes.append(f"Data note: {label} was fitted on {p.describe()}."
+                              + ("" if p.checked else f" Its record doesn't check out: {p.problem}."))
+        elif d is not None and d.problem is None:
+            data_notes.append(f"Data note: {label} was fitted on {d.describe()}, rebuilt and checked, "
+                              "so it is the same data.")
     return Slide("diverge", "business", "MODELS CROSS-CHECKED", head, "diverge.agreement_rule",
                  data={"chart": "dot_log_x", "rows": rows, "xticks": [[t, fmt.ratio(t, 0) if t >= 1 else fmt.ratio(t, 1)] for t in ticks],
                        "xmin": 0.3, "xmax": 40.0,
@@ -961,7 +973,7 @@ def diverge(f: Facts) -> Slide:
                        "side": side},
                  footnotes=[("Diverge / agree / one model apart / too wide to compare" if apart else
                              "Diverge / agree / too wide to compare")
-                            + ": the grades' agreement rule on the models' 90% ranges."])
+                            + ": the grades' agreement rule on the models' 90% ranges."] + data_notes)
 
 
 def curves(f: Facts) -> Slide:

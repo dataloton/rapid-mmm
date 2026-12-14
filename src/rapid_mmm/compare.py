@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
+from .errors import InternalError, UserValueError
 from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short
 from .results import ROI_DEFINITION, MMMResults
 
@@ -156,7 +157,7 @@ def named_verdict(verdict: str | None, outlier: str | None, name) -> tuple[str |
     if verdict == "outlier":
         return "disagree", None
     if verdict not in AGREEMENT_TAGS:
-        raise ValueError(f"no wording for the agreement verdict {verdict!r}")
+        raise InternalError(f"no wording for the agreement verdict {verdict!r}")
     return verdict, None
 
 
@@ -167,7 +168,7 @@ def agreement_tag(verdict: str | None, apart: str | None = None) -> str:
     if verdict == "outlier":
         return f"{apart} apart"
     if verdict not in AGREEMENT_TAGS:
-        raise ValueError(f"no wording for the agreement verdict {verdict!r}")
+        raise InternalError(f"no wording for the agreement verdict {verdict!r}")
     return AGREEMENT_TAGS[verdict]
 
 
@@ -182,7 +183,7 @@ def agreement_clause(verdict: str, channels: str, n: int, apart: str | None = No
         return f"the models agree on {channels}"
     if verdict == "inconclusive":
         return f"{channels} {'is' if n == 1 else 'are'} too wide to compare"
-    raise ValueError(f"no wording for the agreement verdict {verdict!r}")
+    raise InternalError(f"no wording for the agreement verdict {verdict!r}")
 
 
 def _min_overlap(rows, pairs, key) -> float:
@@ -331,12 +332,54 @@ def _window_text(w) -> str:
     return str(w)
 
 
+def same_data_fingerprint(r: MMMResults) -> dict | None:
+    """The fingerprint a model counts as fitted on: its own, or, when its
+    export records a derivation that checks out (derived_data.check), the
+    source file's. Nothing looser: an unchecked or failed derivation leaves
+    the model's own fingerprint."""
+    d = r.data_derivation
+    if d is not None and getattr(d, "source", None):
+        return d.source
+    return r.data_fingerprint
+
+
+def preprocessed(models: dict[str, MMMResults]) -> dict[str, str]:
+    """Models fitted on a recorded, checked preprocessing of another model's
+    data file: {name: the line that says what the input was}. Such a fit read
+    a different input, so it never counts toward same-data agreement."""
+    out = {}
+    others = {(r.data_fingerprint or {}).get("sha256") for r in models.values()}
+    for m, r in models.items():
+        p = r.data_preprocessing
+        if p is not None and p.checked and p.derived_from.get("sha256") in others:
+            out[m] = (f"{m} was fitted on {p.describe()}. That is a different input, so it is left "
+                      "out of this comparison, which counts only models fitted on the same data.")
+    return out
+
+
+def derivation_notes(models: dict[str, MMMResults]) -> list[str]:
+    """One line per model whose same-data link goes through a derivation:
+    checked, or why the check failed."""
+    out = []
+    for m, r in models.items():
+        d = r.data_derivation
+        if d is None:
+            continue
+        if d.source:
+            out.append(f"{m} was fitted on {d.describe()}: rebuilt from "
+                       f"{d.derived_from.get('file')} and checked, so it counts as the same data.")
+        else:
+            out.append(f"{m} records a data derivation that doesn't check out: {d.problem}.")
+    return out
+
+
 def data_files(models: dict[str, MMMResults]) -> dict[str, list[str]] | None:
-    """When the models' recorded data fingerprints differ, each data file's
+    """When the data the models count as fitted on differs (their recorded
+    fingerprints, or a checked derivation's source), each data file's
     name and the models fitted on it (``{"weekly.csv": ["hb", ...], ...}``);
     None when they agree or too few are recorded to tell."""
-    known = {m: r.data_fingerprint for m, r in models.items()
-             if r.data_fingerprint and r.data_fingerprint.get("sha256")}
+    prints = {m: same_data_fingerprint(r) for m, r in models.items()}
+    known = {m: fp for m, fp in prints.items() if fp and fp.get("sha256")}
     if len({fp["sha256"] for fp in known.values()}) < 2:
         return None
     names = {fp["sha256"]: fp.get("file") or "a data file" for fp in known.values()}
@@ -356,23 +399,46 @@ def compare_models(models: dict[str, MMMResults],
     MTAEvidence) adds "what media adds" and MTA cross-check sections; it never
     enters the verdicts, ranking or optimiser."""
     if len(models) < 2:
-        raise ValueError("compare_models needs at least two models; "
-                         f"loaded: {', '.join(models) or 'none'}")
-    names = list(models)
+        raise UserValueError(
+            what=f"compare_models needs at least two models; loaded: {', '.join(models) or 'none'}.",
+            why="a comparison sets each model's results beside another's.",
+            next_step=("list two or more model folders in models.json (or the models setting), "
+                       "or name at least two loaded models when you ask."))
     warnings: list[str] = []
+    left_out = preprocessed(models)
+    if left_out:
+        models = {m: r for m, r in models.items() if m not in left_out}
+        if len(models) < 2:
+            raise UserValueError(
+                what=" ".join(left_out.values()) + f" That leaves {', '.join(models) or 'no model'} to compare.",
+                why="a comparison needs at least two models fitted on the same data.",
+                next_step="add another model fitted on the same data file, or refit on the original file.")
+        warnings.extend(left_out.values())
+    names = list(models)
 
     prints = {m: r.data_fingerprint for m, r in models.items()}
     known = {m: fp for m, fp in prints.items() if fp and fp.get("sha256")}
+    derived = derivation_notes(models)
     if data_files(models):
-        raise ValueError(
-            "These models were fitted on different data, so comparing them would mislead: "
-            + "; ".join(f"{m}: {_fp(fp)}" for m, fp in known.items())
-            + ". Compare models fitted on the same data file.")
+        raise UserValueError(
+            what=("These models were fitted on different data: "
+                  + "; ".join(f"{m}: {_fp(fp)}" for m, fp in known.items()) + "."
+                  + "".join(f" {line}" for line in derived)),
+            why="each model's results describe its own data, so comparing them would mislead.",
+            next_step=("Compare models fitted on the same data file: pick models whose data file "
+                       "matches, or refit one of them on the other's data."))
+    warnings.extend(derived)
     if known and len(known) < len(prints):
         missing = [m for m in names if m not in known]
         warnings.append(f"{_join(missing)} recorded no data fingerprint, so it can't be "
                         "confirmed they were fitted on the same data as "
                         f"{_join(list(known))}.")
+    if not known:
+        generated = [m for m, r in models.items() if "synthetic" in (r.engine or "").lower()]
+        warnings.append("None of these models recorded a data fingerprint, so it can't be confirmed "
+                        "they were fitted on the same data"
+                        + (f"; {_join(generated)} are generated sample models, made to illustrate "
+                           "one story, not fitted on data." if generated else "."))
 
     for attr, label in (("period", "periods"), ("currency", "currencies"),
                         ("outcome", "outcomes")):
@@ -389,7 +455,12 @@ def compare_models(models: dict[str, MMMResults],
         warnings.append("Some channels are in only one model and aren't compared: "
                         + "; ".join(f"{m}: {', '.join(c)}" for m, c in only.items()) + ".")
     if not common:
-        raise ValueError("the models have no channels in common")
+        raise UserValueError(
+            what=("the models have no channels in common: "
+                  + "; ".join(f"{m}: {', '.join(sorted(s)) or 'none'}" for m, s in sets.items()) + "."),
+            why="models are compared channel by channel, so they need at least one channel name in common.",
+            next_step=("compare models fitted on the same channels, with the channels named the same "
+                       "way in each export."))
 
     for ch in common:
         spends = {m: models[m].channels[ch].spend for m in names}
@@ -436,7 +507,7 @@ def compare_models(models: dict[str, MMMResults],
         rows = {m: _channel_row(models[m], ch) for m in names}
         defs = {r["roi_definition"] for r in rows.values()}
         if len(defs) != 1:  # a guard: never compare ROIs defined differently
-            raise ValueError(f"{ch}: the models' ROIs use different definitions {sorted(defs)}")
+            raise InternalError(f"{ch}: the models' ROIs use different definitions {sorted(defs)}")
         channels.append({"channel": ch, "models": rows, **channel_verdict(rows)})
 
     rank = ranking(models, common)

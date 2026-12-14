@@ -246,6 +246,22 @@ def _e_regraded(tmp, unknown_search_outlier):
     return build_report(dst / "report.json")
 
 
+def test_the_deep_dive_shows_the_deciding_cap_and_the_others(tmp_path):
+    """A channel graded C by one cap, with a looser B cap also applying: its
+    deep dive says what holds the grade and lists the other cap after it."""
+    import shutil
+    from grade_changes import TWO_CAPS_ALSO, TWO_CAPS_MAIN, give_two_caps
+    dst = tmp_path / "business_e"
+    shutil.copytree(ROOT / "data" / "business_e", dst,
+                    ignore=shutil.ignore_patterns("*truth*", "*.pkl", "*model*.nc", "hb_model"))
+    g = give_two_caps(json.loads((dst / "grades.json").read_text(encoding="utf-8")), "tv")
+    (dst / "grades.json").write_text(json.dumps(g), encoding="utf-8")
+    rep = build_report(dst / "report.json")
+    tv = [s for s in rep.slides if s.kind == "deepdive" and s.headline.startswith("TV")]
+    assert len(tv) == 1 and tv[0].data["grade"] == "C", [s.headline for s in rep.slides if s.kind == "deepdive"]
+    assert (f"Set by: {TWO_CAPS_MAIN}. Also limited by: {TWO_CAPS_ALSO}."
+            in tv[0].data["grade_text"]), tv[0].data["grade_text"]
+
 def test_an_outlier_with_nothing_agreeing_ends_on_the_test(tmp_path):
     s = _diverge(_e_regraded(tmp_path, False))
     assert s.headline == ("PyMC-Marketing sits apart from the other models on TV: "
@@ -283,6 +299,19 @@ def _close(a, b, path="") -> list[str]:
             return [f"{path}: length {len(a)} != {len(b)}"]
         return [m for i, (x, y) in enumerate(zip(a, b)) for m in _close(x, y, f"{path}[{i}]")]
     return [] if a == b else [f"{path}: {a!r} != {b!r}"]
+
+
+def test_the_engine_comparison_slide_names_a_derived_or_preprocessed_input(reports):
+    """v0.12: a model fitted on a derived or preprocessed file is named in the
+    data note of the slide that compares engines, not only in the run file."""
+    notes = {k: [n for s in rep.slides if s.kind == "diverge" for n in s.footnotes
+                 if n.startswith("Data note:")] for k, rep in reports.items()}
+    (d,) = notes["business_d"]
+    assert "Meridian was fitted on a preprocessed version of weekly.csv" in d
+    assert "0.05% of revenue" in d
+    (c,) = notes["business_c"]
+    assert "Meridian was fitted on meridian_weekly.csv" in c and "rebuilt and checked" in c
+    assert notes["business_e"] == []      # E's three fits read one file
 
 
 @pytest.mark.parametrize("name", list(RUNS))

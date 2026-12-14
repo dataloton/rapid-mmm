@@ -2,7 +2,6 @@
 
 import builtins
 import json
-import math
 import pathlib
 import sys
 from pathlib import Path
@@ -105,10 +104,14 @@ def test_no_experiment_and_shared_blind_spot_caps_reach_the_grade(graded):
     assert s["shared_blind_spot"] and s["roi_grade"] in ("C", "D")
     # Round 1 had social at B, set by the no-experiment cap. Round 2's R2 makes
     # its inconclusive agreement C, which now sets it; the B cap no longer binds.
+    # v0.12 (2026-12-13): the predictive check not assessed caps at C too, so
+    # it sets the grade beside agreement; the B cap is listed as secondary.
     social = graded["business_d"]["models"]["hb_plan"]["channels"]["social"]
     assert social["components"]["experiment"]["level"] is None
     assert social["components"]["agreement"]["level"] == "C"
-    assert social["roi_grade"] == "C" and social["set_by"] == ["agreement"]
+    assert social["roi_grade"] == "C" and social["set_by"] == [
+        "agreement", "predictive check not assessed: the export has no holdout"]
+    assert social["also_limited_by"] == ["no experiment backing"]
 
 
 def test_curve_grade_is_lower_for_channels_without_spend_levels(graded):
@@ -230,24 +233,6 @@ def test_kb_schema_rejects_a_shared_blind_spot_not_at_c():
         knowledge.validate(e)
 
 
-def _same(a, b, path="$"):
-    if isinstance(a, dict):
-        assert set(a) == set(b), path
-        for k in a:
-            _same(a[k], b[k], f"{path}.{k}")
-    elif isinstance(a, list):
-        assert len(a) == len(b), path
-        for i, (x, y) in enumerate(zip(a, b)):
-            _same(x, y, f"{path}[{i}]")
-    elif isinstance(a, float) or isinstance(b, float):
-        if a is None or b is None or (isinstance(a, float) and math.isnan(a)):
-            assert a == b or (a != a and b != b), path
-        else:
-            assert a == pytest.approx(b, rel=1e-9, abs=1e-12), path
-    else:
-        assert a == b, path
-
-
 @pytest.mark.parametrize("name", ["business_d", "business_e"])
 def test_committed_grades_match_a_fresh_grading(graded, name):
     committed = json.loads((ROOT / f"data/{name}/grades.json").read_text(encoding="utf-8"))
@@ -255,7 +240,11 @@ def test_committed_grades_match_a_fresh_grading(graded, name):
     fresh["dataset"] = f"data/{name}"
     for m in fresh["models"].values():
         m["export"] = str(Path(m["export"]).resolve().relative_to(ROOT)).replace("\\", "/")
-    _same(fresh, committed)
+    # v0.12 (approved 2026-12-13): D's Meridian 11C is left out of agreement,
+    # and checks that can't be done cap grades. The records stay as written;
+    # no grade changes, and the rest differs only as tests/grade_changes.py says.
+    from grade_changes import check
+    check(name, fresh, committed)
 
 
 # --- Round 2 wiring (phase3_evidence.md, "Round 2") -----------------------
@@ -441,3 +430,15 @@ def test_swap_pairs_reads_each_models_chains_on_correlated_pairs():
     weak = {"checks": [{"check": "collinearity.pairs", "details": {"pairs": [
         {"a": "tv", "b": "olv", "raw": {"within_geo": 0.45, "national": 0.62}}]}}]}
     assert grading.swap_pairs(weak, {"hb_fit": swapped}) == {}          # below the signal's 0.5
+
+
+def test_an_export_from_before_the_per_chain_block_is_not_assessed_not_a_crash():
+    """Business C's exports (v0.9) have no `chains`: the swap check read the
+    whole model_info as per-chain means and grade_models stopped on a TypeError."""
+    diag = {"checks": [{"check": "collinearity.pairs", "details": {"pairs": [
+        {"a": "tv", "b": "search", "raw": {"within_geo": 0.8, "national": 0.8}}]}}]}
+    old = {"model_name": "pymc-before", "engine": "PyMC-Marketing 1.5.0", "channels": ["tv", "search"],
+           "health": {"status": "REVIEW"}, "period": "2024-07-01/2026-06-22"}
+    assert grading.swap_pairs(diag, {"pymc": old}) == {}
+    res = knowledge.signals.carryover_swap(old, {"correlation": {"within_geo": {"tv_spend": {"search_spend": 0.8}}}})
+    assert not res.get("fired")

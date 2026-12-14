@@ -586,3 +586,17 @@ three-part message, exit code 1, and no Meridian, JAX or TensorFlow
 module loaded. `tests/test_avx2.py` stubs the CPU and runs every route.
 In two rounds of fail-once, sixteen tests failed across seven mutations.
 
+## hb on business C: more tuning moves it from FAIL to REVIEW
+
+*2026-12-13, v0.12.* A refit of business C's hb with the v0.8 settings
+(`hb_before.json`, seed 1) failed health: 64 divergences (3.2%), bulk
+ESS 98 and R-hat 1.027, both on the intercept. The v0.8 run had 46
+divergences, ESS 237 and R-hat 1.013. I approved one change, tune 3000
+and `target_accept` 0.99 with the same seed. It gave REVIEW: 1
+divergence, ESS 211 and R-hat 1.018, the worst ESS and R-hat still on the
+intercept. In-sample R² is 0.92. It took 1,724 s to sample, against
+650 s. So the sampler settings were part of the problem, and the
+intercept is still the weakest-identified parameter. That makes it a
+model issue for v0.13: intercept identifiability. The tuned fit ships in
+the default sample (REVIEW, like the others; approved 2026-12-13). The
+failed refit stays out of the repository.

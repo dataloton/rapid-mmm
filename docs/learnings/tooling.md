@@ -653,6 +653,33 @@ the tool call, so every path empties it: success, a `ToolError`, a
 a real client and then a normal call that must not carry the notice. With
 the `finally` taking nothing, seven tests failed.
 
+## Move user records only when every hash matches
+
+*2026-12-13, v0.12.* The bundled samples used to keep their experiment
+registry inside the installed package, which an upgrade replaces. v0.12
+keeps it in the user folder and moves an old one out once:
+- every file is hashed before and after the copy, and any mismatch leaves
+  the original where it was;
+- an existing registry in the user folder is never overwritten or merged:
+  the package's copy goes beside it under a dated name, and the message
+  names both folders;
+- a failure part-way (a locked file on Windows) puts the original back,
+  says where the records are, and the next run tries again.
+
+The copy goes to a hidden staging folder first, then two renames swap it
+in, so no state leaves half the files in each place. A test for each
+guarantee failed with its protection removed.
+
+## Microsoft Store Python redirects AppData
+
+*2026-12-13, v0.12.* Python from the Microsoft Store writes
+`%LOCALAPPDATA%` files into its own package folder
+(`…\Packages\PythonSoftwareFoundation…\LocalCache\…`). A message naming
+`%LOCALAPPDATA%\rapid-mmm` would send the user to an empty folder. The
+Python 3.12 docs (section 4.2.1.1) say `os.path.realpath()` finds the
+real path of an existing file. So `real_path` creates the folder first
+and then resolves it, and every message names that resolved path.
+
 ## Engine extras carry Python markers
 
 *2026-12-13, v0.12.* Each engine supports its own range of Pythons, and
@@ -694,3 +721,25 @@ before the config is parsed or PyMC loads, and the tests are as on main.
 Rule: before skipping a test on a Python version, install the dependency
 there and see if it really fails.
 
+## One registry per packaged sample
+
+*2026-12-13, v0.12.* With two packaged samples, one `experiments/`
+folder in the user folder would mix their records. Sample A keeps
+0.11's `experiments/`, and business C gets `business_c/experiments/`
+beside it.
+
+## A sample's report run is a dated file it points to
+
+*2026-12-14, v0.12.* Business C's `report.json` listed the v0.8
+`hb_before`, which fails health. The report then left hb out and had no
+regional model. I didn't rewrite it. `report_2026-12-13.json` holds the
+four models the sample loads and grades (hb as the tuned refit), and
+`workspace.json`'s `report_run` points to it. Both files ship with the
+sample.
+
+`tests/test_default_sample.py` checks that the report run, `grading.json`
+and `models.json` name the same (engine, export) pairs, and that the old
+run is kept. With the pointer on the old run, the test fails on
+`hb_before`. The new run's report has 45 slides against 29, because hb
+brings the regional slides. Its snapshot isn't recorded yet, so the
+report tests still build business C from `report.json`.

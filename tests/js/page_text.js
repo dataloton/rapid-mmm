@@ -223,7 +223,7 @@ function isHidden(e, stop) {
 // Text inside a closed <details>, other than its <summary>, shows only after
 // a click: it goes in "collapsed", never "visible".
 function read(root) {
-  const visible = [], hover = [], collapsed = [], links = [], stacked = [];
+  const visible = [], hover = [], collapsed = [], links = [], stacked = [], prose = [];
   (function go(n, folded) {
     if (n.nodeType === 3) {
       const t = n.data.replace(/\s+/g, " ").trim();
@@ -245,11 +245,16 @@ function read(root) {
       });
       stacked.push(rows);
     }
+    // Table cells of free text, kept to a readable width on a phone.
+    if ((n.tagName === "TD" || n.tagName === "TH") && /(^|\s)prose(\s|$)/.test(n.className)) {
+      prose.push(n.textContent.replace(/\s+/g, " ").trim());
+    }
     if (n.tagName === "A" && !folded) links.push({ text: n.textContent, href: n.attributes.href || null });
     const closed = n.tagName === "DETAILS" && !("open" in n.attributes);
     n.childNodes.forEach((k) => go(k, folded || (closed && k.tagName !== "SUMMARY")));
   })(root, false);
-  return { visible, hover, collapsed, links, ...(stacked.length ? { stacked } : {}) };
+  return { visible, hover, collapsed, links, ...(stacked.length ? { stacked } : {}),
+    ...(prose.length ? { prose } : {}) };
 }
 
 const tabs = {};

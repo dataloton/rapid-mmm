@@ -1,0 +1,13 @@
+{
+  "about": "Written 2026-12-13 beside the export, which is not rewritten. This fit read meridian_weekly.csv, a preprocessed version of weekly.csv, the file hb_plan and pymc_plan were fitted on. It is a different input, so comparisons and grades name it and leave this fit out of same-data agreement. Whether these changes explain any difference between this fit and the others has not been tested.",
+  "date": "2026-12-13",
+  "fitted_on": {"file": "meridian_weekly.csv", "sha256": "f9e9a1b484c5f9f145e74950c6e3ebe1a3b67380be929d74f0116ed294d5be7d"},
+  "derived_from": {"file": "weekly.csv", "path": "../weekly.csv", "sha256": "d04e116929fe4e1b6bfb4282af2b1f66d4609a3909a025d31f59b1a95e4ede3e"},
+  "changes": [
+    "one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue)",
+    "four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls)",
+    "a population column added (each region's population)",
+    "the awareness column dropped (no fit uses it)"
+  ],
+  "script": "scripts/business_d_meridian_data.py"
+}

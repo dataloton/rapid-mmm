@@ -1,0 +1,14 @@
+{
+  "about": "Weekly geo history for the sample models, so test design works out of the box. It is sample business C's simulated data (scripts/generate_business_c.py, SEED 9101), reused unchanged: made up, the same story as sample A, and not the data the sample models were fitted on.",
+  "geo_data": {
+    "csv": "business_c/weekly.csv",
+    "date_column": "date",
+    "geo_column": "geo",
+    "outcome_column": "revenue",
+    "spend_columns": {
+      "search": "search_spend",
+      "social": "social_spend",
+      "tv": "tv_spend"
+    }
+  }
+}

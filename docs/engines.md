@@ -107,7 +107,11 @@ The server looks for models in this order:
    as `meridian=C:\results\meridian,pymc=C:\results\pymc`.
 2. `MMM_DATA_DIR`: one export folder (one model, as before), or a folder with
    a `models.json`.
-3. The bundled samples in [`data/`](../data/models.json).
+3. The bundled default sample, business C, in
+   [`data/business_c/`](../data/business_c/models.json): Meridian,
+   PyMC-Marketing and Robyn fitted on one data file. Sample A's generated
+   models ([`data/models.json`](../data/models.json)) load through
+   `MMM_DATA_DIR`.
 
 A setup with one model works exactly as before: tools take no `model`
 argument and answers have no `"model"` field.

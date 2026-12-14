@@ -998,7 +998,8 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / too wide to compare: the grades' agreement rule on the models' 90% ranges."
+    "Diverge / agree / too wide to compare: the grades' agreement rule on the models' 90% ranges.",
+    "Data note: Meridian was fitted on meridian_weekly.csv (a5d950579b22), which is weekly.csv (9646150f64c4) plus a constant population column (= 1), rebuilt and checked, so it is the same data."
    ],
    "banner": null,
    "dark": false

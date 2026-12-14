@@ -31,7 +31,8 @@ def site(tmp_path_factory):
 def server(monkeypatch):
     from rapid_mmm import server
     monkeypatch.delenv("MMM_MODELS", raising=False)
-    monkeypatch.delenv("MMM_DATA_DIR", raising=False)
+    # v0.12: the page above is built on sample A, no longer the default sample.
+    monkeypatch.setenv("MMM_DATA_DIR", str(DATA))
     server.get_models.cache_clear()
     yield server
     server.get_models.cache_clear()

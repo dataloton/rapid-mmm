@@ -30,16 +30,46 @@ have the details. All data in the repo is synthetic.
 - **A Docker image for the server and report.** A `Dockerfile` installs
   `rapid-mmm[report]` from PyPI on Python 3.12 and runs the server as a
   non-root user. It has no engines.
+- **"Also limited by" beside "set by".** A grade names the cap that set
+  it ("set by"), and now lists every other cap that applies as "also
+  limited by" (`also_limited_by` in grades.json), so nothing true is
+  hidden and a looser cap never reads as the grade. The grade tool's
+  summary, the report's channel deep dive ("Held by" before) and the
+  dashboard use the same two terms.
+- **A readable Evidence column on phones.** On screens under 768 px, the
+  dashboard's Evidence column keeps at least 35 characters a line while
+  the table scrolls sideways. Before, it was a sliver about 107 px wide.
+
 - **Errors say what happened, why and what to do.** Every message a tool
   or command gives for a problem has those three parts. Tool errors now
   reach the MCP client as errors: before, most arrived as a bare "Error
   executing tool", and a returned `{"error": …}` arrived as a success.
   `docs/design/error_inventory.csv`, generated from the code by
   `scripts/error_inventory.py`, lists every raise site.
+- **Rapid MMM never writes inside its installed package.** With the
+  bundled samples, the experiment registry and error logs go to a user
+  folder (`RAPID_MMM_HOME` to choose another; README, "Where Rapid MMM
+  keeps your files"). Records 0.11 kept inside the package are moved on
+  first use, only when every copied file's hash matches. Nothing is
+  overwritten or merged, and the message says where they went. With your
+  own models, the registry stays next to them.
+- **A check that can't be done never raises a grade.** A grading
+  component that isn't assessed (agreement, convergence, a prior part, a
+  data part, the predictive check) now caps the grade where weak measured
+  evidence would, at C, and "set by" says "not assessed" and why.
+  Before, leaving business D's Meridian fit out of agreement raised its
+  social grades from C to B. No grade on businesses D or E changes. The
+  committed grade files aren't regenerated.
 - **A change in a budget scenario is read one way or refused.** Values
   between 0 and 1 are shares and whole numbers from 2 up are
   percentages. Exactly 1, or a non-whole number above 1, is refused with
   both spellings shown. -1 is a go-dark, and the result says so.
+- **Business C's report includes the tuned hb.** Its report run is a new
+  dated file, `report_2026-12-13.json`, which `workspace.json` names
+  (`report_run`). The earlier run stays as it was. The report now covers
+  four models and gains business C's regional slides.
+- **Grading crashed on exports without per-chain summaries** (business
+  C's older fits). The missing block now counts as "not assessed".
 
 ## [0.11.3] - 2026-12-13
 

@@ -73,8 +73,13 @@ def list_models() -> list[dict]:
     no-media forecast) and "mta" (multi-touch attribution) are evidence:
     listed, but not usable with channel, scenario or optimiser tools and
     never part of compare_models' verdicts. The first MMM is the default for
-    every tool that takes `model`."""
-    return get_models().describe()
+    every tool that takes `model`. With the bundled sample, the first entry
+    carries `sample_note`: what the sample is and how far to trust it."""
+    out = get_models().describe()
+    note = _default_sample_note()
+    if note and out:
+        out[0] = {"sample_note": note, **out[0]}
+    return out
 
 
 @tool()
@@ -121,7 +126,7 @@ def get_model_health(model: str | None = None) -> dict:
     the same controls but no media, with a plain verdict; a model that
     doesn't beat it is warned about and can't be "Healthy".
     Check this before relying on ROI or budget answers."""
-    return _tag(get_models().model_health(model), model)
+    return _with_default_sample_note(_tag(get_models().model_health(model), model))
 
 
 @tool()
@@ -248,9 +253,9 @@ def compare_models(models: list[str] | None = None,
     """
     ms = get_models()
     names = models or ms.names
-    return _compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct,
-                    objective=objective, min_prob_gain=min_prob_gain,
-                    evidence=ms.evidence, curves_only=curves_only)
+    return _with_default_sample_note(_compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct,
+                                              objective=objective, min_prob_gain=min_prob_gain,
+                                              evidence=ms.evidence, curves_only=curves_only))
 
 
 @tool()
@@ -324,10 +329,52 @@ def _panel():
     return load_workspace_panel(_workspace())
 
 
-def _bad_fold_strategy(fold_strategy: str) -> dict | None:
-    """An error naming every valid value, or None. Checked up front: inside
-    the design an unknown value would only make the reliability check
-    quietly "not assessed"."""
+SAMPLE_GEO_NOTE = ("Sample data: these are the bundled sample models, and the weekly geo data "
+                   "comes from a different made-up business (sample business C), so this design is "
+                   "an illustration, not a recommendation.")
+
+
+DEFAULT_SAMPLE_NOTE = (
+    "Sample data: these are the bundled sample models for business C, a made-up business. "
+    "Meridian, PyMC-Marketing, Robyn and Rapid MMM's own engine (hb) were each fitted on the same "
+    "weekly data (checked by fingerprint). Each is \"Usable with caution\" (REVIEW): it didn't fully "
+    "converge, though not badly enough to fail. Meridian and PyMC-Marketing: R-hat just above 1.01 "
+    "and a few divergent transitions. Robyn: its search didn't settle. hb: the baseline level (its "
+    "intercept) is the least settled part of the model, with R-hat 1.018 and too few effective "
+    "draws; hb's first fit on this data failed the health standard and was refitted with more "
+    "tuning. Read their numbers as a guide, not exact figures; get_model_health says which "
+    "checks. Where the models disagree on a channel, don't move budget on it without a test. To "
+    "use your own models, set MMM_DATA_DIR to their folder.")
+
+
+def _default_sample_note() -> str | None:
+    """The note for the bundled default sample (business C), else None:
+    only when no MMM_MODELS is set and the models come from the default folder."""
+    from .models import DEFAULT_DATA_DIR
+    if os.environ.get("MMM_MODELS"):
+        return None
+    return DEFAULT_SAMPLE_NOTE if Path(_workspace()).resolve() == Path(DEFAULT_DATA_DIR).resolve() else None
+
+
+def _with_default_sample_note(out: dict) -> dict:
+    note = _default_sample_note()
+    return {"sample_note": note, **out} if note else out
+
+
+def _with_sample_note(out: dict) -> dict:
+    """Launch gate 10 (no silent wrong answers): a design that pairs sample
+    A's models with business C's geo data says so first, in one plain line.
+    Only for sample A with its own workspace.json; never on business C
+    (its geo data matches its models) or on a user's own data."""
+    from .geo_data import geo_data_spec
+    from .models import SAMPLE_A_DIR
+    ws = Path(_workspace()).resolve()
+    found = geo_data_spec(ws)
+    if found and Path(found[1]).resolve() == ws and ws == Path(SAMPLE_A_DIR).resolve():
+        return {"sample_data_note": SAMPLE_GEO_NOTE, **out}
+    return out
+
+
 def _check_fold_strategy(fold_strategy: str) -> None:
     """Refuse an unknown fold_strategy, naming every valid value. Checked up
     front: inside the design an unknown value would only make the
@@ -408,9 +455,19 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
         from . import analysis, registry
         rec = registry.register(registry.registry_dir(workspace=_workspace()),
                                 analysis.plan_record(out, exp_id=register_as))
+        folder = registry.registry_dir(workspace=_workspace())
         out["registered"] = {"id": rec["id"], "revision": rec["revision"],
-                             "start_date": rec["start_date"], "end_date": rec["end_date"]}
-    return out
+                             "start_date": rec["start_date"], "end_date": rec["end_date"],
+                             "registry": str(folder),
+                             "note": f"Saved in the experiment registry at {folder}."}
+    used = out.get("spend_change_pct")
+    out["spend_change"] = reading or {
+        "given": None, "share": used,
+        "read_as": ("not given: the go_dark default, read as -100%: the channel goes dark in the "
+                    "treated geos." if used == -1 else
+                    f"not given: the {design} default, {used * 100:+g}% in the treated geos."
+                    if isinstance(used, (int, float)) else "not given: this design moves no spend level.")}
+    return _with_sample_note(out)
 
 
 def _spend_change(value) -> dict | None:
@@ -464,8 +521,8 @@ def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
     """
     _check_fold_strategy(fold_strategy)
     from .recommend import recommend_next_measurement as _rec
-    return _rec(get_models().models, _panel(), weeks=weeks, objective=objective,
-                channels=channels, fixed_cost=fixed_cost, fold_strategy=fold_strategy)
+    return _with_sample_note(_rec(get_models().models, _panel(), weeks=weeks, objective=objective,
+                                  channels=channels, fixed_cost=fixed_cost, fold_strategy=fold_strategy))
 
 
 @tool()
@@ -630,17 +687,25 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     summary, the same text as the file, with "where to start": channels by
     spend share, each with the one action that would raise its grade.
     Paths in the answer and the files are relative to the folder given.
-    Never reads a truth file.
+    Never reads a truth file. With no `dataset` or `exports`, grades the
+    loaded models' folder when it has a grading.json (the bundled sample
+    does); for the bundled sample the files go to rapid-mmm's user data
+    folder, never inside the installed package.
     """
-    try:
-        from .grading import grade_models as _grade
-    except ImportError as e:              # numpy and pandas are the "diagnose" extra
-        return {"error": f"grade_models needs numpy and pandas: pip install 'rapid-mmm[diagnose]' ({e})"}
-    try:
-        return _grade(dataset=dataset, exports=exports, configs=configs, diagnosis_config=diagnosis_config,
-                      uncalibrated=uncalibrated, out_dir=out_dir)
-    except (ValueError, OSError, KeyError) as e:
-        return {"error": str(e)}
+    require_extra("diagnose", "grade_models")   # numpy and pandas
+    from .grading import MANIFEST
+    from .grading import grade_models as _grade
+    if not dataset and not exports:
+        ws = Path(_workspace())
+        if (ws / MANIFEST).is_file():
+            dataset = str(ws)
+            from .models import PACKAGED_SAMPLES, is_packaged_samples
+            if out_dir is None and is_packaged_samples(ws):
+                from .errors import user_data_dir
+                rel = ws.resolve().relative_to(PACKAGED_SAMPLES)
+                out_dir = str(user_data_dir() / rel / "grades_output")
+    return _grade(dataset=dataset, exports=exports, configs=configs, diagnosis_config=diagnosis_config,
+                  uncalibrated=uncalibrated, out_dir=out_dir)
 
 
 def main() -> None:

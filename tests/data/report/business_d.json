@@ -1790,7 +1790,8 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / one model apart / too wide to compare: the grades' agreement rule on the models' 90% ranges."
+    "Diverge / agree / one model apart / too wide to compare: the grades' agreement rule on the models' 90% ranges.",
+    "Data note: Meridian was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it)."
    ],
    "banner": null,
    "dark": false
@@ -15102,7 +15103,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. Held by: identifiability, model agreement, prior knowledge.",
+    "grade_text": "To raise the grade: run a test. Set by: identifiability, model agreement, prior knowledge.",
     "regions": [],
     "weekly": {
      "series": [
@@ -15656,7 +15657,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. Held by: model agreement.",
+    "grade_text": "To raise the grade: run a test. Set by: model agreement.",
     "regions": [],
     "weekly": {
      "series": [
@@ -16210,7 +16211,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. Held by: identifiability, model agreement, prior knowledge.",
+    "grade_text": "To raise the grade: run a test. Set by: identifiability, model agreement, prior knowledge.",
     "regions": [],
     "weekly": {
      "series": [
@@ -16764,7 +16765,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: add a demand proxy, or run a test. Held by: identifiability, prior knowledge, a shared blind spot.",
+    "grade_text": "To raise the grade: add a demand proxy, or run a test. Set by: identifiability, prior knowledge, a shared blind spot.",
     "regions": [],
     "weekly": {
      "series": [
@@ -17314,7 +17315,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. Held by: identifiability, prior knowledge, a shared blind spot.",
+    "grade_text": "To raise the grade: run a test. Set by: identifiability, prior knowledge, a shared blind spot.",
     "regions": [],
     "weekly": {
      "series": [
@@ -17864,7 +17865,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: more spend variation, or run a test. Held by: identifiability.",
+    "grade_text": "To raise the grade: more spend variation, or run a test. Set by: identifiability.",
     "regions": [],
     "weekly": {
      "series": [
@@ -18414,7 +18415,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. Held by: identifiability, model agreement, prior knowledge.",
+    "grade_text": "To raise the grade: run a test. Set by: identifiability, model agreement, prior knowledge.",
     "regions": [],
     "weekly": {
      "series": [

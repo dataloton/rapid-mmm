@@ -45,6 +45,10 @@
   // source, so the page has no wording of its own here.
   function gradeText(c, kind) { return DATA.grades.channels[c][kind + "_text"]; }
   function raiseText(c) { return DATA.grades.channels[c].raise_text; }
+  // What holds the grade (the cap that decides it), then any looser caps
+  // that also apply, so a secondary cap never reads as the grade.
+  function setByText(c) { return DATA.grades.channels[c].set_by_text; }
+  function alsoText(c) { return DATA.grades.channels[c].also_text; }
   function pointLabel(c, m, kind) {
     return (MODELS.length > 1 ? CL(c) + " · " + ML(m) : CL(c)) + " · " + gradeText(c, kind) +
       (holdoutBad(m) ? " · " + HOLDOUT_FLAG : "");
@@ -59,6 +63,7 @@
   }
   function evidenceText(c, m) {
     var bits = ["ROI " + gradeText(c, "roi"), "curve " + gradeText(c, "curve")];
+    if (alsoText(c)) bits.push(setByText(c), alsoText(c));
     if (raiseText(c)) bits.push(raiseText(c));
     if (holdoutBad(m)) bits.push(HOLDOUT_FLAG);
     return bits.join("; ");
@@ -170,23 +175,28 @@
 
   // stack: on a phone each row becomes a card, each cell under its
   // column's name (data-label, drawn by CSS, so the text is the same).
-  function table(head, rows, numCols, stack) {
+  // proseCols: columns of free text (sentences), kept readable on a phone
+  // by a minimum width; the table scrolls sideways inside .table-wrap.
+  function table(head, rows, numCols, stack, proseCols) {
     numCols = numCols || [];
+    proseCols = proseCols || [];
+    function cls(i) { return numCols.indexOf(i) >= 0 ? "num" : proseCols.indexOf(i) >= 0 ? "prose" : null; }
     return h("div", { class: "table-wrap" }, h("table", { class: stack ? "stack" : null },
       h("thead", null, h("tr", null, head.map(function (t, i) {
-        return h("th", { scope: "col", class: numCols.indexOf(i) >= 0 ? "num" : null, text: t });
+        return h("th", { scope: "col", class: cls(i), text: t });
       }))),
       h("tbody", null, rows.map(function (r) {
         return h("tr", null, r.map(function (c, i) {
           var td = h(i === 0 ? "th" : "td", { scope: i === 0 ? "row" : null,
-            class: numCols.indexOf(i) >= 0 ? "num" : null, "data-label": stack ? head[i] : null });
+            class: cls(i), "data-label": stack ? head[i] : null });
           append(td, c);
           return td;
         }));
       }))));
   }
-  function dataTable(head, rows, numCols) {
-    return h("details", null, h("summary", { text: "Show the numbers as a table" }), table(head, rows, numCols));
+  function dataTable(head, rows, numCols, proseCols) {
+    return h("details", null, h("summary", { text: "Show the numbers as a table" }),
+      table(head, rows, numCols, false, proseCols));
   }
   function takeaway(text) { return h("p", { class: "takeaway", text: text }); }
   function card(title) {
@@ -600,7 +610,7 @@
       card("Return on investment", takeaway(TK.roi), modelLegend(),
         chartBox("chart-roi", "ROI per channel and model: " + TK.roi, rows.length > 6 ? "tall" : null),
         gradeNote(),
-        dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1) or models", "Evidence"], rows, [1, 2, 3, 4, 5])),
+        dataTable(["Channel", "ROI", "ROI interval", "mROI", "mROI interval", "P(ROI > 1) or models", "Evidence"], rows, [1, 2, 3, 4, 5], [6])),
       card("Marginal return", takeaway(TK.mroi), modelLegend(),
         chartBox("chart-mroi", "Marginal ROI per channel and model: " + TK.mroi, rows.length > 6 ? "tall" : null)),
       synergyCard(),
@@ -792,6 +802,7 @@
         var shape = r.curve_shape;
         return card(CL(c) + " · curve " + gradeText(c, "curve"), h("p", { class: "takeaway", text: line }),
           raiseText(c) ? h("p", { class: "note", text: "Curve " + gradeText(c, "curve") + "; " + raiseText(c) + "." }) : null,
+          alsoText(c) ? h("p", { class: "note", text: "Curve " + gradeText(c, "curve") + ", " + setByText(c) + "; " + alsoText(c) + "." }) : null,
           // Loud when the estimate itself is S-shaped; a quiet note when
           // only some draws are.
           shape ? h("p", { class: shape.concave ? "note" : "note warn", text: (shape.concave ? "" : "⚠ ") +

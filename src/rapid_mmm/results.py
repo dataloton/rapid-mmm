@@ -414,6 +414,12 @@ class MMMResults:
     holdout_predictions: tuple = ()
     # Hash of the data the model was fitted on ({"sha256", "file"}), if exported.
     data_fingerprint: dict | None = None
+    # A recorded derivation of that data from another file, checked at load
+    # (derived_data.Derivation), or None when the export records none.
+    data_derivation: object | None = field(default=None, compare=False)
+    # A recorded preprocessing of the data (derived_data.Preprocessing): a
+    # different input, named so comparisons can say so and leave it out.
+    data_preprocessing: object | None = field(default=None, compare=False)
     # Geo-level sub-models, keyed by geo (see for_geo).
     geos: dict = field(default_factory=dict, compare=False)
     # Creative effectiveness rows (creative_summary.csv) and attribute effects.
@@ -473,6 +479,9 @@ class MMMResults:
             uncertainty_kind=kind,
             data_fingerprint=info.get("data_fingerprint"),
         )
+        from .derived_data import check as check_derivation, check_preprocessing
+        base["data_derivation"] = check_derivation(data_dir, info.get("data_fingerprint"))
+        base["data_preprocessing"] = check_preprocessing(data_dir, info.get("data_fingerprint"))
         geo_info = info.get("geos") or {}
         geos = {}
         geo_ranges = info.get("spend_range_geo") or {}

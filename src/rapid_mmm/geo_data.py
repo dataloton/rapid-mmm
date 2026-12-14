@@ -14,13 +14,16 @@ Standard library only.
 from __future__ import annotations
 
 import csv
+import datetime
 import json
 import math
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import number_columns
 from .errors import UserFileNotFoundError, UserValueError
 
 
@@ -74,8 +77,15 @@ class GeoPanel:
                 next_step=("add the missing geo-weeks (with 0 spend where nothing ran), or drop the "
                            "geos or weeks that are incomplete."))
 
+        _require_weekly(path, dates)
+        row_number = {id(r): n for n, r in enumerate(rows, start=2)}   # the header is row 1
+
         def num(r, c):
-            v = float(r[c])
+            text = "" if r[c] is None else str(r[c])
+            if not text.strip() or not number_columns.is_number(text):
+                # never converted: what a comma or a currency sign means isn't guessed
+                number_columns.refuse(path, c, text, row_number[id(r)])
+            v = float(text)
             if not math.isfinite(v):
                 raise UserValueError(
                     what=f"{path}: {c} isn't a finite number ({r[c]!r} for geo {r[geo_column]} on {r[date_column]}).",
@@ -149,6 +159,49 @@ class GeoPanel:
         if not weeks:
             return {g: 0.0 for g in geos}
         return {g: sum(self.spend[channel][g][t] for t in weeks) / len(weeks) for g in geos}
+
+
+_YMD = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def _require_weekly(path: Path, dates: Sequence[str]) -> None:
+    """Refuse dates that aren't YYYY-MM-DD or aren't a week apart.
+
+    A panel where every geo has every date can still have whole weeks
+    missing. The design tools count weeks by position, so a gap would make
+    placebo windows and carryover span more calendar time than they say
+    (business C with 4 weeks removed: 95% assurance for a test the full
+    history gives 80%). A missing week is never filled in: what was spent
+    and sold in it isn't known here.
+    """
+    parsed = []
+    for d in dates:                       # sorted as text, which is date order only for YYYY-MM-DD
+        try:
+            day = datetime.date.fromisoformat(d) if _YMD.fullmatch(d) else None   # not 2024-W01-1
+        except ValueError:
+            day = None
+        if day is not None:
+            parsed.append(day)
+        else:
+            raise UserValueError(
+                what=f"{path}: the date \"{d}\" isn't written as YYYY-MM-DD.",
+                why=("the weeks are put in order by their dates and counted a week apart, which "
+                     "needs every date as year-month-day (2026-06-22)."),
+                next_step="write the date column as YYYY-MM-DD (the week's first day), then run this again.")
+    steps = [(a, b, (b - a).days) for a, b in zip(parsed, parsed[1:])]
+    off = [s for s in steps if s[2] != 7]
+    if off:
+        a, b, days = off[0]
+        raise UserValueError(
+            what=(f"{path}: the dates aren't a week apart in {len(off)} "
+                  f"place{'s' if len(off) != 1 else ''}; the first is {a.isoformat()} followed by "
+                  f"{b.isoformat()} ({days} days later)."),
+            why=("experiment design and analysis count weeks by their position in the file (placebo "
+                 "windows, carryover, the test's own weeks), so a missing or extra week would make "
+                 "every window cover different calendar time than it says."),
+            next_step=("add the missing weeks for every geo, with the outcome and spend each really "
+                       "had (rapid-mmm check on the fit config lists what else the file needs), or "
+                       "use a file whose weeks run without a break."))
 
 
 def geo_data_spec(workspace: Path, env: Mapping[str, str] | None = None) -> tuple[dict, Path] | None:

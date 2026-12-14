@@ -8,6 +8,8 @@ message, and the exit status is 1.
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -25,6 +27,9 @@ def _default_models(monkeypatch):
     monkeypatch.delenv("MMM_DATA_DIR", raising=False)
     monkeypatch.delenv("MMM_MODELS", raising=False)
     monkeypatch.delenv("MMM_EXPERIMENTS", raising=False)
+
+
+REAL_R_CHECK = doctor._r_for_robyn      # the fixture below replaces it in every test
 
 
 @pytest.fixture(autouse=True)
@@ -183,6 +188,55 @@ def test_a_command_off_the_path_gets_its_full_path_and_the_fix(capsys, tmp_path,
     assert str(exe) in out and "not on PATH" in out
     monkeypatch.setattr(doctor.shutil, "which", lambda name: str(exe))
     assert "not on PATH" not in run(capsys, "doctor")[1]
+
+
+def _command_on_path(monkeypatch, tmp_path, own: bytes, first_on_path: bytes) -> str:
+    """This install's command in one folder, and the file PATH finds first in another."""
+    name = "rapid-mmm.exe" if sys.platform == "win32" else "rapid-mmm"
+    scripts, elsewhere = tmp_path / "scripts", tmp_path / "bin"
+    scripts.mkdir()
+    elsewhere.mkdir()
+    (scripts / name).write_bytes(own)
+    (elsewhere / name).write_bytes(first_on_path)
+    monkeypatch.setattr(doctor, "_scripts_dir", lambda: scripts)
+    monkeypatch.setattr(doctor.shutil, "which", lambda command: str(elsewhere / name))
+    return str(elsewhere / name)
+
+
+def test_uvs_copy_of_this_installs_command_is_not_another_copy(capsys, tmp_path, monkeypatch):
+    # uv copies a tool's commands into its bin folder on Windows (it links them
+    # on Linux and macOS). The copy starts the same Python, so it is this install.
+    launcher = b"MZ launcher that starts this install's python"
+    _command_on_path(monkeypatch, tmp_path, launcher, launcher)
+    out = run(capsys, "doctor")[1]
+    assert "(on PATH)" in out
+    assert "another copy" not in out
+
+
+def test_a_different_install_first_on_path_is_still_named(capsys, tmp_path, monkeypatch):
+    # the same size, so only the bytes tell them apart
+    other = _command_on_path(monkeypatch, tmp_path, b"MZ launcher for python A",
+                             b"MZ launcher for python B")
+    out = run(capsys, "doctor")[1]
+    assert f"note: typing rapid-mmm runs another copy first, {other}" in out
+
+
+def test_the_r_path_is_printed_with_one_kind_of_separator(monkeypatch):
+    from rapid_mmm import robyn_export
+    mixed = "C:/Program Files/R\\R-4.6.2\\bin\\Rscript.exe"         # as the Windows lookup returns it
+    monkeypatch.setattr(robyn_export, "find_rscript", lambda explicit=None: mixed)
+    ran = []
+
+    def fake_run(command, **kwargs):
+        ran.append(command[0])
+        return subprocess.CompletedProcess(command, 0, stdout="3.12.1", stderr="")
+    monkeypatch.setattr(doctor.subprocess, "run", fake_run)
+    got = REAL_R_CHECK()
+    assert got["robyn"] == "3.12.1"
+    assert got["rscript"] == os.path.normpath(mixed)
+    assert ran == [mixed]                                            # R is still started by the path found
+    if sys.platform == "win32":
+        assert "/" not in got["rscript"]
 
 
 def test_r_for_robyn_is_found_or_comes_with_what_to_install(capsys, monkeypatch):

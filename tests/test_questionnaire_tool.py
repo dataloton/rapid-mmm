@@ -26,7 +26,11 @@ ALL = {"kpi": {"column": "revenue", "currency": "CAD"}, "decision": "budget spli
 
 
 @pytest.fixture
-def config(tmp_path):
+def config(tmp_path, monkeypatch):
+    # v0.12: the tool saves answers only beside a config inside the models
+    # folder or the user folder, so the config's folder is the models folder.
+    monkeypatch.setenv("MMM_DATA_DIR", str(tmp_path))
+    monkeypatch.delenv("MMM_MODELS", raising=False)
     cfg = json.loads((BD / "diagnosis" / "config.json").read_text(encoding="utf-8"))
     cfg["csv_path"] = str(BD / "weekly.csv")
     path = tmp_path / "config.json"

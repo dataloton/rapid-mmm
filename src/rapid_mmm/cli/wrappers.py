@@ -140,6 +140,28 @@ def main_health(argv: list[str] | None = None) -> int:
 
 # ---------------------------------------------------------------- report
 
+def _refuse_text_numbers(run: Path) -> None:
+    """Before the report is built: if the run file names weekly data and a
+    fit config, the config's outcome and spend columns must hold plain
+    numbers ("1,234.50" is refused, with the column and the value). A run
+    file that can't be read this way is left to the report, which says so."""
+    from .. import number_columns
+    try:
+        spec = json.loads(run.read_text(encoding="utf-8"))
+        weekly, config = run.parent / spec["weekly_data"], run.parent / spec["config"]
+        cfg = json.loads(config.read_text(encoding="utf-8"))
+        if "coord_to_columns" in cfg:                          # a Meridian config
+            cc = cfg["coord_to_columns"]
+            columns = [cc["kpi"], *(cfg.get("media_spend_to_channel") or cc.get("media_spend") or [])]
+        else:
+            columns = [cfg["target_column"], *(cfg.get("channel_columns") or [])]
+        if not weekly.is_file():
+            return
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return
+    number_columns.check_file(weekly, columns)
+
+
 def main_report(argv: list[str] | None = None) -> int:
     p = parser("report", "Build the client report (HTML, PDF) from a run file.",
                "rapid-mmm report report.json --out results/report", extra="report")
@@ -175,9 +197,18 @@ def main_report(argv: list[str] | None = None) -> int:
             what=f"--formats {a.formats!r} can't be used" + (f": {', '.join(unknown)} isn't a format." if unknown else "."),
             why=f"the report is written as {' and '.join(REPORT_FORMATS)}.",
             next_step="give html, pdf or html,pdf (the default).")
+    stem = a.stem.strip()
+    if not stem or stem in (".", "..") or any(c in stem for c in "/\\:"):
+        raise UserValueError(
+            what=f"--stem {a.stem!r} can't be used.",
+            why="the stem is the report files' name without an extension (report gives report.html "
+                "and report.pdf), so it can't be empty or hold a folder.",
+            next_step="give a plain name with --stem, and the folder with --out, for example: "
+                      "rapid-mmm report report.json --out results/q4 --stem q4")
+    _refuse_text_numbers(run)
     build_report, render = _report()
     rep = build_report(run)
-    written = render(rep, a.out, formats=formats, stem=a.stem)
+    written = render(rep, a.out, formats=formats, stem=stem)
     for note in rep.notes:
         print(f"Note: {note}")
     made = [(f"Report ({kind})", path) for kind, path in written.items() if kind != "json"]

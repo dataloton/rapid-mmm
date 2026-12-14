@@ -157,6 +157,19 @@ rapid-mmm-models/
   data/data_derivation_<date>.json
 ```
 
+- **The data check runs at the end.** After writing, `init` runs the data
+  check (the same one as `rapid-mmm check`) on the config it wrote and
+  prints the verdict. For a file that isn't ready (repeated rows, missing
+  weeks, a history that is too short) it lists each blocking finding,
+  says no model should be fitted on the file yet, and exits with status
+  1, as `check` does, so a script stops there. The configs are still
+  written: they hold the column roles, which stay right, so fix the data
+  file and run `rapid-mmm check` again. Without the `diagnose` extra the
+  check isn't run; `init` says so and prints the command that adds it.
+  The check compares regions, so it isn't run on national data (no
+  `--geo`); `init` says that too.
+  Revenue or spend written as text (`"1,234.50"`) is refused before
+  anything is written.
 - **The data's full path.** Every config names the CSV by its full path,
   because the engines read a relative path differently (hb from the
   config's folder, the others from the folder the command runs in). If
@@ -332,7 +345,9 @@ name, with the same arguments (`--out`, default `results/report`;
 `--formats html,pdf`; `--stem report`; the run file first or as `--run`).
 It needs the `report` extra. It lists each file it wrote with its full
 path, prints the report's notes, and refuses a run file that isn't there
-or a format it doesn't write before anything is built.
+or a format it doesn't write before anything is built. `--stem` is a
+plain file name: the folder goes in `--out`, and a stem with a folder in
+it is refused.
 
 ## dashboard
 

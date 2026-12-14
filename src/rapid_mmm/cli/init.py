@@ -52,7 +52,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from .. import derived_data, errors
+from .. import derived_data, errors, number_columns
 from ..errors import UserFileNotFoundError, UserValueError
 from ..textfiles import write_text
 from .common import end_block, full_path, parser
@@ -428,6 +428,10 @@ def main(argv: list[str] | None = None) -> int:
                            f"[--geo REGION] [--controls C1 C2]. Columns in the file: {', '.join(columns)}."))
         given = ask_roles(columns, given)
     roles = check_roles(csv_path, columns, given)
+    # Before anything is written: numbers stored as text ("1,234.50") are
+    # refused with the column and the first bad value, never converted.
+    number_columns.check_file(csv_path, [roles["outcome"], *roles["channels"],
+                                         *([roles["population"]] if roles["population"] else [])])
 
     out = Path(a.out).resolve()
     today = date.today().isoformat()
@@ -487,5 +491,64 @@ def main(argv: list[str] | None = None) -> int:
              path) for path in files]
     from . import SUBCOMMANDS
     check = "rapid-mmm check" if "check" in SUBCOMMANDS else "rapid-mmm-diagnose"
-    print(end_block(made, f"check the data before any fit: {check} {_q(out / 'configs' / 'hb.json')}"))
+    again = f"{check} {_q(out / 'configs' / 'hb.json')}"
+    try:
+        lines, blocked = checked(out / "configs" / "hb.json", csv_path, national=not roles["geo"])
+    except Exception:                      # a bug in the check: say what was made, then let it be reported
+        print(end_block(made, f"the data check stopped with an error, reported below; the configs are "
+                              f"written. Check the data once it is fixed: {again}"))
+        raise
+    print("\n".join(lines))
+    print()
+    if blocked:
+        print(end_block(made, f"fix what the data check names in {csv_path.name} (the configs can stay as "
+                              f"they are), then check again: {again}"))
+        return 1
+    print(end_block(made, f"read every finding before any fit: {again}"))
     return 0
+
+
+def _data_check(config: Path) -> dict | None:
+    """The data check on a config init has just written, or None where the
+    diagnose extra isn't installed. Its own function so a test can replace it."""
+    try:
+        errors.require_extra("diagnose", "the data check")
+        import numpy  # noqa: F401  (a checkout has no installed metadata for require_extra to read)
+        import pandas  # noqa: F401
+    except errors.MissingExtra:
+        return None
+    except ImportError as e:               # only the two packages the extra adds: any other
+        if (e.name or "").split(".")[0] not in ("numpy", "pandas"):   # import error is a bug
+            raise
+        return None
+    from ..diagnose import diagnose
+    return diagnose(str(config))
+
+
+def checked(config: Path, csv_path: Path, national: bool = False) -> tuple[list[str], bool]:
+    """What init says about the data, and whether the file is blocked.
+
+    init used to write configs for any file whose columns it could find
+    (repeated rows, missing weeks, a 12-week history) and name the check as
+    the next step, so a problem file was accepted in silence. It now runs
+    the check itself: the verdict for every file, each blocking finding for
+    a file that isn't ready. The configs are already written by then: they
+    hold the roles, which a blocked file doesn't make wrong.
+    """
+    if national:                           # the check compares regions; it has nothing to read here
+        return ["The data check wasn't run: it reads data by region, and this file is national (no "
+                "--geo column). Look the file over for repeated or missing weeks yourself before a fit."], False
+    try:
+        res = _data_check(config)
+    except errors.UserFacingError as e:    # the check refused the file: that is the finding
+        return ["Data check: it couldn't read the data.", e.message], True
+    if res is None:
+        return ["The data check wasn't run: it needs the diagnose extra (numpy and pandas), which "
+                "isn't installed here. Add it with: " + errors.install_command("diagnose")], False
+    head = res["summary"][0]
+    if res["verdict"] != "not ready":
+        return [f"Data check: {head}"], False
+    blocking = [c["finding"] for c in res["checks"] if c["status"] == "block"]
+    return [f"Data check: {head}", *(f"  - {finding}" for finding in blocking),
+            f"The configs are written, but no model should be fitted on {csv_path.name} until "
+            "these are fixed."], True

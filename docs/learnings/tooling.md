@@ -844,6 +844,41 @@ tests took 17 s.
 doctor never imports an engine: AVX2 and Python limits come from
 `errors.engines_this_python_cant_run`, which asks the system.
 
+## doctor: uv's copy of the command is this install
+
+*2026-12-14, v0.12.* My first real run of `doctor` from a `uv tool`
+install warned that "typing rapid-mmm runs another copy first", naming
+the file in `.local\bin`. It isn't another copy. uv's docs say ("Tool
+executables", read 2026-12-14): "Tool executables are symlinked into the
+executable directory on Unix and copied on Windows." The check compared
+the two paths with `os.path.samefile`, which is true for a link and false
+for a copy, so every `uv tool` install on Windows got the warning.
+
+The rule now: the command PATH finds first is this install's when it is
+the same file or has the same bytes. A command starts the Python it was
+written for, so a copy with the same bytes starts this install, and
+another install's command differs. On this laptop uv's copy and the
+tool's own `Scripts\rapid-mmm.exe` are byte for byte the same, and a
+scratch environment's `rapid-mmm.exe` differs from both. I didn't use
+uv's bin folder as the test (`UV_TOOL_BIN_DIR`, `XDG_BIN_HOME`,
+`XDG_DATA_HOME/../bin`, `~/.local/bin`): a different install can sit in
+that folder too.
+
+Two tests, one per case; the different-install one uses two files of the
+same size, so only the bytes tell them apart.
+
+**The R path.** The Windows lookup for Rscript globs
+`C:/Program Files/R/R-*/bin/Rscript.exe` and returns the path with both
+separators. doctor prints it through `os.path.normpath`; R is still
+started by the path as found.
+
+**A test must call the real function.** My first version of the R-path
+test called `doctor._r_for_robyn()`, which the test file's autouse
+fixture replaces, so it failed before the fix for the wrong reason (the
+stand-in returns no path). It now calls the function saved before the
+fixture runs (`REAL_R_CHECK`), and fails without the fix on the path
+itself.
+
 ## A "nothing was written" test compares before and after
 
 *2026-12-14, v0.12.* `rapid-mmm sample` writes its grade files to the
@@ -991,3 +1026,123 @@ in the same three parts as everything else a user is told.
 **`check` gates, the old command doesn't.** `rapid-mmm check` exits 1 on
 "not ready". `rapid-mmm-diagnose` exits 0 on every verdict, and I left it
 so: a script may already read its output and expect it to finish.
+
+## Awkward files: what the commands and tools now refuse
+
+*2026-12-14, v0.12.* I ran every path that reads data on six awkward
+files ([datasets.md](datasets.md#awkward-files-one-problem-each-from-a-generator))
+and probed each path for reading or writing outside the folder it was
+given. What changed because of it:
+
+**A stem is a plain file name.** `rapid-mmm report --stem ../../x` ended
+in "rapid-mmm couldn't find …x.json". The report was writing that file,
+not looking for it: the folder didn't exist, and the generic missing-file
+message was wrong for a write. With the folder there, it would have
+written outside `--out`. The command now refuses an empty stem, `.`, `..`
+and any stem holding `/`, `\` or `:` before anything is built, and says
+the folder goes in `--out`.
+
+**Numbers as text are refused where the file is read, with one message.**
+Revenue and spend written as `"1,234.50"` ended in "Something went wrong
+inside Rapid MMM" on six paths, through three readers: pandas in the data
+check (`TypeError: Cannot interpret '<StringDtype…>'`, which also stopped
+`grade_models`), `float()` in the geo panel (its "isn't a finite number"
+refusal sat after the `float()` that raised) and pandas in the report.
+`init` wrote four configs for the file and named `check` as the next
+step. One module, `rapid_mmm.number_columns` (standard library, so the
+server stays light), now makes the refusal: the file, the column, the
+first bad value, its row, and how to save the file. It is called by the
+data check's loader, the geo panel, `init` (before anything is written)
+and `rapid-mmm report` (before anything is built; the report package
+belongs to another branch, so the command checks the columns its run
+file's config names). Nothing is converted: a guess about what a comma
+means that is wrong changes every number without a sign that it did. I
+fixed the readers, not the command wrappers, so a tool call and a script
+get the same message. The tests take each reader's refusal from the
+generated awkward file, and with the number check switched off each one
+fails with the error the run found.
+
+**The geo panel is weekly, or it is refused.** `GeoPanel.load` checked
+that every geo has every date in the file. That is "balanced", not
+"weekly": with four weeks removed for every geo it loaded 100 rows per
+geo, and the design tools, which count weeks by position, read them as
+100 consecutive weeks. The TV go-dark on business C then showed 95%
+assurance where the full history gives 80%, and the search scale-up 0.28
+where it gives 0.40, with no warning. The data check blocked the same
+file. The loader now parses each date as YYYY-MM-DD (it sorts them as
+text, which is date order only in that form) and refuses dates that
+aren't 7 days apart, naming the first gap and how many there are. I
+chose refusal over a warning: a number in the answer is read, a warning
+beside it often isn't, and the data check already calls this blocking. A
+missing week is never filled in, since its spend and sales aren't known.
+Business C's and D's committed panels load as before.
+
+**`init` runs the data check on what it wrote.** It wrote four configs
+for a file with repeated rows, missing weeks or 12 weeks of history, and
+its last line named `rapid-mmm check` as the next step: the file was
+accepted unless the user ran a second command. It now runs the check
+itself (through `init._data_check`, one function a test can replace) and
+prints the verdict; for a blocked file it lists each blocking finding and
+exits 1, the status `check` gives the same file. I kept the configs
+written in that case: they hold the column roles, which a blocked file
+doesn't make wrong, so the fix is to the data file and the next step is
+`check`, not `init --force`. Without numpy and pandas the check can't
+run, and `init` says that and gives the install command, never "passed".
+The init tests that are about the files get a canned passing answer from
+an autouse fixture; the tests of the check ask for the real function,
+saved at import (the lesson from the doctor tests). I showed they can
+fail twice: against `init` as it was, and with the blocking branch
+switched off.
+
+**A tool writes only inside the models folder or the user folder.**
+`grade_models` wrote `grades.json` into any `out_dir`, and
+`readiness_questionnaire` wrote `readiness.json` next to any `config`:
+the path probes put files two folders above the scratch workspace. The
+arguments of a tool call are chosen by the AI app, so the server now
+resolves the place first (`..` and links are judged by where they lead)
+and refuses one outside both folders, before grading or the questionnaire
+runs (`server._refuse_write_outside`). Three things the tests pinned
+down: a sibling folder whose name starts with the models folder's name
+is outside (compare path parts, not string prefixes); the default output
+folder is checked too, since it sits beside whatever dataset was named;
+and `answers={}` still writes the file, so only a call with no answers
+is free of the rule. With the packaged sample loaded the models folder
+is inside the installed package, so only the user folder is left. The
+rule lives in the server: `grading.grade_models` and the questionnaire's
+`session` are also called by scripts and commands, where the person
+typing names the folder. Sixteen existing tests failed on it, all
+because they handed the tools a temporary folder outside both places; I
+changed their setup (the temporary folder becomes the user folder or the
+models folder) and no assertion.
+
+**What the review of these five fixes found.** I had the diff reviewed
+before committing. Its findings, each now with a test:
+
+- An assert that couldn't fail: `"4 " in message` was meant to check the
+  number of gaps, but "14 days" two words earlier already holds "4 ". It
+  now computes the count from the file.
+- `init`'s check caught every `ImportError` as "the extra isn't
+  installed", so a broken import inside rapid-mmm would have read as a
+  missing package. It now gives that answer only for the extra itself or
+  a missing numpy or pandas.
+- The test it suggested for national data found a bug older than this
+  branch: the data check needs a region column, and a config without one
+  (what `init` writes for national data) stopped `rapid-mmm check` with
+  `KeyError: 'geo_column'`. The check now refuses such a config in three
+  parts, and `init` says the check wasn't run on national data and why.
+- A header written with a space after each comma made the text-number
+  check match no column and pass. It now matches header cells as `init`
+  reads them.
+- Python's `float()` reads digits of other scripts as numbers and pandas
+  doesn't, so the check now wants ASCII.
+- `2024-W01-1` is ten characters and a valid ISO date to Python 3.11, so
+  the date test is now a pattern, not a length.
+- An output folder inside the experiment registry or the run history was
+  allowed, and every `.json` there is read as a record: both are refused.
+- A bug in the data check after `init` had written its files lost the
+  list of what was made; `init` now prints it before the error is
+  reported.
+
+"The models folder" in the write rule is the folder of the `models.json`
+in use; for a single export folder, or models given as `name=folder`
+pairs, it is the first export's parent, which can be a wide folder.

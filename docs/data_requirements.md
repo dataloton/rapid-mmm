@@ -28,6 +28,15 @@ Every weekly file has the same two key columns:
 
 Any of these **blocks** the fit.
 
+**Numbers are plain numbers.** The outcome and spend columns are written
+like `1234.50`: no thousands separators, currency signs, percent signs or
+text. A file with `"1,234.50"` in one of them is refused, by
+`rapid-mmm init`, the data check, the experiment tools and the report,
+with the column, the first such value and its row. Nothing converts it:
+`1,234` is one thousand two hundred and thirty-four in one country and
+just over one in another. In a spreadsheet, format the column as Number
+with no thousands separator before saving as CSV.
+
 **History** (`structure.history`):
 
 | Weeks | Status | Why |

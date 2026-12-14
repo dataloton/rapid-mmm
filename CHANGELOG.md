@@ -118,6 +118,43 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **Numbers written as text are refused, not guessed.** A data file with
+  `"1,234.50"`, `£1234` or `12%` in the outcome or a spend column is
+  refused by `rapid-mmm init`, the data check (`rapid-mmm check`,
+  `diagnose_data`, `grade_models`), the experiment tools and
+  `rapid-mmm report`. The message names the column, the first such value
+  and its row, and says how to save the file. Before, these paths stopped
+  with an internal error, and `init` accepted the file.
+- **Tools write only inside the models folder or rapid-mmm's user
+  folder.** `grade_models` refuses an output folder anywhere else (an
+  `out_dir`, or the default beside a dataset elsewhere), and
+  `readiness_questionnaire` saves answers only beside a config inside one
+  of the two. Paths are judged after `..` and links are resolved. Before,
+  both wrote wherever the arguments pointed, and an AI app chooses those
+  arguments. Reading isn't limited, and asking the questionnaire's
+  questions works for any config. If you kept fit configs outside the
+  models folder, connect the app to their folder:
+  `rapid-mmm connect APP --models FOLDER`.
+- **`rapid-mmm report --stem` takes a plain file name.** A stem with a
+  folder or `..` is refused with the reason (the folder goes in `--out`);
+  before, it ended in a misleading "couldn't find" message.
+- **`rapid-mmm init` checks the data it was given.** After writing the
+  configs it runs the data check and prints the verdict. A file that
+  isn't ready (repeated rows, missing weeks, a 12-week history) gets each
+  blocking finding listed and exit status 1; the configs are still
+  written, since the column roles stay right. Before, `init` accepted
+  such a file without a word. Without the `diagnose` extra it says the
+  check wasn't run and how to add it. The check compares regions, so on
+  national data `init` says it wasn't run, and `rapid-mmm check` on a
+  config with no region column says why (it stopped with an internal
+  error before).
+- **The experiment tools refuse a history with missing weeks.**
+  `design_experiment`, `recommend_next_measurement` and
+  `analyze_experiment` count weeks by their position in the geo data, so
+  the file's dates must be `YYYY-MM-DD` and a week apart. A file with
+  weeks missing is refused, with the first gap named. Before, it was read
+  as consecutive weeks and the design's assurance was wrong with no
+  warning (95% for a test the full history gives 80%).
 - **Errors say what happened, why and what to do.** Every message a tool
   or command gives for a problem has those three parts. Tool errors now
   reach the MCP client as errors: before, most arrived as a bare "Error

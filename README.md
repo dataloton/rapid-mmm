@@ -1,7 +1,7 @@
 # Rapid MMM
 
 [![tests](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml/badge.svg)](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml)
-![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-0F5E63)
+![Python 3.12 | 3.13 | 3.14 | 3.15](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14%20%7C%203.15-0F5E63)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1F2A44)](LICENSE)
 ![Runs locally](https://img.shields.io/badge/runs-locally-A35F00)
 
@@ -51,9 +51,12 @@ You don't need to know any engine's code to ask the questions below.
 [Meridian](https://github.com/google/meridian),
 [PyMC-Marketing](https://github.com/pymc-labs/pymc-marketing), Meta's
 [Robyn](https://github.com/facebookexperimental/Robyn), or Rapid MMM's
-own hierarchical Bayesian engine (hb: regions, creatives, synergies).
-Each has a fit command that exports to one shared format; in Claude
-Code, Claude can run it for you. The tools then read the exports.
+own hierarchical Bayesian engine (hb). Each needs its own setup:
+Meridian runs on Python 3.12 or 3.13 with a CPU that has AVX2,
+PyMC-Marketing needs its own Python environment, and Robyn needs R.
+[Engines](docs/engines.md#all-four-engines-in-one-comparison-step-by-step)
+walks through it. Each fit command exports to one shared format, which
+the tools then read.
 
 **What does the model say?**
 - *"Is TV paying back, and is it saturated?"* ROI and marginal ROI (the
@@ -108,10 +111,12 @@ More in [Engines](docs/engines.md#how-it-works).
 
 ## Quick start
 
-**Requires Python 3.12 or 3.13.** On a newer default Python (3.14 or
-later), pip answers "Could not find a version that satisfies the
-requirement rapid-mmm", so create a 3.12 environment first and install
-into it.
+**Requires Python 3.12 or later** (tested on 3.12 to 3.15). The server,
+dashboard and report run on all four. Some engine extras need an older
+Python: Meridian's installs on 3.12 or 3.13, and PyMC-Marketing's on
+3.12 to 3.14. On a newer Python such an extra installs nothing, and its
+commands then say which version to use and how. The steps below make a
+3.12 environment, where every engine installs.
 
 On Windows (with the [Python install manager](https://www.python.org/downloads/)
 or the `py` launcher, and Python 3.12 installed), in PowerShell:
@@ -138,7 +143,7 @@ python --version
 pip install rapid-mmm
 ```
 
-The version check should print 3.12 or 3.13 before you install.
+The version check should print 3.12 before you install.
 
 The server needs nothing more. To fit models yourself, install an
 engine's extra, for example `pip install "rapid-mmm[hb]"`; the PDF

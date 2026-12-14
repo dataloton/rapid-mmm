@@ -839,6 +839,26 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected for now:** 26 weeks (takes 21% of business E's revenue and its TV go-dark out of training); grading on rolling origin (its windows overlap, and the approved rule doesn't cover a pooled count).
 - **Where:** [design/backtesting.md](design/backtesting.md); not built yet.
 
+### Python 3.12 to 3.15, with engine extras that say where they install (2026-12-13)
+- **Decision:** `requires-python = ">=3.12"`. Meridian's extra carries `python_version < '3.14'`, and PyMC-Marketing's and CausalPy's carry `< '3.15'` (CausalPy's numba build fails on 3.15). `[standard]` installs everything that installs on the running Python. An extra that can't install there gives the reason and the exact commands for a supported Python, by install route (uv tool, uv environment, pip on Windows or POSIX).
+- **Why:** 3.14 and 3.15 are what people have (G02), and a refusal with no route forward is a dead end.
+- **Rejected:** capping the package below 3.14 for every user because some engines are.
+- **Where:** `pyproject.toml`, `errors.missing_extra`, `errors.other_python_steps`; `tests/test_install_command.py`.
+
+### Meridian checks the CPU for AVX2 before importing (2026-12-13)
+- **Decision:** before any Meridian import, the CPU is asked for AVX2: Windows `IsProcessorFeaturePresent(40)` from build 19041, Linux `/proc/cpuinfo`, macOS `sysctl` with Rosetta detected. When the system can't say, jax is loaded in a child process. Without AVX2, the command or tool stops with a three-part message and the docs section on what to do. ARM isn't checked.
+- **Why:** without AVX2, jaxlib's import fails with a message that doesn't say the CPU is the cause.
+- **Where:** `errors.cpu_avx2`, `errors.no_avx2`, `errors.require_extra`, `errors.from_exception`; `tests/test_avx2.py`; `docs/engines.md#if-this-computer-lacks-avx2`.
+
+### A Docker image for the server and report only (2026-12-13)
+- **Decision:** a 9-line Dockerfile installs `rapid-mmm[report]` from PyPI on `python:3.12-slim-bookworm` and runs `rapid-mmm-server` as a non-root user. It is labelled server and report only.
+- **Rejected for now:** an all-engines image (R, Meridian's AVX2, separate PyMC environments). It moves to v0.13.
+
+### The hb fit command checks its extra at the start of the fit (2026-12-13)
+- **Decision:** `rapid-mmm-fit-hb` runs the checkout guard and the data-readiness gate (which checks its own extra) before checking the hb extra, and checks it at the start of `fit()`, before the config is parsed or PyMC loads.
+- **Why:** v0.12 had put the check first, so the guard and gate tests failed wherever hb isn't installed (CI installs `.[dev,report]`). hb installs on Python 3.15 (PyMC 6.5.0, numba 0.68.1), so a skip on 3.15 would have been wrong.
+- **Where:** `hb_export.main_fit`, `hb_export.fit`; test `test_install_command.py::test_the_hb_fit_command_names_the_hb_extra_before_any_fitting`.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

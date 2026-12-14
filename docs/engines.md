@@ -151,6 +151,61 @@ CausalPy in its own environment through `RAPID_MMM_CAUSALPY_PYTHON`
 Meridian needs a CPU with AVX2, so its environment may be on another
 machine.
 
+### All four engines in one comparison, step by step
+
+This is what it takes today to compare Meridian, PyMC-Marketing, Robyn
+and hb on your own data: two Python environments plus R, about thirteen
+commands, and five files written by hand. Phase 2 of v0.12 plans a
+config generator (`rapid-mmm init`) and exports that add themselves to
+`models.json`, which remove the hand-written files.
+
+On Windows, in PowerShell (on macOS or Linux use `python3.13 -m venv`
+and `.venv-…/bin/` instead of `py -3.13` and `.venv-…\Scripts\`):
+
+1. An environment for Meridian, hb and Robyn's Python side. Meridian
+   installs only on Python 3.12 or 3.13, and needs a CPU with AVX2:
+
+   ```powershell
+   py -3.13 -m venv .venv-meridian
+   .venv-meridian\Scripts\python.exe -m pip install "rapid-mmm[meridian,hb,robyn]"
+   ```
+
+2. A second environment for PyMC-Marketing, which can't share one with
+   Meridian:
+
+   ```powershell
+   py -3.13 -m venv .venv-pymc
+   .venv-pymc\Scripts\python.exe -m pip install "rapid-mmm[pymc]"
+   ```
+
+3. R 4.x from [r-project.org](https://www.r-project.org/), then Robyn in
+   R: `install.packages("Robyn")`.
+4. One config per engine, each in its own format, all pointing at the
+   same CSV: Meridian's `fit_config.json`, `pymc_config.json`,
+   `robyn_config.json` and `hb_config.json` (each is described in its
+   section below). Models fitted on different data are refused by
+   `compare_models`.
+5. Fit and export each engine:
+
+   ```powershell
+   .venv-meridian\Scripts\rapid-mmm-fit.exe --config fit_config.json --out results\meridian
+   .venv-pymc\Scripts\rapid-mmm-fit-pymc.exe --config pymc_config.json --out results\pymc
+   .venv-pymc\Scripts\rapid-mmm-export-pymc.exe --model results\pymc\pymc_model.nc --out results\pymc
+   .venv-meridian\Scripts\rapid-mmm-fit-robyn.exe --config robyn_config.json --out results\robyn --python .venv-meridian\Scripts\python.exe
+   .venv-meridian\Scripts\rapid-mmm-export-robyn.exe --model results\robyn\robyn_model --out results\robyn
+   .venv-meridian\Scripts\rapid-mmm-fit-hb.exe --config hb_config.json --out results\hb
+   .venv-meridian\Scripts\rapid-mmm-export-hb.exe --model results\hb\hb_model --out results\hb
+   ```
+
+6. `results\models.json`, by hand:
+   `{"meridian": "meridian", "pymc": "pymc", "robyn": "robyn", "hb": "hb"}`.
+7. Point the server at it: `MMM_DATA_DIR` set to `results`, in
+   `claude mcp add` or the Desktop config.
+
+PyMC-Marketing and hb run without a C compiler, slowly. Without AVX2
+(some laptops), run step 1's Meridian fit on Colab or a Linux machine and
+copy the export folder back.
+
 ### Fit and export with Meridian
 
 The exporter is an optional extra, because Meridian brings TensorFlow with it:
@@ -173,6 +228,24 @@ This fits the model, writes the export to `results/` and saves the fitted
 model next to it. The export includes the fit diagnostics behind
 `get_model_health`. A full fit with the default sampling settings is slow on
 a CPU; Colab with a GPU is the easy option.
+
+#### If this computer lacks AVX2
+
+On Intel and AMD processors, Meridian's libraries (JAX and TensorFlow)
+are built for CPUs with AVX2, an instruction set most processors since
+about 2013–2015 have. Without it they fail as they load, and on some
+systems the program is stopped outright. So `rapid-mmm-fit`,
+`rapid-mmm-export` and any other step that needs Meridian ask the CPU
+first: Windows through the system's processor-feature query, Linux
+through `/proc/cpuinfo`, macOS through `sysctl`. If AVX2 is missing they
+stop with a message before loading Meridian. Apple Silicon Macs aren't
+checked: Meridian's ARM builds don't use AVX2.
+
+Without AVX2 you still have two routes:
+- use PyMC-Marketing, Robyn or hb on this computer;
+- fit Meridian on Colab or a Linux machine with AVX2, then copy the export
+  folder back. The server only reads exports, so it works with Meridian
+  models on any CPU.
 
 **Hold out weeks** to see how the model predicts data it wasn't fitted on.
 Add a `holdout` block with date ranges, or a random share of geo-weeks:
@@ -497,6 +570,30 @@ y[g,t] = intercept[g] + trend[g]·t + seasonality(t) + controls[g,t]·c
 are relative to the config file. See
 [`data/hb/hb_config.json`](../data/hb/hb_config.json).
 
+#### Priors and the prior check
+
+These settings choose hb's priors. Everything except `prior_gate` sits
+inside `model_spec`:
+
+| Setting | Values | Default |
+|---|---|---|
+| `model_spec.saturation` | `"logistic"` or `"hill"` | `"logistic"` |
+| `model_spec.saturation_prior` | `"half_saturation"` (logistic only) or `"lam"` | `"half_saturation"` for logistic, `"lam"` for Hill |
+| `model_spec.effect_prior` | `"default"` (`effect_at_ref ~ HalfNormal(0.25)`) or `"roi"` (each channel's effect scaled so its ROI prior is LogNormal(0.2, 0.9), Meridian's default); `"roi"` needs the half-saturation logistic model | `"default"` |
+| `prior_gate` (top level, not in `model_spec`) | `true` or `false` | `false` |
+
+With `"prior_gate": true`, the fit first draws from the priors. It stops
+if media's share of revenue under them has a 90% interval outside 1% to
+30%; that limit was fixed before any fit and isn't adjusted. The check
+covers the half-saturation logistic model only. When the gate fails,
+change the priors (for example `"model_spec": {"effect_prior": "roi"}`)
+and read `prior_check.json` for each channel's implied ROI. For example:
+
+```json
+"model_spec": { "saturation": "logistic", "saturation_prior": "half_saturation", "effect_prior": "roi" },
+"prior_gate": true
+```
+
 **The export** has the usual national files (so an hb model joins
 `compare_models` and the benchmark like any other), plus a `geo` column on
 the summary, curves, draws and interactions; `interactions.csv` with
@@ -544,7 +641,7 @@ set); its holdout error is within 10% of the figure Meridian's
 
 ```
 data/
-  models.json                 the three sample models (Meridian first, the default) and the evidence
+  models.json                 sample A: three generated models (not fitted on data) and the evidence
   meridian_sample/            synthetic Meridian-format export
   pymc_sample/                synthetic PyMC-Marketing-format export
   robyn_sample/               synthetic Robyn-format export (15 models, not a posterior)

@@ -13,6 +13,23 @@ have the details. All data in the repo is synthetic.
 > v0.10.0.
 
 ## [Unreleased]
+- **Python 3.12 to 3.15.** `requires-python` is now `>=3.12`, and CI
+  tests 3.12, 3.13, 3.14 and 3.15 on Ubuntu and Windows. The server,
+  dashboard and report run on all four. Engine extras that can't install
+  on a version carry a marker: Meridian below 3.14, and PyMC-Marketing
+  and CausalPy below 3.15. On a newer Python such an extra installs
+  nothing, and its commands name the versions it needs and give the
+  commands for your install route (uv tool, uv environment, or pip on
+  Windows, macOS or Linux). `rapid-mmm[standard]` installs every extra
+  that can share one environment on the running Python.
+- **An AVX2 check before Meridian loads.** Meridian's libraries need a
+  CPU with AVX2, and without it their import fails with a message that
+  doesn't name the CPU. Rapid MMM now asks the CPU first (Windows, Linux
+  and macOS, Rosetta included). Without AVX2, the command or tool stops
+  and says what to do instead.
+- **A Docker image for the server and report.** A `Dockerfile` installs
+  `rapid-mmm[report]` from PyPI on Python 3.12 and runs the server as a
+  non-root user. It has no engines.
 - **Errors say what happened, why and what to do.** Every message a tool
   or command gives for a problem has those three parts. Tool errors now
   reach the MCP client as errors: before, most arrived as a bare "Error

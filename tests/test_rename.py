@@ -42,7 +42,10 @@ def test_new_package_import_does_not_warn():
 
 def test_both_commands_point_at_the_same_server():
     scripts = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["scripts"]
-    assert scripts["rapid-mmm-server"] == "rapid_mmm.server:main"
+    # v0.12: every command goes through the error boundary in rapid_mmm.commands.
+    assert scripts["rapid-mmm-server"] == "rapid_mmm.commands:server"
+    from rapid_mmm import commands
+    assert commands.COMMANDS["rapid-mmm-server"][:2] == ("server", "main")
     assert scripts["meridian-mcp"] == scripts["rapid-mmm-server"]
     assert all(v.startswith("rapid_mmm.") for v in scripts.values())
 

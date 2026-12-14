@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 from statistics import median
 
-from ..grades import ALSO_LABEL, REASON_WORDS, SET_BY_LABEL, also_limited_by
+from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by, client_words
 from ..health_rules import rhat_text
 from . import fmt, rules
 from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort
@@ -1080,12 +1080,13 @@ def deep_dives(f: Facts) -> list[Slide]:
         by_model = [[_ename(m), f"{fmt.ratio(ch.roi)}" + (f" ({fmt.ratio_range(*ch.roi_ci)})" if ch.roi_ci else ""),
                      ENGINE_COLOUR.get(m.engine, "#0B1F33")] for m, ch in rois]
         act = f.action(c)
-        sb = f.reasons(c)
-        sb = [REASON_WORDS.get(r, r) for r in sb]
-        also = [REASON_WORDS.get(r, r) for r in also_limited_by(inp.headline(c))]
-        grade_text = ((f"To raise the grade: {act}." if act else "")
-                      + (f" {SET_BY_LABEL.capitalize()}: {', '.join(sb)}." if sb else "")
-                      + (f" {ALSO_LABEL.capitalize()}: {', '.join(also)}." if also else ""))
+        # Client wording: one sentence per reason (grades.CLIENT_WORDS).
+        sb = [client_words(r) for r in f.reasons(c)]
+        also = [client_words(r) for r in also_limited_by(inp.headline(c))]
+        grade_text = " ".join(t for t in (
+            f"To raise the grade: {act}." if act else "",
+            f"{CLIENT_SET_BY_LABEL}: {' '.join(sb)}" if sb else "",
+            f"{CLIENT_ALSO_LABEL}: {' '.join(also)}" if also else "") if t)
         regions, regions_text = [], None
         if hb:
             rv = {geo: hb.results.for_geo(geo).channel_roi(c)["roi"] for geo in hb.results.list_geos()}

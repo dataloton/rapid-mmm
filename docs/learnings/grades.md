@@ -371,3 +371,25 @@ a fresh grading with them through `tests/grade_changes.py`. It allows
 changes to "set by", "what would raise it" and D's agreement components
 only, requires the changes the notes name, and fails on any change to a
 grade.
+
+## The report speaks client wording
+
+*2026-12-14, v0.12.* The report goes to the people who own the budget,
+so a deep dive no longer says "Set by: identifiability, model agreement,
+prior knowledge". It gives one sentence per reason from
+`grades.CLIENT_WORDS`, under "What limits this grade:" and "Also holding
+it back:". The grade tool, grades.json and the dashboard keep "set by"
+and "also limited by", because analysts read them.
+
+- A reason with no sentence stops the report build with an error that
+  names it. A slide never falls back to the analyst term.
+- `test_no_analyst_term_reaches_a_client_slide` bans kb, ESS, R-hat,
+  "not assessed", "holdout export", "held-back", "Set by:" and "Also
+  limited by:" on every slide of the four committed reports. A17 and A19
+  may name R-hat, because they explain it.
+- Ban a label with its colon. The first run caught A19's "Grades are set
+  by fixed rules", which is plain English, not the label.
+- The sentences are about four times longer than the old labels. The
+  deep dive lays them out in flow, so the regions block moves down: on
+  business E's longest (6 lines), the region tiles end at y = 655 of
+  900 and the bottom panels start at 706.

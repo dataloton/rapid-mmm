@@ -14,6 +14,7 @@ import math
 from statistics import median
 
 from ..compare import agreement_clause, agreement_tag, named_verdict
+from ..grades import CLIENT_WORDS
 from . import fmt, rules
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
 from .model import Slide
@@ -21,13 +22,9 @@ from .model import Slide
 CORR_FLAG = 0.8      # weekly spend correlation above which channels "move together"
 REGION_SPREAD = 0.03  # regional media shares further apart than this are worth a finding
 
-# Plain sub-sentences for why a grade is held down (grades' set_by reasons).
-WHY = {
-    "agreement": "The models disagree on its size.",
-    "identifiability": "Its spend moved too little, or too closely with other channels, to separate.",
-    "a shared blind spot": "Every model may share the same blind spot here.",
-    "experiment": "A test result holds it down.",
-}
+# Plain sub-sentences for why a grade is held down (grades' set_by reasons),
+# in the report's one client wording (grades.CLIENT_WORDS).
+WHY = {r: CLIENT_WORDS[r] for r in ("agreement", "identifiability", "a shared blind spot", "experiment")}
 # Knowledge-base entries, in words for a client.
 KB_WHY = {
     "flighted-channels-run-in-high-weeks": "It runs in high-sales weeks, so part of its credit may belong to the season.",

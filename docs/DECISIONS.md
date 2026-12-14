@@ -893,6 +893,13 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Also:** the cap that decides the grade is the main reason ("set by"). Every other cap that applies is listed as a secondary reason ("also limited by", `also_limited_by` in grades.json), so nothing true is hidden and a looser B cap never reads as the grade. Every surface uses the grading's two terms, from one place (`grades.SET_BY_LABEL`, `grades.ALSO_LABEL`): the grade tool's summary ("Set by" column, secondary caps in brackets), the report's channel deep dive ("Set by: …. Also limited by: …."; it said "Held by" before) and the dashboard (Channels table and curve card, only when a secondary cap applies).
 - **Effect:** no grade on businesses D or E changes (every unit was already C or D). Only "set by", "what would raise it" and the new "also limited by" name the missing checks. The committed grade files aren't regenerated.
 - **Where:** `grades.NOT_ASSESSED_CAP`, `grades.grade_channel`, `grades.data_level`, `grading.grade_dataset`; `docs/fitting_plans/phase3_evidence.md` (amendment); tests in `tests/test_grades.py` and `tests/grade_changes.py`.
+- **Changed 2026-12-14:** the report no longer uses the analyst terms. See the next decision.
+
+### The client report speaks client wording; the analyst surfaces keep theirs (2026-12-14)
+- **Decision:** the report gives each grade reason as one plain sentence from `grades.CLIENT_WORDS` (the wording I approved on 2026-12-14). Its labels are "What limits this grade:" and "Also holding it back:". grades.json, the MCP results and the dashboard keep "set by" and "also limited by", and the component names. A reason with no client wording stops the report build with an error naming it, so it can't reach a slide in analyst words. The front slides' one-line "why" uses the same sentences.
+- **Why:** the report goes to the people who own the budget. Terms like kb, "not assessed" or "set by" only mean something to the analyst.
+- **Test:** no slide of the four committed reports may contain kb, ESS, R-hat, "not assessed", "holdout export", "held-back", "Set by:" or "Also limited by:". A17 Model health and A19 Method & glossary may name R-hat, because they explain it. The labels are banned with their colon, because A19's "Grades are set by fixed rules" is plain English.
+- **Where:** `grades.CLIENT_WORDS`, `grades.client_words`, `report.appendix` (deep dive), `report.business.WHY`; tests `test_report.py::test_no_analyst_term_reaches_a_client_slide`, `test_the_analyst_term_check_catches_one`, `test_every_grade_reason_has_client_wording_and_an_unknown_one_stops_the_report`.
 
 ## Open (no decision yet)
 

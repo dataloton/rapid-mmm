@@ -509,6 +509,60 @@ ALSO_LABEL = "also limited by"
 REASON_WORDS = {"kb": "prior knowledge", "identifiability": "identifiability", "agreement": "model agreement",
                 "experiment": "a test result", "convergence": "convergence"}
 
+# The client report's wording (approved 2026-12-14). Only the report uses it:
+# grades.json, the MCP results and the dashboard keep the analyst terms above.
+CLIENT_SET_BY_LABEL = "What limits this grade"
+CLIENT_ALSO_LABEL = "Also holding it back"
+# One sentence per reason, keyed by the reason grades.json gives.
+CLIENT_WORDS = {
+    "identifiability": ("This channel's spend didn't change enough on its own, or moved too closely "
+                        "with other channels, for the models to separate its effect."),
+    "agreement": "The models disagree on how large its effect is.",
+    "kb": "Known patterns for this kind of channel suggest part of its credit may belong to other media.",
+    "experiment": "What the tests show so far limits how far the models can be trusted here.",
+    "convergence": "The model's estimate for this channel hasn't fully settled.",
+    "a validated experiment contradicts the model": ("A validated test contradicts the model, so the test "
+                                                     "result takes precedence."),
+    "a shared blind spot": ("All the models rely on the same assumption here, so their agreement doesn't "
+                            "confirm the result."),
+    "no experiment backing": "No test has confirmed it yet.",
+    "agreement not assessed: one healthy engine": ("Only one model passed its health checks, so there was "
+                                                   "nothing to compare it with."),
+    "agreement not assessed: the model failed health": ("This model failed its health checks, so it wasn't "
+                                                        "compared with the others."),
+    "the predictive check failed": "It didn't predict weeks the model hadn't seen well.",
+    "predictive check not assessed: the export has no holdout": (
+        "It hasn't been tested on weeks the model didn't see, because it was fitted on every available week."),
+    "predictive check not assessed: the export has no holdout predictive interval": (
+        "It hasn't been tested on weeks the model didn't see, because its results don't include a "
+        "forecast for those weeks."),
+    "Robyn": ("Robyn reports a spread across candidate models rather than a probability range, so its "
+              "figures stay directional."),
+    "the model failed health": "The model failed its health checks.",
+    "no component assessed": "None of the evidence checks could be run for this channel.",
+}
+# Reasons whose text after the colon varies, worded by their start.
+CLIENT_WORDS_BY_PREFIX = {
+    "convergence not assessed: ": ("The model's fitting checks weren't available, so we can't confirm its "
+                                   "estimate settled."),
+    # The rest of "agreement not assessed: ..." names a model fitted on a
+    # preprocessed, derived or different file (grading's left_out reasons).
+    "agreement not assessed: ": ("This model was fitted on a differently prepared version of the data, so "
+                                 "it wasn't compared with the others."),
+}
+
+
+def client_words(reason: str) -> str:
+    """The client sentence for a grade reason. A reason with no client
+    wording stops the report rather than reach a slide in analyst words."""
+    if reason in CLIENT_WORDS:
+        return CLIENT_WORDS[reason]
+    for prefix, words in CLIENT_WORDS_BY_PREFIX.items():
+        if reason.startswith(prefix):
+            return words
+    from .errors import InternalError
+    raise InternalError(f"the grade reason {reason!r} has no client wording (grades.CLIENT_WORDS)")
+
 
 def also_limited_by(h: Mapping) -> list[str]:
     """A headline's secondary reasons: caps that apply to the models setting

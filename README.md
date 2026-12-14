@@ -9,6 +9,8 @@
 engines, grades the evidence behind each answer, and closes the loop with
 experiments.**
 
+![A 30-second tour of the client report Rapid MMM builds: cover, executive summary, channel returns with evidence grades, engine agreement, diminishing returns, budget scenarios, experiments, regional returns and a channel deep dive, on synthetic sample data (business E)](docs/assets/rapid-mmm-report-tour.gif)
+
 It is a local [MCP](https://modelcontextprotocol.io) server, so Claude
 Desktop, Claude Code or any other MCP client can use it.
 
@@ -330,7 +332,11 @@ people who own the budget, as HTML and PDF. It covers the executive
 summary, channel returns with their evidence grades, engine agreement,
 diminishing returns, budget scenarios, the tests to run next, and an
 appendix with regions, channel deep dives and model health. It needs the
-`report` extra. In a clone, business E's report is one command:
+`report` extra.
+
+![Nine slides of one Rapid MMM client report in a grid, from the executive summary to a channel deep dive, on synthetic sample data (business E)](docs/assets/rapid-mmm-report-grid-3x3.png)
+
+In a clone, business E's report is one command:
 
 ```bash
 rapid-mmm-report --run data/business_e/report.json --out results/report

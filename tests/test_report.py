@@ -259,8 +259,63 @@ def test_the_deep_dive_shows_the_deciding_cap_and_the_others(tmp_path):
     rep = build_report(dst / "report.json")
     tv = [s for s in rep.slides if s.kind == "deepdive" and s.headline.startswith("TV")]
     assert len(tv) == 1 and tv[0].data["grade"] == "C", [s.headline for s in rep.slides if s.kind == "deepdive"]
-    assert (f"Set by: {TWO_CAPS_MAIN}. Also limited by: {TWO_CAPS_ALSO}."
+    from rapid_mmm.grades import client_words
+    assert (f"What limits this grade: {client_words(TWO_CAPS_MAIN)} "
+            f"Also holding it back: {client_words(TWO_CAPS_ALSO)}"
             in tv[0].data["grade_text"]), tv[0].data["grade_text"]
+
+
+# v0.12, approved 2026-12-14: client slides speak the client wording. These
+# terms belong to the analyst surfaces (grades.json, MCP, dashboard).
+# The two labels are banned with their colon: "Grades are set by fixed rules"
+# (A19) is plain English, not the analyst label.
+ANALYST_TERMS = [r"\bkb\b", r"\bESS\b", r"R-hat", r"not assessed", r"holdout export", r"Set by:",
+                 r"Also limited by:", r"held-back"]
+# A17 and A19 explain R-hat, so they may name it (item D, approved 2026-12-14).
+MAY_NAME_RHAT = ("A17 · MODEL HEALTH", "A19 · METHOD & GLOSSARY")
+
+
+def analyst_terms_on(rep) -> list[tuple[str, str, str]]:
+    hits = []
+    for s in rep.slides:
+        for t in texts(s):
+            for term in ANALYST_TERMS:
+                if term == "R-hat" and s.kicker in MAY_NAME_RHAT:
+                    continue
+                if re.search(term, t, 0 if term == r"\bESS\b" else re.I):
+                    hits.append((s.kicker, term, t[:120]))
+    return hits
+
+
+@pytest.mark.parametrize("name", list(RUNS))
+def test_no_analyst_term_reaches_a_client_slide(reports, name):
+    assert analyst_terms_on(reports[name]) == []
+
+
+def test_the_analyst_term_check_catches_one():
+    from rapid_mmm.report.model import Report, Slide
+    bad = Slide("deepdive", "appendix", "A8 · TV", "TV", "r", data={"grade_text": "Set by: kb."})
+    rhat = Slide("table", "appendix", "A17 · MODEL HEALTH", "h", "r", data={"t": "Max R-hat 1.02, ESS 90"})
+    hits = analyst_terms_on(Report(meta={}, slides=[bad, rhat]))
+    assert {(k, t) for k, t, _ in hits} == {("A8 · TV", "Set by:"), ("A8 · TV", r"\bkb\b"),
+                                           ("A17 · MODEL HEALTH", r"\bESS\b")}
+
+
+def test_every_grade_reason_has_client_wording_and_an_unknown_one_stops_the_report():
+    from rapid_mmm.errors import InternalError
+    from rapid_mmm.grades import CLIENT_WORDS, client_words
+    for g in ("business_d", "business_e"):
+        grades = json.loads((ROOT / "data" / g / "grades.json").read_text(encoding="utf-8"))
+        for m in grades["models"].values():
+            for row in (m.get("channels") or {}).values():
+                for r in (row.get("set_by") or []) + (row.get("also_limited_by") or []):
+                    assert client_words(r)
+    assert client_words("convergence not assessed: no sampler status") != client_words(
+        "agreement not assessed: meridian_11c was fitted on a preprocessed file")
+    assert all(w.endswith(".") for w in CLIENT_WORDS.values())
+    with pytest.raises(InternalError, match="no client wording"):
+        client_words("a reason nobody wrote")
+
 
 def test_an_outlier_with_nothing_agreeing_ends_on_the_test(tmp_path):
     s = _diverge(_e_regraded(tmp_path, False))

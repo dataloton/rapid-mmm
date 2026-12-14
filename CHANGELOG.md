@@ -45,8 +45,12 @@ have the details. All data in the repo is synthetic.
   it ("set by"), and now lists every other cap that applies as "also
   limited by" (`also_limited_by` in grades.json), so nothing true is
   hidden and a looser cap never reads as the grade. The grade tool's
-  summary, the report's channel deep dive ("Held by" before) and the
-  dashboard use the same two terms.
+  summary and the dashboard use these two terms.
+- **The client report speaks plain language.** A channel deep dive gives
+  each reason as one sentence under "What limits this grade" and "Also
+  holding it back". Before, it said "Held by:" and listed terms such as
+  "identifiability" and "prior knowledge". A test keeps analyst terms
+  off the slides.
 - **A readable Evidence column on phones.** On screens under 768 px, the
   dashboard's Evidence column keeps at least 35 characters a line while
   the table scrolls sideways. Before, it was a sliver about 107 px wide.

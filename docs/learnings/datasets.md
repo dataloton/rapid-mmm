@@ -201,3 +201,27 @@ demonstration only". 0.11's `compare_models` compared them without
 saying the same data couldn't be confirmed. Now, when no model records a
 fingerprint, it says so, and for generated models it names them. Business
 C, whose models were fitted, is the default.
+
+## Awkward files: one problem each, from a generator
+
+*2026-12-14, v0.12.* To see what each command and tool does with a file a
+real business would send, `scripts/make_messy_data.py` writes six copies
+of business C's weekly data, each with exactly one problem: 8 repeated
+region-weeks, shuffled rows, 4 missing weeks, numbers as text with
+thousands commas, the last 12 weeks only, and a spend column named
+`<b>tv</b>`. One problem per file, so a wrong result has one cause. The
+seed, the counts and the column name are fixed in the script; the CSVs go
+to the git-ignored `results/messy_data/` with a manifest of hashes, and
+`tests/test_messy_data.py` holds each file to its one problem.
+
+Two things about running paths on them:
+
+- **Run the unchanged file through the same harness first.** Every result
+  is then read as a difference from that baseline, and a harness mistake
+  shows up there instead of as a finding.
+- **A changed data file beside finished fits is refused before it is
+  read.** With an awkward file put in place of the sample's `weekly.csv`,
+  `compare_models` and `grade_models` stop at the same-data check
+  (Meridian's derivation note no longer rebuilds), which is right, and
+  which hides what grading does with the file. To reach that path, grade
+  the three models that carry no derivation note.

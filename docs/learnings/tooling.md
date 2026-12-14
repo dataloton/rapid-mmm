@@ -1076,3 +1076,20 @@ chose refusal over a warning: a number in the answer is read, a warning
 beside it often isn't, and the data check already calls this blocking. A
 missing week is never filled in, since its spend and sales aren't known.
 Business C's and D's committed panels load as before.
+
+**`init` runs the data check on what it wrote.** It wrote four configs
+for a file with repeated rows, missing weeks or 12 weeks of history, and
+its last line named `rapid-mmm check` as the next step: the file was
+accepted unless the user ran a second command. It now runs the check
+itself (through `init._data_check`, one function a test can replace) and
+prints the verdict; for a blocked file it lists each blocking finding and
+exits 1, the status `check` gives the same file. I kept the configs
+written in that case: they hold the column roles, which a blocked file
+doesn't make wrong, so the fix is to the data file and the next step is
+`check`, not `init --force`. Without numpy and pandas the check can't
+run, and `init` says that and gives the install command, never "passed".
+The init tests that are about the files get a canned passing answer from
+an autouse fixture; the tests of the check ask for the real function,
+saved at import (the lesson from the doctor tests). I showed they can
+fail twice: against `init` as it was, and with the blocking branch
+switched off.

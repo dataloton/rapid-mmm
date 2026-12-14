@@ -30,6 +30,27 @@ ROLES = ["--date", "date", "--outcome", "revenue", "--geo", "geo",
          "--channels", "tv_spend", "search_spend=paid_search", "social_spend", "--controls", "promo"]
 
 
+REAL_DATA_CHECK = getattr(init, "_data_check", None)
+PASSING = {"verdict": "ready with caution", "checks": [],
+           "summary": ["The data can be modelled with caution: 1 finding(s) to weigh, none blocking."]}
+
+
+@pytest.fixture(autouse=True)
+def _quick_check(monkeypatch):
+    """init runs the data check after writing. The tests of what it writes
+    don't need pandas for that, so they get a passing answer; the tests of
+    the check itself ask for `real_check`."""
+    if REAL_DATA_CHECK is not None:
+        monkeypatch.setattr(init, "_data_check", lambda config: PASSING)
+
+
+@pytest.fixture
+def real_check(monkeypatch):
+    pytest.importorskip("pandas")
+    assert REAL_DATA_CHECK is not None, "rapid-mmm init has no data check to run"
+    monkeypatch.setattr(init, "_data_check", REAL_DATA_CHECK)
+
+
 def call(*argv) -> tuple[int, str]:
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
@@ -391,3 +412,74 @@ def test_doctor_says_plainly_when_a_configs_csv_is_gone(made, monkeypatch):
         assert f"{engine}.json" in out
     assert out.count("no longer there") >= 3 and str(made["csv"].resolve()) in out
     assert "rapid-mmm init" in out                         # the way to point the configs at it again
+
+
+# ------------------------------------------------- the data check after writing
+#
+# init wrote configs for a file with repeated rows, missing weeks or 12 weeks
+# of history and said nothing: the user learnt of it only if they ran check.
+# It now runs the data check on the config it just wrote and says what blocks.
+
+def awkward(tmp_path, name: str) -> Path:
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(
+        "make_messy_data", Path(__file__).resolve().parents[1] / "scripts" / "make_messy_data.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.make(tmp_path / "awkward")
+    return tmp_path / "awkward" / f"{name}.csv"
+
+
+CHECK_ROLES = ["--date", "date", "--outcome", "revenue", "--geo", "geo",
+               "--channels", "tv_spend", "search_spend", "social_spend", "--controls", "promo"]
+
+
+@pytest.mark.parametrize("name, finding", [
+    ("duplicate_dates", "8 repeated geo-week row(s)"),
+    ("missing_weeks", "Dates are not weekly"),
+    ("short_history", "12 weeks of history: too short"),
+])
+def test_a_file_the_data_check_blocks_is_said_to_be_not_ready(real_check, tmp_path, name, finding):
+    out = tmp_path / "models"
+    code, text = call("init", awkward(tmp_path, name), *CHECK_ROLES, "--out", out)
+    assert code == 1                                        # as rapid-mmm check: a script can stop here
+    assert "not ready" in text and finding in text
+    assert sorted(p.name for p in (out / "configs").iterdir()) == [
+        "hb.json", "meridian.json", "pymc.json", "robyn.json"]      # the configs are written and listed
+    assert "Made:" in text and str(out / "configs" / "hb.json") in text
+    last = text.strip().splitlines()[-1]
+    assert last.startswith("Next:") and "fix" in last and "rapid-mmm check" in last
+
+
+def test_a_file_that_passes_says_so_with_the_verdict(real_check, data, tmp_path):
+    code, text = call("init", data, *CHECK_ROLES, "--out", tmp_path / "models")
+    assert code == 0
+    assert "Data check: The data can be modelled with caution: 4 finding(s) to weigh, none blocking." in text
+    assert "not ready" not in text
+    assert "rapid-mmm check" in text.strip().splitlines()[-1]     # where each finding is
+
+
+def test_shuffled_rows_pass_like_the_same_rows_in_order(real_check, data, tmp_path):
+    in_order = call("init", data, *CHECK_ROLES, "--out", tmp_path / "a")[1]
+    shuffled = call("init", awkward(tmp_path, "unsorted_dates"), *CHECK_ROLES, "--out", tmp_path / "b")
+    assert shuffled[0] == 0
+    line = next(x for x in in_order.splitlines() if x.startswith("Data check:"))
+    assert line in shuffled[1]
+
+
+def test_without_the_diagnose_extra_init_says_the_check_wasnt_run(data, tmp_path, monkeypatch):
+    monkeypatch.setattr(init, "_data_check", lambda config: None)
+    code, text = call("init", data, *CHECK_ROLES, "--out", tmp_path / "models")
+    assert code == 0
+    assert "The data check wasn't run" in text and errors.install_command("diagnose") in text
+    assert "rapid-mmm check" in text.strip().splitlines()[-1]
+
+
+def test_a_check_that_cant_run_still_leaves_the_list_of_what_was_made(data, tmp_path, monkeypatch):
+    def broken(config):
+        raise errors.UserValueError(what="the data file has no week 3.", why="w.", next_step="add it.")
+    monkeypatch.setattr(init, "_data_check", broken)
+    code, text = call("init", data, *CHECK_ROLES, "--out", tmp_path / "models")
+    assert code == 1
+    assert "the data file has no week 3." in text and "What to do: add it." in text
+    assert "Made:" in text and text.strip().splitlines()[-1].startswith("Next:")

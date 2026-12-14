@@ -125,6 +125,13 @@ have the details. All data in the repo is synthetic.
   `rapid-mmm report`. The message names the column, the first such value
   and its row, and says how to save the file. Before, these paths stopped
   with an internal error, and `init` accepted the file.
+- **`rapid-mmm init` checks the data it was given.** After writing the
+  configs it runs the data check and prints the verdict. A file that
+  isn't ready (repeated rows, missing weeks, a 12-week history) gets each
+  blocking finding listed and exit status 1; the configs are still
+  written, since the column roles stay right. Before, `init` accepted
+  such a file without a word. Without the `diagnose` extra it says the
+  check wasn't run and how to add it.
 - **The experiment tools refuse a history with missing weeks.**
   `design_experiment`, `recommend_next_measurement` and
   `analyze_experiment` count weeks by their position in the geo data, so

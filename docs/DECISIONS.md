@@ -947,7 +947,8 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **`report` refuses** a run file that isn't there and a format other than html or pdf before anything is built (the old command reports the first from inside the build and ignores an unknown format).
 - **`server` prints nothing on standard output:** that is the channel the app reads, so one line of mine there breaks the connection. Its one message (a three-part `Notice`: started, why nothing more is printed, how to stop and register it) goes to standard error, and it has no end block: the stated exception to "every subcommand ends with what was made". `connect` keeps registering `rapid-mmm-server`'s full path, not `rapid-mmm server`.
 - **Rejected:** removing the old commands (people's scripts and the registered server entries use them); a `fit` subcommand in this item (not asked for; the fit and export commands keep their names).
-- **Not tested:** `report` against the real report (its two functions are replaced in the tests; the report has its own), and `server` against a real app.
+- **Tested by hand, 2026-12-14:** `rapid-mmm report` on the packaged sample's run file, from a wheel of this checkout with the `report` extra in a scratch environment on Windows (Python 3.12): exit 0 in 27 s, a 45-page PDF and an HTML file with 45 slides. Its two functions are replaced in the automated tests; the report has its own.
+- **Not tested:** `server` against a real app.
 - **Where:** `src/rapid_mmm/cli/wrappers.py`, `cli/__init__.py`; `docs/commands.md`; tests `tests/test_cli_wrappers.py`.
 
 ## Open (no decision yet)

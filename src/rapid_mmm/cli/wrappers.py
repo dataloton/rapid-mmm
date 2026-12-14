@@ -166,7 +166,8 @@ def main_report(argv: list[str] | None = None) -> int:
             what=f"the run file {run} isn't there.",
             why="the report is built from a run file (report.json) that names the models and data.",
             next_step="check the path. The sample's run file is the pattern: rapid-mmm doctor says "
-                      "where the sample models are, and report.json is beside them.")
+                      "where the sample models are, and workspace.json beside them names the run "
+                      "file (report_run).")
     formats = tuple(x.strip() for x in a.formats.split(",") if x.strip())
     unknown = [f for f in formats if f not in REPORT_FORMATS]
     if unknown or not formats:

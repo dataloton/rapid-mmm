@@ -277,6 +277,16 @@ def test_report_refusals_have_three_parts(capsys, fake_report, tmp_path, argv, s
     assert "run" not in fake_report                                   # nothing was built
 
 
+def test_the_missing_run_file_hint_points_at_a_file_the_sample_really_has(capsys, fake_report, tmp_path):
+    """The hint first said "report.json is beside them"; the packaged sample
+    has a dated run file that its workspace.json names."""
+    from rapid_mmm.models import DEFAULT_DATA_DIR
+    _, out, err = run(capsys, "report", tmp_path / "none.json")
+    assert "workspace.json" in out + err and "report_run" in out + err
+    workspace = json.loads((DEFAULT_DATA_DIR / "workspace.json").read_text(encoding="utf-8"))
+    assert (DEFAULT_DATA_DIR / workspace["report_run"]).is_file()
+
+
 def test_report_without_its_extra_gives_the_install_command(capsys, monkeypatch, tmp_path):
     def missing(extra, for_what):
         raise errors.missing_extra(extra, for_what)

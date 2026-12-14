@@ -134,15 +134,21 @@ class Pool:
 def pooled(deltas: dict[str, list[float]]) -> dict:
     """Median and 90% range of draws pooled across engines, each engine
     weighted equally whatever its number of draws; each engine's median;
-    and the weighted share of draws above zero."""
-    pts = []
-    k = len(deltas)
-    for vals in deltas.values():
-        w = 1 / (k * len(vals))
-        pts += [(v, w) for v in vals]
-    pts.sort()
+    and the weighted share of draws above zero.
 
-    def wq(q):
+    An engine without draws (one value, its point estimate) counts in the
+    median but not in the 90% range or the share above zero: one point
+    would narrow the range without saying so (v0.12). ``no_range`` names
+    those engines; with no engine left, ``ci`` is None."""
+    def weighted(groups):
+        pts = []
+        for vals in groups:
+            w = 1 / (len(groups) * len(vals))
+            pts += [(v, w) for v in vals]
+        pts.sort()
+        return pts
+
+    def wq(pts, q):
         acc = 0.0
         for v, w in pts:
             acc += w
@@ -150,9 +156,13 @@ def pooled(deltas: dict[str, list[float]]) -> dict:
                 return v
         return pts[-1][0]
 
-    return {"median": wq(0.5), "ci": [wq(TAIL), wq(1 - TAIL)],
+    every = weighted(list(deltas.values()))
+    ranged = [v for v in deltas.values() if len(v) > 1]
+    rp = weighted(ranged) if ranged else []
+    return {"median": wq(every, 0.5), "ci": [wq(rp, TAIL), wq(rp, 1 - TAIL)] if rp else None,
             "by_engine": {key: quantile(v, 0.5) for key, v in deltas.items()},
-            "share_positive": sum(w for v, w in pts if v > 0)}
+            "share_positive": sum(w for v, w in rp if v > 0) if rp else None,
+            "no_range": [key for key, v in deltas.items() if len(v) <= 1]}
 
 
 # ------------------------------------------------------------ constraints
@@ -792,11 +802,17 @@ def widens(pool: Pool, preset: dict, cons: Constraints, item: str) -> bool:
     return False
 
 
+def _profit_ci(rev: dict, margin: float, spend_change: float):
+    """The profit range from the revenue range; None when no engine gives a range."""
+    ci = rev["ci"]
+    return None if ci is None else [margin * ci[0] - spend_change, margin * ci[1] - spend_change]
+
+
 def _with_profit(rev: dict, margin: float, spend_change: float) -> dict:
+    ci = rev["ci"]
     return {"revenue": rev, "profit": {
-        "median": margin * rev["median"] - spend_change,
-        "ci": [margin * rev["ci"][0] - spend_change, margin * rev["ci"][1] - spend_change]},
-        "measurable": rev["ci"][0] > 0 or rev["ci"][1] < 0}
+        "median": margin * rev["median"] - spend_change, "ci": _profit_ci(rev, margin, spend_change)},
+        "measurable": ci is not None and (ci[0] > 0 or ci[1] < 0)}
 
 
 def _scored(pool: Pool, plan: dict, unalloc: float, margin: float) -> dict:
@@ -806,8 +822,7 @@ def _scored(pool: Pool, plan: dict, unalloc: float, margin: float) -> dict:
     rows["spend_change"] = rows["total"] - sum(pool.current.values())
     rows["profit_change"] = {
         "median": margin * rev["median"] - rows["spend_change"],
-        "ci": [margin * rev["ci"][0] - rows["spend_change"],
-               margin * rev["ci"][1] - rows["spend_change"]]}
+        "ci": _profit_ci(rev, margin, rows["spend_change"])}
     rows["extrapolation"] = extrapolation(pool, plan)
     return rows
 

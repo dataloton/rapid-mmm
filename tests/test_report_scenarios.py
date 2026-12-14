@@ -473,3 +473,17 @@ def test_the_scope_check_catches_a_regional_card_on_the_national_baseline(monkey
     probs, _ = scope_problems(f, slides)
     assert probs and all("BUDGET SCENARIOS · " in p and "ALL REGIONS" not in p for p in probs)
     assert any("against atlantic spend" in p for p in probs), probs[:3]
+
+
+def test_an_engine_without_draws_never_narrows_the_pooled_range():
+    """Sweep HIGH 35: an engine without draws gave its point value as one
+    draw, so the pooled "90%" range narrowed without saying so (v0.12)."""
+    ranged = {"a": [float(v) for v in range(1, 101)]}
+    alone = S.pooled(ranged)
+    both = S.pooled({**ranged, "b": [50.5]})
+    assert both["ci"] == alone["ci"] and both["share_positive"] == alone["share_positive"]
+    assert both["no_range"] == ["b"] and alone["no_range"] == []
+    none = S.pooled({"b": [50.5], "c": [10.0]})
+    assert none["ci"] is None and none["share_positive"] is None and none["median"] in (10.0, 50.5)
+    from rapid_mmm.report.appendix import _range_text
+    assert _range_text(None) == "no range"

@@ -427,6 +427,35 @@ that draws the chip, so no slide shows it unexplained.
   layout test checks the heading starts below both, on a graded and an
   ungraded run, with real, empty and one-line grade text.
 
+## A single estimate never stands in for a range
+
+*2026-12-14, v0.12.* Sweep HIGH 22, 26, 27, 29, 31 and 35 were one
+pattern: a claim made on less than it says.
+
+- `m.roi_ci or [m.roi, m.roi]` made a point estimate its own 90% range,
+  so "pays back" and "Media drives revenue" could rest on single
+  estimates. A point can't confirm a range claim, but a point on the
+  other side is still evidence against it, so it counts against and
+  never for (`Facts.all_above`, `all_below`). The test makes every model
+  point-only with estimates of 10 per $1, well clear of breakeven: the
+  old code said "pays back".
+- In the pooled scenario ranges one point is one draw with an engine's
+  whole weight, so a single estimate pulled the 5% and 95% points in.
+  On 1–100 plus a point at 50.5 the range went from 5–95 to 10–90.
+- Robyn's draws are its candidate models (learnings: engines), so every
+  slide that calls a range "90%" and shows Robyn's says what its range
+  is. The test checks each such slide says it exactly when Robyn is in
+  the deck.
+- "undefined R-hat fails" sat beside Robyn's "undefined" cell while its
+  status was REVIEW. Robyn has no sampler: "not applicable".
+- The data note was written only for a check that passed, so the slide
+  was silent exactly when the data didn't check out. The caveat
+  "confirms the direction" was written whatever the range, beside a
+  headline saying the test can't tell its effect from zero.
+- No committed run has a model without draws, so the business C, its
+  earlier run and sample A snapshots change only in Robyn's notes and
+  R-hat cell; D and E don't change.
+
 ## A health check that can't be done is "not assessed"
 
 v0.12, from the "missing equals fine" sweep. Seven places turned a

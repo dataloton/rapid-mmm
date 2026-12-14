@@ -2,13 +2,12 @@
  "meta": {
   "client": "Business C",
   "models": [
+   "hb_tuned",
    "pymc_before",
    "meridian_before",
    "robyn_before"
   ],
-  "left_out": {
-   "hb_before": "FAIL"
-  },
+  "left_out": {},
   "margin": 0.4,
   "currency": "USD"
  },
@@ -45,8 +44,8 @@
       ]
      ]
     ],
-    "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
-    "meta": "Period Jul 2024 – Jun 2026 · 104 weeks · 3 channels · USD",
+    "subtitle": "Four independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
+    "meta": "Period Jul 2024 – Jun 2026 · 104 weeks · 16 regions · 3 channels · USD",
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
@@ -128,7 +127,7 @@
      {
       "label": "Revenue per $1 of media",
       "value": "0.61–4.36",
-      "sub": "across three models",
+      "sub": "across four models",
       "warn": false
      },
      {
@@ -146,21 +145,22 @@
     ],
     "findings": [
      {
-      "grade": null,
+      "grade": "C",
       "head": "Paid search is likely the strongest channel: 0.6–9.2 per $1 in every model.",
-      "sub": ""
+      "sub": "This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect."
      },
      {
-      "grade": null,
-      "head": "TV, your biggest budget (37%), likely returns 0.70–1.31 per $1, below profit breakeven in every model.",
-      "sub": ""
+      "grade": "D",
+      "head": "TV, your biggest budget (37%), returns 0.70–1.31 per $1, below profit breakeven in every model, but it is not decision-grade.",
+      "sub": "First in line for a test before it is trimmed."
      }
     ],
     "decision": {
      "value": "Hold the channel split this quarter.",
      "note": "Moving budget now would rest on numbers no model can yet stand behind.",
      "steps": [
-      "Re-run the models when the next quarter's data is in."
+      "Test TV in matched regions.",
+      "Re-run the models once the test reads out."
      ]
     },
     "footer": [
@@ -179,7 +179,7 @@
    "kind": "questions",
    "section": "business",
    "kicker": "YOUR QUESTIONS",
-   "headline": "One of five questions is answered now; the other four have a path to yes.",
+   "headline": "Two of five questions are answered now; the other three have a path to yes.",
    "headline_rule": "questions.count_yes",
    "data": {
     "questions": [
@@ -192,26 +192,26 @@
      {
       "q": "Does media pay back in profit at a 40% margin?",
       "a": "Partly",
-      "text": "Breakeven is 2.50. Two models sit above it, one below.",
+      "text": "Breakeven is 2.50. Two models sit above it, two below.",
       "path": "Confirm the margin, then one channel test narrows the range."
      },
      {
       "q": "Which channels deserve more budget?",
       "a": "Not yet",
       "text": "Paid search looks strongest, but no channel is graded A or B.",
-      "path": null
+      "path": "Next steps to a B: a TV test."
      },
      {
       "q": "Which channels should get less?",
       "a": "Not yet",
-      "text": "TV sit below profit breakeven in every model, graded ungraded.",
+      "text": "TV sits below profit breakeven in every model, graded D.",
       "path": "Test before trimming: a low C can still turn out to be wrong."
      },
      {
       "q": "What should we test next?",
-      "a": "Not yet",
-      "text": "No channel's grade is held down by something only a test can fix.",
-      "path": "Planned spend variation comes first."
+      "a": "Yes",
+      "text": "TV: 37% of spend, graded D, and a test is the only way to raise its grade.",
+      "path": null
      }
     ],
     "footer": [
@@ -230,33 +230,39 @@
    "kind": "top10",
    "section": "business",
    "kicker": "TOP 10 FINDINGS",
-   "headline": "Four things the models say, each with how far to trust it.",
+   "headline": "Five things the models say, each with how far to trust it.",
    "headline_rule": "top10.count",
    "data": {
     "findings": [
      {
       "grade": null,
-      "head": "Media drove 7%–48% of revenue, 0.61–4.36 per $1 across three models.",
+      "head": "Media drove 7%–48% of revenue, 0.61–4.36 per $1 across four models.",
       "sub": "Around profit breakeven at a 40% margin.",
       "n": "01"
      },
      {
-      "grade": null,
+      "grade": "C",
       "head": "Paid search is likely the strongest channel: 0.6–9.2 per $1 in every model.",
-      "sub": "",
+      "sub": "This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect.",
       "n": "02"
      },
      {
-      "grade": null,
-      "head": "TV, your biggest budget (37%), likely returns 0.70–1.31 per $1, below profit breakeven in every model.",
+      "grade": "D",
+      "head": "TV, your biggest budget (37%), returns 0.70–1.31 per $1, below profit breakeven in every model, but it is not decision-grade.",
       "sub": "The next dollar returns 0.49–0.88 per $1, less than it costs.",
       "n": "03"
      },
      {
-      "grade": null,
+      "grade": "C",
       "head": "Paid search ranges from 0.6 to 9.2 per $1 depending on the model.",
       "sub": "Don't act on any single number for it.",
       "n": "04"
+     },
+     {
+      "grade": null,
+      "head": "Media's share of revenue is highest in G02 (19%) and lowest in G11 (15%).",
+      "sub": "Regional splits are worth testing before national moves. From the Hierarchical Bayesian model, the one with regions.",
+      "n": "05"
      }
     ],
     "footer": [
@@ -568,7 +574,7 @@
    "kind": "returns",
    "section": "business",
    "kicker": "CHANNEL RETURNS",
-   "headline": "TV likely falls short in every model.",
+   "headline": "TV falls short in every model, but is not decision-grade.",
    "headline_rule": "returns.breakeven_every_model",
    "data": {
     "chart": "range_rows",
@@ -577,8 +583,15 @@
       "channel": "TV",
       "share": "37%",
       "share_value": 0.36639967895315584,
-      "grade": null,
+      "grade": "D",
       "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 1.1717002746949368,
+        "lo": 1.039294514582832,
+        "hi": 1.3297538671347529
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -606,8 +619,15 @@
       "channel": "Paid search",
       "share": "35%",
       "share_value": 0.3483606398577239,
-      "grade": null,
+      "grade": "C",
       "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 1.6744461402466628,
+        "lo": 0.15735896103869362,
+        "hi": 3.4731160799075758
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -635,8 +655,15 @@
       "channel": "Paid social",
       "share": "29%",
       "share_value": 0.28523968118912024,
-      "grade": null,
+      "grade": "C",
       "models": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "mid": 1.25089498328393,
+        "lo": 0.18709082251442521,
+        "hi": 3.4811792864911317
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -698,6 +725,10 @@
     ],
     "legend": [
      [
+      "Hierarchical Bayesian",
+      "#0F766E"
+     ],
+     [
       "PyMC-Marketing",
       "#6D28D9"
      ],
@@ -752,30 +783,30 @@
      {
       "channel": "TV",
       "spend": 418908.34,
-      "roi": 1.04112821948114,
-      "revenue": 436137.29415000003,
-      "grade": null,
-      "label": "TV 1.0",
+      "roi": 1.1064142470880385,
+      "revenue": 463486.15560000006,
+      "grade": "D",
+      "label": "TV 1.1",
       "faded": true,
-      "dashed": false
+      "dashed": true
      },
      {
       "channel": "Paid search",
       "spend": 398284.13,
-      "roi": 6.481883873580401,
-      "revenue": 2581631.47935,
-      "grade": null,
-      "label": "Paid search 6.5",
+      "roi": 4.078165006913531,
+      "revenue": 1624268.401775,
+      "grade": "C",
+      "label": "Paid search 4.1",
       "faded": true,
       "dashed": false
      },
      {
       "channel": "Paid social",
       "spend": 326117.32,
-      "roi": 1.8224226304509061,
-      "revenue": 594323.5841499999,
-      "grade": null,
-      "label": "Paid social 1.8",
+      "roi": 1.536658806867418,
+      "revenue": 501131.05185,
+      "grade": "C",
+      "label": "Paid social 1.5",
       "faded": true,
       "dashed": false
      }
@@ -860,7 +891,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "The models' ranges are too wide to compare on any channel; tests have to decide.",
+   "headline": "The models diverge on TV: the channel where a test, not a model, has to decide.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -868,10 +899,15 @@
      {
       "channel": "TV",
       "tag": [
-       "not compared",
-       "#64748B"
+       "diverge",
+       "#DC2626"
       ],
       "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 1.1717002746949368
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -892,10 +928,15 @@
      {
       "channel": "Paid search",
       "tag": [
-       "not compared",
+       "too wide to compare",
        "#64748B"
       ],
       "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 1.6744461402466628
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -916,10 +957,15 @@
      {
       "channel": "Paid social",
       "tag": [
-       "not compared",
+       "too wide to compare",
        "#64748B"
       ],
       "points": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "value": 1.25089498328393
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -969,6 +1015,10 @@
     "xlabel": "Revenue per $1, most likely value per model (log scale)",
     "legend": [
      [
+      "Hierarchical Bayesian",
+      "#0F766E"
+     ],
+     [
       "PyMC-Marketing",
       "#6D28D9"
      ],
@@ -998,8 +1048,8 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / too wide to compare: the grades' agreement rule on the models' 90% ranges.",
-    "Data note: Meridian was fitted on meridian_weekly.csv (a5d950579b22), which is weekly.csv (9646150f64c4) plus a constant population column (= 1), rebuilt and checked, so it is the same data."
+    "Diverge / agree / too wide to compare: fixed rules in the grades that check the models' 90% ranges against each other.",
+    "Data note: Meridian's input was rebuilt from the same data and checked."
    ],
    "banner": null,
    "dark": false
@@ -1008,15 +1058,105 @@
    "kind": "curves",
    "section": "business",
    "kicker": "DIMINISHING RETURNS",
-   "headline": "The next dollar of paid search still returns about $2; the next dollar of TV returns about 84 cents.",
+   "headline": "The next dollar of paid search still returns about $1; the next dollar of TV returns about 73 cents.",
    "headline_rule": "curves.next_dollar",
    "data": {
     "panels": [
      {
       "chart": "line_xy",
       "channel": "Paid search",
-      "grade": null,
+      "grade": "C",
       "lines": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "x": [
+         0.0,
+         29871.309750000004,
+         59742.61950000001,
+         89613.92925000002,
+         119485.23900000002,
+         149356.54875000002,
+         179227.85850000003,
+         209099.16825000002,
+         238970.47800000003,
+         268841.78775,
+         298713.09750000003,
+         328584.40725000005,
+         358455.71700000006,
+         388327.0267500001,
+         418198.33650000003,
+         448069.64625000005,
+         477940.95600000006,
+         507812.2657500001,
+         537683.5755,
+         567554.88525,
+         597426.1950000001,
+         627297.5047500001,
+         657168.8145000001,
+         687040.1242500001,
+         716911.4340000001,
+         746782.7437500001,
+         776654.0535000002,
+         806525.3632500002,
+         836396.6730000001,
+         866267.9827500001,
+         896139.2925000001,
+         926010.6022500001,
+         955881.9120000001,
+         985753.2217500001,
+         1015624.5315000002,
+         1045495.8412500002,
+         1075367.151,
+         1105238.46075,
+         1135109.7705,
+         1164981.08025,
+         1194852.3900000001
+        ],
+        "y": [
+         0.0,
+         72119.26084319259,
+         142078.68544386877,
+         209770.9563936762,
+         275372.5030562004,
+         339281.57346189936,
+         400578.57036703086,
+         458369.5992077195,
+         513326.2885595584,
+         565538.0213395483,
+         614692.4344,
+         660986.7530470804,
+         704792.8072538784,
+         746060.1408730887,
+         784847.7139658681,
+         821499.7048151441,
+         856075.7586415163,
+         888624.4392992142,
+         919377.120416579,
+         948446.1025525138,
+         975886.4088,
+         1001831.1075398022,
+         1026412.5927230003,
+         1049684.8757980496,
+         1071780.7795628486,
+         1092873.2825966435,
+         1112745.2993048553,
+         1131213.2926495401,
+         1148860.8560970537,
+         1165875.2680807323,
+         1182224.422370636,
+         1197876.212736825,
+         1212798.53294936,
+         1226959.2767783017,
+         1240406.546519535,
+         1253363.486234262,
+         1265806.5356982842,
+         1277691.8654592354,
+         1288975.6460647495,
+         1299614.0480624598,
+         1309563.242
+        ]
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -1338,8 +1478,98 @@
      {
       "chart": "line_xy",
       "channel": "TV",
-      "grade": null,
+      "grade": "D",
       "lines": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "x": [
+         0.0,
+         31418.125500000002,
+         62836.251000000004,
+         94254.3765,
+         125672.50200000001,
+         157090.6275,
+         188508.753,
+         219926.87850000002,
+         251345.00400000002,
+         282763.1295,
+         314181.255,
+         345599.3805,
+         377017.506,
+         408435.6315,
+         439853.75700000004,
+         471271.8825,
+         502690.00800000003,
+         534108.1335,
+         565526.259,
+         596944.3844999999,
+         628362.51,
+         659780.6355000001,
+         691198.761,
+         722616.8865,
+         754035.012,
+         785453.1375,
+         816871.263,
+         848289.3885,
+         879707.5140000001,
+         911125.6394999999,
+         942543.765,
+         973961.8905,
+         1005380.0160000001,
+         1036798.1415000001,
+         1068216.267,
+         1099634.3925,
+         1131052.518,
+         1162470.6435,
+         1193888.7689999999,
+         1225306.8945,
+         1256725.02
+        ],
+        "y": [
+         0.0,
+         59086.70396496694,
+         115577.02832278158,
+         169271.61166281463,
+         220401.10007150532,
+         269617.31117926986,
+         315670.13336196006,
+         357350.8769181558,
+         395781.29159883055,
+         431143.4834472566,
+         463006.7251,
+         491741.28923224943,
+         517985.2239446121,
+         541709.4650117807,
+         563034.0480980444,
+         582467.6711661706,
+         600131.3025626541,
+         616125.1164808557,
+         630725.0875526519,
+         644085.5768918107,
+         656304.4225,
+         667519.7378553869,
+         677858.7281649429,
+         687402.8690235415,
+         696262.5942179123,
+         704542.1697433203,
+         712179.1044495377,
+         719126.1409105384,
+         725662.2504150983,
+         731885.8856432845,
+         737799.772906224,
+         743406.6385150432,
+         748709.2087808687,
+         753710.2100148269,
+         758440.1742600366,
+         762981.4665952023,
+         767321.0174582873,
+         771438.3766598002,
+         775313.0940102506,
+         778924.7193201475,
+         782252.8024
+        ]
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -1661,8 +1891,98 @@
      {
       "chart": "line_xy",
       "channel": "Paid social",
-      "grade": null,
+      "grade": "C",
       "lines": [
+       {
+        "engine": "hb",
+        "colour": "#0F766E",
+        "x": [
+         0.0,
+         24458.799,
+         48917.598,
+         73376.397,
+         97835.196,
+         122293.995,
+         146752.794,
+         171211.593,
+         195670.392,
+         220129.19100000002,
+         244587.99,
+         269046.789,
+         293505.588,
+         317964.387,
+         342423.186,
+         366881.985,
+         391340.784,
+         415799.583,
+         440258.38200000004,
+         464717.181,
+         489175.98,
+         513634.779,
+         538093.578,
+         562552.377,
+         587011.176,
+         611469.975,
+         635928.774,
+         660387.573,
+         684846.372,
+         709305.171,
+         733763.97,
+         758222.769,
+         782681.568,
+         807140.367,
+         831599.166,
+         856057.9650000001,
+         880516.7640000001,
+         904975.5629999998,
+         929434.362,
+         953893.161,
+         978351.96
+        ],
+        "y": [
+         0.0,
+         49532.06175239195,
+         96722.42982032445,
+         141375.14804493252,
+         183604.9210523096,
+         223950.93123955437,
+         261712.92857432,
+         296197.8696028704,
+         328076.86229073926,
+         357612.9377237629,
+         384739.1999,
+         409684.5135243823,
+         432784.47050444956,
+         454132.2656421733,
+         473860.3679822365,
+         492192.0106073824,
+         509235.2885032128,
+         525092.0176509907,
+         539898.2265704906,
+         553743.8385810466,
+         566703.2244,
+         578862.8209493242,
+         590293.9921063574,
+         601048.499021486,
+         611209.3365282154,
+         620858.3831259258,
+         629903.8570889697,
+         638270.7139059713,
+         646239.6110526253,
+         653901.7271906917,
+         661245.3572394167,
+         668258.7961180467,
+         674930.3387458281,
+         681248.280042007,
+         687237.7470139714,
+         693002.3064511659,
+         698530.0645723941,
+         703799.7422777734,
+         708790.0604674224,
+         713479.7400414585,
+         717847.5019
+        ]
+       },
        {
         "engine": "pymc",
         "colour": "#6D28D9",
@@ -1985,6 +2305,10 @@
     "xlabel": "Spend over the period → revenue driven",
     "legend": [
      [
+      "Hierarchical Bayesian",
+      "#0F766E"
+     ],
+     [
       "PyMC-Marketing",
       "#6D28D9"
      ],
@@ -2013,7 +2337,7 @@
    "kind": "scenarios",
    "section": "business",
    "kicker": "BUDGET SCENARIOS · ALL REGIONS",
-   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+71.3k a year).",
+   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+71.9k a year), but most of its moves are on channels that aren't decision-grade.",
    "headline_rule": "scenarios.most_profit",
    "data": {
     "cards": [
@@ -2032,44 +2356,49 @@
        ],
        [
         "Revenue change / year",
-        "−107k",
-        "90%: −128k to −75.3k",
+        "−106k",
+        "90%: −126k to −76.9k",
         "down"
        ],
        [
         "Profit change at a 40% margin",
-        "+71.3k",
-        "+63.2k to +84.2k",
+        "+71.9k",
+        "+63.9k to +83.6k",
         "up"
        ]
       ],
       "engines": [
        [
+        "Hierarchical Bayesian",
+        "−100k",
+        "#0F766E"
+       ],
+       [
         "PyMC-Marketing",
-        "−93.3k",
+        "−100k",
         "#6D28D9"
        ],
        [
         "Meridian",
-        "−113k",
+        "−110k",
         "#2563EB"
        ],
        [
         "Robyn",
-        "−112k",
+        "−110k",
         "#DB2777"
        ]
       ],
       "moves": [
        [
         "TV",
-        "−50%",
+        "−47%",
         "down",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "Paid social",
-        "−6%",
+        "−10%",
         "down",
         null
        ]
@@ -2095,21 +2424,26 @@
        ],
        [
         "Revenue change / year",
-        "+33.3k",
-        "90%: −18.4k to +211k",
+        "+26.3k",
+        "90%: −19.9k to +205k",
         "up"
        ],
        [
         "Profit change at a 40% margin",
-        "+13.3k",
-        "−7.35k to +84.2k",
+        "+10.5k",
+        "−7.94k to +81.8k",
         "up"
        ]
       ],
       "engines": [
        [
+        "Hierarchical Bayesian",
+        "+18.1k",
+        "#0F766E"
+       ],
+       [
         "PyMC-Marketing",
-        "+33.3k",
+        "+32.7k",
         "#6D28D9"
        ],
        [
@@ -2119,7 +2453,7 @@
        ],
        [
         "Robyn",
-        "−14.7k",
+        "−14.3k",
         "#DB2777"
        ]
       ],
@@ -2134,7 +2468,7 @@
         "TV",
         "−27%",
         "down",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "Paid social",
@@ -2165,18 +2499,23 @@
        ],
        [
         "Revenue change / year",
-        "+118k",
-        "90%: +54.4k to +412k",
+        "+114k",
+        "90%: +50.3k to +402k",
         "up"
        ],
        [
         "Profit change at a 40% margin",
-        "−67.2k",
-        "−92.6k to +50.7k",
+        "−68.8k",
+        "−94.2k to +46.4k",
         "down"
        ]
       ],
       "engines": [
+       [
+        "Hierarchical Bayesian",
+        "+112k",
+        "#0F766E"
+       ],
        [
         "PyMC-Marketing",
         "+119k",
@@ -2214,6 +2553,152 @@
       "plan_kind": "unconstrained"
      }
     ],
+    "table": {
+     "columns": [
+      {
+       "label": "Region",
+       "w": 0.16
+      },
+      {
+       "label": "Budget / year",
+       "w": 0.14
+      },
+      {
+       "label": "Budget cut: revenue / year",
+       "w": 0.2333333333333333
+      },
+      {
+       "label": "Optimized flat: revenue / year",
+       "w": 0.2333333333333333
+      },
+      {
+       "label": "Best case: revenue / year",
+       "w": 0.2333333333333333
+      }
+     ],
+     "rows": [
+      {
+       "cells": [
+        {
+         "t": "G03",
+         "bold": true
+        },
+        {
+         "t": "73.1k"
+        },
+        {
+         "t": "−12.6k",
+         "sub": "−19.1k to −7.41k",
+         "tone": "down",
+         "bold": true
+        },
+        {
+         "t": "+2.20k",
+         "sub": "−6.68k to +13.6k",
+         "tone": "up",
+         "bold": true
+        },
+        {
+         "t": "+14.1k",
+         "sub": "+3.39k to +30.5k",
+         "tone": "up",
+         "bold": true
+        }
+       ],
+       "geo": "g03"
+      },
+      {
+       "cells": [
+        {
+         "t": "G04",
+         "bold": true
+        },
+        {
+         "t": "88.7k"
+        },
+        {
+         "t": "−14.1k",
+         "sub": "−18.4k to −10.3k",
+         "tone": "down",
+         "bold": true
+        },
+        {
+         "t": "+2.93k",
+         "sub": "−5.11k to +14.7k",
+         "tone": "up",
+         "bold": true
+        },
+        {
+         "t": "+16.6k",
+         "sub": "+3.87k to +35.2k",
+         "tone": "up",
+         "bold": true
+        }
+       ],
+       "geo": "g04"
+      },
+      {
+       "cells": [
+        {
+         "t": "G10",
+         "bold": true
+        },
+        {
+         "t": "48.0k"
+        },
+        {
+         "t": "−8.26k",
+         "sub": "−14.2k to −4.10k",
+         "tone": "down",
+         "bold": true
+        },
+        {
+         "t": "+363",
+         "sub": "−5.02k to +7.67k",
+         "tone": "up",
+         "bold": true
+        },
+        {
+         "t": "+8.03k",
+         "sub": "+664 to +20.1k",
+         "tone": "up",
+         "bold": true
+        }
+       ],
+       "geo": "g10"
+      },
+      {
+       "cells": [
+        {
+         "t": "G14",
+         "bold": true
+        },
+        {
+         "t": "51.7k"
+        },
+        {
+         "t": "−7.48k",
+         "sub": "−9.32k to −5.29k",
+         "tone": "down",
+         "bold": true
+        },
+        {
+         "t": "+1.89k",
+         "sub": "−2.25k to +7.74k",
+         "tone": "up",
+         "bold": true
+        },
+        {
+         "t": "+9.23k",
+         "sub": "+2.55k to +18.9k",
+         "tone": "up",
+         "bold": true
+        }
+       ],
+       "geo": "g14"
+      }
+     ]
+    },
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
@@ -2221,8 +2706,9 @@
     "page": "13"
    },
    "footnotes": [
-    "Per year. Plans are optimised on the mean curve across three models and scored on every model's draws (90% ranges). D-graded moves are flagged: test first.",
-    "Robyn's part of each range is the spread across its candidate models, not a measure of uncertainty, so the ranges show how much those models differ too."
+    "Per year. Plans are built on the average curve across four models and checked against each model's 90% range (for Robyn, the range shows how much its candidate models differ, not statistical uncertainty). Moves graded D are flagged: test first.",
+    "Regions: each region optimised on its own Hierarchical Bayesian curves.",
+    "The other 12 regions are in the appendix, on a page of their own or in the regional summary."
    ],
    "banner": null,
    "dark": false
@@ -2239,15 +2725,17 @@
       "n": "1",
       "when": "Next 90 days",
       "items": [
+       "TV test in matched regions",
        "Confirm the product margin"
       ],
-      "aim": "Aim: first test read"
+      "aim": "Aim: TV D → B"
      },
      {
       "n": "2",
       "when": "3–6 months",
       "items": [
-       "Re-fit all three models with the test"
+       "Re-fit all four models with the test",
+       "Design the paid search test"
       ],
       "aim": "Aim: budget decisions on the tested channels"
      },
@@ -2255,7 +2743,7 @@
       "n": "3",
       "when": "6–12 months",
       "items": [
-       "A second channel test",
+       "Run the paid search test",
        "Scenario planning on channels graded B or better",
        "Quarterly re-fit"
       ],
@@ -2301,6 +2789,13 @@
     "chart": "stacked_column_100",
     "models": [
      {
+      "name": "Hierarchical Bayesian",
+      "colour": "#0F766E",
+      "media": 0.1608989731916263,
+      "media_text": "Media 16%",
+      "base_text": "Base 84%"
+     },
+     {
       "name": "PyMC-Marketing",
       "colour": "#6D28D9",
       "media": 0.4587635028026573,
@@ -2322,8 +2817,89 @@
       "base_text": "Base 93%"
      }
     ],
-    "regions": [],
-    "regions_title": "",
+    "regions": [
+     [
+      "16%",
+      "G01",
+      "673k revenue"
+     ],
+     [
+      "19%",
+      "G02",
+      "575k revenue"
+     ],
+     [
+      "16%",
+      "G03",
+      "1.42M revenue"
+     ],
+     [
+      "16%",
+      "G04",
+      "1.63M revenue"
+     ],
+     [
+      "16%",
+      "G05",
+      "217k revenue"
+     ],
+     [
+      "17%",
+      "G06",
+      "716k revenue"
+     ],
+     [
+      "16%",
+      "G07",
+      "457k revenue"
+     ],
+     [
+      "16%",
+      "G08",
+      "514k revenue"
+     ],
+     [
+      "18%",
+      "G09",
+      "234k revenue"
+     ],
+     [
+      "17%",
+      "G10",
+      "858k revenue"
+     ],
+     [
+      "15%",
+      "G11",
+      "394k revenue"
+     ],
+     [
+      "16%",
+      "G12",
+      "509k revenue"
+     ],
+     [
+      "17%",
+      "G13",
+      "256k revenue"
+     ],
+     [
+      "16%",
+      "G14",
+      "897k revenue"
+     ],
+     [
+      "16%",
+      "G15",
+      "485k revenue"
+     ],
+     [
+      "17%",
+      "G16",
+      "581k revenue"
+     ]
+    ],
+    "regions_title": "Media share of revenue by region (Hierarchical Bayesian)",
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
@@ -2331,7 +2907,8 @@
     "page": "16"
    },
    "footnotes": [
-    "Base = revenue the models attribute to everything except paid media: seasonality, price, promotion, availability, distribution, trend and brand. Shares use each model's total over the full period."
+    "Base = revenue the models attribute to everything except paid media: seasonality, price, promotion, availability, distribution, trend and brand. Shares use each model's total over the full period.",
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect."
    ],
    "banner": null,
    "dark": false
@@ -3742,6 +4319,5239 @@
   {
    "kind": "table",
    "section": "appendix",
+   "kicker": "A4 · REGIONS COMPARED",
+   "headline": "G02 gets the most from each media dollar (1.87); G07 the least (1.24).",
+   "headline_rule": "a4.best_and_worst_region",
+   "data": {
+    "columns": [
+     {
+      "label": "Region",
+      "w": 0.15
+     },
+     {
+      "label": "Revenue",
+      "w": 0.12,
+      "align": "end"
+     },
+     {
+      "label": "Share",
+      "w": 0.09,
+      "align": "end"
+     },
+     {
+      "label": "Growth To 23 Jun 2025–To 22 Jun 2026",
+      "w": 0.16,
+      "align": "end"
+     },
+     {
+      "label": "Media spend",
+      "w": 0.13,
+      "align": "end"
+     },
+     {
+      "label": "Share of spend",
+      "w": 0.12,
+      "align": "end"
+     },
+     {
+      "label": "Media share of revenue",
+      "w": 0.13,
+      "align": "end"
+     },
+     {
+      "label": "Revenue per $1",
+      "w": 0.1,
+      "align": "end"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "G01",
+        "bold": true
+       },
+       {
+        "t": "673k"
+       },
+       {
+        "t": "6%"
+       },
+       {
+        "t": "+6%",
+        "tone": "up"
+       },
+       {
+        "t": "73.4k"
+       },
+       {
+        "t": "6%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.50",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G02",
+        "bold": true
+       },
+       {
+        "t": "575k"
+       },
+       {
+        "t": "6%"
+       },
+       {
+        "t": "+1%",
+        "tone": "up"
+       },
+       {
+        "t": "57.5k"
+       },
+       {
+        "t": "5%"
+       },
+       {
+        "t": "19%"
+       },
+       {
+        "t": "1.87",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G03",
+        "bold": true
+       },
+       {
+        "t": "1.42M"
+       },
+       {
+        "t": "14%"
+       },
+       {
+        "t": "0%",
+        "tone": "down"
+       },
+       {
+        "t": "146k"
+       },
+       {
+        "t": "13%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.58",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G04",
+        "bold": true
+       },
+       {
+        "t": "1.63M"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "−3%",
+        "tone": "down"
+       },
+       {
+        "t": "177k"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.50",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G05",
+        "bold": true
+       },
+       {
+        "t": "217k"
+       },
+       {
+        "t": "2%"
+       },
+       {
+        "t": "−4%",
+        "tone": "down"
+       },
+       {
+        "t": "26.5k"
+       },
+       {
+        "t": "2%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.30",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G06",
+        "bold": true
+       },
+       {
+        "t": "716k"
+       },
+       {
+        "t": "7%"
+       },
+       {
+        "t": "+4%",
+        "tone": "up"
+       },
+       {
+        "t": "76.7k"
+       },
+       {
+        "t": "7%"
+       },
+       {
+        "t": "17%"
+       },
+       {
+        "t": "1.56",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G07",
+        "bold": true
+       },
+       {
+        "t": "457k"
+       },
+       {
+        "t": "4%"
+       },
+       {
+        "t": "+2%",
+        "tone": "up"
+       },
+       {
+        "t": "57.0k"
+       },
+       {
+        "t": "5%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.24",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G08",
+        "bold": true
+       },
+       {
+        "t": "514k"
+       },
+       {
+        "t": "5%"
+       },
+       {
+        "t": "−2%",
+        "tone": "down"
+       },
+       {
+        "t": "59.2k"
+       },
+       {
+        "t": "5%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.40",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G09",
+        "bold": true
+       },
+       {
+        "t": "234k"
+       },
+       {
+        "t": "2%"
+       },
+       {
+        "t": "+5%",
+        "tone": "up"
+       },
+       {
+        "t": "25.1k"
+       },
+       {
+        "t": "2%"
+       },
+       {
+        "t": "18%"
+       },
+       {
+        "t": "1.70",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G10",
+        "bold": true
+       },
+       {
+        "t": "858k"
+       },
+       {
+        "t": "8%"
+       },
+       {
+        "t": "+1%",
+        "tone": "up"
+       },
+       {
+        "t": "95.9k"
+       },
+       {
+        "t": "8%"
+       },
+       {
+        "t": "17%"
+       },
+       {
+        "t": "1.50",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G11",
+        "bold": true
+       },
+       {
+        "t": "394k"
+       },
+       {
+        "t": "4%"
+       },
+       {
+        "t": "0%",
+        "tone": "up"
+       },
+       {
+        "t": "45.3k"
+       },
+       {
+        "t": "4%"
+       },
+       {
+        "t": "15%"
+       },
+       {
+        "t": "1.33",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G12",
+        "bold": true
+       },
+       {
+        "t": "509k"
+       },
+       {
+        "t": "5%"
+       },
+       {
+        "t": "+2%",
+        "tone": "up"
+       },
+       {
+        "t": "60.0k"
+       },
+       {
+        "t": "5%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.33",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G13",
+        "bold": true
+       },
+       {
+        "t": "256k"
+       },
+       {
+        "t": "2%"
+       },
+       {
+        "t": "−3%",
+        "tone": "down"
+       },
+       {
+        "t": "31.4k"
+       },
+       {
+        "t": "3%"
+       },
+       {
+        "t": "17%"
+       },
+       {
+        "t": "1.41",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G14",
+        "bold": true
+       },
+       {
+        "t": "897k"
+       },
+       {
+        "t": "9%"
+       },
+       {
+        "t": "−5%",
+        "tone": "down"
+       },
+       {
+        "t": "103k"
+       },
+       {
+        "t": "9%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.38",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G15",
+        "bold": true
+       },
+       {
+        "t": "485k"
+       },
+       {
+        "t": "5%"
+       },
+       {
+        "t": "+2%",
+        "tone": "up"
+       },
+       {
+        "t": "47.8k"
+       },
+       {
+        "t": "4%"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.67",
+        "bold": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "G16",
+        "bold": true
+       },
+       {
+        "t": "581k"
+       },
+       {
+        "t": "6%"
+       },
+       {
+        "t": "+3%",
+        "tone": "up"
+       },
+       {
+        "t": "60.5k"
+       },
+       {
+        "t": "5%"
+       },
+       {
+        "t": "17%"
+       },
+       {
+        "t": "1.62",
+        "bold": true
+       }
+      ]
+     }
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "19"
+   },
+   "footnotes": [
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect.",
+    "Growth compares the first and last whole years.",
+    "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 23 Jun 2025 and 52 weeks to 22 Jun 2026."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "A5 · REGIONS",
+   "headline": "G01 grew fastest; G04 remains the largest region by revenue.",
+   "headline_rule": "a5.fastest_and_largest",
+   "data": {
+    "columns": [
+     {
+      "label": "Region",
+      "w": 0.22
+     },
+     {
+      "label": "To 23 Jun 2025",
+      "w": 0.24,
+      "align": "end"
+     },
+     {
+      "label": "To 22 Jun 2026",
+      "w": 0.24,
+      "align": "end"
+     },
+     {
+      "label": "Change, year on year",
+      "w": 0.3,
+      "align": "end"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "G01",
+        "bold": true
+       },
+       {
+        "t": "327k"
+       },
+       {
+        "t": "346k"
+       },
+       {
+        "t": "+6%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g01"
+     },
+     {
+      "cells": [
+       {
+        "t": "G02",
+        "bold": true
+       },
+       {
+        "t": "287k"
+       },
+       {
+        "t": "288k"
+       },
+       {
+        "t": "+1%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g02"
+     },
+     {
+      "cells": [
+       {
+        "t": "G03",
+        "bold": true
+       },
+       {
+        "t": "711k"
+       },
+       {
+        "t": "708k"
+       },
+       {
+        "t": "0%",
+        "tone": "down"
+       }
+      ],
+      "geo": "g03"
+     },
+     {
+      "cells": [
+       {
+        "t": "G04",
+        "bold": true
+       },
+       {
+        "t": "828k"
+       },
+       {
+        "t": "804k"
+       },
+       {
+        "t": "−3%",
+        "tone": "down"
+       }
+      ],
+      "geo": "g04"
+     },
+     {
+      "cells": [
+       {
+        "t": "G05",
+        "bold": true
+       },
+       {
+        "t": "111k"
+       },
+       {
+        "t": "106k"
+       },
+       {
+        "t": "−4%",
+        "tone": "down"
+       }
+      ],
+      "geo": "g05"
+     },
+     {
+      "cells": [
+       {
+        "t": "G06",
+        "bold": true
+       },
+       {
+        "t": "352k"
+       },
+       {
+        "t": "365k"
+       },
+       {
+        "t": "+4%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g06"
+     },
+     {
+      "cells": [
+       {
+        "t": "G07",
+        "bold": true
+       },
+       {
+        "t": "227k"
+       },
+       {
+        "t": "230k"
+       },
+       {
+        "t": "+2%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g07"
+     },
+     {
+      "cells": [
+       {
+        "t": "G08",
+        "bold": true
+       },
+       {
+        "t": "260k"
+       },
+       {
+        "t": "254k"
+       },
+       {
+        "t": "−2%",
+        "tone": "down"
+       }
+      ],
+      "geo": "g08"
+     },
+     {
+      "cells": [
+       {
+        "t": "G09",
+        "bold": true
+       },
+       {
+        "t": "114k"
+       },
+       {
+        "t": "120k"
+       },
+       {
+        "t": "+5%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g09"
+     },
+     {
+      "cells": [
+       {
+        "t": "G10",
+        "bold": true
+       },
+       {
+        "t": "427k"
+       },
+       {
+        "t": "431k"
+       },
+       {
+        "t": "+1%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g10"
+     },
+     {
+      "cells": [
+       {
+        "t": "G11",
+        "bold": true
+       },
+       {
+        "t": "197k"
+       },
+       {
+        "t": "197k"
+       },
+       {
+        "t": "0%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g11"
+     },
+     {
+      "cells": [
+       {
+        "t": "G12",
+        "bold": true
+       },
+       {
+        "t": "253k"
+       },
+       {
+        "t": "257k"
+       },
+       {
+        "t": "+2%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g12"
+     },
+     {
+      "cells": [
+       {
+        "t": "G13",
+        "bold": true
+       },
+       {
+        "t": "130k"
+       },
+       {
+        "t": "126k"
+       },
+       {
+        "t": "−3%",
+        "tone": "down"
+       }
+      ],
+      "geo": "g13"
+     },
+     {
+      "cells": [
+       {
+        "t": "G14",
+        "bold": true
+       },
+       {
+        "t": "460k"
+       },
+       {
+        "t": "438k"
+       },
+       {
+        "t": "−5%",
+        "tone": "down"
+       }
+      ],
+      "geo": "g14"
+     },
+     {
+      "cells": [
+       {
+        "t": "G15",
+        "bold": true
+       },
+       {
+        "t": "241k"
+       },
+       {
+        "t": "244k"
+       },
+       {
+        "t": "+2%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g15"
+     },
+     {
+      "cells": [
+       {
+        "t": "G16",
+        "bold": true
+       },
+       {
+        "t": "286k"
+       },
+       {
+        "t": "295k"
+       },
+       {
+        "t": "+3%",
+        "tone": "up"
+       }
+      ],
+      "geo": "g16"
+     }
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "20"
+   },
+   "footnotes": [
+    "Revenue by year from the weekly data.",
+    "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 23 Jun 2025 and 52 weeks to 22 Jun 2026."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "heatmap",
+   "section": "appendix",
+   "kicker": "A6 · RETURN BY REGION",
+   "headline": "No channel clears profit breakeven in every region.",
+   "headline_rule": "a6.every_region_pattern",
+   "data": {
+    "chart": "heatmap",
+    "rows": [
+     "TV",
+     "Paid search",
+     "Paid social"
+    ],
+    "cols": [
+     "G01",
+     "G02",
+     "G03",
+     "G04",
+     "G05",
+     "G06",
+     "G07",
+     "G08",
+     "G09",
+     "G10",
+     "G11",
+     "G12",
+     "G13",
+     "G14",
+     "G15",
+     "G16"
+    ],
+    "cells": [
+     [
+      {
+       "t": "1.11",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.44",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.32",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.10",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "0.93",
+       "fill": "#FECACA"
+      },
+      {
+       "t": "1.26",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "0.88",
+       "fill": "#FECACA"
+      },
+      {
+       "t": "1.08",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.33",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.44",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.29",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.06",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "0.94",
+       "fill": "#FECACA"
+      },
+      {
+       "t": "0.99",
+       "fill": "#FECACA"
+      },
+      {
+       "t": "1.59",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.33",
+       "fill": "#FEF3C7"
+      }
+     ],
+     [
+      {
+       "t": "1.88",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "2.41",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.92",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.83",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.51",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.89",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.50",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.61",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "2.19",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.64",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.31",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.34",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.90",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.75",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.71",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.74",
+       "fill": "#FEF3C7"
+      }
+     ],
+     [
+      {
+       "t": "1.47",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.51",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.33",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.51",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.46",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.34",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.33",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.42",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.34",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.24",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.25",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.54",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.40",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.39",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.53",
+       "fill": "#FEF3C7"
+      },
+      {
+       "t": "1.64",
+       "fill": "#FEF3C7"
+      }
+     ]
+    ],
+    "legend": [
+     [
+      "above profit breakeven (2.50)",
+      "#BBF7D0"
+     ],
+     [
+      "between 1.0 and 2.50",
+      "#FEF3C7"
+     ],
+     [
+      "below 1.0",
+      "#FECACA"
+     ]
+    ],
+    "legend_note": "Revenue per $1, Hierarchical Bayesian model",
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "21"
+   },
+   "footnotes": [
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect.",
+    "Profit breakeven at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "region",
+   "section": "appendix",
+   "kicker": "REGION · G01",
+   "headline": "G01: media drives 16% of revenue at 1.50 per $1; paid search likely leads and TV trails.",
+   "headline_rule": "region.leader_and_trailer",
+   "data": {
+    "chart": "bar",
+    "kpis": [
+     [
+      "Revenue, whole period",
+      "673k",
+      "6% of total"
+     ],
+     [
+      "Media spend",
+      "73.4k",
+      "6% of media"
+     ],
+     [
+      "Media share of revenue",
+      "16%",
+      "national 16%"
+     ],
+     [
+      "Revenue per $1",
+      "1.50",
+      "national 1.50"
+     ]
+    ],
+    "weekly": {
+     "series": [
+      {
+       "name": "G01",
+       "colour": "#0F766E",
+       "x": [
+        0.0,
+        0.009708737864077669,
+        0.019417475728155338,
+        0.02912621359223301,
+        0.038834951456310676,
+        0.04854368932038835,
+        0.05825242718446602,
+        0.06796116504854369,
+        0.07766990291262135,
+        0.08737864077669903,
+        0.0970873786407767,
+        0.10679611650485436,
+        0.11650485436893204,
+        0.1262135922330097,
+        0.13592233009708737,
+        0.14563106796116504,
+        0.1553398058252427,
+        0.1650485436893204,
+        0.17475728155339806,
+        0.18446601941747573,
+        0.1941747572815534,
+        0.20388349514563106,
+        0.21359223300970873,
+        0.22330097087378642,
+        0.23300970873786409,
+        0.24271844660194175,
+        0.2524271844660194,
+        0.2621359223300971,
+        0.27184466019417475,
+        0.2815533980582524,
+        0.2912621359223301,
+        0.30097087378640774,
+        0.3106796116504854,
+        0.32038834951456313,
+        0.3300970873786408,
+        0.33980582524271846,
+        0.34951456310679613,
+        0.3592233009708738,
+        0.36893203883495146,
+        0.3786407766990291,
+        0.3883495145631068,
+        0.39805825242718446,
+        0.4077669902912621,
+        0.4174757281553398,
+        0.42718446601941745,
+        0.4368932038834951,
+        0.44660194174757284,
+        0.4563106796116505,
+        0.46601941747572817,
+        0.47572815533980584,
+        0.4854368932038835,
+        0.49514563106796117,
+        0.5048543689320388,
+        0.5145631067961165,
+        0.5242718446601942,
+        0.5339805825242718,
+        0.5436893203883495,
+        0.5533980582524272,
+        0.5631067961165048,
+        0.5728155339805825,
+        0.5825242718446602,
+        0.5922330097087378,
+        0.6019417475728155,
+        0.6116504854368932,
+        0.6213592233009708,
+        0.6310679611650486,
+        0.6407766990291263,
+        0.6504854368932039,
+        0.6601941747572816,
+        0.6699029126213593,
+        0.6796116504854369,
+        0.6893203883495146,
+        0.6990291262135923,
+        0.7087378640776699,
+        0.7184466019417476,
+        0.7281553398058253,
+        0.7378640776699029,
+        0.7475728155339806,
+        0.7572815533980582,
+        0.7669902912621359,
+        0.7766990291262136,
+        0.7864077669902912,
+        0.7961165048543689,
+        0.8058252427184466,
+        0.8155339805825242,
+        0.8252427184466019,
+        0.8349514563106796,
+        0.8446601941747572,
+        0.8543689320388349,
+        0.8640776699029126,
+        0.8737864077669902,
+        0.883495145631068,
+        0.8932038834951457,
+        0.9029126213592233,
+        0.912621359223301,
+        0.9223300970873787,
+        0.9320388349514563,
+        0.941747572815534,
+        0.9514563106796117,
+        0.9611650485436893,
+        0.970873786407767,
+        0.9805825242718447,
+        0.9902912621359223,
+        1.0
+       ],
+       "y": [
+        6469.44,
+        6654.36,
+        7041.1,
+        6541.67,
+        6380.18,
+        7676.55,
+        7024.57,
+        7524.53,
+        6771.5,
+        6002.69,
+        6707.6,
+        6231.48,
+        6306.41,
+        5453.53,
+        5606.23,
+        5150.87,
+        5702.26,
+        6792.01,
+        5662.98,
+        5507.93,
+        6328.0,
+        5439.64,
+        5705.4,
+        6119.2,
+        6579.62,
+        5981.78,
+        4957.85,
+        4769.42,
+        4928.4,
+        4499.81,
+        5261.49,
+        5333.71,
+        5669.82,
+        6144.4,
+        6146.7,
+        6459.75,
+        6194.54,
+        5924.67,
+        6853.5,
+        6388.13,
+        6352.09,
+        6941.36,
+        6597.59,
+        7107.23,
+        7001.92,
+        6867.01,
+        7547.7,
+        6875.29,
+        6989.78,
+        6409.81,
+        7817.96,
+        7128.31,
+        6857.15,
+        7085.19,
+        6421.82,
+        6624.49,
+        6493.97,
+        6566.66,
+        7110.53,
+        7366.53,
+        6336.93,
+        6537.83,
+        6696.79,
+        6147.8,
+        6897.65,
+        5929.33,
+        5685.05,
+        6252.06,
+        5969.79,
+        5213.41,
+        5992.26,
+        4759.54,
+        5803.32,
+        5370.11,
+        5820.71,
+        5408.19,
+        6051.4,
+        6076.65,
+        5943.97,
+        5708.88,
+        5242.07,
+        6415.17,
+        5731.67,
+        6793.55,
+        6779.02,
+        6309.15,
+        5634.31,
+        5595.01,
+        6442.49,
+        7088.94,
+        8464.69,
+        8077.52,
+        8124.32,
+        7552.79,
+        6567.41,
+        8193.07,
+        5974.5,
+        7375.67,
+        7893.09,
+        8261.45,
+        8136.2,
+        9708.19,
+        8434.92,
+        8071.13
+       ]
+      }
+     ],
+     "ymax": 10679.009000000002,
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       5000,
+       "5k"
+      ],
+      [
+       10000,
+       "10k"
+      ]
+     ],
+     "xticks": [
+      [
+       0.0,
+       "2024"
+      ],
+      [
+       0.2621359223300971,
+       "2025"
+      ],
+      [
+       0.7669902912621359,
+       "2026"
+      ]
+     ]
+    },
+    "weekly_title": "Weekly revenue",
+    "tests": [],
+    "bars": {
+     "rows": [
+      {
+       "label": "Paid search",
+       "chip": "C",
+       "value": 1.8839288971457522,
+       "marker": 1.7685387632693272,
+       "text": "1.88",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "Paid social",
+       "chip": "C",
+       "value": 1.4712,
+       "marker": 1.4132,
+       "text": "1.47",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "TV",
+       "chip": "D",
+       "value": 1.11026285637213,
+       "marker": 1.179710279819208,
+       "text": "1.11",
+       "colour": "#94A3B8"
+      }
+     ],
+     "xmax": 1.8839288971457522,
+     "ref": [
+      2.5,
+      "profit breakeven"
+     ],
+     "label_w": 230,
+     "text_w": 70,
+     "ticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.5,
+       "1"
+      ],
+      [
+       1.0,
+       "1"
+      ],
+      [
+       1.5,
+       "2"
+      ]
+     ]
+    },
+    "bars_title": "Revenue per $1 by channel in G01 (bar) and nationally (tick)",
+    "strip": [
+     [
+      "STRONGEST HERE",
+      "Paid search and paid social return most."
+     ],
+     [
+      "WEAKEST HERE",
+      "TV and paid social return least."
+     ],
+     [
+      "VERSUS NATIONAL",
+      "Paid search's return is 7% above its national one; TV's return is 6% below its national one."
+     ],
+     [
+      "IMPLICATION",
+      "Regional effects are partially pooled toward the national ones: test a regional split before planning it."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "22"
+   },
+   "footnotes": [
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect.",
+    "Profit breakeven 2.50 per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "scenarios",
+   "section": "appendix",
+   "kicker": "BUDGET SCENARIOS · G01",
+   "headline": "G01: rebalancing the same 36.7k a year adds 1.39k revenue; the most profitable option here is budget cut.",
+   "headline_rule": "region_scenario.flat_and_best",
+   "data": {
+    "cards": [
+     {
+      "name": "Budget cut",
+      "sub": "20% less budget; each channel kept between 0.5× and 1.0× of today's spend",
+      "colour": "#B91C1C",
+      "scope": "g01",
+      "preset_key": "cut",
+      "kpis": [
+       [
+        "Media budget / year",
+        "29.4k",
+        "−20% vs 36.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "−5.90k",
+        "90%: −7.64k to −4.20k",
+        "down"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+4.98k",
+        "+4.29k to +5.66k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "TV",
+        "−40%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "−14%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Optimized flat",
+      "sub": "Same budget; each channel kept between 0.7× and 1.3× of today's spend",
+      "colour": "#0F766E",
+      "scope": "g01",
+      "preset_key": "flat",
+      "kpis": [
+       [
+        "Media budget / year",
+        "36.7k",
+        "0% vs 36.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+1.39k",
+        "90%: −2.14k to +6.10k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+556",
+        "−855 to +2.44k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+30%",
+        "up",
+        null
+       ],
+       [
+        "TV",
+        "−27%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "+5%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Best case",
+      "sub": "20% more budget; each channel kept between 1.0× and 1.5× of today's spend",
+      "colour": "#2563EB",
+      "scope": "g01",
+      "preset_key": "best",
+      "kpis": [
+       [
+        "Media budget / year",
+        "44.1k",
+        "+20% vs 36.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+6.98k",
+        "90%: +1.50k to +15.0k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "−4.55k",
+        "−6.74k to −1.34k",
+        "down"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+50%",
+        "up",
+        "beyond observed spend"
+       ],
+       [
+        "Paid social",
+        "+15%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     }
+    ],
+    "changes": {
+     "chart": "column",
+     "categories": [
+      "TV",
+      "Paid search",
+      "Paid social"
+     ],
+     "series": [
+      {
+       "name": "Budget cut",
+       "colour": "#B91C1C",
+       "values": [
+        -0.3955478663721723,
+        0.0,
+        -0.14105915642260203
+       ],
+       "preset_key": "cut",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Optimized flat",
+       "colour": "#0F766E",
+       "values": [
+        -0.26600378669660363,
+        0.30000000000000004,
+        0.048746612176735926
+       ],
+       "preset_key": "flat",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Best case",
+       "colour": "#2563EB",
+       "values": [
+        0.0,
+        0.5000000000000002,
+        0.1529117752227025
+       ],
+       "preset_key": "best",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      }
+     ],
+     "ymin": -0.5,
+     "ymax": 0.5000000000000002,
+     "ticks": [
+      [
+       -0.5,
+       "−50%"
+      ],
+      [
+       -0.25,
+       "−25%"
+      ],
+      [
+       0,
+       "0%"
+      ],
+      [
+       0.25,
+       "+25%"
+      ],
+      [
+       0.5,
+       "+50%"
+      ]
+     ],
+     "title": "Spend change by channel, each scenario"
+    },
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "23"
+   },
+   "footnotes": [
+    "Per year, on Hierarchical Bayesian's curves for G01; business constraints apply to the national plan only. Profit at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "region",
+   "section": "appendix",
+   "kicker": "REGION · G03",
+   "headline": "G03: media drives 16% of revenue at 1.58 per $1; paid search likely leads and TV trails.",
+   "headline_rule": "region.leader_and_trailer",
+   "data": {
+    "chart": "bar",
+    "kpis": [
+     [
+      "Revenue, whole period",
+      "1.42M",
+      "14% of total"
+     ],
+     [
+      "Media spend",
+      "146k",
+      "13% of media"
+     ],
+     [
+      "Media share of revenue",
+      "16%",
+      "national 16%"
+     ],
+     [
+      "Revenue per $1",
+      "1.58",
+      "national 1.50"
+     ]
+    ],
+    "weekly": {
+     "series": [
+      {
+       "name": "G03",
+       "colour": "#0F766E",
+       "x": [
+        0.0,
+        0.009708737864077669,
+        0.019417475728155338,
+        0.02912621359223301,
+        0.038834951456310676,
+        0.04854368932038835,
+        0.05825242718446602,
+        0.06796116504854369,
+        0.07766990291262135,
+        0.08737864077669903,
+        0.0970873786407767,
+        0.10679611650485436,
+        0.11650485436893204,
+        0.1262135922330097,
+        0.13592233009708737,
+        0.14563106796116504,
+        0.1553398058252427,
+        0.1650485436893204,
+        0.17475728155339806,
+        0.18446601941747573,
+        0.1941747572815534,
+        0.20388349514563106,
+        0.21359223300970873,
+        0.22330097087378642,
+        0.23300970873786409,
+        0.24271844660194175,
+        0.2524271844660194,
+        0.2621359223300971,
+        0.27184466019417475,
+        0.2815533980582524,
+        0.2912621359223301,
+        0.30097087378640774,
+        0.3106796116504854,
+        0.32038834951456313,
+        0.3300970873786408,
+        0.33980582524271846,
+        0.34951456310679613,
+        0.3592233009708738,
+        0.36893203883495146,
+        0.3786407766990291,
+        0.3883495145631068,
+        0.39805825242718446,
+        0.4077669902912621,
+        0.4174757281553398,
+        0.42718446601941745,
+        0.4368932038834951,
+        0.44660194174757284,
+        0.4563106796116505,
+        0.46601941747572817,
+        0.47572815533980584,
+        0.4854368932038835,
+        0.49514563106796117,
+        0.5048543689320388,
+        0.5145631067961165,
+        0.5242718446601942,
+        0.5339805825242718,
+        0.5436893203883495,
+        0.5533980582524272,
+        0.5631067961165048,
+        0.5728155339805825,
+        0.5825242718446602,
+        0.5922330097087378,
+        0.6019417475728155,
+        0.6116504854368932,
+        0.6213592233009708,
+        0.6310679611650486,
+        0.6407766990291263,
+        0.6504854368932039,
+        0.6601941747572816,
+        0.6699029126213593,
+        0.6796116504854369,
+        0.6893203883495146,
+        0.6990291262135923,
+        0.7087378640776699,
+        0.7184466019417476,
+        0.7281553398058253,
+        0.7378640776699029,
+        0.7475728155339806,
+        0.7572815533980582,
+        0.7669902912621359,
+        0.7766990291262136,
+        0.7864077669902912,
+        0.7961165048543689,
+        0.8058252427184466,
+        0.8155339805825242,
+        0.8252427184466019,
+        0.8349514563106796,
+        0.8446601941747572,
+        0.8543689320388349,
+        0.8640776699029126,
+        0.8737864077669902,
+        0.883495145631068,
+        0.8932038834951457,
+        0.9029126213592233,
+        0.912621359223301,
+        0.9223300970873787,
+        0.9320388349514563,
+        0.941747572815534,
+        0.9514563106796117,
+        0.9611650485436893,
+        0.970873786407767,
+        0.9805825242718447,
+        0.9902912621359223,
+        1.0
+       ],
+       "y": [
+        17054.96,
+        16217.22,
+        15460.98,
+        17147.94,
+        14908.04,
+        16416.48,
+        15576.89,
+        16624.97,
+        13544.25,
+        13806.35,
+        13121.9,
+        11595.67,
+        11911.9,
+        14367.28,
+        13190.35,
+        12363.4,
+        12338.0,
+        12886.13,
+        10523.52,
+        11135.49,
+        11914.47,
+        13989.24,
+        11605.33,
+        11905.78,
+        13031.22,
+        13119.0,
+        12053.81,
+        9899.14,
+        11195.69,
+        12739.37,
+        11292.42,
+        11722.53,
+        12853.36,
+        11548.05,
+        12733.39,
+        13583.9,
+        13765.94,
+        12800.0,
+        15540.38,
+        14073.81,
+        13986.16,
+        13179.32,
+        13786.1,
+        12843.73,
+        14478.38,
+        15687.89,
+        16489.16,
+        16375.35,
+        16037.24,
+        16691.12,
+        13826.2,
+        15613.52,
+        13235.61,
+        15754.46,
+        13915.45,
+        14357.36,
+        13314.84,
+        14916.61,
+        14311.42,
+        14550.37,
+        13175.31,
+        14297.44,
+        13210.3,
+        13620.53,
+        14720.53,
+        14241.35,
+        13133.6,
+        12741.52,
+        11428.65,
+        11182.66,
+        11506.66,
+        11556.66,
+        12153.78,
+        10753.59,
+        12021.87,
+        12476.39,
+        12551.29,
+        11900.63,
+        11450.02,
+        12325.95,
+        10545.92,
+        11828.71,
+        14518.07,
+        13702.37,
+        12248.42,
+        10904.05,
+        13924.34,
+        12278.04,
+        13510.77,
+        15225.41,
+        15148.53,
+        13941.33,
+        14765.06,
+        15936.51,
+        14745.87,
+        15529.67,
+        14709.28,
+        16849.8,
+        14432.89,
+        15095.26,
+        15459.61,
+        15650.04,
+        15882.86,
+        16360.8
+       ]
+      }
+     ],
+     "ymax": 18862.734,
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       10000,
+       "10k"
+      ]
+     ],
+     "xticks": [
+      [
+       0.0,
+       "2024"
+      ],
+      [
+       0.2621359223300971,
+       "2025"
+      ],
+      [
+       0.7669902912621359,
+       "2026"
+      ]
+     ]
+    },
+    "weekly_title": "Weekly revenue",
+    "tests": [],
+    "bars": {
+     "rows": [
+      {
+       "label": "Paid search",
+       "chip": "C",
+       "value": 1.918874347048589,
+       "marker": 1.7685387632693272,
+       "text": "1.92",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "Paid social",
+       "chip": "C",
+       "value": 1.3299,
+       "marker": 1.4132,
+       "text": "1.33",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "TV",
+       "chip": "D",
+       "value": 1.319461067827748,
+       "marker": 1.179710279819208,
+       "text": "1.32",
+       "colour": "#94A3B8"
+      }
+     ],
+     "xmax": 1.918874347048589,
+     "ref": [
+      2.5,
+      "profit breakeven"
+     ],
+     "label_w": 230,
+     "text_w": 70,
+     "ticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.5,
+       "1"
+      ],
+      [
+       1.0,
+       "1"
+      ],
+      [
+       1.5,
+       "2"
+      ]
+     ]
+    },
+    "bars_title": "Revenue per $1 by channel in G03 (bar) and nationally (tick)",
+    "strip": [
+     [
+      "STRONGEST HERE",
+      "Paid search and paid social return most."
+     ],
+     [
+      "WEAKEST HERE",
+      "TV and paid social return least."
+     ],
+     [
+      "VERSUS NATIONAL",
+      "TV's return is 12% above its national one; paid social's return is 6% below its national one."
+     ],
+     [
+      "IMPLICATION",
+      "Regional effects are partially pooled toward the national ones: test a regional split before planning it."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "24"
+   },
+   "footnotes": [
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect.",
+    "Profit breakeven 2.50 per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "scenarios",
+   "section": "appendix",
+   "kicker": "BUDGET SCENARIOS · G03",
+   "headline": "G03: rebalancing the same 73.1k a year adds 2.20k revenue; the most profitable option here is budget cut.",
+   "headline_rule": "region_scenario.flat_and_best",
+   "data": {
+    "cards": [
+     {
+      "name": "Budget cut",
+      "sub": "20% less budget; each channel kept between 0.5× and 1.0× of today's spend",
+      "colour": "#B91C1C",
+      "scope": "g03",
+      "preset_key": "cut",
+      "kpis": [
+       [
+        "Media budget / year",
+        "58.5k",
+        "−20% vs 73.1k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "−12.6k",
+        "90%: −19.1k to −7.41k",
+        "down"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+9.6k",
+        "+6.98k to +11.7k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "TV",
+        "−31%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "−30%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Optimized flat",
+      "sub": "Same budget; each channel kept between 0.7× and 1.3× of today's spend",
+      "colour": "#0F766E",
+      "scope": "g03",
+      "preset_key": "flat",
+      "kpis": [
+       [
+        "Media budget / year",
+        "73.1k",
+        "0% vs 73.1k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+2.20k",
+        "90%: −6.68k to +13.6k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+880",
+        "−2.67k to +5.43k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+30%",
+        "up",
+        null
+       ],
+       [
+        "TV",
+        "−18%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "−12%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Best case",
+      "sub": "20% more budget; each channel kept between 1.0× and 1.5× of today's spend",
+      "colour": "#2563EB",
+      "scope": "g03",
+      "preset_key": "best",
+      "kpis": [
+       [
+        "Media budget / year",
+        "87.8k",
+        "+20% vs 73.1k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+14.1k",
+        "90%: +3.39k to +30.5k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "−8.98k",
+        "−13.3k to −2.42k",
+        "down"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+50%",
+        "up",
+        "beyond observed spend"
+       ],
+       [
+        "Paid social",
+        "+10%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     }
+    ],
+    "changes": {
+     "chart": "column",
+     "categories": [
+      "TV",
+      "Paid search",
+      "Paid social"
+     ],
+     "series": [
+      {
+       "name": "Budget cut",
+       "colour": "#B91C1C",
+       "values": [
+        -0.3081161866612513,
+        0.0,
+        -0.2963293380311114
+       ],
+       "preset_key": "cut",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Optimized flat",
+       "colour": "#0F766E",
+       "values": [
+        -0.1833328166560828,
+        0.30000000000000004,
+        -0.120470686146811
+       ],
+       "preset_key": "flat",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Best case",
+       "colour": "#2563EB",
+       "values": [
+        0.0,
+        0.4999999999999998,
+        0.09845316952063388
+       ],
+       "preset_key": "best",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      }
+     ],
+     "ymin": -0.5,
+     "ymax": 0.5,
+     "ticks": [
+      [
+       -0.5,
+       "−50%"
+      ],
+      [
+       -0.25,
+       "−25%"
+      ],
+      [
+       0,
+       "0%"
+      ],
+      [
+       0.25,
+       "+25%"
+      ],
+      [
+       0.5,
+       "+50%"
+      ]
+     ],
+     "title": "Spend change by channel, each scenario"
+    },
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "25"
+   },
+   "footnotes": [
+    "Per year, on Hierarchical Bayesian's curves for G03; business constraints apply to the national plan only. Profit at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "region",
+   "section": "appendix",
+   "kicker": "REGION · G04",
+   "headline": "G04: media drives 16% of revenue at 1.50 per $1; paid search likely leads and TV trails.",
+   "headline_rule": "region.leader_and_trailer",
+   "data": {
+    "chart": "bar",
+    "kpis": [
+     [
+      "Revenue, whole period",
+      "1.63M",
+      "16% of total"
+     ],
+     [
+      "Media spend",
+      "177k",
+      "16% of media"
+     ],
+     [
+      "Media share of revenue",
+      "16%",
+      "national 16%"
+     ],
+     [
+      "Revenue per $1",
+      "1.50",
+      "national 1.50"
+     ]
+    ],
+    "weekly": {
+     "series": [
+      {
+       "name": "G04",
+       "colour": "#0F766E",
+       "x": [
+        0.0,
+        0.009708737864077669,
+        0.019417475728155338,
+        0.02912621359223301,
+        0.038834951456310676,
+        0.04854368932038835,
+        0.05825242718446602,
+        0.06796116504854369,
+        0.07766990291262135,
+        0.08737864077669903,
+        0.0970873786407767,
+        0.10679611650485436,
+        0.11650485436893204,
+        0.1262135922330097,
+        0.13592233009708737,
+        0.14563106796116504,
+        0.1553398058252427,
+        0.1650485436893204,
+        0.17475728155339806,
+        0.18446601941747573,
+        0.1941747572815534,
+        0.20388349514563106,
+        0.21359223300970873,
+        0.22330097087378642,
+        0.23300970873786409,
+        0.24271844660194175,
+        0.2524271844660194,
+        0.2621359223300971,
+        0.27184466019417475,
+        0.2815533980582524,
+        0.2912621359223301,
+        0.30097087378640774,
+        0.3106796116504854,
+        0.32038834951456313,
+        0.3300970873786408,
+        0.33980582524271846,
+        0.34951456310679613,
+        0.3592233009708738,
+        0.36893203883495146,
+        0.3786407766990291,
+        0.3883495145631068,
+        0.39805825242718446,
+        0.4077669902912621,
+        0.4174757281553398,
+        0.42718446601941745,
+        0.4368932038834951,
+        0.44660194174757284,
+        0.4563106796116505,
+        0.46601941747572817,
+        0.47572815533980584,
+        0.4854368932038835,
+        0.49514563106796117,
+        0.5048543689320388,
+        0.5145631067961165,
+        0.5242718446601942,
+        0.5339805825242718,
+        0.5436893203883495,
+        0.5533980582524272,
+        0.5631067961165048,
+        0.5728155339805825,
+        0.5825242718446602,
+        0.5922330097087378,
+        0.6019417475728155,
+        0.6116504854368932,
+        0.6213592233009708,
+        0.6310679611650486,
+        0.6407766990291263,
+        0.6504854368932039,
+        0.6601941747572816,
+        0.6699029126213593,
+        0.6796116504854369,
+        0.6893203883495146,
+        0.6990291262135923,
+        0.7087378640776699,
+        0.7184466019417476,
+        0.7281553398058253,
+        0.7378640776699029,
+        0.7475728155339806,
+        0.7572815533980582,
+        0.7669902912621359,
+        0.7766990291262136,
+        0.7864077669902912,
+        0.7961165048543689,
+        0.8058252427184466,
+        0.8155339805825242,
+        0.8252427184466019,
+        0.8349514563106796,
+        0.8446601941747572,
+        0.8543689320388349,
+        0.8640776699029126,
+        0.8737864077669902,
+        0.883495145631068,
+        0.8932038834951457,
+        0.9029126213592233,
+        0.912621359223301,
+        0.9223300970873787,
+        0.9320388349514563,
+        0.941747572815534,
+        0.9514563106796117,
+        0.9611650485436893,
+        0.970873786407767,
+        0.9805825242718447,
+        0.9902912621359223,
+        1.0
+       ],
+       "y": [
+        17914.45,
+        18278.15,
+        17307.57,
+        14676.8,
+        17637.1,
+        18185.7,
+        15960.39,
+        16540.04,
+        18840.0,
+        18529.0,
+        14736.47,
+        15536.81,
+        15043.48,
+        16103.81,
+        14388.96,
+        14377.07,
+        13425.27,
+        15781.67,
+        13955.22,
+        13448.82,
+        17142.83,
+        16754.51,
+        14447.38,
+        15709.93,
+        16315.04,
+        17142.27,
+        13389.55,
+        15100.56,
+        13483.93,
+        15605.36,
+        12313.88,
+        11317.05,
+        13004.42,
+        13533.28,
+        15907.37,
+        14648.83,
+        17350.07,
+        15331.17,
+        16396.04,
+        16540.0,
+        15620.32,
+        18325.98,
+        18004.24,
+        18140.65,
+        16882.43,
+        18995.62,
+        16894.01,
+        14710.47,
+        16615.06,
+        18311.1,
+        17092.06,
+        15856.15,
+        15818.59,
+        15965.69,
+        17308.64,
+        17401.67,
+        16985.29,
+        17835.39,
+        15184.56,
+        16355.8,
+        15137.36,
+        16225.8,
+        15881.32,
+        15158.94,
+        13132.65,
+        12989.68,
+        12436.42,
+        13605.41,
+        13070.92,
+        13399.3,
+        13744.4,
+        14078.09,
+        14499.78,
+        13264.91,
+        13607.56,
+        14154.39,
+        14006.58,
+        14906.97,
+        14268.38,
+        14280.27,
+        11661.2,
+        13077.31,
+        12991.91,
+        14010.84,
+        13297.62,
+        11998.34,
+        12739.38,
+        12632.89,
+        16302.41,
+        19091.8,
+        17354.01,
+        17377.74,
+        16832.17,
+        18391.66,
+        14945.14,
+        18368.34,
+        16919.05,
+        18061.53,
+        16219.15,
+        17914.28,
+        17507.11,
+        18815.4,
+        22657.37,
+        19746.51
+       ]
+      }
+     ],
+     "ymax": 24923.107,
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       10000,
+       "10k"
+      ],
+      [
+       20000,
+       "20k"
+      ]
+     ],
+     "xticks": [
+      [
+       0.0,
+       "2024"
+      ],
+      [
+       0.2621359223300971,
+       "2025"
+      ],
+      [
+       0.7669902912621359,
+       "2026"
+      ]
+     ]
+    },
+    "weekly_title": "Weekly revenue",
+    "tests": [],
+    "bars": {
+     "rows": [
+      {
+       "label": "Paid search",
+       "chip": "C",
+       "value": 1.830611175910444,
+       "marker": 1.7685387632693272,
+       "text": "1.83",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "Paid social",
+       "chip": "C",
+       "value": 1.5135,
+       "marker": 1.4132,
+       "text": "1.51",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "TV",
+       "chip": "D",
+       "value": 1.098460765660891,
+       "marker": 1.179710279819208,
+       "text": "1.10",
+       "colour": "#94A3B8"
+      }
+     ],
+     "xmax": 1.830611175910444,
+     "ref": [
+      2.5,
+      "profit breakeven"
+     ],
+     "label_w": 230,
+     "text_w": 70,
+     "ticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.5,
+       "1"
+      ],
+      [
+       1.0,
+       "1"
+      ],
+      [
+       1.5,
+       "2"
+      ]
+     ]
+    },
+    "bars_title": "Revenue per $1 by channel in G04 (bar) and nationally (tick)",
+    "strip": [
+     [
+      "STRONGEST HERE",
+      "Paid search and paid social return most."
+     ],
+     [
+      "WEAKEST HERE",
+      "TV and paid social return least."
+     ],
+     [
+      "VERSUS NATIONAL",
+      "Paid social's return is 7% above its national one; TV's return is 7% below its national one."
+     ],
+     [
+      "IMPLICATION",
+      "Regional effects are partially pooled toward the national ones: test a regional split before planning it."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "26"
+   },
+   "footnotes": [
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect.",
+    "Profit breakeven 2.50 per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "scenarios",
+   "section": "appendix",
+   "kicker": "BUDGET SCENARIOS · G04",
+   "headline": "G04: rebalancing the same 88.7k a year adds 2.93k revenue; the most profitable option here is budget cut.",
+   "headline_rule": "region_scenario.flat_and_best",
+   "data": {
+    "cards": [
+     {
+      "name": "Budget cut",
+      "sub": "20% less budget; each channel kept between 0.5× and 1.0× of today's spend",
+      "colour": "#B91C1C",
+      "scope": "g04",
+      "preset_key": "cut",
+      "kpis": [
+       [
+        "Media budget / year",
+        "70.9k",
+        "−20% vs 88.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "−14.1k",
+        "90%: −18.4k to −10.3k",
+        "down"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+12.1k",
+        "+10.4k to +13.6k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "TV",
+        "−41%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "−13%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Optimized flat",
+      "sub": "Same budget; each channel kept between 0.7× and 1.3× of today's spend",
+      "colour": "#0F766E",
+      "scope": "g04",
+      "preset_key": "flat",
+      "kpis": [
+       [
+        "Media budget / year",
+        "88.7k",
+        "0% vs 88.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+2.93k",
+        "90%: −5.11k to +14.7k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+1.17k",
+        "−2.04k to +5.89k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+30%",
+        "up",
+        "beyond observed spend"
+       ],
+       [
+        "TV",
+        "−28%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "+5%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Best case",
+      "sub": "20% more budget; each channel kept between 1.0× and 1.5× of today's spend",
+      "colour": "#2563EB",
+      "scope": "g04",
+      "preset_key": "best",
+      "kpis": [
+       [
+        "Media budget / year",
+        "106k",
+        "+20% vs 88.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+16.6k",
+        "90%: +3.87k to +35.2k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "−11.1k",
+        "−16.2k to −3.64k",
+        "down"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+50%",
+        "up",
+        "beyond observed spend"
+       ],
+       [
+        "Paid social",
+        "+13%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     }
+    ],
+    "changes": {
+     "chart": "column",
+     "categories": [
+      "TV",
+      "Paid search",
+      "Paid social"
+     ],
+     "series": [
+      {
+       "name": "Budget cut",
+       "colour": "#B91C1C",
+       "values": [
+        -0.41360084355212023,
+        0.0,
+        -0.12902845852353784
+       ],
+       "preset_key": "cut",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Optimized flat",
+       "colour": "#0F766E",
+       "values": [
+        -0.2833939726657103,
+        0.30000000000000004,
+        0.05317216871107666
+       ],
+       "preset_key": "flat",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Best case",
+       "colour": "#2563EB",
+       "values": [
+        0.0,
+        0.5,
+        0.13309692188454592
+       ],
+       "preset_key": "best",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      }
+     ],
+     "ymin": -0.5,
+     "ymax": 0.5,
+     "ticks": [
+      [
+       -0.5,
+       "−50%"
+      ],
+      [
+       -0.25,
+       "−25%"
+      ],
+      [
+       0,
+       "0%"
+      ],
+      [
+       0.25,
+       "+25%"
+      ],
+      [
+       0.5,
+       "+50%"
+      ]
+     ],
+     "title": "Spend change by channel, each scenario"
+    },
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "27"
+   },
+   "footnotes": [
+    "Per year, on Hierarchical Bayesian's curves for G04; business constraints apply to the national plan only. Profit at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "region",
+   "section": "appendix",
+   "kicker": "REGION · G06",
+   "headline": "G06: media drives 17% of revenue at 1.56 per $1; paid search likely leads and TV trails.",
+   "headline_rule": "region.leader_and_trailer",
+   "data": {
+    "chart": "bar",
+    "kpis": [
+     [
+      "Revenue, whole period",
+      "716k",
+      "7% of total"
+     ],
+     [
+      "Media spend",
+      "76.7k",
+      "7% of media"
+     ],
+     [
+      "Media share of revenue",
+      "17%",
+      "national 16%"
+     ],
+     [
+      "Revenue per $1",
+      "1.56",
+      "national 1.50"
+     ]
+    ],
+    "weekly": {
+     "series": [
+      {
+       "name": "G06",
+       "colour": "#0F766E",
+       "x": [
+        0.0,
+        0.009708737864077669,
+        0.019417475728155338,
+        0.02912621359223301,
+        0.038834951456310676,
+        0.04854368932038835,
+        0.05825242718446602,
+        0.06796116504854369,
+        0.07766990291262135,
+        0.08737864077669903,
+        0.0970873786407767,
+        0.10679611650485436,
+        0.11650485436893204,
+        0.1262135922330097,
+        0.13592233009708737,
+        0.14563106796116504,
+        0.1553398058252427,
+        0.1650485436893204,
+        0.17475728155339806,
+        0.18446601941747573,
+        0.1941747572815534,
+        0.20388349514563106,
+        0.21359223300970873,
+        0.22330097087378642,
+        0.23300970873786409,
+        0.24271844660194175,
+        0.2524271844660194,
+        0.2621359223300971,
+        0.27184466019417475,
+        0.2815533980582524,
+        0.2912621359223301,
+        0.30097087378640774,
+        0.3106796116504854,
+        0.32038834951456313,
+        0.3300970873786408,
+        0.33980582524271846,
+        0.34951456310679613,
+        0.3592233009708738,
+        0.36893203883495146,
+        0.3786407766990291,
+        0.3883495145631068,
+        0.39805825242718446,
+        0.4077669902912621,
+        0.4174757281553398,
+        0.42718446601941745,
+        0.4368932038834951,
+        0.44660194174757284,
+        0.4563106796116505,
+        0.46601941747572817,
+        0.47572815533980584,
+        0.4854368932038835,
+        0.49514563106796117,
+        0.5048543689320388,
+        0.5145631067961165,
+        0.5242718446601942,
+        0.5339805825242718,
+        0.5436893203883495,
+        0.5533980582524272,
+        0.5631067961165048,
+        0.5728155339805825,
+        0.5825242718446602,
+        0.5922330097087378,
+        0.6019417475728155,
+        0.6116504854368932,
+        0.6213592233009708,
+        0.6310679611650486,
+        0.6407766990291263,
+        0.6504854368932039,
+        0.6601941747572816,
+        0.6699029126213593,
+        0.6796116504854369,
+        0.6893203883495146,
+        0.6990291262135923,
+        0.7087378640776699,
+        0.7184466019417476,
+        0.7281553398058253,
+        0.7378640776699029,
+        0.7475728155339806,
+        0.7572815533980582,
+        0.7669902912621359,
+        0.7766990291262136,
+        0.7864077669902912,
+        0.7961165048543689,
+        0.8058252427184466,
+        0.8155339805825242,
+        0.8252427184466019,
+        0.8349514563106796,
+        0.8446601941747572,
+        0.8543689320388349,
+        0.8640776699029126,
+        0.8737864077669902,
+        0.883495145631068,
+        0.8932038834951457,
+        0.9029126213592233,
+        0.912621359223301,
+        0.9223300970873787,
+        0.9320388349514563,
+        0.941747572815534,
+        0.9514563106796117,
+        0.9611650485436893,
+        0.970873786407767,
+        0.9805825242718447,
+        0.9902912621359223,
+        1.0
+       ],
+       "y": [
+        7890.74,
+        7168.52,
+        8058.67,
+        7587.68,
+        6988.1,
+        6926.51,
+        7019.02,
+        7290.06,
+        7843.24,
+        6977.43,
+        7263.26,
+        6962.38,
+        7648.01,
+        6834.74,
+        7099.43,
+        6062.7,
+        6307.03,
+        6935.17,
+        5770.72,
+        5087.91,
+        5876.69,
+        5660.42,
+        5926.22,
+        6365.91,
+        6291.02,
+        6356.29,
+        6454.0,
+        5926.33,
+        5864.92,
+        5549.26,
+        5517.87,
+        5156.12,
+        5846.62,
+        5227.8,
+        6109.3,
+        6699.56,
+        6261.81,
+        7098.72,
+        7035.96,
+        7198.8,
+        7414.34,
+        6994.02,
+        7004.13,
+        7043.41,
+        6492.1,
+        7996.23,
+        8023.77,
+        7427.66,
+        7607.91,
+        7656.85,
+        8446.76,
+        7566.11,
+        6751.34,
+        8764.14,
+        7710.22,
+        7414.8,
+        7561.3,
+        7900.84,
+        7470.06,
+        8045.16,
+        7130.17,
+        7220.88,
+        6785.44,
+        6082.77,
+        6584.25,
+        6780.2,
+        6322.56,
+        7580.73,
+        6617.4,
+        5664.63,
+        6459.32,
+        6184.76,
+        6712.5,
+        5810.61,
+        5743.18,
+        6316.01,
+        5870.06,
+        5828.19,
+        5098.12,
+        5955.61,
+        6604.14,
+        6892.07,
+        5995.38,
+        6339.28,
+        6836.28,
+        6123.97,
+        6394.4,
+        6916.25,
+        7309.78,
+        6134.68,
+        7256.97,
+        6922.12,
+        8075.51,
+        7379.7,
+        7360.02,
+        7516.9,
+        7202.89,
+        7537.86,
+        7037.27,
+        8046.58,
+        9171.58,
+        9516.42,
+        8805.52,
+        8939.64
+       ]
+      }
+     ],
+     "ymax": 10468.062000000002,
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       5000,
+       "5k"
+      ],
+      [
+       10000,
+       "10k"
+      ]
+     ],
+     "xticks": [
+      [
+       0.0,
+       "2024"
+      ],
+      [
+       0.2621359223300971,
+       "2025"
+      ],
+      [
+       0.7669902912621359,
+       "2026"
+      ]
+     ]
+    },
+    "weekly_title": "Weekly revenue",
+    "tests": [],
+    "bars": {
+     "rows": [
+      {
+       "label": "Paid search",
+       "chip": "C",
+       "value": 1.8930206289898541,
+       "marker": 1.7685387632693272,
+       "text": "1.89",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "Paid social",
+       "chip": "C",
+       "value": 1.3437,
+       "marker": 1.4132,
+       "text": "1.34",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "TV",
+       "chip": "D",
+       "value": 1.2566653950943347,
+       "marker": 1.179710279819208,
+       "text": "1.26",
+       "colour": "#94A3B8"
+      }
+     ],
+     "xmax": 1.8930206289898541,
+     "ref": [
+      2.5,
+      "profit breakeven"
+     ],
+     "label_w": 230,
+     "text_w": 70,
+     "ticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.5,
+       "1"
+      ],
+      [
+       1.0,
+       "1"
+      ],
+      [
+       1.5,
+       "2"
+      ]
+     ]
+    },
+    "bars_title": "Revenue per $1 by channel in G06 (bar) and nationally (tick)",
+    "strip": [
+     [
+      "STRONGEST HERE",
+      "Paid search and paid social return most."
+     ],
+     [
+      "WEAKEST HERE",
+      "TV and paid social return least."
+     ],
+     [
+      "VERSUS NATIONAL",
+      "Paid search's return is 7% above its national one; paid social's return is 5% below its national one."
+     ],
+     [
+      "IMPLICATION",
+      "Regional effects are partially pooled toward the national ones: test a regional split before planning it."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "28"
+   },
+   "footnotes": [
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect.",
+    "Profit breakeven 2.50 per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "scenarios",
+   "section": "appendix",
+   "kicker": "BUDGET SCENARIOS · G06",
+   "headline": "G06: rebalancing the same 38.4k a year adds 1.09k revenue; the most profitable option here is budget cut.",
+   "headline_rule": "region_scenario.flat_and_best",
+   "data": {
+    "cards": [
+     {
+      "name": "Budget cut",
+      "sub": "20% less budget; each channel kept between 0.5× and 1.0× of today's spend",
+      "colour": "#B91C1C",
+      "scope": "g06",
+      "preset_key": "cut",
+      "kpis": [
+       [
+        "Media budget / year",
+        "30.7k",
+        "−20% vs 38.4k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "−6.69k",
+        "90%: −9.7k to −3.82k",
+        "down"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+4.99k",
+        "+3.80k to +6.14k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "TV",
+        "−34%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "−28%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Optimized flat",
+      "sub": "Same budget; each channel kept between 0.7× and 1.3× of today's spend",
+      "colour": "#0F766E",
+      "scope": "g06",
+      "preset_key": "flat",
+      "kpis": [
+       [
+        "Media budget / year",
+        "38.4k",
+        "0% vs 38.4k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+1.09k",
+        "90%: −3.10k to +7.17k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+436",
+        "−1.24k to +2.87k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+30%",
+        "up",
+        null
+       ],
+       [
+        "TV",
+        "−22%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "−11%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Best case",
+      "sub": "20% more budget; each channel kept between 1.0× and 1.5× of today's spend",
+      "colour": "#2563EB",
+      "scope": "g06",
+      "preset_key": "best",
+      "kpis": [
+       [
+        "Media budget / year",
+        "46.0k",
+        "+20% vs 38.4k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+7.36k",
+        "90%: +1.37k to +15.8k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "−4.73k",
+        "−7.12k to −1.36k",
+        "down"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+50%",
+        "up",
+        "beyond observed spend"
+       ],
+       [
+        "Paid social",
+        "+7%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     }
+    ],
+    "changes": {
+     "chart": "column",
+     "categories": [
+      "TV",
+      "Paid search",
+      "Paid social"
+     ],
+     "series": [
+      {
+       "name": "Budget cut",
+       "colour": "#B91C1C",
+       "values": [
+        -0.33574717293447076,
+        0.0,
+        -0.2812824773465803
+       ],
+       "preset_key": "cut",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Optimized flat",
+       "colour": "#0F766E",
+       "values": [
+        -0.2171731103404887,
+        0.30000000000000004,
+        -0.10642701006037947
+       ],
+       "preset_key": "flat",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Best case",
+       "colour": "#2563EB",
+       "values": [
+        0.0,
+        0.5,
+        0.07393605443239015
+       ],
+       "preset_key": "best",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      }
+     ],
+     "ymin": -0.5,
+     "ymax": 0.5,
+     "ticks": [
+      [
+       -0.5,
+       "−50%"
+      ],
+      [
+       -0.25,
+       "−25%"
+      ],
+      [
+       0,
+       "0%"
+      ],
+      [
+       0.25,
+       "+25%"
+      ],
+      [
+       0.5,
+       "+50%"
+      ]
+     ],
+     "title": "Spend change by channel, each scenario"
+    },
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "29"
+   },
+   "footnotes": [
+    "Per year, on Hierarchical Bayesian's curves for G06; business constraints apply to the national plan only. Profit at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "region",
+   "section": "appendix",
+   "kicker": "REGION · G10",
+   "headline": "G10: media drives 17% of revenue at 1.50 per $1; paid search likely leads and paid social trails.",
+   "headline_rule": "region.leader_and_trailer",
+   "data": {
+    "chart": "bar",
+    "kpis": [
+     [
+      "Revenue, whole period",
+      "858k",
+      "8% of total"
+     ],
+     [
+      "Media spend",
+      "95.9k",
+      "8% of media"
+     ],
+     [
+      "Media share of revenue",
+      "17%",
+      "national 16%"
+     ],
+     [
+      "Revenue per $1",
+      "1.50",
+      "national 1.50"
+     ]
+    ],
+    "weekly": {
+     "series": [
+      {
+       "name": "G10",
+       "colour": "#0F766E",
+       "x": [
+        0.0,
+        0.009708737864077669,
+        0.019417475728155338,
+        0.02912621359223301,
+        0.038834951456310676,
+        0.04854368932038835,
+        0.05825242718446602,
+        0.06796116504854369,
+        0.07766990291262135,
+        0.08737864077669903,
+        0.0970873786407767,
+        0.10679611650485436,
+        0.11650485436893204,
+        0.1262135922330097,
+        0.13592233009708737,
+        0.14563106796116504,
+        0.1553398058252427,
+        0.1650485436893204,
+        0.17475728155339806,
+        0.18446601941747573,
+        0.1941747572815534,
+        0.20388349514563106,
+        0.21359223300970873,
+        0.22330097087378642,
+        0.23300970873786409,
+        0.24271844660194175,
+        0.2524271844660194,
+        0.2621359223300971,
+        0.27184466019417475,
+        0.2815533980582524,
+        0.2912621359223301,
+        0.30097087378640774,
+        0.3106796116504854,
+        0.32038834951456313,
+        0.3300970873786408,
+        0.33980582524271846,
+        0.34951456310679613,
+        0.3592233009708738,
+        0.36893203883495146,
+        0.3786407766990291,
+        0.3883495145631068,
+        0.39805825242718446,
+        0.4077669902912621,
+        0.4174757281553398,
+        0.42718446601941745,
+        0.4368932038834951,
+        0.44660194174757284,
+        0.4563106796116505,
+        0.46601941747572817,
+        0.47572815533980584,
+        0.4854368932038835,
+        0.49514563106796117,
+        0.5048543689320388,
+        0.5145631067961165,
+        0.5242718446601942,
+        0.5339805825242718,
+        0.5436893203883495,
+        0.5533980582524272,
+        0.5631067961165048,
+        0.5728155339805825,
+        0.5825242718446602,
+        0.5922330097087378,
+        0.6019417475728155,
+        0.6116504854368932,
+        0.6213592233009708,
+        0.6310679611650486,
+        0.6407766990291263,
+        0.6504854368932039,
+        0.6601941747572816,
+        0.6699029126213593,
+        0.6796116504854369,
+        0.6893203883495146,
+        0.6990291262135923,
+        0.7087378640776699,
+        0.7184466019417476,
+        0.7281553398058253,
+        0.7378640776699029,
+        0.7475728155339806,
+        0.7572815533980582,
+        0.7669902912621359,
+        0.7766990291262136,
+        0.7864077669902912,
+        0.7961165048543689,
+        0.8058252427184466,
+        0.8155339805825242,
+        0.8252427184466019,
+        0.8349514563106796,
+        0.8446601941747572,
+        0.8543689320388349,
+        0.8640776699029126,
+        0.8737864077669902,
+        0.883495145631068,
+        0.8932038834951457,
+        0.9029126213592233,
+        0.912621359223301,
+        0.9223300970873787,
+        0.9320388349514563,
+        0.941747572815534,
+        0.9514563106796117,
+        0.9611650485436893,
+        0.970873786407767,
+        0.9805825242718447,
+        0.9902912621359223,
+        1.0
+       ],
+       "y": [
+        8907.35,
+        8552.6,
+        10878.59,
+        11046.15,
+        8764.4,
+        9524.56,
+        10635.65,
+        9015.36,
+        8739.93,
+        9883.53,
+        9515.22,
+        9782.6,
+        9011.76,
+        8851.67,
+        7992.47,
+        8565.54,
+        8360.44,
+        8614.16,
+        7609.23,
+        6955.49,
+        7651.97,
+        7093.36,
+        6029.6,
+        7653.86,
+        7452.2,
+        8184.53,
+        7137.1,
+        7026.05,
+        7309.93,
+        6486.02,
+        6308.82,
+        6045.49,
+        6675.46,
+        5742.05,
+        7451.54,
+        7806.81,
+        9832.68,
+        7457.82,
+        7993.24,
+        8407.88,
+        7279.27,
+        8749.07,
+        6910.71,
+        8033.37,
+        8783.78,
+        8014.96,
+        7367.3,
+        9240.82,
+        8313.3,
+        9474.34,
+        9395.15,
+        8773.84,
+        10103.34,
+        9438.99,
+        8666.08,
+        9043.59,
+        9310.55,
+        8872.81,
+        8468.66,
+        9213.65,
+        8670.34,
+        8026.34,
+        9131.09,
+        8304.5,
+        7501.78,
+        7250.43,
+        6447.63,
+        7261.52,
+        7726.25,
+        6512.68,
+        7706.56,
+        7872.37,
+        7706.39,
+        7759.35,
+        8038.06,
+        6707.14,
+        8126.13,
+        7837.85,
+        6263.43,
+        7217.43,
+        6363.97,
+        7364.82,
+        6628.24,
+        6996.8,
+        8523.24,
+        7022.04,
+        7532.21,
+        7166.47,
+        8214.26,
+        8142.06,
+        8597.02,
+        9301.79,
+        8945.8,
+        9124.32,
+        9124.08,
+        8846.46,
+        9682.84,
+        9958.36,
+        8809.62,
+        9603.34,
+        9786.27,
+        9938.17,
+        9468.55,
+        10269.9
+       ]
+      }
+     ],
+     "ymax": 12150.765000000001,
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       5000,
+       "5k"
+      ],
+      [
+       10000,
+       "10k"
+      ]
+     ],
+     "xticks": [
+      [
+       0.0,
+       "2024"
+      ],
+      [
+       0.2621359223300971,
+       "2025"
+      ],
+      [
+       0.7669902912621359,
+       "2026"
+      ]
+     ]
+    },
+    "weekly_title": "Weekly revenue",
+    "tests": [],
+    "bars": {
+     "rows": [
+      {
+       "label": "Paid search",
+       "chip": "C",
+       "value": 1.6383096557440593,
+       "marker": 1.7685387632693272,
+       "text": "1.64",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "TV",
+       "chip": "D",
+       "value": 1.4447923856680993,
+       "marker": 1.179710279819208,
+       "text": "1.44",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "Paid social",
+       "chip": "C",
+       "value": 1.2354,
+       "marker": 1.4132,
+       "text": "1.24",
+       "colour": "#94A3B8"
+      }
+     ],
+     "xmax": 1.7685387632693272,
+     "ref": [
+      2.5,
+      "profit breakeven"
+     ],
+     "label_w": 230,
+     "text_w": 70,
+     "ticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.5,
+       "1"
+      ],
+      [
+       1.0,
+       "1"
+      ],
+      [
+       1.5,
+       "2"
+      ]
+     ]
+    },
+    "bars_title": "Revenue per $1 by channel in G10 (bar) and nationally (tick)",
+    "strip": [
+     [
+      "STRONGEST HERE",
+      "Paid search and TV return most."
+     ],
+     [
+      "WEAKEST HERE",
+      "Paid social and TV return least."
+     ],
+     [
+      "VERSUS NATIONAL",
+      "TV's return is 22% above its national one; paid social's return is 13% below its national one."
+     ],
+     [
+      "IMPLICATION",
+      "Regional effects are partially pooled toward the national ones: test a regional split before planning it."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "30"
+   },
+   "footnotes": [
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect.",
+    "Profit breakeven 2.50 per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "scenarios",
+   "section": "appendix",
+   "kicker": "BUDGET SCENARIOS · G10",
+   "headline": "G10: rebalancing the same 48.0k a year adds 363 revenue; the most profitable option here is budget cut.",
+   "headline_rule": "region_scenario.flat_and_best",
+   "data": {
+    "cards": [
+     {
+      "name": "Budget cut",
+      "sub": "20% less budget; each channel kept between 0.5× and 1.0× of today's spend",
+      "colour": "#B91C1C",
+      "scope": "g10",
+      "preset_key": "cut",
+      "kpis": [
+       [
+        "Media budget / year",
+        "38.4k",
+        "−20% vs 48.0k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "−8.26k",
+        "90%: −14.2k to −4.10k",
+        "down"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+6.29k",
+        "+3.92k to +7.95k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid social",
+        "−38%",
+        "down",
+        "beyond observed spend"
+       ],
+       [
+        "TV",
+        "−26%",
+        "down",
+        "D: test first"
+       ]
+      ],
+      "move_keys": [
+       "social",
+       "tv"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Optimized flat",
+      "sub": "Same budget; each channel kept between 0.7× and 1.3× of today's spend",
+      "colour": "#0F766E",
+      "scope": "g10",
+      "preset_key": "flat",
+      "kpis": [
+       [
+        "Media budget / year",
+        "48.0k",
+        "0% vs 48.0k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+363",
+        "90%: −5.02k to +7.67k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+145",
+        "−2.01k to +3.07k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+29%",
+        "up",
+        null
+       ],
+       [
+        "Paid social",
+        "−23%",
+        "down",
+        null
+       ],
+       [
+        "TV",
+        "−14%",
+        "down",
+        "D: test first"
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "social",
+       "tv"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Best case",
+      "sub": "20% more budget; each channel kept between 1.0× and 1.5× of today's spend",
+      "colour": "#2563EB",
+      "scope": "g10",
+      "preset_key": "best",
+      "kpis": [
+       [
+        "Media budget / year",
+        "57.6k",
+        "+20% vs 48.0k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+8.03k",
+        "90%: +664 to +20.1k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "−6.38k",
+        "−9.33k to −1.54k",
+        "down"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+50%",
+        "up",
+        "beyond observed spend"
+       ],
+       [
+        "TV",
+        "+3%",
+        "up",
+        "D: test first"
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "tv"
+      ],
+      "plan_kind": "unconstrained"
+     }
+    ],
+    "changes": {
+     "chart": "column",
+     "categories": [
+      "TV",
+      "Paid search",
+      "Paid social"
+     ],
+     "series": [
+      {
+       "name": "Budget cut",
+       "colour": "#B91C1C",
+       "values": [
+        -0.26360015565454464,
+        0.0,
+        -0.38080439879695627
+       ],
+       "preset_key": "cut",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Optimized flat",
+       "colour": "#0F766E",
+       "values": [
+        -0.13686646112068845,
+        0.29468127314472636,
+        -0.22581708363945996
+       ],
+       "preset_key": "flat",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Best case",
+       "colour": "#2563EB",
+       "values": [
+        0.0280803632497173,
+        0.5,
+        0.0007449327204898104
+       ],
+       "preset_key": "best",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      }
+     ],
+     "ymin": -0.5,
+     "ymax": 0.5,
+     "ticks": [
+      [
+       -0.5,
+       "−50%"
+      ],
+      [
+       -0.25,
+       "−25%"
+      ],
+      [
+       0,
+       "0%"
+      ],
+      [
+       0.25,
+       "+25%"
+      ],
+      [
+       0.5,
+       "+50%"
+      ]
+     ],
+     "title": "Spend change by channel, each scenario"
+    },
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "31"
+   },
+   "footnotes": [
+    "Per year, on Hierarchical Bayesian's curves for G10; business constraints apply to the national plan only. Profit at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "region",
+   "section": "appendix",
+   "kicker": "REGION · G14",
+   "headline": "G14: media drives 16% of revenue at 1.38 per $1; paid search likely leads and TV trails.",
+   "headline_rule": "region.leader_and_trailer",
+   "data": {
+    "chart": "bar",
+    "kpis": [
+     [
+      "Revenue, whole period",
+      "897k",
+      "9% of total"
+     ],
+     [
+      "Media spend",
+      "103k",
+      "9% of media"
+     ],
+     [
+      "Media share of revenue",
+      "16%",
+      "national 16%"
+     ],
+     [
+      "Revenue per $1",
+      "1.38",
+      "national 1.50"
+     ]
+    ],
+    "weekly": {
+     "series": [
+      {
+       "name": "G14",
+       "colour": "#0F766E",
+       "x": [
+        0.0,
+        0.009708737864077669,
+        0.019417475728155338,
+        0.02912621359223301,
+        0.038834951456310676,
+        0.04854368932038835,
+        0.05825242718446602,
+        0.06796116504854369,
+        0.07766990291262135,
+        0.08737864077669903,
+        0.0970873786407767,
+        0.10679611650485436,
+        0.11650485436893204,
+        0.1262135922330097,
+        0.13592233009708737,
+        0.14563106796116504,
+        0.1553398058252427,
+        0.1650485436893204,
+        0.17475728155339806,
+        0.18446601941747573,
+        0.1941747572815534,
+        0.20388349514563106,
+        0.21359223300970873,
+        0.22330097087378642,
+        0.23300970873786409,
+        0.24271844660194175,
+        0.2524271844660194,
+        0.2621359223300971,
+        0.27184466019417475,
+        0.2815533980582524,
+        0.2912621359223301,
+        0.30097087378640774,
+        0.3106796116504854,
+        0.32038834951456313,
+        0.3300970873786408,
+        0.33980582524271846,
+        0.34951456310679613,
+        0.3592233009708738,
+        0.36893203883495146,
+        0.3786407766990291,
+        0.3883495145631068,
+        0.39805825242718446,
+        0.4077669902912621,
+        0.4174757281553398,
+        0.42718446601941745,
+        0.4368932038834951,
+        0.44660194174757284,
+        0.4563106796116505,
+        0.46601941747572817,
+        0.47572815533980584,
+        0.4854368932038835,
+        0.49514563106796117,
+        0.5048543689320388,
+        0.5145631067961165,
+        0.5242718446601942,
+        0.5339805825242718,
+        0.5436893203883495,
+        0.5533980582524272,
+        0.5631067961165048,
+        0.5728155339805825,
+        0.5825242718446602,
+        0.5922330097087378,
+        0.6019417475728155,
+        0.6116504854368932,
+        0.6213592233009708,
+        0.6310679611650486,
+        0.6407766990291263,
+        0.6504854368932039,
+        0.6601941747572816,
+        0.6699029126213593,
+        0.6796116504854369,
+        0.6893203883495146,
+        0.6990291262135923,
+        0.7087378640776699,
+        0.7184466019417476,
+        0.7281553398058253,
+        0.7378640776699029,
+        0.7475728155339806,
+        0.7572815533980582,
+        0.7669902912621359,
+        0.7766990291262136,
+        0.7864077669902912,
+        0.7961165048543689,
+        0.8058252427184466,
+        0.8155339805825242,
+        0.8252427184466019,
+        0.8349514563106796,
+        0.8446601941747572,
+        0.8543689320388349,
+        0.8640776699029126,
+        0.8737864077669902,
+        0.883495145631068,
+        0.8932038834951457,
+        0.9029126213592233,
+        0.912621359223301,
+        0.9223300970873787,
+        0.9320388349514563,
+        0.941747572815534,
+        0.9514563106796117,
+        0.9611650485436893,
+        0.970873786407767,
+        0.9805825242718447,
+        0.9902912621359223,
+        1.0
+       ],
+       "y": [
+        8908.88,
+        10767.42,
+        9151.35,
+        10493.68,
+        9906.43,
+        9809.87,
+        9675.37,
+        9650.33,
+        9690.28,
+        10724.87,
+        8886.84,
+        8538.1,
+        8721.76,
+        8806.36,
+        8454.03,
+        8385.65,
+        8162.89,
+        7180.29,
+        8528.41,
+        6345.32,
+        10343.43,
+        9053.19,
+        8544.76,
+        8428.85,
+        9289.51,
+        7894.89,
+        7593.11,
+        6794.64,
+        8242.44,
+        7279.95,
+        7921.98,
+        6799.97,
+        7646.96,
+        8593.11,
+        7528.89,
+        8193.2,
+        8965.62,
+        8486.13,
+        9711.51,
+        9122.82,
+        9551.05,
+        9725.64,
+        8882.36,
+        9808.18,
+        9761.53,
+        9304.97,
+        9895.83,
+        9161.06,
+        8737.11,
+        9271.68,
+        9311.19,
+        8909.81,
+        9626.0,
+        8584.84,
+        9360.22,
+        9452.34,
+        8476.22,
+        9783.78,
+        8218.95,
+        7818.53,
+        8512.84,
+        8812.31,
+        7807.39,
+        8210.02,
+        7689.04,
+        7250.06,
+        6400.38,
+        7791.24,
+        7670.02,
+        8597.12,
+        7697.03,
+        7378.86,
+        8401.31,
+        7514.57,
+        7767.11,
+        9636.32,
+        8037.8,
+        6846.29,
+        6487.68,
+        7434.28,
+        7533.24,
+        7471.97,
+        8452.17,
+        7599.5,
+        7452.43,
+        8024.49,
+        7933.68,
+        8755.97,
+        7583.06,
+        7223.08,
+        9494.96,
+        8340.4,
+        10255.64,
+        9923.54,
+        9579.46,
+        8326.32,
+        9442.88,
+        9546.79,
+        9173.99,
+        8448.03,
+        9753.36,
+        9311.24,
+        10781.62,
+        10052.08
+       ]
+      }
+     ],
+     "ymax": 11859.782000000001,
+     "yticks": [
+      [
+       0,
+       "0"
+      ],
+      [
+       5000,
+       "5k"
+      ],
+      [
+       10000,
+       "10k"
+      ]
+     ],
+     "xticks": [
+      [
+       0.0,
+       "2024"
+      ],
+      [
+       0.2621359223300971,
+       "2025"
+      ],
+      [
+       0.7669902912621359,
+       "2026"
+      ]
+     ]
+    },
+    "weekly_title": "Weekly revenue",
+    "tests": [],
+    "bars": {
+     "rows": [
+      {
+       "label": "Paid search",
+       "chip": "C",
+       "value": 1.747852730803715,
+       "marker": 1.7685387632693272,
+       "text": "1.75",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "Paid social",
+       "chip": "C",
+       "value": 1.3899,
+       "marker": 1.4132,
+       "text": "1.39",
+       "colour": "#94A3B8"
+      },
+      {
+       "label": "TV",
+       "chip": "D",
+       "value": 0.990398942799937,
+       "marker": 1.179710279819208,
+       "text": "0.99",
+       "colour": "#94A3B8"
+      }
+     ],
+     "xmax": 1.7685387632693272,
+     "ref": [
+      2.5,
+      "profit breakeven"
+     ],
+     "label_w": 230,
+     "text_w": 70,
+     "ticks": [
+      [
+       0.0,
+       "0"
+      ],
+      [
+       0.5,
+       "1"
+      ],
+      [
+       1.0,
+       "1"
+      ],
+      [
+       1.5,
+       "2"
+      ]
+     ]
+    },
+    "bars_title": "Revenue per $1 by channel in G14 (bar) and nationally (tick)",
+    "strip": [
+     [
+      "STRONGEST HERE",
+      "Paid search and paid social return most."
+     ],
+     [
+      "WEAKEST HERE",
+      "TV and paid social return least."
+     ],
+     [
+      "VERSUS NATIONAL",
+      "Paid search's return is 1% below its national one; TV's return is 16% below its national one."
+     ],
+     [
+      "IMPLICATION",
+      "Regional effects are partially pooled toward the national ones: test a regional split before planning it."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "32"
+   },
+   "footnotes": [
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect.",
+    "Profit breakeven 2.50 per $1 at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "scenarios",
+   "section": "appendix",
+   "kicker": "BUDGET SCENARIOS · G14",
+   "headline": "G14: rebalancing the same 51.7k a year adds 1.89k revenue; the most profitable option here is budget cut.",
+   "headline_rule": "region_scenario.flat_and_best",
+   "data": {
+    "cards": [
+     {
+      "name": "Budget cut",
+      "sub": "20% less budget; each channel kept between 0.5× and 1.0× of today's spend",
+      "colour": "#B91C1C",
+      "scope": "g14",
+      "preset_key": "cut",
+      "kpis": [
+       [
+        "Media budget / year",
+        "41.4k",
+        "−20% vs 51.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "−7.48k",
+        "90%: −9.32k to −5.29k",
+        "down"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+7.35k",
+        "+6.61k to +8.23k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "TV",
+        "−41%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "−11%",
+        "down",
+        null
+       ]
+      ],
+      "move_keys": [
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Optimized flat",
+      "sub": "Same budget; each channel kept between 0.7× and 1.3× of today's spend",
+      "colour": "#0F766E",
+      "scope": "g14",
+      "preset_key": "flat",
+      "kpis": [
+       [
+        "Media budget / year",
+        "51.7k",
+        "0% vs 51.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+1.89k",
+        "90%: −2.25k to +7.74k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "+756",
+        "−900 to +3.10k",
+        "up"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+30%",
+        "up",
+        null
+       ],
+       [
+        "TV",
+        "−28%",
+        "down",
+        "D: test first"
+       ],
+       [
+        "Paid social",
+        "+8%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "tv",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     },
+     {
+      "name": "Best case",
+      "sub": "20% more budget; each channel kept between 1.0× and 1.5× of today's spend",
+      "colour": "#2563EB",
+      "scope": "g14",
+      "preset_key": "best",
+      "kpis": [
+       [
+        "Media budget / year",
+        "62.0k",
+        "+20% vs 51.7k",
+        null
+       ],
+       [
+        "Revenue change / year",
+        "+9.23k",
+        "90%: +2.55k to +18.9k",
+        "up"
+       ],
+       [
+        "Profit change at a 40% margin",
+        "−6.65k",
+        "−9.32k to −2.77k",
+        "down"
+       ]
+      ],
+      "moves": [
+       [
+        "Paid search",
+        "+50%",
+        "up",
+        "beyond observed spend"
+       ],
+       [
+        "Paid social",
+        "+16%",
+        "up",
+        null
+       ]
+      ],
+      "move_keys": [
+       "search",
+       "social"
+      ],
+      "plan_kind": "unconstrained"
+     }
+    ],
+    "changes": {
+     "chart": "column",
+     "categories": [
+      "TV",
+      "Paid search",
+      "Paid social"
+     ],
+     "series": [
+      {
+       "name": "Budget cut",
+       "colour": "#B91C1C",
+       "values": [
+        -0.4136158370447186,
+        0.0,
+        -0.10789048144516267
+       ],
+       "preset_key": "cut",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Optimized flat",
+       "colour": "#0F766E",
+       "values": [
+        -0.28252485870746513,
+        0.30000000000000004,
+        0.08121915961882054
+       ],
+       "preset_key": "flat",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      },
+      {
+       "name": "Best case",
+       "colour": "#2563EB",
+       "values": [
+        0.0,
+        0.5000000000000002,
+        0.15722114848803326
+       ],
+       "preset_key": "best",
+       "keys": [
+        "tv",
+        "search",
+        "social"
+       ]
+      }
+     ],
+     "ymin": -0.5,
+     "ymax": 0.5000000000000002,
+     "ticks": [
+      [
+       -0.5,
+       "−50%"
+      ],
+      [
+       -0.25,
+       "−25%"
+      ],
+      [
+       0,
+       "0%"
+      ],
+      [
+       0.25,
+       "+25%"
+      ],
+      [
+       0.5,
+       "+50%"
+      ]
+     ],
+     "title": "Spend change by channel, each scenario"
+    },
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "33"
+   },
+   "footnotes": [
+    "Per year, on Hierarchical Bayesian's curves for G14; business constraints apply to the national plan only. Profit at a 40% margin."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "REGIONS · THE REST",
+   "headline": "The other ten regions hold 41% of revenue; G02 gets the most from each media dollar (1.87) and G07 the least (1.24).",
+   "headline_rule": "regions.rest_summary",
+   "data": {
+    "columns": [
+     {
+      "label": "Region",
+      "w": 0.16
+     },
+     {
+      "label": "Revenue",
+      "w": 0.08,
+      "align": "end"
+     },
+     {
+      "label": "Media share of revenue",
+      "w": 0.15,
+      "align": "end"
+     },
+     {
+      "label": "Revenue per $1",
+      "w": 0.1,
+      "align": "end"
+     },
+     {
+      "label": "Budget cut: revenue / year",
+      "w": 0.17,
+      "align": "end"
+     },
+     {
+      "label": "Optimized flat: revenue / year",
+      "w": 0.17,
+      "align": "end"
+     },
+     {
+      "label": "Best case: revenue / year",
+      "w": 0.17,
+      "align": "end"
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "G16",
+        "bold": true
+       },
+       {
+        "t": "581k"
+       },
+       {
+        "t": "17%"
+       },
+       {
+        "t": "1.62",
+        "bold": true
+       },
+       {
+        "t": "−5.75k",
+        "sub": "−8.25k to −3.95k",
+        "tone": "down"
+       },
+       {
+        "t": "+549",
+        "sub": "−2.66k to +5.04k",
+        "tone": "up"
+       },
+       {
+        "t": "+5.53k",
+        "sub": "+1.16k to +13.1k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g16"
+     },
+     {
+      "cells": [
+       {
+        "t": "G02",
+        "bold": true
+       },
+       {
+        "t": "575k"
+       },
+       {
+        "t": "19%"
+       },
+       {
+        "t": "1.87",
+        "bold": true
+       },
+       {
+        "t": "−5.60k",
+        "sub": "−8.46k to −3.21k",
+        "tone": "down"
+       },
+       {
+        "t": "+1.05k",
+        "sub": "−2.74k to +9.45k",
+        "tone": "up"
+       },
+       {
+        "t": "+6.16k",
+        "sub": "+867 to +20.4k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g02"
+     },
+     {
+      "cells": [
+       {
+        "t": "G08",
+        "bold": true
+       },
+       {
+        "t": "514k"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.40",
+        "bold": true
+       },
+       {
+        "t": "−4.64k",
+        "sub": "−6.00k to −3.21k",
+        "tone": "down"
+       },
+       {
+        "t": "+664",
+        "sub": "−2.02k to +4.44k",
+        "tone": "up"
+       },
+       {
+        "t": "+4.76k",
+        "sub": "+1.03k to +10.9k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g08"
+     },
+     {
+      "cells": [
+       {
+        "t": "G12",
+        "bold": true
+       },
+       {
+        "t": "509k"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.33",
+        "bold": true
+       },
+       {
+        "t": "−4.79k",
+        "sub": "−5.86k to −3.56k",
+        "tone": "down"
+       },
+       {
+        "t": "+533",
+        "sub": "−1.51k to +2.67k",
+        "tone": "up"
+       },
+       {
+        "t": "+4.72k",
+        "sub": "+1.53k to +8.33k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g12"
+     },
+     {
+      "cells": [
+       {
+        "t": "G15",
+        "bold": true
+       },
+       {
+        "t": "485k"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.67",
+        "bold": true
+       },
+       {
+        "t": "−4.91k",
+        "sub": "−7.69k to −2.92k",
+        "tone": "down"
+       },
+       {
+        "t": "+180",
+        "sub": "−2.16k to +2.91k",
+        "tone": "up"
+       },
+       {
+        "t": "+4.54k",
+        "sub": "+676 to +9.8k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g15"
+     },
+     {
+      "cells": [
+       {
+        "t": "G07",
+        "bold": true
+       },
+       {
+        "t": "457k"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.24",
+        "bold": true
+       },
+       {
+        "t": "−3.80k",
+        "sub": "−4.64k to −2.76k",
+        "tone": "down"
+       },
+       {
+        "t": "+1.01k",
+        "sub": "−1.34k to +3.78k",
+        "tone": "up"
+       },
+       {
+        "t": "+4.54k",
+        "sub": "+950 to +8.81k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g07"
+     },
+     {
+      "cells": [
+       {
+        "t": "G11",
+        "bold": true
+       },
+       {
+        "t": "394k"
+       },
+       {
+        "t": "15%"
+       },
+       {
+        "t": "1.33",
+        "bold": true
+       },
+       {
+        "t": "−3.80k",
+        "sub": "−5.56k to −2.53k",
+        "tone": "down"
+       },
+       {
+        "t": "+146",
+        "sub": "−1.36k to +1.41k",
+        "tone": "up"
+       },
+       {
+        "t": "+3.35k",
+        "sub": "+760 to +6.39k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g11"
+     },
+     {
+      "cells": [
+       {
+        "t": "G13",
+        "bold": true
+       },
+       {
+        "t": "256k"
+       },
+       {
+        "t": "17%"
+       },
+       {
+        "t": "1.41",
+        "bold": true
+       },
+       {
+        "t": "−2.15k",
+        "sub": "−2.74k to −1.59k",
+        "tone": "down"
+       },
+       {
+        "t": "+680",
+        "sub": "−598 to +3.36k",
+        "tone": "up"
+       },
+       {
+        "t": "+2.88k",
+        "sub": "+657 to +6.83k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g13"
+     },
+     {
+      "cells": [
+       {
+        "t": "G09",
+        "bold": true
+       },
+       {
+        "t": "234k"
+       },
+       {
+        "t": "18%"
+       },
+       {
+        "t": "1.70",
+        "bold": true
+       },
+       {
+        "t": "−2.22k",
+        "sub": "−3.35k to −1.33k",
+        "tone": "down"
+       },
+       {
+        "t": "+384",
+        "sub": "−1.17k to +3.85k",
+        "tone": "up"
+       },
+       {
+        "t": "+2.53k",
+        "sub": "+401 to +7.80k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g09"
+     },
+     {
+      "cells": [
+       {
+        "t": "G05",
+        "bold": true
+       },
+       {
+        "t": "217k"
+       },
+       {
+        "t": "16%"
+       },
+       {
+        "t": "1.30",
+        "bold": true
+       },
+       {
+        "t": "−1.85k",
+        "sub": "−2.23k to −1.36k",
+        "tone": "down"
+       },
+       {
+        "t": "+512",
+        "sub": "−708 to +1.73k",
+        "tone": "up"
+       },
+       {
+        "t": "+2.29k",
+        "sub": "+570 to +4.03k",
+        "tone": "up"
+       }
+      ],
+      "geo": "g05"
+     }
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "34"
+   },
+   "footnotes": [
+    "The six largest regions by revenue have their own pages; the rest are summarised here, largest first.",
+    "Scenario columns: revenue change a year, median (90% range), on Hierarchical Bayesian's curves for each region with the presets' bands; business constraints apply to the national plan only.",
+    "Regional figures come from Hierarchical Bayesian, the one engine here that exports regions; its regional effects are partially pooled toward each channel's national effect."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
    "kicker": "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL",
    "headline": "The flat plan moves money from TV, which no scenario raises, to paid search.",
    "headline_rule": "a7.where_money_moves",
@@ -3782,15 +9592,15 @@
       "cells": [
        {
         "t": "TV",
-        "chip": null,
+        "chip": "D",
         "bold": true
        },
        {
         "t": "209k"
        },
        {
-        "t": "105k",
-        "sub": "−50%",
+        "t": "112k",
+        "sub": "−47%",
         "tone": "down",
         "scope": "national",
         "channel": "tv",
@@ -3816,7 +9626,7 @@
         "plan_kind": "unconstrained"
        },
        {
-        "t": "0.84"
+        "t": "0.73"
        }
       ]
      },
@@ -3824,7 +9634,7 @@
       "cells": [
        {
         "t": "Paid search",
-        "chip": null,
+        "chip": "C",
         "bold": true
        },
        {
@@ -3858,7 +9668,7 @@
         "plan_kind": "unconstrained"
        },
        {
-        "t": "1.75"
+        "t": "1.48"
        }
       ]
      },
@@ -3866,15 +9676,15 @@
       "cells": [
        {
         "t": "Paid social",
-        "chip": null,
+        "chip": "C",
         "bold": true
        },
        {
         "t": "163k"
        },
        {
-        "t": "153k",
-        "sub": "−6%",
+        "t": "147k",
+        "sub": "−10%",
         "tone": "down",
         "scope": "national",
         "channel": "social",
@@ -3900,7 +9710,7 @@
         "plan_kind": "unconstrained"
        },
        {
-        "t": "0.71"
+        "t": "0.76"
        }
       ]
      },
@@ -3935,11 +9745,11 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "19"
+    "page": "35"
    },
    "footnotes": [
     "Each scenario keeps every channel within its band so no plan strays far from spend the data has seen.",
-    "Costs are revenue a year, scored on every model's draws; profit at a 40% margin is the margin times the revenue figure (spend is the same in both plans).",
+    "Costs are revenue a year, checked against each model's 90% range; profit at a 40% margin is the margin times the revenue figure (spend is the same in both plans).",
     "Robyn's part of each range is the spread across its candidate models, not a measure of uncertainty, so the ranges show how much those models differ too."
    ],
    "banner": null,
@@ -3949,36 +9759,41 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A7b · DO THE ENGINES AGREE ON THE ALLOCATION?",
-   "headline": "The engines move one the same way by different amounts and disagree on two; the largest split is TV, where Robyn would add 25.0k and PyMC-Marketing cut 62.8k.",
+   "headline": "The engines move one the same way by different amounts and disagree on two; the largest split is TV, where Robyn would add 25.0k and PyMC-Marketing cut 62.8k (not decision-grade).",
    "headline_rule": "a7b.verdict_counts_and_largest_split",
    "data": {
     "columns": [
      {
       "label": "Channel",
-      "w": 0.18823529411764706
+      "w": 0.163265306122449
+     },
+     {
+      "label": "Hierarchical Bayesian",
+      "w": 0.1326530612244898,
+      "align": "end"
      },
      {
       "label": "PyMC-Marketing",
-      "w": 0.15294117647058822,
+      "w": 0.1326530612244898,
       "align": "end"
      },
      {
       "label": "Meridian",
-      "w": 0.15294117647058822,
+      "w": 0.1326530612244898,
       "align": "end"
      },
      {
       "label": "Robyn",
-      "w": 0.15294117647058822,
+      "w": 0.1326530612244898,
       "align": "end"
      },
      {
       "label": "Verdict",
-      "w": 0.16470588235294117
+      "w": 0.14285714285714288
      },
      {
       "label": "Rank of money added",
-      "w": 0.18823529411764706,
+      "w": 0.163265306122449,
       "align": "end"
      }
     ],
@@ -3987,8 +9802,13 @@
       "cells": [
        {
         "t": "TV",
-        "chip": null,
+        "chip": "D",
         "bold": true
+       },
+       {
+        "t": "−53.6k",
+        "sub": "down",
+        "tone": "down"
        },
        {
         "t": "−62.8k",
@@ -4011,7 +9831,7 @@
         "tone": "down"
        },
        {
-        "t": "3 / 2 / 1"
+        "t": "3 / 3 / 2 / 1"
        }
       ]
      },
@@ -4019,8 +9839,13 @@
       "cells": [
        {
         "t": "Paid search",
-        "chip": null,
+        "chip": "C",
         "bold": true
+       },
+       {
+        "t": "+59.7k",
+        "sub": "up",
+        "tone": "up"
        },
        {
         "t": "+32.1k",
@@ -4043,7 +9868,7 @@
         "tone": "warn"
        },
        {
-        "t": "1 / 1 / 2"
+        "t": "1 / 1 / 1 / 2"
        }
       ]
      },
@@ -4051,8 +9876,13 @@
       "cells": [
        {
         "t": "Paid social",
-        "chip": null,
+        "chip": "C",
         "bold": true
+       },
+       {
+        "t": "−6.17k",
+        "sub": "hold",
+        "tone": "muted"
        },
        {
         "t": "+30.7k",
@@ -4075,7 +9905,7 @@
         "tone": "down"
        },
        {
-        "t": "2 / 3 / 3"
+        "t": "2 / 2 / 3 / 3"
        }
       ]
      }
@@ -4086,16 +9916,20 @@
       "Revenue change a year, median (90% range). Each row is one engine's own optimum; columns score it."
      ],
      [
+      "Hierarchical Bayesian's plan",
+      "Hierarchical Bayesian +18.8k (−40.0k to +85.8k); PyMC-Marketing +30.1k (−17.2k to +101k); Meridian +173k (+126k to +225k); Robyn −12.7k (−16.2k to −10.1k). Loses under Robyn."
+     ],
+     [
       "PyMC-Marketing's plan",
-      "PyMC-Marketing +52.3k (+5.47k to +87.1k); Meridian +95.1k (+55.4k to +138k); Robyn −26.9k (−30.1k to −24.9k). Loses under Robyn."
+      "Hierarchical Bayesian +9.44k (−27.3k to +59.1k); PyMC-Marketing +52.3k (+5.47k to +87.1k); Meridian +95.1k (+55.4k to +138k); Robyn −26.9k (−30.1k to −24.9k). Loses under Robyn."
      ],
      [
       "Meridian's plan",
-      "PyMC-Marketing −4.12k (−68.0k to +67.5k); Meridian +177k (+112k to +233k); Robyn −602 (−3.50k to +2.95k). Loses under PyMC-Marketing and Robyn."
+      "Hierarchical Bayesian +16.1k (−56.6k to +79.9k); PyMC-Marketing −4.12k (−68.0k to +67.5k); Meridian +177k (+112k to +233k); Robyn −602 (−3.50k to +2.95k). Loses under PyMC-Marketing and Robyn."
      ],
      [
       "Robyn's plan",
-      "PyMC-Marketing −48.7k (−109k to −1.74k); Meridian +66.2k (+5.19k to +106k); Robyn +9.9k (+9.47k to +12.5k). Loses under PyMC-Marketing."
+      "Hierarchical Bayesian −3.07k (−55.6k to +34.5k); PyMC-Marketing −48.7k (−109k to −1.74k); Meridian +66.2k (+5.19k to +106k); Robyn +9.9k (+9.47k to +12.5k). Loses under Hierarchical Bayesian and PyMC-Marketing."
      ]
     ],
     "table_w": 0.62,
@@ -4104,7 +9938,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "20"
+    "page": "36"
    },
    "footnotes": [
     "Each engine's own optimum under \"Optimized flat\". Direction: up, down, or hold (within ±5% of today's spend). Agree: same direction and sizes within a factor of 1.5; same direction: only the direction matches. Rank: where each engine puts the channel in its order of money added (1 = most)."
@@ -4116,7 +9950,7 @@
    "kind": "hbars",
    "section": "appendix",
    "kicker": "A8 · REVENUE DRIVEN BY CHANNEL",
-   "headline": "Paid search likely drove the most revenue of any channel; TV, your largest budget, drove 436k against 2.58M.",
+   "headline": "Paid search likely drove the most revenue of any channel; TV, your largest budget, drove 463k against 1.62M.",
    "headline_rule": "a8.top_vs_largest",
    "data": {
     "chart": "range_rows",
@@ -4125,8 +9959,8 @@
       "rows": [
        {
         "label": "Paid search",
-        "chip": null,
-        "value": 2581631.47935,
+        "chip": "C",
+        "value": 1624268.4017750002,
         "lo": 226012.1901,
         "hi": 3675901.0936000003,
         "text": "226k–3.68M",
@@ -4134,8 +9968,8 @@
        },
        {
         "label": "Paid social",
-        "chip": null,
-        "value": 594323.5841499999,
+        "chip": "C",
+        "value": 501131.05185,
         "lo": 179071.9121,
         "hi": 1019132.3260999998,
         "text": "179k–1.02M",
@@ -4143,8 +9977,8 @@
        },
        {
         "label": "TV",
-        "chip": null,
-        "value": 436137.29415000003,
+        "chip": "D",
+        "value": 463486.1556,
         "lo": 294857.3753,
         "hi": 548204.68395,
         "text": "295k–548k",
@@ -4178,7 +10012,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "21"
+    "page": "37"
    },
    "footnotes": [
     "Bar: middle of the models. Whiskers: lowest to highest model. Revenue over the full 104 weeks."
@@ -4190,7 +10024,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 1 OF 3",
-   "headline": "TV returns 0.70–1.31 per $1, below profit breakeven in every model.",
+   "headline": "TV returns 0.70–1.31 per $1, below profit breakeven in every model; not decision-grade (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -4203,20 +10037,25 @@
      [
       "Revenue driven",
       "295k–548k",
-      "range of the three models"
+      "range of the four models"
      ],
      [
       "Next $1 returns",
-      "0.84",
+      "0.73",
       "middle of the models"
      ],
      [
       "Weeks on air",
       "45 / 104",
-      ""
+      "3 distinct spend levels"
      ]
     ],
     "by_model": [
+     [
+      "Hierarchical Bayesian",
+      "1.17 (1.04–1.33)",
+      "#0F766E"
+     ],
      [
       "PyMC-Marketing",
       "1.04 (0.92–1.18)",
@@ -4233,8 +10072,8 @@
       "#DB2777"
      ]
     ],
-    "grade": null,
-    "grade_text": "",
+    "grade": "D",
+    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is. Also holding it back: Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. No test has confirmed it yet. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
     "regions": [],
     "weekly": {
      "series": [
@@ -4473,7 +10312,7 @@
      ],
      "xticks": []
     },
-    "regions_text": null,
+    "regions_text": "Highest in G15 (1.59), lowest in G07 (0.88), across 16 regions.",
     "weekly_legend": [
      [
       "All regions",
@@ -4485,6 +10324,35 @@
     "funnel": null,
     "curve": {
      "series": [
+      {
+       "name": "Hierarchical Bayesian",
+       "colour": "#0F766E",
+       "x": [
+        0.08333333333333334,
+        0.16666666666666669,
+        0.25,
+        0.33333333333333337,
+        0.41666666666666663,
+        0.5,
+        0.5833333333333333,
+        0.6666666666666667,
+        0.8333333333333333,
+        1.0
+       ],
+       "y": [
+        186514.0728,
+        343933.3581,
+        463006.7251,
+        549052.59,
+        610966.1088,
+        656304.4225,
+        690421.6983,
+        716877.5278,
+        755310.6663,
+        782252.8024
+       ],
+       "sw": 2.2
+      },
       {
        "name": "PyMC-Marketing",
        "colour": "#6D28D9",
@@ -4613,7 +10481,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.84 against an average of 1.04: returns are flattening."
+      "The next dollar returns 0.73 against an average of 1.11: returns are flattening, but not decision-grade."
      ],
      [
       "DATA",
@@ -4621,14 +10489,14 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests."
+      "Test before acting on it."
      ]
     ],
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "22"
+    "page": "38"
    },
    "footnotes": [
     "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
@@ -4640,7 +10508,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 2 OF 3",
-   "headline": "Paid search returns 0.57–9.23 per $1, around profit breakeven.",
+   "headline": "Paid search returns 0.57–9.23 per $1, around profit breakeven; directional (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -4653,20 +10521,25 @@
      [
       "Revenue driven",
       "226k–3.68M",
-      "range of the three models"
+      "range of the four models"
      ],
      [
       "Next $1 returns",
-      "1.75",
+      "1.48",
       "middle of the models"
      ],
      [
       "Weeks on air",
       "104 / 104",
-      ""
+      "4 distinct spend levels"
      ]
     ],
     "by_model": [
+     [
+      "Hierarchical Bayesian",
+      "1.67 (0.16–3.47)",
+      "#0F766E"
+     ],
      [
       "PyMC-Marketing",
       "6.48 (1.74–24.5)",
@@ -4683,8 +10556,8 @@
       "#DB2777"
      ]
     ],
-    "grade": null,
-    "grade_text": "",
+    "grade": "C",
+    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -4923,7 +10796,7 @@
      ],
      "xticks": []
     },
-    "regions_text": null,
+    "regions_text": "Highest in G02 (2.41), lowest in G11 (1.31), across 16 regions.",
     "weekly_legend": [
      [
       "All regions",
@@ -4935,6 +10808,35 @@
     "funnel": null,
     "curve": {
      "series": [
+      {
+       "name": "Hierarchical Bayesian",
+       "colour": "#0F766E",
+       "x": [
+        0.08333333333333334,
+        0.16666666666666669,
+        0.25,
+        0.33333333333333337,
+        0.4166666666666667,
+        0.5,
+        0.5833333333333334,
+        0.6666666666666667,
+        0.8333333333333334,
+        1.0
+       ],
+       "y": [
+        231812.6861,
+        439494.7011,
+        614692.4344,
+        759243.0378,
+        877989.8801,
+        975886.4088,
+        1057160.705,
+        1125195.6204,
+        1231504.7363,
+        1309563.242
+       ],
+       "sw": 2.2
+      },
       {
        "name": "PyMC-Marketing",
        "colour": "#6D28D9",
@@ -5063,7 +10965,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 1.75, under half the average 6.48: spend is well into diminishing returns."
+      "The next dollar returns 1.48, under half the average 4.08: spend is well into diminishing returns, likely."
      ],
      [
       "DATA",
@@ -5071,14 +10973,14 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests."
+      "Use to choose tests, not to move budget."
      ]
     ],
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "23"
+    "page": "39"
    },
    "footnotes": [
     "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
@@ -5090,7 +10992,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 3 OF 3",
-   "headline": "Paid social returns 0.55–3.13 per $1, around profit breakeven.",
+   "headline": "Paid social returns 0.55–3.13 per $1, around profit breakeven; directional (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -5103,20 +11005,25 @@
      [
       "Revenue driven",
       "179k–1.02M",
-      "range of the three models"
+      "range of the four models"
      ],
      [
       "Next $1 returns",
-      "0.71",
+      "0.76",
       "middle of the models"
      ],
      [
       "Weeks on air",
       "104 / 104",
-      ""
+      "5 distinct spend levels"
      ]
     ],
     "by_model": [
+     [
+      "Hierarchical Bayesian",
+      "1.25 (0.19–3.48)",
+      "#0F766E"
+     ],
      [
       "PyMC-Marketing",
       "3.13 (1.24–13.6)",
@@ -5133,8 +11040,8 @@
       "#DB2777"
      ]
     ],
-    "grade": null,
-    "grade_text": "",
+    "grade": "C",
+    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -5373,7 +11280,7 @@
      ],
      "xticks": []
     },
-    "regions_text": null,
+    "regions_text": "Highest in G16 (1.64), lowest in G10 (1.24), across 16 regions.",
     "weekly_legend": [
      [
       "All regions",
@@ -5385,6 +11292,35 @@
     "funnel": null,
     "curve": {
      "series": [
+      {
+       "name": "Hierarchical Bayesian",
+       "colour": "#0F766E",
+       "x": [
+        0.08333333333333334,
+        0.16666666666666669,
+        0.25,
+        0.33333333333333337,
+        0.4166666666666667,
+        0.5,
+        0.5833333333333334,
+        0.6666666666666667,
+        0.8333333333333334,
+        1.0
+       ],
+       "y": [
+        155661.5963,
+        285062.4527,
+        384739.1999,
+        460874.9358,
+        519930.2945,
+        566703.2244,
+        604491.9112,
+        635548.2644,
+        683273.6593,
+        717847.5019
+       ],
+       "sw": 2.2
+      },
       {
        "name": "PyMC-Marketing",
        "colour": "#6D28D9",
@@ -5509,7 +11445,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.71, under half the average 1.82: spend is well into diminishing returns."
+      "The next dollar returns 0.76, under half the average 1.54: spend is well into diminishing returns, likely."
      ],
      [
       "DATA",
@@ -5517,14 +11453,14 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests."
+      "Use to choose tests, not to move budget."
      ]
     ],
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "24"
+    "page": "40"
    },
    "footnotes": [
     "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
@@ -5673,7 +11609,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "25"
+    "page": "41"
    },
    "footnotes": [
     "Effects will come from the same models that measure media, so media is credited only after these drivers are accounted for. Each row will carry the agreement of the models, as the channel grades do."
@@ -5778,17 +11714,156 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "26"
+    "page": "42"
    },
    "footnotes": [],
-   "banner": "ILLUSTRATIVE LAYOUT · values are examples, not this business · real values need the driver-contribution export",
+   "banner": "ILLUSTRATIVE LAYOUT · values and grades are examples, not this business · real values need creative-level data",
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "A16 · DATA CHECKS",
+   "headline": "None of the three channels moves with another, so the data doesn't hold the grades back; each channel's deep dive names what does.",
+   "headline_rule": "a16.pairs_explain_grades",
+   "data": {
+    "columns": [
+     {
+      "label": "Channel",
+      "w": 0.18
+     },
+     {
+      "label": "Weeks on air",
+      "w": 0.12,
+      "align": "end"
+     },
+     {
+      "label": "Spend levels",
+      "w": 0.11,
+      "align": "end"
+     },
+     {
+      "label": "Variation (CV)",
+      "w": 0.12,
+      "align": "end"
+     },
+     {
+      "label": "Runs in high-sales weeks",
+      "w": 0.15
+     },
+     {
+      "label": "Moves with",
+      "w": 0.24
+     },
+     {
+      "label": "Grade",
+      "w": 0.08
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "TV",
+        "bold": true
+       },
+       {
+        "t": "43%"
+       },
+       {
+        "t": "3"
+       },
+       {
+        "t": "0.11"
+       },
+       {
+        "t": "no"
+       },
+       {
+        "t": "–",
+        "wrap": true
+       },
+       {
+        "t": "",
+        "chip": "D"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Paid search",
+        "bold": true
+       },
+       {
+        "t": "100%"
+       },
+       {
+        "t": "4"
+       },
+       {
+        "t": "0.13"
+       },
+       {
+        "t": "no"
+       },
+       {
+        "t": "–",
+        "wrap": true
+       },
+       {
+        "t": "",
+        "chip": "C"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Paid social",
+        "bold": true
+       },
+       {
+        "t": "100%"
+       },
+       {
+        "t": "5"
+       },
+       {
+        "t": "0.23"
+       },
+       {
+        "t": "no"
+       },
+       {
+        "t": "–",
+        "wrap": true
+       },
+       {
+        "t": "",
+        "chip": "C"
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "43"
+   },
+   "footnotes": [
+    "Weeks on air and variation from the grades' identifiability check (within-region coefficient of variation); spend levels from the hierarchical engine's curve-shape check. Checks run before any model is fitted, so the grades can't be tuned after the fact."
+   ],
+   "banner": null,
    "dark": false
   },
   {
    "kind": "table",
    "section": "appendix",
    "kicker": "A17 · MODEL HEALTH",
-   "headline": "Three models are usable with caution under the shared health standard; one fails and is left out of every number in this report.",
+   "headline": "Four models are usable with caution under the shared health standard.",
    "headline_rule": "a17.pass_and_left_out",
    "data": {
     "columns": [
@@ -5821,6 +11896,31 @@
      }
     ],
     "rows": [
+     {
+      "cells": [
+       {
+        "t": "Hierarchical Bayesian",
+        "bold": true
+       },
+       {
+        "t": "REVIEW",
+        "bold": true,
+        "tone": "warn"
+       },
+       {
+        "t": "Usable with caution"
+       },
+       {
+        "t": "1.018"
+       },
+       {
+        "t": "1"
+       },
+       {
+        "t": "1.47 (0.85–2.28)"
+       }
+      ]
+     },
      {
       "cells": [
        {
@@ -5895,42 +11995,16 @@
         "t": "0.61 (0.60–0.62)"
        }
       ]
-     },
-     {
-      "muted": true,
-      "cells": [
-       {
-        "t": "Hierarchical Bayesian (another fit)",
-        "bold": true
-       },
-       {
-        "t": "FAIL",
-        "tone": "down",
-        "bold": true
-       },
-       {
-        "t": "Fails divergences"
-       },
-       {
-        "t": "1.013"
-       },
-       {
-        "t": "46"
-       },
-       {
-        "t": "left out, not shown"
-       }
-      ]
      }
     ],
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "27"
+    "page": "44"
    },
    "footnotes": [
-    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences under 1% of draws. A model that fails is never shown as a number, because a number on a page gets quoted."
+    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences in under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page gets quoted."
    ],
    "banner": null,
    "dark": false
@@ -6218,7 +12292,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "28"
+    "page": "45"
    },
    "footnotes": [
     "Weekly revenue, all regions, from the data the models were fitted on."
@@ -6235,9 +12309,9 @@
    "data": {
     "panels": [
      {
-      "title": "Three models",
+      "title": "Four models",
       "lines": [
-       "PyMC-Marketing, Meridian and Robyn fit the same data. Each makes different assumptions, so agreement means something."
+       "Hierarchical Bayesian, PyMC-Marketing, Meridian and Robyn fit the same data. Each makes different assumptions, so agreement means something."
       ]
      },
      {
@@ -6286,7 +12360,7 @@
      {
       "title": "Scenarios",
       "lines": [
-       "Plans are solved on the models' mean curves within each scenario's bands and the business constraints, then scored on every draw. Funnel and regional splits use historical shares, not model estimates."
+       "Plans are solved on the models' mean curves within each scenario's bands and the business constraints, then checked against each model's 90% range. Funnel and regional splits use historical shares, not model estimates."
       ]
      }
     ],
@@ -6295,7 +12369,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "29"
+    "page": "46"
    },
    "footnotes": [],
    "banner": null,
@@ -6304,15 +12378,10 @@
  ],
  "notes": [
   "experiments: left out (its input isn't in the run file).",
-  "regions_compared: left out (its input isn't in the run file).",
-  "regions_overview: left out (its input isn't in the run file).",
-  "region_returns: left out (its input isn't in the run file).",
-  "region_slides: left out (no model exports regions or the weekly data is missing).",
   "funnel_view: left out (its input isn't in the run file).",
   "effectiveness: left out (its input isn't in the run file).",
   "vendors: left out (its input isn't in the run file).",
   "creative_spend: left out (its input isn't in the run file).",
-  "register: left out (its input isn't in the run file).",
-  "data_checks: left out (its input isn't in the run file)."
+  "register: left out (its input isn't in the run file)."
  ]
 }

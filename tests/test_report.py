@@ -30,6 +30,7 @@ for _mod in ("reportlab", "pypdf", "fontTools", "pandas"):
     else:
         pytest.importorskip(_mod)
 
+from rapid_mmm.errors import UserValueError  # noqa: E402
 from rapid_mmm.report import build_report, render  # noqa: E402
 from rapid_mmm.report import data as rdata  # noqa: E402
 from rapid_mmm.report import fmt, rules  # noqa: E402
@@ -38,7 +39,10 @@ from rapid_mmm.report.model import texts  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAP = ROOT / "tests" / "data" / "report"
-RUNS = {"sample_a": "data/report.json", "business_c": "data/business_c/report.json",
+# v0.12: business_c is the current, graded run (workspace.json's report_run);
+# business_c_history is the earlier, ungraded run kept with its failing hb.
+RUNS = {"sample_a": "data/report.json", "business_c": "data/business_c/report_2026-12-14.json",
+        "business_c_history": "data/business_c/report.json",
         "business_d": "data/business_d/report.json", "business_e": "data/business_e/report.json"}
 
 
@@ -290,8 +294,14 @@ def test_the_deep_dive_shows_the_deciding_cap_and_the_others(tmp_path):
 # terms belong to the analyst surfaces (grades.json, MCP, dashboard).
 # The two labels are banned with their colon: "Grades are set by fixed rules"
 # (A19) is plain English, not the analyst label.
+# Added 2026-12-14 (item 2): "run" as a noun (this run, the run, the run's,
+# run file; "run a test" and "runs in flights" are plain English), "draws"
+# and "agreement rule". The analyst-facing error messages aren't slides.
 ANALYST_TERMS = [r"\bkb\b", r"\bESS\b", r"R-hat", r"not assessed", r"holdout export", r"Set by:",
-                 r"Also limited by:", r"held-back"]
+                 r"Also limited by:", r"held-back", r"\b(?:this|the|each|that) run(?:'s)?\b(?! (?:a|the)\b)",
+                 r"\brun files?\b", r"\bdraws?\b", r"agreement rule",
+                 # file names and hashes (v0.12): they belong to the run notes and analyst surfaces
+                 r"\b[\w.-]+\.(?:csv|json|xlsx?|pkl|nc|npz|parquet|md|txt)\b", r"\b[0-9a-f]{10,64}\b"]
 # A17 and A19 explain R-hat, so they may name it (item D, approved 2026-12-14).
 MAY_NAME_RHAT = ("A17 · MODEL HEALTH", "A19 · METHOD & GLOSSARY")
 
@@ -317,9 +327,19 @@ def test_the_analyst_term_check_catches_one():
     from rapid_mmm.report.model import Report, Slide
     bad = Slide("deepdive", "appendix", "A8 · TV", "TV", "r", data={"grade_text": "Set by: kb."})
     rhat = Slide("table", "appendix", "A17 · MODEL HEALTH", "h", "r", data={"t": "Max R-hat 1.02, ESS 90"})
-    hits = analyst_terms_on(Report(meta={}, slides=[bad, rhat]))
+    run = Slide("table", "appendix", "A7 · X", "h", "r",
+                data={"t": "This run has no grades; the agreement rule on 200 draws.",
+                      "ok": "Run a test. TV runs in flights. Re-run the models. Of four tests run, one."})
+    files = Slide("diverge", "business", "MODELS CROSS-CHECKED", "h", "r",
+                  data={"t": "Data note: fitted on meridian_weekly.csv (a5d950579b22).",
+                        "ok": "Revenue was 1.62M in 2026; G01 grew 12%."})
+    hits = analyst_terms_on(Report(meta={}, slides=[bad, rhat, run, files]))
     assert {(k, t) for k, t, _ in hits} == {("A8 · TV", "Set by:"), ("A8 · TV", r"\bkb\b"),
-                                           ("A17 · MODEL HEALTH", r"\bESS\b")}
+                                           ("A17 · MODEL HEALTH", r"\bESS\b"),
+                                           ("A7 · X", ANALYST_TERMS[8]), ("A7 · X", r"\bdraws?\b"),
+                                           ("A7 · X", r"agreement rule"),
+                                           ("MODELS CROSS-CHECKED", ANALYST_TERMS[12]),
+                                           ("MODELS CROSS-CHECKED", ANALYST_TERMS[13])}
 
 
 def test_every_grade_reason_has_client_wording_and_an_unknown_one_stops_the_report():
@@ -382,12 +402,126 @@ def test_the_engine_comparison_slide_names_a_derived_or_preprocessed_input(repor
     data note of the slide that compares engines, not only in the run file."""
     notes = {k: [n for s in rep.slides if s.kind == "diverge" for n in s.footnotes
                  if n.startswith("Data note:")] for k, rep in reports.items()}
+    # v0.12: client wording, without the file names and hashes the notes had.
     (d,) = notes["business_d"]
-    assert "Meridian was fitted on a preprocessed version of weekly.csv" in d
+    assert d.startswith("Data note: Meridian's input was prepared from the same data with these changes:")
     assert "0.05% of revenue" in d
     (c,) = notes["business_c"]
-    assert "Meridian was fitted on meridian_weekly.csv" in c and "rebuilt and checked" in c
+    assert c == "Data note: Meridian's input was rebuilt from the same data and checked."
     assert notes["business_e"] == []      # E's three fits read one file
+
+
+def _grade_marks(x) -> list:
+    """Every chip or grade value a slide's data draws."""
+    if isinstance(x, dict):
+        return [v for k, v in x.items() if k in ("chip", "grade") and isinstance(v, str)] \
+            + [m for v in x.values() for m in _grade_marks(v)]
+    if isinstance(x, list):
+        return [m for v in x for m in _grade_marks(v)]
+    return []
+
+
+UNGRADED_NEVER = ("graded A", "graded B", "graded C", "graded D", "grade A", "grade B",
+                  "grade C", "grade D", "used in the grades", "Used as evidence in the grades",
+                  "the one the grades use", "likely returns")
+
+
+@pytest.mark.parametrize("name", ["sample_a", "business_c_history"])
+def test_a_run_without_grades_says_not_graded_and_shows_no_grade(reports, name):
+    """v0.12 (HIGH 23-25, 28, 32): a run with no grades file never shows a
+    grade letter or claims a test is used in the grades. Before, a missing
+    grade became a C chip, "likely" claims and "used" in the register."""
+    rep = reports[name]
+    marks = [m for s in rep.slides for m in _grade_marks(s.data)]
+    assert marks and set(marks) <= {rules.NOT_GRADED}, (name, sorted(set(marks)))
+    for s in rep.slides:
+        for t in texts(s):
+            assert not any(p in t for p in UNGRADED_NEVER), (name, s.kicker, t)
+        if rules.NOT_GRADED in _grade_marks(s.data):
+            assert rules.NOT_GRADED_NOTE in s.footnotes, (name, s.kicker)
+    cover = rep.slides[0]
+    assert any("aren't graded" in t for t in texts(cover)), name
+    for s in rep.slides:
+        for row in s.data.get("rows") or []:
+            if isinstance(row, dict) and row.get("status"):
+                assert row["status"] != "USED", (name, s.kicker, row)
+    flagged = [t for s in rep.slides for t in texts(s) if t == "not graded: test first"]
+    assert flagged, name
+
+
+def test_a_grades_file_for_other_models_stops_the_report(tmp_path):
+    """v0.12: a run's grades must grade the run's own exports. Business C's
+    grades with hb_before in place of the tuned refit stop the build, naming
+    both; the committed runs (C's folder-relative paths, D's and E's
+    repo-relative ones) load in the fixture above."""
+    run = ROOT / "data" / "business_c" / "report_2026-12-14.json"
+    g = json.loads((run.parent / "grades.json").read_text(encoding="utf-8"))
+    g["models"]["hb"]["export"] = "hb_before"
+    bad = tmp_path / "grades.json"
+    bad.write_text(json.dumps(g), encoding="utf-8")
+    with pytest.raises(UserValueError) as e:
+        rdata.load(run, overrides={"grades": str(bad)})
+    msg = str(e.value)
+    assert "only in the run: hb_tuned_2026-12-13" in msg and "only in the grades: hb_before" in msg
+    assert "remove the run file's grades key" in msg
+
+
+def test_a16_headline_reads_for_no_one_or_several_pairs(reports):
+    """v0.12: business C has no channel pair, and A16 read "no of three
+    channels move with others"."""
+    heads = {k: [s.headline for s in r.slides if s.kicker == "A16 · DATA CHECKS"] for k, r in reports.items()}
+    (c,) = heads["business_c"]
+    assert c.startswith("None of the three channels moves with another"), c
+    for k, hs in heads.items():
+        for h in hs:
+            assert " no of " not in h, (k, h)
+            if ": one of " in h:
+                assert "channels moves with others" in h, (k, h)
+
+
+def test_a14_says_its_grade_chips_are_examples(reports):
+    """v0.12: A14's B/C chips are examples; its banner says so on the slide
+    and names creative-level data (it named the driver-contribution export)."""
+    for k, r in reports.items():
+        for s in r.slides:
+            if s.kicker == "A14 · RETURNS BY CREATIVE":
+                assert s.banner and "values and grades are examples" in s.banner, (k, s.banner)
+                assert "creative-level data" in s.banner and "driver-contribution" not in s.banner, (k, s.banner)
+
+
+def _chip_and_heading(slide):
+    from rapid_mmm.report.draw import lay_out
+    prims = lay_out(slide)
+    (chip,) = [p for p in prims if p["t"] == "rect" and p["w"] == p["h"] == 26
+               and abs(p["r"] - 26 * 7 / 30) < 1e-9]
+    (head,) = [p for p in prims if p["t"] == "text" and p["s"] == "Return by region"]
+    return chip, head
+
+
+@pytest.mark.parametrize("name", ["business_c", "business_c_2026_12_13"])
+def test_a_deep_dives_grade_chip_never_overlaps_the_next_heading(reports, name):
+    """v0.12: with no grade text beside it, the "Return by region" heading
+    started inside the chip (the ungraded 12-13 sample deck, slides 38-40).
+    The heading's cap height must start below the chip, on the graded run
+    and the ungraded one (both have region blocks), also when the grade
+    text is empty or one short line."""
+    import dataclasses
+    rep = (build_report(ROOT / "data" / "business_c" / "report_2026-12-13.json")
+           if name == "business_c_2026_12_13" else reports[name])
+    dives = [s for s in rep.slides if s.kind == "deepdive"]
+    assert dives, name
+    assert {s.data["grade"] == rules.NOT_GRADED for s in dives} == {name != "business_c"}, name
+    for s in dives:
+        for text in (s.data["grade_text"], "", "Short."):
+            sl = dataclasses.replace(s, data={**s.data, "grade_text": text})
+            chip, head = _chip_and_heading(sl)
+            assert head["y"] - head["size"] * 0.8 >= chip["y"] + chip["h"], (name, s.kicker, repr(text))
+
+
+def test_a_graded_run_shows_its_grades(reports):
+    """The graded current run of business C shows letters, never the "–" mark."""
+    marks = {m for s in reports["business_c"].slides for m in _grade_marks(s.data)}
+    assert marks and rules.NOT_GRADED not in marks and marks <= set("ABCD"), marks
 
 
 @pytest.mark.parametrize("name", list(RUNS))
@@ -551,7 +685,7 @@ def test_a17_shows_a_failed_models_diagnostics_and_no_results(reports):
             assert cells[4] == str(h["divergences"]), (name, cells)
             assert cells[5] == "left out, not shown", (name, cells)
             seen += 1
-    assert seen == 2   # business C's hb_before and business E's calibrated Meridian
+    assert seen == 2   # business C's earlier run's hb_before and business E's calibrated Meridian
 
 
 def test_white_label(reports):

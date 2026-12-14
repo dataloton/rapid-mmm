@@ -60,8 +60,14 @@ def test_the_default_samples_report_and_grading_name_the_same_models():
     report, grading, loaded = report_and_grading_models()
     assert report == grading == loaded
     assert ("hb", "hb_tuned_2026-12-13") in report
+    path, run = sample_report_run()
+    assert path.name == "report_2026-12-14.json"          # v0.12: the run with its grades
+    grades = json.loads((DEFAULT_DATA_DIR / run["grades"]).read_text(encoding="utf-8"))
+    assert {(e, m["export"]) for e, m in grades["models"].items()} == grading
     old = json.loads((DEFAULT_DATA_DIR / "report.json").read_text(encoding="utf-8"))
     assert old["models"]["hb_before"]["export"] == "hb_before"
+    prev = json.loads((DEFAULT_DATA_DIR / "report_2026-12-13.json").read_text(encoding="utf-8"))
+    assert "grades" not in prev and prev["models"] == run["models"]
 
 
 def test_the_check_catches_a_report_on_other_models(tmp_path):

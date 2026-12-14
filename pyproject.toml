@@ -140,7 +140,8 @@ packages = ["src/rapid_mmm", "src/meridian_mcp"]
 # others); no truth.json, no saved models or run records.
 "data/business_c/models.json" = "rapid_mmm/sample_data/business_c/models.json"
 "data/business_c/workspace.json" = "rapid_mmm/sample_data/business_c/workspace.json"
-"data/business_c/report_2026-12-13.json" = "rapid_mmm/sample_data/business_c/report_2026-12-13.json"
+"data/business_c/report_2026-12-14.json" = "rapid_mmm/sample_data/business_c/report_2026-12-14.json"
+"data/business_c/grades.json" = "rapid_mmm/sample_data/business_c/grades.json"
 "data/business_c/grading.json" = "rapid_mmm/sample_data/business_c/grading.json"
 "data/business_c/diagnosis/config.json" = "rapid_mmm/sample_data/business_c/diagnosis/config.json"
 "data/business_c/configs/meridian_before.json" = "rapid_mmm/sample_data/business_c/configs/meridian_before.json"
@@ -187,7 +188,8 @@ only-include = [
     "/data/business_c/weekly.csv",
     "/data/business_c/models.json",
     "/data/business_c/workspace.json",
-    "/data/business_c/report_2026-12-13.json",
+    "/data/business_c/report_2026-12-14.json",
+    "/data/business_c/grades.json",
     "/data/business_c/grading.json",
     "/data/business_c/diagnosis/config.json",
     "/data/business_c/configs/meridian_before.json",

@@ -52,7 +52,11 @@ class Facts:
         self.roi_lo = {c: min(inp.per_model(c, "roi")) for c in self.channels}
         self.roi_hi = {c: max(inp.per_model(c, "roi")) for c in self.channels}
         self.mroi = {c: inp.per_model(c, "mroi") for c in self.channels}
-        self.grade = {c: inp.grade(c) for c in self.channels}
+        # v0.12: a channel without a grade carries rules.NOT_GRADED, never a
+        # letter (it was worded, and sometimes chipped, as a C).
+        self.graded = bool(inp.grades)
+        self.grade = {c: inp.grade(c) or rules.NOT_GRADED for c in self.channels}
+        self.any_ungraded = any(g == rules.NOT_GRADED for g in self.grade.values())
         self.weeks = first.results.period_weeks
         self.years = round(self.weeks / 52) if self.weeks else None
 
@@ -153,14 +157,19 @@ class Facts:
             return "below breakeven"
         return "around breakeven"
 
-    def test_record(self):
-        """The registered test the grades use as evidence, else the latest one."""
+    def grade_test_ids(self) -> set:
+        """Ids of the registered tests the grades use as evidence."""
         used = set()
         for m in ((self.inp.grades or {}).get("models") or {}).values():
             for ch in (m.get("channels") or {}).values():
                 e = (ch.get("components") or {}).get("experiment") or {}
                 for r in ((e.get("value") or {}).get("records") or []):
                     used.add(r["id"])
+        return used
+
+    def test_record(self):
+        """The registered test the grades use as evidence, else the latest one."""
+        used = self.grade_test_ids()
         recs = [r for r in self.inp.experiments if r["id"] in used]
         if not recs:
             recs = sorted(self.inp.experiments, key=lambda r: r.get("end_date", ""))[-1:]
@@ -217,7 +226,10 @@ def cover(f: Facts) -> Slide:
               "title": [[[line1, False]], line2],
               "subtitle": (f"{fmt.count_word(f.n).capitalize()} independent model{'s' if f.n != 1 else ''}, "
                            "one evidence grade per channel, and the tests that turn directional "
-                           "answers into decisions."),
+                           "answers into decisions." if f.graded else
+                           f"{fmt.count_word(f.n).capitalize()} independent model{'s' if f.n != 1 else ''} "
+                           "and the tests that turn directional answers into decisions. The channels "
+                           "aren't graded yet."),
               "meta": " · ".join(meta)},
         dark=True)
 
@@ -264,7 +276,7 @@ def _finding_above(f: Facts, skip):
     clause = rules.grade_clause([(f.lab(c), f.grade[c]) for c in cs], ("clears", "clear"),
                                 f"profit breakeven in all {fmt.count_word(f.n)} models")
     head = f"{clause[0].upper()}{clause[1:]} ({fmt.ratio_range(lo, hi, 1)} per $1)."
-    g = max((f.grade[c] or "C" for c in cs))
+    g = max(f.grade[c] for c in cs)          # NOT_GRADED sorts after D: never an invented C (v0.12)
     return cs, g, head, f.why(cs[0])
 
 
@@ -278,10 +290,11 @@ def _finding_largest(f: Facts):
         where = "above profit breakeven in every model"
     else:
         where = "on both sides of profit breakeven, depending on the model"
-    verb = "returns" if g in ("A", "B") else "likely returns" if g != "D" else "returns"
+    verb = "likely returns" if g == "C" else "returns"
     head = (f"{f.lab(c)}, your biggest budget ({fmt.pct(f.share[c])}), {verb} "
             f"{fmt.ratio_range(f.roi_lo[c], hi)} per $1, {where}"
-            + (", but it is not decision-grade." if g == "D" else "."))
+            + (", but it is not decision-grade." if g == "D" else " (not graded)." if g == rules.NOT_GRADED
+               else "."))
     sub = ("First in line for a test before it is trimmed." if c == f.next_test() and hi < f.be
            else "First in line for a test." if c == f.next_test() else f.why(c))
     return c, g, head, sub
@@ -305,6 +318,8 @@ def executive(f: Facts) -> Slide:
     about = f"about ${int(a)}" if a == b else f"about ${int(a)}–{int(b)}"
     if f.ab():
         tail = f"{f.lows(f.ab(), cap=True)} {'is' if len(f.ab()) == 1 else 'are'} graded high enough to act on."
+    elif not f.graded:
+        tail = "The channels aren't graded yet, so don't move budget between them."
     else:
         tail = "Don't move budget between channels yet; test first."
     headline = f"Media earned {about} for every $1 spent. {tail}"
@@ -359,6 +374,9 @@ def executive(f: Facts) -> Slide:
     if f.ab():
         decision = {"value": f"Act on {f.lows(f.ab())}; test the rest.",
                     "note": "Only channels graded A or B carry budget moves."}
+    elif not f.graded:
+        decision = {"value": "Hold the channel split this quarter.",
+                    "note": "The channels aren't graded yet, so no budget move has evidence behind it."}
     else:
         decision = {"value": "Hold the channel split this quarter.",
                     "note": "Moving budget now would rest on numbers no model can yet stand behind."}
@@ -416,6 +434,11 @@ def questions(f: Facts) -> Slide:
         qs.append({"q": "Which channels deserve more budget?", "a": "Yes",
                    "text": f"{f.lows(good, cap=True)}: above profit breakeven in every model and graded "
                            f"{rules.join(sorted({f.grade[c] for c in good}))}.", "path": None})
+    elif not f.graded:
+        qs.append({"q": "Which channels deserve more budget?", "a": "Not yet",
+                   "text": f"{f.lows(strong, cap=True)} look{'s' if len(strong) == 1 else ''} strongest, "
+                           "but the channels aren't graded yet.",
+                   "path": "Grading the models shows which channels can carry a budget move."})
     else:
         qs.append({"q": "Which channels deserve more budget?", "a": "Not yet",
                    "text": f"{f.lows(strong, cap=True)} look{'s' if len(strong) == 1 else ''} strongest, "
@@ -428,11 +451,15 @@ def questions(f: Facts) -> Slide:
                    "text": f"{f.lows(weak_ab, cap=True)}: below profit breakeven in every model and "
                            "graded A or B.", "path": None})
     elif weak:
-        gr = sorted({f.grade[c] or "ungraded" for c in weak})
+        letters = sorted({f.grade[c] for c in weak} - {rules.NOT_GRADED})
+        said = ([f"graded {' or '.join(letters)}"] if letters else []) + \
+            (["not graded"] if any(f.grade[c] == rules.NOT_GRADED for c in weak) else [])
         qs.append({"q": "Which channels should get less?", "a": "Not yet",
-                   "text": f"{f.lows(weak, cap=True, most=3)} sit below profit breakeven in every model, "
-                           f"graded {' or '.join(gr)}.",
-                   "path": "Test before trimming: a low C can still turn out to be wrong."})
+                   "text": f"{f.lows(weak, cap=True, most=3)} sit{'s' if len(weak) == 1 else ''} below profit "
+                           f"breakeven in every model, {' or '.join(said)}.",
+                   "path": ("Test before trimming: a low C can still turn out to be wrong." if letters
+                            else "Test before cutting a channel: without a grade, its estimated return "
+                                 "could be off in either direction.")})
     else:
         qs.append({"q": "Which channels should get less?", "a": "Not yet",
                    "text": "No channel is below profit breakeven in every model.",
@@ -442,6 +469,10 @@ def questions(f: Facts) -> Slide:
         qs.append({"q": "What should we test next?", "a": "Yes",
                    "text": f"{f.lab(nt)}: {fmt.pct(f.share[nt])} of spend, graded {f.grade[nt]}, and a test is "
                            "the only way to raise its grade.", "path": None})
+    elif not f.graded:
+        qs.append({"q": "What should we test next?", "a": "Not yet",
+                   "text": "The channels aren't graded yet, so no test is ranked.",
+                   "path": "Grading the models ranks the tests."})
     else:
         qs.append({"q": "What should we test next?", "a": "Not yet",
                    "text": "No channel's grade is held down by something only a test can fix.",
@@ -457,7 +488,9 @@ def questions(f: Facts) -> Slide:
     return Slide("questions", "business", "YOUR QUESTIONS", head, "questions.count_yes",
                  data={"questions": qs},
                  footnotes=["Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the "
-                            "channel grades."])
+                            "channel grades." if f.graded else
+                            "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report "
+                            "has no channel grades yet."])
 
 
 def _correlated_group(f: Facts):
@@ -514,7 +547,7 @@ def top10(f: Facts) -> Slide:
         used.add(c)
     weak = [c for c in f.below_revenue_in_most() if c not in used]
     if weak:
-        g = max(f.grade[c] or "C" for c in weak)
+        g = max(f.grade[c] for c in weak)       # never an invented C (v0.12)
         out.append({"grade": g,
                     "head": f"{f.lows(weak, cap=True)} return{'s' if len(weak) == 1 else ''} under $1 per $1 "
                             "in most models.",
@@ -561,12 +594,21 @@ def top10(f: Facts) -> Slide:
         aside = f.set_aside()
         rec = f.test_record()
         used_n = n - len(aside)
-        out.append({"grade": None,
-                    "head": f"Of {fmt.count_word(n)} tests run, {fmt.count_word(used_n)} "
-                            f"{'is' if used_n == 1 else 'are'} used as evidence; "
-                            f"{fmt.count_word(len(aside))} {'was' if len(aside) == 1 else 'were'} set aside.",
-                    "sub": (f"The {f.lab(rec['channel'])} test is the one the grades use; " if rec else "")
-                           + "the experiments register in the appendix says why the others were set aside."})
+        if f.graded:
+            in_grades = rec is not None and rec["id"] in f.grade_test_ids()
+            out.append({"grade": None,
+                        "head": f"Of {fmt.count_word(n)} tests run, {fmt.count_word(used_n)} "
+                                f"{'is' if used_n == 1 else 'are'} used as evidence; "
+                                f"{fmt.count_word(len(aside))} {'was' if len(aside) == 1 else 'were'} set aside.",
+                        "sub": (f"The {f.lab(rec['channel'])} test is the one the grades use; " if in_grades
+                                else "")
+                               + "the experiments register in the appendix says why the others were set aside."})
+        else:
+            out.append({"grade": None,
+                        "head": f"Of {fmt.count_word(n)} tests run, {fmt.count_word(len(aside))} "
+                                f"{'was' if len(aside) == 1 else 'were'} set aside; none is used as evidence "
+                                "yet, because the channels aren't graded.",
+                        "sub": "The experiments register in the appendix lists every test."})
     out = out[:10]
     for i, x in enumerate(out, 1):
         x["n"] = f"{i:02d}"
@@ -825,11 +867,11 @@ def returns(f: Facts) -> Slide:
         parts.append(cl)
     if below:
         if len(below) > 3:
-            top = max(f.grade[c] or "D" for c in below)
-            best = min(f.grade[c] or "D" for c in below)
+            graded = [f.grade[c] for c in below if f.grade[c] != rules.NOT_GRADED]
+            best = min(graded) if graded else None
             cl = (f"{fmt.count_word(len(below))} channels fall short in every model, {f.low(below[0])} the "
-                  "largest" + (f", none graded above {best}" if best in "CD" else "")
-                  + ("" if top == best else ""))
+                  "largest" + (f", none graded above {best}" if best in ("C", "D") else "")
+                  + (", not graded" if not graded else ""))
         else:
             cl = rules.grade_clause([(f.low(c) if parts else f.lab(c), f.grade[c]) for c in below],
                                     ("falls short", "fall short"), "in every model")
@@ -844,7 +886,8 @@ def returns(f: Facts) -> Slide:
                        "profit_be": [f.be, f"profit breakeven {fmt.ratio(f.be)} ({fmt.pct(inp.margin)} margin)"],
                        "legend": [[ENGINE_LABEL.get(m.engine, m.engine), ENGINE_COLOUR.get(m.engine, "#64748B")]
                                   for m in f.models],
-                       "grade_legend": [[g, rules.GRADE_NAME[g]] for g in "ABCD"]},
+                       "grade_legend": ([[g, rules.GRADE_NAME[g]] for g in "ABCD"] if f.graded
+                                        else [[rules.NOT_GRADED, rules.GRADE_NAME[rules.NOT_GRADED]]])},
                  footnotes=["Dot: each model's most likely value; line: its 90% range. Grey bar: share of "
                             "media spend." + (f" Ranges above {fmt.ratio(xmax, 0)} are cut at the edge "
                                               f"({rules.join(clipped)})." if clipped else "")])
@@ -856,7 +899,7 @@ def investment_map(f: Facts) -> Slide:
         pts.append({"channel": f.lab(c), "spend": f.spend[c], "roi": f.roi_mid[c],
                     "revenue": f.roi_mid[c] * f.spend[c], "grade": f.grade[c],
                     "label": f"{f.lab(c)} {fmt.ratio(f.roi_mid[c], 1)}",
-                    "faded": f.grade[c] in ("C", "D", None), "dashed": f.grade[c] == "D"})
+                    "faded": f.grade[c] in ("C", "D", rules.NOT_GRADED), "dashed": f.grade[c] == "D"})
     big = f.largest()
     best = f.strongest()
     ranks = sorted(f.channels, key=lambda c: f.spend[c])
@@ -893,7 +936,10 @@ def investment_map(f: Facts) -> Slide:
                                  "Higher is a better return per dollar; further right is more spend; bigger "
                                  "bubbles drove more revenue."],
                                 ["", "Faded bubbles are graded C or D: use them to choose tests, not to move "
-                                     "money. Dashed outlines are D: the data can't separate them yet."],
+                                     "money. Dashed outlines are D: the data can't separate them yet."
+                                 if f.graded else
+                                 "Every bubble is faded: the channels aren't graded yet, so use them to "
+                                 "choose tests, not to move money."],
                                 ["So what", " ".join(so)]]},
                  footnotes=[f"Profit breakeven {fmt.ratio(f.be)} {rules.margin_label(f.inp.margin)} (setting)."])
 
@@ -936,8 +982,15 @@ def diverge(f: Facts) -> Slide:
         head = "; ".join(clause("outlier", cs, e) for e, cs in by_engine.items())
         head += (f"; {agreement_clause('agree', f.lows(agree), len(agree))}." if agree else
                  ": a test, not a model, has to decide.")
+    elif all(verdicts[c] is None for c in f.channels):
+        # v0.12: the agreement check never ran (no grades); it said "too wide".
+        head = ("The models' ranges weren't compared: the channels aren't graded yet." if not f.graded else
+                "The models' ranges weren't compared on any channel.")
     elif agree:
-        head = clause("agree", agree) + "; on the rest their ranges are too wide to compare."
+        not_run = [c for c in f.channels if verdicts[c] is None]
+        head = clause("agree", agree) + ("; on the rest their ranges are too wide to compare." if not not_run
+                                         else f"; {f.lows(not_run)} {'wasn' if len(not_run) == 1 else 'weren'}'t "
+                                              "compared.")
     else:
         head = "The models' ranges are too wide to compare on any channel; tests have to decide."
     blind = [c for c in f.channels if any(
@@ -955,12 +1008,14 @@ def diverge(f: Facts) -> Slide:
     for m in f.models:
         r, label = m.results, ENGINE_LABEL.get(m.engine, m.engine)
         p, d = getattr(r, "data_preprocessing", None), getattr(r, "data_derivation", None)
+        # Client wording (v0.12): no file names or hashes on a slide; those
+        # stay in the run notes, the export and the analyst surfaces.
         if p is not None:
-            data_notes.append(f"Data note: {label} was fitted on {p.describe()}."
-                              + ("" if p.checked else f" Its record doesn't check out: {p.problem}."))
+            data_notes.append(f"Data note: {label}'s input was prepared from the same data with these "
+                              f"changes: {'; '.join(p.changes)}."
+                              + ("" if p.checked else " Its record of those changes doesn't check out."))
         elif d is not None and d.problem is None:
-            data_notes.append(f"Data note: {label} was fitted on {d.describe()}, rebuilt and checked, "
-                              "so it is the same data.")
+            data_notes.append(f"Data note: {label}'s input was rebuilt from the same data and checked.")
     return Slide("diverge", "business", "MODELS CROSS-CHECKED", head, "diverge.agreement_rule",
                  data={"chart": "dot_log_x", "rows": rows, "xticks": [[t, fmt.ratio(t, 0) if t >= 1 else fmt.ratio(t, 1)] for t in ticks],
                        "xmin": 0.3, "xmax": 40.0,
@@ -968,9 +1023,13 @@ def diverge(f: Facts) -> Slide:
                        "legend": [[ENGINE_LABEL.get(m.engine, m.engine), ENGINE_COLOUR.get(m.engine, "#64748B")]
                                   for m in f.models],
                        "side": side},
-                 footnotes=[("Diverge / agree / one model apart / too wide to compare" if apart else
-                             "Diverge / agree / too wide to compare")
-                            + ": the grades' agreement rule on the models' 90% ranges."] + data_notes)
+                 footnotes=[(("Diverge / agree / one model apart / too wide to compare" if apart else
+                              "Diverge / agree / too wide to compare")
+                             + ": fixed rules in the grades that check the models' 90% ranges against "
+                               "each other.") if f.graded else
+                            "Not compared: this report has no grades yet, so the models' ranges weren't checked "
+                            "against each other."]
+                 + data_notes)
 
 
 def curves(f: Facts) -> Slide:
@@ -1093,6 +1152,8 @@ def roadmap(f: Facts) -> Slide:
              if r.get("action") == "run a test" and r["channel"] in f.channels]
     off_peak = [c for c in f.channels if "off-peak" in f.action(c)]
     s1, s2, s3 = [], [], []
+    if not f.graded:
+        s1.append("Grade the models")
     if nt:
         s1.append(f"{f.lab(nt)} test in matched regions")
     if nv:
@@ -1105,11 +1166,16 @@ def roadmap(f: Facts) -> Slide:
     if second:
         s2.append(f"Design the {f.low(second[0])} test")
     s3.append(f"Run the {f.low(second[0])} test" if second else "A second channel test")
-    s3.append("Scenario planning on channels graded B or better")
+    s3.append("Scenario planning on channels graded B or better" if f.graded
+              else "Scenario planning on the channels the grades and tests support")
     s3.append("Quarterly re-fit")
     d_ = sum(f.grade[c] == "D" for c in nv)
-    aims = [(f"Aim: {f.low(nt)} {f.grade[nt]} → B" if nt else "Aim: first test read")
-            + (f"; {fmt.count_word(d_)} channel{'s' if d_ != 1 else ''} D → C" if d_ else ""),
+    if not f.graded:
+        first = "Aim: every channel graded" + ("; first test read" if nt else "")
+    else:
+        first = ((f"Aim: {f.low(nt)} {f.grade[nt]} → B" if nt else "Aim: first test read")
+                 + (f"; {fmt.count_word(d_)} channel{'s' if d_ != 1 else ''} D → C" if d_ else ""))
+    aims = [first,
             "Aim: budget decisions on the tested channels",
             "Aim: most of spend at B or better"]
     return Slide("roadmap", "business", "ROADMAP",
@@ -1169,4 +1235,18 @@ def build(inp: Inputs) -> tuple[list[Slide], list[str]]:
     footer = _footer(inp)
     for s in slides:
         s.data.setdefault("footer", footer)
+        # v0.12: a "–" chip (no grade) is explained on its slide; a missing
+        # grade showed an unexplained "•" or an invented C before.
+        if _shows_not_graded(s.data) and rules.NOT_GRADED_NOTE not in s.footnotes:
+            s.footnotes.append(rules.NOT_GRADED_NOTE)
     return slides, notes
+
+
+def _shows_not_graded(x) -> bool:
+    """Whether slide data draws a chip for a channel without a grade."""
+    if isinstance(x, dict):
+        return any((k in ("chip", "grade") and v == rules.NOT_GRADED) or _shows_not_graded(v)
+                   for k, v in x.items())
+    if isinstance(x, list):
+        return any(_shows_not_graded(v) for v in x)
+    return False

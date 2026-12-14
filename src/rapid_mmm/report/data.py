@@ -283,6 +283,8 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         return reader(root / p) if p else None
 
     grades = opt("grades", rj)
+    if grades is not None:
+        check_grades_match(run, root, root / run["grades"], grades)
     exps = []
     if run.get("experiments"):
         for p in sorted((root / run["experiments"]).glob("*.json")):
@@ -313,6 +315,41 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
                  weekly, config, validation, media, period, left_health, all_health)
     inp.region_pages   # a bad value stops here, not after the slides are built
     return inp
+
+
+def _grades_export(p: str, grades_dir: Path) -> Path | None:
+    """A grades file's export path, resolved: relative to the grades file's
+    folder (from v0.12), to a folder above it (the repository, before), or,
+    for a dataset folder copied elsewhere, by its folder name beside the
+    grades file."""
+    for cand in [base / p for base in (grades_dir, *grades_dir.parents)] + [grades_dir / Path(p).name]:
+        if p and cand.is_dir():
+            return cand.resolve()
+    return None
+
+
+def check_grades_match(run: dict, root: Path, grades_path: Path, grades: dict) -> None:
+    """v0.12: a run's grades must grade exactly the run's exports, or the
+    deck would show grades of models it doesn't show. Stops with what
+    differs."""
+    ours = {(root / m["export"]).resolve(): m["export"] for m in run["models"].values()}
+    theirs = {}
+    for name, m in (grades.get("models") or {}).items():
+        p = _grades_export(str(m.get("export", "")), grades_path.parent)
+        theirs[p or f"(not found) {m.get('export')}"] = m.get("export") or name
+    only_run = sorted(v for k, v in ours.items() if k not in theirs)
+    only_grades = sorted(v for k, v in theirs.items() if k not in ours)
+    if only_run or only_grades:
+        parts = ([f"only in the run: {', '.join(only_run)}"] if only_run else []) \
+            + ([f"only in the grades: {', '.join(only_grades)}"] if only_grades else [])
+        raise UserValueError(
+            what=f"the run file's grades file ({run['grades']}) grades other models than the run "
+                 f"({'; '.join(parts)}).",
+            why="the report would show grades of models it doesn't show, or channels graded "
+                "without a model it shows.",
+            next_step="grade the run's own exports (grade_models with a grading.json that lists them) "
+                      "and name that grades.json in the run file, or remove the run file's grades key "
+                      "so the report says the channels aren't graded.")
 
 
 def period_label(period: str) -> str:

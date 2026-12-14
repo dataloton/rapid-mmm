@@ -2316,7 +2316,7 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / one model apart / too wide to compare: the grades' agreement rule on the models' 90% ranges."
+    "Diverge / agree / one model apart / too wide to compare: fixed rules in the grades that check the models' 90% ranges against each other."
    ],
    "banner": null,
    "dark": false
@@ -3719,7 +3719,7 @@
     "page": "13"
    },
    "footnotes": [
-    "Per year. Plans are optimised on the mean curve across three models and scored on every model's draws (90% ranges). D-graded moves are flagged: test first.",
+    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: test first.",
     "Regions: each region optimised on its own Hierarchical Bayesian curves."
    ],
    "banner": null,
@@ -13743,7 +13743,7 @@
    },
    "footnotes": [
     "Each scenario keeps every channel within its band so no plan strays far from spend the data has seen.",
-    "Costs are revenue a year, scored on every model's draws; profit at a 40% margin is the margin times the revenue figure (spend is the same in both plans)."
+    "Costs are revenue a year, checked against each model's 90% range; profit at a 40% margin is the margin times the revenue figure (spend is the same in both plans)."
    ],
    "banner": null,
    "dark": false
@@ -31290,7 +31290,7 @@
     "page": "49"
    },
    "footnotes": [],
-   "banner": "ILLUSTRATIVE LAYOUT · values are examples, not this business · real values need the driver-contribution export",
+   "banner": "ILLUSTRATIVE LAYOUT · values and grades are examples, not this business · real values need creative-level data",
    "dark": false
   },
   {
@@ -31934,7 +31934,7 @@
     "page": "52"
    },
    "footnotes": [
-    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences under 1% of draws. A model that fails is never shown as a number, because a number on a page gets quoted."
+    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences in under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page gets quoted."
    ],
    "banner": null,
    "dark": false
@@ -32399,7 +32399,7 @@
      {
       "title": "Scenarios",
       "lines": [
-       "Plans are solved on the models' mean curves within each scenario's bands and the business constraints, then scored on every draw. Funnel and regional splits use historical shares, not model estimates."
+       "Plans are solved on the models' mean curves within each scenario's bands and the business constraints, then checked against each model's 90% range. Funnel and regional splits use historical shares, not model estimates."
       ]
      }
     ],

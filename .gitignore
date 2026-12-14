@@ -103,3 +103,5 @@ data/business_e/**/*.log
 # grade_models' default output folder, at any depth (the committed grades are written by
 # scripts/grade_businesses.py, not into this folder)
 grades_output/
+# a local preview-server config, made when a page is viewed from this checkout
+.claude/launch.json

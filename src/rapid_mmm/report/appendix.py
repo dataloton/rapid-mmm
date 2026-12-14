@@ -69,6 +69,8 @@ def _signed_money(v: float) -> str:
 
 
 def _range_text(ci) -> str:
+    if ci is None:      # no engine gives a range (v0.12): never a point shown as one
+        return "no range"
     return f"{_signed_money(ci[0])} to {_signed_money(ci[1])}"
 
 
@@ -218,7 +220,9 @@ def _card(f: Facts, r: dict, engines=True, pool=None, scope: str = "national") -
 def _cost_text(r: dict) -> str:
     cost = r["cost"]
     rev = cost["revenue"]
-    effect = _range_text([-rev["ci"][1], -rev["ci"][0]])   # the constraints' effect on revenue
+    effect = _range_text(rev["ci"] and [-rev["ci"][1], -rev["ci"][0]])   # the constraints' effect on revenue
+    if rev["ci"] is None:
+        return f"the constraints change revenue by {_signed_money(-rev['median'])}, a single estimate"
     if not cost["measurable"]:
         return f"the constraints have no measurable cost: they change revenue by {effect} (90% range)"
     if rev["median"] < 0:
@@ -233,6 +237,17 @@ def _robyn_note(f: Facts) -> list[str]:
         return ["Robyn's part of each range is the spread across its candidate models, not a measure of "
                 "uncertainty, so the ranges show how much those models differ too."]
     return []
+
+
+def _no_range_note(f: Facts) -> list[str]:
+    """Models without draws count in the plans' middle values but not in
+    their 90% ranges (scenarios.pooled), and the slide says so (v0.12)."""
+    pts = [_ename(m) for m in f.point_only()]
+    if not pts:
+        return []
+    one = len(pts) == 1
+    return [f"{rules.join(pts)} {'gives' if one else 'give'} a single estimate, so "
+            f"{'it counts' if one else 'they count'} in the middle values but not in the 90% ranges."]
 
 
 def _footnotes_for(f: Facts) -> list[str]:
@@ -255,7 +270,7 @@ def scenarios_overview(f: Facts) -> Slide:
     if live:
         best_r, best = max(live, key=lambda t: t[1]["profit_change"]["median"])
         pos = [p for _, p in live if p["profit_change"]["median"] > 0]
-        sure = [p for _, p in live if p["profit_change"]["ci"][0] > 0]
+        sure = [p for _, p in live if p["profit_change"]["ci"] and p["profit_change"]["ci"][0] > 0]
         n_out = len(sc.results) - len(live)
         if n_out:
             word = "each" if len(live) > 1 else "it"
@@ -325,7 +340,7 @@ def scenarios_overview(f: Facts) -> Slide:
         notes.append("Plans follow the business constraints set for this report; A7 shows the unconstrained "
                      "optimum beside each.")
     return Slide("scenarios", "business", "BUDGET SCENARIOS · ALL REGIONS", head, "scenarios.most_profit",
-                 data=data, footnotes=notes + _footnotes_for(f))
+                 data=data, footnotes=notes + _no_range_note(f) + _footnotes_for(f))
 
 
 def _region_runs(f: Facts, hb):
@@ -899,7 +914,7 @@ def scenarios_by_channel(f: Facts) -> Slide:
                  "is the margin times the revenue figure (spend is the same in both plans).")
     return Slide("table", "appendix", "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL", head, "a7.where_money_moves",
                  data={"columns": cols, "rows": rows, "below": below, "size": 15},
-                 footnotes=notes + _robyn_note(f) + _footnotes_for(f))
+                 footnotes=notes + _robyn_note(f) + _no_range_note(f) + _footnotes_for(f))
 
 
 def engine_agreement(f: Facts) -> Slide | None:
@@ -1467,6 +1482,14 @@ def data_checks(f: Facts) -> Slide | None:
                             "Checks run before any model is fitted, so the grades can't be tuned after the fact."])
 
 
+def _rhat_cell(engine: str, rh) -> str:
+    """Robyn has no sampler, so R-hat doesn't apply to it; for a sampled
+    model a missing R-hat is undefined, which fails the standard (v0.12)."""
+    if engine == "robyn":
+        return "not applicable"
+    return rhat_text(rh) if rh is not None else "undefined"
+
+
 def health(f: Facts) -> Slide:
     from ..health_rules import RHAT_PASS as PASS_R_HAT, RHAT_REVIEW as REVIEW_R_HAT
     inp = f.inp
@@ -1480,7 +1503,7 @@ def health(f: Facts) -> Slide:
         verdict = {"PASS": "Healthy", "REVIEW": "Usable with caution"}.get(m.status, m.status.title())
         rows.append({"cells": [{"t": _ename(m), "bold": True}, {"t": m.status, "bold": True,
                                                                 "tone": "up" if m.status == "PASS" else "warn"},
-                               {"t": verdict}, {"t": rhat_text(rh) if rh is not None else "undefined"},
+                               {"t": verdict}, {"t": _rhat_cell(m.engine, rh)},
                                {"t": str(h.get("divergences", "–"))},
                                {"t": fmt.ratio(m.roi) + (f" ({fmt.ratio_range(*m.roi_ci)})" if m.roi_ci else "")}]})
     for key, lo in inp.left_out_health.items():
@@ -1494,7 +1517,7 @@ def health(f: Facts) -> Slide:
             {"t": st, "tone": "down", "bold": True},
             {"t": ("Fails " + (rules.join([n.lower() for n in failing]) or "the standard")) if st == "FAIL"
              else "Health unknown: no diagnostics to judge"},
-            {"t": rhat_text(rh) if rh is not None else "undefined"},
+            {"t": _rhat_cell(lo["engine"], rh)},
             {"t": str(h.get("divergences", "–"))}, {"t": "left out, not shown"}]})
     n_ok = len(f.models)
     n_out = sum(lo.get("status", "FAIL") == "FAIL" for lo in inp.left_out_health.values())
@@ -1519,12 +1542,16 @@ def health(f: Facts) -> Slide:
         n_gone = n_out + n_unknown
         head = lead + (f"; {' and '.join(gone)}, so {'it is' if n_gone == 1 else 'they are'} left out of "
                        "every number in this report.")
+    robyn_shown = any(m.engine == "robyn" for m in f.models) or any(
+        lo["engine"] == "robyn" for lo in inp.left_out_health.values())
     return Slide("table", "appendix", "A17 · MODEL HEALTH", head, "a17.pass_and_left_out",
                  data={"columns": cols, "rows": rows},
                  footnotes=[f"Standard: R-hat ≤ {fmt.index(PASS_R_HAT, 2)} passes, ≤ {fmt.index(REVIEW_R_HAT, 2)} needs "
                             "review, above fails, and undefined R-hat fails the convergence check; divergences in "
                             "under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page "
-                            "gets quoted."])
+                            "gets quoted."
+                            + (" Robyn doesn't sample, so R-hat doesn't apply to it." if robyn_shown else "")]
+                 + f.robyn_note() + f.point_only_note())
 
 
 def data_overview(f: Facts) -> Slide | None:

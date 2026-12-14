@@ -222,7 +222,8 @@
     "page": "4"
    },
    "footnotes": [
-    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report has no channel grades yet."
+    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report has no channel grades yet.",
+    "For Robyn, the range shows how much its candidate models differ, not statistical uncertainty."
    ],
    "banner": null,
    "dark": false
@@ -727,6 +728,7 @@
    },
    "footnotes": [
     "Dot: each model's most likely value; line: its 90% range. Grey bar: share of media spend.",
+    "For Robyn, the range shows how much its candidate models differ, not statistical uncertainty.",
     "–: not graded. This report has no evidence grades for these channels yet."
    ],
    "banner": null,
@@ -5888,7 +5890,7 @@
         "t": "Usable with caution"
        },
        {
-        "t": "undefined"
+        "t": "not applicable"
        },
        {
         "t": "–"
@@ -5932,7 +5934,8 @@
     "page": "27"
    },
    "footnotes": [
-    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences in under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page gets quoted."
+    "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences in under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page gets quoted. Robyn doesn't sample, so R-hat doesn't apply to it.",
+    "For Robyn, the range shows how much its candidate models differ, not statistical uncertainty."
    ],
    "banner": null,
    "dark": false

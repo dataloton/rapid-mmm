@@ -147,15 +147,51 @@ class Facts:
     def total_share(self):
         return [m.incremental / m.results.total_outcome for m in self.models]
 
+    def point_only(self) -> list:
+        """Models that give a single estimate of total ROI and no 90% range."""
+        return [m for m in self.models if not m.roi_ci]
+
+    def all_above(self, x: float) -> bool:
+        """Every model's 90% range for total ROI is above x. A model without a
+        range never confirms this (its estimate isn't a range), but its
+        estimate below x contradicts it; with no range at all, nothing is
+        confirmed."""
+        ranged = [m for m in self.models if m.roi_ci]
+        return bool(ranged) and all(m.roi_ci[0] > x for m in ranged) \
+            and all(m.roi > x for m in self.point_only())
+
+    def all_below(self, x: float) -> bool:
+        """Every model's 90% range for total ROI is below x (as all_above)."""
+        ranged = [m for m in self.models if m.roi_ci]
+        return bool(ranged) and all(m.roi_ci[1] < x for m in ranged) \
+            and all(m.roi < x for m in self.point_only())
+
     def profit_verdict(self):
         """'pays back' / 'below breakeven' / 'around breakeven', from the
         models' 90% ranges for total ROI against profit breakeven."""
-        cis = [m.roi_ci or [m.roi, m.roi] for m in self.models]
-        if all(lo > self.be for lo, _ in cis):
+        if self.all_above(self.be):
             return "pays back"
-        if all(hi < self.be for _, hi in cis):
+        if self.all_below(self.be):
             return "below breakeven"
         return "around breakeven"
+
+    def robyn_note(self) -> list[str]:
+        """Robyn's draws are its spread across candidate models, not a 90%
+        range (learnings: engines), so a slide that labels its range one says so."""
+        if any(m.engine == "robyn" for m in self.models):
+            return ["For Robyn, the range shows how much its candidate models differ, not statistical "
+                    "uncertainty."]
+        return []
+
+    def point_only_note(self) -> list[str]:
+        """The footnote naming models whose figures have no range, for slides
+        whose claims rest on the models' 90% ranges."""
+        pts = [ENGINE_LABEL.get(m.engine, m.engine) for m in self.point_only()]
+        if not pts:
+            return []
+        one = len(pts) == 1
+        return [f"{rules.join(pts)} {'gives' if one else 'give'} a single estimate, not a 90% range, "
+                f"so {'it' if one else 'they'} can count against a conclusion but can't support one."]
 
     def grade_test_ids(self) -> set:
         """Ids of the registered tests the grades use as evidence."""
@@ -208,8 +244,7 @@ def _footer(inp: Inputs) -> list[str]:
 def cover(f: Facts) -> Slide:
     inp = f.inp
     wl = inp.run.get("white_label") or {}
-    line1 = "Media drives revenue." if all((m.roi_ci or [m.roi])[0] > 1 for m in f.models) \
-        else "Media's return isn't settled yet."
+    line1 = "Media drives revenue." if f.all_above(1) else "Media's return isn't settled yet."
     line2 = [["Now find out ", False], ["which", True], [" media.", False]] if not f.ab() \
         else [["Here is ", False], ["where", True], [" to put it.", False]]
     geos = max((len(m.regions) for m in f.models), default=0)
@@ -392,15 +427,18 @@ def questions(f: Facts) -> Slide:
     be = fmt.ratio(f.be)
     qs = []
     # 1. Is media driving revenue?
-    cis = [m.roi_ci for m in f.models if m.roi_ci]
     lo_r, hi_r = min(f.total_roi()), max(f.total_roi())
-    if cis and all(ci[0] > 0 for ci in cis):
+    if f.all_above(0):
         qs.append({"q": "Is media driving revenue?", "a": "Yes",
                    "text": f"Every model puts it at {fmt.ratio_range(lo_r, hi_r)} per $1, and no model's "
                            "90% range reaches zero.", "path": None})
     else:
+        no_range = len(f.point_only()) == f.n
         qs.append({"q": "Is media driving revenue?", "a": "Not yet",
-                   "text": "At least one model's 90% range reaches zero.",
+                   "text": ("No model gives a 90% range, so this can't be confirmed yet." if no_range else
+                            "At least one model's 90% range reaches zero."
+                            if any(m.roi_ci and m.roi_ci[0] <= 0 for m in f.models) else
+                            "At least one model puts media's effect at zero or below."),
                    "path": "A test on the largest channel shows whether media moves sales."})
     # 2. Does media pay back in profit?
     v = f.profit_verdict()
@@ -490,7 +528,7 @@ def questions(f: Facts) -> Slide:
                  footnotes=["Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the "
                             "channel grades." if f.graded else
                             "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report "
-                            "has no channel grades yet."])
+                            "has no channel grades yet."] + f.robyn_note() + f.point_only_note())
 
 
 def _correlated_group(f: Facts):
@@ -849,8 +887,8 @@ def returns(f: Facts) -> Slide:
                      "grade": f.grade[c],
                      "models": [{"engine": m.engine, "colour": ENGINE_COLOUR.get(m.engine, "#64748B"),
                                  "mid": m.channels[c].roi,
-                                 "lo": (m.channels[c].roi_ci or [m.channels[c].roi])[0],
-                                 "hi": (m.channels[c].roi_ci or [None, m.channels[c].roi])[1]}
+                                 "lo": (m.channels[c].roi_ci or [None])[0],      # no range: a dot only
+                                 "hi": (m.channels[c].roi_ci or [None, None])[1]}
                                 for m in f.models]})
     xmax = 10.0
     # A middle value beyond the edge is drawn at the edge with its value written beside it.
@@ -890,7 +928,8 @@ def returns(f: Facts) -> Slide:
                                         else [[rules.NOT_GRADED, rules.GRADE_NAME[rules.NOT_GRADED]]])},
                  footnotes=["Dot: each model's most likely value; line: its 90% range. Grey bar: share of "
                             "media spend." + (f" Ranges above {fmt.ratio(xmax, 0)} are cut at the edge "
-                                              f"({rules.join(clipped)})." if clipped else "")])
+                                              f"({rules.join(clipped)})." if clipped else "")]
+                 + f.robyn_note() + f.point_only_note())
 
 
 def investment_map(f: Facts) -> Slide:
@@ -1016,6 +1055,10 @@ def diverge(f: Facts) -> Slide:
                               + ("" if p.checked else " Its record of those changes doesn't check out."))
         elif d is not None and d.problem is None:
             data_notes.append(f"Data note: {label}'s input was rebuilt from the same data and checked.")
+        elif d is not None:     # the check failed: say so, never stay silent (v0.12)
+            data_notes.append(f"Data note: {label}'s input was rebuilt from the same data, but the check "
+                              f"didn't confirm the match, so {label} may have used different data from the "
+                              "other models.")
     return Slide("diverge", "business", "MODELS CROSS-CHECKED", head, "diverge.agreement_rule",
                  data={"chart": "dot_log_x", "rows": rows, "xticks": [[t, fmt.ratio(t, 0) if t >= 1 else fmt.ratio(t, 1)] for t in ticks],
                        "xmin": 0.3, "xmax": 40.0,
@@ -1029,7 +1072,7 @@ def diverge(f: Facts) -> Slide:
                                "each other.") if f.graded else
                             "Not compared: this report has no grades yet, so the models' ranges weren't checked "
                             "against each other."]
-                 + data_notes)
+                 + (f.robyn_note() + f.point_only_note() if f.graded else []) + data_notes)
 
 
 def curves(f: Facts) -> Slide:
@@ -1102,8 +1145,12 @@ def experiments(f: Facts) -> Slide | None:
         caveat.append("The readout is flagged for review"
                       + (f": the regions' revenue drifted {fmt.index(abs(drift), 1)}% apart in the weeks "
                          "before the test." if drift is not None else "."))
-    caveat.append("The range is wide, so it confirms the direction but can't yet pin the return; a larger "
-                  "test would.")
+    if side in ("entirely below zero", "entirely above zero"):
+        caveat.append("The range is wide, so it confirms the direction but can't yet pin the return; a larger "
+                      "test would.")
+    elif p:     # the range includes zero: the direction isn't confirmed either (v0.12)
+        caveat.append("The range includes zero, so the test doesn't confirm the direction yet; a larger or "
+                      "longer test would.")
     extra = (rec.get("measured_weeks") or rec["weeks"]) - rec["weeks"]
     nt = f.next_test()
     card2 = None

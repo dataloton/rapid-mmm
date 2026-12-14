@@ -221,6 +221,15 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **Report claims went beyond their ranges.** A model without draws had
+  its single estimate used as its 90% range, so a slide could say "pays
+  back" on single estimates, and the pooled scenario ranges narrowed
+  without saying so. Such a model now counts against a conclusion but
+  never supports one, stays out of the pooled ranges, and is named on the
+  slide. Robyn's spread across its candidate models is labelled as such
+  wherever a slide calls the ranges 90%, and its R-hat reads "not
+  applicable". A failed check of a rebuilt input now gets a data note, and
+  a test whose range includes zero no longer "confirms the direction".
 - **A report without grades showed grades.** A run with no grades file
   gave every channel a C chip, "likely" claims and moves graded C, and
   listed tests as used in grades that didn't exist. Such a report now

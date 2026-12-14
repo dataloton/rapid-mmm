@@ -524,6 +524,114 @@ def test_a_graded_run_shows_its_grades(reports):
     assert marks and rules.NOT_GRADED not in marks and marks <= set("ABCD"), marks
 
 
+# ---------- report claims (v0.12 item 3) ----------
+
+def _deck(inp):
+    from rapid_mmm.report import business
+    return business.build(inp)[0]
+
+
+def _point_only(inp, keys):
+    """Drop the draws' ranges from some models, as an export without draws gives."""
+    for k in keys:
+        m = inp.models[k]
+        m.roi_ci = None
+        for ch in m.channels.values():
+            ch.roi_ci = None
+
+
+def test_a_model_without_a_range_never_confirms_a_range_claim():
+    """Sweep HIGH 26: a model without draws had its point used as its 90%
+    range, so a deck could say "pays back" or "Media drives revenue" on
+    single estimates."""
+    from rapid_mmm.report.business import Facts
+    inp = rdata.load(ROOT / RUNS["business_c"])
+    _point_only(inp, list(inp.models))
+    for m in inp.models.values():        # every estimate well clear of breakeven and of zero
+        m.roi = 10.0
+    f = Facts(inp)
+    assert f.profit_verdict() == "around breakeven"
+    slides = _deck(inp)
+    by = {s.kicker: s for s in slides}
+    assert by["COVER"].headline.startswith("Media's return isn't settled yet.")
+    q1 = by["YOUR QUESTIONS"].data["questions"][0]
+    assert (q1["a"], q1["text"]) == ("Not yet", "No model gives a 90% range, so this can't be confirmed yet.")
+    for row in by["CHANNEL RETURNS"].data["rows"]:
+        assert all(mm["lo"] is None and mm["hi"] is None for mm in row["models"]), row
+    assert ("Hierarchical Bayesian, PyMC-Marketing, Meridian and Robyn give a single estimate, not a 90% "
+            "range, so they can count against a conclusion but can't support one.") in by["YOUR QUESTIONS"].footnotes
+    # A single estimate at or below zero counts against "media drives revenue".
+    inp = rdata.load(ROOT / RUNS["business_c"])
+    keys = list(inp.models)
+    _point_only(inp, keys[:1])
+    inp.models[keys[0]].roi = -0.1
+    q1 = [s for s in _deck(inp) if s.kicker == "YOUR QUESTIONS"][0].data["questions"][0]
+    assert (q1["a"], q1["text"]) == ("Not yet", "At least one model puts media's effect at zero or below.")
+    # One model without a range can still contradict the others' ranges.
+    inp = rdata.load(ROOT / RUNS["business_c"])
+    keys = list(inp.models)
+    _point_only(inp, keys[:1])
+    f = Facts(inp)
+    for k in keys[1:]:
+        inp.models[k].roi_ci = [f.be + 1, f.be + 2]
+    inp.models[keys[0]].roi = f.be + 1.5
+    assert f.profit_verdict() == "pays back"            # the point agrees: the ranges decide
+    inp.models[keys[0]].roi = f.be - 0.5
+    assert f.profit_verdict() == "around breakeven"     # the point contradicts them
+
+
+def test_robyns_spread_is_never_called_a_90_percent_range_unexplained(reports):
+    """Sweep HIGH 27: Robyn's model-selection draws were labelled "90% range"
+    on the questions, returns and health slides."""
+    kickers = {"YOUR QUESTIONS", "CHANNEL RETURNS", "MODELS CROSS-CHECKED", "A17 · MODEL HEALTH",
+               "BUDGET SCENARIOS · ALL REGIONS", "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL"}
+    for name, rep in reports.items():
+        robyn = "robyn" in {m.split("_")[0] for m in rep.meta["models"]}
+        for s in rep.slides:
+            if s.kicker not in kickers or not any("90%" in t for t in texts(s)):
+                continue
+            says = any("candidate models" in t for t in texts(s))
+            assert says == robyn, (name, s.kicker)
+
+
+def test_robyns_r_hat_reads_not_applicable(reports):
+    """Sweep HIGH 22: Robyn's R-hat cell read "undefined", which the footnote
+    says fails, while its status was REVIEW."""
+    for name in ("business_c", "sample_a"):
+        (a17,) = [s for s in reports[name].slides if s.kicker == "A17 · MODEL HEALTH"]
+        (row,) = [r for r in a17.data["rows"] if r["cells"][0]["t"] == "Robyn"]
+        assert row["cells"][3]["t"] == "not applicable"
+        assert any("Robyn doesn't sample, so R-hat doesn't apply to it." in n for n in a17.footnotes)
+    (a17,) = [s for s in reports["business_e"].slides if s.kicker == "A17 · MODEL HEALTH"]
+    assert not any("Robyn" in n for n in a17.footnotes)
+
+
+def test_a_failed_derivation_check_gets_a_data_note():
+    """Sweep HIGH 29: only a passing check was noted, so the slide was silent
+    exactly when the data didn't check out."""
+    from dataclasses import replace
+    inp = rdata.load(ROOT / RUNS["business_c"])
+    m = inp.models["meridian_before"]
+    m.results = replace(m.results, data_derivation=replace(m.results.data_derivation,
+                                                           problem="rebuilding gives another file"))
+    (div,) = [s for s in _deck(inp) if s.kind == "diverge"]
+    assert ("Data note: Meridian's input was rebuilt from the same data, but the check didn't confirm the "
+            "match, so Meridian may have used different data from the other models.") in div.footnotes
+
+
+def test_a_test_whose_range_includes_zero_never_confirms_the_direction():
+    """Sweep HIGH 31: the "confirms the direction" caveat was added whatever
+    the readout's range, contradicting a headline that said it can't tell."""
+    inp = rdata.load(ROOT / RUNS["business_e"])
+    (tv,) = [r for r in inp.experiments if r["id"] == "e-tv-go-dark-atlantic"]
+    tv["lift"]["pct"]["ci"] = [-7.91, 0.5]
+    (ex,) = [s for s in _deck(inp) if s.kind == "experiments"]
+    allt = " ".join(texts(ex))
+    assert "can't tell its effect from zero yet" in ex.headline
+    assert "confirms the direction" not in allt
+    assert "The range includes zero, so the test doesn't confirm the direction yet" in allt
+
+
 @pytest.mark.parametrize("name", list(RUNS))
 def test_slide_model_snapshot(reports, name):
     got = json.loads(reports[name].to_json())

@@ -11,18 +11,33 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from ..errors import user_message
 from . import build_report, render
 
 
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(description="Build the client report (HTML, PDF) from a run file.")
-    p.add_argument("run", type=Path, help="the run file (report.json)")
+    p.add_argument("run", type=Path, nargs="?", help="the run file (report.json)")
+    # The design doc and the dashboard spell it --run; both forms work.
+    p.add_argument("--run", dest="run_flag", type=Path, metavar="RUN",
+                   help="the run file, as the dashboard takes it (same as the positional argument)")
     p.add_argument("--out", type=Path, default=Path("results/report"), help="output folder")
     p.add_argument("--formats", default="html,pdf", help="comma-separated: html, pdf")
     p.add_argument("--stem", default="report", help="file name without extension")
     a = p.parse_args(argv)
+    if a.run and a.run_flag and a.run != a.run_flag:
+        p.error(user_message(
+            what=f"two run files were given: {a.run} and --run {a.run_flag}.",
+            why="the report is built from one run file.",
+            next_step="give the run file once, either as the first argument or with --run."))
+    run = a.run_flag or a.run
+    if run is None:
+        p.error(user_message(
+            what="no run file was given.",
+            why="the report is built from a run file (report.json) that names the models and data.",
+            next_step="give one, e.g. rapid-mmm-report --run report.json."))
     formats = tuple(x.strip() for x in a.formats.split(",") if x.strip())
-    rep = build_report(a.run)
+    rep = build_report(run)
     written = render(rep, a.out, formats=formats, stem=a.stem)
     for k, v in written.items():
         print(f"{k}: {v.as_posix()}")

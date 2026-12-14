@@ -16,6 +16,7 @@ from pathlib import Path
 from . import business
 from .data import load
 from .model import Report
+from ..textfiles import write_text
 
 
 def build_report(run_path: str | Path) -> Report:
@@ -32,12 +33,12 @@ def render(report: Report, out_dir: str | Path, formats=("html", "pdf"), stem: s
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     written = {}
-    (out / f"{stem}.json").write_text(report.to_json(), encoding="utf-8", newline="\n")
+    write_text(out / f"{stem}.json", report.to_json())
     written["json"] = out / f"{stem}.json"
     if "html" in formats:
         from .html import render_html
         p = out / f"{stem}.html"
-        p.write_text(render_html(report), encoding="utf-8", newline="\n")
+        write_text(p, render_html(report))
         written["html"] = p
     if "pdf" in formats:
         from .pdf import render_pdf

@@ -31,6 +31,8 @@ import math
 import random
 from collections.abc import Callable, Sequence
 
+from .errors import InternalError, UserValueError
+
 DEFAULT_FOLDS = 6
 MIN_FOLDS = 4  # the paper's recommended minimum (Remark 1)
 MIN_TRAINING_PCT = 0.30
@@ -83,8 +85,14 @@ def choose_folds(n_pre: int, length: int, n_folds: int = DEFAULT_FOLDS, seed: in
     if strategy == "all":
         # Every eligible start, overlapping; ``n_folds`` doesn't apply.
         if len(cands) < 2:
-            raise ValueError(f"only {len(cands)} eligible {length}-week placebo windows in "
-                             f"{n_pre} weeks of history; at least 2 are needed")
+            raise UserValueError(
+                what=f"only {len(cands)} eligible {length}-week placebo windows in "
+                     f"{n_pre} weeks of history; at least 2 are needed",
+                why="the reliability check replays the test on past weeks with no test in them, "
+                    f"after the first {MIN_TRAINING_PCT:.0%} of the history, and needs at least "
+                    "two such windows.",
+                next_step="shorten the test (weeks, or cooldown_weeks), or add more weeks of "
+                          "history to the geo data.")
         return list(cands)
     if strategy == "sequential":
         out, t = [], n_pre - length
@@ -93,22 +101,38 @@ def choose_folds(n_pre: int, length: int, n_folds: int = DEFAULT_FOLDS, seed: in
                 out.append(t)
             t -= length
         if len(out) < n_folds:
-            raise ValueError(f"only {len(out)} non-overlapping {length}-week windows fit in the "
-                             f"history, but {n_folds} folds were asked for")
+            raise UserValueError(
+                what=f"only {len(out)} non-overlapping {length}-week windows fit in the "
+                     f"history, but {n_folds} folds were asked for",
+                why="the sequential strategy uses separate past windows, and the history "
+                    "isn't long enough for that many.",
+                next_step='use fold_strategy "all" (every window, weighted), ask for fewer folds, '
+                          "or shorten the test.")
         return sorted(out)
     if strategy != "random":
-        raise ValueError(f"strategy must be one of {', '.join(repr(s) for s in STRATEGIES)}, "
-                         f"not {strategy!r}")
+        raise UserValueError(
+            what=f"strategy must be one of {', '.join(repr(s) for s in STRATEGIES)}, "
+                 f"not {strategy!r}",
+            why="these are the ways placebo windows can be chosen.",
+            next_step=f"set fold_strategy to one of {', '.join(repr(s) for s in STRATEGIES)}.")
     if len(cands) < n_folds:
-        raise ValueError(f"only {len(cands)} eligible {length}-week placebo windows in "
-                         f"{n_pre} weeks of history, but {n_folds} folds were asked for")
+        raise UserValueError(
+            what=f"only {len(cands)} eligible {length}-week placebo windows in "
+                 f"{n_pre} weeks of history, but {n_folds} folds were asked for",
+            why="the reliability check needs that many past windows with no test in them, "
+                f"after the first {MIN_TRAINING_PCT:.0%} of the history.",
+            next_step='use fold_strategy "all", ask for fewer folds, or shorten the test.')
     rng = random.Random(seed)
     pool = list(range(len(cands)))
     picked: list[int] = []
     for _ in range(n_folds):
         valid = [i for i in pool if all(abs(i - s) >= min_gap for s in picked)]
         if not valid:
-            raise ValueError("can't place that many folds with the minimum gap between them")
+            raise UserValueError(
+                what=f"can't place that many folds with the minimum gap between them "
+                     f"({n_folds} folds, {min_gap} apart, from {len(cands)} eligible windows)",
+                why="random placebo windows are kept apart, and the history has too few for that.",
+                next_step='use fold_strategy "all", ask for fewer folds, or shorten the test.')
         i = rng.choice(valid)
         picked.append(i)
         pool.remove(i)
@@ -135,11 +159,11 @@ def null_posterior(means: Sequence[float], sds: Sequence[float], prior_scale: fl
     and 90% intervals for mu and tau.
     """
     if not 0 < weight <= 1:
-        raise ValueError("weight must be in (0, 1]")
+        raise InternalError("weight must be in (0, 1]")
     m = [float(v) for v in means]
     s = [max(float(v), 1e-9) for v in sds]
     if len(m) != len(s) or len(m) < 2:
-        raise ValueError("need at least two placebo folds, each with a mean and an sd")
+        raise InternalError("need at least two placebo folds, each with a mean and an sd")
     sd_hat = _sd(m)
     if prior_scale is None:
         prior_scale = 2.0 * (sd_hat if sd_hat > 0 else _mean(s))
@@ -262,7 +286,7 @@ def operating_characteristics(theta_new: Sequence[float], fold_sds: Sequence[flo
     rng = random.Random(seed)
     n = min(len(theta_new), len(expected_effect))
     if n == 0:
-        raise ValueError("need null predictive draws and expected-effect draws")
+        raise InternalError("need null predictive draws and expected-effect draws")
     nulls, alts = [], []
     eff = list(expected_effect)
     rng.shuffle(eff)

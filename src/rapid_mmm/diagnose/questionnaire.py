@@ -14,6 +14,9 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..errors import UserValueError
+from ..textfiles import write_text
+
 SCHEMA_VERSION = 1
 FILE_NAME = "readiness.json"
 
@@ -82,9 +85,17 @@ def template() -> dict:
 def read(path: str | Path) -> dict:
     raw = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(raw, dict) or not isinstance(raw.get("answers"), dict):
-        raise ValueError(f"{path}: a readiness file needs an \"answers\" object")
+        raise UserValueError(
+            what=f"{path}: a readiness file needs an \"answers\" object.",
+            why="the questionnaire stores each answer under \"answers\", keyed by question id.",
+            next_step=("fix the file so it has {\"answers\": {...}}, or delete it and answer the "
+                       "questions again with the readiness_questionnaire tool."))
     if raw.get("schema_version", SCHEMA_VERSION) != SCHEMA_VERSION:
-        raise ValueError(f"{path}: schema_version {raw.get('schema_version')} isn't supported")
+        raise UserValueError(
+            what=f"{path}: schema_version {raw.get('schema_version')} isn't supported.",
+            why=f"this rapid-mmm reads readiness files with schema_version {SCHEMA_VERSION}.",
+            next_step=(f"set schema_version to {SCHEMA_VERSION} if the answers follow this version's "
+                       "questions, or answer the questions again with the readiness_questionnaire tool."))
     return raw
 
 
@@ -258,13 +269,20 @@ def session(config: str | Path, answers: dict | None = None, *, group: str | Non
     from . import diagnose                  # the package's diagnose() function
 
     if answers is not None and not isinstance(answers, dict):
-        raise ValueError("answers must map question ids to answers")
+        raise UserValueError(
+            what=f"answers must map question ids to answers; got a {type(answers).__name__}.",
+            why="each answer is filed under the id of the question it answers.",
+            next_step=("give answers as an object keyed by the ids the questions were asked with, "
+                       f"e.g. {{\"seasonality\": ...}}; the ids are {', '.join(IDS)}."))
     config = Path(config)
     path = Path(path) if path else config.parent / FILE_NAME
     stored = dict(read(path)["answers"]) if path.exists() else {}
     names = {name: qids for name, qids in GROUPS}
     if group is not None and group not in names:
-        raise ValueError(f"group must be one of: {', '.join(names)}")
+        raise UserValueError(
+            what=f"there is no question group {group!r}.",
+            why=f"group must be one of: {', '.join(names)}.",
+            next_step="ask again with one of those groups, or leave group out for the next unanswered one.")
 
     def progress(ans):
         return {"answered": [q for q in IDS if _answered(ans, q)],
@@ -294,7 +312,7 @@ def session(config: str | Path, answers: dict | None = None, *, group: str | Non
                 "note": "Nothing was written: fix these answers and send them again.", **progress(stored)}
     raw = {"schema_version": SCHEMA_VERSION, "questions": {q: _ASK[q][0] for q in IDS},
            "answers": {q: merged.get(q) for q in IDS}}
-    path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(path, json.dumps(raw, indent=2) + "\n")
     res = diagnose(config, readiness=path)
     rc = next(c for c in res["checks"] if c["check"] == "readiness.questionnaire")
     nxt = asking(merged)

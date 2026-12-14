@@ -6,7 +6,8 @@ The static dashboard, its tabs and how to build it. Back to the
 ## Overview
 
 **Live: [dataloton.github.io/rapid-mmm](https://dataloton.github.io/rapid-mmm/)**
-(the synthetic sample models).
+(sample A's synthetic models, generated to illustrate one story, not
+fitted on data).
 
 [![The Channels tab: ROI and marginal ROI for each channel with 90% intervals (for Robyn, the range across its models), one row per model](images/dashboard-channels.png)](https://dataloton.github.io/rapid-mmm/)
 

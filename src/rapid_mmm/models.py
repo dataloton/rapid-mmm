@@ -27,6 +27,7 @@ import os
 from collections.abc import Mapping
 from pathlib import Path
 
+from .errors import UserFacingError, UserFileNotFoundError, UserKeyError, UserValueError
 from .evidence import Benchmark, MTAEvidence, folder_kind, health_with_benchmarks
 from .results import MMMResults
 
@@ -43,7 +44,11 @@ def default_data_dir(package_dir: Path | None = None) -> Path:
     return packaged if packaged.is_dir() else here.parent.parent / "data"
 
 
-DEFAULT_DATA_DIR = default_data_dir()
+# Sample business A: generated exports (made to illustrate one story, not
+# fitted on data), the default until v0.11. Reached through MMM_DATA_DIR.
+SAMPLE_A_DIR = default_data_dir()
+# The default from v0.12: business C, four engines fitted on one data file.
+DEFAULT_DATA_DIR = SAMPLE_A_DIR / "business_c"
 
 
 def is_packaged_samples(folder: str | Path) -> bool:
@@ -60,8 +65,12 @@ def read_models_json(path: str | Path) -> dict[str, Path]:
     path = Path(path)
     mapping = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(mapping, dict) or not mapping:
-        raise ValueError(f"{path} must map model name to export folder, e.g. "
-                         '{"meridian": "meridian_sample"}')
+        raise UserValueError(
+            what=f"{path} doesn't list any models.",
+            why=f"{path.name} must map model name to export folder, e.g. "
+                '{"meridian": "meridian_sample"}.',
+            next_step=("write one \"name\": \"folder\" pair per model, with each folder relative to "
+                       f"{path.name}; the first model listed is the default."))
     return {str(name): path.parent / folder for name, folder in mapping.items()}
 
 
@@ -75,14 +84,24 @@ def parse_models_spec(spec: str) -> dict[str, Path]:
     for p in pairs:
         name, sep, folder = p.partition("=")
         if not sep or not name.strip() or not folder.strip():
-            raise ValueError(
-                f"MMM_MODELS must be a path to models.json or name=folder pairs "
-                f"separated by commas; can't read {p!r}")
+            raise UserValueError(
+                what=f"the models setting can't be read: {p!r} isn't a name=folder pair.",
+                why=("the models setting (MMM_MODELS, or the dashboard's --models) must be a path to "
+                     "an existing models.json, an existing folder, or name=folder pairs separated by commas."),
+                next_step=("check the path exists, or write the models as pairs, e.g. "
+                           "meridian=meridian_sample,pymc=pymc_sample."))
         if name.strip() in out:
-            raise ValueError(f"MMM_MODELS names model {name.strip()!r} twice")
+            raise UserValueError(
+                what=f"the models setting names model {name.strip()!r} twice.",
+                why="each model name must be unique, since tools pick a model by its name.",
+                next_step=f"rename or remove one of the two {name.strip()!r} entries.")
         out[name.strip()] = Path(folder.strip())
     if not out:
-        raise ValueError("MMM_MODELS is empty")
+        raise UserValueError(
+            what="the models setting is empty.",
+            why="it must name at least one model folder.",
+            next_step=("give a models.json path or name=folder pairs, or unset MMM_MODELS to use "
+                       "MMM_DATA_DIR or the bundled sample models."))
     return out
 
 
@@ -95,9 +114,22 @@ def model_folders(env: Mapping[str, str] | None = None) -> dict[str, Path]:
         return {_single_name(folder): folder}
     if (folder / "models.json").exists():
         return read_models_json(folder / "models.json")
-    raise FileNotFoundError(
-        f"{folder} has neither model_info.json (one model) nor models.json "
-        "(several models)")
+    where = ("the model folder" if env.get("MMM_DATA_DIR")
+             else "the bundled sample models folder")
+    must = ("a model folder must hold model_info.json (one model: the folder a fit or export "
+            "command wrote) or models.json (several models: a file listing such folders).")
+    if not folder.is_dir():
+        raise UserFileNotFoundError(
+            what=f"{where}, {folder}, doesn't exist.",
+            why=f"the models are read from there, and {must}",
+            next_step=("check the folder's spelling, or point the model folder (MMM_DATA_DIR, or the "
+                       "dashboard's --models) at a folder a fit or export command wrote."))
+    raise UserFileNotFoundError(
+        what=(f"{where}, {folder}, has neither model_info.json (one model) nor models.json "
+              "(several models)."),
+        why=must,
+        next_step=("point the model folder at a folder a fit or export command wrote, or add a "
+                   'models.json there, e.g. {"meridian": "meridian_sample"}.'))
 
 
 def workspace_dir(env: Mapping[str, str] | None = None) -> Path:
@@ -137,8 +169,11 @@ class ModelSet:
 
     def __init__(self, models: dict[str, MMMResults], evidence: dict | None = None):
         if not models:
-            raise ValueError("no MMMs loaded (benchmark and MTA folders are evidence, "
-                             "not models)")
+            raise UserValueError(
+                what="no MMMs loaded: every folder listed is a benchmark or MTA folder.",
+                why="benchmark and MTA folders are evidence, not models; the tools need at least one MMM.",
+                next_step=("add an MMM's export folder (one a fit or export command wrote) to the "
+                           "models setting or models.json, listed first to make it the default."))
         self.models = dict(models)
         self.evidence = dict(evidence or {})
 
@@ -154,7 +189,20 @@ class ModelSet:
                     evidence[name] = (Benchmark if kind == "benchmark"
                                       else MTAEvidence).load(folder)
             except FileNotFoundError as e:
-                raise FileNotFoundError(f"model {name!r}: {e}") from None
+                if isinstance(e, UserFacingError):
+                    raise UserFileNotFoundError(what=f"model {name!r}: {e.what}", why=e.why,
+                                                next_step=e.next_step) from None
+                if not Path(folder).is_dir():
+                    what = f"model {name!r}: its folder {folder} doesn't exist."
+                else:
+                    missing = Path(e.filename).name if e.filename else str(e)
+                    what = f"model {name!r}: {folder} has no {missing}."
+                raise UserFileNotFoundError(
+                    what=what,
+                    why=("each model listed must be a folder a fit or export command wrote, with "
+                         "its model_info.json; folders in models.json are relative to that file."),
+                    next_step=(f"fix the folder given for {name!r}, re-export the model there, or "
+                               "remove it from the list.")) from None
         return cls(models, evidence)
 
     @classmethod
@@ -186,13 +234,18 @@ class ModelSet:
                     else "multi-touch attribution evidence")
             tool = ("get_model_health or compare_models" if e.kind == "benchmark"
                     else "get_mta_crosscheck")
-            raise ValueError(f"{name!r} is {what}, not an MMM, so it has no channel "
-                             f"results; see {tool}. MMMs: {', '.join(self.names)}")
+            raise UserValueError(
+                what=f"{name!r} is {what}, not an MMM, so it has no channel results.",
+                why="benchmark and MTA folders are evidence that MMMs are checked against.",
+                next_step=(f"see {tool} for {name!r}, or ask again with one of the MMMs: "
+                           f"{', '.join(self.names)}."))
         try:
             return self.models[name]
         except KeyError:
-            raise KeyError(f"Unknown model {name!r}. Loaded models: "
-                           f"{', '.join(self.names)}") from None
+            raise UserKeyError(
+                what=f"Unknown model {name!r}. Loaded models: {', '.join(self.names)}.",
+                why="a model is named as it is in the models setting or models.json.",
+                next_step="ask again with one of those model names, or leave the model out for the default.") from None
 
     def model_health(self, name: str | None = None) -> dict:
         """The model's health, plus "what media adds" against each benchmark.

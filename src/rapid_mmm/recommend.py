@@ -36,6 +36,7 @@ import math
 from collections.abc import Mapping, Sequence
 
 from .design import DEFAULT_FOLD_STRATEGY, MAX_FPR, design_experiment, windows_text
+from .errors import UserValueError
 from .geo_data import GeoPanel
 
 
@@ -143,7 +144,11 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
                                n_sims: int = 2000,
                                fold_strategy: str = DEFAULT_FOLD_STRATEGY) -> dict:
     if objective not in ("disagreement", "uncertainty"):
-        raise ValueError("objective must be disagreement or uncertainty")
+        raise UserValueError(
+            what=f"the objective {objective!r} isn't known.",
+            why="objective must be disagreement or uncertainty.",
+            next_step=("use \"disagreement\" to test where the models disagree most, or "
+                       "\"uncertainty\" to test where they are least sure."))
     common = set.intersection(*(set(r.channels) for r in models.values()))
     chans = [c for c in (channels or sorted(common)) if c in common and c in panel.spend]
     skipped = sorted(set(channels or common) - set(chans))

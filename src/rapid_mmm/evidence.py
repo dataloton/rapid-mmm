@@ -22,6 +22,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .errors import UserFileNotFoundError, UserValueError
 from .export_common import fingerprints_differ, fit_stats
 
 KINDS = ("mmm", "benchmark", "mta")
@@ -50,7 +51,11 @@ def folder_kind(folder: str | Path) -> str:
     info = json.loads((Path(folder) / "model_info.json").read_text(encoding="utf-8"))
     kind = info.get("kind", "mmm")
     if kind not in KINDS:
-        raise ValueError(f"{folder}/model_info.json kind must be one of {KINDS}, got {kind!r}")
+        raise UserValueError(
+            what=f"{folder}/model_info.json gives the kind {kind!r}.",
+            why=f"model_info.json kind must be one of {KINDS}.",
+            next_step=("set \"kind\" to \"mmm\" (a model; the default if left out), \"benchmark\" "
+                       "(rapid-mmm-benchmark-arima) or \"mta\" (rapid-mmm-import-mta)."))
     return kind
 
 
@@ -99,7 +104,10 @@ class Benchmark:
         for r in _read_csv(folder / "holdout_forecast.csv"):
             rows.append({k: (r[k] if k == "date" else _f(r[k])) for k in r})
         if not rows:
-            raise FileNotFoundError(f"{folder} has no holdout_forecast.csv")
+            raise UserFileNotFoundError(
+                what=f"{folder} has no holdout_forecast.csv (or it has no rows).",
+                why="a benchmark folder is read from the holdout forecast that rapid-mmm-benchmark-arima writes.",
+                next_step="rerun rapid-mmm-benchmark-arima into that folder, or remove it from the model list.")
         return cls(model_name=info.get("model_name", "benchmark"),
                    engine=info.get("engine", ""), outcome=info.get("outcome", "revenue"),
                    currency=info.get("currency", ""),
@@ -287,7 +295,10 @@ class MTAEvidence:
                 "attributed_revenue": _f(r["attributed_revenue"]) or 0.0,
                 "spend": _f(r["spend"]) or 0.0}
         if not channels:
-            raise FileNotFoundError(f"{folder} has no attribution.csv")
+            raise UserFileNotFoundError(
+                what=f"{folder} has no attribution.csv (or it has no rows).",
+                why="an MTA folder is read from the attribution table that rapid-mmm-import-mta writes.",
+                next_step="rerun rapid-mmm-import-mta into that folder, or remove it from the model list.")
         return cls(model_name=info.get("model_name", "mta"), source=info.get("source", ""),
                    period=info.get("period", ""), currency=info.get("currency", ""),
                    methods=tuple(info.get("methods") or methods), channels=channels,
@@ -324,8 +335,10 @@ def mta_crosscheck(mta: MTAEvidence, mmms: dict, method: str | None = None,
     methods = list(mta.methods)
     if method is not None:
         if method not in methods:
-            raise ValueError(f"MTA method {method!r} isn't in {name}; it has "
-                             f"{', '.join(methods)}")
+            raise UserValueError(
+                what=f"MTA method {method!r} isn't in {name}; it has {', '.join(methods)}.",
+                why="the methods are the attribution methods the MTA export was imported with.",
+                next_step="ask again with one of those methods, or leave the method out to compare them all.")
         methods = [method]
     warnings = list(mta.warnings)
     for m, r in mmms.items():

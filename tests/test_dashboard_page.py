@@ -13,6 +13,7 @@ REQUIRE_NODE=1 (set in CI), where it fails instead.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 
@@ -28,7 +29,9 @@ def e_models() -> str:
 @pytest.fixture(scope="module")
 def pages(node, tmp_path_factory):
     out = {}
-    for name, source in (("sample_a", None), ("business_e", e_models())):
+    # v0.12: sample A is no longer the default, so it's named.
+    sample_a = str(Path(__file__).resolve().parents[1] / "data")
+    for name, source in (("sample_a", sample_a), ("business_e", e_models())):
         page = build(source, tmp_path_factory.mktemp(name))
         out[name] = (page, read_page(node, page))
     return out

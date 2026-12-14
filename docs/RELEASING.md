@@ -66,7 +66,14 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   `## [X.Y.Z] - Unreleased` to `## [X.Y.Z] - YYYY-MM-DD` (the day I
   tag), with a new empty `## [Unreleased]` above it. They must match;
   `tests/test_version.py` fails when the latest dated CHANGELOG heading
-  and the three version fields differ (v0.11.0 was tagged at 0.10.1):
+  and the three version fields differ (v0.11.0 was tagged at 0.10.1).
+  In the same commit, set the tag in `pyproject.toml`'s README
+  substitutions to `v` + the new version: the PyPI page's images and
+  links point at the release's tag, and `tests/test_packaging.py` fails
+  when that tag and the version differ. The tag exists before PyPI shows
+  the page, because `publish.yml` builds only once the GitHub release is
+  published. Before tagging, those URLs don't resolve, so a local preview
+  of the PyPI README shows broken images; that is expected:
 
   ```powershell
   Select-String -Path pyproject.toml, src\rapid_mmm\__init__.py, CITATION.cff -Pattern '^(version|__version__)( =|:)'

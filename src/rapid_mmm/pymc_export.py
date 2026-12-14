@@ -29,6 +29,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
+from .errors import InternalError, UserValueError, require_extra, user_message
 from .experiment_config import (  # noqa: F401  (calibration_record: re-exported)
     calibration_record,
     flag,
@@ -37,6 +38,7 @@ from .experiment_config import (  # noqa: F401  (calibration_record: re-exported
     with_experiments,
 )
 from .history import record_run
+from .textfiles import write_text
 from .health_rules import HOLDOUT_MAPE_REVIEW  # noqa: F401  (re-exported)
 from .health_rules import fit_checks as _checks
 from .health_rules import rhat_summary as shared_rhat_summary
@@ -89,12 +91,29 @@ def experiment_window(test: dict, dates: list[str]) -> list[int]:
     name = test.get("experiment")
     where = f"experiment {name} ({test['channel']})" if name else f"experiment ({test['channel']})"
     if test["start_date"] not in dates:
-        raise ValueError(f"{where}: start_date {test['start_date']} is not one of the data's weeks")
+        raise UserValueError(
+            what=f"{where}: start_date {test['start_date']} is not one of the data's weeks.",
+            why="the test's measured weeks are found by their dates in the data.",
+            next_step=("set start_date to the date of the test's first week as the data "
+                       f"writes it (the data runs {dates[0]} to {dates[-1]})."
+                       if dates else "check the test's start_date against the data's dates."))
     t0 = dates.index(test["start_date"])
     if t0 + test["measured_weeks"] > len(dates):
-        raise ValueError(f"{where}: its measured weeks run past the data's last week; "
-                         "the data must cover the test and its cool-down")
+        raise UserValueError(
+            what=f"{where}: its measured weeks run past the data's last week.",
+            why="the data must cover the test and its cool-down.",
+            next_step=("add the missing weeks to the data, or leave this test out until "
+                       "they are in it."))
     return list(range(t0, t0 + test["measured_weeks"]))
+
+
+GEOS_NOT_IN_DATA_WHY = "the test's spend change is applied to the data's own geos."
+GEOS_NOT_IN_DATA_NEXT = ("use the data's geo names in the test's delta_x (in its registry "
+                         "record or the fit config).")
+NEGATIVE_SPEND_WHY = ("the data's spend is the spend with the change, so removing delta_x "
+                      "must leave zero or more.")
+NEGATIVE_SPEND_NEXT = ("check delta_x's sign: a go-dark or a cut is negative, an increase "
+                       "positive (and no larger than the data's spend in the test weeks).")
 
 
 def experiments_in_holdout(tests: list[dict], dates: list[str], holdout_start: str | None,
@@ -107,11 +126,13 @@ def experiments_in_holdout(tests: list[dict], dates: list[str], holdout_start: s
         weeks = [dates[i] for i in experiment_window(t, dates)]
         hit = holdout_start is not None and weeks[-1] >= holdout_start
         if hit and not allow:
-            raise ValueError(f"experiment {t.get('experiment', t['channel'])}: its measured weeks "
-                             "overlap the holdout, so its readout would leak held-out outcomes "
-                             "into the fit. Move the holdout, leave the test out, or set "
-                             '"experiment_holdout_overlap": true (the holdout is then marked '
-                             "not clean)")
+            raise UserValueError(
+                what=(f"experiment {t.get('experiment', t['channel'])}: its measured weeks "
+                      "overlap the holdout."),
+                why="its readout would leak held-out outcomes into the fit.",
+                next_step=("move the holdout, leave the test out, or set "
+                           '"experiment_holdout_overlap": true (the holdout is then marked '
+                           "not clean)."))
         out.append(hit)
     return out
 
@@ -130,18 +151,21 @@ def check_experiments(tests: list[dict], df, date: str, geo: str | None) -> None
         if geo:
             missing = [g for g in t["delta_x"] if g not in set(df[geo].astype(str))]
             if missing:
-                raise ValueError(f"{where}: delta_x names geo(s) {missing} not in the data")
+                raise UserValueError(
+                    what=f"{where}: delta_x names geo(s) {missing} not in the data.",
+                    why=GEOS_NOT_IN_DATA_WHY, next_step=GEOS_NOT_IN_DATA_NEXT)
             for g, dx in t["delta_x"].items():
                 spend = df.loc[(df[geo].astype(str) == g) & days.isin(weeks), t["channel"]]
                 if (spend - dx < -1e-9).any():
-                    raise ValueError(f"{where}: undoing the change gives negative spend; check "
-                                     "delta_x's sign (the data's spend is the spend with the "
-                                     "change)")
+                    raise UserValueError(
+                        what=f"{where}: undoing the change gives negative spend in {g}.",
+                        why=NEGATIVE_SPEND_WHY, next_step=NEGATIVE_SPEND_NEXT)
         else:
             spend = df.loc[days.isin(weeks)].groupby(date)[t["channel"]].sum()
             if (spend - sum(t["delta_x"].values()) < -1e-9).any():
-                raise ValueError(f"{where}: undoing the change gives negative spend; check "
-                                 "delta_x's sign")
+                raise UserValueError(
+                    what=f"{where}: undoing the change gives negative spend.",
+                    why=NEGATIVE_SPEND_WHY, next_step=NEGATIVE_SPEND_NEXT)
 
 
 def experiment_holdout_leak(attrs: Mapping) -> str | None:
@@ -192,7 +216,9 @@ def add_experiment_likelihoods(mmm, tests: list[dict], observe: bool = True,
             if geo_dim:
                 missing = [g for g in t["delta_x"] if g not in geos]
                 if missing:
-                    raise ValueError(f"{where}: delta_x names geo(s) {missing} not in the data")
+                    raise UserValueError(
+                        what=f"{where}: delta_x names geo(s) {missing} not in the data.",
+                        why=GEOS_NOT_IN_DATA_WHY, next_step=GEOS_NOT_IN_DATA_NEXT)
                 gi = [geos.index(g) for g in t["delta_x"]]
                 for g, dx in t["delta_x"].items():
                     idx = [slice(None)] * cf.ndim
@@ -209,8 +235,9 @@ def add_experiment_likelihoods(mmm, tests: list[dict], observe: bool = True,
                 idx[ax["channel"]] = c
                 cf[tuple(idx)] -= sum(t["delta_x"].values())
             if np.any(cf < -1e-9):
-                raise ValueError(f"{where}: undoing the change gives negative spend; check "
-                                 "delta_x's sign (the data's spend is the spend with the change)")
+                raise UserValueError(
+                    what=f"{where}: undoing the change gives negative spend.",
+                    why=NEGATIVE_SPEND_WHY, next_step=NEGATIVE_SPEND_NEXT)
             # Both arms read the fit's spend as constants, not the shared
             # channel_data: predicting other weeks swaps that data (the
             # holdout prediction does), and the test's weeks must stay put.
@@ -225,7 +252,7 @@ def add_experiment_likelihoods(mmm, tests: list[dict], observe: bool = True,
                 if ts_dims == (geo_dim,):
                     diff = diff * ts_val[None, :]
                 elif ts_dims:
-                    raise ValueError(f"target scale with dims {ts_dims} isn't handled")
+                    raise InternalError(f"target scale with dims {ts_dims} isn't handled")
                 else:
                     diff = diff * ts_val
                 lift = diff[:, np.asarray(gi)].sum()
@@ -275,10 +302,15 @@ def parse_pymc_holdout(cfg: dict | None) -> dict | None:
     if h is None:
         return None
     if "dates" not in h:
-        raise ValueError("PyMC-Marketing needs a date holdout ({'dates': [[start, end]]}): "
-                         "a random share of weeks can't be predicted by a time-series model")
+        raise UserValueError(
+            what="PyMC-Marketing needs a date holdout ({'dates': [[start, end]]}), and the config gives random_ratio.",
+            why="a random share of weeks can't be predicted by a time-series model.",
+            next_step='replace random_ratio with "dates": [[start, end]] covering the data\'s last weeks.')
     if len(h["dates"]) != 1:
-        raise ValueError("PyMC-Marketing needs a single holdout range at the end of the data")
+        raise UserValueError(
+            what=f"PyMC-Marketing needs a single holdout range at the end of the data; the config gives {len(h['dates'])}.",
+            why="a time-series model can only predict weeks after the ones it was fitted on.",
+            next_step="give one [start, end] range that runs to the data's last week.")
     return h
 
 
@@ -732,14 +764,17 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
 # ---------------------------------------------------------------- fit/load
 
 def _read_frame(config: dict):
+    require_extra("pymc", "rapid-mmm-fit-pymc")
     import pandas as pd
 
     date = config.get("date_column", "date")
     df = pd.read_csv(config["csv_path"], parse_dates=[date])
     mapping = config.get("channel_columns")
     if not isinstance(mapping, dict) or not mapping:
-        raise ValueError("channel_columns must map each spend column to a channel name, "
-                         'e.g. {"tv_spend": "tv"}')
+        raise UserValueError(
+            what="the fit config's channel_columns is missing or empty.",
+            why="channel_columns must map each spend column to a channel name.",
+            next_step='add it, e.g. "channel_columns": {"tv_spend": "tv"}.')
     return df.rename(columns=mapping), list(mapping.values())
 
 
@@ -787,13 +822,21 @@ def add_geo_week_indicators(frame, config: dict) -> tuple:
     geo, date = config.get("geo_column"), config.get("date_column", "date")
     weeks = _geo_weeks(config, "exclude_geo_weeks") + _geo_weeks(config, "event_geo_weeks")
     if weeks and not geo:
-        raise ValueError("exclude_geo_weeks / event_geo_weeks need a geo_column")
+        raise UserValueError(
+            what="exclude_geo_weeks / event_geo_weeks are set, but the config has no geo_column.",
+            why="each entry names a geo, so the data must have a geo column.",
+            next_step="set geo_column to the data's geo column, or remove those entries.")
     frame, names = frame.copy(), []
     days = frame[date].dt.strftime("%Y-%m-%d") if weeks else None
     for g, d in weeks:
         hit = (frame[geo].astype(str) == g) & (days == d)
         if hit.sum() != 1:
-            raise ValueError(f"geo-week {g} {d} matches {int(hit.sum())} rows, not 1")
+            raise UserValueError(
+                what=f"geo-week {g} {d} matches {int(hit.sum())} rows, not 1.",
+                why="each excluded or event geo-week must be exactly one row of the data.",
+                next_step=(f"check the geo name {g!r} and the date {d} against the data "
+                           "(a date is the week's date as the data writes it), and that the "
+                           "data has no duplicate rows."))
         name = f"anomaly_{g}_{d.replace('-', '')}"
         frame[name] = hit.astype(float)
         names.append(name)
@@ -815,6 +858,7 @@ def _panel(frame, config: dict, channels: list[str]):
 
 
 def _build(config: dict, channels: list[str], frame=None):
+    require_extra("pymc", "rapid-mmm-fit-pymc")
     from pymc_extras.prior import Prior
     from pymc_marketing import mmm as pmm
 
@@ -826,7 +870,10 @@ def _build(config: dict, channels: list[str], frame=None):
     ad_prior = spec.pop("adstock_prior", None)
     scaling = spec.pop("control_scaling", None)
     if scaling not in (None, "standardise"):
-        raise ValueError("model_spec.control_scaling must be 'standardise'")
+        raise UserValueError(
+            what=f"model_spec.control_scaling must be 'standardise', got {scaling!r}.",
+            why="standardising is the only control scaling built.",
+            next_step="set it to 'standardise', or leave it out to use the controls as they are.")
     model_config = {}
     ls = spec.pop("intercept_lengthscale", None)
     if ls is not None:
@@ -835,11 +882,19 @@ def _build(config: dict, channels: list[str], frame=None):
         # Meridian's knot spacing rather than PyMC-Marketing's default
         # InverseGamma(mu 5, sigma 10), 90% about 1-14 weeks.
         if not spec.get("time_varying_intercept"):
-            raise ValueError("model_spec.intercept_lengthscale needs time_varying_intercept: true")
+            raise UserValueError(
+                what="model_spec.intercept_lengthscale needs time_varying_intercept: true.",
+                why="the lengthscale is a setting of the time-varying intercept.",
+                next_step=("set model_spec.time_varying_intercept to true, or remove "
+                           "intercept_lengthscale."))
         from pymc_marketing.hsgp_kwargs import HSGPKwargs
         mu, sd = float(ls.get("mu", 0)), float(ls.get("sigma", 0))
         if mu <= 0 or sd <= 0:
-            raise ValueError("model_spec.intercept_lengthscale needs mu and sigma > 0 (weeks)")
+            raise UserValueError(
+                what=(f"model_spec.intercept_lengthscale needs mu and sigma > 0 (weeks); "
+                      f"got mu {mu:g}, sigma {sd:g}."),
+                why="they are the lengthscale prior's centre and spread, in weeks.",
+                next_step='give both in weeks, e.g. {"mu": 13, "sigma": 3}.')
         model_config["intercept_tvp_config"] = HSGPKwargs(ls_mu=mu, ls_sigma=sd)
     if scaling and config.get("control_columns"):
         model_config["gamma_control"] = Prior("Normal", mu=0, sigma=CONTROL_PRIOR_SD,
@@ -851,16 +906,27 @@ def _build(config: dict, channels: list[str], frame=None):
         # PyMC-Marketing's Normal(0, 2), which allowed negative intercepts. With
         # time_varying_intercept it is the prior on intercept_baseline.
         if spec.get("geo_pooling") is None:
-            raise ValueError("model_spec.intercept_prior needs geo_pooling (per-geo target scaling)")
+            raise UserValueError(
+                what="model_spec.intercept_prior needs geo_pooling (per-geo target scaling).",
+                why="the prior is per geo on revenue scaled by each geo's own maximum.",
+                next_step="set model_spec.geo_pooling, or remove intercept_prior.")
         mu, sd = float(ip.get("mu", 0)), float(ip.get("sigma", 0))
         if sd <= 0:
-            raise ValueError("model_spec.intercept_prior needs sigma > 0")
+            raise UserValueError(
+                what=f"model_spec.intercept_prior needs sigma > 0, got {sd:g}.",
+                why="sigma is the Normal prior's spread.",
+                next_step='give a positive sigma, e.g. {"mu": 0.5, "sigma": 0.5}.')
         model_config["intercept"] = Prior("Normal", mu=mu, sigma=sd, dims="geo")
     adstock = ADSTOCKS.get(spec.pop("adstock", "geometric"))
     saturation = SATURATIONS.get(spec.pop("saturation", "logistic"))
     if adstock is None or saturation is None:
-        raise ValueError(f"model_spec.adstock must be one of {sorted(ADSTOCKS)} and "
-                         f"saturation one of {sorted(SATURATIONS)}")
+        raise UserValueError(
+            what=(f"model_spec.adstock {config.get('model_spec', {}).get('adstock', 'geometric')!r} "
+                  f"or saturation {config.get('model_spec', {}).get('saturation', 'logistic')!r} "
+                  "isn't known."),
+            why="only the built adstock and saturation functions can be used.",
+            next_step=(f"model_spec.adstock must be one of {sorted(ADSTOCKS)} and "
+                       f"saturation one of {sorted(SATURATIONS)}."))
     l_max = int(spec.pop("l_max", 8))
     geo = config.get("geo_column")
     pooling = spec.pop("geo_pooling", None)
@@ -869,15 +935,23 @@ def _build(config: dict, channels: list[str], frame=None):
     alpha = None
     if ad_prior:
         if adstock != "GeometricAdstock":
-            raise ValueError("model_spec.adstock_prior needs geometric adstock")
+            raise UserValueError(
+                what=f"model_spec.adstock_prior needs geometric adstock; the model uses {adstock}.",
+                why="the adstock prior is a Beta prior on geometric adstock's decay.",
+                next_step="set model_spec.adstock to 'geometric', or remove adstock_prior.")
         a, b = adstock_prior(ad_prior, channels, PYMC_ALPHA_DEFAULT)
         alpha = Prior("Beta", alpha=a, beta=b, dims="channel")
     if effect == "roi" and (pooling is None or frame is None):
-        raise ValueError("model_spec.effect_prior roi needs geo_pooling (it is set per channel "
-                         "and pooled across geos) and the fit frame")
+        raise UserValueError(
+            what="model_spec.effect_prior roi needs geo_pooling and the fit frame.",
+            why="the ROI prior is set per channel and pooled across geos, from the data's spend.",
+            next_step="set model_spec.geo_pooling (with a geo_column), or remove effect_prior.")
     if pooling is not None:
         if not geo:
-            raise ValueError("model_spec.geo_pooling needs a geo_column")
+            raise UserValueError(
+                what="model_spec.geo_pooling needs a geo_column.",
+                why="pooling shares each channel's effect across the data's geos.",
+                next_step="set geo_column to the data's geo column, or remove geo_pooling.")
         extra["scaling"], priors = geo_pooling_priors(pooling, geo, sat_cls, ad_cls)
         if alpha is not None:
             priors["adstock"]["alpha"] = alpha
@@ -932,7 +1006,11 @@ def pymc_prior_check_for(frame, config: dict, channels: list[str], n: int = 1000
     pooling = spec.get("geo_pooling")
     if pooling is None or (spec.get("adstock", "geometric") != "geometric"
                            or spec.get("saturation", "logistic") != "logistic"):
-        raise ValueError("the prior check covers geo-pooled geometric/logistic PyMC-Marketing models")
+        raise UserValueError(
+            what="the prior check can't run on this model_spec.",
+            why="the prior check covers geo-pooled geometric/logistic PyMC-Marketing models only.",
+            next_step=("set model_spec.geo_pooling with geometric adstock and logistic "
+                       "saturation, or turn prior_gate off."))
     spend, target, _, _ = _panel(frame, config, channels)
     train = np.ones(target.shape[1], bool)
     if effect_prior_kind(spec) == "roi":
@@ -952,8 +1030,7 @@ def pymc_prior_gate(frame, config: dict, channels: list[str]) -> dict:
 
     report = pymc_prior_check_for(frame, config, channels)
     if config.get("prior_check_out"):
-        Path(config["prior_check_out"]).write_text(json.dumps(report, indent=1) + "\n",
-                                                   encoding="utf-8")
+        write_text(config["prior_check_out"], json.dumps(report, indent=1) + "\n")
     enforce(report)
     return report
 
@@ -979,7 +1056,10 @@ def geo_pooling_priors(pooling: dict, geo: str, sat_cls, ad_cls):
 
     sd = float(pooling.get("sd", 0.2))
     if sd <= 0:
-        raise ValueError("model_spec.geo_pooling.sd must be positive")
+        raise UserValueError(
+            what=f"model_spec.geo_pooling.sd must be positive, got {sd:g}.",
+            why="it is the spread of the geos' coefficients around each channel's (log scale).",
+            next_step="give a positive sd, or leave it out for the default 0.2.")
     scaling = Scaling(target=DataDerivedScaling(method="max", dims=()),
                       channel=DataDerivedScaling(method="max", dims=()))
 
@@ -1003,15 +1083,19 @@ def _lift_frame(tests: list[dict], config: dict, channels: list[str]):
     geo = config.get("geo_column")
     unknown = sorted({t["channel"] for t in tests} - set(channels))
     if unknown:
-        raise ValueError(f"calibration names channel(s) not in the data: {', '.join(unknown)}. "
-                         f"Channels are: {', '.join(channels)}")
+        raise UserValueError(
+            what=f"calibration names channel(s) not in the data: {', '.join(unknown)}.",
+            why="a lift test calibrates one of the model's channels.",
+            next_step=f"use the model's channel names. Channels are: {', '.join(channels)}.")
     rows = []
     for t in tests:
         row = {k: t[k] for k in ("channel", "x", "delta_x", "delta_y", "sigma")}
         if geo:
             if "geo" not in t:
-                raise ValueError(f"calibration for {t['channel']} needs a geo: the model "
-                                 f"has a {geo} dimension")
+                raise UserValueError(
+                    what=f"calibration for {t['channel']} needs a geo.",
+                    why=f"the model has a {geo} dimension, so each lift test belongs to one geo.",
+                    next_step=f"add \"geo\" to the calibration entry for {t['channel']}.")
             row[geo] = t["geo"]
         rows.append(row)
     return pd.DataFrame(rows)
@@ -1028,19 +1112,34 @@ def parse_roas_calibration(tests: list | None, channels: list[str],
     if not tests:
         return []
     if not isinstance(tests, list):
-        raise ValueError("roas_calibration must be a list")
+        raise UserValueError(
+            what="roas_calibration must be a list.",
+            why=f"the config's roas_calibration is a {type(tests).__name__}.",
+            next_step='write it as [{"channel": ..., "roas": ..., "sigma": ...}].')
     out = []
     for i, t in enumerate(tests):
         where = f"roas_calibration[{i}]"
         for k in ("channel", "roas", "sigma"):
             if k not in t:
-                raise ValueError(f"{where} is missing {k}")
+                raise UserValueError(
+                    what=f"{where} is missing {k}.",
+                    why="each entry needs channel, roas and sigma.",
+                    next_step=f"add {k} to {where} in the fit config.")
         if t["channel"] not in channels:
-            raise ValueError(f"{where}.channel {t['channel']!r} isn't one of {', '.join(channels)}")
+            raise UserValueError(
+                what=f"{where}.channel {t['channel']!r} isn't one of the model's channels.",
+                why="a ROAS calibration applies to one of the model's channels.",
+                next_step=f"use one of {', '.join(channels)}.")
         if float(t["sigma"]) <= 0:
-            raise ValueError(f"{where}.sigma must be positive")
+            raise UserValueError(
+                what=f"{where}.sigma must be positive, got {t['sigma']}.",
+                why="sigma is the ROAS's standard error.",
+                next_step="give the readout's standard error, above 0.")
         if geo_column and not t.get("geo"):
-            raise ValueError(f"{where} needs a geo: the model has a {geo_column} dimension")
+            raise UserValueError(
+                what=f"{where} needs a geo.",
+                why=f"the model has a {geo_column} dimension, so each entry belongs to one geo.",
+                next_step=f"add \"geo\" to {where}.")
         out.append({k: t[k] for k in ("channel", "roas", "sigma", "geo", "experiment",
                                       "revision", "start_date", "end_date") if k in t})
     return out
@@ -1108,14 +1207,23 @@ def fit(config: dict):
     holdout = parse_pymc_holdout(config.get("holdout"))
     tests, notes = parse_pymc_calibration(config.get("calibration"))
     for n in notes:
-        warnings.warn(n, stacklevel=2)
+        warnings.warn(user_message(
+            what=n,
+            why=("PyMC-Marketing calibrates on a test's lift (delta_y) and its error for the "
+                 "test's spend change, so an ROI has to be converted first."),
+            next_step=("give the calibration entry the test's own delta_y and sigma if the "
+                       "readout has them; otherwise check the ROI was measured on this spend "
+                       "change.")), stacklevel=2)
     lift = _lift_frame(tests, config, channels) if tests else None
     experiments = parse_experiment_calibration(config.get("experiment_calibration"), channels)
     allow_overlap = flag(config, "experiment_holdout_overlap")
     link = (config.get("model_spec") or {}).get("link", "identity")
     if experiments and link != "identity":
-        raise ValueError(f'experiment_calibration needs the identity link (model_spec.link is '
-                         f'{link!r}): the prediction adds channel contributions in outcome units')
+        raise UserValueError(
+            what=f"experiment_calibration needs the identity link (model_spec.link is {link!r}).",
+            why="the experiment's prediction adds channel contributions in outcome units.",
+            next_step=('set model_spec.link to "identity" (or leave it out), or calibrate '
+                       "without experiment_calibration."))
     roas_tests = parse_roas_calibration(config.get("roas_calibration"), channels,
                                         config.get("geo_column"))
     roas = _roas_frame(roas_tests, config) if roas_tests else None
@@ -1124,8 +1232,12 @@ def fit(config: dict):
 
     if config.get("prior_gate"):
         gate = pymc_prior_gate(df, config, channels)
-        warnings.warn(f"prior check: media share 90% {gate['gate']['media_share']['ci']}",
-                      stacklevel=2)
+        warnings.warn(user_message(
+            what=f"prior check: media share 90% {gate['gate']['media_share']['ci']}",
+            why=("the config sets prior_gate, so the prior predictive check ran before "
+                 "sampling, and it passed."),
+            next_step=("nothing to do; set prior_check_out in the config to keep the full "
+                       "report.")), stacklevel=2)
 
     def scaled(frame, scaling):
         return apply_control_scaling(frame, scaling) if scaling else frame
@@ -1163,11 +1275,18 @@ def fit(config: dict):
         start, end = holdout["dates"][0]
         days = df[date].dt.strftime("%Y-%m-%d")
         if end < days.max():
-            raise ValueError(f"holdout must run to the last week of data ({days.max()}): a "
-                             "time-series model can't predict weeks in the middle")
+            raise UserValueError(
+                what=f"holdout {start} to {end} ends before the last week of data ({days.max()}).",
+                why=("holdout must run to the last week of data: a time-series model can't "
+                     "predict weeks in the middle."),
+                next_step=f"set the holdout's end date to {days.max()}.")
         test_mask = days >= start
         if not test_mask.any() or test_mask.all():
-            raise ValueError(f"holdout {start} to {end} leaves no training or no test weeks")
+            raise UserValueError(
+                what=f"holdout {start} to {end} leaves no training or no test weeks.",
+                why=("the fit needs weeks before the holdout to train on and weeks in it to "
+                     f"score; the data runs {days.min()} to {days.max()}."),
+                next_step="move the holdout's start date inside the data, after its first week.")
         train_df, test_df = df[~test_mask], df[test_mask]
         # The holdout-scoring fit can't simulate a test whose weeks reach the
         # holdout (allowed only with experiment_holdout_overlap): it is left out.
@@ -1212,6 +1331,7 @@ def fit(config: dict):
 
 
 def load_model(path: str | Path):
+    require_extra("pymc", "rapid-mmm-export-pymc")
     from pymc_marketing.mmm import MMM
 
     return MMM.load(str(path))

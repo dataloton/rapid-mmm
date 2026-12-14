@@ -25,7 +25,11 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 
+from .errors import UserFacingError, UserValueError
+
 ROI_PRIOR = (0.2, 0.9)                  # Meridian's default: LogNormal(mu, sigma) on ROI
+PRIORS_DOCS = ("https://github.com/dataloton/rapid-mmm/blob/main/docs/engines.md"
+               "#priors-and-the-prior-check")
 MEDIA_SHARE_GATE = (0.01, 0.30)         # 90% interval of media's share must sit inside
 GATE_LEVEL = 0.90
 
@@ -55,12 +59,20 @@ def adstock_prior(spec: Mapping | None, channels: Sequence[str],
     spec = dict(spec or {})
     unknown = sorted(set(spec) - set(channels))
     if unknown:
-        raise ValueError(f"model_spec.adstock_prior names unknown channels: {', '.join(unknown)}")
+        raise UserValueError(
+            what=f"model_spec.adstock_prior names unknown channels: {', '.join(unknown)}.",
+            why="each key of adstock_prior must be one of the model's channels.",
+            next_step=(f"use channel names from the config ({', '.join(channels)}), or remove "
+                       "the unknown ones."))
     a, b = [], []
     for c in channels:
         v = spec.get(c, default)
         if not (isinstance(v, (list, tuple)) and len(v) == 2) or min(float(v[0]), float(v[1])) <= 0:
-            raise ValueError(f"model_spec.adstock_prior[{c!r}] must be [a, b] with a, b > 0")
+            raise UserValueError(
+                what=f"model_spec.adstock_prior[{c!r}] must be [a, b] with a, b > 0; got {v!r}.",
+                why="the carryover prior is a Beta(a, b), whose two shape values must be positive.",
+                next_step=(f"set model_spec.adstock_prior[{c!r}] to two positive numbers, e.g. "
+                           "[5.42, 4.31] for TV, or remove it to keep the default."))
         a.append(float(v[0]))
         b.append(float(v[1]))
     return a, b
@@ -69,7 +81,10 @@ def adstock_prior(spec: Mapping | None, channels: Sequence[str],
 def effect_prior_kind(spec_in: Mapping) -> str:
     v = spec_in.get("effect_prior", "default")
     if v not in ("default", "roi"):
-        raise ValueError("model_spec.effect_prior must be 'default' or 'roi'")
+        raise UserValueError(
+            what=f"model_spec.effect_prior must be 'default' or 'roi'; got {v!r}.",
+            why="those are the two effect priors the engines support.",
+            next_step="set model_spec.effect_prior to \"default\" or \"roi\", or leave it out.")
     return v
 
 
@@ -115,7 +130,15 @@ def hb_prior_draws(data: Mapping, n: int, seed: int) -> dict:
     a, b = data["adstock_prior"]
     p = {"alpha": rng.beta(a, b, size=(n, C))}
     if data["saturation"] != "logistic" or data["saturation_prior"] != "half_saturation":
-        raise ValueError("the prior check covers hb's half-saturation logistic model")
+        raise UserValueError(
+            what=("prior_gate is on, but the prior check covers hb's half-saturation "
+                  f"logistic model only (this config: saturation {data['saturation']!r}, "
+                  f"saturation_prior {data['saturation_prior']!r})."),
+            why="the check draws from that model's priors with its own formulas.",
+            next_step=("in the fit config, set "
+                       "\"model_spec\": {\"saturation\": \"logistic\", \"saturation_prior\": "
+                       "\"half_saturation\"}, or set \"prior_gate\": false at the top level "
+                       f"to fit without the check. The options are explained at {PRIORS_DOCS}"))
     x_ref = data["x_ref"]
     x_half = np.exp(rng.normal(np.log(x_ref), HALF_SAT_SDLOG, size=(n, C)))
     p["lam"] = np.log(3.0) / x_half
@@ -273,17 +296,24 @@ def _gate_report(share, roi_ref, channels, engine: str) -> dict:
     } | {"share_draws_mean": float(np.mean(share))}
 
 
-class PriorGateFailed(RuntimeError):
+class PriorGateFailed(UserFacingError, RuntimeError):
     """Media's prior share of revenue falls outside the fixed gate."""
 
 
 def enforce(report: Mapping) -> None:
     if not report["gate"]["passed"]:
         lo, hi = report["gate"]["media_share"]["ci"]
-        raise PriorGateFailed(f"prior predictive gate failed: media's share of revenue under "
-                              f"the priors is {lo:.1%} to {hi:.1%} (90%), outside "
-                              f"{MEDIA_SHARE_GATE[0]:.0%} to {MEDIA_SHARE_GATE[1]:.0%}; this "
-                              "goes back to the reviewer, the gate is not adjusted")
+        raise PriorGateFailed(
+            what=(f"prior predictive gate failed: media's share of revenue under the priors "
+                  f"is {lo:.1%} to {hi:.1%} (90%), outside "
+                  f"{MEDIA_SHARE_GATE[0]:.0%} to {MEDIA_SHARE_GATE[1]:.0%}."),
+            why=("the priors imply a media share no business would believe; the gate was "
+                 "fixed before any fit, so the gate is not adjusted."),
+            next_step=("this goes back to the reviewer: change the priors in the fit config, "
+                       "for example \"model_spec\": {\"effect_prior\": \"roi\"} (the ROI-scaled "
+                       "prior; valid values are \"default\" and \"roi\"), and read "
+                       "prior_check.json for each channel's implied ROI. The options are "
+                       f"explained at {PRIORS_DOCS}"))
 
 
 def prior_vs_posterior(prior: Mapping[str, Sequence[float]],

@@ -12,6 +12,7 @@ from __future__ import annotations
 import math
 from statistics import median
 
+from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by, client_words
 from ..health_rules import rhat_text
 from . import fmt, rules
 from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort
@@ -23,8 +24,6 @@ FUNNEL_NOTE = ("Funnel split: spend divided by each channel's historical funnel 
                "not measured by the models.")
 REGION_NOTE = ("Regional split: spend divided by each channel's historical regional shares (weekly data), "
                "not measured by the models.")
-REASON_WORDS = {"kb": "prior knowledge", "identifiability": "identifiability", "agreement": "model agreement",
-                "experiment": "a test result", "convergence": "convergence"}
 ONE_ENGINE_REGIONS = ("Regional figures come from {engine}, the one engine here that exports regions; its "
                       "regional effects are partially pooled toward each channel's national effect.")
 
@@ -1081,9 +1080,13 @@ def deep_dives(f: Facts) -> list[Slide]:
         by_model = [[_ename(m), f"{fmt.ratio(ch.roi)}" + (f" ({fmt.ratio_range(*ch.roi_ci)})" if ch.roi_ci else ""),
                      ENGINE_COLOUR.get(m.engine, "#0B1F33")] for m, ch in rois]
         act = f.action(c)
-        sb = f.reasons(c)
-        sb = [REASON_WORDS.get(r, r) for r in sb]
-        grade_text = (f"To raise the grade: {act}." if act else "") + (f" Held by: {', '.join(sb)}." if sb else "")
+        # Client wording: one sentence per reason (grades.CLIENT_WORDS).
+        sb = [client_words(r) for r in f.reasons(c)]
+        also = [client_words(r) for r in also_limited_by(inp.headline(c))]
+        grade_text = " ".join(t for t in (
+            f"To raise the grade: {act}." if act else "",
+            f"{CLIENT_SET_BY_LABEL}: {' '.join(sb)}" if sb else "",
+            f"{CLIENT_ALSO_LABEL}: {' '.join(also)}" if also else "") if t)
         regions, regions_text = [], None
         if hb:
             rv = {geo: hb.results.for_geo(geo).channel_roi(c)["roi"] for geo in hb.results.list_geos()}

@@ -4,6 +4,17 @@
 ([plan](../fitting_plans/v0.11_plan.md)). The choices marked **Decision**
 are open.*
 
+> **Correction, 2026-12-13.** I was wrong below that "no script here
+> builds" business C's `meridian_weekly.csv`. `scripts/business_c_meridian.py`
+> (`meridian_csv`) builds it: `weekly.csv` plus `population` = 1. Rebuilt
+> from `weekly.csv`, it gives `a5d95057…` byte for byte. In v0.12 the step
+> lives in `rapid_mmm.derived_data`, and a dated note records it beside
+> the export. `compare_models` and `grade_models` rebuild the file and
+> check both fingerprints before counting the fit as fitted on
+> `weekly.csv`. Business D's Meridian input is a preprocessed file, not a
+> derivation: it is named and left out of same-data agreement
+> ([DECISIONS](../DECISIONS.md)). The text below is kept as written.
+
 ## The problem, with business D's numbers
 
 Business D's report pools three fits: Hierarchical Bayesian and

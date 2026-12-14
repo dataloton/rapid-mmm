@@ -22,6 +22,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 
+from ..errors import InternalError, UserFacingError, require_extra
 from ..results import quantile
 
 # Fixed before any engine's optimum was computed (DECISIONS, 2026-12-12).
@@ -38,7 +39,7 @@ PRESETS = (
 )
 
 
-class ScenarioConfigError(ValueError):
+class ScenarioConfigError(UserFacingError, ValueError):
     """A constraint the run file can't mean: the build stops and says why."""
 
 
@@ -49,7 +50,11 @@ def presets(spec) -> list[dict]:
     for p in spec:
         missing = {"key", "name", "total_change", "lo", "hi"} - set(p)
         if missing:
-            raise ScenarioConfigError(f"preset {p.get('name', p)} lacks {sorted(missing)}")
+            raise ScenarioConfigError(
+                what=f"scenario preset {p.get('name', p)} lacks {sorted(missing)}.",
+                why="every preset in the run file needs key, name, total_change, lo and hi.",
+                next_step=(f"add {', '.join(sorted(missing))} to that preset in the run file's scenarios, "
+                           'or use "default" for the three standard presets.'))
         out.append(dict(p))
     return out
 
@@ -230,7 +235,10 @@ class Constraints:
 
 def _num(v, what):
     if not isinstance(v, (int, float)) or isinstance(v, bool) or v < 0 or not math.isfinite(v):
-        raise ScenarioConfigError(f"{what} must be a non-negative number, got {v!r}")
+        raise ScenarioConfigError(
+            what=f"scenario constraint {what} is {v!r}.",
+            why=f"{what} must be a non-negative number.",
+            next_step=f"set {what} in the run file's scenarios.constraints to a number, 0 or more.")
     return float(v)
 
 
@@ -241,12 +249,21 @@ def _range(b: dict, what: str, share=False) -> dict:
             out[k] = str(v)
             continue
         if k not in ("min", "max"):
-            raise ScenarioConfigError(f"{what}: unknown key {k!r} (use min, max, reason)")
+            raise ScenarioConfigError(
+                what=f"{what}: unknown key {k!r}.",
+                why="a range in scenarios.constraints takes only min, max and reason.",
+                next_step=f"rename or remove {k!r} (use min, max, reason).")
         out[k] = _num(v, f"{what} {k}")
         if share and out[k] > 1:
-            raise ScenarioConfigError(f"{what} {k} is a share between 0 and 1, got {v!r}")
+            raise ScenarioConfigError(
+                what=f"{what} {k} is {v!r}.",
+                why=f"{what} {k} is a share between 0 and 1.",
+                next_step="write it as a share, e.g. 0.25 for 25%.")
     if "min" in out and "max" in out and out["min"] > out["max"]:
-        raise ScenarioConfigError(f"{what}: min {out['min']:,.0f} is above max {out['max']:,.0f}")
+        raise ScenarioConfigError(
+            what=f"{what}: min {out['min']:,.0f} is above max {out['max']:,.0f}.",
+            why="no spend can be at least the min and at most the max.",
+            next_step=f"lower the min or raise the max for {what} in the run file.")
     return out
 
 
@@ -266,48 +283,68 @@ def parse_constraints(spec: dict | None, channels: list[str], media_detail=None,
         return None
     unknown = set(spec) - KNOWN
     if unknown:
-        raise ScenarioConfigError(f"unknown constraint types {sorted(unknown)}; "
-                                  f"known: {', '.join(sorted(KNOWN))}")
+        raise ScenarioConfigError(
+            what=f"unknown constraint types {sorted(unknown)} in the run file's scenarios.constraints.",
+            why="the report applies only the constraint types it knows.",
+            next_step=f"rename or remove them; known: {', '.join(sorted(KNOWN))}.")
     known_ch = ", ".join(channels)
 
     def channel(c, where):
         if c not in channels:
-            raise ScenarioConfigError(f"{where}: unknown channel {c!r}. Channels: {known_ch}")
+            raise ScenarioConfigError(
+                what=f"{where}: unknown channel {c!r}.",
+                why="a constraint must name a channel the models have.",
+                next_step=f"use one of the model channels. Channels: {known_ch}")
         return c
 
     out = Constraints()
     for c, v in (spec.get("locked") or {}).items():
         channel(c, "locked")
         if not isinstance(v, dict) or "spend" not in v:
-            raise ScenarioConfigError(f"locked {c}: give {{\"spend\": amount, \"reason\": ...}}")
+            raise ScenarioConfigError(
+                what=f"locked {c} has no spend.",
+                why="a locked channel keeps a fixed spend, so the run file must give the amount.",
+                next_step=f"write locked {c} as {{\"spend\": amount, \"reason\": ...}}.")
         out.locked[c] = {"spend": _num(v["spend"], f"locked {c} spend"),
                          "reason": str(v.get("reason", ""))}
     for c, b in (spec.get("channel_bounds") or {}).items():
         channel(c, "channel_bounds")
         out.bounds[c] = _range(b, f"channel_bounds {c}")
         if c in out.locked:
-            raise ScenarioConfigError(f"{c} is locked and also has channel_bounds; keep one")
+            raise ScenarioConfigError(
+                what=f"{c} is locked and also has channel_bounds.",
+                why="a locked channel's spend is fixed, so a range for it can't apply as well.",
+                next_step=f"keep one: remove {c} from locked or from channel_bounds.")
 
     vend = spec.get("vendor_minimums") or []
     if vend:
         if media_detail is None:
-            raise ScenarioConfigError("vendor_minimums need the media detail (run file: media_detail)")
+            raise ScenarioConfigError(
+                what="the run file sets vendor_minimums but has no media detail.",
+                why="vendor_minimums need the media detail, which says which vendor buys each media column.",
+                next_step="add the media detail file to the run file (run file: media_detail), "
+                          "or remove vendor_minimums.")
         cols = sorted(media_detail["channel_column"].unique())
         for v in vend:
             col = v.get("column")
             if col not in cols:
-                raise ScenarioConfigError(f"vendor_minimums: unknown media column {col!r}. "
-                                          f"Columns: {', '.join(cols)}")
+                raise ScenarioConfigError(
+                    what=f"vendor_minimums: unknown media column {col!r}.",
+                    why="each vendor minimum names a media column in the media detail.",
+                    next_step=f"use one of the media detail's columns. Columns: {', '.join(cols)}")
             names = sorted(media_detail.loc[media_detail["channel_column"] == col, "vendor"]
                            .dropna().unique())
             if v.get("vendor") not in names:
                 raise ScenarioConfigError(
-                    f"vendor_minimums: {v.get('vendor')!r} doesn't buy {col} in the media "
-                    f"detail. Vendors for {col}: {', '.join(names)}")
+                    what=f"vendor_minimums: {v.get('vendor')!r} doesn't buy {col} in the media detail.",
+                    why="a vendor minimum applies to a vendor that buys that media column.",
+                    next_step=f"use a vendor from the media detail. Vendors for {col}: {', '.join(names)}")
             ch = (media_columns or {}).get(col)
             if ch is None:
-                raise ScenarioConfigError(f"vendor_minimums: media column {col} isn't mapped to a "
-                                          "model channel (run file: media_columns)")
+                raise ScenarioConfigError(
+                    what=f"vendor_minimums: media column {col} isn't mapped to a model channel.",
+                    why="a vendor minimum limits a model channel, found through the run file's media_columns.",
+                    next_step=f"map {col} to its model channel in the run file (run file: media_columns).")
             channel(ch, f"vendor_minimums ({col})")
             out.vendors.append({"column": col, "vendor": v["vendor"], "channel": ch,
                                 "min": _num(v.get("min"), f"vendor minimum for {v['vendor']}"),
@@ -316,39 +353,62 @@ def parse_constraints(spec: dict | None, channels: list[str], media_detail=None,
     regions = spec.get("region_totals") or {}
     if regions:
         if not region_shares:
-            raise ScenarioConfigError("region_totals need regional spend in the weekly data")
+            raise ScenarioConfigError(
+                what="the run file sets region_totals, but the weekly data has no regional spend.",
+                why="region_totals need regional spend in the weekly data to split each channel by region.",
+                next_step="use weekly data with a region (geo) column, or remove region_totals.")
         known_r = sorted(next(iter(region_shares.values())))
         for r, b in regions.items():
             if r not in known_r:
-                raise ScenarioConfigError(f"region_totals: unknown region {r!r}. "
-                                          f"Regions: {', '.join(known_r)}")
+                raise ScenarioConfigError(
+                    what=f"region_totals: unknown region {r!r}.",
+                    why="each region total names a region in the weekly data.",
+                    next_step=f"use one of the data's regions. Regions: {', '.join(known_r)}")
             out.regions[r] = _range(b, f"region_totals {r}")
         out.region_shares = region_shares
 
     groups = spec.get("funnel_groups")
     shares = spec.get("group_shares") or {}
     if shares and not groups:
-        raise ScenarioConfigError("group_shares need funnel_groups (tag -> group mapping)")
+        raise ScenarioConfigError(
+            what="the run file sets group_shares without funnel_groups.",
+            why="group_shares need funnel_groups (tag -> group mapping) to know which spend is in each group.",
+            next_step="add funnel_groups to scenarios.constraints, mapping each group to its funnel tags, "
+                      "or remove group_shares.")
     if groups:
         if media_detail is None:
-            raise ScenarioConfigError("funnel_groups need the media detail (run file: media_detail)")
+            raise ScenarioConfigError(
+                what="the run file sets funnel_groups but has no media detail.",
+                why="funnel_groups need the media detail, which tags each line of spend with its funnel stage.",
+                next_step="add the media detail file to the run file (run file: media_detail), "
+                          "or remove funnel_groups.")
         tags = sorted(media_detail["funnel"].dropna().unique())
         seen = {}
         for g, ts in groups.items():
             for t in ts:
                 if t not in tags:
-                    raise ScenarioConfigError(f"funnel_groups {g}: unknown tag {t!r}. "
-                                              f"Tags: {', '.join(tags)}")
+                    raise ScenarioConfigError(
+                        what=f"funnel_groups {g}: unknown tag {t!r}.",
+                        why="each funnel group lists funnel tags from the media detail.",
+                        next_step=f"use the media detail's tags. Tags: {', '.join(tags)}")
                 if t in seen:
-                    raise ScenarioConfigError(f"funnel tag {t!r} is in both {seen[t]} and {g}")
+                    raise ScenarioConfigError(
+                        what=f"funnel tag {t!r} is in both {seen[t]} and {g}.",
+                        why="each funnel tag belongs to exactly one group.",
+                        next_step=f"remove {t!r} from {seen[t]} or from {g}.")
                 seen[t] = g
         unmapped = [t for t in tags if t not in seen]
         if unmapped:
-            raise ScenarioConfigError(f"funnel tags not in any group: {', '.join(unmapped)}")
+            raise ScenarioConfigError(
+                what=f"funnel tags not in any group: {', '.join(unmapped)}.",
+                why="every funnel tag in the media detail must belong to one group, so all spend is counted.",
+                next_step="add each of those tags to one of the funnel_groups.")
         for g, b in shares.items():
             if g not in groups:
-                raise ScenarioConfigError(f"group_shares: unknown group {g!r}. "
-                                          f"Groups: {', '.join(groups)}")
+                raise ScenarioConfigError(
+                    what=f"group_shares: unknown group {g!r}.",
+                    why="group_shares can limit only groups named in funnel_groups.",
+                    next_step=f"use one of the funnel groups. Groups: {', '.join(groups)}")
             out.group_bounds[g] = _range(b, f"group_shares {g}", share=True)
         out.groups = {g: list(ts) for g, ts in groups.items()}
         out.funnel_shares = funnel_shares(media_detail, media_columns or {}, out.groups,
@@ -371,8 +431,10 @@ def funnel_shares(md, media_columns: dict, groups: dict, channels: list[str],
         rows = df[df["channel_column"].isin(cols)]
         tot = float(rows["spend"].sum())
         if tot <= 0:
-            raise ScenarioConfigError(f"{c} has no spend in the media detail; funnel shares "
-                                      "need every channel (check media_columns)")
+            raise ScenarioConfigError(
+                what=f"{c} has no spend in the media detail.",
+                why="funnel shares need every channel's spend in the media detail.",
+                next_step=f"check media_columns in the run file maps a media column with spend to {c}.")
         by = rows.groupby(rows["funnel"].map(tag_group))["spend"].sum()
         out[c] = {g: float(by.get(g, 0.0)) / tot for g in groups}
     return out
@@ -458,6 +520,7 @@ def bounds(pool: Pool, preset: dict, cons: Constraints | None):
 def _lp(channels, lo, hi, total, linear, objective=None):
     """A point inside every constraint (minimising ``objective`` . x, or
     total spend), or None when none exists. Needs scipy (the report extra)."""
+    require_extra("report", "The report's budget scenarios")
     from scipy.optimize import linprog
 
     n = len(channels)
@@ -542,6 +605,7 @@ def allocate_lp(pool: Pool, lo, hi, total, linear, steps=STEPS):
     under every constraint: an LP, exact on concave curves (each channel
     fills its pieces best first, as the greedy does). None when a curve
     isn't concave on its band."""
+    require_extra("report", "The report's budget scenarios")
     from scipy.optimize import linprog
 
     ch = pool.channels
@@ -592,7 +656,7 @@ def allocate_greedy(pool: Pool, lo: dict, hi: dict, total: float, linear: list[L
     if linear:
         start = _lp(ch, lo, hi, total, linear)
         if start is None:
-            raise ValueError("infeasible")
+            raise InternalError("infeasible")
         plan = start
 
     def ok(x):

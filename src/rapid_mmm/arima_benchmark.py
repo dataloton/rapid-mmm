@@ -37,7 +37,10 @@ import warnings as _warnings
 from collections import defaultdict
 from pathlib import Path
 
+from .errors import (InternalError, MissingExtra, UserRuntimeError, UserValueError,
+                     missing_extra)
 from .export_common import _parse_date, data_fingerprint, fit_stats, parse_holdout
+from .textfiles import open_text, write_text
 
 SEASON = 52
 MIN_SEASONAL_WEEKS = 2 * SEASON
@@ -45,8 +48,8 @@ P_MAX = Q_MAX = 2
 INTERVAL = 0.9
 
 
-class StatsmodelsNotAvailable(ImportError):
-    pass
+class StatsmodelsNotAvailable(MissingExtra):
+    """statsmodels (the arima extra) isn't installed."""
 
 
 # ------------------------------------------------------------- data (stdlib)
@@ -62,10 +65,18 @@ def read_series(config: dict) -> dict:
     with path.open(newline="", encoding="utf-8") as f:
         raw = list(csv.DictReader(f))
     if not raw:
-        raise ValueError(f"{path} has no rows")
+        raise UserValueError(
+            what=f"{path} has no rows.",
+            why="the ARIMA benchmark forecasts the outcome from the weekly data in the fit config's csv_path.",
+            next_step="check that csv_path points at the weekly data file and that the file has data below its header.")
     for col in [date_col, target, *controls] + ([geo] if geo else []):
         if col not in raw[0]:
-            raise ValueError(f"{path} has no column {col!r}")
+            raise UserValueError(
+                what=f"{path} has no column {col!r}.",
+                why=("the fit config names it as the date, target, control or geo column, "
+                     "and the benchmark reads each of them."),
+                next_step=(f"rename the column in the data to {col!r}, or change the fit config to "
+                           f"the column's name in the file (columns there: {', '.join(raw[0])})."))
     sums: dict = defaultdict(lambda: defaultdict(float))
     counts: dict = defaultdict(int)
     for r in raw:
@@ -94,19 +105,29 @@ def split_holdout(cfg: dict | None, dates: list[str]) -> tuple[dict, int]:
     forecast runs straight on from the training weeks."""
     h = parse_holdout(cfg)
     if h is None:
-        raise ValueError("the benchmark needs the config's holdout window: it forecasts "
-                         "those weeks to compare with the MMMs' holdout fit")
+        raise UserValueError(
+            what="the fit config has no holdout window, and the benchmark needs the config's holdout window.",
+            why="it forecasts those weeks to compare with the MMMs' holdout fit.",
+            next_step=("add a holdout to the fit config, one date range ending on the last date: "
+                       "\"holdout\": {\"dates\": [[start, end]]}."))
     if "dates" not in h or len(h["dates"]) != 1:
-        raise ValueError("the benchmark needs a single date holdout range "
-                         "({'dates': [[start, end]]}) at the end of the data")
+        raise UserValueError(
+            what="the fit config's holdout isn't a single date range.",
+            why=("the benchmark needs a single date holdout range at the end of the data, "
+                 "so its forecast runs straight on from the training weeks."),
+            next_step="set the holdout to one range of dates: \"holdout\": {\"dates\": [[start, end]]}.")
     start, end = h["dates"][0]
     if end != dates[-1]:
-        raise ValueError(f"the holdout must end on the last date in the data ({dates[-1]}), "
-                         f"not {end}: a forecast runs on from the training weeks")
+        raise UserValueError(
+            what=f"the holdout ends on {end}, not on the last date in the data ({dates[-1]}).",
+            why="the holdout must end on the last date: a forecast runs on from the training weeks.",
+            next_step=f"change the holdout's end date to {dates[-1]}.")
     n_train = sum(d < start for d in dates)
     if n_train < max(len(dates) * 0.5, 12):
-        raise ValueError("the holdout leaves too few training weeks (fewer than half the "
-                         "data or than 12)")
+        raise UserValueError(
+            what=f"the holdout leaves too few training weeks ({n_train} of {len(dates)}).",
+            why="the benchmark needs at least half the data, and at least 12 weeks, to train on.",
+            next_step="move the holdout's start date later, so it covers fewer weeks.")
     return {"dates": [[start, end]]}, n_train
 
 
@@ -181,10 +202,9 @@ def build_export(series: dict, primary: dict, secondary: dict | None, engine: st
 def write_benchmark(export: dict, out_dir: str | Path) -> Path:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "model_info.json").write_text(json.dumps(export["model_info"], indent=2),
-                                         encoding="utf-8")
+    write_text(out / "model_info.json", json.dumps(export["model_info"], indent=2))
     rows = export["holdout_forecast"]
-    with (out / "holdout_forecast.csv").open("w", newline="", encoding="utf-8") as f:
+    with open_text(out / "holdout_forecast.csv") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         for r in rows:
@@ -200,9 +220,11 @@ def _sm():
         import numpy as np
         from statsmodels.tsa.statespace.sarimax import SARIMAX
         from statsmodels.tsa.stattools import kpss
-    except ImportError:
-        raise StatsmodelsNotAvailable(
-            'The ARIMA benchmark needs statsmodels: pip install "rapid-mmm[arima]"') from None
+    except ImportError as e:
+        found = missing_extra("arima", "The ARIMA benchmark",
+                              (getattr(e, "name", None) or "statsmodels").split(".")[0])
+        raise StatsmodelsNotAvailable(what=found.what, why=found.why,
+                                      next_step=found.next_step, extra="arima") from None
     import statsmodels
     return np, SARIMAX, kpss, statsmodels.__version__
 
@@ -244,7 +266,7 @@ def fit_forecast(series: dict, use_exog: bool) -> dict:
             res = _fit(SARIMAX, y_tr, X_tr, order, sorder)
             aic = float(res.aic)
             if not np.isfinite(aic):
-                raise ValueError("non-finite AIC")
+                raise InternalError("non-finite AIC")
         except Exception:
             failed += 1
             return
@@ -254,7 +276,12 @@ def fit_forecast(series: dict, use_exog: bool) -> dict:
     for order in order_grid(d):
         attempt(order, (0, 0, 0, 0))
     if best is None:
-        raise RuntimeError("every ARIMA fit failed on the training weeks")
+        raise UserRuntimeError(
+            what=f"every ARIMA fit failed on the training weeks ({tried} orders tried).",
+            why=("the outcome series couldn't be fitted by any order in the search; flat, very short "
+                 "or extreme data, or controls that never vary, usually cause it."),
+            next_step=("check the outcome and control columns in the training weeks for constant, "
+                       "missing or extreme values, or drop controls that never change."))
     if series["seasonal"]:
         order = best[1]
         for sorder in seasonal_grid(True)[1:]:

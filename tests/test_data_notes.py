@@ -53,10 +53,14 @@ def test_d_report_shows_its_note_on_the_method_slide():
     rep = _build_report()(D)
     a19 = next(s for s in rep.slides if s.kicker.startswith("A19 "))
     assert a19.footnotes == [f"Data note: {n}" for n in d_notes()]
-    # Only A19: the note isn't repeated elsewhere.
+    # Only A19: the run's notes aren't repeated elsewhere. v0.12 (approved
+    # 2026-12-13): the engine comparison slide has its own data note, on the
+    # preprocessed Meridian input.
     others = [s.kicker for s in rep.slides if s is not a19
               and any(f.startswith("Data note:") for f in s.footnotes)]
-    assert others == []
+    assert others == ["MODELS CROSS-CHECKED"]
+    cross = next(s for s in rep.slides if s.kicker == "MODELS CROSS-CHECKED")
+    assert not set(cross.footnotes) & set(a19.footnotes)
 
 
 def test_a_run_without_notes_adds_no_footnote():

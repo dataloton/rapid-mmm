@@ -549,3 +549,54 @@ reason, "no refit" and the original verdict in `health.regraded`). Meridian
 2.2.2's saved models also carry no
 `target_log_prob`, so its per-chain block has no log-density
 (`log_density_missing`).
+
+## Ask the CPU for AVX2 before importing Meridian
+
+*2026-12-13, v0.12.* Meridian's x86 libraries are built for AVX2. This
+laptop's AMD FX-9590 has AVX but not AVX2. With `rapid-mmm[standard]` on
+Python 3.12, each import ran in its own process:
+- `import meridian` and `import jax` raised jaxlib's guard,
+  `RuntimeError: This version of jaxlib was built using AVX2
+  instructions…`;
+- `import tensorflow` failed with "DLL load failed … initialization
+  routine failed".
+
+Each exited with code 1: a Python exception, not a killed process. A
+library without such a guard would hit an illegal instruction and stop the
+process, which in the MCP server would take every tool down.
+
+So `require_extra("meridian", …)` asks the CPU first, before any
+Meridian code is imported, and before the Python-version and install
+checks, since neither helps a CPU without AVX2:
+- **Windows:** `IsProcessorFeaturePresent(40)`, `PF_AVX2_INSTRUCTIONS_AVAILABLE`.
+  Microsoft's page says the constant is supported from Windows 10
+  version 2004 (build 19041), so an older build counts as "can't say".
+- **Linux:** the `flags` line of `/proc/cpuinfo`.
+- **macOS:** `sysctl -n hw.optional.avx2_0`. An x86 Python under Rosetta
+  is pointed to a native arm64 Python.
+- **ARM** (Apple Silicon, Linux aarch64) isn't checked. JAX lists Mac
+  aarch64 CPU as supported and TensorFlow ships macOS arm64 wheels;
+  neither build uses AVX2.
+
+When the system can't say, jax is imported in a child process, and a
+crash there (0xC000001D, SIGILL) or an AVX message counts as "no AVX2".
+A raw AVX2 error reached some other way is explained, not reported as a
+bug. On this laptop the real `rapid-mmm-fit` now stops with the
+three-part message, exit code 1, and no Meridian, JAX or TensorFlow
+module loaded. `tests/test_avx2.py` stubs the CPU and runs every route.
+In two rounds of fail-once, sixteen tests failed across seven mutations.
+
+## hb on business C: more tuning moves it from FAIL to REVIEW
+
+*2026-12-13, v0.12.* A refit of business C's hb with the v0.8 settings
+(`hb_before.json`, seed 1) failed health: 64 divergences (3.2%), bulk
+ESS 98 and R-hat 1.027, both on the intercept. The v0.8 run had 46
+divergences, ESS 237 and R-hat 1.013. I approved one change, tune 3000
+and `target_accept` 0.99 with the same seed. It gave REVIEW: 1
+divergence, ESS 211 and R-hat 1.018, the worst ESS and R-hat still on the
+intercept. In-sample R² is 0.92. It took 1,724 s to sample, against
+650 s. So the sampler settings were part of the problem, and the
+intercept is still the weakest-identified parameter. That makes it a
+model issue for v0.13: intercept identifiability. The tuned fit ships in
+the default sample (REVIEW, like the others; approved 2026-12-13). The
+failed refit stays out of the repository.

@@ -45,6 +45,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from . import registry
+from .errors import UserFacingError, UserValueError
+from .textfiles import write_text
 
 # hb's and PyMC-Marketing's in-model experiment route (calibration_method),
 # v0.11 phase 2.
@@ -98,7 +100,10 @@ def data_extent(csv_path: Path, date_column: str, geo_column: str | None
             if geo_column:
                 geos.add(r[geo_column].strip())
     if lo is None:
-        raise ValueError(f"{csv_path} has no rows")
+        raise UserValueError(
+            what=f"{csv_path} has no rows.",
+            why="the data's first and last dates and its geos are read from its rows.",
+            next_step="check csv_path in the fit config points at the weekly data, not an empty file.")
     return (lo, hi), (sorted(geos) if geo_column else None)
 
 
@@ -166,10 +171,12 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
                                'because the config sets "allow_uncalibrated": true.')
         return out, record
     why = "; ".join(record["notes"]) or "no registered test matches its channels, dates and geos"
-    raise ValueError(
-        f"the config asks for calibration but found no usable registered test. Looked in {where}. "
-        f"{why}. Point MMM_EXPERIMENTS or the config's \"experiments\" at the registry, or set "
-        '"allow_uncalibrated": true to fit without calibration.')
+    raise UserValueError(
+        what=("the config asks for calibration but found no usable registered test. "
+              f"Looked in {where}."),
+        why=why.rstrip(".") + ".",
+        next_step=("point MMM_EXPERIMENTS or the config's \"experiments\" at the registry, or set "
+                   '"allow_uncalibrated": true to fit without calibration.'))
 
 
 def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
@@ -230,8 +237,12 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
     from .views import posterior_roi_draws
 
     if not config.get("meridian_fit"):
-        raise ValueError('calibration_method "experiment_prediction" needs meridian_fit: '
-                         "the uncalibrated fit's export folder")
+        raise UserValueError(
+            what='calibration_method "experiment_prediction" needs meridian_fit, which the config doesn\'t set.',
+            why=("this route predicts each experiment with the uncalibrated fit and turns the "
+                 "result into an ROI prior."),
+            next_step=("set meridian_fit to the uncalibrated fit's export folder "
+                       "(relative to the config's folder or absolute)."))
     fit = Path(config["meridian_fit"])
     fit = fit if fit.is_absolute() or fit.exists() else Path(config_dir) / fit
     r = MMMResults.load(fit)
@@ -242,8 +253,10 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
     # available, and "lognormal" reproduces v0.10's exports (converted_prior).
     family = config.get("converted_prior_family", converted_prior.DEFAULT_FAMILY)
     if family not in converted_prior.FAMILIES:   # a config error, not a per-test refusal
-        raise ValueError(f"converted_prior_family {family!r}: use one of "
-                         f"{', '.join(converted_prior.FAMILIES)}")
+        raise UserValueError(
+            what=f"converted_prior_family {family!r} isn't a known prior family.",
+            why="the converted prior is built only in the families listed below.",
+            next_step=f"use one of {', '.join(converted_prior.FAMILIES)}, or leave it out for the default.")
     priors, conv, used = [], [], []
     for rec in found:
         if rec["design_type"] == "factorial":
@@ -259,7 +272,8 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
                                         seed=int(config.get("calibration_seed", 0)),
                                         family=family)
         except ValueError as e:
-            notes.append(str(e))
+            # A refusal is a one-line note: what happened and why.
+            notes.append(f"{e.what} {e.why}" if isinstance(e, UserFacingError) else str(e))
             continue
         conv.append(c)
         priors.append(converted_prior.calibration_entry(c))
@@ -272,7 +286,12 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
                            + (notes or ["No test matched the data's channels, dates and geos."]))
         return config, record
     if len({p["channel"] for p in priors}) < len(priors):
-        raise ValueError("several experiments on one channel: combining their ratios isn't built")
+        raise UserValueError(
+            what="several experiments on one channel became converted priors.",
+            why="combining their ratios isn't built.",
+            next_step=("keep one experiment per channel for this fit: exclude the others from "
+                       "calibration in the registry, or point the config's \"experiments\" "
+                       "at a folder holding only the one to use."))
     out = dict(config)
     out["roi_priors"] = list(config.get("roi_priors") or []) + priors
     # The family is stated even when the config leaves it to the default, so
@@ -309,7 +328,27 @@ def pull_for_fit(engine: str, config: dict, config_path: Path, out_dir: Path,
     try:
         period, geos = data_extent(csv_path, date_col, geo_col)
     except (OSError, KeyError) as e:
-        raise ValueError(f"can't read {csv_path} to match registry tests: {e}") from None
+        tried = csv_path if csv_path.is_absolute() else Path.cwd() / csv_path
+        relative = ("relative paths in an hb config are read from the config's folder"
+                    if engine == "hb" else
+                    "relative paths are read from the folder the command runs in, "
+                    "not the config's folder")
+        if isinstance(e, KeyError):
+            raise UserValueError(
+                what=(f"the data file {tried} has no column {e.args[0]!r} "
+                      "(csv_path in the fit config)."),
+                why=(f"the fit reads its first and last dates from {date_col!r}"
+                     + (f" and its geos from {geo_col!r}" if geo_col else "")
+                     + " to know which experiments fall inside the data."),
+                next_step=("set the config's date and geo column names to the file's own "
+                           "headers, or point csv_path at the weekly data file.")) from None
+        raise UserValueError(
+            what=f"can't read the data file {csv_path} (csv_path in the fit config): tried {tried}.",
+            why=f"{relative} ({e.strerror or type(e).__name__}).",
+            next_step=("give csv_path as the full path to the weekly data file"
+                       + (", or correct it relative to the config's folder."
+                          if engine == "hb" else ", or run the command from the config's folder."))
+        ) from None
     return pull(engine, config, config_dir=base, out_dir=out_dir, channels=channels,
                 period=period, geos=geos if geo_col else None, env=env)
 
@@ -371,7 +410,7 @@ def stamp(out_dir: str | Path, record: Mapping) -> None:
     info["calibration_experiments"] = dict(record)
     if converted_channels(record):
         info["calibration"] = with_converted(info.get("calibration"), record)
-    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(p, json.dumps(info, indent=2) + "\n")
 
 
 def describe(record: Mapping) -> str:

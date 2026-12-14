@@ -1,13 +1,15 @@
 # Rapid MMM
 
 [![tests](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml/badge.svg)](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml)
-![Python 3.12 | 3.13](https://img.shields.io/badge/python-3.12%20%7C%203.13-0F5E63)
+![Python 3.12 | 3.13 | 3.14 | 3.15](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14%20%7C%203.15-0F5E63)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1F2A44)](LICENSE)
 ![Runs locally](https://img.shields.io/badge/runs-locally-A35F00)
 
 **Rapid MMM is the layer that makes your MMMs accountable: it compares
 engines, grades the evidence behind each answer, and closes the loop with
 experiments.**
+
+![A 30-second tour of the client report Rapid MMM builds: cover, executive summary, channel returns with evidence grades, engine agreement, diminishing returns, budget scenarios, experiments, regional returns and a channel deep dive, on synthetic sample data (business E)](docs/assets/rapid-mmm-report-tour.gif)
 
 It is a local [MCP](https://modelcontextprotocol.io) server, so Claude
 Desktop, Claude Code or any other MCP client can use it.
@@ -16,9 +18,10 @@ Desktop, Claude Code or any other MCP client can use it.
 
 - **It runs on your machine.** No account and no hosted service: your
   data and model files stay where they are.
-- **Four engines, one view.** Meridian, PyMC-Marketing, Robyn and Rapid
-  MMM's own engine export to one format, so the same questions get
-  answered the same way for each, side by side.
+- **Four engines, one view.** The built-in sample compares Meridian,
+  PyMC-Marketing, Robyn and Rapid MMM's own engine side by side as soon
+  as Rapid MMM is installed, with no setup. All four export to one
+  format, so the same questions get the same kind of answer from each.
 - **It tells you what to trust.** Every channel gets a grade, and where
   the evidence is weak, it designs the test that would settle it.
 
@@ -47,13 +50,16 @@ You don't need to know any engine's code to ask the questions below.
   questionnaire on the KPI, the decision, brand metrics, known drivers,
   events and past tests, checked against the data.
 
-**Fit a model with any of four engines:** Google's
+**Fit your own data with any of four engines:** Google's
 [Meridian](https://github.com/google/meridian),
 [PyMC-Marketing](https://github.com/pymc-labs/pymc-marketing), Meta's
 [Robyn](https://github.com/facebookexperimental/Robyn), or Rapid MMM's
-own hierarchical Bayesian engine (hb: regions, creatives, synergies).
-Each has a fit command that exports to one shared format; in Claude
-Code, Claude can run it for you. The tools then read the exports.
+own hierarchical Bayesian engine (hb). Each needs its own setup:
+Meridian runs on Python 3.12 or 3.13 with a CPU that has AVX2,
+PyMC-Marketing needs its own Python environment, and Robyn needs R.
+[Engines](docs/engines.md#all-four-engines-in-one-comparison-step-by-step)
+walks through it. Each fit command exports to one shared format, which
+the tools then read.
 
 **What does the model say?**
 - *"Is TV paying back, and is it saturated?"* ROI and marginal ROI (the
@@ -108,10 +114,12 @@ More in [Engines](docs/engines.md#how-it-works).
 
 ## Quick start
 
-**Requires Python 3.12 or 3.13.** On a newer default Python (3.14 or
-later), pip answers "Could not find a version that satisfies the
-requirement rapid-mmm", so create a 3.12 environment first and install
-into it.
+**Requires Python 3.12 or later** (tested on 3.12 to 3.15). The server,
+dashboard and report run on all four. Some engine extras need an older
+Python: Meridian's installs on 3.12 or 3.13, and PyMC-Marketing's on
+3.12 to 3.14. On a newer Python such an extra installs nothing, and its
+commands then say which version to use and how. The steps below make a
+3.12 environment, where every engine installs.
 
 On Windows (with the [Python install manager](https://www.python.org/downloads/)
 or the `py` launcher, and Python 3.12 installed), in PowerShell:
@@ -138,7 +146,7 @@ python --version
 pip install rapid-mmm
 ```
 
-The version check should print 3.12 or 3.13 before you install.
+The version check should print 3.12 before you install.
 
 The server needs nothing more. To fit models yourself, install an
 engine's extra, for example `pip install "rapid-mmm[hb]"`; the PDF
@@ -165,6 +173,44 @@ claude mcp add mmm -- C:\path\to\.venv\Scripts\rapid-mmm-server.exe
 }
 ```
 
+### Where Rapid MMM keeps your files
+
+Rapid MMM never writes inside its own installed package, which an
+upgrade would erase. Its own files (the experiment registry when you use
+the bundled samples, and error logs) go in a user folder:
+
+| System | Folder |
+|---|---|
+| Windows | `%LOCALAPPDATA%\rapid-mmm` |
+| macOS | `~/Library/Application Support/rapid-mmm` |
+| Linux | `$XDG_DATA_HOME/rapid-mmm`, or `~/.local/share/rapid-mmm` |
+
+Set `RAPID_MMM_HOME` to use another folder. With your own models the
+registry sits next to them (`experiments/` beside `models.json`), and
+`MMM_EXPERIMENTS` overrides both: when it is set, the registry is there.
+Messages always print the folder's full real path.
+
+Python from the Microsoft Store redirects `%LOCALAPPDATA%` into a hidden
+private copy (under `%LOCALAPPDATA%\Packages\PythonSoftwareFoundation...\LocalCache\Local`),
+so the folder is not where Explorer would look. Use the path the message
+prints, or set `RAPID_MMM_HOME` to a folder you choose.
+
+- **Docker:** mount a volume and point `RAPID_MMM_HOME` at it, for example
+  `docker run --mount type=volume,src=rapid-mmm-data,dst=/data -e RAPID_MMM_HOME=/data ...`.
+- **Colab:** mount Google Drive and point `RAPID_MMM_HOME` at a folder on
+  it. Run this before Rapid MMM is first imported or started in the
+  notebook; without it, the registry and logs are lost when the Colab
+  session ends. (It follows the standard Drive mount; Colab's own page
+  needs a sign-in to read.)
+
+  ```python
+  from google.colab import drive
+  drive.mount('/content/drive')
+
+  import os
+  os.environ["RAPID_MMM_HOME"] = "/content/drive/MyDrive/rapid-mmm"
+  ```
+
 **To contribute, or to use businesses B to E**, work from a clone
 instead; it installs the same commands plus the test suite:
 
@@ -180,11 +226,20 @@ py -3.12 -m venv .venv
 
 ### Try it first on the sample data
 
-With no setup, the server loads business A's three sample models
-(Meridian, PyMC-Marketing and Robyn), which come with the package. Ask:
+With no setup, the server loads sample business C, which comes with
+the package. Its Meridian, PyMC-Marketing, Robyn and hb models were
+fitted on the same weekly data, checked by fingerprint. Each is "Usable
+with caution", and the first answer explains what that means. Ask:
 
 - *"Do our models agree on TV?"*
 - *"What if we move \$50k from TV to search?"*
+- *"Design a test for TV."*
+- *"How far can I trust these models?"* (`grade_models`)
+
+Sample A, the default before 0.12, is still packaged. Its three models
+were generated to illustrate one story, not fitted on data. To load
+it, set `MMM_DATA_DIR` to the folder this prints:
+`python -c "from rapid_mmm.models import SAMPLE_A_DIR; print(SAMPLE_A_DIR)"`.
 
 A clone of the repo has synthetic businesses B to E as well, with their
 data and fits, so you can try every tool before using your own data:
@@ -218,8 +273,9 @@ there, give the full path.
 
 ## Example conversation
 
-Run against business A's three sample models. Every number comes from a
-tool call. ROI is switch-off ROI throughout: what the channel earns,
+Run against sample A's three generated models (made to illustrate one
+story, not fitted on data; the default sample before 0.12). Every number
+comes from a tool call. ROI is switch-off ROI throughout: what the channel earns,
 synergy included, if it were switched off for the whole period.
 
 > **You:** We have an extra \$50k for next half. Where should it go?
@@ -268,6 +324,23 @@ synergy included, if it were switched off for the whole period.
 
 The [dashboard](docs/dashboard.md) shows the same answers as a static
 page, built from the same exports and the same code as the tools.
+
+## The client report
+
+`rapid-mmm-report` turns the same exports into a slide report for the
+people who own the budget, as HTML and PDF. It covers the executive
+summary, channel returns with their evidence grades, engine agreement,
+diminishing returns, budget scenarios, the tests to run next, and an
+appendix with regions, channel deep dives and model health. It needs the
+`report` extra.
+
+![Nine slides of one Rapid MMM client report in a grid, from the executive summary to a channel deep dive, on synthetic sample data (business E)](docs/assets/rapid-mmm-report-grid-3x3.png)
+
+In a clone, business E's report is one command:
+
+```bash
+rapid-mmm-report --run data/business_e/report.json --out results/report
+```
 
 ## Tools
 

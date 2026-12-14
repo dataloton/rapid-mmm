@@ -14,6 +14,125 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Correction
+
+- **The 0.11 sample's three models were generated, not fitted.** They
+  were made to illustrate one story, not fitted on data, and 0.11's
+  comparison output didn't say so. 0.12 says it, and switches the default
+  sample to business C, whose models were fitted on the same data and
+  checked by fingerprint.
+
+### Added
+
+- **Python 3.12 to 3.15.** `requires-python` is now `>=3.12`, and CI
+  tests 3.12, 3.13, 3.14 and 3.15 on Ubuntu and Windows. The server,
+  dashboard and report run on all four. Engine extras that can't install
+  on a version carry a marker: Meridian below 3.14, and PyMC-Marketing
+  and CausalPy below 3.15. On a newer Python such an extra installs
+  nothing, and its commands name the versions it needs and give the
+  commands for your install route (uv tool, uv environment, or pip on
+  Windows, macOS or Linux). `rapid-mmm[standard]` installs every extra
+  that can share one environment on the running Python.
+- **An AVX2 check before Meridian loads.** Meridian's libraries need a
+  CPU with AVX2, and without it their import fails with a message that
+  doesn't name the CPU. Rapid MMM now asks the CPU first (Windows, Linux
+  and macOS, Rosetta included). Without AVX2, the command or tool stops
+  and says what to do instead.
+- **A Docker image for the server and report.** A `Dockerfile` installs
+  `rapid-mmm[report]` from PyPI on Python 3.12 and runs the server as a
+  non-root user. It has no engines.
+- **"Also limited by" beside "set by".** A grade names the cap that set
+  it ("set by"), and now lists every other cap that applies as "also
+  limited by" (`also_limited_by` in grades.json), so nothing true is
+  hidden and a looser cap never reads as the grade. The grade tool's
+  summary and the dashboard use these two terms.
+- **The client report speaks plain language.** A channel deep dive gives
+  each reason as one sentence under "What limits this grade" and "Also
+  holding it back". Before, it said "Held by:" and listed terms such as
+  "identifiability" and "prior knowledge". A test keeps analyst terms
+  off the slides.
+- **A readable Evidence column on phones.** On screens under 768 px, the
+  dashboard's Evidence column keeps at least 35 characters a line while
+  the table scrolls sideways. Before, it was a sliver about 107 px wide.
+
+### Changed
+
+- **Errors say what happened, why and what to do.** Every message a tool
+  or command gives for a problem has those three parts. Tool errors now
+  reach the MCP client as errors: before, most arrived as a bare "Error
+  executing tool", and a returned `{"error": …}` arrived as a success.
+  `docs/design/error_inventory.csv`, generated from the code by
+  `scripts/error_inventory.py`, lists every raise site.
+- **Rapid MMM never writes inside its installed package.** With the
+  bundled samples, the experiment registry and error logs go to a user
+  folder (`RAPID_MMM_HOME` to choose another; README, "Where Rapid MMM
+  keeps your files"). Records 0.11 kept inside the package are moved on
+  first use, only when every copied file's hash matches. Nothing is
+  overwritten or merged, and the message says where they went. With your
+  own models, the registry stays next to them.
+- **A check that can't be done never raises a grade.** A grading
+  component that isn't assessed (agreement, convergence, a prior part, a
+  data part, the predictive check) now caps the grade where weak measured
+  evidence would, at C, and "set by" says "not assessed" and why.
+  Before, leaving business D's Meridian fit out of agreement raised its
+  social grades from C to B. No grade on businesses D or E changes. The
+  committed grade files aren't regenerated.
+- **A change in a budget scenario is read one way or refused.** Values
+  between 0 and 1 are shares and whole numbers from 2 up are
+  percentages. Exactly 1, or a non-whole number above 1, is refused with
+  both spellings shown. -1 is a go-dark, and the result says so.
+- **Business C's report includes the tuned hb.** Its report run is a new
+  dated file, `report_2026-12-13.json`, which `workspace.json` names
+  (`report_run`). The earlier run stays as it was. The report now covers
+  four models and gains business C's regional slides.
+- **The PyPI page links to the release.** Its images and links into the
+  repository point at the release tag, not `main`, so the page keeps
+  showing the files of the version it describes.
+
+- **The default sample is business C.** With no configuration the server
+  loads business C's Meridian, PyMC-Marketing, Robyn and hb fits. The
+  first outputs (`list_models`, `compare_models`, `get_model_health`)
+  explain in plain words what the sample is and what "Usable with
+  caution" (REVIEW) means for each. hb's fit is a refit with more tuning
+  (tune 3000, `target_accept` 0.99, same seed), because the earlier
+  settings failed the health standard on this data. Its intercept is the
+  least settled part. `grade_models` with no arguments grades the
+  sample and writes to rapid-mmm's user data folder. Sample A is still
+  packaged: set `MMM_DATA_DIR` to the folder this prints:
+  `python -c "from rapid_mmm.models import SAMPLE_A_DIR; print(SAMPLE_A_DIR)"`.
+  Each packaged sample keeps its experiment registry in its own user
+  folder, so their records never mix. Sample A's stays where 0.11 put it.
+- **Same data through a recorded derivation.** Business C's Meridian fit
+  read `weekly.csv` plus a constant population column. A dated note
+  beside the export records the step, and `compare_models` and
+  `grade_models` count the fit as fitted on `weekly.csv` only after
+  rebuilding the file and matching both fingerprints. A file that differs
+  in any other way is still refused. `grade_models` now refuses models
+  fitted on different data, as `compare_models` already did.
+- **A preprocessed input is named and left out.** Business D's Meridian
+  fit read a preprocessed file (one more region-week left out, anomaly
+  indicator and population columns added, awareness dropped).
+  `compare_models` and `grade_models` name the changes and leave that fit
+  out of same-data agreement. The engine-comparison slide of a report
+  says so in its own data note. Business D's committed grades and report
+  are not rewritten: a dated note beside them gives what changes.
+- **Sample A's comparison says its models are generated.** When no model
+  recorded a data fingerprint, `compare_models` says the same data can't
+  be confirmed. For sample A it also says the models are generated
+  sample models, not fits.
+
+### Fixed
+
+- **Files written on Windows had CRLF line endings.** Exports, registry
+  and run records, logs and other text files are now written in UTF-8
+  with LF on every system. Older CRLF files aren't rewritten, and they
+  still read and verify the same (data fingerprints ignore line endings).
+- **Grading crashed on exports without per-chain summaries** (business
+  C's older fits). The missing block now counts as "not assessed".
+- **The core tests can't skip unnoticed in CI.** With `REQUIRE_CORE=1`,
+  a skipped test fails the run unless the skip is for an engine extra
+  that isn't installed, an opt-in fit or a git-ignored file.
+
 ## [0.11.3] - 2026-12-13
 
 ### Fixed

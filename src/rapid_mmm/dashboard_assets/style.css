@@ -171,6 +171,10 @@ ul.plain li::marker { color: var(--mark); }
   section[role="tabpanel"] > h2 { font-size: 1.5rem; }
   .card { padding: 18px; }
   .foot { padding: 24px 16px 32px; }
+  /* A free-text column (grade reasons) keeps a readable line inside a table
+     that scrolls sideways: at least 35 characters, never squeezed to a few
+     words a line. */
+  th.prose, td.prose { min-width: 35ch; line-height: 1.5; overflow-wrap: anywhere; }
 }
 /* A stacked table on a phone: each row a card, each cell under its
    column's name. The header row stays for screen readers. */

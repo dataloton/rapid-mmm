@@ -22,12 +22,35 @@ HATCH = PYPROJECT["tool"]["hatch"]
 
 
 def sample_sources() -> set[str]:
-    """data/models.json, every folder it lists, and sample A's run file
-    (whose exports must be among them), as repository paths."""
+    """data/models.json, every folder it lists, sample A's run file (whose
+    exports must be among them), and data/workspace.json with the geo CSV
+    it names, as repository paths."""
     listed = json.loads((ROOT / "data" / "models.json").read_text(encoding="utf-8"))
     run = json.loads((ROOT / "data" / "report.json").read_text(encoding="utf-8"))
     assert {m["export"] for m in run["models"].values()} <= set(listed.values())
-    return {"data/models.json", "data/report.json"} | {f"data/{folder}" for folder in listed.values()}
+    geo = json.loads((ROOT / "data" / "workspace.json").read_text(encoding="utf-8"))["geo_data"]["csv"]
+    return ({"data/models.json", "data/report.json", "data/workspace.json", f"data/{geo}"}
+            | {f"data/{folder}" for folder in listed.values()} | business_c_sources())
+
+
+def business_c_sources() -> set[str]:
+    """Business C, the default sample from v0.12: its models.json, workspace
+    (with its weekly CSV and the report run it points to), grading.json with
+    the diagnosis config and fit configs it names, and each listed export's
+    own files, not the saved models in their subfolders."""
+    c = ROOT / "data" / "business_c"
+    rel = lambda p: p.resolve().relative_to(ROOT).as_posix()      # noqa: E731
+    listed = json.loads((c / "models.json").read_text(encoding="utf-8"))
+    grading = json.loads((c / "grading.json").read_text(encoding="utf-8"))
+    ws = json.loads((c / "workspace.json").read_text(encoding="utf-8"))
+    geo = ws["geo_data"]["csv"]
+    out = {rel(c / n) for n in ("models.json", "workspace.json", "grading.json", geo,
+                                grading["diagnosis_config"], ws["report_run"])}
+    out |= {rel(c / m["config"]) for m in grading["models"].values()}
+    assert {m["export"] for m in grading["models"].values()} == set(listed.values())
+    for folder in listed.values():
+        out |= {rel(f) for f in (c / folder).iterdir() if f.is_file()}
+    return out
 
 
 def test_the_wheel_ships_every_sample_the_default_models_list():
@@ -58,7 +81,9 @@ def test_default_data_dir_prefers_the_packaged_samples(tmp_path):
 
 
 def test_a_checkout_still_loads_data():
-    assert models.DEFAULT_DATA_DIR == ROOT / "data"
+    # v0.12: sample A stays at data/; the default is business C inside it.
+    assert models.SAMPLE_A_DIR == ROOT / "data"
+    assert models.DEFAULT_DATA_DIR == ROOT / "data" / "business_c"
     assert not models.PACKAGED_SAMPLES.exists(), "src/rapid_mmm/sample_data is made by the build only"
 
 
@@ -69,6 +94,205 @@ def test_nothing_is_registered_inside_the_packaged_samples(tmp_path, monkeypatch
     with pytest.raises(ValueError, match="read-only.*MMM_EXPERIMENTS"):
         registry.register(samples / "experiments", {"id": "tv-test"})
     assert not (samples / "experiments").exists()
+
+
+def test_the_samples_registry_lives_in_the_user_folder_and_old_tests_move_there(tmp_path, monkeypatch):
+    """Launch gate 11: nothing is written inside the installed package. With
+    the bundled samples the registry is rapid-mmm's user folder, and tests an
+    earlier version wrote inside the package move there once, with a message."""
+    samples = tmp_path / "rapid_mmm" / "sample_data"
+    (samples / "experiments").mkdir(parents=True)
+    (samples / "experiments" / "old-test.json").write_text('{"id": "old-test"}', encoding="utf-8")
+    home = tmp_path / "home"
+    monkeypatch.setattr(models, "PACKAGED_SAMPLES", samples.resolve())
+    monkeypatch.setenv("RAPID_MMM_HOME", str(home))
+    folder = registry.registry_dir(env={}, workspace=samples)
+    assert folder == home / "experiments"
+    [text] = registry.take_move_notes()
+    assert "moved 1 registry file" in text and str(folder) in text
+    assert (folder / "old-test.json").read_text(encoding="utf-8") == '{"id": "old-test"}'
+    assert not (samples / "experiments").exists()
+    assert not list((samples).glob("experiments*")), "nothing left inside the package"
+    assert registry.registry_dir(env={}, workspace=samples) == folder     # once: no second move
+    assert registry.take_move_notes() == []
+    assert registry.registry_dir(env={"MMM_EXPERIMENTS": str(tmp_path / "x")}, workspace=samples) \
+        == tmp_path / "x"
+
+
+def test_messages_name_the_real_folder_not_the_store_pythons_alias(tmp_path, monkeypatch):
+    """Python from the Microsoft Store writes %LOCALAPPDATA% to a private
+    copy (...\\Packages\\PythonSoftwareFoundation...\\LocalCache\\Local), so
+    every folder a message names is os.path.realpath of an existing folder.
+    Here realpath is made to redirect the way the Store's Python does."""
+    from rapid_mmm import errors
+    samples = tmp_path / "rapid_mmm" / "sample_data"
+    (samples / "experiments").mkdir(parents=True)
+    (samples / "experiments" / "old-test.json").write_text('{"id": "old-test"}', encoding="utf-8")
+    alias = tmp_path / "AppData" / "Local" / "rapid-mmm"
+    cache = tmp_path / "AppData" / "Local" / "Packages" / "PythonSoftwareFoundation.Python.3.12_x" / \
+        "LocalCache" / "Local" / "rapid-mmm"
+    real = errors.os.path.realpath
+    seen = []
+
+    def store_realpath(p, *args, **kwargs):
+        if Path(p) == alias:
+            seen.append(Path(p).exists())
+            return str(cache)
+        return real(p, *args, **kwargs)
+
+    monkeypatch.setattr(errors.os.path, "realpath", store_realpath)
+    monkeypatch.setattr(models, "PACKAGED_SAMPLES", samples.resolve())
+    monkeypatch.setenv("RAPID_MMM_HOME", str(alias))
+    folder = registry.registry_dir(env={}, workspace=samples)
+    assert folder == cache / "experiments"
+    assert seen and all(seen), "realpath is only asked about a folder that exists"
+    [text] = registry.take_move_notes()
+    assert str(cache / "experiments") in text and str(alias) not in text
+    assert (folder / "old-test.json").exists()
+
+
+def _old_registry(root):
+    old = root / "pkg" / "experiments"
+    (old / "nested").mkdir(parents=True)
+    files = {"a.json": b'{"id": "a"}\r\n', "b.json": "{\"id\": \"b\", \"note\": \"café\"}".encode(),
+             "nested/c.json": bytes(range(256))}
+    for rel, data in files.items():
+        (old / rel).write_bytes(data)
+    return old, files
+
+
+def _hashes(folder, notes=False):
+    """sha256 of every file; the dated move notes left out unless `notes`."""
+    import hashlib
+    return {p.relative_to(folder).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in folder.rglob("*")
+            if p.is_file() and (notes or not p.name.startswith("moved-from-package-"))}
+
+
+def _the_note(folder):
+    [p] = folder.glob("moved-from-package-*.txt")
+    return p.read_text(encoding="utf-8")
+
+
+def test_the_move_is_byte_identical_or_doesnt_happen(tmp_path, monkeypatch):
+    """1. Every file's sha256 matches after the move; if a copy differs,
+    the move stops and the original stays."""
+    old, files = _old_registry(tmp_path)
+    before = _hashes(old)
+    new = tmp_path / "home" / "experiments"
+    assert registry.move_out_of_package(old, new, today="2026-12-13") == new
+    [text] = registry.take_move_notes()
+    assert "checksum matches" in text
+    assert _hashes(new) == before and not old.exists()
+    # 3 (record): a dated note in the registry folder holds the same message
+    assert (new / "moved-from-package-2026-12-13.txt").read_text(encoding="utf-8") == text + "\n"
+    assert not list(new.glob("moved-from-package-*.json")), "the registry reads *.json: a note must not be one"
+
+    old, _ = _old_registry(tmp_path / "second")
+    before = _hashes(old)
+    real_copy = registry.shutil.copy2
+
+    def corrupting_copy(src, dst):
+        real_copy(src, dst)
+        if str(src).endswith("b.json"):
+            with open(dst, "ab") as fh:
+                fh.write(b" ")
+
+    monkeypatch.setattr(registry.shutil, "copy2", corrupting_copy)
+    new2 = tmp_path / "home2" / "experiments"
+    assert registry.move_out_of_package(old, new2) is None
+    [text] = registry.take_move_notes()
+    assert "didn't match the original" in text
+    assert _hashes(old) == before, "the original must stay as it was"
+    assert not new2.exists() and not list(tmp_path.rglob("*.partial"))
+    assert str(old) in text and "tries again next time" in text
+
+
+def test_an_existing_user_registry_is_never_overwritten_or_merged(tmp_path):
+    """2. The package's copy goes beside the user's registry under a dated
+    name; the message names both."""
+    old, _ = _old_registry(tmp_path)
+    before_old = _hashes(old)
+    new = tmp_path / "home" / "experiments"
+    new.mkdir(parents=True)
+    (new / "a.json").write_bytes(b'{"id": "a", "mine": true}')    # same name, different record
+    before_new = _hashes(new)
+    dest = registry.move_out_of_package(old, new, today="2026-12-13")
+    [text] = registry.take_move_notes()
+    assert "not merged" in text
+    assert dest == tmp_path / "home" / "experiments-from-package-2026-12-13"
+    assert _hashes(new) == before_new, "the user's records are untouched (only the note is added)"
+    assert _hashes(dest) == before_old
+    assert str(new) in text and str(dest) in text
+    assert _the_note(new) == text + "\n"
+
+
+def test_a_failed_move_leaves_the_original_says_where_and_tries_again(tmp_path, monkeypatch):
+    """3. A permission error or a locked file (Windows) leaves the original in
+    place, gives a plain message with the folder, raises nothing, and the
+    next run moves it."""
+    old, _ = _old_registry(tmp_path)
+    before = _hashes(old)
+    new = tmp_path / "home" / "experiments"
+    real_replace = registry.os.replace
+
+    def locked(src, dst):
+        raise PermissionError(13, "The process cannot access the file because it is being used by another process")
+
+    for where in ("first", "second"):          # out of the package, then into the user folder
+        calls = []
+
+        def failing(src, dst, where=where, calls=calls):
+            calls.append(src)
+            if (where == "first" and len(calls) == 1) or (where == "second" and len(calls) == 2):
+                return locked(src, dst)
+            return real_replace(src, dst)
+
+        monkeypatch.setattr(registry.os, "replace", failing)
+        assert registry.move_out_of_package(old, new) is None              # no exception
+        [text] = registry.take_move_notes()
+        assert "couldn't be moved" in text
+        assert str(old) in text and "tries again next time" in text and "Traceback" not in text
+        assert _hashes(old) == before, where
+        assert not new.exists() and not (old.parent / "experiments.moving-out").exists(), where
+    monkeypatch.setattr(registry.os, "replace", real_replace)
+    assert registry.move_out_of_package(old, new) == new                   # the next run
+    assert "moved 3 registry file" in registry.take_move_notes()[0]
+    assert _hashes(new) == before
+
+
+def test_the_move_message_reaches_the_cli_and_the_mcp_result(tmp_path, monkeypatch, capsys):
+    """The message isn't a warning: the command line prints it once, and the
+    tool call that triggered the move carries it in its result (stderr never
+    reaches an MCP client)."""
+    from rapid_mmm import errors, server
+
+    def packaged_registry(root):
+        samples = root / "rapid_mmm" / "sample_data"
+        (samples / "experiments").mkdir(parents=True)
+        (samples / "experiments" / "old-test.json").write_text('{"id": "old-test"}', encoding="utf-8")
+        monkeypatch.setattr(models, "PACKAGED_SAMPLES", samples.resolve())
+        monkeypatch.setattr(server, "_workspace", lambda: samples)
+        monkeypatch.setenv("RAPID_MMM_HOME", str(root / "home"))
+        return samples
+
+    monkeypatch.delenv("MMM_EXPERIMENTS", raising=False)
+    packaged_registry(tmp_path / "mcp")
+    monkeypatch.setattr(registry, "list_experiments", lambda folder, channel=None: [])
+    out = errors.mcp_guard(server.list_experiments)()
+    [note] = out["notices"]
+    assert "moved 1 registry file" in note and str(tmp_path / "mcp" / "home" / "experiments") in note
+    assert "notices" not in errors.mcp_guard(server.list_experiments)(), "shown once"
+
+    samples = packaged_registry(tmp_path / "cli")
+    capsys.readouterr()
+    command = errors.cli_guard(lambda: registry.registry_dir(env={}, workspace=samples),
+                               "rapid-mmm-analyze-experiment")
+    command()
+    first = capsys.readouterr()
+    assert "moved 1 registry file" in first.err and "Traceback" not in first.err
+    command()
+    assert "moved" not in capsys.readouterr().err, "printed once"
 
 
 def pypi_readme() -> str:
@@ -88,7 +312,48 @@ def test_the_pypi_readme_has_only_absolute_links_and_no_mermaid():
     assert re.findall(r"^\[[^\]]+\]:\s*(?!https?://)\S+", text, re.M) == [], "reference-style relative link"
     assert re.findall(r'(?:href|src)="(?!https?://)', text) == [], "relative HTML link"
     assert "```mermaid" not in text
-    assert "https://raw.githubusercontent.com/dataloton/rapid-mmm/main/docs/images/" in text
+    tag = "v" + PYPROJECT["project"]["version"]
+    assert f"https://raw.githubusercontent.com/dataloton/rapid-mmm/{tag}/docs/images/" in text
+
+
+REPO_URL = re.compile(r"https://(?:raw\.githubusercontent\.com|github\.com)/dataloton/rapid-mmm\b([^)\s\"']*)")
+
+
+def repo_refs(text: str) -> list[str]:
+    """The ref each link to a file in the repository names: the path segment
+    after raw.githubusercontent.com/<repo>/ or github.com/<repo>/blob|tree/,
+    or "" for the repository's front page (which always shows main). Links
+    to GitHub's pages rather than files (CI, issues, discussions, releases,
+    the clone URL) have no ref and are skipped."""
+    out = []
+    for rest in REPO_URL.findall(text):
+        if rest.startswith(("/actions", "/issues", "/discussions", "/releases", ".git")):
+            continue
+        m = re.match(r"/(?:blob/|tree/)?([^/#]+)/", rest)
+        out.append(m.group(1) if m else "")
+    return out
+
+
+def test_every_pypi_link_into_the_repository_is_pinned_to_the_release_tag():
+    """The PyPI page shows its own release's images and files: every link
+    into the repository names the tag v<version>, and the tag in each
+    substitution equals the package version (bump them together)."""
+    version = PYPROJECT["project"]["version"]
+    from rapid_mmm import __version__
+    assert __version__ == version
+    subs = HATCH["metadata"]["hooks"]["fancy-pypi-readme"]["substitutions"]
+    tags = {t for s in subs for t in re.findall(r"/(?:blob/)?(v\d[^/]*)/", s["replacement"])}
+    assert tags == {f"v{version}"}, tags
+    refs = repo_refs(pypi_readme())
+    assert refs and set(refs) == {f"v{version}"}, sorted(set(refs))
+
+
+def test_the_pin_check_sees_main_and_the_front_page():
+    text = ("![a](https://raw.githubusercontent.com/dataloton/rapid-mmm/main/docs/a.gif) "
+            "[b](https://github.com/dataloton/rapid-mmm/blob/v0.11.3/docs/b.md) "
+            "[c](https://github.com/dataloton/rapid-mmm#how-it-works) "
+            "[d](https://github.com/dataloton/rapid-mmm/issues)")
+    assert repo_refs(text) == ["main", "v0.11.3", ""]
 
 
 def prose(text: str) -> list[tuple[int, str]]:

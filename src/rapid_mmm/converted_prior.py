@@ -34,6 +34,8 @@ import csv
 import math
 from pathlib import Path
 
+from .errors import InternalError, UserValueError
+
 LABEL = "sensitivity: converted with the uncalibrated fit's own prediction (R13)"
 TARGET = "experiment_prediction"
 MIN_POSITIVE_SHARE = 0.9          # my value, fixed before any business E run
@@ -89,7 +91,12 @@ def predict_experiment(r, record: dict, hist: dict) -> list[float]:
     cool = int(record.get("measured_weeks", weeks)) - weeks
     fn, why = carryover_levels(r, ch, factor, weeks, cool)
     if fn is None:
-        raise ValueError(f"no usable carryover for {ch}: {why}")
+        raise UserValueError(
+            what=f"experiment {record.get('id', ch)}: no usable carryover for {ch}: {why}",
+            why=("predicting the experiment needs the fit's carryover for the channel, "
+                 "and a model's carryover is never assumed."),
+            next_step=(f"use an uncalibrated fit (meridian_fit) whose export carries adstock for "
+                       f"{ch}, or leave this experiment out of the converted prior."))
     s = model_on_air_share(r, ch) or 1.0
     level = x / hist["mean_on_week"]
     return channel_change(r, ch, factor, treated, hist["share"], 1 / s,
@@ -150,7 +157,7 @@ def fit_truncated_normal(q05: float, q50: float, q95: float) -> dict:
     q05, q50, q95 = float(q05), float(q50), float(q95)
     want = (q05, q50, q95)
     if not 0 < q05 < q50 < q95:
-        raise ValueError(f"quantiles must be positive and increasing: {want}")
+        raise InternalError(f"quantiles must be positive and increasing: {want}")
 
     def f(v):
         loc, scale = v[0], math.exp(v[1])
@@ -216,13 +223,16 @@ def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
     carry a sign the model disagrees with), or when the truncated Normal
     misses a quantile by more than QUANTILE_TOLERANCE."""
     if family not in FAMILIES:
-        raise ValueError(f"converted_prior_family {family!r}: use one of {', '.join(FAMILIES)}")
+        raise UserValueError(
+            what=f"converted_prior_family {family!r} isn't a known prior family.",
+            why="the converted prior is built only in the families listed below.",
+            next_step=f"use one of {', '.join(FAMILIES)}, or leave it out for the default.")
     import numpy as np
 
     pred = np.asarray(predicted, dtype=float)
     roi = np.asarray(roi_draws, dtype=float)
     if pred.shape != roi.shape:
-        raise ValueError(f"{pred.size} predictions for {roi.size} ROI draws: pair them by draw")
+        raise InternalError(f"{pred.size} predictions for {roi.size} ROI draws: pair them by draw")
     lift = record["lift"]
     rng = np.random.default_rng(seed)
     measured = rng.normal(float(lift["estimate"]), float(lift["se"]), pred.size)
@@ -231,10 +241,15 @@ def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
     pos = np.isfinite(ratio) & (ratio > 0)
     share = float(pos.mean())
     if share < min_positive_share:
-        raise ValueError(
-            f"experiment {record['id']}: measured / predicted is positive on {share:.0%} of draws "
-            f"(needs {min_positive_share:.0%}); the readout and the model disagree on the "
-            "effect's sign, so it can't scale a LogNormal ROI prior")
+        raise UserValueError(
+            what=(f"experiment {record['id']}: measured / predicted is positive on {share:.0%} "
+                  f"of draws (needs {min_positive_share:.0%}); the readout and the model "
+                  "disagree on the effect's sign."),
+            why=("the converted prior multiplies the model's ROI by that ratio, so it can't "
+                 "scale a LogNormal ROI prior when the ratio is negative."),
+            next_step=("check the readout's lift and its sign in the registry record; if they "
+                       "are right, this experiment can't calibrate the model through a "
+                       "converted prior."))
     prior = roi[pos] * ratio[pos]
 
     def q(a):
@@ -244,11 +259,14 @@ def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
     if family == "truncated_normal":
         tn = fit_truncated_normal(*target)
         if tn["max_quantile_error"] > QUANTILE_TOLERANCE:
-            raise ValueError(
-                f"experiment {record['id']}: the best Normal truncated at zero misses the product "
-                f"draws' quantiles by {tn['max_quantile_error']:.1%} (tolerance "
-                f"{QUANTILE_TOLERANCE:.0%}); the decided fallback is converted_prior_family "
-                '"lognormal_median"')
+            raise UserValueError(
+                what=(f"experiment {record['id']}: the best Normal truncated at zero misses the "
+                      f"product draws' quantiles by {tn['max_quantile_error']:.1%} (tolerance "
+                      f"{QUANTILE_TOLERANCE:.0%}); the decided fallback is "
+                      'converted_prior_family "lognormal_median".'),
+                why="a prior is never used beyond the tolerance, or it would misstate the draws.",
+                next_step=('set converted_prior_family to "lognormal_median" '
+                           "(or leave it out: that is the default)."))
         params = {k: round(tn[k], 6) for k in ("loc", "scale", "low", "high")}
         # What Meridian receives: the quantiles of the rounded parameters it
         # is given, and their worst error against the draws.

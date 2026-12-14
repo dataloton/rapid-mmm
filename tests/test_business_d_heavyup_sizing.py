@@ -49,8 +49,29 @@ def test_the_file_records_no_local_path(doc):
         assert not Path(p).is_absolute() and (ROOT / p).exists(), p
 
 
+def code_updates() -> list[dict]:
+    """Dated notes beside the record, each listing inputs whose code changed
+    without changing what they compute (proved in the note). The record
+    itself is historical and isn't regenerated."""
+    return [json.loads(p.read_text(encoding="utf-8"))
+            for p in sorted(OUT.parent.glob("heavyup_sizing_code_update_*.json"))]
+
+
 def test_the_inputs_are_unchanged(doc):
-    assert doc["inputs_sha256"] == hs.input_hashes()
+    """Each input's hash is the record's, or the one a dated note gives for
+    it. A real change to the calculations still fails the recomputation
+    tests below, which compare against the record."""
+    accepted = {p: {h} for p, h in doc["inputs_sha256"].items()}
+    for note in code_updates():
+        assert note["reason"] and note["proof"]["identical"] is True, note["date"]
+        for p, h in note["inputs_sha256"].items():
+            assert p in accepted, f"{note['date']} names {p}, which the record doesn't hash"
+            accepted[p].add(h)
+    now = hs.input_hashes()
+    assert set(now) == set(accepted)
+    changed = {p: h for p, h in now.items() if h not in accepted[p]}
+    assert not changed, ("inputs changed since the record and since any dated note: "
+                         f"{sorted(changed)}")
 
 
 def test_the_rows_are_the_scripts_designs(doc):

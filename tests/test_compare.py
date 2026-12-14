@@ -21,7 +21,8 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 
 @pytest.fixture(scope="module")
 def samples():
-    return ModelSet.from_env({}).models
+    # Sample A's three models (v0.12: no longer the default sample).
+    return ModelSet.from_env({"MMM_DATA_DIR": str(DATA)}).models
 
 
 @pytest.fixture(scope="module")
@@ -152,13 +153,17 @@ def test_basis_and_no_warnings_for_matched_samples(result):
     assert "synergy included" in result["basis"]
     # Three warnings: Robyn's interval is a range across models, Meridian's
     # synergy is supplied, and Meridian's and Robyn's holdouts are not clean
-    # (it leaks inside those engines).
-    assert len(result["warnings"]) == 3
-    assert "robyn's interval is the range" in result["warnings"][0]
-    assert "not a posterior" in result["warnings"][0]
-    assert "meridian's switch-off ROI" in result["warnings"][1]
-    assert "supplied with the model" in result["warnings"][1]
-    assert result["warnings"][2] == ("The holdout fit of meridian and robyn is not clean (see "
+    # (it leaks inside those engines). v0.12 (approved): a fourth, first,
+    # says these are generated sample models with no data fingerprint.
+    generated, *warnings = result["warnings"]
+    assert "None of these models recorded a data fingerprint" in generated
+    assert "generated sample models" in generated
+    assert len(warnings) == 3
+    assert "robyn's interval is the range" in warnings[0]
+    assert "not a posterior" in warnings[0]
+    assert "meridian's switch-off ROI" in warnings[1]
+    assert "supplied with the model" in warnings[1]
+    assert warnings[2] == ("The holdout fit of meridian and robyn is not clean (see "
                                      "the fit caveats), so it looks slightly better against "
                                      "pymc than it is.")
     assert set(result["fit"]["caveats"]) == {"meridian", "robyn"}
@@ -184,7 +189,9 @@ def test_two_models_keep_two_model_wording(samples):
     assert ("meridian's switch-off ROI for the channels in tv x search includes a synergy "
             "supplied with the model (from an experiment or another model), not one it "
             "estimated.") in out["warnings"]
-    assert len(out["warnings"]) == 2
+    # v0.12 (approved): plus the no-fingerprint, generated-sample warning.
+    assert any("generated sample models" in w for w in out["warnings"])
+    assert len(out["warnings"]) == 3
     assert all("pairwise" not in c for c in out["channels"])
 
 

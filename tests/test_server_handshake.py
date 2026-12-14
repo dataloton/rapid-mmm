@@ -51,4 +51,5 @@ def test_the_old_command_name_still_starts_the_same_server():
     import tomllib
     pyproject = tomllib.loads((SRC.parent / "pyproject.toml").read_text(encoding="utf-8"))
     scripts = pyproject["project"]["scripts"]
-    assert scripts["meridian-mcp"] == scripts["rapid-mmm-server"] == "rapid_mmm.server:main"
+    # v0.12: both go through the error boundary in rapid_mmm.commands.
+    assert scripts["meridian-mcp"] == scripts["rapid-mmm-server"] == "rapid_mmm.commands:server"

@@ -14,6 +14,7 @@ import math
 from statistics import median
 
 from ..compare import agreement_clause, agreement_tag, named_verdict
+from ..grades import CLIENT_WORDS
 from . import fmt, rules
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
 from .model import Slide
@@ -21,13 +22,9 @@ from .model import Slide
 CORR_FLAG = 0.8      # weekly spend correlation above which channels "move together"
 REGION_SPREAD = 0.03  # regional media shares further apart than this are worth a finding
 
-# Plain sub-sentences for why a grade is held down (grades' set_by reasons).
-WHY = {
-    "agreement": "The models disagree on its size.",
-    "identifiability": "Its spend moved too little, or too closely with other channels, to separate.",
-    "a shared blind spot": "Every model may share the same blind spot here.",
-    "experiment": "A test result holds it down.",
-}
+# Plain sub-sentences for why a grade is held down (grades' set_by reasons),
+# in the report's one client wording (grades.CLIENT_WORDS).
+WHY = {r: CLIENT_WORDS[r] for r in ("agreement", "identifiability", "a shared blind spot", "experiment")}
 # Knowledge-base entries, in words for a client.
 KB_WHY = {
     "flighted-channels-run-in-high-weeks": "It runs in high-sales weeks, so part of its credit may belong to the season.",
@@ -952,6 +949,18 @@ def diverge(f: Facts) -> Slide:
              + (f": the grades flag {f.lows(blind)} for one." if blind else ".")
              + " A grade rises only with evidence the models don't share, such as a test."]]
     ticks = [v for v in (0.5, 1, 2, 5, 10, 30)]
+    # A model fitted on a derived or preprocessed file says so on the slide
+    # that compares engines, not only in the run file (v0.12).
+    data_notes = []
+    for m in f.models:
+        r, label = m.results, ENGINE_LABEL.get(m.engine, m.engine)
+        p, d = getattr(r, "data_preprocessing", None), getattr(r, "data_derivation", None)
+        if p is not None:
+            data_notes.append(f"Data note: {label} was fitted on {p.describe()}."
+                              + ("" if p.checked else f" Its record doesn't check out: {p.problem}."))
+        elif d is not None and d.problem is None:
+            data_notes.append(f"Data note: {label} was fitted on {d.describe()}, rebuilt and checked, "
+                              "so it is the same data.")
     return Slide("diverge", "business", "MODELS CROSS-CHECKED", head, "diverge.agreement_rule",
                  data={"chart": "dot_log_x", "rows": rows, "xticks": [[t, fmt.ratio(t, 0) if t >= 1 else fmt.ratio(t, 1)] for t in ticks],
                        "xmin": 0.3, "xmax": 40.0,
@@ -961,7 +970,7 @@ def diverge(f: Facts) -> Slide:
                        "side": side},
                  footnotes=[("Diverge / agree / one model apart / too wide to compare" if apart else
                              "Diverge / agree / too wide to compare")
-                            + ": the grades' agreement rule on the models' 90% ranges."])
+                            + ": the grades' agreement rule on the models' 90% ranges."] + data_notes)
 
 
 def curves(f: Facts) -> Slide:

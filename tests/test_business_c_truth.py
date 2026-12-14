@@ -83,5 +83,7 @@ def test_fit_configs_cover_the_weeks_truth_covers():
         assert "analysis_period" not in cfg, p.name
         assert "holdout" not in cfg, p.name
         csv_name = Path(cfg["csv_path"]).name.replace("meridian_", "")
-        expected = "weekly.csv" if p.stem.endswith("_before") else "weekly_test.csv"
+        # hb_tuned (v0.12) refits the "before" period with more tuning.
+        before = p.stem.endswith("_before") or p.stem == "hb_tuned"
+        expected = "weekly.csv" if before else "weekly_test.csv"
         assert csv_name == expected, p.name

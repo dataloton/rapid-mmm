@@ -42,6 +42,9 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from . import registry
+from .textfiles import write_text
+from .errors import (MissingExtra, UserFacingError, UserRuntimeError, UserValueError,
+                     user_message)
 
 METHODS = ("pyfixest", "causalpy")
 _MODULE = {"pyfixest": "rapid_mmm.methods.pyfixest_did", "causalpy": "rapid_mmm.methods.causalpy_sc"}
@@ -51,12 +54,19 @@ PRIMARY = "pyfixest"
 SINGLE_GEO = "placebo_did"   # the frequentist method when a lift test has one treated geo
 
 
-class MethodUnavailable(RuntimeError):
-    pass
+class MethodUnavailable(MissingExtra):
+    """A method's library isn't installed for the Python that runs it."""
 
 
-class AnalysisFailed(RuntimeError):
+class AnalysisFailed(UserFacingError, RuntimeError):
     """No method could analyse the test, and not only for want of a library."""
+
+
+def _one_line(e: BaseException) -> str:
+    """An error's text on one line, for the per-method reasons in a result."""
+    if isinstance(e, UserFacingError):
+        return " ".join((e.what, e.why, e.next_step))
+    return str(e)
 
 
 def single_method_note(analysis: Mapping) -> str | None:
@@ -160,10 +170,20 @@ def run_method(method: str, spec: dict, env: Mapping[str, str] | None = None,
         from . import placebo_did
         try:
             return placebo_did.analyse(spec)
+        except UserFacingError as e:
+            raise UserRuntimeError(what=f"{SINGLE_GEO} failed: {e.what}", why=e.why,
+                                   next_step=e.next_step) from e
         except (ValueError, OSError, KeyError) as e:
-            raise RuntimeError(f"{SINGLE_GEO} failed: {e}") from e
+            raise UserRuntimeError(
+                what=f"{SINGLE_GEO} failed: {e}",
+                why="it couldn't read the test's weeks from the geo data.",
+                next_step="check the geo data file and the date, geo and outcome columns that "
+                          "workspace.json names for it.") from e
     if method not in METHODS:
-        raise ValueError(f"method must be one of {', '.join(METHODS)}")
+        raise UserValueError(
+            what=f"method must be one of {', '.join(METHODS)}; got {method!r}.",
+            why="these are the two methods a test is analysed with.",
+            next_step=f"set methods to a list of {', '.join(METHODS)} (or leave it out for both).")
     py = interpreter(method, env)
     src = str(Path(__file__).resolve().parent.parent)
     child_env = dict(os.environ if env is None else env)
@@ -172,19 +192,29 @@ def run_method(method: str, spec: dict, env: Mapping[str, str] | None = None,
         child_env.setdefault(k, "1")
     with tempfile.TemporaryDirectory() as tmp:
         i, o = Path(tmp) / "in.json", Path(tmp) / "out.json"
-        i.write_text(json.dumps(spec), encoding="utf-8")
+        write_text(i, json.dumps(spec))
         p = subprocess.run([py, "-m", _MODULE[method], "--input", str(i), "--output", str(o)],
                            env=child_env, capture_output=True, text=True, timeout=timeout)
         out = json.loads(o.read_text(encoding="utf-8")) if o.exists() else None
     if out is None:
-        raise RuntimeError(f"{method} failed to start with {py}: {p.stderr.strip()[-800:]}")
+        raise UserRuntimeError(
+            what=f"{method} failed to start with {py}: {p.stderr.strip()[-800:]}",
+            why=f"the Python that runs {method} stopped before writing a result.",
+            next_step=f"check that {_ENV[method]} (if set) points at a working Python with "
+                      "rapid-mmm installed, or unset it to use this one.")
     if out.get("error") == "missing_library":
         raise MethodUnavailable(
-            f"{method} isn't installed for {py} ({out['message']}). Install it with "
-            f"pip install \"rapid-mmm[{_EXTRA[method]}]\", or point {_ENV[method]} at a Python "
-            "that has it.")
+            extra=_EXTRA[method],
+            what=f"{method} isn't installed for {py} ({out['message']}).",
+            why=f"{method} runs in its own Python process, and that Python doesn't have it.",
+            next_step=f"Install it with pip install \"rapid-mmm[{_EXTRA[method]}]\", or point "
+                      f"{_ENV[method]} at a Python that has it.")
     if out.get("error"):
-        raise RuntimeError(f"{method} failed: {out['message']}")
+        raise UserRuntimeError(
+            what=f"{method} failed: {out['message']}",
+            why=f"{method} stopped on this test's data.",
+            next_step="check the test's geos and dates against the geo data; the message above "
+                      "names the problem.")
     return out
 
 
@@ -240,9 +270,9 @@ def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end
         try:
             results[m] = run_method(m, spec, env)
         except MethodUnavailable as e:
-            errors[m] = str(e)
+            errors[m] = _one_line(e)
         except RuntimeError as e:  # one method failing never stops the other
-            errors[m], only_unavailable = str(e), False
+            errors[m], only_unavailable = _one_line(e), False
     freq = results.get(PRIMARY) or results.get(SINGLE_GEO)
     if freq and "causalpy" in results:
         v, text = verdict(freq, results["causalpy"])
@@ -252,8 +282,20 @@ def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end
         v, text = "single_method", (f"Only {next(iter(results))} ran"
                                     + (f": {'; '.join(missing)}" if missing else "."))
     else:
-        cls = MethodUnavailable if only_unavailable else AnalysisFailed
-        raise cls("No method could analyse this test: " + "; ".join(errors.values()))
+        what = "No method could analyse this test: " + "; ".join(errors.values())
+        if only_unavailable:
+            raise MethodUnavailable(
+                extra=",".join(sorted({_EXTRA[m] for m in errors if m in _EXTRA})),
+                what=what,
+                why="none of the methods asked for is installed for the Python that runs it.",
+                next_step="install the extras named above (rapid-mmm[pyfixest] and "
+                          "rapid-mmm[causalpy]), or set RAPID_MMM_PYFIXEST_PYTHON / "
+                          "RAPID_MMM_CAUSALPY_PYTHON to Pythons that have them.")
+        raise AnalysisFailed(
+            what=what,
+            why="each method stopped for the reason given above.",
+            next_step="fix what the reasons name (the test's geos, its dates, or the geo data), "
+                      "or choose other methods with the methods argument, and analyse again.")
     return {"methods": results, "unavailable": errors, "verdict": v, "summary": text,
             "measures": next(iter(results.values()))["measures"]}
 
@@ -360,9 +402,13 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
     spend_weeks = int(design["weeks"])
     read = int(next(iter(res.values()))["weeks"]) if res else planned_weeks(design)
     if read < spend_weeks:
-        raise ValueError(f"the analysis read {read} weeks, fewer than the {spend_weeks} weeks "
-                         "spend changed: an interim read is a readout, not a record "
-                         "(analysis.window_note)")
+        raise UserValueError(
+            what=f"the analysis read {read} weeks, fewer than the {spend_weeks} weeks "
+                 "spend changed, so it can't be registered.",
+            why="an interim read is a readout, not a record (analysis.window_note): calibration "
+                "needs the lift over every week the spend changed.",
+            next_step="keep this result as a readout, and analyse again over the test's whole "
+                      "window once all its weeks are in the geo data.")
     rec = {"id": exp_id, "design_type": design["design_type"], "start_date": start_date,
            "end_date": end_date, "weeks": spend_weeks, "geos": design["geos"],
            "spend": design["spend"], "outcome": outcome, "source": source}
@@ -432,21 +478,28 @@ def main(argv: Sequence[str] | None = None) -> int:
     ws = Path(a.workspace)
     found = geo_data_spec(ws)
     if not found:
-        p.error(f"{ws} has no workspace.json with geo_data")
+        p.error(user_message(
+            what=f"{ws} has no workspace.json with geo_data.",
+            why="analysing a test compares each geo's weekly outcome before and during it, "
+                "and the geo data's location comes from workspace.json.",
+            next_step='add a workspace.json to that folder with {"geo_data": {"csv": ..., '
+                      '"date_column": ..., "geo_column": ..., "outcome_column": ...}}, '
+                      "or pass the folder that has one with --workspace."))
     spec, base = found
     design = json.loads(Path(a.design).read_text(encoding="utf-8"))
     res = analyze(spec, base, design, a.start, a.end, a.methods.split(","), seed=a.seed)
     print(res["summary"])
     if a.output:
-        Path(a.output).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8", newline="\n")
+        write_text(a.output, json.dumps(res, indent=2) + "\n")
     note = single_method_note(res) or window_note(design, res)
     if a.register and note:
         print(note)
     elif a.register:
         rec = build_record(design, res, exp_id=a.register, start_date=a.start, end_date=a.end,
                            source=a.source, currency=a.currency)
-        out = registry.register(registry.registry_dir(workspace=ws), rec)
-        print(f"registered {out['id']} (revision {out['revision']})")
+        folder = registry.registry_dir(workspace=ws)
+        out = registry.register(folder, rec)
+        print(f"registered {out['id']} (revision {out['revision']}) in the registry at {folder}")
     return 0
 
 

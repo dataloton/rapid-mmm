@@ -1266,12 +1266,14 @@ def test_server_rejects_an_unknown_fold_strategy_naming_every_valid_value():
     from rapid_mmm import placebo, server
 
     assert set(placebo.STRATEGIES) == {"all", "random", "sequential"}
+    # v0.12: the tool raises (the client sees it as an error) instead of
+    # returning {"error": ...}, which MCP delivered as a success.
     for fn in (server.design_experiment, server.recommend_next_measurement):
-        out = fn(fold_strategy="All")
-        assert set(out) == {"error"}, fn.__name__
-        assert "unknown fold_strategy 'All'" in out["error"]
+        with pytest.raises(ValueError) as caught:
+            fn(fold_strategy="All")
+        assert "unknown fold_strategy 'All'" in str(caught.value), fn.__name__
         for s in placebo.STRATEGIES:
-            assert repr(s) in out["error"]
+            assert repr(s) in str(caught.value)
     with pytest.raises(ValueError, match="'all', 'random', 'sequential'"):
         placebo.choose_folds(80, 8, strategy="every")
 

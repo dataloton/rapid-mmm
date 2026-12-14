@@ -77,7 +77,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-        python-version: ["3.12", "3.13"]
+        python-version: ["3.12", "3.13", "3.14", "3.15"]
     steps:
       # Only the smoke script, into its own folder: the package under test
       # comes from the wheel, never from a checkout.
@@ -108,8 +108,9 @@ jobs:
           VERSION: ${{ needs.build.outputs.version }}
         run: |
           cp repo/scripts/smoke_wheel.py "$RUNNER_TEMP/"
+          wheel=$(ls "$GITHUB_WORKSPACE"/dist/*.whl)
           cd "$RUNNER_TEMP"
-          "$PY" smoke_wheel.py --version "$VERSION"
+          "$PY" smoke_wheel.py --version "$VERSION" --base-wheel "$wheel"
 
   testpypi:
     needs: [build, smoke]

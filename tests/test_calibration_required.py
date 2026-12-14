@@ -40,7 +40,7 @@ def test_an_empty_registry_stops_a_calibrated_fit_and_names_where_it_looked(name
     cfg, path = _cfg(name)
     engine = name.split("_")[0]
     out = tmp_path / "elsewhere" / "export"
-    with pytest.raises(ValueError, match=r"found no usable registered test\. Looked in "
+    with pytest.raises(ValueError, match=r"(?s)found no usable registered test\. Looked in "
                                          r".*elsewhere[\\/]experiments, from \"experiments\": "
                                          r"\"auto\".*allow_uncalibrated"):
         pull_for_fit(engine, cfg, path, out, env={})
@@ -62,7 +62,7 @@ def test_a_registry_whose_tests_are_all_excluded_stops_too(tmp_path):
     reg.mkdir()
     shutil.copy(BE / "experiments" / "e-social-double-quebec.json", reg)   # excluded by a person
     cfg, path = _cfg("hb_likelihood.json", experiments=str(reg))
-    with pytest.raises(ValueError, match=r"Looked in .*experiments, from the config's "
+    with pytest.raises(ValueError, match=r"(?s)Looked in .*experiments, from the config's "
                                          r"\"experiments\".*is excluded from calibration"):
         pull_for_fit("hb", cfg, path, tmp_path / "out", env={})
 

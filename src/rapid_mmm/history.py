@@ -27,6 +27,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from . import __version__
+from .textfiles import write_text
 
 SCHEMA_VERSION = 1
 
@@ -112,7 +113,7 @@ def write_record(rec: dict, runs_dir: str | Path) -> Path:
     short = hashlib.sha256(body.encode("utf-8")).hexdigest()[:8]
     stamp = rec["timestamp"].replace(":", "").replace("-", "")
     path = runs / f"{stamp}_{_slug(rec['model_name'])}_{short}.json"
-    path.write_text(body, encoding="utf-8", newline="\n")
+    write_text(path, body)
     return path
 
 
@@ -133,7 +134,14 @@ def record_run(out_dir: str | Path, *, engine: str, engine_version: str | None =
         return write_record(rec, runs_dir_for(out_dir, env))
     except Exception as e:  # history is a record, not part of the export
         import warnings
-        warnings.warn(f"run history not recorded: {e}", stacklevel=2)
+        from .errors import user_message
+        warnings.warn(user_message(
+            what=f"run history not recorded: {e}",
+            why="the export itself is written; only its entry in the run history failed.",
+            next_step=("check that the runs folder (the MMM_RUNS folder, or 'runs' beside "
+                       "the export's folder) can be written to, or set MMM_RUNS=off to "
+                       "stop recording.")),
+            stacklevel=2)
         return None
 
 

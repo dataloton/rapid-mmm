@@ -23,13 +23,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
+from .errors import UserValueError, require_extra, user_message
 from .health_rules import apply_standard
 from .history import record_run
+from .textfiles import write_text
 from .export_common import (  # noqa: F401  (re-exported for existing imports)
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
@@ -98,26 +101,46 @@ def parse_calibration(tests: list | None) -> list[dict]:
     if not tests:
         return []
     if not isinstance(tests, list):
-        raise ValueError("calibration must be a list of lift tests")
+        raise UserValueError(
+            what="calibration must be a list of lift tests.",
+            why=f"the config's calibration is a {type(tests).__name__}, not a list.",
+            next_step=('write it as [{"channel": ..., "roi": ..., "standard_error": ..., '
+                       '"start_date": ..., "end_date": ..., "total_spend": ...}].'))
     out = []
     for i, t in enumerate(tests):
         where = f"calibration[{i}]"
         missing = [k for k in ("channel", "roi", "standard_error", "start_date",
                                "end_date", "total_spend") if k not in t]
         if missing:
-            raise ValueError(f"{where} is missing {', '.join(missing)}")
+            raise UserValueError(
+                what=f"{where} is missing {', '.join(missing)}.",
+                why=("each lift test needs channel, roi, standard_error, start_date, "
+                     "end_date and total_spend."),
+                next_step=f"add {', '.join(missing)} to {where} in the fit config.")
         se, spend = float(t["standard_error"]), float(t["total_spend"])
         if se <= 0:
-            raise ValueError(f"{where}.standard_error must be positive")
+            raise UserValueError(
+                what=f"{where}.standard_error must be positive, got {se}.",
+                why="it sets how much the test is trusted, and zero or less means nothing.",
+                next_step="give the test's standard error from its readout, above 0.")
         if spend <= 0:
-            raise ValueError(f"{where}.total_spend must be positive")
+            raise UserValueError(
+                what=f"{where}.total_spend must be positive, got {spend}.",
+                why="the test's ROI is spread over the spend on the channel during the test.",
+                next_step="give the channel's spend during the test, above 0.")
         start = _parse_date(t["start_date"], f"{where}.start_date")
         end = _parse_date(t["end_date"], f"{where}.end_date")
         if start > end:
-            raise ValueError(f"{where} ends before it starts")
+            raise UserValueError(
+                what=f"{where} ends before it starts ({start} to {end}).",
+                why="a test runs from its start_date to a later end_date.",
+                next_step="swap the two dates, or correct the one that's wrong.")
         kpi_type = t.get("kpi_type", "revenue")
         if kpi_type not in ("revenue", "non-revenue"):
-            raise ValueError(f"{where}.kpi_type must be 'revenue' or 'non-revenue'")
+            raise UserValueError(
+                what=f"{where}.kpi_type must be 'revenue' or 'non-revenue', got {kpi_type!r}.",
+                why="Meridian reads a test's roi as revenue or as incremental KPI per unit of spend.",
+                next_step="set kpi_type to 'revenue' or 'non-revenue', or leave it out for revenue.")
         out.append({"channel": str(t["channel"]), "experiment_roi": float(t["roi"]),
                     "standard_error": se, "start_date": start, "end_date": end,
                     "total_spend": spend, "kpi_type": kpi_type})
@@ -739,7 +762,7 @@ def regrade_export(export_dir: str | Path, *, date: str, reason: str = REGRADE_R
             "original_verdict": before, "new_verdict": after}
     fixed["regraded"] = list(health.get("regraded") or []) + [note]
     info["health"] = fixed
-    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(p, json.dumps(info, indent=2) + "\n")
     return note
 
 
@@ -786,6 +809,7 @@ def fit(config: dict):
 
 def build_model(config: dict):
     """The Meridian model a fit config describes, before any sampling."""
+    require_extra("meridian", "rapid-mmm-fit")
     from meridian.data import load
     from meridian.model import model, spec
 
@@ -806,7 +830,10 @@ def build_model(config: dict):
     ad_prior = spec_kwargs.pop("adstock_prior", None)
     if config.get("exclude_geo_weeks"):
         if holdout:
-            raise ValueError("exclude_geo_weeks and holdout both set Meridian's holdout: use one")
+            raise UserValueError(
+                what="exclude_geo_weeks and holdout are both set in the fit config.",
+                why="both set Meridian's holdout, and it takes only one.",
+                next_step="use one: remove holdout, or remove exclude_geo_weeks.")
         spec_kwargs["holdout"] = _mask_spec(mask_groups(config["exclude_geo_weeks"],
                                                         [str(g) for g in data.geo.values]))
     elif holdout:
@@ -817,8 +844,11 @@ def build_model(config: dict):
         spec_kwargs.setdefault("media_prior_type", "roi")
     if config.get("roi_priors"):
         if tests:
-            raise ValueError("roi_priors (converted) and calibration (lift / spend) both set "
-                             "the ROI prior: use one")
+            raise UserValueError(
+                what="roi_priors (converted) and calibration (lift / spend) are both set.",
+                why="both set the ROI prior, and a channel takes only one.",
+                next_step=("use one: remove calibration, or remove roi_priors (and "
+                           'calibration_method "experiment_prediction", which writes them).'))
         import numpy as np
         from meridian import backend
         from meridian.model import prior_distribution
@@ -870,11 +900,20 @@ def meridian_roi_prior(media_channels: list[str], roi_priors: list[dict],
     for p in roi_priors:
         ch, pr = str(p["channel"]), p["roi_prior"]
         if ch not in media_channels:
-            raise ValueError(f"roi_priors names {ch!r}, not a media channel: {', '.join(media_channels)}")
+            raise UserValueError(
+                what=f"roi_priors names {ch!r}, not a media channel: {', '.join(media_channels)}.",
+                why="an ROI prior is set only on the model's media channels.",
+                next_step=f"use one of {', '.join(media_channels)}, or remove the entry for {ch!r}.")
         if ch in given:
-            raise ValueError(f"roi_priors gives {ch!r} twice")
+            raise UserValueError(
+                what=f"roi_priors gives {ch!r} twice.",
+                why="a channel takes one ROI prior.",
+                next_step=f"keep one roi_priors entry for {ch!r}.")
         if not float(pr["sigma"]) > 0:
-            raise ValueError(f"roi_priors[{ch}].sigma must be positive")
+            raise UserValueError(
+                what=f"roi_priors[{ch}].sigma must be positive, got {pr['sigma']}.",
+                why="sigma is the LogNormal prior's spread on the log scale.",
+                next_step=f"give roi_priors[{ch}] a sigma above 0.")
         given[ch] = (float(pr["mu"]), float(pr["sigma"]))
     mu = [given.get(c, (d_mu, d_sigma))[0] for c in media_channels]
     sigma = [given.get(c, (d_mu, d_sigma))[1] for c in media_channels]
@@ -903,23 +942,38 @@ def roi_prior_components(media_channels: list[str], roi_priors: list[dict],
     for p in roi_priors:
         ch, pr = str(p["channel"]), dict(p["roi_prior"])
         if ch not in media_channels:
-            raise ValueError(f"roi_priors names {ch!r}, not a media channel: {', '.join(media_channels)}")
+            raise UserValueError(
+                what=f"roi_priors names {ch!r}, not a media channel: {', '.join(media_channels)}.",
+                why="an ROI prior is set only on the model's media channels.",
+                next_step=f"use one of {', '.join(media_channels)}, or remove the entry for {ch!r}.")
         if ch in given:
-            raise ValueError(f"roi_priors gives {ch!r} twice")
+            raise UserValueError(
+                what=f"roi_priors gives {ch!r} twice.",
+                why="a channel takes one ROI prior.",
+                next_step=f"keep one roi_priors entry for {ch!r}.")
         fam = pr.get("distribution", "LogNormal")
         if fam == "LogNormal":
             if not float(pr["sigma"]) > 0:
-                raise ValueError(f"roi_priors[{ch}].sigma must be positive")
+                raise UserValueError(
+                    what=f"roi_priors[{ch}].sigma must be positive, got {pr['sigma']}.",
+                    why="sigma is the LogNormal prior's spread on the log scale.",
+                    next_step=f"give roi_priors[{ch}] a sigma above 0.")
             given[ch] = {"distribution": fam, "mu": float(pr["mu"]), "sigma": float(pr["sigma"])}
         elif fam == "TruncatedNormal":
             loc, scale, low, high = (float(pr[k]) for k in ("loc", "scale", "low", "high"))
             if not (scale > 0 and low >= 0 and high > low):
-                raise ValueError(f"roi_priors[{ch}]: a TruncatedNormal ROI prior needs scale > 0 "
-                                 "and 0 <= low < high")
+                raise UserValueError(
+                    what=(f"roi_priors[{ch}]: a TruncatedNormal ROI prior needs scale > 0 "
+                          f"and 0 <= low < high; got scale {scale}, low {low}, high {high}."),
+                    why="otherwise it isn't a distribution over non-negative ROIs.",
+                    next_step=f"correct scale, low and high in roi_priors for {ch}.")
             given[ch] = {"distribution": fam, "loc": loc, "scale": scale, "low": low, "high": high}
         else:
-            raise ValueError(f"roi_priors[{ch}]: distribution {fam!r} isn't built "
-                             "(LogNormal or TruncatedNormal)")
+            raise UserValueError(
+                what=f"roi_priors[{ch}]: distribution {fam!r} isn't built.",
+                why="Meridian's ROI priors here are LogNormal or TruncatedNormal only.",
+                next_step=('set "distribution" to "LogNormal" (mu, sigma) or "TruncatedNormal" '
+                           "(loc, scale, low, high), or leave it out for LogNormal."))
     return [given.get(c, d) for c in media_channels]
 
 
@@ -950,13 +1004,22 @@ def mask_groups(geo_weeks, geos=None) -> dict[str, list[str]]:
     out: dict[str, set[str]] = defaultdict(set)
     for item in geo_weeks or []:
         if not isinstance(item, (list, tuple)) or len(item) != 2:
-            raise ValueError(f"exclude_geo_weeks entries must be [geo, date], got {item!r}")
+            raise UserValueError(
+                what=f"exclude_geo_weeks entries must be [geo, date], got {item!r}.",
+                why="each excluded week is one region's week, named by its geo and date.",
+                next_step='write each entry as ["<geo>", "YYYY-MM-DD"].')
         geo, date = str(item[0]), _parse_date(item[1], "exclude_geo_weeks date")
         if geos is not None and geo not in set(geos):
-            raise ValueError(f"exclude_geo_weeks names geo {geo!r}, which isn't in the data")
+            raise UserValueError(
+                what=f"exclude_geo_weeks names geo {geo!r}, which isn't in the data.",
+                why="only the data's own geos can have weeks left out.",
+                next_step=f"use one of the data's geos: {', '.join(sorted(set(geos)))}.")
         out[geo].add(date)
     if not out:
-        raise ValueError("exclude_geo_weeks is empty")
+        raise UserValueError(
+            what="exclude_geo_weeks is empty.",
+            why="it is set but names no geo-week to leave out.",
+            next_step="list the [geo, date] weeks to leave out, or remove exclude_geo_weeks.")
     return {g: sorted(d) for g, d in sorted(out.items())}
 
 
@@ -1001,8 +1064,11 @@ def _calibrated_prior(data, tests: list[dict], spec_kwargs: dict):
     known = {str(c) for c in data.get_all_paid_channels()}
     unknown = sorted({t["channel"] for t in tests} - known)
     if unknown:
-        raise ValueError(f"calibration names channel(s) not in the data: {', '.join(unknown)}. "
-                         f"Paid channels are: {', '.join(sorted(known))}")
+        raise UserValueError(
+            what=f"calibration names channel(s) not in the data: {', '.join(unknown)}.",
+            why="a lift test sets the ROI prior of one of the model's paid channels.",
+            next_step=(f"use the paid channels' names. Paid channels are: "
+                       f"{', '.join(sorted(known))}."))
     builder_kwargs = {}
     if "max_lag" in spec_kwargs:
         builder_kwargs["max_lag"] = spec_kwargs["max_lag"]
@@ -1028,6 +1094,7 @@ def _calibrated_prior(data, tests: list[dict], spec_kwargs: dict):
 
 
 def load_model(path: str | Path):
+    require_extra("meridian", "rapid-mmm-export")
     path = str(path)
     if path.endswith((".binpb", ".txtpb", ".textproto")):
         from meridian.schema.serde import meridian_serde
@@ -1091,8 +1158,12 @@ def main_export(argv: list[str] | None = None) -> None:
               if args.config else None)
     if config and previous and fingerprints_differ(previous.get("data_fingerprint"),
                                                    data_fingerprint(config["csv_path"])):
-        raise SystemExit(f"{config['csv_path']} isn't the data the export in {args.out} was "
-                         "fitted on (its fingerprint differs); nothing was written.")
+        sys.exit(user_message(
+            what=(f"{config['csv_path']} isn't the data the export in {args.out} was fitted on "
+                  "(its fingerprint differs); nothing was written."),
+            why="a re-export must describe the data the saved model was fitted on.",
+            next_step=("pass --config with the fit config the model was fitted from, pointing "
+                       "at the same data file, or refit on the new data.")))
     _export(load_model(args.model), args)
     kept = carry_forward(args.out, previous)
     if kept:

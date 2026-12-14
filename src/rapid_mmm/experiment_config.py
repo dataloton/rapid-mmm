@@ -14,6 +14,7 @@ import math
 from collections import defaultdict
 from collections.abc import Mapping
 
+from .errors import UserValueError
 from .export_common import _parse_date
 
 ROI_ONLY_WARNING = (
@@ -42,40 +43,69 @@ def parse_pymc_calibration(tests: list | None) -> tuple[list[dict], list[str]]:
     if not tests:
         return [], []
     if not isinstance(tests, list):
-        raise ValueError("calibration must be a list of lift tests")
+        raise UserValueError(
+            what="the config's calibration must be a list of lift tests",
+            why=f"it is a {type(tests).__name__}, not a list.",
+            next_step=('write calibration as a list of objects, e.g. [{"channel": ..., '
+                       '"x": ..., "delta_x": ..., "delta_y": ..., "sigma": ...}].'))
     out, notes = [], []
     for i, t in enumerate(tests):
         where = f"calibration[{i}]"
         missing = [k for k in ("channel", "x", "delta_x") if k not in t]
         if missing:
-            raise ValueError(f"{where} is missing {', '.join(missing)} (PyMC-Marketing "
-                             "lift tests need the pre-test spend level x and the spend "
-                             "change delta_x from the test)")
+            raise UserValueError(
+                what=f"{where} is missing {', '.join(missing)}.",
+                why=("PyMC-Marketing lift tests need the pre-test spend level x and the "
+                     "spend change delta_x from the test."),
+                next_step=f"add {', '.join(missing)} to {where}, taken from the test's design.")
         x, dx = float(t["x"]), float(t["delta_x"])
         if x < 0:
-            raise ValueError(f"{where}.x must be >= 0")
+            raise UserValueError(
+                what=f"{where}.x must be >= 0; it is {x}.",
+                why="x is the spend level per period before the test, which can't be negative.",
+                next_step=f"set {where}.x to the channel's spend per period before the test.")
         if dx == 0:
-            raise ValueError(f"{where}.delta_x must not be 0")
+            raise UserValueError(
+                what=f"{where}.delta_x must not be 0.",
+                why="a lift test measures the effect of a spend change, so the change can't be zero.",
+                next_step=(f"set {where}.delta_x to the test's spend change per period "
+                           "(negative for a cut or go-dark), or remove the test."))
         has_lift = "delta_y" in t or "sigma" in t
         has_roi = "roi" in t or "standard_error" in t
         if has_lift and has_roi:
-            raise ValueError(f"{where}: give delta_y and sigma, or roi and "
-                             "standard_error, not both")
+            raise UserValueError(
+                what=f"{where}: give delta_y and sigma, or roi and standard_error, not both.",
+                why="the test's result must come from one source, so the two forms can't disagree.",
+                next_step=(f"keep delta_y and sigma (preferred) and remove roi and "
+                           f"standard_error from {where}, or the other way round."))
         if has_lift:
             if "delta_y" not in t or "sigma" not in t:
-                raise ValueError(f"{where} needs both delta_y and sigma")
+                raise UserValueError(
+                    what=f"{where} needs both delta_y and sigma; one of them is missing.",
+                    why="a lift test needs the measured change in the outcome and its standard deviation.",
+                    next_step=f"add the missing one of delta_y and sigma to {where}.")
             dy, sigma, source = float(t["delta_y"]), float(t["sigma"]), "lift"
         elif has_roi:
             if "roi" not in t or "standard_error" not in t:
-                raise ValueError(f"{where} needs both roi and standard_error")
+                raise UserValueError(
+                    what=f"{where} needs both roi and standard_error; one of them is missing.",
+                    why="an ROI is converted to a lift together with its standard error.",
+                    next_step=f"add the missing one of roi and standard_error to {where}.")
             dy = float(t["roi"]) * dx
             sigma = float(t["standard_error"]) * abs(dx)
             source = "roi"
             notes.append(ROI_ONLY_WARNING.format(where=where, channel=t["channel"]))
         else:
-            raise ValueError(f"{where} needs delta_y and sigma (or roi and standard_error)")
+            raise UserValueError(
+                what=f"{where} needs delta_y and sigma (or roi and standard_error).",
+                why="without them the test gives no result to calibrate with.",
+                next_step=(f"add the test's measured outcome change delta_y and its standard "
+                           f"deviation sigma to {where}."))
         if sigma <= 0:
-            raise ValueError(f"{where}: sigma (or standard_error) must be positive")
+            raise UserValueError(
+                what=f"{where}: sigma (or standard_error) must be positive; it is {sigma}.",
+                why="it is the test's uncertainty, and a test is never exact.",
+                next_step=f"set {where}'s sigma (or standard_error) from the test's readout.")
         row = {"channel": str(t["channel"]), "x": x, "delta_x": dx, "delta_y": dy,
                "sigma": sigma, "experiment_roi": dy / dx,
                "standard_error": sigma / abs(dx), "input": source}
@@ -85,7 +115,11 @@ def parse_pymc_calibration(tests: list | None) -> tuple[list[dict], list[str]]:
             if key in t:
                 row[key] = _parse_date(t[key], f"{where}.{key}")
         if row.get("start_date") and row.get("end_date") and row["start_date"] > row["end_date"]:
-            raise ValueError(f"{where} ends before it starts")
+            raise UserValueError(
+                what=(f"{where} ends before it starts ({row['start_date']} to "
+                      f"{row['end_date']})."),
+                why="a test's end_date must be on or after its start_date.",
+                next_step=f"check {where}.start_date and end_date; they may be swapped.")
         out.append(row)
     return out, notes
 
@@ -114,22 +148,48 @@ def parse_experiment_calibration(tests: list | None, channels) -> list[dict]:
     for i, t in enumerate(tests or []):
         where = f"experiment_calibration[{i}]"
         if not isinstance(t, dict):
-            raise ValueError(f"{where} must be an object")
+            raise UserValueError(
+                what=f"{where} must be an object; it is a {type(t).__name__}.",
+                why="each in-model experiment is described by named fields.",
+                next_step=(f'write {where} as {{"channel": ..., "start_date": ..., "weeks": ..., '
+                           '"delta_x": {geo: change}, "lift": ..., "sigma": ...}.'))
         for k in ("channel", "start_date", "weeks", "delta_x", "lift", "sigma"):
             if k not in t:
-                raise ValueError(f"{where} needs {k!r}")
+                raise UserValueError(
+                    what=f"{where} needs {k!r}.",
+                    why=("an in-model experiment needs channel, start_date, weeks, delta_x, "
+                         "lift and sigma."),
+                    next_step=f"add {k!r} to {where} from the test's design and readout.")
         if t["channel"] not in channels:
-            raise ValueError(f"{where} names unknown channel {t['channel']!r}")
+            raise UserValueError(
+                what=f"{where} names unknown channel {t['channel']!r}.",
+                why="the experiment's channel must be one of the model's channels.",
+                next_step=(f"use one of {', '.join(map(str, channels))}, or add the channel "
+                           "to the config."))
         weeks = int(t["weeks"])
         measured = int(t.get("measured_weeks", weeks))
         if weeks < 1 or measured < weeks:
-            raise ValueError(f"{where}: weeks must be >= 1 and measured_weeks >= weeks")
+            raise UserValueError(
+                what=(f"{where}: weeks must be >= 1 and measured_weeks >= weeks "
+                      f"(weeks {weeks}, measured_weeks {measured})."),
+                why=("weeks counts the weeks with the spend change; measured_weeks counts "
+                     "those plus any cool-down weeks the lift covers, so it can't be shorter."),
+                next_step=(f"set {where}.weeks to the test's length and measured_weeks to the "
+                           "weeks its lift was measured over (or leave it out to use weeks)."))
         dx = {str(g): float(v) for g, v in dict(t["delta_x"]).items() if float(v) != 0}
         if not dx:
-            raise ValueError(f"{where}: delta_x changes no geo's spend")
+            raise UserValueError(
+                what=f"{where}: delta_x changes no geo's spend (every change is 0).",
+                why="the experiment is simulated as the data less the spend change, so it needs one.",
+                next_step=(f"set {where}.delta_x to each treated geo's weekly spend change, "
+                           "e.g. {\"north\": -1500}."))
         sigma, lift = float(t["sigma"]), float(t["lift"])
         if not (math.isfinite(sigma) and sigma > 0 and math.isfinite(lift)):
-            raise ValueError(f"{where}: lift must be finite and sigma positive")
+            raise UserValueError(
+                what=(f"{where}: lift must be finite and sigma positive "
+                      f"(lift {lift}, sigma {sigma})."),
+                why="lift is the measured effect and sigma its uncertainty, which is never zero.",
+                next_step=f"copy {where}'s lift and sigma from the test's readout.")
         out.append({"channel": t["channel"],
                     "start_date": _parse_date(t["start_date"], f"{where}.start_date"),
                     "weeks": weeks, "measured_weeks": measured, "delta_x": dx,
@@ -142,7 +202,10 @@ def flag(config: Mapping, key: str) -> bool:
     """A true/false config switch, false when absent."""
     v = config.get(key, False)
     if not isinstance(v, bool):
-        raise ValueError(f"{key} must be true or false, got {v!r}")
+        raise UserValueError(
+            what=f"{key} must be true or false, got {v!r}.",
+            why="it is a switch, and a text or number value could be read either way.",
+            next_step=f"set {key} to true or false (JSON booleans, without quotes), or remove it.")
     return v
 
 

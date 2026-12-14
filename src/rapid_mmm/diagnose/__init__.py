@@ -10,6 +10,9 @@ import argparse
 import json
 from pathlib import Path
 
+from ..errors import UserFacingError, require_extra
+from ..textfiles import write_text
+
 VERDICTS = ("ready", "ready with caution", "not ready")
 MAX_SUMMARY_FINDINGS = 7
 
@@ -38,6 +41,7 @@ def diagnose(config: str | Path, *, experiments: str | Path | None = None,
              currency: str | None = None, readiness: str | Path | None = None) -> dict:
     """``readiness``: the readiness questionnaire's file (default:
     readiness.json in the config's folder)."""
+    require_extra("diagnose", "The data-readiness diagnosis")   # before numpy and pandas load
     from ..calibrate import portable_path
     from . import checks as ck
     from . import panel
@@ -64,14 +68,21 @@ def diagnose(config: str | Path, *, experiments: str | Path | None = None,
 def anomaly_events(config: str | Path) -> list[dict]:
     """The anomaly events diagnose_data flags (not those a declared driver
     explains), for design_experiment's check."""
+    require_extra("diagnose", "The anomaly check")   # before numpy and pandas load
     from . import checks as ck
 
     p = ck.load(config)
     return ck.anomaly_check(p)[0]["details"].get("events") or []
 
 
-class DataNotReady(SystemExit):
-    pass
+class DataNotReady(UserFacingError, SystemExit):
+    """Strict data mode refused a fit. A SystemExit, so the fit command stops
+    with the message (exit status 1); ``code`` carries the three-part text,
+    since SystemExit's own __init__ isn't reached through UserFacingError's."""
+
+    def __init__(self, *, what: str, why: str, next_step: str):
+        super().__init__(what=what, why=why, next_step=next_step)
+        self.code = self.message
 
 
 def require_ready(config: str | Path, out_dir: str | Path | None = None, *,
@@ -82,11 +93,16 @@ def require_ready(config: str | Path, out_dir: str | Path | None = None, *,
     res = diagnose(config, currency=currency)
     if out_dir:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
-        (Path(out_dir) / "diagnosis.json").write_text(json.dumps(res, indent=1, default=str) + "\n",
-                                                      encoding="utf-8", newline="\n")
+        write_text(Path(out_dir) / "diagnosis.json", json.dumps(res, indent=1, default=str) + "\n")
     if res["verdict"] == "not ready":
-        raise DataNotReady("Strict data mode: the data are not ready to model, so the fit was not run.\n"
-                           + "\n".join(res["summary"]))
+        saved = f" (diagnosis.json in {out_dir} has the details)" if out_dir else ""
+        raise DataNotReady(
+            what="Strict data mode: the data are not ready to model, so the fit was not run.\n"
+                 + "\n".join(res["summary"]),
+            why=("the data checks found problems that would make the fit's results misleading "
+                 "(the verdict is \"not ready\")."),
+            next_step=(f"fix the problems listed above{saved} and run the fit again, or drop --strict-data (and \"data_readiness\": "
+                       "\"strict\" in the config) to fit anyway."))
     return res
 
 
@@ -101,5 +117,5 @@ def main(argv: list[str] | None = None) -> None:
     res = diagnose(a.config, experiments=a.experiments, currency=a.currency, readiness=a.readiness)
     text = json.dumps(res, indent=1, default=str) + "\n"
     if a.out:
-        Path(a.out).write_text(text, encoding="utf-8", newline="\n")
+        write_text(a.out, text)
     print("\n".join(res["summary"]))

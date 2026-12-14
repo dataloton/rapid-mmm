@@ -238,12 +238,26 @@ def test_server_imports_no_numpy_meridian_pymc_statsmodels_or_r():
     """The server loads every sample (Robyn's, the ARIMA benchmark and MTA
     included), compares them, cross-checks MTA and optimises with each
     objective without numpy, statsmodels, PyMC, Meridian or R."""
+    import os
+    from pathlib import Path
     code = ("import sys, rapid_mmm.server as s; s.get_models(); s.compare_models(); "
             "s.get_model_health(); s.get_mta_crosscheck(); "
             "s.optimize_budget(objective='p10', min_prob_gain=0.8, model='robyn'); "
             f"print([m for m in {HEAVY!r} if m in sys.modules])")
+    # Sample A, with its benchmark and MTA (v0.12: no longer the default).
+    env = {k: v for k, v in os.environ.items() if k != "MMM_MODELS"}
+    env["MMM_DATA_DIR"] = str(Path(__file__).resolve().parents[1] / "data")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
-                         check=True).stdout.strip()
+                         check=True, env=env).stdout.strip()
+    assert out == "[]"
+    # The default sample (business C, four engines, no MTA) too.
+    code = ("import sys, rapid_mmm.server as s; s.get_models(); s.list_models(); s.compare_models(); "
+            "[s.get_model_health(model=m) for m in s.get_models().names]; "
+            "s.optimize_budget(objective='p10', min_prob_gain=0.8, model='hb'); "
+            f"print([m for m in {HEAVY!r} if m in sys.modules])")
+    env.pop("MMM_DATA_DIR")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
+                         check=True, env=env).stdout.strip()
     assert out == "[]"
 
 

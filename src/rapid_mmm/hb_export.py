@@ -50,6 +50,15 @@ from collections import defaultdict
 from pathlib import Path, PureWindowsPath
 
 from .calibrate import pull_for_fit, stamp
+from .errors import (
+    InternalError,
+    MissingExtra,
+    UserFileNotFoundError,
+    UserValueError,
+    install_command,
+    missing_extra,
+    require_extra,
+)
 from .history import record_run
 from .export_common import (
     CONTRACTION_DRAWS,
@@ -72,6 +81,7 @@ from .experiment_config import (
 from .experiment_config import flag as _flag
 from .health_rules import fit_checks as _checks
 from .health_rules import rhat_summary as shared_rhat_summary
+from .textfiles import write_text
 
 SATURATIONS = ("logistic", "hill")
 MIN_PYMC = (5, 10)
@@ -87,8 +97,8 @@ EXPERIMENT_HOLDOUT_LEAK = (
     "readout (the outcome in held-out weeks) went into the fit (experiment_holdout_overlap).")
 
 
-class PyMCNotAvailable(ImportError):
-    pass
+class PyMCNotAvailable(MissingExtra):
+    """PyMC is missing, too old, or lacks an argument the hb engine uses."""
 
 
 # ------------------------------------------------------- config (stdlib)
@@ -104,77 +114,140 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
 
     for key in ("csv_path", "date_column", "target_column"):
         if not config.get(key):
-            raise ValueError(f"hb config needs {key!r}")
+            raise UserValueError(
+                what=f"hb config needs {key!r}; it is missing or empty.",
+                why="an hb fit needs csv_path, date_column and target_column to read its data.",
+                next_step=f"add {key!r} to the fit config.")
     columns: dict[str, tuple[str, str | None]] = {}
     for col, ch in (config.get("channel_columns") or {}).items():
         columns[col] = (str(ch), None)
     cr = config.get("creatives") or {}
     for col, pair in (cr.get("spend_columns") or {}).items():
         if col in columns:
-            raise ValueError(f"column {col!r} is both a channel and a creative column")
+            raise UserValueError(
+                what=f"column {col!r} is both a channel and a creative column.",
+                why="each spend column must be counted once, as a channel's or a creative's spend.",
+                next_step=(f"remove {col!r} from channel_columns or from "
+                           "creatives.spend_columns."))
         if not (isinstance(pair, (list, tuple)) and len(pair) == 2):
-            raise ValueError(f"creatives.spend_columns[{col!r}] must be [channel, creative]")
+            raise UserValueError(
+                what=f"creatives.spend_columns[{col!r}] must be [channel, creative]; got {pair!r}.",
+                why="each creative spend column names its channel and the creative.",
+                next_step=f'write it as "{col}": ["<channel>", "<creative>"].')
         columns[col] = (str(pair[0]), str(pair[1]))
     if not columns:
-        raise ValueError("hb config needs channel_columns and/or creatives.spend_columns")
+        raise UserValueError(
+            what="hb config needs channel_columns and/or creatives.spend_columns; it has neither.",
+            why="the model needs at least one spend column to measure.",
+            next_step=('add channel_columns, mapping each spend column to its channel, e.g. '
+                       '{"tv_spend": "tv"}.'))
     by_channel: dict[str, list[str]] = defaultdict(list)
     for col, (ch, crv) in columns.items():
         by_channel[ch].append(col)
     for ch, cols in by_channel.items():
         kinds = {columns[c][1] is None for c in cols}
         if len(kinds) > 1:
-            raise ValueError(f"channel {ch!r} has both a channel column and creative columns; "
-                             "give its spend either way, not both")
+            raise UserValueError(
+                what=(f"channel {ch!r} has both a channel column and creative columns "
+                      f"({', '.join(cols)})."),
+                why="its spend would be counted twice; give its spend either way, not both.",
+                next_step=(f"keep {ch!r} in channel_columns or in creatives.spend_columns, "
+                           "not in both."))
         if kinds == {True} and len(cols) > 1:
-            raise ValueError(f"channel {ch!r} has several channel columns; use creatives")
+            raise UserValueError(
+                what=f"channel {ch!r} has several channel columns ({', '.join(cols)}).",
+                why="a channel has one spend column; split spend goes in creatives.",
+                next_step=(f"use creatives: list each of {ch!r}'s columns under "
+                           "creatives.spend_columns as [channel, creative], or map each "
+                           "column to its own channel."))
     creatives = [columns[c][1] for c in columns if columns[c][1] is not None]
     if len(set(creatives)) != len(creatives):
-        raise ValueError("creative names must be unique")
+        dupes = sorted({c for c in creatives if creatives.count(c) > 1})
+        raise UserValueError(
+            what=f"creative names must be unique; repeated: {', '.join(dupes)}.",
+            why="results are reported per creative, so two creatives can't share a name.",
+            next_step="give each creative in creatives.spend_columns its own name.")
 
     channels = sorted(by_channel)
     pairs = []
     for p in config.get("interactions") or []:
         if not (isinstance(p, (list, tuple)) and len(p) == 2):
-            raise ValueError(f"each interaction is a pair of channels, got {p!r}")
+            raise UserValueError(
+                what=f"each interaction is a pair of channels, got {p!r}.",
+                why="a synergy term links exactly two channels.",
+                next_step='write interactions as a list of pairs, e.g. [["tv", "search"]].')
         a, b = str(p[0]), str(p[1])
         for c in (a, b):
             if c not in by_channel:
-                raise ValueError(f"interaction names unknown channel {c!r}")
+                raise UserValueError(
+                    what=f"interaction names unknown channel {c!r}.",
+                    why="an interaction's channels must be the model's channels.",
+                    next_step=f"use channels from the config: {', '.join(channels)}.")
         if a == b:
-            raise ValueError(f"an interaction needs two different channels, got {a!r} twice")
+            raise UserValueError(
+                what=f"an interaction needs two different channels, got {a!r} twice.",
+                why="a synergy is between two channels; a channel with itself is its own curve.",
+                next_step=f"pair {a!r} with another channel, or remove the interaction.")
         if {a, b} in [set(q) for q in pairs]:
-            raise ValueError(f"interaction {a} x {b} is declared twice")
+            raise UserValueError(
+                what=f"interaction {a} x {b} is declared twice.",
+                why="each pair gets one synergy term, whichever order it's written in.",
+                next_step=f"remove the second {a} x {b} entry from interactions.")
         pairs.append((a, b))
 
     spec_in = config.get("model_spec") or {}
     sat = spec_in.get("saturation", "logistic")
     if sat not in SATURATIONS:
-        raise ValueError(f"model_spec.saturation must be one of {SATURATIONS}, got {sat!r}")
+        raise UserValueError(
+            what=f"model_spec.saturation must be one of {SATURATIONS}, got {sat!r}.",
+            why="hb fits those saturation curves only.",
+            next_step=f"set model_spec.saturation to one of {', '.join(SATURATIONS)}.")
     l_max = int(spec_in.get("l_max", 8))
     if not 1 <= l_max <= 52:
-        raise ValueError("model_spec.l_max must be between 1 and 52 weeks")
+        raise UserValueError(
+            what=f"model_spec.l_max must be between 1 and 52 weeks; it is {l_max}.",
+            why="l_max is how many weeks carryover lasts, from 1 week to a year.",
+            next_step="set model_spec.l_max between 1 and 52 (the default is 8).")
     k = int(spec_in.get("yearly_seasonality", 2))
     if k < 0:
-        raise ValueError("model_spec.yearly_seasonality must be >= 0")
+        raise UserValueError(
+            what=f"model_spec.yearly_seasonality must be >= 0; it is {k}.",
+            why="it counts the yearly Fourier terms, so 0 turns them off.",
+            next_step="set model_spec.yearly_seasonality to 0 or more (the default is 2).")
     gsd = float(spec_in.get("interaction_prior_sd", 0.1))
     if gsd <= 0:
-        raise ValueError("model_spec.interaction_prior_sd must be positive")
+        raise UserValueError(
+            what=f"model_spec.interaction_prior_sd must be positive; it is {gsd}.",
+            why="it is the spread of the synergy prior.",
+            next_step="set model_spec.interaction_prior_sd above 0 (the default is 0.1).")
 
     period = config.get("analysis_period")
     if period is not None:
         if not (isinstance(period, (list, tuple)) and len(period) == 2):
-            raise ValueError("analysis_period must be [start, end]")
+            raise UserValueError(
+                what=f"analysis_period must be [start, end]; got {period!r}.",
+                why="the analysis period is one date range.",
+                next_step='write it as ["YYYY-MM-DD", "YYYY-MM-DD"], or leave it out for all weeks.')
         period = [_parse_date(period[0], "analysis_period"),
                   _parse_date(period[1], "analysis_period")]
         if period[0] > period[1]:
-            raise ValueError("analysis_period starts after it ends")
+            raise UserValueError(
+                what=f"analysis_period starts after it ends ({period[0]} to {period[1]}).",
+                why="the start date must be on or before the end date.",
+                next_step="swap the two dates in analysis_period.")
     holdout = parse_holdout(config.get("holdout"))
     if holdout is not None and "dates" not in holdout:
-        raise ValueError("hb needs a date holdout ({'dates': [[start, end], ...]})")
+        raise UserValueError(
+            what="hb needs a date holdout ({'dates': [[start, end], ...]}).",
+            why="hb holds out whole weeks, so carryover stays right; it has no random holdout.",
+            next_step=('set holdout to {"dates": [["YYYY-MM-DD", "YYYY-MM-DD"]]}, or remove it.'))
     tests, cal_notes = parse_pymc_calibration(config.get("calibration"))
     for t in tests:
         if t["channel"] not in by_channel:
-            raise ValueError(f"calibration names unknown channel {t['channel']!r}")
+            raise UserValueError(
+                what=f"calibration names unknown channel {t['channel']!r}.",
+                why="a lift test's channel must be one of the model's channels.",
+                next_step=f"use channels from the config: {', '.join(channels)}.")
     synergy_tests = parse_synergy_calibration(config.get("synergy_calibration"), pairs)
     experiments = parse_experiment_calibration(config.get("experiment_calibration"), by_channel)
     sampling = {"chains": 4, "draws": 1000, "tune": 1000,
@@ -231,18 +304,30 @@ def experiment_arrays(tests: list[dict], data: dict, allow_holdout: bool = False
         cols = [j for j, col in enumerate(data["spend_cols"])
                 if data["columns"][col][0] == t["channel"]]
         if any(data["columns"][data["spend_cols"][j]][1] is not None for j in cols):
-            raise ValueError(f"{where}: the channel has creative columns; an in-model "
-                             "experiment on a channel with creatives isn't built")
+            raise UserValueError(
+                what=f"{where}: the channel has creative columns.",
+                why="an in-model experiment on a channel with creatives isn't built.",
+                next_step=(f"leave this test out of experiment_calibration, or give "
+                           f"{t['channel']!r}'s spend as one channel column."))
         if t["start_date"] not in dates:
-            raise ValueError(f"{where}: start_date {t['start_date']} is not one of the data's weeks")
+            raise UserValueError(
+                what=f"{where}: start_date {t['start_date']} is not one of the data's weeks.",
+                why="the test is simulated week by week on the data's own weeks.",
+                next_step=(f"set start_date to the data's week that contains the test's first "
+                           f"day (the data runs {dates[0]} to {dates[-1]})."))
         t0 = dates.index(t["start_date"])
         if t0 + t["measured_weeks"] > len(dates):
-            raise ValueError(f"{where}: its measured weeks run past the data's last week; "
-                             "the data must cover the test and its cool-down")
+            raise UserValueError(
+                what=f"{where}: its measured weeks run past the data's last week ({dates[-1]}).",
+                why="the data must cover the test and its cool-down.",
+                next_step=("add the later weeks to the data, or shorten measured_weeks to the "
+                           "weeks the data covers."))
         missing = [g for g in t["delta_x"] if g not in geos]
         if missing:
-            raise ValueError(f"{where}: delta_x names geo(s) {missing} not in the data "
-                             f"({', '.join(geos)})")
+            raise UserValueError(
+                what=f"{where}: delta_x names geo(s) {missing} not in the data.",
+                why=f"the data's geos are {', '.join(geos)}.",
+                next_step="name delta_x's geos exactly as the data's geo column spells them.")
         gi = np.array([geos.index(g) for g in t["delta_x"]])
         tm = np.arange(t0, t0 + t["measured_weeks"])
         act = data["lagged"][:, cols].sum(axis=1)[:, gi]                     # L,Gt,T
@@ -253,14 +338,20 @@ def experiment_arrays(tests: list[dict], data: dict, allow_holdout: bool = False
             lag_d[lag, :, lag:] = d[:, :len(dates) - lag]
         cf = act + lag_d
         if np.any(cf[:, :, tm] < -1e-9):
-            raise ValueError(f"{where}: undoing the change gives negative spend; check delta_x's sign "
-                             "(the data's spend is the spend with the change)")
+            raise UserValueError(
+                what=f"{where}: undoing the change gives negative spend.",
+                why=("the data's spend is the spend with the change, so the model undoes "
+                     "delta_x to simulate the test; a cut written as an increase goes below zero."),
+                next_step=("check delta_x's sign: negative for a cut or go-dark, positive for "
+                           "an increase, and no larger than the spend in the test weeks."))
         in_holdout = bool((~np.asarray(data["train"], bool))[tm].any())
         if in_holdout and not allow_holdout:
-            raise ValueError(f"{where}: its measured weeks overlap the holdout, so its readout would "
-                             "leak held-out outcomes into the fit. Move the holdout, leave the test "
-                             'out, or set "experiment_holdout_overlap": true (the holdout is then '
-                             "marked not clean)")
+            raise UserValueError(
+                what=f"{where}: its measured weeks overlap the holdout.",
+                why="its readout would leak held-out outcomes into the fit.",
+                next_step=('move the holdout, leave the test out, or set '
+                           '"experiment_holdout_overlap": true (the holdout is then marked '
+                           "not clean)."))
         out.append({"c": c, "gi": gi, "tm": tm, "lag_act": act[:, :, tm], "lag_cf": cf[:, :, tm],
                     "sc": data["scale"][c, gi], "lift": t["lift"], "sigma": t["sigma"],
                     "in_holdout": in_holdout})
@@ -284,7 +375,7 @@ def experiment_lift(xp, data: dict, params: dict, test: dict, sats=None):
     for q, (a, b) in enumerate(data["interactions"]):
         if c in (a, b):
             if sats is None:
-                raise ValueError("the channel has a declared synergy: pass the saturated series")
+                raise InternalError("the channel has a declared synergy: pass the saturated series")
             other = b if a == c else a
             lift = lift + params["gamma"][q] * diff * sats[other][gi][:, tm]
     return (data["ymean"][gi][:, None] * lift).sum()
@@ -303,17 +394,26 @@ def parse_synergy_calibration(tests: list | None, pairs: list[tuple[str, str]]) 
         where = f"synergy_calibration[{i}]"
         for k in ("channels", "geos", "spend_a", "spend_b", "lift_per_week", "sigma_per_week"):
             if k not in t:
-                raise ValueError(f"{where} is missing {k}")
+                raise UserValueError(
+                    what=f"{where} is missing {k}.",
+                    why=("a factorial result needs channels, geos, spend_a, spend_b, "
+                         "lift_per_week and sigma_per_week."),
+                    next_step=f"add {k} to {where} from the registered test.")
         a, b = t["channels"]
         if (a, b) in pairs:
             flip = False
         elif (b, a) in pairs:
             flip = True
         else:
-            raise ValueError(f"{where}: {a} x {b} isn't a declared interaction; add it to "
-                             "interactions to calibrate it")
+            raise UserValueError(
+                what=f"{where}: {a} x {b} isn't a declared interaction.",
+                why="without a synergy term there's nothing to calibrate.",
+                next_step=f'add it to interactions to calibrate it: ["{a}", "{b}"].')
         if float(t["sigma_per_week"]) <= 0:
-            raise ValueError(f"{where}.sigma_per_week must be positive")
+            raise UserValueError(
+                what=f"{where}.sigma_per_week must be positive; it is {t['sigma_per_week']}.",
+                why="it is the test's uncertainty per week, which is never zero.",
+                next_step=f"copy {where}.sigma_per_week from the test's readout.")
         sa, sb = t["spend_a"], t["spend_b"]
         if flip:
             a, b, sa, sb = b, a, sb, sa
@@ -333,30 +433,52 @@ def read_panel(spec: dict) -> dict:
     with open(path, newline="", encoding="utf-8-sig") as f:
         raw = list(csv.DictReader(f))
     if not raw:
-        raise ValueError(f"{path} has no rows")
+        raise UserValueError(
+            what=f"{path} has no rows.",
+            why="the fit needs the weekly data, one row per geo and week.",
+            next_step="check csv_path points at the right file and that the file has data under its header.")
     date_col, target, geo_col = spec["date_column"], spec["target_column"], spec["geo_column"]
     needed = [date_col, target, *spec["controls"], *spec["columns"]] + ([geo_col] if geo_col else [])
     for col in needed:
         if col not in raw[0]:
-            raise ValueError(f"{path} has no column {col!r}")
+            raise UserValueError(
+                what=f"{path} has no column {col!r}.",
+                why="the fit config names it as a date, target, geo, control or spend column.",
+                next_step=(f"fix the column name in the config to match the file's header "
+                           f"({', '.join(raw[0])}), or add the column to the file."))
     cells: dict = {}
     for i, r in enumerate(raw, start=2):
         d = _parse_date(r[date_col], f"{path} line {i}")
         g = r[geo_col] if geo_col else "national"
         if (g, d) in cells:
-            raise ValueError(f"{path} line {i}: geo {g!r} and date {d} appear twice")
+            raise UserValueError(
+                what=f"{path} line {i}: geo {g!r} and date {d} appear twice.",
+                why="the data needs one row per geo and week.",
+                next_step="remove or merge the duplicate row (sum spend if it was split).")
         try:
             cells[(g, d)] = {c: float(r[c]) for c in [target, *spec["controls"], *spec["columns"]]}
         except ValueError as e:
-            raise ValueError(f"{path} line {i}: {e}") from None
+            raise UserValueError(
+                what=f"{path} line {i}: {e}.",
+                why="the target, control and spend columns must hold numbers.",
+                next_step=(f"fix the value on line {i}: no blanks, text or thousands "
+                           "separators (use 0 for no spend).")) from None
         for c in spec["columns"]:
             if cells[(g, d)][c] < 0:
-                raise ValueError(f"{path} line {i}: negative spend in {c!r}")
+                raise UserValueError(
+                    what=f"{path} line {i}: negative spend in {c!r}.",
+                    why="spend can't be negative.",
+                    next_step=f"fix {c!r} on line {i} to that week's spend, 0 or more.")
     geos = sorted({g for g, _ in cells})
     dates = sorted({d for _, d in cells})
     missing = [(g, d) for g in geos for d in dates if (g, d) not in cells]
     if missing:
-        raise ValueError(f"{path}: every geo needs every date; missing e.g. {missing[0]}")
+        raise UserValueError(
+            what=(f"{path}: every geo needs every date; missing e.g. {missing[0]} "
+                  f"({len(missing)} geo-weeks missing)."),
+            why="the model works on a full geo x week grid.",
+            next_step=("add the missing rows (with 0 spend where nothing ran), or drop the "
+                       "geos or weeks that are incomplete."))
 
     def grid(col):
         return [[cells[(g, d)][col] for d in dates] for g in geos]
@@ -441,12 +563,20 @@ def attribute_design(spec: dict, panel: dict) -> dict:
         with open(path, newline="", encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
         if not rows or "creative" not in rows[0]:
-            raise ValueError(f"{path} needs a 'creative' column, then one column per attribute")
+            raise UserValueError(
+                what=f"{path} needs a 'creative' column, then one column per attribute.",
+                why="it is empty or has no 'creative' column, so attributes can't be matched to creatives.",
+                next_step=("give creatives.attributes_csv a header row starting with 'creative', "
+                           "then one column per attribute, and one row per creative."))
         known = {n for n, _ in creatives}
         for r in rows:
             n = r["creative"].strip()
             if n not in known:
-                raise ValueError(f"{path} names creative {n!r}, which has no spend column")
+                raise UserValueError(
+                    what=f"{path} names creative {n!r}, which has no spend column.",
+                    why="attributes are matched to creatives named in creatives.spend_columns.",
+                    next_step=(f"fix the spelling to one of {', '.join(sorted(known))}, or "
+                               f"remove {n!r}'s row."))
             attrs[n] = {k: v.strip() for k, v in r.items()
                         if k not in ("creative", "channel") and not k.startswith(SCORE_PREFIX)
                         and v and v.strip()}
@@ -466,7 +596,12 @@ def attribute_design(spec: dict, panel: dict) -> dict:
                 levels[a[key]] += spend[n]
         ref = spec["creatives"]["reference_levels"].get(key) or max(levels, key=levels.get)
         if ref not in levels:
-            raise ValueError(f"reference level {ref!r} for {key!r} isn't used by any creative")
+            raise UserValueError(
+                what=f"reference level {ref!r} for {key!r} isn't used by any creative.",
+                why="attribute effects are measured against the reference level, so some creative must have it.",
+                next_step=(f"set creatives.reference_levels[{key!r}] to one of "
+                           f"{', '.join(sorted(levels))}, or leave it out to use the level "
+                           "with most spend."))
         for lvl in sorted(levels):
             if lvl == ref:
                 continue
@@ -596,7 +731,11 @@ def prepare(spec: dict, panel: dict) -> dict:
     if np.any(scale <= 0):
         bad = [f"{c} in {g}" for ci, c in enumerate(channels) for gi, g in enumerate(geos)
                if scale[ci, gi] <= 0]
-        raise ValueError(f"no spend at all for {', '.join(bad[:3])}: drop the channel or geo")
+        raise UserValueError(
+            what=f"no spend at all for {', '.join(bad[:3])}"
+                 + (f" (and {len(bad) - 3} more)" if len(bad) > 3 else "") + ".",
+            why="a channel's effect is scaled by its average spend in each geo, so it needs some spend there.",
+            next_step="drop the channel or geo from the data or the config.")
     if spec["controls"]:
         z = np.stack([np.asarray(panel["controls"][c], dtype=float) for c in spec["controls"]],
                      axis=-1)
@@ -617,17 +756,30 @@ def prepare(spec: dict, panel: dict) -> dict:
         for lo, hi in spec["holdout"]["dates"]:
             train &= ~np.array([lo <= d <= hi for d in dates])
         if train.sum() < T * 0.5:
-            raise ValueError("the holdout covers more than half the weeks")
+            raise UserValueError(
+                what=(f"the holdout covers more than half the weeks ({T - int(train.sum())} "
+                      f"of {T})."),
+                why="the model must be fitted on at least half the weeks.",
+                next_step="shorten the holdout's date ranges in the config.")
     # The outcome's scale comes from the training weeks only: held-out
     # outcomes must not reach the fit, even through a normalising constant.
     ymean = y[:, train].mean(axis=1)
     if np.any(ymean <= 0):
-        raise ValueError("every geo's average outcome must be positive")
+        bad = [g for g, m in zip(geos, ymean) if m <= 0]
+        raise UserValueError(
+            what=(f"every geo's average outcome must be positive; it isn't in "
+                  f"{', '.join(bad[:5])}."),
+            why="the outcome is scaled by each geo's average over the training weeks.",
+            next_step=("check target_column is the right column (revenue or sales), or drop "
+                       "the geos with no outcome."))
     if spec["analysis_period"]:
         lo, hi = spec["analysis_period"]
         period = np.array([lo <= d <= hi for d in dates])
         if not period.any():
-            raise ValueError("analysis_period covers none of the data's weeks")
+            raise UserValueError(
+                what=f"analysis_period covers none of the data's weeks ({lo} to {hi}).",
+                why=f"the data runs {dates[0]} to {dates[-1]}.",
+                next_step="set analysis_period inside the data's dates, or leave it out for all weeks.")
     else:
         period = np.ones(T, dtype=bool)
 
@@ -706,9 +858,15 @@ def plan_arrays(spec: dict, geos, dates, channels, train, x_ref, scale, ymean) -
 
     def cell(geo, date, key):
         if geo not in geos:
-            raise ValueError(f"{key} names geo {geo!r}, not in the data")
+            raise UserValueError(
+                what=f"{key} names geo {geo!r}, not in the data.",
+                why=f"the data's geos are {', '.join(geos)}.",
+                next_step=f"spell the geo in {key} exactly as the data's geo column does.")
         if date not in dates:
-            raise ValueError(f"{key} names week {date}, not in the data")
+            raise UserValueError(
+                what=f"{key} names week {date}, not in the data.",
+                why=f"its weeks must be the data's weeks ({dates[0]} to {dates[-1]}).",
+                next_step=f"use the date of the data's week in {key}.")
         return geos.index(geo), dates.index(date)
 
     # Excluded geo-weeks leave the likelihood only; they stay in the data and
@@ -744,18 +902,28 @@ def check_pymc():
     try:
         import pymc as pm
     except ImportError:
-        raise PyMCNotAvailable('The hb engine needs PyMC: pip install "rapid-mmm[hb]"') from None
+        e = missing_extra("hb", "The hb engine", missing="PyMC")
+        raise PyMCNotAvailable(extra="hb", what=e.what, why=e.why,
+                               next_step=e.next_step) from None
     import inspect
 
+    need = ".".join(map(str, MIN_PYMC))
     ver = tuple(int(p) for p in pm.__version__.split(".")[:2] if p.isdigit())
     if ver < MIN_PYMC:
-        raise PyMCNotAvailable(f"hb needs PyMC {'.'.join(map(str, MIN_PYMC))} or later; "
-                               f"found {pm.__version__}")
+        raise PyMCNotAvailable(
+            extra="hb",
+            what=f"hb needs PyMC {need} or later; found {pm.__version__}.",
+            why="the hb engine uses PyMC features added in that version.",
+            next_step=f"upgrade PyMC to {need} or later, e.g. {install_command('hb')} "
+                      "(add --upgrade to a pip command).")
     params = inspect.signature(pm.sample).parameters
     for name in ("draws", "tune", "chains", "target_accept", "random_seed"):
         if name not in params and not any(p.kind == p.VAR_KEYWORD for p in params.values()):
-            raise PyMCNotAvailable(f"pm.sample has no {name!r} argument in PyMC "
-                                   f"{pm.__version__}")
+            raise PyMCNotAvailable(
+                extra="hb",
+                what=f"pm.sample has no {name!r} argument in PyMC {pm.__version__}.",
+                why="the hb engine passes that argument to PyMC's sampler.",
+                next_step=f"install a supported PyMC ({need} or later): {install_command('hb')}.")
     return pm, "nuts_sampler" in params
 
 
@@ -864,8 +1032,11 @@ def build_model(data: dict):
         for i, test in enumerate(data["calibration"]):
             c = data["channels"].index(test["channel"])
             if len(data["geos"]) > 1 and not test.get("geo"):
-                raise ValueError(f"lift test {i + 1} ({test['channel']}) needs a geo: the "
-                                 "model has geos")
+                raise UserValueError(
+                    what=f"lift test {i + 1} ({test['channel']}) needs a geo: the model has geos.",
+                    why="a lift test is matched to one geo's curve when the data has several geos.",
+                    next_step=(f"add \"geo\" to calibration[{i}], one of "
+                               f"{', '.join(data['geos'])}."))
             g = data["geos"].index(test["geo"]) if test.get("geo") else 0
             sc = data["scale"][c, g]
 
@@ -888,7 +1059,11 @@ def build_model(data: dict):
             lift = 0
             for geo in test["geos"]:
                 if geo not in data["geos"]:
-                    raise ValueError(f"synergy test {i + 1} names geo {geo!r}, not in the data")
+                    raise UserValueError(
+                        what=f"synergy test {i + 1} names geo {geo!r}, not in the data.",
+                        why=f"the data's geos are {', '.join(data['geos'])}.",
+                        next_step=(f"spell synergy_calibration[{i}]'s geos exactly as the "
+                                   "data's geo column does."))
                 g = data["geos"].index(geo)
 
                 def ds(c, x, dx):
@@ -932,7 +1107,13 @@ def sample(model, sampling: dict, stats_out: dict | None = None):
                                       int(sampling["chains"]))
     if nuts != "pymc":
         if not has_sampler:
-            raise PyMCNotAvailable("this PyMC has no nuts_sampler argument; use 'pymc'")
+            raise PyMCNotAvailable(
+                extra="hb",
+                what=(f"sampling.nuts_sampler is {nuts!r}, but this PyMC has no nuts_sampler "
+                      "argument."),
+                why="only PyMC versions with that argument can hand sampling to another sampler.",
+                next_step=("set sampling.nuts_sampler to 'pymc' in the fit config, or upgrade "
+                           f"PyMC: {install_command('hb')}."))
         kw["nuts_sampler"] = nuts
     import time
     t0 = time.perf_counter()
@@ -1010,6 +1191,8 @@ def _engine() -> str:
 
 def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None) -> Path:
     """Fit and save everything rapid-mmm-export-hb needs in ``model_dir``."""
+    # Before numpy, PyMC or PyTensor load: a base install gets the install command.
+    require_extra("hb", "rapid-mmm-fit-hb")
     import numpy as np
 
     spec = parse_hb_config(config, base_dir)
@@ -1021,7 +1204,7 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
         from .priors import enforce, hb_prior_check
         report = hb_prior_check(data, seed=int(spec["sampling"]["seed"]))
         out.mkdir(parents=True, exist_ok=True)
-        (out / "prior_check.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        write_text(out / "prior_check.json", json.dumps(report, indent=1) + "\n")
         enforce(report)
     model = build_model(data)
     stats: dict = {}
@@ -1032,8 +1215,7 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
     meta = {"engine": _engine(), "config": config,
             "base_dir": relative_base_dir(base_dir, out),
             "diagnostics": diag, "data_fingerprint": data_fingerprint(spec["csv_path"])}
-    (out / "meta.json").write_text(json.dumps(meta, indent=2, default=str) + "\n",
-                                   encoding="utf-8")
+    write_text(out / "meta.json", json.dumps(meta, indent=2, default=str) + "\n")
     return out
 
 
@@ -1071,8 +1253,13 @@ def resolve_base_dir(saved: str | None, model_dir: str | Path) -> Path | None:
             cand = anc.joinpath(*parts[k:])
             if cand.is_dir():
                 return cand
-    raise FileNotFoundError(f"the saved model's config folder {saved} doesn't exist here, "
-                            f"and no part of it was found above {model}")
+    raise UserFileNotFoundError(
+        what=(f"the saved model's config folder {saved} doesn't exist here, and no part of it "
+              f"was found above {model}."),
+        why=("the export re-reads the fit's config and data, found from the folder saved in "
+             "the model's meta.json."),
+        next_step=("put the model folder back inside the checkout or project it was fitted in "
+                   "(so the config's folder is found above it), or refit with rapid-mmm-fit-hb."))
 
 
 def load_saved(model_dir: str | Path):
@@ -1084,8 +1271,12 @@ def load_saved(model_dir: str | Path):
         meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
         z = np.load(d / "posterior.npz")
     except FileNotFoundError as e:
-        raise FileNotFoundError(f"{d} isn't a folder written by rapid-mmm-fit-hb "
-                                f"({Path(e.filename).name} is missing)") from None
+        raise UserFileNotFoundError(
+            what=(f"{d} isn't a folder written by rapid-mmm-fit-hb "
+                  f"({Path(e.filename).name} is missing)."),
+            why="the export reads meta.json and posterior.npz from the saved model folder.",
+            next_step=("pass --model the folder rapid-mmm-fit-hb wrote (it holds meta.json "
+                       "and posterior.npz), or fit again with rapid-mmm-fit-hb.")) from None
     base = resolve_base_dir(meta.get("base_dir"), d)
     meta["base_dir"] = str(base) if base else None
     spec = parse_hb_config(meta["config"], meta["base_dir"])
@@ -1226,7 +1417,11 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     G, C = len(geos), len(channels)
     per = export_weeks(data)
     if not per.any():
-        raise ValueError("the analysis period has no training weeks: every week is held out")
+        raise UserValueError(
+            what="the analysis period has no training weeks: every week is held out.",
+            why="ROI and contributions are computed over the analysis period's training weeks only.",
+            next_step=("widen analysis_period beyond the holdout, or shorten the holdout, in "
+                       "the fit config."))
     ym = data["ymean"][:, None]
     mults = sorted({float(m) for m in multipliers if m > 0} | {1.0, MROI_MULTIPLIER})
     tail = (1 - ci_level) / 2
@@ -1615,17 +1810,33 @@ def model_version(post: dict, saturation: str) -> dict:
 def _saturation_prior(spec_in: dict, sat: str) -> str:
     v = spec_in.get("saturation_prior", "half_saturation" if sat == "logistic" else "lam")
     if v not in ("half_saturation", "lam"):
-        raise ValueError("model_spec.saturation_prior must be half_saturation or lam")
+        raise UserValueError(
+            what=f"model_spec.saturation_prior must be half_saturation or lam; got {v!r}.",
+            why="those are the two ways hb parameterises its saturation prior.",
+            next_step=("set model_spec.saturation_prior to \"half_saturation\" (the default "
+                       "for logistic) or \"lam\", or leave it out."))
     if v == "half_saturation" and sat != "logistic":
-        raise ValueError("saturation_prior half_saturation needs logistic saturation")
+        raise UserValueError(
+            what=f"saturation_prior half_saturation needs logistic saturation; saturation is {sat!r}.",
+            why="the half-saturation prior is defined on the logistic curve only.",
+            next_step=("set model_spec.saturation to \"logistic\", or set "
+                       "model_spec.saturation_prior to \"lam\"."))
     return v
 
 
 def _effect_prior(spec_in: dict, sat: str) -> str:
-    from .priors import effect_prior_kind
+    from .priors import PRIORS_DOCS, effect_prior_kind
     v = effect_prior_kind(spec_in)
     if v == "roi" and _saturation_prior(spec_in, sat) != "half_saturation":
-        raise ValueError("effect_prior roi needs the half-saturation logistic model")
+        raise UserValueError(
+            what="effect_prior roi needs the half-saturation logistic model.",
+            why=("the ROI-scaled prior sets the effect at reference spend, which only the "
+                 "half-saturation logistic model has."),
+            next_step=("in the fit config, set "
+                       "\"model_spec\": {\"saturation\": \"logistic\", \"saturation_prior\": "
+                       "\"half_saturation\", \"effect_prior\": \"roi\"}, or set "
+                       "\"model_spec\": {\"effect_prior\": \"default\"}. The options are "
+                       f"explained at {PRIORS_DOCS}"))
     return v
 
 
@@ -1642,14 +1853,23 @@ def _baseline(spec_in: dict) -> dict:
     b = dict(spec_in.get("baseline") or {"type": "linear"})
     kind = b.get("type", "linear")
     if kind not in BASELINES:
-        raise ValueError(f"model_spec.baseline.type must be one of {BASELINES}")
+        raise UserValueError(
+            what=f"model_spec.baseline.type must be one of {BASELINES}; got {kind!r}.",
+            why="hb's baseline is a linear trend per geo or a national spline.",
+            next_step=f"set model_spec.baseline.type to one of {', '.join(BASELINES)}.")
     if kind == "linear":
         return {"type": "linear"}
     knots, step = int(b.get("knots", 13)), float(b.get("step_sd", 0.05))
     if knots < 2:
-        raise ValueError("model_spec.baseline.knots must be at least 2 (both end weeks)")
+        raise UserValueError(
+            what=f"model_spec.baseline.knots must be at least 2 (both end weeks); it is {knots}.",
+            why="the spline places a knot on the first and the last week.",
+            next_step="set model_spec.baseline.knots to 2 or more (the default is 13).")
     if step <= 0:
-        raise ValueError("model_spec.baseline.step_sd must be positive")
+        raise UserValueError(
+            what=f"model_spec.baseline.step_sd must be positive; it is {step}.",
+            why="it is the spread of the spline's random-walk steps.",
+            next_step="set model_spec.baseline.step_sd above 0 (the default is 0.05).")
     return {"type": "spline", "knots": knots, "step_sd": step}
 
 
@@ -1659,10 +1879,17 @@ def _geo_weeks(config: dict, key: str) -> list[tuple[str, str]]:
     out = []
     for item in config.get(key) or []:
         if not (isinstance(item, (list, tuple)) and len(item) == 2):
-            raise ValueError(f"{key} entries are [geo, date], got {item!r}")
+            raise UserValueError(
+                what=f"{key} entries are [geo, date], got {item!r}.",
+                why="each entry names one geo and one week.",
+                next_step=f'write {key} as a list of pairs, e.g. [["north", "2024-03-04"]].')
         out.append((str(item[0]), _parse_date(item[1], key)))
     if len(set(out)) != len(out):
-        raise ValueError(f"{key} lists a geo-week twice")
+        dupes = sorted({x for x in out if out.count(x) > 1})
+        raise UserValueError(
+            what=f"{key} lists a geo-week twice: {dupes[0]}.",
+            why="each geo-week can be listed once.",
+            next_step=f"remove the repeated entries from {key}.")
     return out
 
 
@@ -1856,6 +2083,9 @@ def main_fit(argv: list[str] | None = None) -> None:
                    help="diagnose the data first and refuse to fit data that is not ready")
     _common(p)
     args = p.parse_args(argv)
+    # The checkout guard and the data-readiness gate need no hb packages (the
+    # gate checks its own extra), so they run first, as before v0.12; fit()
+    # checks the hb extra before numpy, PyMC or PyTensor load.
     from .checkout import require_checkout
     require_checkout(args.config)
     cfg_path = Path(args.config)
@@ -1879,6 +2109,7 @@ def main_export(argv: list[str] | None = None) -> None:
     p.add_argument("--model", required=True, help="the folder rapid-mmm-fit-hb saved")
     _common(p)
     args = p.parse_args(argv)
+    require_extra("hb", "rapid-mmm-export-hb")      # before numpy loads
     from .export_common import carry_forward, read_info
     previous = read_info(args.out)
     _export(args.model, args)

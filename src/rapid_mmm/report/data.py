@@ -14,6 +14,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..errors import UserFacingError, UserValueError, require_extra
 from ..health_rules import apply_standard
 from ..results import MMMResults, quantile
 
@@ -21,8 +22,8 @@ TAIL = 0.05  # 90% ranges
 REGION_PAGES = 6  # regions with their own pages unless the run file sets region_pages
 
 
-class TruthFileRefused(ValueError):
-    pass
+class TruthFileRefused(UserFacingError, ValueError):
+    """A path names a truth file (the answer key), which the report never reads."""
 
 
 def is_truth_path(path, root=None) -> bool:
@@ -50,7 +51,12 @@ def is_truth_path(path, root=None) -> bool:
 
 def refuse_truth(path, who: str = "the report", root=None) -> None:
     if is_truth_path(path, root):
-        raise TruthFileRefused(f"{who} never reads truth files: {path}")
+        raise TruthFileRefused(
+            what=f"{who} never reads truth files: {path}",
+            why=('a file or folder named with the word "truth" is treated as the answer key, and the '
+                 "report describes what the models say, never the answer key."),
+            next_step=("remove that path from the run file or command; if it isn't a truth file, rename it so "
+                       '"truth" isn\'t a word of its name.'))
 
 
 def read_text(path: Path, root=None) -> str:
@@ -150,7 +156,10 @@ def run_notes(run: dict, channel_labels: dict[str, str]) -> list[str]:
     if isinstance(notes, str):
         notes = [notes]
     if not isinstance(notes, list) or not all(isinstance(n, str) for n in notes):
-        raise ValueError(f'a run file\'s "notes" must be a text or a list of texts, got {notes!r}')
+        raise UserValueError(
+            what=f'the run file\'s "notes" is {notes!r}.',
+            why='a run file\'s "notes" must be a text or a list of texts.',
+            next_step='write "notes" as one text in quotes, or a list of texts: ["first note", "second note"].')
     names = {k: v for k, v in channel_labels.items() if k != v}
     pattern = (re.compile(r"(?<![\w-])(" + "|".join(re.escape(k) for k in sorted(names, key=len, reverse=True))
                           + r")(?![\w-])") if names else None)
@@ -199,7 +208,11 @@ class Inputs:
         ``region_pages``, default 6; 0 puts every region in the table."""
         v = self.run.get("region_pages", REGION_PAGES)
         if isinstance(v, bool) or not isinstance(v, int) or v < 0:
-            raise ValueError(f"region_pages must be a whole number, 0 or more; got {v!r}")
+            raise UserValueError(
+                what=f"the run file's region_pages is {v!r}.",
+                why="region_pages must be a whole number, 0 or more: how many regions get their own pages.",
+                next_step=f"set region_pages to a whole number such as {REGION_PAGES} (the default), "
+                          "or 0 to put every region in one table.")
         return v
 
     def label(self, channel: str) -> str:
@@ -275,6 +288,7 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
     if run.get("weekly_data"):
         import io
 
+        require_extra("report", "The client report")
         import pandas as pd  # the report extra; the server never imports this module
         weekly = pd.read_csv(io.StringIO(rt(root / run["weekly_data"])),
                              parse_dates=[run.get("date_column", "date")])
@@ -286,8 +300,9 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
     if run.get("media_detail"):
         import io
 
+        require_extra("report", "The client report")
         import pandas as pd
-        media = pd.read_csv(io.StringIO(rt(root / run["media_detail"])))
+        media =pd.read_csv(io.StringIO(rt(root / run["media_detail"])))
     run = dict(run)
     if not run.get("period_label") and period:
         run["period_label"] = period_label(period)

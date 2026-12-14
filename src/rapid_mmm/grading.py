@@ -22,7 +22,9 @@ from pathlib import Path
 from typing import Mapping
 
 from . import grades, knowledge, registry
+from .errors import UserFileNotFoundError, UserValueError
 from .health_rules import sampler_checks
+from .textfiles import write_text
 
 RULES = "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)"
 MEDIATOR_SHARE = 0.20            # decision 10
@@ -300,7 +302,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                   diagnosis: Mapping | None = None) -> dict:
     """``models``: name -> {"export": folder, "config": fit config,
     optional "uncalibrated": the export a calibrated fit was converted from}."""
-    from .compare import _channel_row, channel_verdict
+    from .compare import _channel_row, channel_verdict, data_files, derivation_notes, preprocessed
     from .diagnose import diagnose
     from .results import MMMResults
 
@@ -320,7 +322,21 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         loaded[m] = MMMResults.load(spec["export"])
         info[m] = json.loads((Path(spec["export"]) / "model_info.json").read_text(encoding="utf-8"))
         health[m] = raw_health(loaded[m])
+    left_out = preprocessed(loaded)                # a different input: graded, never in the agreement pool
+    pooled = {m: r for m, r in loaded.items() if m not in left_out}
+    split = data_files(pooled) if len(pooled) > 1 else None
+    if split:                     # the agreement component pools the models: same data, or no grades
+        raise UserValueError(
+            what=("the models to grade were fitted on different data: "
+                  + "; ".join(f"{f}: {', '.join(ms)}" for f, ms in split.items()) + "."
+                  + "".join(f" {line}" for line in derivation_notes(pooled))),
+            why=("grades compare the models with each other (agreement), which only means "
+                 "something when they read the same data."),
+            next_step=("grade the models fitted on one data file together, or record how one "
+                       "file is derived from the other (a data_derivation note beside the export) "
+                       "so the link can be checked."))
     healthy = [m for m in models if not health[m]["failed"]]
+    agreeing = [m for m in healthy if m not in left_out]   # who agreement compares
     swaps = swap_pairs(diag, info)
     flags = data_flags(diag, swaps)
     boot: dict = {}            # (model, channel) -> resampled (roi grades, curve grades)
@@ -336,6 +352,10 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         own = model_entries(m, r, mi, r.channels, unc)
         robyn = "robyn" in (r.engine or "").lower()
         hf = health[m]
+        # No export carries a holdout predictive interval yet, so the check is
+        # never assessed; it caps at C, where a failed check would (2026-12-13).
+        ppc_why = ("the export has no holdout" if not r.model_health().get("holdout")
+                   else "the export has no holdout predictive interval")
         per: dict = {}
         for ch in r.channels:
             if ch not in flags:
@@ -348,20 +368,25 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                          identified_r_hat=hf["identified_r_hat"])
             if robyn:
                 conv = _comp(None, "Robyn has no posterior")
-            data_lv = grades.data_level(on_air_share=f["on_air_share"] if f["on_air_share"] is not None else 1.0,
+            # A share or CV that can't be measured caps the data part at C (2026-12-13).
+            data_lv = grades.data_level(on_air_share=f["on_air_share"],
                                         within_geo_cv=f["within_geo_cv"], in_flagged_pair=bool(f["pairs"]))
             prior = prior_part(r, mi, ch, robyn=robyn, seed=f"{grades.BOOTSTRAP_SEED}:{m}:{ch}")
             levels = prior.pop("_levels", None)
-            ident_lv = grades.worst([data_lv, prior["level"]]) if prior["level"] else data_lv
+            # A prior part that can't be assessed is missing evidence: it caps
+            # identifiability where a weak contraction would (C), never above.
+            ident_lv = grades.worst([data_lv, prior["level"] or grades.NOT_ASSESSED_CAP["prior_part"]])
             ident = _comp(ident_lv,
                           ("lower of the data part and the prior part" if prior["level"] else
-                           f"data part only: prior part not assessed ({prior['reason']})")
+                           f"lower of the data part and C: prior part not assessed ({prior['reason']})")
                           + "; prior sensitivity not run",
                           on_air_share=f["on_air_share"], within_geo_cv=f["within_geo_cv"], pairs=f["pairs"],
                           data_part=data_lv, prior_part=prior,
                           notes=[prior["wider_than_prior"]] if prior.get("wider_than_prior") else [])
-            if m in healthy and len(healthy) >= 2:
-                rows = {h: _channel_row(loaded[h], ch) for h in healthy if ch in loaded[h].channels}
+            if m in left_out:
+                agree = _comp(None, left_out[m])
+            elif m in agreeing and len(agreeing) >= 2:
+                rows = {h: _channel_row(loaded[h], ch) for h in agreeing if ch in loaded[h].channels}
                 v = channel_verdict(rows) if len(rows) >= 2 else {}
                 verdict = v.get("verdict")
                 if verdict == "disagree" and v.get("outlier"):
@@ -403,11 +428,15 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 lv["identifiability"] = ident_level
                 return grades.grade_channel(lv, contradicted=contradicted, shared_blind_spot=shared,
                                             ppc_failed=False, robyn=robyn, health_failed=hf["failed"],
-                                            curve_identifiable=f["curve_identifiable"])
+                                            curve_identifiable=f["curve_identifiable"],
+                                            not_assessed_why={k: c["reason"] for k, c in comps.items()
+                                                              if c["level"] is None},
+                                            predictive_check_not_assessed=ppc_why)
 
             g = grade_with(ident_lv)
             roi = r.channel_roi(ch)
             per[ch] = {"roi_grade": g["roi_grade"], "curve_grade": g["curve_grade"], "set_by": g["set_by"],
+                       "also_limited_by": g["also_limited_by"],
                        "curve_identifiable": f["curve_identifiable"], "shared_blind_spot": shared,
                        "roi": roi["roi"], "roi_ci": roi.get("roi_ci"), "components": comps}
             if levels:
@@ -419,10 +448,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 per[ch]["stability"] = {"roi_grade": grades.stability(g["roi_grade"], rg),
                                         "curve_grade": grades.stability(g["curve_grade"], cg)}
         out_models[m] = {"export": str(spec["export"]).replace("\\", "/"), "engine": r.engine, "health": hf,
-                         "predictive_check": {"level": None,
-                                              "reason": "not assessed: the export has no holdout"
-                                              if not (r.model_health().get("holdout")) else
-                                              "not assessed: the export has no holdout predictive interval"},
+                         "predictive_check": {"level": None, "reason": f"not assessed: {ppc_why}"},
                          "channels": per}
     headline = {}
     for ch in channels:
@@ -431,6 +457,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         if h.get("roi_grade"):
             worst_m = [m for m in h["models"] if per_model[m]["roi_grade"] == h["roi_grade"]]
             h["set_by"] = {m: per_model[m]["set_by"] for m in worst_m}
+            h["also_limited_by"] = {m: per_model[m]["also_limited_by"] for m in worst_m}
             # R4: the headline in each resample is the lowest over the healthy models.
             if any((m, ch) in boot for m in h["models"]):
                 h["stability"] = grades.headline_stability(
@@ -500,9 +527,22 @@ def load_manifest(dataset: str | Path) -> tuple[Path, dict]:
     paths resolved against the folder."""
     d = Path(dataset)
     f = d / MANIFEST
+    if not d.is_dir():
+        raise UserFileNotFoundError(
+            what=f"the dataset folder {dataset} doesn't exist.",
+            why=("a relative path is read from the folder the server or command was started in; "
+                 "the business datasets B–E exist only in a clone of the GitHub repository "
+                 "(under data/), not in an installed rapid-mmm."),
+            next_step=("give the dataset folder's full path, clone the repository to grade a "
+                       "sample business, or give the export folders, their fit configs and the "
+                       "diagnosis config instead."))
     if not f.is_file():
-        raise ValueError(f"{d} has no {MANIFEST}: give the export folders, their fit configs "
-                         "and the diagnosis config instead")
+        raise UserValueError(
+            what=f"{d} has no {MANIFEST}.",
+            why=(f"a dataset folder is graded from its {MANIFEST}, which lists the models to grade "
+                 "and the diagnosis config."),
+            next_step=("give the export folders, their fit configs and the diagnosis config instead, "
+                       f"or add a {MANIFEST} to {d}."))
     man = json.loads(f.read_text(encoding="utf-8"))
     models = {}
     for name, spec in man["models"].items():
@@ -520,23 +560,41 @@ def models_from_exports(exports: list[str], configs: list[str],
     ``uncalibrated`` maps a calibrated export (folder or name) to the export
     it was converted from."""
     if not exports:
-        raise ValueError("give a dataset folder or at least one export folder")
+        raise UserValueError(
+            what="no models to grade were given.",
+            why="grading needs a dataset folder (with grading.json) or at least one export folder.",
+            next_step="give a dataset folder or at least one export folder, with its fit config.")
     if len(configs or []) != len(exports):
-        raise ValueError(f"give one fit config per export folder ({len(exports)} exports, "
-                         f"{len(configs or [])} configs)")
+        raise UserValueError(
+            what=(f"{len(exports)} export folders but {len(configs or [])} fit configs were given."),
+            why="each export folder is graded with the fit config it was fitted from, matched in order.",
+            next_step="give one fit config per export folder, in the same order as the export folders.")
     models: dict = {}
     for e, c in zip(exports, configs):
         name = Path(e).name
         if name in models:
-            raise ValueError(f"two export folders are named {name}: model names come from folder names")
+            raise UserValueError(
+                what=f"two export folders are named {name}.",
+                why="model names come from folder names, so each must be unique.",
+                next_step=f"rename one of the {name} folders, or grade them in separate runs.")
         for p, what in ((Path(e) / "model_info.json", "export folder"), (Path(c), "fit config")):
             if not p.is_file():
-                raise ValueError(f"no {what} at {p.parent if what == 'export folder' else p}")
+                where = p.parent if what == "export folder" else p
+                raise UserValueError(
+                    what=f"no {what} at {where}.",
+                    why=("an export folder is one a fit or export command wrote, with model_info.json"
+                         if what == "export folder" else "the fit config is the JSON file the model was fitted from")
+                        + "; relative paths are read from the folder the server or command was started in.",
+                    next_step=f"check the path of the {what}, or give its full path.")
         models[name] = {"export": Path(e), "config": Path(c)}
     for cal, unc in (uncalibrated or {}).items():
         name = Path(cal).name
         if name not in models:
-            raise ValueError(f"uncalibrated: {cal} is not one of the export folders")
+            raise UserValueError(
+                what=f"uncalibrated: {cal} is not one of the export folders.",
+                why="uncalibrated maps a calibrated export being graded to the export it was converted from.",
+                next_step=(f"use one of the export folders given as the key ({', '.join(models)}), "
+                           "or leave uncalibrated out."))
         models[name]["uncalibrated"] = Path(unc)
     return models
 
@@ -555,10 +613,10 @@ def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], ou
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     text = json.dumps(res, indent=1, default=float) + "\n"
-    (out / "grades.json").write_text(text, encoding="utf-8", newline="\n")
+    write_text(out / "grades.json", text)
     written = json.loads(text)
     summary = grades.summary_markdown(written)
-    (out / "grades_summary.md").write_text(summary, encoding="utf-8", newline="\n")
+    write_text(out / "grades_summary.md", summary)
     return written, summary
 
 
@@ -578,9 +636,15 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     folder's name, and an ``out_dir`` with no relative path to it (another
     drive) is returned as the caller wrote it."""
     if dataset and exports:
-        raise ValueError("give a dataset folder or export folders, not both")
+        raise UserValueError(
+            what="both a dataset folder and export folders were given.",
+            why="a dataset folder's grading.json already lists the models to grade.",
+            next_step="give a dataset folder or export folders, not both.")
     if not dataset and not exports:
-        raise ValueError("give a dataset folder or at least one export folder")
+        raise UserValueError(
+            what="no models to grade were given.",
+            why="grading needs a dataset folder (with grading.json) or export folders.",
+            next_step="give a dataset folder or at least one export folder, with its fit config.")
     if dataset:
         diag_cfg, models = load_manifest(dataset)
         if diagnosis_config:
@@ -588,12 +652,18 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
         given = Path(dataset).resolve()
     else:
         if not diagnosis_config:
-            raise ValueError("with export folders, give the dataset's diagnosis config (diagnose_data's config)")
+            raise UserValueError(
+                what="export folders were given without a diagnosis config.",
+                why="grading reads the dataset's data checks, which come from its diagnosis config.",
+                next_step="with export folders, give the dataset's diagnosis config (diagnose_data's config).")
         models = models_from_exports(exports or [], configs or [], uncalibrated)
         diag_cfg = Path(diagnosis_config)
         given = Path(os.path.commonpath([str(Path(e).resolve().parent) for e in exports]))
     if not Path(diag_cfg).is_file():
-        raise ValueError(f"no diagnosis config at {diag_cfg}")
+        raise UserValueError(
+            what=f"no diagnosis config at {diag_cfg}.",
+            why="relative paths are read from the folder the server or command was started in.",
+            next_step="check the diagnosis config's path (diagnose_data's config), or give its full path.")
     out = Path(out_dir) if out_dir else given / DEFAULT_OUT
 
     def shown(f: str) -> str:

@@ -231,6 +231,32 @@ def test_gate_fails_the_old_prior_and_passes_the_roi_prior_on_business_d():
     priors.enforce(new)
 
 
+def test_prior_messages_name_the_setting_an_example_and_the_docs():
+    """Approved 2026-12-13: each prior-setting message names the exact config
+    setting, gives a valid example value and links to the page that explains
+    the options, and that page has the section."""
+    from rapid_mmm import hb_export as hb
+    failed = {"gate": {"passed": False, "media_share": {"ci": [0.4, 1.2]}}}
+    with pytest.raises(priors.PriorGateFailed) as gate:
+        priors.enforce(failed)
+    with pytest.raises(ValueError) as unsupported:
+        priors.hb_prior_draws({"channels": ["tv"], "geos": ["g"], "adstock_prior": (1, 1),
+                               "saturation": "hill", "saturation_prior": "lam"}, n=2, seed=0)
+    with pytest.raises(ValueError) as roi:
+        hb._effect_prior({"effect_prior": "roi", "saturation_prior": "lam"}, "logistic")
+    checks = [(gate, ['"model_spec": {"effect_prior": "roi"}', '"default"']),
+              (unsupported, ['"saturation": "logistic"', '"saturation_prior": "half_saturation"',
+                             '"prior_gate": false']),
+              (roi, ['"saturation_prior": "half_saturation"', '"effect_prior": "default"'])]
+    for caught, needles in checks:
+        text = str(caught.value)
+        for needle in needles + [priors.PRIORS_DOCS, "What to do:"]:
+            assert needle in text, (needle, text)
+    anchor = priors.PRIORS_DOCS.split("#")[1]
+    page = (Path(__file__).resolve().parents[1] / "docs" / "engines.md").read_text(encoding="utf-8")
+    assert "#### Priors and the prior check" in page and anchor == "priors-and-the-prior-check"
+
+
 @needs_pymc
 def test_hb_fit_stops_at_the_gate_before_sampling(tmp_path):
     from rapid_mmm import hb_export as hb

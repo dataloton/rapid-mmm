@@ -21,6 +21,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from .errors import UserFileNotFoundError, UserValueError
+
 
 @dataclass
 class GeoPanel:
@@ -38,30 +40,47 @@ class GeoPanel:
         with open(path, newline="", encoding="utf-8-sig") as f:
             rows = list(csv.DictReader(f))
         if not rows:
-            raise ValueError(f"{path} has no rows")
+            raise UserValueError(
+                what=f"the geo data file {path} has no rows.",
+                why="experiment design and analysis need weekly history, one row per geo and week.",
+                next_step="point geo_data.csv in workspace.json at the file that holds the weekly geo history.")
         cols = set(rows[0])
         spend_columns = dict(spend_columns or {})
         missing = [c for c in [date_column, geo_column, outcome_column, *spend_columns.values()]
                    if c not in cols]
         if missing:
-            raise ValueError(f"{path} is missing column(s): {', '.join(missing)}")
+            raise UserValueError(
+                what=f"{path} is missing column(s): {', '.join(missing)}.",
+                why="workspace.json's geo_data names these columns, so the file must have them.",
+                next_step=(f"fix the column names in workspace.json's geo_data to match the file "
+                           f"(it has: {', '.join(sorted(cols))}), or add the columns to the file."))
         cells: dict[tuple[str, str], dict] = {}
         for r in rows:
             key = (r[geo_column].strip(), r[date_column].strip())
             if key in cells:
-                raise ValueError(f"{path}: geo {key[0]} has two rows for {key[1]}")
+                raise UserValueError(
+                    what=f"{path}: geo {key[0]} has two rows for {key[1]}.",
+                    why="the geo data must have exactly one row per geo and week.",
+                    next_step=f"remove or merge the duplicate row for {key[0]} on {key[1]}.")
             cells[key] = r
         geos = sorted({g for g, _ in cells})
         dates = sorted({d for _, d in cells})
         gaps = [(g, d) for g in geos for d in dates if (g, d) not in cells]
         if gaps:
-            raise ValueError(f"{path} isn't a balanced panel: {len(gaps)} geo-weeks are missing, "
-                             f"e.g. {gaps[0][0]} on {gaps[0][1]}")
+            raise UserValueError(
+                what=(f"{path} isn't a balanced panel: {len(gaps)} geo-weeks are missing, "
+                      f"e.g. {gaps[0][0]} on {gaps[0][1]}."),
+                why="every geo needs a row for every week in the file.",
+                next_step=("add the missing geo-weeks (with 0 spend where nothing ran), or drop the "
+                           "geos or weeks that are incomplete."))
 
         def num(r, c):
             v = float(r[c])
             if not math.isfinite(v):
-                raise ValueError(f"{path}: {c} isn't a finite number")
+                raise UserValueError(
+                    what=f"{path}: {c} isn't a finite number ({r[c]!r} for geo {r[geo_column]} on {r[date_column]}).",
+                    why="outcome and spend must be ordinary numbers in every row.",
+                    next_step=f"replace that value in the {c} column with a number.")
             return v
         outcome = {g: [num(cells[(g, d)], outcome_column) for d in dates] for g in geos}
         spend = {ch: {g: [num(cells[(g, d)], col) for d in dates] for g in geos}
@@ -88,14 +107,23 @@ class GeoPanel:
     def weekly_spend(self, channel: str, geos: Sequence[str], last: int = 13) -> dict[str, float]:
         """Each geo's average weekly spend on a channel over the last weeks."""
         if channel not in self.spend:
-            raise ValueError(f"the geo data has no spend column for {channel!r}; it has "
-                             f"{', '.join(self.spend) or 'none'}")
+            raise UserValueError(
+                what=(f"the geo data has no spend column for {channel!r}; it has "
+                      f"{', '.join(self.spend) or 'none'}."),
+                why="workspace.json's geo_data.spend_columns maps each channel to its spend column.",
+                next_step=(f"add {channel!r} to spend_columns in workspace.json, or ask about a "
+                           "channel the geo data has."))
         return {g: sum(self.spend[channel][g][-last:]) / min(last, self.n_weeks) for g in geos}
 
     def on_air_weeks(self, channel: str) -> list[int]:
         """Indices of the weeks with any spend on the channel, across geos."""
         if channel not in self.spend:
-            raise ValueError(f"the geo data has no spend column for {channel!r}")
+            raise UserValueError(
+                what=(f"the geo data has no spend column for {channel!r}; it has "
+                      f"{', '.join(self.spend) or 'none'}."),
+                why="workspace.json's geo_data.spend_columns maps each channel to its spend column.",
+                next_step=(f"add {channel!r} to spend_columns in workspace.json, or ask about a "
+                           "channel the geo data has."))
         cols = self.spend[channel]
         return [t for t in range(self.n_weeks) if any(cols[g][t] > 0 for g in self.geos)]
 
@@ -131,17 +159,25 @@ def geo_data_spec(workspace: Path, env: Mapping[str, str] | None = None) -> tupl
     spec = json.loads(path.read_text(encoding="utf-8"))
     spec = spec.get("geo_data", spec)
     if "csv" not in spec:
-        raise ValueError(f"{path} needs geo_data.csv (and the column names)")
+        raise UserValueError(
+            what=f"{path} needs geo_data.csv (and the column names).",
+            why="the geo data's settings say which CSV file holds the weekly geo history.",
+            next_step=(f"add a \"csv\" entry to geo_data in {path.name}, e.g. {{\"geo_data\": "
+                       "{\"csv\": \"weekly.csv\", \"date_column\": \"date\", \"geo_column\": \"geo\", "
+                       "\"outcome_column\": \"revenue\", \"spend_columns\": {\"tv\": \"tv_spend\"}}}."))
     return spec, path.parent
 
 
 def load_workspace_panel(workspace: Path, env: Mapping[str, str] | None = None) -> GeoPanel:
     found = geo_data_spec(workspace, env)
     if found is None:
-        raise FileNotFoundError(
-            "experiment design needs weekly geo-level history: add a workspace.json next to "
-            "models.json with {\"geo_data\": {\"csv\": ..., \"date_column\": ..., "
-            "\"geo_column\": ..., \"outcome_column\": ..., \"spend_columns\": {...}}}, or set "
-            "MMM_GEO_DATA to such a file")
+        raise UserFileNotFoundError(
+            what=("experiment design needs weekly geo-level history, and none was found: there is "
+                  "no workspace.json next to models.json (or no file where MMM_GEO_DATA points)."),
+            why=("designing or analysing a test uses each geo's weekly outcome and spend, which the "
+                 "model exports don't hold."),
+            next_step=("add a workspace.json next to models.json with {\"geo_data\": {\"csv\": ..., "
+                       "\"date_column\": ..., \"geo_column\": ..., \"outcome_column\": ..., "
+                       "\"spend_columns\": {...}}}, or set MMM_GEO_DATA to such a file."))
     spec, base = found
     return GeoPanel.from_spec(spec, base)

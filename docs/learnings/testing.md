@@ -340,3 +340,31 @@ than it claimed to.
   data block stay out.
 - Each fix was failed once: a `fetch(` planted in `app.js`, and text
   planted in an icon's `innerHTML`.
+
+## Core tests may not skip in CI
+
+*2026-12-13, v0.12.* A test that skips on a new Python version looks like
+a pass. With `REQUIRE_CORE=1` (CI, every Python), a skip fails the run
+unless its reason matches `ALLOWED_SKIPS` in `tests/conftest.py`: an
+engine extra that isn't installed, an opt-in fit, a git-ignored file, or
+a test that applies elsewhere. The allowed reasons came from the 3.15
+suite's `-rs` output. A probe test with a missing core package failed
+the run, and an opt-in fit skip didn't.
+
+## Find installed commands in the scripts folder, not next to python
+
+v0.12. `test_installed_old_command_exists_next_to_the_new_one` looked
+for `rapid-mmm-server` and `meridian-mcp` in `Path(sys.executable).parent`.
+That works in a venv, where python.exe and the commands share `Scripts\`,
+and on Linux and macOS. On a Windows Python that isn't a venv, such as
+CI's setup-python, python.exe sits one level above `Scripts\`, so the test
+skipped on every Windows run. Once `REQUIRE_CORE` turned unexplained
+skips into failures, the Windows jobs failed.
+
+The test now reads `sysconfig.get_path("scripts")`, the folder pip
+installs console scripts into. It skips only when the `rapid-mmm`
+distribution isn't installed (a plain checkout). On this laptop's editable
+install it finds both commands. With `meridian-mcp` taken out of a copy of
+the folder, it fails and names the missing command.
+`scripts/smoke_wheel.py` still looks next to `sys.executable`; it runs
+inside the venv it builds, where the two folders are the same.

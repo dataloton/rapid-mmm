@@ -54,6 +54,9 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from .errors import InternalError, UserValueError
+from .textfiles import open_text, write_text
+
 LAST_CLICK, LINEAR, MARKOV, SHAPLEY = "last_click", "linear", "markov", "shapley"
 MARKOV_INFLATED = "markov (no non-converting paths — inflated)"
 SHAPLEY_PATH_LEVEL = "Shapley (path-level, equivalent to deduplicated linear)"
@@ -66,7 +69,11 @@ SEP = ">"
 def parse_path(text: str) -> tuple[str, ...]:
     steps = tuple(s.strip() for s in text.split(SEP))
     if not steps or any(not s for s in steps):
-        raise ValueError(f"can't read path {text!r}: channels are separated by '{SEP}'")
+        raise UserValueError(
+            what=f"can't read path {text!r}.",
+            why=f"channels in a path are separated by '{SEP}', and every step needs a channel name.",
+            next_step=f"write the path as channel names joined by '{SEP}', e.g. \"search{SEP}social\", "
+                      "with no empty steps.")
     return steps
 
 
@@ -75,13 +82,23 @@ def _num(row: dict, col: str, where: str, default=None) -> float:
     if v in (None, ""):
         if default is not None:
             return default
-        raise ValueError(f"{where}: missing {col}")
+        raise UserValueError(
+            what=f"{where}: missing {col}.",
+            why=f"every row needs a value for {col}.",
+            next_step=f"fill in {col} on that line (0 if there were none).")
     try:
         x = float(v)
     except ValueError:
-        raise ValueError(f"{where}: {col} {v!r} isn't a number") from None
+        raise UserValueError(
+            what=f"{where}: {col} {v!r} isn't a number.",
+            why=f"{col} is read as a number.",
+            next_step=f"write {col} as a plain number on that line, without currency signs, "
+                      "thousands separators or text.") from None
     if x < 0:
-        raise ValueError(f"{where}: {col} is negative")
+        raise UserValueError(
+            what=f"{where}: {col} is negative.",
+            why=f"{col} is a count or an amount, which can't be below 0.",
+            next_step=f"correct {col} on that line to 0 or more.")
     return x
 
 
@@ -89,7 +106,10 @@ def _rows(path: str | Path) -> list[dict]:
     with Path(path).open(newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     if not rows:
-        raise ValueError(f"{path} has no rows")
+        raise UserValueError(
+            what=f"{path} has no rows.",
+            why="the MTA import reads its data from the rows below the header.",
+            next_step="check you gave the right file, and that it was exported with its data.")
     return rows
 
 
@@ -99,8 +119,11 @@ def read_paths(path: str | Path) -> tuple[list[dict], bool]:
     raw = _rows(path)
     for col in ("path", "conversions", "revenue"):
         if col not in raw[0]:
-            raise ValueError(f"{path} needs columns path, conversions, revenue "
-                             f"(and optionally non_conversions); {col!r} is missing")
+            raise UserValueError(
+                what=f"{path} has no {col!r} column.",
+                why=f"{path} needs columns path, conversions, revenue "
+                    f"(and optionally non_conversions); {col!r} is missing.",
+                next_step=f"add or rename the column to {col!r} (columns now: {', '.join(raw[0])}).")
     has_null = "non_conversions" in raw[0]
     out = []
     for i, r in enumerate(raw, start=2):
@@ -117,7 +140,10 @@ def read_paths(path: str | Path) -> tuple[list[dict], bool]:
 def read_spend(path: str | Path) -> dict[str, float]:
     raw = _rows(path)
     if not {"channel", "spend"} <= set(raw[0]):
-        raise ValueError(f"{path} needs columns channel, spend")
+        raise UserValueError(
+            what=f"{path} is missing a column: {path} needs columns channel, spend.",
+            why="ROAS divides each channel's attributed revenue by its spend, read from these two columns.",
+            next_step=f"name the columns channel and spend (columns now: {', '.join(raw[0])}).")
     out: dict[str, float] = defaultdict(float)
     for i, r in enumerate(raw, start=2):
         out[r["channel"].strip()] += _num(r, "spend", f"{path} line {i}")
@@ -129,13 +155,20 @@ def read_attributed(path: str | Path) -> dict[str, dict[str, dict]]:
     raw = _rows(path)
     need = {"channel", "model", "attributed_conversions", "attributed_revenue", "spend"}
     if not need <= set(raw[0]):
-        raise ValueError(f"{path} needs columns {', '.join(sorted(need))}")
+        raise UserValueError(
+            what=f"{path} is missing columns: {path} needs columns {', '.join(sorted(need))}.",
+            why=f"it lacks {', '.join(sorted(need - set(raw[0])))}; a pre-attributed file gives "
+                "each channel's result per attribution model, with its spend.",
+            next_step=f"add or rename those columns (columns now: {', '.join(raw[0])}).")
     out: dict = defaultdict(dict)
     for i, r in enumerate(raw, start=2):
         where = f"{path} line {i}"
         m, ch = r["model"].strip(), r["channel"].strip()
         if ch in out[m]:
-            raise ValueError(f"{where}: {ch!r} appears twice for model {m!r}")
+            raise UserValueError(
+                what=f"{where}: {ch!r} appears twice for model {m!r}.",
+                why="each channel has one row per attribution model, so a second row can't be told from the first.",
+                next_step="remove the duplicate row, or add the two rows together into one.")
         out[m][ch] = {"conversions": _num(r, "attributed_conversions", where),
                       "revenue": _num(r, "attributed_revenue", where),
                       "spend": _num(r, "spend", where)}
@@ -147,8 +180,10 @@ def read_mapping(path: str | Path | None) -> dict | None:
         return None
     m = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(m, dict) or not all(v is None or isinstance(v, str) for v in m.values()):
-        raise ValueError(f"{path} must map MTA channel names to MMM channel names (or null), "
-                         'e.g. {"google_ads": "search", "email": null}')
+        raise UserValueError(
+            what=f"{path} isn't a channel mapping.",
+            why=f"{path} must map MTA channel names to MMM channel names (or null).",
+            next_step='write it as one JSON object of names, e.g. {"google_ads": "search", "email": null}.')
     return m
 
 
@@ -220,8 +255,11 @@ def shapley_rate_values(paths: list[dict], key: str = "conversions") -> dict[str
     players = sorted({c for p in paths for c in p["path"]})
     n = len(players)
     if n > SHAPLEY_MAX_CHANNELS:
-        raise ValueError(f"exact Shapley over {n} channels is too slow (limit "
-                         f"{SHAPLEY_MAX_CHANNELS}); map channels into fewer groups first")
+        raise UserValueError(
+            what=f"the paths hold {n} channels, and exact Shapley over {n} channels is too slow.",
+            why=f"Shapley values are computed over every group of channels; the limit is {SHAPLEY_MAX_CHANNELS}.",
+            next_step="map channels into fewer groups first: merge small channels in the paths file "
+                      f"so it names {SHAPLEY_MAX_CHANNELS} or fewer.")
     bit = {c: 1 << i for i, c in enumerate(players)}
     val = [0.0] * (1 << n)
     jour = [0.0] * (1 << n)
@@ -271,7 +309,7 @@ def _solve(a: list[list[float]], b: list[float]) -> list[float]:
     for c in range(n):
         piv = max(range(c, n), key=lambda r: abs(m[r][c]))
         if abs(m[piv][c]) < 1e-12:
-            raise ValueError("Markov chain system is singular")
+            raise InternalError("Markov chain system is singular")
         m[c], m[piv] = m[piv], m[c]
         for r in range(n):
             if r != c and m[r][c]:
@@ -384,8 +422,11 @@ def apply_mapping(by_method: dict, spend: dict[str, float] | None, mapping: dict
     else:
         unknown = sorted(set(mapping) - set(mta_channels))
         if unknown:
-            raise ValueError(f"the mapping names channels the MTA data doesn't have: "
-                             f"{', '.join(unknown)}")
+            raise UserValueError(
+                what=f"the mapping names channels the MTA data doesn't have: {', '.join(unknown)}.",
+                why="each name on the left of the mapping must be a channel in the MTA data.",
+                next_step=f"fix the spelling or remove those entries; the MTA channels are: "
+                          f"{', '.join(mta_channels)}.")
         target = {c: mapping.get(c) for c in mta_channels}
     not_in = sorted(c for c, t in target.items() if not t)
     warnings = []
@@ -443,10 +484,9 @@ def build(by_method: dict, spend, mapping, source: str, period: str = "",
 def write(export: dict, out_dir: str | Path) -> Path:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "model_info.json").write_text(json.dumps(export["model_info"], indent=2,
-                                                    ensure_ascii=False), encoding="utf-8")
+    write_text(out / "model_info.json", json.dumps(export["model_info"], indent=2, ensure_ascii=False))
     cols = ["channel", "method", "attributed_conversions", "attributed_revenue", "spend"]
-    with (out / "attribution.csv").open("w", newline="", encoding="utf-8") as f:
+    with open_text(out / "attribution.csv") as f:
         w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         for r in export["attribution"]:
@@ -456,12 +496,17 @@ def write(export: dict, out_dir: str | Path) -> Path:
 
 def import_mta(paths=None, attributed=None, spend=None, mapping=None, **kw) -> dict:
     if (paths is None) == (attributed is None):
-        raise ValueError("give either --paths or --attributed")
+        raise UserValueError(
+            what="both or neither of --paths and --attributed were given.",
+            why="the import reads one kind of MTA data at a time: raw paths, or results already attributed.",
+            next_step="give either --paths or --attributed, not both.")
     mapping = read_mapping(mapping)
     if paths is not None:
         if spend is None:
-            raise ValueError("--paths needs --spend (channel, spend): ROAS needs each "
-                             "channel's spend")
+            raise UserValueError(
+                what="--paths was given without --spend.",
+                why="--paths needs --spend (channel, spend): ROAS needs each channel's spend.",
+                next_step="add --spend with a CSV of columns channel and spend.")
         rows, has_null = read_paths(paths)
         totals = {"journeys": sum(r["conversions"] + r["non_conversions"] for r in rows),
                   "conversions": sum(r["conversions"] for r in rows),

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-13",
+  "record": "data/business_d/heavyup_sizing.json",
+  "reason": "v0.12 rewrote the error messages in design.py, placebo.py and carryover.py (what happened / why / what to do, and InternalError for bug-only checks). Only message text and exception classes changed; no calculation changed. The record is historical and was not regenerated.",
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "fcadc686b2943ae4386cedb347a17cd1c2af7e6de03c5ffb8ad81748da3a911a",
+    "src/rapid_mmm/placebo.py": "074be9d3e60d536b5312d3986971b81833c67663d7ee678cb725ece28ead8eb2",
+    "src/rapid_mmm/carryover.py": "4256ec4f3a218823b8c67662097f3d3867e13e9eb391e1fc3e2720547a8bc997"
+  },
+  "proof": {
+    "method": "scripts/business_d_heavyup_sizing.py run() with the new code and the record's n_sims, compared field by field with the record (every field except inputs_sha256)",
+    "rows": 17,
+    "values_compared": 803,
+    "identical": true,
+    "max_relative_difference": 0.0
+  }
+}

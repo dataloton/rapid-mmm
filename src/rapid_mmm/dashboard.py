@@ -25,10 +25,13 @@ from pathlib import Path
 from dataclasses import dataclass, field
 
 from .compare import agreement_clause, basis_text, compare_models, data_files, named_verdict
+from .errors import InternalError, UserValueError, user_message
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
+from .grades import ALSO_LABEL, REASON_WORDS, SET_BY_LABEL, also_limited_by
 from .health_rules import RHAT_PASS, RHAT_REVIEW, apply_standard, rhat_text
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
 from .results import OBJECTIVES, MMMResults, quantile
+from .textfiles import write_text
 
 ASSETS = Path(__file__).resolve().parent / "dashboard_assets"
 
@@ -396,12 +399,17 @@ def grades_payload(grades: dict | None, channels: list[str]) -> dict:
         g = head.get(c)
         if g:
             raise_ = (g.get("raise_grade") or {}).get("action")
+            main = [REASON_WORDS.get(s, s) for s in sorted({s for v in (g.get("set_by") or {}).values() for s in v})]
+            also = [REASON_WORDS.get(s, s) for s in also_limited_by(g)]
             out[c] = {"roi": g.get("roi_grade"), "curve": g.get("curve_grade"), "raise": raise_,
                       "roi_text": f"grade {g.get('roi_grade')}", "curve_text": f"grade {g.get('curve_grade')}",
-                      "raise_text": f"to raise it: {raise_}" if raise_ else None}
+                      "raise_text": f"to raise it: {raise_}" if raise_ else None,
+                      "set_by_text": f"{SET_BY_LABEL}: {'; '.join(main)}" if main else None,
+                      "also_text": f"{ALSO_LABEL}: {'; '.join(also)}" if also else None}
         else:
             out[c] = {"roi": None, "curve": None, "raise": None,
-                      "roi_text": "not graded", "curve_text": "not graded", "raise_text": None}
+                      "roi_text": "not graded", "curve_text": "not graded", "raise_text": None,
+                      "set_by_text": None, "also_text": None}
     return {"graded": bool(head), "channels": out}
 
 
@@ -781,7 +789,7 @@ def render(payload: dict, title: str = "Rapid MMM dashboard") -> str:
     }
     for key in parts:
         if key not in template:
-            raise RuntimeError(f"template is missing {key}")
+            raise InternalError(f"template is missing {key}")
     # One pass, so text inside the data or scripts is never re-substituted.
     pattern = re.compile("|".join(re.escape(k) for k in parts))
     return pattern.sub(lambda m: parts[m.group(0)], template)
@@ -834,7 +842,10 @@ def synthetic_flag(run: dict) -> dict | None:
         return None
     link = run.get("case_study")
     if not (isinstance(link, str) and link.startswith("https://")):
-        raise ValueError(f'a synthetic run needs an https "case_study" link, got {link!r}')
+        raise UserValueError(
+            what=f'the run file marks the business as synthetic, but its "case_study" link is {link!r}.',
+            why='a synthetic run needs an https "case_study" link, so readers can see where the models are wrong.',
+            next_step='set "case_study" in the run file to an https:// address, or remove "synthetic": true.')
     return {"text": SYNTHETIC_NOTE, "case_study": link}
 
 
@@ -892,7 +903,11 @@ def page_links(pairs: list[tuple[str, str]] | None) -> list[dict]:
     for text, href in pairs or []:
         relative = ":" not in href and not href.startswith(("/", "\\"))
         if not text.strip() or not (relative or href.startswith("https://")):
-            raise ValueError(f"a link needs text and a relative or https href, got {text!r} {href!r}")
+            raise UserValueError(
+                what=f"the --link {text!r} {href!r} can't be used.",
+                why=("a link needs text and a relative or https href; a path starting with / would "
+                     "leave the page's folder, and other addresses aren't safe to link."),
+                next_step="give non-empty text and an href such as business-e/ or https://….")
         out.append({"text": text, "href": href})
     return out
 
@@ -909,7 +924,10 @@ def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashb
     if datasets:
         ids = [d[0] for d in datasets]
         if len(set(ids)) != len(ids):
-            raise ValueError(f"dataset ids must be unique, got {ids}")
+            raise UserValueError(
+                what=f"two --dataset options share an id: {ids}.",
+                why="dataset ids must be unique: the page opens a dataset by its id (?data=ID).",
+                next_step="give each --dataset a different ID.")
         payload = {"datasets": [
             {"id": i, "label": lab, "payload": _clean(build_payload(load_models(src)))}
             for i, lab, src in datasets]}
@@ -928,7 +946,7 @@ def write_page(payload: dict, out_dir: str | Path, title: str = "Rapid MMM dashb
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     page = out / "index.html"
-    page.write_text(render(_clean(payload), title), encoding="utf-8")
+    write_text(page, render(_clean(payload), title))
     return page
 
 
@@ -950,7 +968,10 @@ def main(argv: list[str] | None = None) -> None:
                         "relative to this page (e.g. business-e/) or https")
     args = p.parse_args(argv)
     if sum(bool(x) for x in (args.models, args.dataset, args.run)) > 1:
-        p.error("use one of --models, --dataset and --run")
+        p.error(user_message(
+            what="more than one of --models, --dataset and --run was given.",
+            why="each says where the page's models come from, so only one can apply.",
+            next_step="use one of --models, --dataset and --run."))
     page = build(args.models, args.out, args.title,
                  [tuple(d) for d in args.dataset] if args.dataset else None, run=args.run,
                  links=[tuple(x) for x in args.link] if args.link else None)

@@ -14,6 +14,8 @@ import math
 import random
 from typing import Iterable, Mapping, Sequence
 
+from .errors import InternalError
+
 GRADES = ("A", "B", "C", "D")
 NOT_ASSESSED = None
 
@@ -63,7 +65,7 @@ def _quantile(xs: Sequence[float], q: float) -> float:
     """Linear-interpolation quantile (numpy's default)."""
     s = sorted(xs)
     if not s:
-        raise ValueError("no draws")
+        raise InternalError("no draws")
     h = (len(s) - 1) * q
     lo = math.floor(h)
     hi = min(lo + 1, len(s) - 1)
@@ -83,12 +85,14 @@ def convergence_level(status: str | None, *, stuck_chains: bool = False) -> str 
 
 # --- Component 2: identifiability ---------------------------------------
 
-def data_level(*, on_air_share: float, within_geo_cv: float | None,
+def data_level(*, on_air_share: float | None, within_geo_cv: float | None,
                in_flagged_pair: bool) -> str:
-    """Phase 2's thresholds (existing)."""
-    if on_air_share < 0.10:
+    """Phase 2's thresholds (existing). A share or a within-region CV that
+    can't be measured (no spend weeks, national data) is missing evidence,
+    so it gives what weak measured variation gives, C (2026-12-13)."""
+    if on_air_share is not None and on_air_share < 0.10:
         return "D"
-    if in_flagged_pair or (within_geo_cv is not None and within_geo_cv < 0.10):
+    if in_flagged_pair or on_air_share is None or within_geo_cv is None or within_geo_cv < 0.10:
         return "C"
     return "A"
 
@@ -101,7 +105,7 @@ def log_contraction(posterior: Sequence[float], *, prior: Sequence[float] | None
     def width(xs):
         logs = [math.log(x) for x in xs if x > 0]
         if len(logs) < 2:
-            raise ValueError("needs positive ROI draws")
+            raise InternalError("needs positive ROI draws")
         return _quantile(logs, 0.95) - _quantile(logs, 0.05)
 
     if prior_log_sigma is not None:
@@ -109,7 +113,7 @@ def log_contraction(posterior: Sequence[float], *, prior: Sequence[float] | None
     elif prior is not None:
         pw = width(prior)
     else:
-        raise ValueError("needs prior draws or the prior's log-scale sigma")
+        raise InternalError("needs prior draws or the prior's log-scale sigma")
     return 1 - width(posterior) / pw
 
 
@@ -136,7 +140,7 @@ def bootstrap_contraction_levels(posterior: Sequence[float], *, prior: Sequence[
     post = [math.log(x) for x in posterior if x > 0]
     pri = None if prior_log_sigma is not None else [math.log(x) for x in (prior or []) if x > 0]
     if len(post) < 2 or (pri is not None and len(pri) < 2):
-        raise ValueError("needs positive ROI draws")
+        raise InternalError("needs positive ROI draws")
     fixed = 2 * 1.6448536269514722 * prior_log_sigma if prior_log_sigma is not None else None
     out = []
     for _ in range(resamples):
@@ -219,7 +223,7 @@ def contradiction(estimate: float, se: float, predicted: Sequence[float], *,
     predicted-lift draws for the same test, paired in turn. A contradiction
     only when the difference's 90% interval excludes 0 (decision 14)."""
     if not predicted:
-        raise ValueError("needs the model's predicted draws")
+        raise InternalError("needs the model's predicted draws")
     rng = random.Random(seed)
     diff = [rng.gauss(estimate, se) - predicted[i % len(predicted)] for i in range(draws)]
     a = (1 - level) / 2
@@ -312,7 +316,7 @@ def coverage_check(n: int, covered: int, *, p: float = COVERAGE_P) -> dict:
     if n < COVERAGE_MIN_WEEKS:
         return {"status": "not assessed", "reason": f"holdout of {n} weeks, under {COVERAGE_MIN_WEEKS}"}
     if not 0 <= covered <= n:
-        raise ValueError("covered must be between 0 and n")
+        raise InternalError("covered must be between 0 and n")
     low = _binom_cdf(covered, n, p)
     high = 1 - _binom_cdf(covered - 1, n, p) if covered > 0 else 1.0
     if low < COVERAGE_TAIL:
@@ -332,12 +336,28 @@ def wmape_check(holdout: float, in_sample: float) -> dict:
 
 # --- Combining ----------------------------------------------------------
 
+# A check that can't be done is missing evidence, never good evidence, so a
+# component that isn't assessed caps the grade at the level weak measured
+# evidence would give (approved 2026-12-13). Agreement: a measured outlier,
+# or an interval too wide to support, is C. Convergence: C. Experiment
+# backing keeps its existing cap at B, the level of a flagged but
+# consistent readout. Identifiability's prior part: C (a contraction of
+# 0.05-0.2). The predictive check: C, where a failed check caps.
+NOT_ASSESSED_CAP = {"agreement": "C", "convergence": "C", "experiment": "B",
+                    "prior_part": "C", "predictive_check": "C"}
+
+
 def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = False,
                   shared_blind_spot: bool = False, ppc_failed: bool = False,
                   robyn: bool = False, health_failed: bool = False,
-                  curve_identifiable: bool = True) -> dict:
+                  curve_identifiable: bool = True,
+                  not_assessed_why: Mapping[str, str] | None = None,
+                  predictive_check_not_assessed: str | None = None) -> dict:
     """Weakest link over the assessed components, then the caps, then the
-    curve grade. Returns the ROI grade, the curve grade and what set them."""
+    curve grade. Returns the ROI grade, the curve grade and what set them.
+    A component that isn't assessed never raises a grade: it caps it at
+    NOT_ASSESSED_CAP, with "<component> not assessed: <why>" as the reason."""
+    why = not_assessed_why or {}
     assessed = {k: g for k, g in components.items() if g is not None}
     grade = worst(assessed.values()) or "A"
     set_by = [k for k, g in assessed.items() if g == grade] or ["no component assessed"]
@@ -345,21 +365,36 @@ def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = 
     rules = [
         (contradicted, "D", "a validated experiment contradicts the model"),
         (shared_blind_spot, "C", "a shared blind spot"),
-        (components.get("experiment") is None, "B", "no experiment backing"),
-        (components.get("agreement") is None, "B", "one healthy engine"),
+        (components.get("experiment") is None, NOT_ASSESSED_CAP["experiment"], "no experiment backing"),
+        (components.get("agreement") is None, NOT_ASSESSED_CAP["agreement"],
+         "agreement not assessed: " + why.get("agreement", "one healthy engine")),
+        # Robyn has no posterior: its own cap below says so, at the same level.
+        (components.get("convergence") is None and not robyn, NOT_ASSESSED_CAP["convergence"],
+         "convergence not assessed: " + why.get("convergence", "no sampler status")),
         (ppc_failed, "C", "the predictive check failed"),
+        (predictive_check_not_assessed is not None and not ppc_failed, NOT_ASSESSED_CAP["predictive_check"],
+         f"predictive check not assessed: {predictive_check_not_assessed}"),
         (robyn, "C", "Robyn"),
         (health_failed, "D", "the model failed health"),
     ]
-    for on, at, why in rules:
-        if on and _rank(at) >= _rank(grade):
-            if _rank(at) > _rank(grade):
-                set_by = []
+    # The cap that decides the grade is the main reason ("set_by"). Every
+    # other cap that applies is kept as a secondary reason ("also_limited_by"),
+    # so nothing true is hidden and a looser cap never reads as the grade.
+    also: list[str] = []
+    for on, at, reason in rules:
+        if not on:
+            continue
+        if _rank(at) > _rank(grade):
+            also += caps               # the caps that decided until now are looser
+            set_by, caps = [], []
             grade = at
-            caps.append(why)
+        if _rank(at) == _rank(grade):
+            caps.append(reason)
+        else:
+            also.append(reason)
     curve = grade if curve_identifiable else step_down(grade)
     return {"roi_grade": grade, "curve_grade": curve,
-            "set_by": set_by + caps, "components": dict(components)}
+            "set_by": set_by + caps, "also_limited_by": also, "components": dict(components)}
 
 
 def headline(per_model: Mapping[str, Mapping], healthy: Iterable[str]) -> dict:
@@ -466,6 +501,85 @@ def _action_text(r: Mapping) -> str:
     return text
 
 
+# One term per surface (grade tool, report, dashboard): the cap that decides
+# a grade is what it is "set by"; the looser caps that also apply follow it.
+SET_BY_LABEL = "set by"
+ALSO_LABEL = "also limited by"
+# Component names in words, for the report and the dashboard.
+REASON_WORDS = {"kb": "prior knowledge", "identifiability": "identifiability", "agreement": "model agreement",
+                "experiment": "a test result", "convergence": "convergence"}
+
+# The client report's wording (approved 2026-12-14). Only the report uses it:
+# grades.json, the MCP results and the dashboard keep the analyst terms above.
+CLIENT_SET_BY_LABEL = "What limits this grade"
+CLIENT_ALSO_LABEL = "Also holding it back"
+# One sentence per reason, keyed by the reason grades.json gives.
+CLIENT_WORDS = {
+    "identifiability": ("This channel's spend didn't change enough on its own, or moved too closely "
+                        "with other channels, for the models to separate its effect."),
+    "agreement": "The models disagree on how large its effect is.",
+    "kb": "Known patterns for this kind of channel suggest part of its credit may belong to other media.",
+    "experiment": "What the tests show so far limits how far the models can be trusted here.",
+    "convergence": "The model's estimate for this channel hasn't fully settled.",
+    "a validated experiment contradicts the model": ("A validated test contradicts the model, so the test "
+                                                     "result takes precedence."),
+    "a shared blind spot": ("All the models rely on the same assumption here, so their agreement doesn't "
+                            "confirm the result."),
+    "no experiment backing": "No test has confirmed it yet.",
+    "agreement not assessed: one healthy engine": ("Only one model passed its health checks, so there was "
+                                                   "nothing to compare it with."),
+    "agreement not assessed: the model failed health": ("This model failed its health checks, so it wasn't "
+                                                        "compared with the others."),
+    "the predictive check failed": "It didn't predict weeks the model hadn't seen well.",
+    "predictive check not assessed: the export has no holdout": (
+        "It hasn't been tested on weeks the model didn't see, because it was fitted on every available week."),
+    "predictive check not assessed: the export has no holdout predictive interval": (
+        "It hasn't been tested on weeks the model didn't see, because its results don't include a "
+        "forecast for those weeks."),
+    "Robyn": ("Robyn reports a spread across candidate models rather than a probability range, so its "
+              "figures stay directional."),
+    "the model failed health": "The model failed its health checks.",
+    "no component assessed": "None of the evidence checks could be run for this channel.",
+}
+# Reasons whose text after the colon varies, worded by their start.
+CLIENT_WORDS_BY_PREFIX = {
+    "convergence not assessed: ": ("The model's fitting checks weren't available, so we can't confirm its "
+                                   "estimate settled."),
+    # The rest of "agreement not assessed: ..." names a model fitted on a
+    # preprocessed, derived or different file (grading's left_out reasons).
+    "agreement not assessed: ": ("This model was fitted on a differently prepared version of the data, so "
+                                 "it wasn't compared with the others."),
+}
+
+
+def client_words(reason: str) -> str:
+    """The client sentence for a grade reason. A reason with no client
+    wording stops the report rather than reach a slide in analyst words."""
+    if reason in CLIENT_WORDS:
+        return CLIENT_WORDS[reason]
+    for prefix, words in CLIENT_WORDS_BY_PREFIX.items():
+        if reason.startswith(prefix):
+            return words
+    from .errors import InternalError
+    raise InternalError(f"the grade reason {reason!r} has no client wording (grades.CLIENT_WORDS)")
+
+
+def also_limited_by(h: Mapping) -> list[str]:
+    """A headline's secondary reasons: caps that apply to the models setting
+    it but don't decide its grade (none in grade files before v0.12)."""
+    main = {s for v in (h.get("set_by") or {}).values() for s in v}
+    return sorted({s for v in (h.get("also_limited_by") or {}).values() for s in v} - main)
+
+
+def set_by_text(h: Mapping) -> str:
+    """The main reasons, then any secondary ones as "also limited by"."""
+    text = "; ".join(sorted({s for v in (h.get("set_by") or {}).values() for s in v}))
+    also = also_limited_by(h)
+    if also:
+        text += f" ({ALSO_LABEL}: {'; '.join(also)})"
+    return text
+
+
 def summary_markdown(g: Mapping) -> str:
     """The plain-language summary of a grades.json, built only from its
     data: grades_summary.md is this text, and the grades tool returns it."""
@@ -475,12 +589,11 @@ def summary_markdown(g: Mapping) -> str:
              "## Headline per channel", "",
              "The lowest grade over the models that pass health "
              f"({', '.join(g.get('healthy_models') or []) or 'none'}).", "",
-             "| Channel | ROI grade | Curve grade | Set by | What would raise it |",
+             f"| Channel | ROI grade | Curve grade | {SET_BY_LABEL.capitalize()} | What would raise it |",
              "|---|---|---|---|---|"]
     for ch, h in head.items():
-        sb = sorted({s for v in (h.get("set_by") or {}).values() for s in v})
         lines.append(f"| {ch} | {_grade_text(h, 'roi_grade')} | {_grade_text(h, 'curve_grade')} | "
-                     f"{'; '.join(sb) or '-'} | {_action_text(h.get('raise_grade') or {})} |")
+                     f"{set_by_text(h) or '-'} | {_action_text(h.get('raise_grade') or {})} |")
     lines += ["", "\"borderline X/Y\": the grade is X but holds in fewer than "
               f"{STABLE_SHARE:.0%} of {BOOTSTRAP_RESAMPLES:,} bootstrap resamples of the "
               "contraction; Y is the most frequent alternative.", "",

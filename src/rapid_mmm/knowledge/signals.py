@@ -23,6 +23,8 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from statistics import median
 
+from ..errors import InternalError
+
 
 def _result(fired: bool, applicable: bool = True, kind: str | None = None,
             values: Mapping | None = None, detail: str = "") -> dict:
@@ -327,7 +329,7 @@ def carryover_swap(chain_means: Mapping[str, Sequence[float]], data_checks: Mapp
     more. ``chain_means``: the adstock parameter's mean per chain, by
     channel; ``column_of`` maps a channel to its data column (default
     ``<channel>_spend``)."""
-    if "chains" in chain_means:   # an export's model_info
+    if "chains" in chain_means or "health" in chain_means:   # an export's model_info; older ones have no chains
         chain_means = ((chain_means.get("chains") or {}).get("carryover") or {}).get("mean") or {}
     chain_means = {c: v for c, v in chain_means.items() if v and None not in v}
     corr = ((data_checks.get("correlation") or {}).get("within_geo")) or {}
@@ -587,7 +589,7 @@ def baseline_timescale(engine: str, config: Mapping, n_weeks: int) -> dict:
         d = invgamma(a, scale=mu * (a - 1))
         return {"kind": "lengthscale", "q05": float(d.ppf(0.05)), "median": float(d.ppf(0.5)),
                 "q95": float(d.ppf(0.95))}
-    raise ValueError(f"unknown engine {engine!r}")
+    raise InternalError(f"unknown engine {engine!r}")
 
 
 def control_support(rows: Sequence[Mapping], controls: Sequence[str], *, geo: str) -> dict:

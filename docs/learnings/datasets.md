@@ -149,3 +149,55 @@ in media inputs and brand linear in awareness, so nothing interacts. A
 test first assumed it wouldn't add; the generator showed it does. In
 business E, with log-scale effects, turning both off isn't the sum of
 the two (`tests/test_business_e.py` checks the group against its parts).
+
+## The packaged sample's geo data is business C, and says so
+
+*2026-12-13, v0.12.* Sample business A is made-up exports with no weekly
+data, so `design_experiment` and `recommend_next_measurement` failed
+straight after install. The package now ships business C's weekly geo
+data (`generate_business_c.py`, seed 9101: 16 geos, 104 weeks) and a
+`workspace.json` that points at it.
+
+Only files were added. `tests/test_sample_geo_data.py` holds the hashes
+of the 22 sample files and business C's CSV as they were before, and the
+packaged list is exactly those plus `workspace.json`. The wheel grew from
+1,779,133 to 1,805,830 bytes (+1.5%).
+
+The models and the geo data come from different made-up businesses, so
+a design on them is an illustration, not a recommendation. Both tools'
+answers start with a one-line `sample_data_note` that says so. A test
+checks that the note is there on the sample and absent on a user's own
+data (launch gate 10, no silent wrong answers).
+
+## Same data is checked, through a rebuilt derivation if needed
+
+*2026-12-13, v0.12.* Business C's Meridian fit read `meridian_weekly.csv`
+(`a5d95057…`). That file is `weekly.csv` (`9646150f…`) with population = 1
+added, built by `scripts/business_c_meridian.py`. The v0.11 design note
+said no script builds it, and it was wrong. Rebuilt in memory, the file
+matches byte for byte. A dated `data_derivation_<date>.json` beside the
+export records the step. The check reruns it, and the fit counts as
+fitted on `weekly.csv` only if the source's fingerprint, the rebuilt
+file's and the export's own all match. Tests break one thing at a time:
+another column changed, the source changed, the step's value or kind,
+the source missing, a note for another file, no note. Each is refused,
+and each check failed once.
+
+Business D's Meridian input is a preprocessed file, not a derivation:
+one more region-week left out (0.05% of revenue), indicator and
+population columns added, awareness dropped. A `data_preprocessing_<date>.json`
+names those changes, and the comparison leaves the fit out of same-data
+agreement. Graded on hb and PyMC-Marketing alone, every headline grade
+is unchanged. TV's reason changes: the two agree on TV, at 90% overlap.
+I haven't tested whether the preprocessing causes Meridian's TV
+difference.
+
+## Sample A's models are generated, not fitted
+
+*2026-12-13, v0.12.* Sample A's three exports come from
+`scripts/generate_synthetic_data.py` (seeds 7, 11 and 23). They record no
+data fingerprint, and their `notes.data` says "synthetic, for
+demonstration only". 0.11's `compare_models` compared them without
+saying the same data couldn't be confirmed. Now, when no model records a
+fingerprint, it says so, and for generated models it names them. Business
+C, whose models were fitted, is the default.

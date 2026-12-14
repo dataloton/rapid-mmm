@@ -246,6 +246,77 @@ def _e_regraded(tmp, unknown_search_outlier):
     return build_report(dst / "report.json")
 
 
+def test_the_deep_dive_shows_the_deciding_cap_and_the_others(tmp_path):
+    """A channel graded C by one cap, with a looser B cap also applying: its
+    deep dive says what holds the grade and lists the other cap after it."""
+    import shutil
+    from grade_changes import TWO_CAPS_ALSO, TWO_CAPS_MAIN, give_two_caps
+    dst = tmp_path / "business_e"
+    shutil.copytree(ROOT / "data" / "business_e", dst,
+                    ignore=shutil.ignore_patterns("*truth*", "*.pkl", "*model*.nc", "hb_model"))
+    g = give_two_caps(json.loads((dst / "grades.json").read_text(encoding="utf-8")), "tv")
+    (dst / "grades.json").write_text(json.dumps(g), encoding="utf-8")
+    rep = build_report(dst / "report.json")
+    tv = [s for s in rep.slides if s.kind == "deepdive" and s.headline.startswith("TV")]
+    assert len(tv) == 1 and tv[0].data["grade"] == "C", [s.headline for s in rep.slides if s.kind == "deepdive"]
+    from rapid_mmm.grades import client_words
+    assert (f"What limits this grade: {client_words(TWO_CAPS_MAIN)} "
+            f"Also holding it back: {client_words(TWO_CAPS_ALSO)}"
+            in tv[0].data["grade_text"]), tv[0].data["grade_text"]
+
+
+# v0.12, approved 2026-12-14: client slides speak the client wording. These
+# terms belong to the analyst surfaces (grades.json, MCP, dashboard).
+# The two labels are banned with their colon: "Grades are set by fixed rules"
+# (A19) is plain English, not the analyst label.
+ANALYST_TERMS = [r"\bkb\b", r"\bESS\b", r"R-hat", r"not assessed", r"holdout export", r"Set by:",
+                 r"Also limited by:", r"held-back"]
+# A17 and A19 explain R-hat, so they may name it (item D, approved 2026-12-14).
+MAY_NAME_RHAT = ("A17 · MODEL HEALTH", "A19 · METHOD & GLOSSARY")
+
+
+def analyst_terms_on(rep) -> list[tuple[str, str, str]]:
+    hits = []
+    for s in rep.slides:
+        for t in texts(s):
+            for term in ANALYST_TERMS:
+                if term == "R-hat" and s.kicker in MAY_NAME_RHAT:
+                    continue
+                if re.search(term, t, 0 if term == r"\bESS\b" else re.I):
+                    hits.append((s.kicker, term, t[:120]))
+    return hits
+
+
+@pytest.mark.parametrize("name", list(RUNS))
+def test_no_analyst_term_reaches_a_client_slide(reports, name):
+    assert analyst_terms_on(reports[name]) == []
+
+
+def test_the_analyst_term_check_catches_one():
+    from rapid_mmm.report.model import Report, Slide
+    bad = Slide("deepdive", "appendix", "A8 · TV", "TV", "r", data={"grade_text": "Set by: kb."})
+    rhat = Slide("table", "appendix", "A17 · MODEL HEALTH", "h", "r", data={"t": "Max R-hat 1.02, ESS 90"})
+    hits = analyst_terms_on(Report(meta={}, slides=[bad, rhat]))
+    assert {(k, t) for k, t, _ in hits} == {("A8 · TV", "Set by:"), ("A8 · TV", r"\bkb\b"),
+                                           ("A17 · MODEL HEALTH", r"\bESS\b")}
+
+
+def test_every_grade_reason_has_client_wording_and_an_unknown_one_stops_the_report():
+    from rapid_mmm.errors import InternalError
+    from rapid_mmm.grades import CLIENT_WORDS, client_words
+    for g in ("business_d", "business_e"):
+        grades = json.loads((ROOT / "data" / g / "grades.json").read_text(encoding="utf-8"))
+        for m in grades["models"].values():
+            for row in (m.get("channels") or {}).values():
+                for r in (row.get("set_by") or []) + (row.get("also_limited_by") or []):
+                    assert client_words(r)
+    assert client_words("convergence not assessed: no sampler status") != client_words(
+        "agreement not assessed: meridian_11c was fitted on a preprocessed file")
+    assert all(w.endswith(".") for w in CLIENT_WORDS.values())
+    with pytest.raises(InternalError, match="no client wording"):
+        client_words("a reason nobody wrote")
+
+
 def test_an_outlier_with_nothing_agreeing_ends_on_the_test(tmp_path):
     s = _diverge(_e_regraded(tmp_path, False))
     assert s.headline == ("PyMC-Marketing sits apart from the other models on TV: "
@@ -283,6 +354,19 @@ def _close(a, b, path="") -> list[str]:
             return [f"{path}: length {len(a)} != {len(b)}"]
         return [m for i, (x, y) in enumerate(zip(a, b)) for m in _close(x, y, f"{path}[{i}]")]
     return [] if a == b else [f"{path}: {a!r} != {b!r}"]
+
+
+def test_the_engine_comparison_slide_names_a_derived_or_preprocessed_input(reports):
+    """v0.12: a model fitted on a derived or preprocessed file is named in the
+    data note of the slide that compares engines, not only in the run file."""
+    notes = {k: [n for s in rep.slides if s.kind == "diverge" for n in s.footnotes
+                 if n.startswith("Data note:")] for k, rep in reports.items()}
+    (d,) = notes["business_d"]
+    assert "Meridian was fitted on a preprocessed version of weekly.csv" in d
+    assert "0.05% of revenue" in d
+    (c,) = notes["business_c"]
+    assert "Meridian was fitted on meridian_weekly.csv" in c and "rebuilt and checked" in c
+    assert notes["business_e"] == []      # E's three fits read one file
 
 
 @pytest.mark.parametrize("name", list(RUNS))
@@ -483,3 +567,25 @@ def test_cli_writes_the_formats(tmp_path, capsys):
     assert (tmp_path / "a.html").exists() and (tmp_path / "a.json").exists()
     assert not (tmp_path / "a.pdf").exists()
     assert "html:" in capsys.readouterr().out
+
+
+def test_cli_takes_the_run_file_as_run_too(tmp_path, capsys):
+    """The design doc and the dashboard spell it --run; the report accepts it
+    beside the positional argument, and refuses none or two different files."""
+    from rapid_mmm.report.cli import main
+    run = str(ROOT / RUNS["sample_a"])
+    main(["--run", run, "--out", str(tmp_path), "--formats", "html", "--stem", "b"])
+    assert (tmp_path / "b.html").exists()
+    main([run, "--run", run, "--out", str(tmp_path), "--formats", "html", "--stem", "c"])  # same file twice
+    assert (tmp_path / "c.html").exists()
+    for argv, needle in [([], "no run file was given"),
+                         ([run, "--run", str(tmp_path / "other.json")], "two run files were given")]:
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as caught:
+            main(argv + ["--out", str(tmp_path / "none")])
+        assert caught.value.code == 2
+        err = capsys.readouterr().err
+        for part in (needle, "What to do:"):
+            assert part in err, err
+        assert "Traceback" not in err
+    assert not (tmp_path / "none").exists()

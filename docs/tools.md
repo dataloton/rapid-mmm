@@ -1,7 +1,9 @@
 # Tools
 
-Every MCP tool the server offers, with real outputs from the synthetic
-sample models. Back to the [README](../README.md).
+Every MCP tool the server offers, with real outputs from sample A's
+synthetic models. These were generated to illustrate one story, not
+fitted on data. From 0.12 the default sample is business C, whose models
+were fitted. Back to the [README](../README.md).
 
 ## Overview
 
@@ -690,7 +692,12 @@ The experiment tools share a **workspace**: the folder of the
 `experiments/` (the registry, one JSON file per test), `runs/` (the run
 history) and `workspace.json`, which points the design and analysis tools
 at the weekly geo data. `MMM_EXPERIMENTS` and `MMM_RUNS` override the two
-folders. Designing a test is covered in [experiments.md](experiments.md);
+folders. With the bundled sample models, which nothing may write to, the
+registry is in rapid-mmm's user folder instead: `business_c/experiments/`
+for the default sample, `experiments/` for sample A
+([where Rapid MMM keeps your files](../README.md#where-rapid-mmm-keeps-your-files));
+a registry an earlier version wrote inside the package is moved there
+once, checked file by file, and the call that moved it says where. Designing a test is covered in [experiments.md](experiments.md);
 this section covers reading the registry, analysing a finished test and
 the run history.
 

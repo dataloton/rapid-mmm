@@ -40,6 +40,7 @@ from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from pathlib import Path
 
+from .errors import InternalError, UserFileNotFoundError, UserKeyError, UserValueError
 from .health_rules import STANDARD as CONVERGENCE_STANDARD
 from .health_rules import sampler_checks
 
@@ -72,6 +73,40 @@ UNCERTAINTY_KINDS = ("posterior", "model_selection")
 OBJECTIVES = ("mean", "p10")
 
 
+def change_limit(value) -> dict | None:
+    """Read `max_change_pct` the one way it can be read, or refuse it.
+
+    Below 1 it is a share (0.3 is +/-30%); a whole number of 2 or more is a
+    percentage (30 is +/-30%). Exactly 1 and decimals above 1 (1.5: 1.5% or
+    150%?) could be either and are refused, as are negative numbers and
+    true/false. Returns what was given, the share used
+    and a sentence saying how it was read, for the result to state.
+    """
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        raise UserValueError(
+            what=f"max_change_pct must be a number, got {value!r}.",
+            why="it is the largest move allowed per channel, either way, from current spend.",
+            next_step="give 30 (or 0.3) for +/-30%, or leave it out for no limit.")
+    if value < 0:
+        raise UserValueError(
+            what=f"max_change_pct must be 0 or more, got {value}.",
+            why="it is the largest move allowed either way, so it can't be negative.",
+            next_step="give 30 (or 0.3) for +/-30%, or leave it out for no limit.")
+    if value == 1 or (value > 1 and value != int(value)):
+        raise UserValueError(
+            what=f"max_change_pct {value:g} could mean {value:g}% or {value * 100:g}%.",
+            why=("a value below 1 is read as a share (0.3 is 30%) and a whole number of 2 or more "
+                 "as a percentage (30 is 30%); 1, and decimals above 1, could be either."),
+            next_step=f"give {value / 100:g} for {value:g}%, or {value * 100:g} for {value * 100:g}%.")
+    share = float(value) if value < 1 else float(value) / 100
+    pct = f"{share * 100:g}%"
+    how = "a share" if value < 1 else "a percentage"
+    return {"given": value, "share": share,
+            "read_as": f"{value} read as {how}: each channel may move up to +/-{pct} from current spend."}
+
+
 def signed_int(v: float) -> str:
     """A whole number with thousands separators and the minus sign "−":
     −177,364 (never the hyphen)."""
@@ -89,7 +124,10 @@ def interpolate(points: Points, spend: float, method: str = "pchip") -> float:
     if method == "pchip":
         return _pchip_value(points, spend)
     if method != "linear":
-        raise ValueError(f"interpolation must be one of {INTERPOLATIONS}, got {method!r}")
+        raise UserValueError(
+            what=f"the curve interpolation {method!r} isn't known.",
+            why=f"interpolation must be one of {INTERPOLATIONS}.",
+            next_step="use \"pchip\" (smooth, the default) or \"linear\".")
     if spend <= 0 or not points:
         return 0.0
     spends = [p[0] for p in points]
@@ -217,7 +255,7 @@ def quantile(values: list[float], q: float) -> float:
     """Linear-interpolated quantile, ``q`` in [0, 1]."""
     s = sorted(values)
     if not s:
-        raise ValueError("no values")
+        raise InternalError("no values")
     pos = (len(s) - 1) * q
     lo, hi = math.floor(pos), math.ceil(pos)
     return s[lo] + (s[hi] - s[lo]) * (pos - lo)
@@ -260,7 +298,10 @@ class Channel:
     def predict(self, spend: float, draw: int | None = None) -> float:
         """Incremental outcome at a spend level (point curve, or one draw)."""
         if spend < 0:
-            raise ValueError(f"spend for {self.name} must be >= 0, got {spend}")
+            raise UserValueError(
+                what=f"spend for {self.name} must be >= 0, got {spend}.",
+                why="a channel's spend can't be negative.",
+                next_step=f"give {self.name} a spend of 0 or more (0 switches it off).")
         if draw is not None:
             return interpolate(self.draws[draw], spend, self.interpolation)
         if not self.response_curve:
@@ -373,6 +414,12 @@ class MMMResults:
     holdout_predictions: tuple = ()
     # Hash of the data the model was fitted on ({"sha256", "file"}), if exported.
     data_fingerprint: dict | None = None
+    # A recorded derivation of that data from another file, checked at load
+    # (derived_data.Derivation), or None when the export records none.
+    data_derivation: object | None = field(default=None, compare=False)
+    # A recorded preprocessing of the data (derived_data.Preprocessing): a
+    # different input, named so comparisons can say so and leave it out.
+    data_preprocessing: object | None = field(default=None, compare=False)
     # Geo-level sub-models, keyed by geo (see for_geo).
     geos: dict = field(default_factory=dict, compare=False)
     # Creative effectiveness rows (creative_summary.csv) and attribute effects.
@@ -387,12 +434,19 @@ class MMMResults:
         info = json.loads((data_dir / "model_info.json").read_text(encoding="utf-8"))
         method = info.get("interpolation", "pchip")
         if method not in INTERPOLATIONS:
-            raise ValueError(f"model_info.json interpolation must be one of "
-                             f"{INTERPOLATIONS}, got {method!r}")
+            raise UserValueError(
+                what=f"{data_dir.name}/model_info.json gives the interpolation {method!r}.",
+                why=f"model_info.json interpolation must be one of {INTERPOLATIONS}.",
+                next_step=("set \"interpolation\" in model_info.json to \"pchip\" or \"linear\", "
+                           "or leave it out for \"pchip\"."))
         kind = info.get("uncertainty_kind", "posterior")
         if kind not in UNCERTAINTY_KINDS:
-            raise ValueError(f"model_info.json uncertainty_kind must be one of "
-                             f"{UNCERTAINTY_KINDS}, got {kind!r}")
+            raise UserValueError(
+                what=f"{data_dir.name}/model_info.json gives the uncertainty_kind {kind!r}.",
+                why=f"model_info.json uncertainty_kind must be one of {UNCERTAINTY_KINDS}.",
+                next_step=("set \"uncertainty_kind\" to \"posterior\" (Bayesian draws) or "
+                           "\"model_selection\" (Robyn's spread of models), or leave it out "
+                           "for \"posterior\"."))
 
         tables = {name: _read_csv(data_dir / f"{name}.csv", required=name == "channel_summary")
                   for name in ("channel_summary", "response_curves", "response_curve_draws",
@@ -425,6 +479,9 @@ class MMMResults:
             uncertainty_kind=kind,
             data_fingerprint=info.get("data_fingerprint"),
         )
+        from .derived_data import check as check_derivation, check_preprocessing
+        base["data_derivation"] = check_derivation(data_dir, info.get("data_fingerprint"))
+        base["data_preprocessing"] = check_preprocessing(data_dir, info.get("data_fingerprint"))
         geo_info = info.get("geos") or {}
         geos = {}
         geo_ranges = info.get("spend_range_geo") or {}
@@ -495,9 +552,12 @@ class MMMResults:
         if draw_curves:
             counts = {n: len(c.draws) for n, c in channels.items()}
             if len(set(counts.values())) > 1:
-                raise ValueError(
-                    "response_curve_draws.csv must have the same number of draws "
-                    f"for every channel{where}, got {counts}")
+                raise UserValueError(
+                    what=("response_curve_draws.csv must have the same number of draws "
+                          f"for every channel{where}, got {counts}."),
+                    why="each draw is one version of the whole model, so every channel needs one curve per draw.",
+                    next_step=("re-export the model with its export command, or fix the file so "
+                               "every channel has the same draws."))
             n_draws = min(counts.values(), default=0)
 
         lift_draws: dict[tuple[str, str], dict[int, float]] = defaultdict(dict)
@@ -508,19 +568,29 @@ class MMMResults:
             a, b = row["channel_a"], row["channel_b"]
             for ch in (a, b):
                 if ch not in channels:
-                    raise ValueError(f"interactions.csv names unknown channel {ch!r}")
+                    raise UserValueError(
+                        what=f"interactions.csv names unknown channel {ch!r}.",
+                        why="every channel in interactions.csv needs a response curve in the same export.",
+                        next_step=(f"fix the channel name in interactions.csv (known: "
+                                   f"{', '.join(sorted(channels))}), or re-export the model."))
             by_draw = lift_draws.get((a, b), {})
             if by_draw and sorted(by_draw) != list(range(n_draws)):
-                raise ValueError(
-                    f"interaction_draws.csv has {len(by_draw)} draws for {a} x {b}{where}; "
-                    f"the curves have {n_draws}")
+                raise UserValueError(
+                    what=(f"interaction_draws.csv has {len(by_draw)} draws for {a} x {b}{where}; "
+                          f"the curves have {n_draws}."),
+                    why="each synergy draw belongs to one curve draw, numbered 0 upwards, so the counts must match.",
+                    next_step="re-export the model so the synergy draws and the curve draws come from the same fit.")
             interactions.append(Interaction(
                 a, b, float(row["lift"]), source=row.get("source") or "input",
                 lift_draws=tuple(by_draw[d] for d in sorted(by_draw))))
 
         for ch in calibration:
             if ch not in channels:
-                raise ValueError(f"model_info.json calibration names unknown channel {ch!r}")
+                raise UserValueError(
+                    what=f"model_info.json calibration names unknown channel {ch!r}.",
+                    why="a calibration entry must belong to a channel the model has.",
+                    next_step=(f"fix the channel name under \"calibration\" in model_info.json (known: "
+                               f"{', '.join(sorted(channels))}), or remove that entry."))
 
         media_total = sum(c.incremental_outcome for c in channels.values())
         synergy_total = sum(i.lift for i in interactions)
@@ -540,7 +610,10 @@ class MMMResults:
     def with_interpolation(self, method: str) -> "MMMResults":
         """The same model drawn with another interpolation ("pchip" or "linear")."""
         if method not in INTERPOLATIONS:
-            raise ValueError(f"interpolation must be one of {INTERPOLATIONS}, got {method!r}")
+            raise UserValueError(
+                what=f"the curve interpolation {method!r} isn't known.",
+                why=f"interpolation must be one of {INTERPOLATIONS}.",
+                next_step="ask again with \"pchip\" (smooth, the default) or \"linear\".")
         return replace(self, interpolation=method, channels={
             n: replace(c, interpolation=method) for n, c in self.channels.items()})
 
@@ -558,12 +631,17 @@ class MMMResults:
         if not geo:
             return self
         if not self.geos:
-            raise ValueError(f"{self.model_name} has no geo-level results; leave geo out")
+            raise UserValueError(
+                what=f"a geo ({geo!r}) was asked for, but {self.model_name} has no geo-level results.",
+                why="this model was exported with national results only.",
+                next_step="ask again without a geo to get the national results.")
         try:
             return self.geos[geo]
         except KeyError:
-            raise KeyError(f"Unknown geo {geo!r}. Known geos: "
-                           f"{', '.join(self.list_geos())}") from None
+            raise UserKeyError(
+                what=f"Unknown geo {geo!r}. Known geos: {', '.join(self.list_geos())}.",
+                why=f"{self.model_name} has results only for the geos it was fitted on.",
+                next_step="ask again with one of those geo names, spelled as listed.") from None
 
     @property
     def n_draws(self) -> int:
@@ -574,7 +652,10 @@ class MMMResults:
             return self.channels[name]
         except KeyError:
             known = ", ".join(sorted(self.channels))
-            raise KeyError(f"Unknown channel {name!r}. Known channels: {known}") from None
+            raise UserKeyError(
+                what=f"Unknown channel {name!r}. Known channels: {known}.",
+                why=f"{self.model_name} has results only for the channels it was fitted on.",
+                next_step="ask again with one of those channel names, spelled as listed.") from None
 
     @property
     def model_selection(self) -> bool:
@@ -1050,7 +1131,10 @@ class MMMResults:
         for name, value in budget.items():
             self._channel(name)  # validate names up front
             if value < 0:
-                raise ValueError(f"spend for {name} must be >= 0, got {value}")
+                raise UserValueError(
+                    what=f"spend for {name} must be >= 0, got {value}.",
+                    why="a channel's spend can't be negative.",
+                    next_step=f"give {name} a spend of 0 or more (0 switches it off).")
         current = self._current_spend()
         scenario = {n: float(budget.get(n, s)) for n, s in current.items()}
 
@@ -1181,8 +1265,11 @@ class MMMResults:
 
         - ``total_budget``: amount to allocate; defaults to current total spend.
         - ``min_spend`` / ``max_spend``: per-channel bounds.
-        - ``max_change_pct``: limit each channel to +/- this fraction of its
-          current spend (e.g. 0.3 for +/-30%), a common guardrail.
+        - ``max_change_pct``: limit each channel to +/- this much of its
+          current spend, a common guardrail: 30 or 0.3 both mean +/-30%
+          (below 1 a share, a whole number of 2 or more a percentage; 1 and
+          decimals above 1 are refused as ambiguous). ``optimizer.max_change``
+          states the limit used.
         - ``objective``: "mean" maximises the outcome on the point-estimate
           curves (the default). "p10" maximises the 10th percentile of total
           outcome across the draws: a cautious plan that protects the bad case.
@@ -1199,13 +1286,24 @@ class MMMResults:
         budget. Every plan is scored on every draw.
         """
         if objective not in OBJECTIVES:
-            raise ValueError(f"objective must be one of {OBJECTIVES}, got {objective!r}")
+            raise UserValueError(
+                what=f"the optimisation objective {objective!r} isn't known.",
+                why=f"objective must be one of {OBJECTIVES}.",
+                next_step=("use \"mean\" for the plan with the highest expected outcome, or "
+                           "\"p10\" for a cautious plan that protects the bad case."))
         if min_prob_gain is not None and not 0 < min_prob_gain < 1:
-            raise ValueError(f"min_prob_gain must be between 0 and 1, got {min_prob_gain}")
+            raise UserValueError(
+                what=f"min_prob_gain must be between 0 and 1, got {min_prob_gain}.",
+                why="it is the share of draws in which the plan must beat current spend.",
+                next_step="give a share strictly between 0 and 1, e.g. 0.8 for 80% of draws, or leave it out.")
         draw_based = objective != "mean" or min_prob_gain is not None
         if draw_based and not self.n_draws:
-            raise ValueError(f"objective {objective!r} and min_prob_gain need draws "
-                             "(response_curve_draws.csv); this model has none")
+            raise UserValueError(
+                what=(f"objective {objective!r} and min_prob_gain need draws "
+                      "(response_curve_draws.csv); this model has none."),
+                why="a cautious plan or a probability floor is judged across the model's draws.",
+                next_step=("use objective \"mean\" with no min_prob_gain for this model, or use a "
+                           "model exported with response_curve_draws.csv."))
         min_spend = min_spend or {}
         max_spend = max_spend or {}
         for name in [*min_spend, *max_spend]:
@@ -1213,13 +1311,20 @@ class MMMResults:
         names = self.list_channels()
         for n in names:
             if not self.channels[n].response_curve:
-                raise ValueError(f"channel {n} has no response curve to optimise on")
+                raise UserValueError(
+                    what=f"channel {n} has no response curve to optimise on.",
+                    why="the optimiser moves money along each channel's curve, and this export has none for it.",
+                    next_step=(f"add {n}'s rows to response_curves.csv by re-exporting the model, "
+                               "or plan with a model that has a curve for every channel."))
         current = self._current_spend()
         total = float(sum(current.values()) if total_budget is None else total_budget)
         if total < 0:
-            raise ValueError("total_budget must be >= 0")
-        if max_change_pct is not None and max_change_pct < 0:
-            raise ValueError("max_change_pct must be >= 0")
+            raise UserValueError(
+                what=f"total_budget must be >= 0, got {total:,.0f}.",
+                why="a budget can't be negative.",
+                next_step="give a total budget of 0 or more, or leave it out to keep current total spend.")
+        limit = change_limit(max_change_pct)
+        max_change_pct = limit["share"] if limit else None
 
         lo, hi = {}, {}
         for n in names:
@@ -1232,13 +1337,18 @@ class MMMResults:
                 low = max(low, c.spend * (1 - max_change_pct))
                 high = min(high, c.spend * (1 + max_change_pct))
             if low > high + 1e-9:
-                raise ValueError(
-                    f"constraints for {n} are infeasible: min {low:,.0f} > max {high:,.0f}")
+                raise UserValueError(
+                    what=f"constraints for {n} are infeasible: min {low:,.0f} > max {high:,.0f}.",
+                    why=(f"{n}'s lowest allowed spend (from min_spend and max_change_pct) is above its "
+                         "highest (from max_spend, max_change_pct and the end of its response curve)."),
+                    next_step=f"lower {n}'s min_spend, raise its max_spend, or loosen max_change_pct.")
             lo[n], hi[n] = low, max(low, high)
         if sum(lo.values()) > total + 1e-6:
-            raise ValueError(
-                f"minimum spend across channels ({sum(lo.values()):,.0f}) exceeds "
-                f"total_budget ({total:,.0f})")
+            raise UserValueError(
+                what=(f"minimum spend across channels ({sum(lo.values()):,.0f}) exceeds "
+                      f"total_budget ({total:,.0f})."),
+                why="every channel's minimum (from min_spend and max_change_pct) must fit inside the budget.",
+                next_step="raise total_budget, lower some channels' min_spend, or loosen max_change_pct.")
 
         step = float(step) if step else max(total / 2000, 1.0)
         plan = self._mean_plan(names, lo, hi, total, step)
@@ -1262,6 +1372,9 @@ class MMMResults:
             "allocated": round(sum(plan.values()), 2),
             "unallocated": unallocated,
             "bounds": {n: [round(lo[n], 2), round(hi[n], 2)] for n in names},
+            # The limit actually used, so a misread value can't pass unseen.
+            "max_change": limit or {"given": None, "share": None,
+                                    "read_as": "no limit: each channel may move anywhere on its curve."},
             **search,
         }
         if min_prob_gain is not None and scores["share_with_gain"] < min_prob_gain - 1e-12:
@@ -1496,7 +1609,11 @@ def _attribute_row(r: dict) -> dict:
 def _read_csv(path: Path, required: bool = False) -> list[dict]:
     if not path.exists():
         if required:
-            raise FileNotFoundError(path)
+            raise UserFileNotFoundError(
+                what=f"{path.parent.name} has no {path.name}.",
+                why=f"every model folder needs {path.name}, which the fit or export command writes.",
+                next_step=(f"point the model folder at a folder an export command wrote, or "
+                           f"re-export the model so {path.name} is there."))
         return []
     with path.open(newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))

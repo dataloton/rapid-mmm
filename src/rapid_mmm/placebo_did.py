@@ -41,6 +41,7 @@ import math
 from collections.abc import Mapping, Sequence
 
 from . import placebo
+from .errors import UserValueError
 
 METHOD = "placebo_did"
 MIN_EFFECTIVE = 20          # below this a 90% interval rests on few placebos (v0.10.0 rule)
@@ -59,8 +60,13 @@ def load(spec: Mapping) -> tuple[list[str], dict[str, list[float]]]:
     dates = sorted({d for v in cells.values() for d in v})
     missing = [(g, d) for g, v in cells.items() for d in dates if d not in v]
     if missing:
-        raise ValueError(f"the geo data isn't a balanced panel: {missing[0][0]} has no row "
-                         f"for {missing[0][1]}")
+        raise UserValueError(
+            what=f"the geo data isn't a balanced panel: {missing[0][0]} has no row "
+                 f"for {missing[0][1]} ({len(missing)} geo-weeks missing in all).",
+            why="the placebo readout compares every geo over the same weeks, so each geo needs "
+                "a row for every date.",
+            next_step="add the missing rows to the geo data (with the outcome for that week), "
+                      "or drop the weeks no geo can fill.")
     return dates, {g: [v[d] for d in dates] for g, v in cells.items()}
 
 
@@ -165,9 +171,19 @@ def analyse(spec: Mapping) -> dict:
     """The readout, in the same shape as the other methods' results."""
     groups = spec["groups"]
     if set(groups) != {"treatment", "control"} or len(groups["treatment"]) != 1:
-        raise ValueError("placebo_did reads a lift test with exactly one treated geo")
+        raise UserValueError(
+            what="placebo_did reads a lift test with exactly one treated geo; this test's groups "
+                 f"are {', '.join(f'{g} ({len(v)})' for g, v in groups.items())}.",
+            why="its null comes from treating each untreated geo in turn as the one treated geo.",
+            next_step="analyse this test with pyfixest and causalpy (the methods argument), "
+                      "which read tests with two or more treated geos.")
     if len(groups["control"]) < 2:
-        raise ValueError("placebo_did needs at least two untreated geos")
+        raise UserValueError(
+            what=f"placebo_did needs at least two untreated geos; this test has "
+                 f"{len(groups['control'])}.",
+            why="each untreated geo is compared with the others, so it needs at least two.",
+            next_step="add control geos to the test, or read it with causalpy alone "
+                      "(the methods argument).")
     treated, controls = groups["treatment"][0], list(groups["control"])
     level = float(spec.get("ci_level", 0.9))
     seed = int(spec.get("seed", 0))
@@ -175,13 +191,25 @@ def analyse(spec: Mapping) -> dict:
     dates, y = load(spec)
     missing = [g for g in [treated, *controls] if g not in y]
     if missing:
-        raise ValueError(f"the geo data has no geo {', '.join(missing)}")
+        raise UserValueError(
+            what=f"the geo data has no geo {', '.join(missing)}.",
+            why="every geo in the test's groups must be in the geo data.",
+            next_step="check the geo names in the experiment record against the geo data's geo "
+                      "column (spelling and case).")
     start = next((i for i, d in enumerate(dates) if d >= spec["start_date"]), None)
     weeks = [i for i, d in enumerate(dates) if spec["start_date"] <= d <= spec["end_date"]]
     if start is None or not weeks:
-        raise ValueError("no weeks inside the test window")
+        raise UserValueError(
+            what=f"no weeks inside the test window ({spec['start_date']} to {spec['end_date']}).",
+            why=f"the geo data runs from {dates[0] if dates else '-'} to "
+                f"{dates[-1] if dates else '-'}.",
+            next_step="add the test weeks to the geo data, or check start_date and end_date.")
     if start < 4:
-        raise ValueError("fewer than 4 weeks before the test")
+        raise UserValueError(
+            what=f"fewer than 4 weeks before the test ({start} weeks of geo data before "
+                 f"{spec['start_date']}).",
+            why="the readout compares the test weeks with the weeks before it.",
+            next_step="add earlier weeks to the geo data, or check the test's start_date.")
     length = len(weeks)
     bad = sorted({i for i, d in enumerate(dates)
                   for lo, hi in spec.get("exclude_dates", []) if lo <= d <= hi})
@@ -189,8 +217,13 @@ def analyse(spec: Mapping) -> dict:
     est_rel = did(y, treated, controls, start, length, pre_weeks)
     all_est = [p["estimate"] for k in ("space", "time", "space_time") for p in found[k]]
     if len(all_est) < 4:
-        raise ValueError(f"only {len(all_est)} placebo assignments fit in the history; "
-                         "at least 4 are needed")
+        raise UserValueError(
+            what=f"only {len(all_est)} placebo assignments fit in the history; "
+                 "at least 4 are needed.",
+            why="the readout's uncertainty comes from placebo tests on untreated geos and past "
+                "weeks, which must avoid other tests' weeks.",
+            next_step="add control geos or earlier weeks to the geo data, or read this test "
+                      "with causalpy alone (the methods argument).")
     n_space = len(found["space"])
     n_time_geos = 1 + len(controls)
     effective = n_space + found["separate_windows"] * n_time_geos

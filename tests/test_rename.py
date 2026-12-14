@@ -42,15 +42,28 @@ def test_new_package_import_does_not_warn():
 
 def test_both_commands_point_at_the_same_server():
     scripts = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["scripts"]
-    assert scripts["rapid-mmm-server"] == "rapid_mmm.server:main"
+    # v0.12: every command goes through the error boundary in rapid_mmm.commands.
+    assert scripts["rapid-mmm-server"] == "rapid_mmm.commands:server"
+    from rapid_mmm import commands
+    assert commands.COMMANDS["rapid-mmm-server"][:2] == ("server", "main")
     assert scripts["meridian-mcp"] == scripts["rapid-mmm-server"]
     assert all(v.startswith("rapid_mmm.") for v in scripts.values())
 
 
 def test_installed_old_command_exists_next_to_the_new_one():
-    scripts_dir = Path(sys.executable).parent
-    names = {p.stem.lower() for p in scripts_dir.iterdir()}
-    if "rapid-mmm-server" not in names:  # not installed as a package (plain checkout)
-        import pytest
+    """Both commands are in the environment's scripts folder. That folder is
+    sysconfig's "scripts" path: next to python on Linux and macOS, but
+    Scripts\\ on Windows, where python.exe sits one level up (v0.12: looking
+    next to python skipped this test on every Windows run)."""
+    import sysconfig
+    from importlib import metadata
+
+    import pytest
+    try:
+        metadata.distribution("rapid-mmm")
+    except metadata.PackageNotFoundError:   # a plain checkout: nothing installed
         pytest.skip("package scripts not installed in this environment")
-    assert "meridian-mcp" in names
+    scripts_dir = Path(sysconfig.get_path("scripts"))
+    names = {p.stem.lower() for p in scripts_dir.iterdir()}
+    missing = {"rapid-mmm-server", "meridian-mcp"} - names
+    assert not missing, f"{sorted(missing)} not in {scripts_dir}"

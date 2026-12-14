@@ -308,3 +308,88 @@ A definition label doesn't say which truth an estimate tracks: report
 coverage against both, with the reason, and don't call either one like
 for like without checking. Business E's TV sits above even the
 switch-off truth, so its comparison holds on either.
+
+## Grading crashed on exports from before the per-chain block
+
+*2026-12-13, v0.12.* `carryover_swap` read `model_info` as if every
+export had `chains`. Business C's exports predate that block, so
+`grade_models` crashed with a TypeError. It now treats a missing block as
+"not assessed". A test grades an export with no `chains`, and it failed
+against the old line.
+
+## Grading checks the models read the same data
+
+*2026-12-13, v0.12.* Agreement pools the models, so it only means
+something on one data file. `grade_models` didn't check fingerprints
+(the v0.11 gap), so business D's grades pooled a Meridian fit on a
+preprocessed file. It now refuses models fitted on different data, the
+same way `compare_models` does. A checked derivation counts as the same
+data. A recorded preprocessing is graded without an agreement component
+and named.
+
+~~Leaving a model out can raise its own grades. Agreement then becomes
+"not assessed", so it no longer caps the model. On business D, Meridian
+11C's social ROI and curve grades rise from C to B. Whether a left-out
+model's grade should be held at its pooled level is a rules question, and
+I haven't changed the rules.~~ *Superseded 2026-12-13 by* the next section:
+a check that can't be done now caps a grade instead of lifting it.
+
+## A check that can't be done never raises a grade
+
+*2026-12-13, v0.12.* Leaving D's Meridian 11C out of agreement made its
+agreement "not assessed". Under the old rules, a not-assessed agreement
+capped at B, while a measured C capped lower. So Meridian's social ROI
+and curve grades rose from C to B: missing evidence had graded better
+than weak evidence. The approved rule: a component or check that isn't
+assessed caps the grade where weak measured evidence would, and says
+"<check> not assessed: <why>".
+
+- Agreement goes to C.
+- Convergence goes to C (Robyn's own cap already did this).
+- A prior part that can't be assessed caps identifiability at C.
+- An unmeasured on-air share or within-region CV makes the data part C.
+- The predictive check, never assessed yet, goes to C.
+- Experiment backing stays at B, the level of a flagged but consistent
+  readout.
+
+`tests/test_grades.py` checks every combination of the other components
+and caps: a not-assessed check never grades better than the same check
+measured as poor.
+
+The first version deleted the looser caps' reasons when a stricter one
+applied. Before that, the looser reasons stayed in "set by", so a C row
+could read "no experiment backing", a B cap. Now the deciding cap is the
+main reason and the rest are listed as "also limited by". Nothing true is
+dropped, and no B cap reads as the grade. The two terms live in one place
+(`grades.SET_BY_LABEL`, `grades.ALSO_LABEL`) and the grade tool, report
+and dashboard all use them; a test per surface checks the exact words.
+
+On D and E, no grade changes. Every unit was already C or D, and
+Meridian's social stays C, as recorded. The committed grades.json and
+grades_summary.md are historical and aren't regenerated. The tests compare
+a fresh grading with them through `tests/grade_changes.py`. It allows
+changes to "set by", "what would raise it" and D's agreement components
+only, requires the changes the notes name, and fails on any change to a
+grade.
+
+## The report speaks client wording
+
+*2026-12-14, v0.12.* The report goes to the people who own the budget,
+so a deep dive no longer says "Set by: identifiability, model agreement,
+prior knowledge". It gives one sentence per reason from
+`grades.CLIENT_WORDS`, under "What limits this grade:" and "Also holding
+it back:". The grade tool, grades.json and the dashboard keep "set by"
+and "also limited by", because analysts read them.
+
+- A reason with no sentence stops the report build with an error that
+  names it. A slide never falls back to the analyst term.
+- `test_no_analyst_term_reaches_a_client_slide` bans kb, ESS, R-hat,
+  "not assessed", "holdout export", "held-back", "Set by:" and "Also
+  limited by:" on every slide of the four committed reports. A17 and A19
+  may name R-hat, because they explain it.
+- Ban a label with its colon. The first run caught A19's "Grades are set
+  by fixed rules", which is plain English, not the label.
+- The sentences are about four times longer than the old labels. The
+  deep dive lays them out in flow, so the regions block moves down: on
+  business E's longest (6 lines), the region tiles end at y = 655 of
+  900 and the bottom panels start at 706.

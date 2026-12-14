@@ -1,0 +1,10 @@
+{
+  "about": "What grade_models grades for this dataset (paths relative to this folder). hb is the tuned refit (tune 3000, target_accept 0.99, seed 1; approved 2026-12-13), REVIEW like the others; the v0.8 hb_before fails health and isn't listed. Used by the grade_models tool, which grades the default sample with no arguments.",
+  "diagnosis_config": "diagnosis/config.json",
+  "models": {
+    "meridian": {"export": "meridian_before", "config": "configs/meridian_before.json"},
+    "pymc": {"export": "pymc_before", "config": "configs/pymc_before.json"},
+    "robyn": {"export": "robyn_before", "config": "configs/robyn_before.json"},
+    "hb": {"export": "hb_tuned_2026-12-13", "config": "configs/hb_tuned.json"}
+  }
+}

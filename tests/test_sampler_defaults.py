@@ -55,6 +55,11 @@ def test_pymc_default_is_the_sample_configs():
 CONFIGS = [*ROOT.glob("examples/*.json"), ROOT / "data" / "hb" / "hb_config.json",
            *ROOT.glob("data/business_*/configs/*.json")]
 
+# Configs that differ from the default on purpose, with the value approved.
+# Business C's hb refit: tune 3000 and target_accept 0.99, because the default
+# failed the health standard there (DECISIONS.md, "hb on business C").
+DELIBERATE = {"data/business_c/configs/hb_tuned.json": 0.99}
+
 
 ENGINES = {"hb": "hb", "pymc": "pymc", "pymc_marketing": "pymc", "pymc-marketing": "pymc"}
 
@@ -82,7 +87,7 @@ def test_every_example_and_sample_config_samples_at_its_engines_default():
         assert engine, (f"{rel} sets target_accept but its engine isn't known from its "
                         f"'engine' key or its name")
         checked.append(rel)
-        if sampling["target_accept"] != default[engine]:
+        if sampling["target_accept"] != default[engine] and DELIBERATE.get(rel) != sampling["target_accept"]:
             wrong.append((rel, sampling["target_accept"], default[engine]))
     assert not wrong, f"config, its value, its engine's default: {wrong}"
     assert len(checked) >= 20, checked     # the 20 configs that set it on 2026-12-11

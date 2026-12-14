@@ -45,6 +45,7 @@ import random
 from collections.abc import Mapping, Sequence
 
 from . import placebo
+from .errors import UserFacingError, UserValueError
 from .geo_data import GeoPanel
 
 log = logging.getLogger(__name__)
@@ -100,7 +101,13 @@ def geo_features(panel: GeoPanel, geos: Sequence[str], end: int, pre_weeks: int)
         y = panel.outcome[g][lo:end]
         level = _mean(y)
         if level <= 0:
-            raise ValueError(f"geo {g} has no positive outcome in the pre-period")
+            raise UserValueError(
+                what=f"geo {g} has no positive outcome in the pre-period "
+                     f"(the {end - lo} weeks before the test).",
+                why="geos are matched on their outcome relative to its own average, which needs "
+                    "an average above zero.",
+                next_step=f"check geo {g}'s outcome in the geo data, or leave it out of the test "
+                          "by listing the other geos in the geos argument.")
         index = [v / level for v in y]
         out[g] = {"level": level, "trend": _slope(index), "index": index}
     return out
@@ -320,7 +327,12 @@ def _period_weeks(r, warnings: list[str] | None = None) -> float:
         a, b = period.split("/")
         days = (datetime.date.fromisoformat(b) - datetime.date.fromisoformat(a)).days
     except (ValueError, AttributeError):
-        raise ValueError(f"can't read the model period {period!r} (expected start/end dates)")
+        raise UserValueError(
+            what=f"can't read the model period {period!r} (expected start/end dates).",
+            why="the model's export has no period_weeks, so its length is read from its "
+                "period, written as YYYY-MM-DD/YYYY-MM-DD.",
+            next_step="re-export the model with this version of rapid-mmm (it records "
+                      "period_weeks), or fix the period in its model_info.json.")
     weeks = max((days + 1) / 7.0, 1.0)
     msg = PERIOD_FALLBACK_WARNING.format(model=getattr(r, "model_name", "model"), weeks=weeks)
     log.warning(msg)
@@ -557,38 +569,79 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
     """
     if planned_weekly_spend is not None:
         if design not in ("go_dark", "scale_up"):
-            raise ValueError("planned_weekly_spend applies to go_dark and scale_up designs only")
+            raise UserValueError(
+                what=f"planned_weekly_spend applies to go_dark and scale_up designs only; "
+                     f"this design is {design!r}.",
+                why="only those designs change a channel's spend by a planned amount.",
+                next_step="leave planned_weekly_spend out, or use design go_dark or scale_up.")
         missing = sorted(set(panel.geos) - set(planned_weekly_spend))
         if missing:
-            raise ValueError("planned_weekly_spend needs every geo in the geo data (the treated "
-                             f"share is of the total); missing: {', '.join(missing)}")
+            raise UserValueError(
+                what="planned_weekly_spend needs every geo in the geo data (the treated "
+                     f"share is of the total); missing: {', '.join(missing)}.",
+                why="the treated geos' share of spend is worked out from every geo's planned spend.",
+                next_step="give planned_weekly_spend a weekly amount for every geo, 0 where none "
+                          "is planned.")
         if any(float(v) < 0 for v in planned_weekly_spend.values()):
-            raise ValueError("planned_weekly_spend can't be negative")
+            neg = sorted(g for g, v in planned_weekly_spend.items() if float(v) < 0)
+            raise UserValueError(
+                what=f"planned_weekly_spend can't be negative (negative for {', '.join(neg)}).",
+                why="it is the weekly spend planned in each geo.",
+                next_step="give each geo's planned weekly spend as 0 or more.")
     if planned_on_air is not None:
         planned_on_air = [bool(v) for v in planned_on_air]
         if design not in ("go_dark", "scale_up"):
-            raise ValueError("planned_on_air applies to go_dark and scale_up designs only")
+            raise UserValueError(
+                what=f"planned_on_air applies to go_dark and scale_up designs only; "
+                     f"this design is {design!r}.",
+                why="only those designs follow a channel's on-air weeks.",
+                next_step="leave planned_on_air out, or use design go_dark or scale_up.")
         if len(planned_on_air) != int(weeks):
-            raise ValueError(f"planned_on_air needs one flag per test week ({int(weeks)}); "
-                             f"it has {len(planned_on_air)}")
+            raise UserValueError(
+                what=f"planned_on_air needs one flag per test week ({int(weeks)}); "
+                     f"it has {len(planned_on_air)}.",
+                why="each flag says whether the channel would be on air in that test week.",
+                next_step=f"give planned_on_air {int(weeks)} true/false values, or change weeks "
+                          "to match.")
         if not any(planned_on_air):
-            raise ValueError("planned_on_air has no on-air week: the channel would be off "
-                             "anyway, so there is nothing to test")
+            raise UserValueError(
+                what="planned_on_air has no on-air week: the channel would be off "
+                     "anyway, so there is nothing to test.",
+                why="a test measures the effect of the channel's spend in its on-air weeks.",
+                next_step="mark at least one test week as on air (true), or choose weeks when "
+                          "the channel is planned to run.")
     if design not in DESIGNS:
-        raise ValueError(f"design must be one of {', '.join(DESIGNS)}")
+        raise UserValueError(
+            what=f"design must be one of {', '.join(DESIGNS)}; got {design!r}.",
+            why="these are the test designs this tool can plan.",
+            next_step=f"set design to one of {', '.join(DESIGNS)}.")
     weeks = int(weeks)
     if weeks < 1:
-        raise ValueError("weeks must be at least 1")
+        raise UserValueError(
+            what=f"weeks must be at least 1, got {weeks}.",
+            why="weeks is how long the test changes spend.",
+            next_step="set weeks to 1 or more (8 is the default).")
     cooldown_weeks = int(cooldown_weeks)
     if cooldown_weeks < 0:
-        raise ValueError("cooldown_weeks can't be negative")
+        raise UserValueError(
+            what=f"cooldown_weeks can't be negative, got {cooldown_weeks}.",
+            why="it counts the weeks measured after the spend change ends.",
+            next_step="set cooldown_weeks to 0 or more.")
     if cooldown_weeks and design not in ("go_dark", "scale_up"):
-        raise ValueError("cooldown_weeks applies to go_dark and scale_up designs only")
+        raise UserValueError(
+            what=f"cooldown_weeks applies to go_dark and scale_up designs only; "
+                 f"this design is {design!r}.",
+            why="the cool-down measures carryover after a spend change ends.",
+            next_step="set cooldown_weeks to 0, or use design go_dark or scale_up.")
     measured = weeks + cooldown_weeks
     geos = list(geos or panel.geos)
     unknown = sorted(set(geos) - set(panel.geos))
     if unknown:
-        raise ValueError(f"geo(s) not in the geo data: {', '.join(unknown)}")
+        raise UserValueError(
+            what=f"geo(s) not in the geo data: {', '.join(unknown)}.",
+            why="the test can only use geos the geo data has weekly outcomes for.",
+            next_step=f"check the spelling in the geos argument; the geo data has "
+                      f"{', '.join(sorted(panel.geos))}.")
     end = panel.n_weeks
     assumptions, warnings = [], []
     for name, r in models.items():
@@ -600,11 +653,17 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
 
     if design == "factorial":
         if not channels or len(channels) != 2 or channels[0] == channels[1]:
-            raise ValueError("a factorial design needs channels: two different channels [A, B]")
+            raise UserValueError(
+                what=f"a factorial design needs channels: two different channels [A, B]; "
+                     f"got {channels!r}.",
+                why="a 2x2 factorial test crosses two channels to measure how they work together.",
+                next_step='set channels to two different channels, e.g. ["tv", "search"].')
         if len(geos) < 8:
-            raise ValueError(
-                f"a 2x2 factorial test needs four groups of at least 2 geos to estimate anything "
-                f"(8 geos); there are {len(geos)}. Use a one-channel test, or add geos.")
+            raise UserValueError(
+                what=f"a 2x2 factorial test needs four groups of at least 2 geos to estimate "
+                     f"anything (8 geos); there are {len(geos)}.",
+                why="each of the four on/off combinations needs at least two geos.",
+                next_step="Use a one-channel test, or add geos.")
         chans = list(channels)
         if len(geos) < 16:
             warnings.append(f"Only {len(geos) // 4} geos per group: an interaction is a "
@@ -612,22 +671,39 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                             "one-channel test's. Expect low assurance unless the synergy is large.")
     else:
         if not channel:
-            raise ValueError("channel is required")
+            raise UserValueError(
+                what="channel is required.",
+                why=f"a {design} test changes one channel's spend.",
+                next_step="set channel to the channel to test, as the models name it.")
         chans = [channel]
         if len(geos) < 4:
-            raise ValueError(f"a geo test needs at least 4 geos (2 per group); there are {len(geos)}")
+            raise UserValueError(
+                what=f"a geo test needs at least 4 geos (2 per group); there are {len(geos)}.",
+                why="the treated and control groups each need at least two geos.",
+                next_step="list at least 4 geos in the geos argument (or leave it out to use "
+                          "every geo in the geo data).")
     for ch in chans:
         for name, r in models.items():
             if ch not in r.channels:
-                raise ValueError(f"model {name!r} has no channel {ch!r}")
+                raise UserValueError(
+                    what=f"model {name!r} has no channel {ch!r}.",
+                    why="the expected effect is read from every loaded model's curve for the channel.",
+                    next_step=f"use one of {name!r}'s channels: {', '.join(r.channels)}.")
 
     if spend_change_pct is None:
         spend_change_pct = 0.5 if design == "scale_up" else -1.0
     if design == "go_dark" and spend_change_pct != -1.0:
-        raise ValueError("a go-dark test removes all the channel's spend (spend_change_pct -1); "
-                         "use scale_up for other changes")
+        raise UserValueError(
+            what=f"a go-dark test removes all the channel's spend (spend_change_pct -1); "
+                 f"got {spend_change_pct}.",
+            why="go-dark means the channel stops entirely in the treated geos.",
+            next_step="leave spend_change_pct out for a go-dark, or use scale_up for other changes.")
     if design == "scale_up" and spend_change_pct <= 0:
-        raise ValueError("a scale-up test needs spend_change_pct > 0")
+        raise UserValueError(
+            what=f"a scale-up test needs spend_change_pct > 0; got {spend_change_pct}.",
+            why="a scale-up raises spend; spend_change_pct is the rise as a share (0.5 is +50%).",
+            next_step="set spend_change_pct above 0 (it defaults to 0.5), or use go_dark to "
+                      "switch the channel off.")
     factor = 1.0 + spend_change_pct
 
     split = assign_groups(panel, geos, design, end, pre_weeks, seed)
@@ -783,7 +859,11 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                 "planned spend), not by revenue or population share.")
     elif design == "creative_swap":
         if not creatives or not creatives.get("treatment") or not creatives.get("control"):
-            raise ValueError("a creative_swap design needs creatives: {treatment, control}")
+            raise UserValueError(
+                what="a creative_swap design needs creatives: {treatment, control}.",
+                why="a creative swap compares a new creative with the one it replaces.",
+                next_step='set creatives to {"treatment": "<new creative>", '
+                          '"control": "<current creative>"}.')
         treated = groups["treatment"]
         share, recent = share_of(channel, treated)
         total_change = 0.0
@@ -795,8 +875,12 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
             per_model[name] = _creative_swap_draws(r, channel, rows[new], rows[old],
                                                    recent, treated, weeks, seed)
         if not per_model and not effect_prior:
-            raise ValueError(f"no loaded model estimates both creatives {new!r} and {old!r} "
-                             "(creative effectiveness comes from the hb engine); pass effect_prior")
+            raise UserValueError(
+                what=f"no loaded model estimates both creatives {new!r} and {old!r}.",
+                why="creative effectiveness comes from the hb engine, and no loaded model "
+                    "lists both creatives.",
+                next_step="check the creative names against the hb model's creatives, or pass "
+                          "effect_prior (the expected effect of the swap).")
         spend_block = {"x": _r({g: recent[g] for g in treated}),
                        "delta_x": _r({g: 0.0 for g in treated}),
                        "swap": f"spend moves from {old} to {new} in the treated geos"}
@@ -862,8 +946,12 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         did(panel.subset(start + length), groups, start, length, pre_weeks))
     try:
         if rope is None:
-            raise ValueError("no expected effect and no rope given, so assurance can't be "
-                             "computed; pass rope (the smallest effect that matters)")
+            raise UserValueError(
+                what="no expected effect and no rope given, so assurance can't be computed.",
+                why="assurance is the chance the test clears the smallest effect that matters, "
+                    "and neither the models nor the arguments say what that is.",
+                next_step="pass rope (the smallest effect that matters), in the same units as "
+                          "the test's effect.")
         rel = placebo.reliability(est, end, measured, alt or [0.0], rope, n_folds=n_folds,
                                   threshold=threshold, seed=seed, n_sims=n_sims,
                                   strategy=fold_strategy)
@@ -910,7 +998,9 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                                        seed, n_sims, design, spend_change_pct, len(geos), oc,
                                        fold_strategy)
     except ValueError as e:
-        warnings.append(f"Reliability check not run: {e}")
+        text = (" ".join((e.what, e.why, e.next_step)) if isinstance(e, UserFacingError)
+                else str(e))
+        warnings.append(f"Reliability check not run: {text}")
         oc = None
 
     in_design = anomaly_overlaps(panel, groups, end, pre_weeks, measured,

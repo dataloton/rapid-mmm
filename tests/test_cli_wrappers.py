@@ -277,6 +277,27 @@ def test_report_refusals_have_three_parts(capsys, fake_report, tmp_path, argv, s
     assert "run" not in fake_report                                   # nothing was built
 
 
+@pytest.mark.parametrize("stem", ["../elsewhere/report", "..\\elsewhere\\report", "sub/report",
+                                  "..", ".", "", "  "])
+def test_a_stem_that_isnt_a_plain_file_name_is_refused(capsys, fake_report, tmp_path, stem):
+    """--stem ../../x used to end in "rapid-mmm couldn't find ...x.json": it
+    was writing, not looking, and a stem with a folder leaves --out."""
+    run_file = tmp_path / "report.json"
+    run_file.write_text("{}", encoding="utf-8")
+    code, out, err = run(capsys, "report", run_file, "--out", tmp_path / "out", f"--stem={stem}")
+    assert code == 1
+    three_parts(out + err)
+    assert "--stem" in out + err and "--out" in out + err              # where the folder goes instead
+    assert "run" not in fake_report and not (tmp_path / "out").exists()  # nothing built or written
+
+
+def test_a_stem_with_dots_or_spaces_in_the_name_is_fine(capsys, fake_report, tmp_path):
+    run_file = tmp_path / "report.json"
+    run_file.write_text("{}", encoding="utf-8")
+    assert run(capsys, "report", run_file, "--out", tmp_path / "out", "--stem", "q4 2026 v1.2")[0] == 0
+    assert fake_report["stem"] == "q4 2026 v1.2"
+
+
 def test_the_missing_run_file_hint_points_at_a_file_the_sample_really_has(capsys, fake_report, tmp_path):
     """The hint first said "report.json is beside them"; the packaged sample
     has a dated run file that its workspace.json names."""

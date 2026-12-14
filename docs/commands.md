@@ -332,7 +332,9 @@ name, with the same arguments (`--out`, default `results/report`;
 `--formats html,pdf`; `--stem report`; the run file first or as `--run`).
 It needs the `report` extra. It lists each file it wrote with its full
 path, prints the report's notes, and refuses a run file that isn't there
-or a format it doesn't write before anything is built.
+or a format it doesn't write before anything is built. `--stem` is a
+plain file name: the folder goes in `--out`, and a stem with a folder in
+it is refused.
 
 ## dashboard
 

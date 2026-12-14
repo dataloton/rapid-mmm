@@ -175,6 +175,14 @@ def main_report(argv: list[str] | None = None) -> int:
             what=f"--formats {a.formats!r} can't be used" + (f": {', '.join(unknown)} isn't a format." if unknown else "."),
             why=f"the report is written as {' and '.join(REPORT_FORMATS)}.",
             next_step="give html, pdf or html,pdf (the default).")
+    stem = a.stem.strip()
+    if not stem or stem in (".", "..") or any(c in stem for c in "/\\:"):
+        raise UserValueError(
+            what=f"--stem {a.stem!r} can't be used.",
+            why="the stem is the report files' name without an extension (report gives report.html "
+                "and report.pdf), so it can't be empty or hold a folder.",
+            next_step="give a plain name with --stem, and the folder with --out, for example: "
+                      "rapid-mmm report report.json --out results/q4 --stem q4")
     build_report, render = _report()
     rep = build_report(run)
     written = render(rep, a.out, formats=formats, stem=a.stem)

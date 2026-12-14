@@ -1026,3 +1026,18 @@ in the same three parts as everything else a user is told.
 **`check` gates, the old command doesn't.** `rapid-mmm check` exits 1 on
 "not ready". `rapid-mmm-diagnose` exits 0 on every verdict, and I left it
 so: a script may already read its output and expect it to finish.
+
+## Awkward files: what the commands and tools now refuse
+
+*2026-12-14, v0.12.* I ran every path that reads data on six awkward
+files ([datasets.md](datasets.md#awkward-files-one-problem-each-from-a-generator))
+and probed each path for reading or writing outside the folder it was
+given. What changed because of it:
+
+**A stem is a plain file name.** `rapid-mmm report --stem ../../x` ended
+in "rapid-mmm couldn't find …x.json". The report was writing that file,
+not looking for it: the folder didn't exist, and the generic missing-file
+message was wrong for a write. With the folder there, it would have
+written outside `--out`. The command now refuses an empty stem, `.`, `..`
+and any stem holding `/`, `\` or `:` before anything is built, and says
+the folder goes in `--out`.

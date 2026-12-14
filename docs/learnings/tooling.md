@@ -997,6 +997,36 @@ mark fails two of them.
   `start` and `sample` explain the missing extra in three parts instead
   of a one-line "left out".
 
+## Claude Desktop from the Microsoft Store
+
+On Windows the Store version of Claude Desktop doesn't use
+`%APPDATA%\Claude`. On the laptop I read it from (Windows 10, package
+`Claude_<id>`, 2026-12-14):
+
+- config: `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json`
+- logs: `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Local\Claude\logs`
+- `%APPDATA%\Claude` was still there, holding one file,
+  `.user-data-left.claude_<id>`, which the Store version leaves when it
+  takes the data over.
+
+`connect` and `doctor` looked only in `%APPDATA%\Claude`, so `connect`
+wrote a config no app read. `connect.desktop_configs` now lists every
+install: the regular one when its folder holds more than that marker,
+and each `Claude-Data\claude_*` folder. One install is used without
+asking; with several, `connect` lists them and asks, and with nobody to
+ask it prints the `--config` for each and changes nothing.
+
+Two things from the tests. The marker rule came from running the first
+version on the real laptop: it asked "which of two?" where there is one
+app. And an older doctor test began to find this laptop's own Store
+install, because it set `APPDATA` but not `LOCALAPPDATA`: a test of a
+function that reads a new environment variable must set it. The tests
+replace `connect.this_platform` rather than `sys.platform`, so they run
+the Windows layout on any system.
+
+The layout isn't in the app's documentation, so it can change without
+notice: `--config PATH` still names the file directly.
+
 ## Wrap a command by calling its function, not its main
 
 `check`, `report`, `dashboard` and `server` put four old commands behind

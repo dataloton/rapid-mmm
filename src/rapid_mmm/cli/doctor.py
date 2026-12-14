@@ -411,7 +411,10 @@ def render(facts: dict) -> tuple[str, list[str]]:
             else:
                 why = "no rapid-mmm server in" if a["there"] else "no config at"
                 out.append(_line("note", f"{a['label']}: not connected ({why} {a['path']})"))
-                out.append(_indent(f"to connect it: rapid-mmm connect {a['app']}"))
+                which = f' --config "{a["path"]}"' if a.get("several") else ""
+                out.append(_indent(f"to connect it: rapid-mmm connect {a['app']}{which}"))
+            if a.get("logs"):
+                out.append(_indent(f"its logs (mcp.log says why a server didn't start): {a['logs']}"))
 
     out += ["", "Folders"]
     for f in facts["folders"]:

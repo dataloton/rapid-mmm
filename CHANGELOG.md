@@ -88,7 +88,11 @@ have the details. All data in the repo is synthetic.
   entry under any name that already runs `rapid-mmm-server` (or
   `meridian-mcp`) is updated, never joined by a duplicate. For Claude
   Code it runs the documented `claude mcp add` and doesn't edit
-  `~/.claude.json`. `doctor` lists which apps are connected.
+  `~/.claude.json`. `doctor` lists which apps are connected. On Windows
+  both find Claude Desktop from the Microsoft Store, which keeps its
+  config in `%LOCALAPPDATA%\Claude-Data\claude_<id>`, and `doctor` gives
+  the folder of its logs; with more than one Claude Desktop, `connect`
+  lists them and asks which.
 - **`rapid-mmm check`, `health`, `report`, `dashboard` and `server`.**
   The data check, the client report, the dashboard and the server under
   the one name, running the same code as `rapid-mmm-diagnose`,

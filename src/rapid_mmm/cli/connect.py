@@ -10,6 +10,10 @@ Where each app keeps its servers, as its own documentation gave it on
 - **Claude Desktop:** `claude_desktop_config.json` in
   `~/Library/Application Support/Claude` (macOS), `%APPDATA%\\Claude`
   (Windows) or `~/.config/Claude` (Linux); servers under `mcpServers`.
+  The Microsoft Store version on Windows keeps it in
+  `%LOCALAPPDATA%\\Claude-Data\\claude_<id>` instead (`desktop_configs`,
+  from a real install, not from the docs); with more than one install
+  connect lists them and asks.
 - **Cursor:** `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project;
   servers under `mcpServers`, a local one with `"type": "stdio"`.
 - **Claude Code:** the documented way is its own command, `claude mcp add`,
@@ -68,6 +72,10 @@ def home() -> Path:
     return Path.home()
 
 
+def this_platform() -> str:
+    return sys.platform
+
+
 def claude_program() -> str | None:
     """Claude Code's own command, when it is on PATH."""
     return shutil.which("claude")
@@ -101,10 +109,84 @@ def server_command() -> str:
 
 # ---------------------------------------------------------------- where, and what
 
+def desktop_configs(platform: str | None = None, env: dict | None = None,
+                    home: Path | None = None) -> list[dict]:
+    """Every Claude Desktop on this computer: kind ("regular" or "store"),
+    label, config path and logs folder.
+
+    The regular installer keeps `claude_desktop_config.json` in the folder
+    the app's docs give. The Microsoft Store version doesn't: on Windows it
+    is in `%LOCALAPPDATA%\\Claude-Data\\claude_<id>`, and its logs in
+    `%LOCALAPPDATA%\\Packages\\Claude_<id>\\LocalCache\\Local\\Claude\\logs`
+    (read from a real install on Windows 10, 2026-12-14; the app's docs
+    don't give it). An app counts as installed when its folder is there;
+    the regular one must hold more than the Store version's marker.
+    With none, the regular location is returned, as the place a new config
+    goes.
+    """
+    platform = platform or this_platform()
+    env = os.environ if env is None else env
+    base = home or globals()["home"]()
+    if platform == "darwin":
+        folder = base / "Library" / "Application Support" / "Claude"
+    elif platform == "win32":
+        folder = Path(env.get("APPDATA") or base / "AppData" / "Roaming") / "Claude"
+    else:
+        folder = Path(env.get("XDG_CONFIG_HOME") or base / ".config") / "Claude"
+    regular = {"kind": "regular", "label": APPS["claude-desktop"],
+               "path": folder / "claude_desktop_config.json", "logs": folder / "logs"}
+    if platform != "win32":
+        return [regular]
+    local = Path(env.get("LOCALAPPDATA") or base / "AppData" / "Local")
+    try:
+        ids = sorted(p for p in (local / "Claude-Data").glob("claude_*") if p.is_dir())
+        packages = {p.name.lower(): p for p in (local / "Packages").glob("Claude_*")}
+    except OSError:
+        ids, packages = [], {}
+    store = []
+    for data in ids:
+        package = packages.get(data.name.lower(), local / "Packages" / ("C" + data.name[1:]))
+        store.append({"kind": "store", "label": f"{APPS['claude-desktop']} (Microsoft Store)",
+                      "path": data / "claude_desktop_config.json",
+                      "logs": package / "LocalCache" / "Local" / "Claude" / "logs"})
+    # The Store version leaves `.user-data-left.claude_<id>` in the regular
+    # folder when it takes the data over: a folder with nothing else in it
+    # is not a regular install.
+    try:
+        used = folder.is_dir() and any(not p.name.startswith(".user-data-left.") for p in folder.iterdir())
+    except OSError:
+        used = False
+    found = ([regular] if used else []) + store
+    return found or [regular]
+
+
+def choose_desktop(found: list[dict]) -> dict:
+    """The one Claude Desktop to connect. With several, list them and ask;
+    with nobody to ask, say how to name one."""
+    if len(found) == 1:
+        return found[0]
+    print(f"There is more than one Claude Desktop on this computer ({len(found)}):")
+    for n, c in enumerate(found, start=1):
+        state = "has a config" if c["path"].is_file() else "no config yet"
+        print(f"  {n}. {c['label']}: {c['path']}  ({state})")
+    answer = ask(f"Which one should rapid-mmm connect? [1-{len(found)}]: ") if interactive() else ""
+    if answer.isdigit() and 1 <= int(answer) <= len(found):
+        print()
+        return found[int(answer) - 1]
+    named = "; or ".join(f'--config "{c["path"]}"' for c in found)
+    raise UserValueError(
+        what=f"rapid-mmm connect found {len(found)} Claude Desktop installs and wasn't told which to connect.",
+        why=("each keeps its own config (the regular installer and the Microsoft Store version use "
+             "different folders), and connect changes one file at a time"
+             + (f"; the answer {answer!r} names none of them." if answer else ".")),
+        next_step=f"run it again with the config of the one you use: {named}. Nothing was changed.")
+
+
 def config_path(app: str, *, project: bool = False, platform: str | None = None,
                 env: dict | None = None, home: Path | None = None) -> Path:
-    """The JSON file the app reads its servers from."""
-    platform = platform or sys.platform
+    """The JSON file the app reads its servers from (for Claude Desktop,
+    the first of `desktop_configs`)."""
+    platform = platform or this_platform()
     env = os.environ if env is None else env
     base = home or globals()["home"]()
     if project:
@@ -112,13 +194,7 @@ def config_path(app: str, *, project: bool = False, platform: str | None = None,
     if app == "cursor":
         return base / ".cursor" / "mcp.json"
     if app == "claude-desktop":
-        if platform == "darwin":
-            folder = base / "Library" / "Application Support" / "Claude"
-        elif platform == "win32":
-            folder = Path(env.get("APPDATA") or base / "AppData" / "Roaming") / "Claude"
-        else:
-            folder = Path(env.get("XDG_CONFIG_HOME") or base / ".config") / "Claude"
-        return folder / "claude_desktop_config.json"
+        return desktop_configs(platform, env, base)[0]["path"]
     return base / ".claude.json"           # Claude Code's own file: backed up, never edited
 
 
@@ -223,13 +299,22 @@ def connected() -> list[dict]:
     isn't there or can't be read has no entries."""
     rows = []
     for app, label in APPS.items():
-        path = config_path(app)
-        try:
-            servers = json.loads(path.read_text(encoding="utf-8-sig")).get("mcpServers")
-        except (OSError, ValueError, AttributeError):
-            servers = None
-        names = same_server(servers, None) if isinstance(servers, dict) else []
-        rows.append({"app": app, "label": label, "path": str(path), "there": path.is_file(), "names": names})
+        if app == "claude-desktop":
+            found = desktop_configs()
+            places = [{**c, "several": len(found) > 1} for c in found]
+        else:
+            places = [{"kind": "regular", "label": label, "path": config_path(app), "logs": None,
+                       "several": False}]
+        for place in places:
+            path = place["path"]
+            try:
+                servers = json.loads(path.read_text(encoding="utf-8-sig")).get("mcpServers")
+            except (OSError, ValueError, AttributeError):
+                servers = None
+            names = same_server(servers, None) if isinstance(servers, dict) else []
+            rows.append({"app": app, "label": place["label"], "path": str(path), "there": path.is_file(),
+                         "names": names, "kind": place["kind"], "several": place["several"],
+                         "logs": str(place["logs"]) if place["kind"] == "store" else None})
     return rows
 
 
@@ -264,8 +349,12 @@ def _indent(text: str, by: str = "    ") -> str:
 
 # ---------------------------------------------------------------- a JSON config
 
-def connect_json(app: str, path: Path, asked: str | None, new: dict, *, print_only: bool, yes: bool) -> int:
-    label = APPS[app]
+def connect_json(app: str, path: Path, asked: str | None, new: dict, *, print_only: bool, yes: bool,
+                 place: dict | None = None) -> int:
+    label = place["label"] if place else APPS[app]
+    if place and place["kind"] == "store":
+        print("This is the Microsoft Store version of Claude Desktop, which keeps its config and logs "
+              f"in its own folders. Its logs (mcp.log says why a server didn't start): {place['logs']}")
     data = read_config(path)
     servers = data.get("mcpServers", {})
     name, existing = choose_name(servers, asked, f"the app's config {path}")
@@ -453,6 +542,13 @@ def main(argv: list[str] | None = None) -> int:
     new = entry(a.app, Path(a.models) if a.models else None)
     if a.app == "claude-code" and not (a.project or a.config):
         return connect_claude_code(a.name, new, print_only=a.print_only, yes=a.yes)
-    path = Path(a.config) if a.config else config_path(a.app, project=a.project)
+    place = None
+    if a.config:
+        path = Path(a.config)
+    elif a.app == "claude-desktop":
+        place = choose_desktop(desktop_configs())
+        path = place["path"]
+    else:
+        path = config_path(a.app, project=a.project)
     return connect_json(a.app, path.resolve() if path.exists() else path.absolute(), a.name, new,
-                        print_only=a.print_only, yes=a.yes)
+                        print_only=a.print_only, yes=a.yes, place=place)

@@ -364,6 +364,7 @@ def test_doctor_says_which_apps_are_connected_and_how_to_connect_the_rest(tmp_pa
     (home / ".claude.json").write_text("{not json", encoding="utf-8")        # unreadable: not an error
     monkeypatch.setattr(connect, "home", lambda: home)
     monkeypatch.setenv("APPDATA", str(home / "AppData" / "Roaming"))
+    monkeypatch.setenv("LOCALAPPDATA", str(home / "AppData" / "Local"))   # or this computer's Store app is found
     monkeypatch.setenv("XDG_CONFIG_HOME", str(home / ".config"))
     before = sorted(p.as_posix() for p in home.rglob("*"))
     out = call("doctor")[1]
@@ -373,3 +374,142 @@ def test_doctor_says_which_apps_are_connected_and_how_to_connect_the_rest(tmp_pa
     assert "Claude Code: not connected" in section and "rapid-mmm connect claude-code" in section
     assert "To fix" not in out or "connect" not in out[out.index("To fix"):]   # a note, never a fix
     assert sorted(p.as_posix() for p in home.rglob("*")) == before            # doctor only reads
+
+
+# ------------------------------------------------- Claude Desktop from the Microsoft Store
+#
+# The Store version keeps its config in %LOCALAPPDATA%\Claude-Data\claude_<id>
+# and its logs in %LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Local\Claude\logs
+# (the layout on a real Windows 10 laptop, 2026-12-14); %APPDATA%\Claude is
+# the regular installer's. connect and doctor looked only in the second.
+
+STORE_ID = "claude_abc123xyz"
+
+
+@pytest.fixture
+def windows(tmp_path, monkeypatch):
+    """A made-up Windows profile: nothing of Claude's in it yet."""
+    profile = tmp_path / "profile"
+    roaming, local = profile / "AppData" / "Roaming", profile / "AppData" / "Local"
+    roaming.mkdir(parents=True)
+    local.mkdir(parents=True)
+    monkeypatch.setattr(connect, "this_platform", lambda: "win32")
+    monkeypatch.setattr(connect, "home", lambda: profile)
+    monkeypatch.setenv("APPDATA", str(roaming))
+    monkeypatch.setenv("LOCALAPPDATA", str(local))
+    return {"regular": roaming / "Claude" / "claude_desktop_config.json",
+            "store": local / "Claude-Data" / STORE_ID / "claude_desktop_config.json",
+            "logs": local / "Packages" / "Claude_abc123xyz" / "LocalCache" / "Local" / "Claude" / "logs",
+            "local": local}
+
+
+def install(windows, *kinds, config: dict | None = None):
+    for kind in kinds:
+        windows[kind].parent.mkdir(parents=True, exist_ok=True)
+        if config is not None:
+            windows[kind].write_text(json.dumps(config), encoding="utf-8")
+    if "store" in kinds:
+        windows["logs"].mkdir(parents=True, exist_ok=True)
+
+
+def test_the_regular_app_alone_is_found_as_before(windows):
+    install(windows, "regular", config=OTHERS)
+    code, out = call("connect", "claude-desktop", "--yes")
+    assert code == 0 and str(windows["regular"]) in out and "Microsoft Store" not in out
+    assert read(windows["regular"])["mcpServers"]["rapid-mmm"] == {"command": SERVER}
+    assert not windows["store"].parent.exists()
+
+
+def test_the_store_app_alone_is_found_without_being_named(windows):
+    install(windows, "store")                              # installed, no config file yet
+    code, out = call("connect", "claude-desktop", "--yes")
+    assert code == 0
+    assert read(windows["store"])["mcpServers"]["rapid-mmm"]["command"] == SERVER
+    assert "Microsoft Store" in out and str(windows["store"]) in out
+    assert str(windows["logs"]) in out                     # where the app says why a server didn't start
+    assert not windows["regular"].parent.exists()          # nothing made for an app that isn't installed
+
+
+def test_with_both_and_nobody_to_ask_it_lists_them_and_changes_nothing(windows):
+    install(windows, "regular", "store", config=OTHERS)
+    e = refusal("connect", "claude-desktop", "--yes")
+    for part in ("What happened:", "Why:", "What to do:"):
+        assert part in e.message
+    assert f'--config "{windows["regular"]}"' in e.message and f'--config "{windows["store"]}"' in e.message
+    assert read(windows["regular"]) == OTHERS and read(windows["store"]) == OTHERS
+
+
+@pytest.mark.parametrize("answer, chosen", [("1", "regular"), ("2", "store")])
+def test_with_both_it_lists_them_and_asks_which(windows, monkeypatch, answer, chosen):
+    install(windows, "regular", "store", config=OTHERS)
+    asked = []
+    monkeypatch.setattr(connect, "interactive", lambda: True)
+    monkeypatch.setattr(connect, "ask", lambda q: (asked.append(q), answer if len(asked) == 1 else "y")[1])
+    code, out = call("connect", "claude-desktop")
+    assert code == 0 and len(asked) == 2                   # which one, then the usual yes
+    assert out.index(str(windows["regular"])) < out.index(str(windows["store"])) < out.index("Server \"rapid-mmm\", now:")
+    other = "store" if chosen == "regular" else "regular"
+    assert "rapid-mmm" in read(windows[chosen])["mcpServers"] and read(windows[other]) == OTHERS
+
+
+def test_an_answer_that_names_neither_changes_nothing(windows, monkeypatch):
+    install(windows, "regular", "store", config=OTHERS)
+    monkeypatch.setattr(connect, "interactive", lambda: True)
+    monkeypatch.setattr(connect, "ask", lambda q: "both")
+    e = refusal("connect", "claude-desktop")
+    assert "--config" in e.message
+    assert read(windows["regular"]) == OTHERS and read(windows["store"]) == OTHERS
+
+
+def test_two_store_installs_are_listed_too(windows):
+    install(windows, "store")
+    second = windows["local"] / "Claude-Data" / "claude_other999" / "claude_desktop_config.json"
+    second.parent.mkdir()
+    e = refusal("connect", "claude-desktop", "--print-only")
+    assert str(windows["store"]) in e.message and str(second) in e.message
+
+
+def test_config_names_the_file_and_nothing_is_asked(windows):
+    install(windows, "regular", "store", config=OTHERS)
+    code, _ = call("connect", "claude-desktop", "--yes", "--config", windows["store"])
+    assert code == 0 and "rapid-mmm" in read(windows["store"])["mcpServers"]
+    assert read(windows["regular"]) == OTHERS
+
+
+def test_the_store_folders_mean_nothing_on_another_system(windows, monkeypatch):
+    install(windows, "store")
+    monkeypatch.setattr(connect, "this_platform", lambda: "darwin")
+    found = connect.desktop_configs()
+    assert [c["kind"] for c in found] == ["regular"] and "Library" in str(found[0]["path"])
+
+
+def test_doctor_lists_each_claude_desktop_it_finds_with_the_store_apps_logs(windows, monkeypatch):
+    from rapid_mmm.cli import doctor
+    monkeypatch.setattr(doctor, "_r_for_robyn", lambda: {"rscript": None, "fix": "install R"})
+    install(windows, "store", config={"mcpServers": {"rapid-mmm": {"command": SERVER}}})
+    out = call("doctor")[1]
+    section = out[out.index("AI apps"):out.index("Folders")]
+    assert 'Claude Desktop (Microsoft Store): connected as "rapid-mmm"' in section
+    assert str(windows["store"]) in section and str(windows["logs"]) in section
+    assert str(windows["regular"]) not in section          # not installed, so not listed
+    install(windows, "regular", config=OTHERS)
+    section = call("doctor")[1]
+    section = section[section.index("AI apps"):section.index("Folders")]
+    assert "Claude Desktop: not connected" in section and str(windows["regular"]) in section
+    assert 'Claude Desktop (Microsoft Store): connected as "rapid-mmm"' in section
+    assert f'rapid-mmm connect claude-desktop --config "{windows["regular"]}"' in section
+
+
+def test_a_regular_folder_holding_only_the_store_apps_marker_is_not_an_install(windows):
+    """The Store version leaves `.user-data-left.<id>` in %APPDATA%\\Claude
+    (seen on the laptop this layout was read from): alone, it must not make
+    connect ask between two apps when there is one."""
+    install(windows, "store")
+    windows["regular"].parent.mkdir(parents=True)
+    (windows["regular"].parent / f".user-data-left.{STORE_ID}").write_text("moved", encoding="utf-8")
+    assert [c["kind"] for c in connect.desktop_configs()] == ["store"]
+    code, _ = call("connect", "claude-desktop", "--yes")
+    assert code == 0 and "rapid-mmm" in read(windows["store"])["mcpServers"]
+    assert not windows["regular"].exists()
+    (windows["regular"].parent / "logs").mkdir()           # anything else: the regular app was used here
+    assert [c["kind"] for c in connect.desktop_configs()] == ["regular", "store"]

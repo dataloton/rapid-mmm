@@ -262,10 +262,19 @@ last read on 2026-12-14:
 | Claude Code | its own command, `claude mcp add --scope user`, which stores the server in `~/.claude.json`; `.mcp.json` in a project | [Claude Code: MCP](https://code.claude.com/docs/en/mcp) |
 | Cursor | `~/.cursor/mcp.json`; `.cursor/mcp.json` in a project; a local server has `"type": "stdio"` | [Cursor: MCP](https://cursor.com/docs/context/mcp) |
 
-- **Claude Desktop from the Microsoft Store** may keep its config under
-  `%LOCALAPPDATA%\Packages\`, which its documentation doesn't mention.
-  If the app doesn't see the server, open **Settings → Developer → Edit
-  Config** to find the file it reads, and pass that file with `--config`.
+- **Claude Desktop from the Microsoft Store** keeps its config in
+  `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json` and
+  its logs in
+  `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Local\Claude\logs`.
+  Its documentation doesn't give these; I read them from a real install
+  on Windows 10 on 2026-12-14. `connect` and `doctor` find it without
+  being told. A `%APPDATA%\Claude` folder that holds only the Store
+  version's `.user-data-left.<id>` marker isn't counted as the regular
+  app.
+- **More than one Claude Desktop** (the regular installer and the Store
+  version, or two Store installs): `connect` lists each with its config
+  and asks which to connect. With nobody to ask it changes nothing and
+  prints the `--config` to use for each. `doctor` shows a line for each.
 - **Claude Code:** `~/.claude.json` also holds the app's own state, so
   connect doesn't edit it. It shows and runs `claude mcp add` (after a
   backup of the file), and to update an existing entry runs

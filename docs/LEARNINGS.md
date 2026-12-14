@@ -150,6 +150,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-09 · v0.10 · `or True` in an assert twice: `tests/test_no_vacuous_asserts.py` fails on any always-true assert in tests/. [→](learnings/testing.md#an-assert-must-be-able-to-fail-a-guard-scans-for-always-true-ones)
 - 2026-12-12 · v0.11.1 · Docs links are a test (`tests/test_docs_links.py`): every relative link and #anchor in README and docs/ resolves, links in code are skipped, and a git-ignored target may be absent only inside a folder that is there. [→](learnings/testing.md#docs-links-are-checked-by-a-test)
 - 2026-12-13 · v0.12 · `REQUIRE_CORE=1` fails any skip whose reason isn't an engine extra, opt-in fit or git-ignored file (`ALLOWED_SKIPS`), so core tests run on every CI Python. [→](learnings/testing.md#core-tests-may-not-skip-in-ci)
+- 2026-12-14 · v0.12 · Find installed commands with `sysconfig.get_path("scripts")`, never next to `sys.executable`: on a Windows Python that isn't a venv they're in `Scripts\` (the rename test skipped on every Windows run). [→](learnings/testing.md#find-installed-commands-in-the-scripts-folder-not-next-to-python)
 
 ## Dashboard
 

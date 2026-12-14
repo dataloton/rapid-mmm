@@ -39,6 +39,16 @@ SUBCOMMANDS: dict[str, Sub] = {
                 "from one CSV and its column roles, the four engine configs and models.json"),
     "connect": Sub("cli.connect", "main", None,
                    "register the server in Claude Desktop, Claude Code or Cursor"),
+    # The existing commands and one tool behind the one name (cli.wrappers).
+    "check": Sub("cli.wrappers", "main_check", "diagnose",
+                 "check a fit config's data before modelling"),
+    "health": Sub("cli.wrappers", "main_health", None, "how far to trust each loaded model"),
+    "report": Sub("cli.wrappers", "main_report", "report",
+                  "the client report (HTML, PDF) from a run file"),
+    "dashboard": Sub("cli.wrappers", "main_dashboard", None,
+                     "a static dashboard, one page, from model exports"),
+    "server": Sub("cli.wrappers", "main_server", None,
+                  "the server an AI app starts (register it with rapid-mmm connect)"),
 }
 
 

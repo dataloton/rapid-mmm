@@ -961,3 +961,33 @@ mark fails two of them.
   `diagnose` extra. The guides now install `rapid-mmm[diagnose]`, and
   `start` and `sample` explain the missing extra in three parts instead
   of a one-line "left out".
+
+## Wrap a command by calling its function, not its main
+
+`check`, `report`, `dashboard` and `server` put four old commands behind
+`rapid-mmm`. The short way is to hand the arguments to the old `main`. It
+gives the wrong edges: argparse prints a usage line and exits with status
+2 instead of the three parts, `--help` has no example or docs link, and
+the last line is the old command's ("Wrote …"), not what was made and the
+next step. So each subcommand has its own parser, with the old command's
+argument names and defaults, and calls the function the old `main` calls.
+
+Each of those calls goes through one small function in `cli/wrappers.py`
+(`_diagnose`, `_models`, `_report`, `_dashboard`, `_serve`). A test
+replaces it to check the subcommand alone: the arguments it passes, the
+refusals, the end block. The real data check, health and dashboard also
+run once each in the tests; the report's two functions are always
+replaced there, since the report has its own tests and needs its extra.
+
+**The server is the exception to the end block.** An AI app reads the
+server's standard output as the protocol. A friendly line there, or
+"Made: nothing", would be read as a malformed message. `rapid-mmm server`
+writes its one message to standard error and nothing else, and a test
+holds standard output empty. I first wrote that message as a bare line;
+the error inventory counts anything printed to standard error as an
+error and found it had no "why" or "what to do". It is now a `Notice`,
+in the same three parts as everything else a user is told.
+
+**`check` gates, the old command doesn't.** `rapid-mmm check` exits 1 on
+"not ready". `rapid-mmm-diagnose` exits 0 on every verdict, and I left it
+so: a script may already read its output and expect it to finish.

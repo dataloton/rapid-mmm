@@ -89,6 +89,18 @@ have the details. All data in the repo is synthetic.
   `meridian-mcp`) is updated, never joined by a duplicate. For Claude
   Code it runs the documented `claude mcp add` and doesn't edit
   `~/.claude.json`. `doctor` lists which apps are connected.
+- **`rapid-mmm check`, `health`, `report`, `dashboard` and `server`.**
+  The data check, the client report, the dashboard and the server under
+  the one name, running the same code as `rapid-mmm-diagnose`,
+  `rapid-mmm-report`, `rapid-mmm-dashboard` and `rapid-mmm-server`, which
+  stay installed. `health` is new on the command line: the verdict and
+  warnings of the `get_model_health` tool for every loaded model, or
+  every check for one. Each has three-part usage errors and ends with
+  what it made and the next step, except `server`, which prints nothing
+  on standard output because the app reads it. `check` exits with status
+  1 when the data are "not ready" (`rapid-mmm-diagnose` still exits 0),
+  and says plainly when a config's data file is gone. `init` now ends by
+  naming `rapid-mmm check`.
 - **Connection guides** for Claude Desktop, Claude Code, ChatGPT desktop
   and Codex, and Google's Gemini tools, in `docs/guides/`, checked
   against each platform's docs on 2026-12-14 and not yet tested end to

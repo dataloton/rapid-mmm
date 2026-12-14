@@ -10,6 +10,11 @@ rapid-mmm doctor          what's installed, what works here, and what to fix
 rapid-mmm sample          the sample's four engines compared and graded, with no fitting
 rapid-mmm init            from one CSV and its column roles, the four engine configs and models.json
 rapid-mmm connect         register the server in Claude Desktop, Claude Code or Cursor
+rapid-mmm check           check a fit config's data before modelling
+rapid-mmm health          how far to trust each loaded model
+rapid-mmm report          the client report (HTML, PDF) from a run file
+rapid-mmm dashboard       a static dashboard, one page, from model exports
+rapid-mmm server          the server an AI app starts
 rapid-mmm --version
 ```
 
@@ -19,10 +24,14 @@ Every subcommand:
   section here;
 - reports a failure as what happened, why and what to do, never a
   traceback (`--debug` shows it);
-- ends by saying what it made, with full paths, and the next step.
+- ends by saying what it made, with full paths, and the next step
+  (`server` alone prints nothing there: see [server](#server)).
 
-The older commands (`rapid-mmm-report`, `rapid-mmm-dashboard` and the
-rest) still work.
+The older commands (`rapid-mmm-diagnose`, `rapid-mmm-report`,
+`rapid-mmm-dashboard`, `rapid-mmm-server` and the rest) still work, and
+[check](#check), [report](#report), [dashboard](#dashboard) and
+[server](#server) run the same code as they do. The fit and export
+commands have no subcommand yet.
 
 ## start
 
@@ -266,3 +275,92 @@ Step-by-step guides, with what to check when it doesn't work:
 [ChatGPT desktop and Codex](guides/chatgpt.md) ·
 [Gemini tools (Antigravity)](guides/gemini.md). connect doesn't set up
 the last two; their guides give the steps.
+
+## check
+
+```powershell
+rapid-mmm check rapid-mmm-models/configs/hb.json
+```
+
+The data check, before any fit: structure, anomalies, what the data can
+and can't tell apart, confounding, experiments and the readiness
+questionnaire. It is `rapid-mmm-diagnose` under the one name, takes any
+engine's fit config, and needs the `diagnose` extra.
+
+| Flag | What it does |
+| --- | --- |
+| `--out FILE` | keep every check's detail in a JSON file (without it, nothing is written) |
+| `--experiments FOLDER` | the experiment registry to read |
+| `--currency CODE` | the currency, when the config doesn't set one |
+| `--readiness FILE` | the readiness questionnaire (default: `readiness.json` next to the config) |
+
+It prints the verdict and the findings to weigh, and its exit status is 1
+when the verdict is "not ready" and 0 otherwise, so a script can stop
+before a fit. That differs from `rapid-mmm-diagnose`, which exits 0 on
+every verdict.
+
+If the config's data file is no longer where the config says (`init`
+writes the CSV's full path, and files move), check says so, with the
+path, before it reads anything.
+
+## health
+
+```powershell
+rapid-mmm health
+rapid-mmm health hb
+```
+
+How far to trust each loaded model: the verdict ("Healthy", "Usable with
+caution", "Not reliable" or "Unknown") and warnings that the
+`get_model_health` tool gives an AI app. With a model's name it shows
+every check behind the verdict with its status, and each channel's
+warnings. It reads the exports; nothing is fitted or written, and the
+exit status is 0 whatever the verdict.
+
+`--models` takes what the dashboard's does: an export folder, a folder
+with `models.json`, a `models.json` file, or `name=folder` pairs. Without
+it: `MMM_MODELS`, then `MMM_DATA_DIR`, then the bundled sample.
+
+## report
+
+```powershell
+rapid-mmm report report.json --out results/report
+```
+
+The client report from a run file: `rapid-mmm-report` under the one
+name, with the same arguments (`--out`, default `results/report`;
+`--formats html,pdf`; `--stem report`; the run file first or as `--run`).
+It needs the `report` extra. It lists each file it wrote with its full
+path, prints the report's notes, and refuses a run file that isn't there
+or a format it doesn't write before anything is built.
+
+## dashboard
+
+```powershell
+rapid-mmm dashboard --models rapid-mmm-models --out site
+```
+
+The static dashboard, one page that opens from disk with no server:
+`rapid-mmm-dashboard` under the one name, with the same arguments
+(`--models`, `--run` or `--dataset ID LABEL MODELS`, one of the three;
+`--out`, default `site`; `--title`; `--link TEXT HREF`). Without a source
+it builds the bundled sample's page (about half a minute).
+[dashboard.md](dashboard.md) describes the page.
+
+## server
+
+```powershell
+rapid-mmm server
+```
+
+Starts the server an AI app talks to: `rapid-mmm-server` under the one
+name. An app starts it itself once it is registered
+([connect](#connect)); run it by hand only to see that it starts. It
+takes no arguments: the models come from `MMM_MODELS` or `MMM_DATA_DIR`,
+or the bundled sample.
+
+The server speaks to the app over standard output, so this is the one
+subcommand that prints nothing there, not even an end block. Its one
+message (that it has started and is waiting for an app, how to stop it
+and how to register it) goes to standard error. `connect` still registers
+the full path of `rapid-mmm-server`, which starts without that message.

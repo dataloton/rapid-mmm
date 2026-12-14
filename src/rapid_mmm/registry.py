@@ -68,6 +68,17 @@ def registry_dir(env: Mapping[str, str] | None = None, workspace: Path | None = 
         from .models import workspace_dir
         workspace = workspace_dir(env)
     return Path(workspace) / "experiments"
+_MOVE_NOTES: list[str] = []
+
+
+def take_move_notes(peek: bool = False) -> list[str]:
+    """The move messages not yet shown; taken (cleared) unless `peek`."""
+    notes = list(_MOVE_NOTES)
+    if not peek:
+        _MOVE_NOTES.clear()
+    return notes
+
+
 
 
 def _now() -> str:

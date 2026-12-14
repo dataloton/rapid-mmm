@@ -8,6 +8,8 @@ import sys
 import traceback
 from pathlib import Path
 
+from ..errors import UserValueError
+
 GROUPS4 = ("a_on_b_on", "a_on_b_off", "a_off_b_on", "a_off_b_off")
 
 
@@ -49,9 +51,19 @@ def panel(spec: dict):
     pre_dates = [d for d in dates if d < start][-int(spec.get("pre_weeks", 26)):]
     test_dates = [d for d in dates if start <= d <= end]
     if len(pre_dates) < 4:
-        raise ValueError("fewer than 4 weeks before the test")
+        raise UserValueError(
+            what=(f"the geo data has fewer than 4 weeks before the test ({len(pre_dates)}, "
+                  f"before {spec['start_date']})."),
+            why="each geo's outcome is compared with its own average over the weeks before the test.",
+            next_step=("use geo data whose history starts at least 4 weeks before the test's start "
+                       "date, or check the start date."))
     if not test_dates:
-        raise ValueError("no weeks inside the test window")
+        raise UserValueError(
+            what=(f"the geo data has no weeks inside the test window "
+                  f"({spec['start_date']} to {spec['end_date']})."),
+            why="the effect is read from the weeks the test ran.",
+            next_step=("check the test's start and end dates, and that the geo data runs that far "
+                       "with dates in the same format."))
     df = df[df["date"].isin(pre_dates + test_dates)].copy()
     pre = df[df["date"] < start].groupby("geo")["level"].mean()
     df["y"] = df["level"] / df["geo"].map(pre)

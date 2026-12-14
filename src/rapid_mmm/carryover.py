@@ -39,13 +39,19 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 
+from .errors import InternalError, UserFacingError
+
 INFINITE_TOL = 1e-12        # stop an infinite geometric decay below this weight
 SUPPORTED = {("pymc", "geometric"), ("hb", "geometric"), ("meridian", "geometric"),
              ("meridian", "binomial"), ("robyn", "geometric")}
 
 
-class UnsupportedCarryover(ValueError):
+class UnsupportedCarryover(UserFacingError, ValueError):
     """The export's adstock convention isn't one this module can apply."""
+
+
+_REEXPORT = ("re-export the model with this version of rapid-mmm, so its model_info.json "
+             "carries a complete carryover entry for the channel.")
 
 
 def lag_weights(spec: Mapping, value: float) -> list[float]:
@@ -56,18 +62,35 @@ def lag_weights(spec: Mapping, value: float) -> list[float]:
     a = float(value)
     if conv in ("pymc", "hb", "meridian") and fn == "geometric":
         if not n or n < 1:
-            raise UnsupportedCarryover(f"{conv} geometric adstock needs n_lags")
+            raise UnsupportedCarryover(
+                what=f"{conv} geometric adstock needs n_lags",
+                why=f"the export's carryover entry gives n_lags as {n!r}, so the number of "
+                    "weeks the adstock spreads over isn't known.",
+                next_step=_REEXPORT)
         w = [a ** l for l in range(int(n))]
     elif conv == "meridian" and fn == "binomial":
         if not n or n < 1:
-            raise UnsupportedCarryover("meridian binomial adstock needs n_lags")
+            raise UnsupportedCarryover(
+                what="meridian binomial adstock needs n_lags",
+                why=f"the export's carryover entry gives n_lags as {n!r}, so the number of "
+                    "weeks the adstock spreads over isn't known.",
+                next_step=_REEXPORT)
         if not 0 < a <= 1:
-            raise UnsupportedCarryover(f"binomial alpha must be in (0, 1], got {a}")
+            raise UnsupportedCarryover(
+                what=f"binomial alpha must be in (0, 1], got {a}",
+                why="Meridian's binomial adstock is defined only for alpha above 0 and up to 1.",
+                next_step="check the channel's carryover values in the export's model_info.json; "
+                          + _REEXPORT)
         W = int(n)
         w = [(1 - l / W) ** (1 / a - 1) for l in range(W)]
     elif conv == "robyn" and fn == "geometric":
         if not 0 <= a < 1:
-            raise UnsupportedCarryover(f"Robyn theta must be in [0, 1), got {a}")
+            raise UnsupportedCarryover(
+                what=f"Robyn theta must be in [0, 1), got {a}",
+                why="Robyn's geometric decay keeps a share theta of last week's level, "
+                    "so it must be at least 0 and below 1.",
+                next_step="check the channel's theta in the Robyn export's model_info.json; "
+                          + _REEXPORT)
         w, l = [], 0
         while True:
             v = a ** l
@@ -76,7 +99,7 @@ def lag_weights(spec: Mapping, value: float) -> list[float]:
             if v < INFINITE_TOL or (n and l >= n):
                 break
     else:
-        raise UnsupportedCarryover(f"no rule for {conv} {fn} adstock")
+        raise InternalError(f"no rule for {conv} {fn} adstock")
     if spec.get("normalised"):
         s = sum(w)
         w = [x / s for x in w]
@@ -142,7 +165,7 @@ def spec_problem(spec: Mapping | None, n_draws: int | None) -> str | None:
     try:
         lag_weights(spec, spec.get("mean"))
     except (UnsupportedCarryover, TypeError) as e:
-        return str(e)
+        return e.what if isinstance(e, UserFacingError) else str(e)
     if not spec.get("point_estimate_only"):
         d = spec.get("draws") or []
         if n_draws and len(d) != n_draws:
@@ -179,9 +202,13 @@ def from_robyn_theta(theta: float, engine: str, lag_setting: int) -> dict:
     theta is a range on alpha; the truncated tail share is returned so a plan
     can say how much of Robyn's carryover the engine's window drops."""
     if engine not in ENGINE_DECAY:
-        raise UnsupportedCarryover(f"no theta mapping for {engine}")
+        raise InternalError(f"no theta mapping for {engine}")
     if not 0 <= theta < 1:
-        raise UnsupportedCarryover(f"Robyn theta must be in [0, 1), got {theta}")
+        raise UnsupportedCarryover(
+            what=f"Robyn theta must be in [0, 1), got {theta}",
+            why="Robyn's geometric decay keeps a share theta of last week's level, "
+                "so it must be at least 0 and below 1.",
+            next_step="give a theta from 0 up to (not including) 1.")
     param, setting, extra = ENGINE_DECAY[engine]
     n = int(lag_setting) + extra
     spec = {"convention": engine, "decay_function": "geometric", "n_lags": n, "normalised": True,

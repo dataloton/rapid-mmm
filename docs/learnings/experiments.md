@@ -899,3 +899,21 @@ bar. The plan has the table.
 - Don't move the bar or the condition to rescue a design. Record that no
   detectable design exists. That is a product result: the design tool
   flags the test before anyone pays for it.
+
+## Read a percentage one way or refuse it
+
+*2026-12-13, v0.12.* `max_change_pct` and `spend_change_pct` took
+either a share or a percentage. The first rule, "decimals are shares,
+whole numbers are percentages", read 1.5 as ±150% and 2 as ±2%: two
+neighbouring inputs differing by a factor of 75.
+
+The rule now:
+- values in (0, 1) are shares;
+- whole numbers of 2 or more are percentages;
+- exactly 1, and any non-integer above 1, are refused, with a message
+  that gives both spellings ("0.015 for 1.5%, or 150 for 150%").
+
+`spend_change_pct` follows the same rule for either sign. -1 stays a
+go-dark, and the result says "read as -100%: the channel goes dark".
+`tests/test_change_limit.py` covers 1, 1.5, 2.5 and the go-dark. With the
+refusal removed, five tests failed.

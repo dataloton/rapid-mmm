@@ -24,6 +24,8 @@ import subprocess
 import sys
 from functools import lru_cache
 
+from .errors import UserValueError
+
 THREAD_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 JAX_SAMPLERS = ("numpyro", "blackjax")
 SAMPLERS = ("pymc", "numpyro", "blackjax", "nutpie")
@@ -84,7 +86,11 @@ def resolve_nuts_sampler(requested: str | None, chains: int | None = None
     JAX sampler, also gives JAX one device per chain (``chains``)."""
     requested = requested or "pymc"
     if requested not in SAMPLERS:
-        raise ValueError(f"nuts_sampler must be one of {', '.join(SAMPLERS)}, got {requested!r}")
+        raise UserValueError(
+            what=f"nuts_sampler must be one of {', '.join(SAMPLERS)}, got {requested!r}.",
+            why="those are the samplers a fit can run with.",
+            next_step=(f"set sampling.nuts_sampler in the fit config to one of "
+                       f"{', '.join(SAMPLERS)}, or leave it out to use pymc."))
     ok, why = sampler_available(requested)
     if ok:
         if requested in JAX_SAMPLERS and chains:

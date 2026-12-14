@@ -14,7 +14,10 @@ Standard library only: the server and the fit commands import it.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
+
+from .errors import user_message
 
 
 def _norm(p: str | Path) -> str:
@@ -57,9 +60,10 @@ def require_checkout(anchor: str | Path, package_file: str | Path | None = None)
     if root is None:
         return None
     if not _inside(package_file, root):
-        raise SystemExit(
-            f"Stopped: rapid_mmm was imported from {Path(package_file).parent}, "
-            f"but {anchor} belongs to the checkout {root}. The fit would run another "
-            f"checkout's code. Run it with PYTHONPATH={root / 'src'} (or reinstall: "
-            f"pip install -e {root}), then try again.")
+        sys.exit(user_message(
+            what=(f"Stopped: rapid_mmm was imported from {Path(package_file).parent}, "
+                  f"but {anchor} belongs to the checkout {root}."),
+            why="the fit would run another checkout's code.",
+            next_step=(f"run it with PYTHONPATH={root / 'src'} (or reinstall: "
+                       f"pip install -e {root}), then try again.")))
     return root

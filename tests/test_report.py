@@ -483,3 +483,25 @@ def test_cli_writes_the_formats(tmp_path, capsys):
     assert (tmp_path / "a.html").exists() and (tmp_path / "a.json").exists()
     assert not (tmp_path / "a.pdf").exists()
     assert "html:" in capsys.readouterr().out
+
+
+def test_cli_takes_the_run_file_as_run_too(tmp_path, capsys):
+    """The design doc and the dashboard spell it --run; the report accepts it
+    beside the positional argument, and refuses none or two different files."""
+    from rapid_mmm.report.cli import main
+    run = str(ROOT / RUNS["sample_a"])
+    main(["--run", run, "--out", str(tmp_path), "--formats", "html", "--stem", "b"])
+    assert (tmp_path / "b.html").exists()
+    main([run, "--run", run, "--out", str(tmp_path), "--formats", "html", "--stem", "c"])  # same file twice
+    assert (tmp_path / "c.html").exists()
+    for argv, needle in [([], "no run file was given"),
+                         ([run, "--run", str(tmp_path / "other.json")], "two run files were given")]:
+        capsys.readouterr()
+        with pytest.raises(SystemExit) as caught:
+            main(argv + ["--out", str(tmp_path / "none")])
+        assert caught.value.code == 2
+        err = capsys.readouterr().err
+        for part in (needle, "What to do:"):
+            assert part in err, err
+        assert "Traceback" not in err
+    assert not (tmp_path / "none").exists()

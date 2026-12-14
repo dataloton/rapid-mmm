@@ -10,6 +10,8 @@ import json
 import math
 from pathlib import Path
 
+from .errors import InternalError, UserValueError
+
 DEFAULT_MULTIPLIERS = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
 MROI_MULTIPLIER = 1.01
 
@@ -18,7 +20,10 @@ def _parse_date(value, what: str) -> str:
     try:
         return datetime.date.fromisoformat(str(value)).isoformat()
     except ValueError:
-        raise ValueError(f"{what} must be a date in YYYY-MM-DD format, got {value!r}") from None
+        raise UserValueError(
+            what=f"{what} must be a date in YYYY-MM-DD format, got {value!r}.",
+            why="dates in the fit config are read as ISO dates.",
+            next_step=f"write {what} as YYYY-MM-DD, for example 2024-01-07.") from None
 
 
 def parse_holdout(cfg: dict | None) -> dict | None:
@@ -31,28 +36,47 @@ def parse_holdout(cfg: dict | None) -> dict | None:
     if not cfg:
         return None
     if "dates" in cfg and "random_ratio" in cfg:
-        raise ValueError("holdout: use either 'dates' or 'random_ratio', not both")
+        raise UserValueError(
+            what="holdout: use either 'dates' or 'random_ratio', not both.",
+            why="the holdout is either fixed date ranges or a random share of weeks, never both.",
+            next_step="keep one of 'dates' or 'random_ratio' in the fit config's holdout block.")
     if "dates" in cfg:
         ranges = cfg["dates"]
         if not isinstance(ranges, list) or not ranges:
-            raise ValueError("holdout.dates must be a non-empty list of [start, end] pairs")
+            raise UserValueError(
+                what="holdout.dates must be a non-empty list of [start, end] pairs.",
+                why="each held-out period is given by its first and last date.",
+                next_step='write it as "dates": [["2024-10-06", "2024-12-29"]].')
         out = []
         for r in ranges:
             if not isinstance(r, (list, tuple)) or len(r) != 2:
-                raise ValueError(f"holdout.dates entries must be [start, end], got {r!r}")
+                raise UserValueError(
+                    what=f"holdout.dates entries must be [start, end], got {r!r}.",
+                    why="each held-out period is given by exactly two dates.",
+                    next_step='write each entry as ["YYYY-MM-DD", "YYYY-MM-DD"].')
             start = _parse_date(r[0], "holdout start date")
             end = _parse_date(r[1], "holdout end date")
             if start > end:
-                raise ValueError(f"holdout range {start} to {end} ends before it starts")
+                raise UserValueError(
+                    what=f"holdout range {start} to {end} ends before it starts.",
+                    why="a holdout range runs from its start date to a later end date.",
+                    next_step="swap the two dates, or correct the one that's wrong.")
             out.append([start, end])
         return {"dates": out}
     if "random_ratio" in cfg:
         ratio = float(cfg["random_ratio"])
         if not 0 < ratio < 1:
-            raise ValueError(f"holdout.random_ratio must be between 0 and 1, got {ratio}")
+            raise UserValueError(
+                what=f"holdout.random_ratio must be between 0 and 1, got {ratio}.",
+                why="it is the share of observations held out.",
+                next_step="give a share strictly between 0 and 1, for example 0.1.")
         seed = cfg.get("seed")
         return {"random_ratio": ratio, "seed": None if seed is None else int(seed)}
-    raise ValueError("holdout needs 'dates' or 'random_ratio'")
+    raise UserValueError(
+        what="holdout needs 'dates' or 'random_ratio'.",
+        why="the holdout block names neither, so it doesn't say which weeks to hold out.",
+        next_step=('add "dates": [[start, end]] or "random_ratio": 0.1, '
+                   "or remove the holdout block."))
 
 
 def fit_stats(y, yhat) -> dict:
@@ -110,7 +134,11 @@ def spend_columns(config: dict) -> tuple[str, dict[str, str]]:
     if config.get("media_spend_to_channel"):              # Meridian
         coords = config.get("coord_to_columns") or {}
         return coords.get("time", "time"), dict(config["media_spend_to_channel"])
-    raise ValueError("the fit config names no spend columns")
+    raise UserValueError(
+        what="the fit config names no spend columns.",
+        why="it has neither channel_columns nor media_spend_to_channel (Meridian).",
+        next_step=('add channel_columns, mapping each spend column to a channel, e.g. '
+                   '{"tv_spend": "tv"} (media_spend_to_channel in a Meridian config).'))
 
 
 def _range_stats(by_date: dict[str, float]) -> dict | None:
@@ -401,7 +429,12 @@ def anomaly_geo_weeks(anomaly_check: str | Path) -> dict[str, list[list[str]]]:
     for ev in rule.get("events") or []:
         key = {"low": "exclude_geo_weeks", "high": "event_geo_weeks"}.get(ev.get("direction"))
         if key is None:
-            raise ValueError(f"anomaly event has no direction low/high: {ev!r}")
+            raise UserValueError(
+                what=f"anomaly event has no direction low/high: {ev!r}.",
+                why=("a low event's weeks leave the likelihood and a high event's weeks get "
+                     "their own indicator, so each event needs a direction."),
+                next_step=('set the event\'s "direction" to "low" or "high" in the anomaly '
+                           "check file, or rerun the anomaly check to rewrite it."))
         out[key] += [[w["geo"], w["date"]] for w in ev["weeks"]]
     return out
 
@@ -437,7 +470,7 @@ def chain_summary(n_chains: int, channels, *, roi=None, carryover=None,
     def check(a, what):
         a = np.asarray(a, dtype=float)
         if a.shape[0] != n:
-            raise ValueError(f"{what} has {a.shape[0]} chains, expected {n}")
+            raise InternalError(f"{what} has {a.shape[0]} chains, expected {n}")
         return a
 
     def rnd(v, d):
@@ -496,5 +529,5 @@ def chains_first(a, n_chains: int):
 
     a = np.asarray(a)
     if a.shape[0] % int(n_chains):
-        raise ValueError(f"{a.shape[0]} draws don't split into {n_chains} chains")
+        raise InternalError(f"{a.shape[0]} draws don't split into {n_chains} chains")
     return a.reshape(int(n_chains), a.shape[0] // int(n_chains), *a.shape[1:])

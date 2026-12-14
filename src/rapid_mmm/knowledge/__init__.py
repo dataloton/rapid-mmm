@@ -24,6 +24,7 @@ from collections.abc import Mapping
 from functools import lru_cache
 from pathlib import Path
 
+from ..errors import UserFacingError, UserKeyError
 from . import signals
 
 ENTRIES_DIR = Path(__file__).parent / "entries"
@@ -38,8 +39,8 @@ SYMPTOM_REQUIRED = ("signal", "reads", "fires_when", "thresholds", "thresholds_c
 EVIDENCE_REQUIRED = ("dataset", "run", "shows", "test")
 
 
-class EntryError(ValueError):
-    pass
+class EntryError(UserFacingError, ValueError):
+    """A knowledge-base entry breaks the schema."""
 
 
 def validate(entry: Mapping) -> None:
@@ -48,7 +49,11 @@ def validate(entry: Mapping) -> None:
 
     def need(ok: bool, msg: str) -> None:
         if not ok:
-            raise EntryError(f"{eid}: {msg}")
+            raise EntryError(
+                what=f"knowledge-base entry {eid}: {msg}.",
+                why="every entry in knowledge/entries must follow the schema the tools read.",
+                next_step=(f"fix {eid}'s JSON file as the message says; docs/knowledge.md "
+                           "describes each field."))
 
     missing = [k for k in REQUIRED if k not in entry]
     need(not missing, f"missing {missing}")
@@ -91,7 +96,10 @@ def _load() -> tuple[dict, ...]:
         e = json.loads(p.read_text(encoding="utf-8"))
         validate(e)
         if p.stem != e["id"]:
-            raise EntryError(f"{p.name}: file name must be the id {e['id']!r}")
+            raise EntryError(
+                what=f"{p.name}: file name must be the id {e['id']!r}.",
+                why="the tools find an entry by its id, through the file's name.",
+                next_step=f"rename the file to {e['id']}.json, or change its id to {p.stem!r}.")
         out.append(e)
     return tuple(out)
 
@@ -105,7 +113,11 @@ def get(entry_id: str) -> dict:
     for e in _load():
         if e["id"] == entry_id:
             return dict(e)
-    raise KeyError(f"no knowledge-base entry {entry_id!r}")
+    raise UserKeyError(
+        what=f"there is no knowledge-base entry {entry_id!r}.",
+        why="an entry is named by its id, in kebab-case.",
+        next_step=("ask again with one of the ids: "
+                   + ", ".join(e["id"] for e in _load()) + "."))
 
 
 def check(entry: Mapping | str, *args, **inputs) -> dict:

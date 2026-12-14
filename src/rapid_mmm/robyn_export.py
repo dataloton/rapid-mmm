@@ -41,6 +41,7 @@ from datetime import date
 from pathlib import Path, PureWindowsPath
 
 from .calibrate import pull_for_fit, stamp
+from .errors import UserFacingError, UserFileNotFoundError, UserRuntimeError, UserValueError
 from .history import record_run
 from .export_common import (
     DEFAULT_MULTIPLIERS,
@@ -96,7 +97,7 @@ GEO_LIFT_NOTE = (
     "so its incremental ROI is applied to national spend in the test window.")
 
 
-class RobynNotAvailable(RuntimeError):
+class RobynNotAvailable(UserFacingError, RuntimeError):
     """Rscript, Robyn or nevergrad can't be found, or Robyn's API differs."""
 
 
@@ -107,13 +108,19 @@ def parse_robyn_spec(spec: dict | None, channel_columns: list[str]) -> dict:
     spec = dict(spec or {})
     adstock = spec.get("adstock", "geometric")
     if adstock not in ADSTOCKS:
-        raise ValueError(f"model_spec.adstock must be one of {ADSTOCKS}, got {adstock!r}")
+        raise UserValueError(
+            what=f"the fit config's model_spec.adstock is {adstock!r}.",
+            why=f"model_spec.adstock must be one of {ADSTOCKS}: the carryover shapes Robyn fits.",
+            next_step=f"set model_spec.adstock to one of {', '.join(ADSTOCKS)}, or leave it out for geometric.")
     ranges = spec.get("hyperparameters") or {}
     unknown = set(ranges) - set(channel_columns) - {"*"}
     if unknown:
-        raise ValueError(f"model_spec.hyperparameters names unknown channel column(s) "
-                         f"{', '.join(sorted(unknown))}; use the spend column names "
-                         f"({', '.join(channel_columns)}) or '*' for all")
+        raise UserValueError(
+            what=(f"model_spec.hyperparameters names unknown channel column(s) "
+                  f"{', '.join(sorted(unknown))}."),
+            why="hyperparameter ranges are set per spend column of the fit config's channel_columns.",
+            next_step=(f"use the spend column names ({', '.join(channel_columns)}) "
+                       "or '*' for all"))
     hyper: dict[str, list[float]] = {}
     for col in channel_columns:
         merged = {**DEFAULT_HYPERPARAMETERS[adstock], **ranges.get("*", {}),
@@ -122,19 +129,34 @@ def parse_robyn_spec(spec: dict | None, channel_columns: list[str]) -> dict:
             r = merged[name]
             r = [float(r), float(r)] if isinstance(r, (int, float)) else [float(v) for v in r]
             if len(r) != 2 or r[0] > r[1]:
-                raise ValueError(f"hyperparameter {col}_{name} must be [low, high], got {r}")
+                raise UserValueError(
+                    what=f"hyperparameter {col}_{name} is {r}.",
+                    why=f"hyperparameter {col}_{name} must be [low, high]: a search range whose low end "
+                        "is not above its high end (or one number, to fix it).",
+                    next_step=f"write {name} for {col} in model_spec.hyperparameters as [low, high], "
+                              "e.g. [0.5, 3.0].")
             hyper[f"{col}_{name}"] = r
         extra = set(merged) - set(DEFAULT_HYPERPARAMETERS[adstock])
         if extra:
-            raise ValueError(f"hyperparameters for {col}: {', '.join(sorted(extra))} "
-                             f"don't apply to {adstock} adstock")
+            raise UserValueError(
+                what=(f"hyperparameters for {col}: {', '.join(sorted(extra))} "
+                      f"don't apply to {adstock} adstock."),
+                why=(f"{adstock} adstock takes only "
+                     f"{', '.join(DEFAULT_HYPERPARAMETERS[adstock])}."),
+                next_step=f"remove {', '.join(sorted(extra))}, or change model_spec.adstock.")
     iterations = int(spec.get("iterations", 2000))
     trials = int(spec.get("trials", 5))
     if iterations < 1 or trials < 1:
-        raise ValueError("model_spec.iterations and trials must be positive")
+        raise UserValueError(
+            what=f"model_spec.iterations is {iterations} and trials is {trials}.",
+            why="model_spec.iterations and trials must be positive: Robyn needs at least one of each.",
+            next_step="set both to whole numbers of 1 or more (the defaults are 2000 and 5).")
     fronts = spec.get("pareto_fronts", "auto")
     if fronts != "auto" and (not isinstance(fronts, int) or fronts < 1):
-        raise ValueError("model_spec.pareto_fronts must be 'auto' or a positive integer")
+        raise UserValueError(
+            what=f"model_spec.pareto_fronts is {fronts!r}.",
+            why="model_spec.pareto_fronts must be 'auto' or a positive integer.",
+            next_step="set it to \"auto\" (the default) or a whole number such as 3.")
     return {
         "adstock": adstock,
         "hyperparameters": hyper,
@@ -157,16 +179,22 @@ def parse_robyn_holdout(cfg: dict | None, dates: list[str]) -> dict | None:
     if h is None:
         return None
     if "dates" not in h or len(h["dates"]) != 1:
-        raise ValueError("Robyn needs a single date holdout range ({'dates': [[start, end]]}) "
-                         "at the end of the data")
+        raise UserValueError(
+            what="the fit config's holdout isn't a single date range.",
+            why="Robyn needs a single date holdout range at the end of the data: it validates on the tail of the series.",
+            next_step="set the holdout to one range of dates: \"holdout\": {\"dates\": [[start, end]]}.")
     start, end = h["dates"][0]
     if end != dates[-1]:
-        raise ValueError(f"Robyn holds out the end of the series: the holdout must end on "
-                         f"the last date in the data ({dates[-1]}), not {end}")
+        raise UserValueError(
+            what=f"the holdout ends on {end}, not on the last date in the data ({dates[-1]}).",
+            why="Robyn holds out the end of the series, so the holdout must end on the last date.",
+            next_step=f"change the holdout's end date to {dates[-1]}.")
     n_train = sum(d < start for d in dates)
     if n_train < len(dates) * 0.5:
-        raise ValueError("the holdout covers more than half the data; Robyn needs at least "
-                         "half the weeks to train on")
+        raise UserValueError(
+            what=f"the holdout covers more than half the data ({len(dates) - n_train} of {len(dates)} weeks).",
+            why="Robyn needs at least half the weeks to train on.",
+            next_step="move the holdout's start date later, so it covers fewer weeks.")
     return {**h, "train_size": n_train / len(dates), "n_holdout": len(dates) - n_train}
 
 
@@ -186,46 +214,78 @@ def parse_robyn_calibration(tests: list | None, rows: list[dict], date_column: s
     if not tests:
         return [], []
     if not isinstance(tests, list):
-        raise ValueError("calibration must be a list of lift tests")
+        raise UserValueError(
+            what=f"the fit config's calibration is a {type(tests).__name__}, not a list.",
+            why="calibration must be a list of lift tests.",
+            next_step="write calibration as a list: \"calibration\": [{...}, {...}], one entry per test.")
     out, notes = [], []
     for i, t in enumerate(tests):
         where = f"calibration[{i}]"
         missing = [k for k in ("channel", "delta_x", "start_date", "end_date") if k not in t]
         if missing:
-            raise ValueError(f"{where} is missing {', '.join(missing)} (Robyn needs the test "
-                             "window and the spend change delta_x)")
+            raise UserValueError(
+                what=f"{where} is missing {', '.join(missing)}.",
+                why="Robyn needs the test window and the spend change delta_x.",
+                next_step=f"add {', '.join(missing)} to {where} in the fit config.")
         ch = str(t["channel"])
         if ch not in column_of:
-            raise ValueError(f"{where}.channel {ch!r} isn't one of the channels "
-                             f"({', '.join(column_of)})")
+            raise UserValueError(
+                what=f"{where}.channel {ch!r} isn't one of the channels.",
+                why="a lift test calibrates one of the channels the fit config names.",
+                next_step=f"use one of the channels ({', '.join(column_of)}).")
         dx = float(t["delta_x"])
         if dx == 0:
-            raise ValueError(f"{where}.delta_x must not be 0")
+            raise UserValueError(
+                what=f"{where}.delta_x is 0.",
+                why=f"{where}.delta_x must not be 0: it is the test's spend change, and the lift is divided by it.",
+                next_step="set delta_x to the spend the test added (positive) or removed (negative).")
         has_lift = "delta_y" in t or "sigma" in t
         has_roi = "roi" in t or "standard_error" in t
         if has_lift and has_roi:
-            raise ValueError(f"{where}: give delta_y and sigma, or roi and standard_error, "
-                             "not both")
+            raise UserValueError(
+                what=f"{where} gives both a lift (delta_y, sigma) and an ROI (roi, standard_error).",
+                why="a test's result is read from one of the two, so giving both is ambiguous.",
+                next_step=f"{where}: give delta_y and sigma, or roi and standard_error, not both.")
         if has_lift:
             if "delta_y" not in t or "sigma" not in t:
-                raise ValueError(f"{where} needs both delta_y and sigma")
+                raise UserValueError(
+                    what=f"{where} needs both delta_y and sigma; one is missing.",
+                    why="the lift (delta_y) and its standard error (sigma) go together.",
+                    next_step=f"add the missing one to {where}.")
             dy, sigma, source = float(t["delta_y"]), float(t["sigma"]), "lift"
         elif has_roi:
             if "roi" not in t or "standard_error" not in t:
-                raise ValueError(f"{where} needs both roi and standard_error")
+                raise UserValueError(
+                    what=f"{where} needs both roi and standard_error; one is missing.",
+                    why="the ROI and its standard error go together.",
+                    next_step=f"add the missing one to {where}.")
             dy, sigma, source = float(t["roi"]) * dx, float(t["standard_error"]) * abs(dx), "roi"
             notes.append(ROI_ONLY_WARNING.format(where=where, channel=ch))
         else:
-            raise ValueError(f"{where} needs delta_y and sigma (or roi and standard_error)")
+            raise UserValueError(
+                what=f"{where} has no result.",
+                why=f"{where} needs delta_y and sigma (or roi and standard_error).",
+                next_step="add the test's lift and its standard error as delta_y and sigma, "
+                          "or its ROI and standard error as roi and standard_error.")
         if sigma <= 0:
-            raise ValueError(f"{where}: sigma (or standard_error) must be positive")
+            raise UserValueError(
+                what=f"{where}: sigma (or standard_error) is {sigma}.",
+                why=f"{where}: sigma (or standard_error) must be positive: it says how precise the test is.",
+                next_step="give the test's standard error, a number above 0.")
         start = _parse_date(t["start_date"], f"{where}.start_date")
         end = _parse_date(t["end_date"], f"{where}.end_date")
         if start > end:
-            raise ValueError(f"{where} ends before it starts")
+            raise UserValueError(
+                what=f"{where} ends before it starts ({start} to {end}).",
+                why="start_date must be on or before end_date.",
+                next_step=f"check the dates of {where}; they may be swapped.")
         spend = sum(float(r[column_of[ch]]) for r in rows if start <= r[date_column] <= end)
         if spend <= 0:
-            raise ValueError(f"{where}: {ch} has no spend in the data between {start} and {end}")
+            raise UserValueError(
+                what=f"{where}: {ch} has no spend in the data between {start} and {end}.",
+                why="Robyn checks a lift test against the channel's spend in the test window.",
+                next_step=f"check the test's dates and channel; the window must fall inside the data, "
+                          f"in weeks when {ch} spent.")
         roi = dy / dx
         lift = roi * spend
         if abs(abs(dx) - spend) > 0.05 * spend:
@@ -238,7 +298,10 @@ def parse_robyn_calibration(tests: list | None, rows: list[dict], date_column: s
         conf = (float(conf) if conf is not None
                 else min(round(2 * _norm_cdf(abs(dy) / sigma) - 1, 4), 0.9999))
         if not 0 < conf < 1:
-            raise ValueError(f"{where}: confidence must be between 0 and 1, got {conf}")
+            raise UserValueError(
+                what=f"{where}: confidence is {conf}.",
+                why=f"{where}: confidence must be between 0 and 1 (not 0 or 1 themselves).",
+                next_step="give it as a share, e.g. 0.9 for 90%, or leave it out to compute it from sigma.")
         row = {"channel": ch, "delta_x": dx, "delta_y": dy, "sigma": sigma,
                "experiment_roi": roi, "standard_error": sigma / abs(dx), "input": source,
                "start_date": start, "end_date": end,
@@ -277,10 +340,17 @@ def read_national(config: dict) -> tuple[list[dict], list[str]]:
     with path.open(newline="", encoding="utf-8") as f:
         raw = list(csv.DictReader(f))
     if not raw:
-        raise ValueError(f"{path} has no rows")
+        raise UserValueError(
+            what=f"{path} has no rows.",
+            why="Robyn fits the weekly data in the fit config's csv_path.",
+            next_step="check that csv_path points at the weekly data file and that the file has data below its header.")
     for col in [date_col, target, *media, *controls] + ([geo] if geo else []):
         if col not in raw[0]:
-            raise ValueError(f"{path} has no column {col!r}")
+            raise UserValueError(
+                what=f"{path} has no column {col!r}.",
+                why="the fit config names it as the date, target, channel, control or geo column.",
+                next_step=(f"rename the column in the data to {col!r}, or change the fit config to "
+                           f"the column's name in the file (columns there: {', '.join(raw[0])})."))
     sums: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     counts: dict[str, int] = defaultdict(int)
     for r in raw:
@@ -309,7 +379,10 @@ def build_job(config: dict, rows: list[dict], model_dir: Path, multipliers,
     """The job file for rapid_mmm_robyn.R, and parsed extras for the export."""
     for key in ("csv_path", "date_column", "target_column", "channel_columns"):
         if key not in config:
-            raise ValueError(f"config is missing {key!r}")
+            raise UserValueError(
+                what=f"the fit config is missing {key!r}.",
+                why="Robyn needs csv_path, date_column, target_column and channel_columns.",
+                next_step=f"add {key!r} to the fit config (see docs/engines.md).")
     column_of = {name: col for col, name in config["channel_columns"].items()}
     cols = list(config["channel_columns"])
     spec = parse_robyn_spec(config.get("model_spec"), cols)
@@ -363,15 +436,25 @@ def find_rscript(explicit: str | None = None) -> str:
     if found:
         return found[-1]
     raise RobynNotAvailable(
-        "Rscript was not found. Install R (https://cran.r-project.org), then Robyn in R "
-        "(install.packages('Robyn')) and nevergrad in Python (pip install nevergrad), and "
-        "put Rscript on PATH or pass --rscript / set RSCRIPT.")
+        what="Rscript was not found.",
+        why=("Robyn is an R package, and rapid-mmm runs it through Rscript, looked for in "
+             "--rscript, RSCRIPT, PATH and R's usual Windows folder."),
+        next_step=("Install R (https://cran.r-project.org), then Robyn in R "
+                   "(install.packages('Robyn')) and nevergrad in Python (pip install nevergrad), and "
+                   "put Rscript on PATH or pass --rscript / set RSCRIPT."))
 
 
+# Exit codes of rapid_mmm_robyn.R that mean something is missing: (why, what to do).
 ERROR_HINTS = {
-    3: "Install it in R with install.packages('Robyn').",
-    4: "Install a supported Robyn (3.12 or later) from CRAN.",
-    5: "pip install nevergrad into a Python environment and pass it with --python.",
+    3: ("Robyn runs in R and needs the R packages Robyn, jsonlite and reticulate.",
+        "Install it in R with install.packages('Robyn'), which brings the others."),
+    4: ("rapid-mmm checks the installed Robyn's version and functions before fitting, and needs "
+        "3.12 or later.",
+        "Install a supported Robyn (3.12 or later) from CRAN."),
+    5: ("Robyn searches its models with nevergrad, a Python package it reaches through R's "
+        "reticulate, and the Python reticulate uses doesn't have it.",
+        "pip install nevergrad into a Python environment, then pass that Python with --python "
+        "or set RETICULATE_PYTHON to it."),
 }
 
 
@@ -387,10 +470,18 @@ def run_robyn(job: dict, rscript: str | None = None, timeout: float | None = Non
         msg = next((line.split("RAPID_MMM_ERROR:", 1)[1].strip()
                     for line in proc.stderr.splitlines() if "RAPID_MMM_ERROR:" in line), None)
         if msg and proc.returncode in ERROR_HINTS:
-            raise RobynNotAvailable(f"{msg} {ERROR_HINTS[proc.returncode]}")
+            why, next_step = ERROR_HINTS[proc.returncode]
+            if proc.returncode == 5:
+                what = "reticulate can't find the Python package nevergrad."
+            else:   # R's own text, without the advice the hint gives
+                what = msg.split(" In R:")[0].rstrip(".") + "."
+            raise RobynNotAvailable(what=what, why=why, next_step=next_step)
         tail = "\n".join(proc.stderr.strip().splitlines()[-15:])
-        raise RuntimeError(f"Robyn failed (exit {proc.returncode}); see "
-                           f"{model_dir / 'robyn_log.txt'}\n{msg or tail}")
+        raise UserRuntimeError(
+            what=f"Robyn failed (exit {proc.returncode}): {msg or tail}",
+            why="R stopped with an error while running Robyn.",
+            next_step=(f"see {model_dir / 'robyn_log.txt'} for R's full output; the last lines "
+                       "above usually name the setting or data that Robyn rejected."))
     return json.loads(Path(job["out_json"]).read_text(encoding="utf-8"))
 
 
@@ -715,8 +806,11 @@ def load_saved(model_dir: str | Path) -> tuple[dict, dict, dict]:
         return tuple(json.loads((d / f).read_text(encoding="utf-8"))
                      for f in ("robyn_raw.json", "job.json", "extras.json"))
     except FileNotFoundError as e:
-        raise FileNotFoundError(f"{d} isn't a folder written by rapid-mmm-fit-robyn "
-                                f"({e.filename} is missing)") from None
+        raise UserFileNotFoundError(
+            what=f"{d} isn't a folder written by rapid-mmm-fit-robyn ({e.filename} is missing).",
+            why="re-exporting reads robyn_raw.json, job.json and extras.json from the folder a Robyn fit wrote.",
+            next_step=("pass --model the model folder a finished rapid-mmm-fit-robyn run wrote "
+                       "(its --model-dir, by default OUT/robyn_model), or fit again.")) from None
 
 
 def main_fit(argv: list[str] | None = None) -> None:

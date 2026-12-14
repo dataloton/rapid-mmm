@@ -133,7 +133,14 @@ def record_run(out_dir: str | Path, *, engine: str, engine_version: str | None =
         return write_record(rec, runs_dir_for(out_dir, env))
     except Exception as e:  # history is a record, not part of the export
         import warnings
-        warnings.warn(f"run history not recorded: {e}", stacklevel=2)
+        from .errors import user_message
+        warnings.warn(user_message(
+            what=f"run history not recorded: {e}",
+            why="the export itself is written; only its entry in the run history failed.",
+            next_step=("check that the runs folder (the MMM_RUNS folder, or 'runs' beside "
+                       "the export's folder) can be written to, or set MMM_RUNS=off to "
+                       "stop recording.")),
+            stacklevel=2)
         return None
 
 

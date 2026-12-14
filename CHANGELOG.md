@@ -13,6 +13,16 @@ have the details. All data in the repo is synthetic.
 > v0.10.0.
 
 ## [Unreleased]
+- **Errors say what happened, why and what to do.** Every message a tool
+  or command gives for a problem has those three parts. Tool errors now
+  reach the MCP client as errors: before, most arrived as a bare "Error
+  executing tool", and a returned `{"error": …}` arrived as a success.
+  `docs/design/error_inventory.csv`, generated from the code by
+  `scripts/error_inventory.py`, lists every raise site.
+- **A change in a budget scenario is read one way or refused.** Values
+  between 0 and 1 are shares and whole numbers from 2 up are
+  percentages. Exactly 1, or a non-whole number above 1, is refused with
+  both spellings shown. -1 is a go-dark, and the result says so.
 
 ## [0.11.3] - 2026-12-13
 

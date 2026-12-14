@@ -113,5 +113,9 @@ def test_an_earlier_bad_answer_does_not_block_a_new_good_one(config):
 
 
 def test_bad_group_or_answers_are_errors(config):
-    assert "group must be one of" in server.readiness_questionnaire(str(config), group="money")["error"]
-    assert "answers must map" in server.readiness_questionnaire(str(config), answers=["kpi"])["error"]
+    # v0.12: the tool raises a three-part error instead of returning {"error": ...}.
+    from rapid_mmm.errors import UserFacingError
+    with pytest.raises(UserFacingError, match="group must be one of"):
+        server.readiness_questionnaire(str(config), group="money")
+    with pytest.raises(UserFacingError, match="answers must map"):
+        server.readiness_questionnaire(str(config), answers=["kpi"])

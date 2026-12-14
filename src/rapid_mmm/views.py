@@ -26,6 +26,8 @@ from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 
+from .errors import InternalError, UserValueError
+
 VIEWS_FILE = "views.json"
 
 
@@ -74,10 +76,15 @@ def combined_view(export_dir: str | Path, members: Sequence[str], name: str = "v
     spend, draws = own_draws(d)
     missing = [m for m in members if m not in draws]
     if missing:
-        raise ValueError(f"{name}: no current-spend draws for {', '.join(missing)} in {d}")
+        raise UserValueError(
+            what=f"{name}: no current-spend draws for {', '.join(missing)} in {d}.",
+            why=(f"a combined view sums its members' draws, so every member must be a channel "
+                 f"with draws in the export; it has: {', '.join(sorted(draws)) or 'none'}."),
+            next_step=(f"fix the channel names in --view {name}=..., joined with +, e.g. "
+                       "video=tv+olv, or use an export folder with posterior draws."))
     n = {len(draws[m]) for m in members}
     if len(n) != 1:
-        raise ValueError(f"{name}: members have different numbers of draws")
+        raise InternalError(f"{name}: members have different numbers of draws")
     n_draws = n.pop()
     own = [sum(draws[m][i] for m in members) for i in range(n_draws)]
     syn = [0.0] * n_draws

@@ -14,18 +14,36 @@ get_mta_crosscheck), never as models.
 
 from __future__ import annotations
 
+import os
 from functools import lru_cache
+from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
 
 from . import __version__
 from .compare import compare_models as _compare
+from .errors import UserValueError, mcp_guard, require_extra
 from .models import DEFAULT_DATA_DIR, ModelSet  # noqa: F401  (re-exported)
 from .results import MMMResults
 
 # The name and version a client sees in the MCP handshake (directories such
 # as Glama show them). The old command name, meridian-mcp, still starts it.
 mcp = MCPServer("rapid-mmm", version=__version__)
+
+
+def tool():
+    """Register a tool with the server behind the error boundary.
+
+    The SDK gets a guarded copy (`errors.mcp_guard`): every failure reaches the
+    client as a ToolError with what happened, why and what to do, instead of
+    the bare "Error executing tool <name>". The module keeps the plain
+    function, so Python callers (notebooks, tests) still get the original
+    exception types.
+    """
+    def register(fn):
+        mcp.add_tool(mcp_guard(fn), name=fn.__name__, description=fn.__doc__)
+        return fn
+    return register
 
 
 @lru_cache(maxsize=1)
@@ -48,7 +66,7 @@ def _tag(result: dict, model: str | None, geo: str | None = None) -> dict:
     return result
 
 
-@mcp.tool()
+@tool()
 def list_models() -> list[dict]:
     """The models loaded (name, kind, engine, period, channels, health
     verdict). kind is "mmm" for a marketing mix model; "benchmark" (a
@@ -59,13 +77,13 @@ def list_models() -> list[dict]:
     return get_models().describe()
 
 
-@mcp.tool()
+@tool()
 def list_channels(model: str | None = None) -> list[str]:
     """List the media channels in the MMM."""
     return get_results(model).list_channels()
 
 
-@mcp.tool()
+@tool()
 def get_model_summary(model: str | None = None, geo: str | None = None) -> dict:
     """Totals and per-channel spend, incremental outcome, ROI and mROI,
     with credible intervals when posterior draws are available. For a Robyn
@@ -77,7 +95,7 @@ def get_model_summary(model: str | None = None, geo: str | None = None) -> dict:
     return _tag(get_results(model, geo).summary(), model, geo)
 
 
-@mcp.tool()
+@tool()
 def get_channel_roi(channel: str, model: str | None = None, geo: str | None = None) -> dict:
     """Spend, incremental outcome, ROI and marginal ROI for one channel, with
     credible intervals and P(ROI > 1) when posterior draws are available.
@@ -91,7 +109,7 @@ def get_channel_roi(channel: str, model: str | None = None, geo: str | None = No
     return _tag(get_results(model, geo).channel_roi(channel), model, geo)
 
 
-@mcp.tool()
+@tool()
 def get_model_health(model: str | None = None) -> dict:
     """How far to trust the model: a plain-English verdict ("Healthy",
     "Usable with caution", "Not reliable" or "Unknown") with warnings, plus
@@ -106,7 +124,7 @@ def get_model_health(model: str | None = None) -> dict:
     return _tag(get_models().model_health(model), model)
 
 
-@mcp.tool()
+@tool()
 def get_channel_contribution(channel: str | None = None, model: str | None = None,
                              geo: str | None = None) -> dict:
     """Share of total outcome driven by each channel, and by baseline.
@@ -117,7 +135,7 @@ def get_channel_contribution(channel: str | None = None, model: str | None = Non
     return _tag(get_results(model, geo).channel_contribution(channel), model, geo)
 
 
-@mcp.tool()
+@tool()
 def get_creative_effectiveness(channel: str | None = None, model: str | None = None) -> dict:
     """How each creative performs against its channel (hb engine only).
 
@@ -133,7 +151,7 @@ def get_creative_effectiveness(channel: str | None = None, model: str | None = N
     return _tag(get_results(model).creative_effectiveness(channel), model)
 
 
-@mcp.tool()
+@tool()
 def run_budget_scenario(budget: dict[str, float], model: str | None = None,
                         geo: str | None = None) -> dict:
     """Predict incremental outcome for a new spend per channel.
@@ -150,7 +168,7 @@ def run_budget_scenario(budget: dict[str, float], model: str | None = None,
     return _tag(get_results(model, geo).run_scenario(budget), model, geo)
 
 
-@mcp.tool()
+@tool()
 def optimize_budget(
     total_budget: float | None = None,
     min_spend: dict[str, float] | None = None,
@@ -165,8 +183,11 @@ def optimize_budget(
 
     `total_budget` defaults to current total spend. `min_spend` / `max_spend`
     map channel name to a bound. `max_change_pct` limits every channel to
-    +/- that fraction of its current spend (e.g. 0.3 for +/-30%). Spend is
-    never pushed past the end of a channel's response curve.
+    +/- that much of its current spend: 30 or 0.3 both mean +/-30% (below 1
+    a share, a whole number of 2 or more a percentage; 1 and decimals above
+    1, such as 1.5, are refused as ambiguous: ask the user which they meant).
+    The result's `optimizer.max_change` states the limit used; tell the user
+    it. Spend is never pushed past the end of a channel's response curve.
 
     `objective`: "mean" (default) maximises the expected outcome; "p10"
     maximises the 10th percentile of total outcome across the model's draws,
@@ -191,7 +212,7 @@ def optimize_budget(
     ), model, geo)
 
 
-@mcp.tool()
+@tool()
 def compare_models(models: list[str] | None = None,
                    max_change_pct: float | None = None,
                    objective: str = "mean",
@@ -232,7 +253,7 @@ def compare_models(models: list[str] | None = None,
                     evidence=ms.evidence, curves_only=curves_only)
 
 
-@mcp.tool()
+@tool()
 def get_mta_crosscheck(method: str | None = None, evidence: str | None = None,
                        models: list[str] | None = None) -> dict:
     """Multi-touch attribution (MTA) as a cross-check on the MMMs' ROI.
@@ -249,11 +270,17 @@ def get_mta_crosscheck(method: str | None = None, evidence: str | None = None,
     """
     ms = get_models()
     if not ms.mta:
-        raise ValueError("No MTA evidence is loaded. Import it with rapid-mmm-import-mta "
-                         "and list its folder in models.json.")
+        raise UserValueError(
+            what="No MTA evidence is loaded, so there is nothing to cross-check the MMMs against.",
+            why="the cross-check reads an MTA folder listed beside the models, and none of the loaded folders is one.",
+            next_step=("Import it with rapid-mmm-import-mta and list its folder in models.json, "
+                       "then ask again."))
     name = evidence or next(iter(ms.mta))
     if name not in ms.mta:
-        raise ValueError(f"{name!r} isn't MTA evidence; loaded: {', '.join(ms.mta)}")
+        raise UserValueError(
+            what=f"{name!r} isn't MTA evidence; loaded: {', '.join(ms.mta)}.",
+            why="evidence names an MTA folder by its name in models.json.",
+            next_step="ask again with one of those names, or leave evidence out to use the first.")
     from .evidence import mta_crosscheck
     return mta_crosscheck(ms.mta[name], {n: ms.get(n) for n in (models or ms.names)},
                           method=method, name=name)
@@ -264,7 +291,7 @@ def _workspace():
     return workspace_dir()
 
 
-@mcp.tool()
+@tool()
 def list_experiments(channel: str | None = None) -> dict:
     """The experiment registry: every geo test registered, once each.
 
@@ -284,7 +311,7 @@ def list_experiments(channel: str | None = None) -> dict:
                      "go-dark test (outcome lost when spend was removed).")}
 
 
-@mcp.tool()
+@tool()
 def get_experiment(experiment_id: str) -> dict:
     """One registered test in full: its design, reliability report, both
     analysis methods' results, the registered lift, and earlier revisions."""
@@ -301,16 +328,21 @@ def _bad_fold_strategy(fold_strategy: str) -> dict | None:
     """An error naming every valid value, or None. Checked up front: inside
     the design an unknown value would only make the reliability check
     quietly "not assessed"."""
+def _check_fold_strategy(fold_strategy: str) -> None:
+    """Refuse an unknown fold_strategy, naming every valid value. Checked up
+    front: inside the design an unknown value would only make the
+    reliability check quietly "not assessed"."""
     from .placebo import STRATEGIES
 
-    if fold_strategy in STRATEGIES:
-        return None
-    return {"error": f"unknown fold_strategy {fold_strategy!r}: use one of "
-                     f"{', '.join(repr(s) for s in STRATEGIES)} (\"all\" is the default, "
-                     "\"random\" reproduces v0.9's designs)"}
+    if fold_strategy not in STRATEGIES:
+        raise UserValueError(
+            what=f"unknown fold_strategy {fold_strategy!r}.",
+            why="the placebo check knows only "
+                f"{', '.join(repr(s) for s in STRATEGIES)}.",
+            next_step="use \"all\" (the default), or \"random\" to reproduce v0.9's designs.")
 
 
-@mcp.tool()
+@tool()
 def design_experiment(design: str = "go_dark", channel: str | None = None,
                       channels: list[str] | None = None, creatives: dict[str, str] | None = None,
                       weeks: int = 8, spend_change_pct: float | None = None,
@@ -327,7 +359,11 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     falls in the matching pre-period or a placebo window of the test's geos.
 
     design: go_dark (switch `channel` off in treated geos), scale_up (raise
-    it by `spend_change_pct`, default 0.5), creative_swap (move `channel`'s
+    it by `spend_change_pct`, default +50%; 50 or 0.5 both mean +50%: below
+    1 a share, a whole number of 2 or more a percentage; 1 and decimals
+    above 1 are refused as ambiguous; on the bundled sample the result
+    starts with `sample_data_note`, which the user must be told; the result's `spend_change` states the
+    change used; tell the user it), creative_swap (move `channel`'s
     spend from creatives.control to creatives.treatment), or factorial (a
     2x2 test of `channels` [A, B], each on or off, which measures their
     interaction; needs at least 8 geos, 16+ recommended).
@@ -356,9 +392,9 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     says so). "random" uses 6 random windows, to reproduce v0.9's designs.
     "sequential" uses the last non-overlapping windows.
     """
-    bad = _bad_fold_strategy(fold_strategy)
-    if bad:
-        return bad
+    _check_fold_strategy(fold_strategy)
+    reading = _spend_change(spend_change_pct)
+    spend_change_pct = reading["share"] if reading else None
     from . import design as _design
     out = _design.design_experiment(get_models().models, _panel(), design=design,
                                     channel=channel, channels=channels, creatives=creatives,
@@ -377,7 +413,42 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     return out
 
 
-@mcp.tool()
+def _spend_change(value) -> dict | None:
+    """design_experiment's spend_change_pct, read one way or refused (as
+    max_change_pct): between -1 and 1 a share (0.5 is +50%), a whole number
+    of 2 or more, either sign, a percentage (50 is +50%). -1 is the
+    go-dark, -100%; +1 and decimals beyond 1 (1.5: 1.5% or 150%?) are
+    refused. A cut can't go past -100%."""
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
+        raise UserValueError(
+            what=f"spend_change_pct must be a number, got {value!r}.",
+            why="it is the change to the channel's spend in the treated geos.",
+            next_step="give 50 (or 0.5) for +50%, -100 (or -1) to switch it off, or leave it out.")
+    if value == 1 or (abs(value) > 1 and value != int(value)):
+        raise UserValueError(
+            what=f"spend_change_pct {value:g} could mean {value:+g}% or {value * 100:+g}%.",
+            why=("a value between -1 and 1 is read as a share (0.5 is +50%) and a whole number of 2 "
+                 "or more (either sign) as a percentage (50 is +50%); 1, and decimals beyond 1, "
+                 "could be either."),
+            next_step=(f"give {value / 100:g} for {value:+g}%, or {value * 100:g} for "
+                       f"{value * 100:+g}%."))
+    share = float(value) if abs(value) <= 1 else float(value) / 100
+    if share < -1:
+        raise UserValueError(
+            what=f"spend_change_pct {value:g} would cut spend by more than 100%.",
+            why="spend can't go below zero; -100 (or -1) switches the channel off.",
+            next_step="give a cut between 0 and -100 (or -1), or use design go_dark.")
+    if share == -1:
+        read_as = f"{value:g} read as -100%: the channel goes dark in the treated geos."
+    else:
+        how = "a share" if abs(value) <= 1 else "a percentage"
+        read_as = f"{value:g} read as {how}: spend changes by {share * 100:+g}% in the treated geos."
+    return {"given": value, "share": share, "read_as": read_as}
+
+
+@tool()
 def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
                                channels: list[str] | None = None,
                                fixed_cost: float = 0.0, fold_strategy: str = "all") -> dict:
@@ -388,16 +459,16 @@ def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
     with its assurance and false positive rate and the effective windows
     that rate rests on. `fold_strategy` "random" (6 random placebo windows
     per candidate instead of every window) reproduces v0.9's designs.
+    On the bundled sample the result starts with `sample_data_note`: tell
+    the user it, so a sample ranking isn't taken as advice.
     """
-    bad = _bad_fold_strategy(fold_strategy)
-    if bad:
-        return bad
+    _check_fold_strategy(fold_strategy)
     from .recommend import recommend_next_measurement as _rec
     return _rec(get_models().models, _panel(), weeks=weeks, objective=objective,
                 channels=channels, fixed_cost=fixed_cost, fold_strategy=fold_strategy)
 
 
-@mcp.tool()
+@tool()
 def analyze_experiment(experiment_id: str, start_date: str | None = None,
                        end_date: str | None = None, methods: list[str] | None = None,
                        register: bool = True, source: str = "real") -> dict:
@@ -426,7 +497,13 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     rec = registry.get(folder, experiment_id)
     found = geo_data_spec(_workspace())
     if not found:
-        raise ValueError("analyze_experiment needs workspace.json with geo_data")
+        raise UserValueError(
+            what=("analyze_experiment needs workspace.json with geo_data, and there is no "
+                  "workspace.json next to models.json (or no file where MMM_GEO_DATA points)."),
+            why="reading a test compares each geo's weekly outcome before and during it, which the model exports don't hold.",
+            next_step=("add a workspace.json next to models.json with {\"geo_data\": {\"csv\": ..., "
+                       "\"date_column\": ..., \"geo_column\": ..., \"outcome_column\": ..., "
+                       "\"spend_columns\": {...}}}, or set MMM_GEO_DATA to such a file."))
     spec, base = found
     # By default the record's measured weeks, cool-down included (v0.11).
     m_start, m_end = analysis.measured_dates(rec)
@@ -451,7 +528,7 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     return out
 
 
-@mcp.tool()
+@tool()
 def get_run_history(channel: str | None = None, model: str | None = None) -> dict:
     """How the estimates moved across fits and exports over time.
 
@@ -478,7 +555,7 @@ def _anomaly_events(config: str | None) -> list[dict] | None:
     return anomaly_events(config)
 
 
-@mcp.tool()
+@tool()
 def diagnose_data(config: str, experiments: str | None = None, currency: str | None = None,
                   strict: bool = False, readiness: str | None = None) -> dict:
     """Is this data ready for a marketing mix model? Run before any fit.
@@ -500,17 +577,15 @@ def diagnose_data(config: str, experiments: str | None = None, currency: str | N
     mediators, known drivers declared drivers, dated business events and
     data quirks expected anomalies, listed experiments readout checks.
     """
-    try:
-        from .diagnose import diagnose
-    except ImportError as e:              # numpy and pandas are the "diagnose" extra
-        return {"error": f"diagnose_data needs numpy and pandas: pip install 'rapid-mmm[diagnose]' ({e})"}
+    require_extra("diagnose", "diagnose_data")   # numpy and pandas
+    from .diagnose import diagnose
     res = diagnose(config, experiments=experiments, currency=currency, readiness=readiness)
     if strict:
         res["strict"] = {"fit_allowed": res["verdict"] != "not ready"}
     return res
 
 
-@mcp.tool()
+@tool()
 def readiness_questionnaire(config: str, answers: dict | None = None, group: str | None = None) -> dict:
     """Ask the readiness questionnaire, record the answers, and rerun diagnose_data.
 
@@ -529,17 +604,12 @@ def readiness_questionnaire(config: str, answers: dict | None = None, group: str
     readiness.json next to `config`, and diagnose_data runs with it; the
     tool returns the verdict, the summary and the next group's questions.
     """
-    try:
-        from .diagnose.questionnaire import session
-        return session(config, answers, group=group)
-    except ImportError as e:              # numpy and pandas are the "diagnose" extra
-        return {"error": f"readiness_questionnaire needs numpy and pandas: "
-                         f"pip install 'rapid-mmm[diagnose]' ({e})"}
-    except (ValueError, OSError) as e:
-        return {"error": str(e)}
+    require_extra("diagnose", "readiness_questionnaire")   # numpy and pandas
+    from .diagnose.questionnaire import session
+    return session(config, answers, group=group)
 
 
-@mcp.tool()
+@tool()
 def grade_models(dataset: str | None = None, exports: list[str] | None = None,
                  configs: list[str] | None = None, diagnosis_config: str | None = None,
                  uncalibrated: dict[str, str] | None = None, out_dir: str | None = None) -> dict:

@@ -251,6 +251,8 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
                      "see each model's optimize_budget warning.")
     return {
         "max_change_pct": max_change_pct,
+        # The limit each model's optimiser actually used (the same reading for all).
+        "max_change": next(iter(plans.values()))["optimizer"]["max_change"] if plans else None,
         "objective": objective,
         "min_prob_gain": min_prob_gain,
         "objective_value": {m: p["optimizer"]["objective_value"] for m, p in plans.items()},

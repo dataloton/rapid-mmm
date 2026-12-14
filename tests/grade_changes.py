@@ -19,6 +19,9 @@ writes, and a fresh grading may differ from the records only as they say:
 
 3. Each row gains "also_limited_by": the caps that apply but don't decide
    the grade. Each must be a known cap, looser than the row's grade.
+4. (2026-12-14) Each model's health gains "unknown" (False on D and E),
+   and an MCMC export without bulk ESS gains an "Effective sample size"
+   check at REVIEW ("not assessed"). No status or verdict moves.
 
 No grade may change, and any other difference, text included, fails.
 """
@@ -180,6 +183,15 @@ def check(name: str, fresh: dict, committed: dict) -> None:
     if agree_na:
         hb_tv = fresh["models"]["hb_plan"]["channels"]["tv"]["components"]["agreement"]
         assert (hb_tv["level"], hb_tv["value"]["models"]) == ("A", ["hb_plan", "pymc_plan"]), hb_tv
+    # Change 4 (v0.12 sweep, 2026-12-14): health gains "unknown" (False for
+    # every graded model), and an MCMC export with no bulk ESS gains an
+    # "Effective sample size" check held at REVIEW (not assessed). Nothing
+    # else in the health block may move: status and verdict stay as recorded.
+    for m, mv in got["models"].items():
+        h, rec = mv["health"], expected["models"][m]["health"]
+        assert h.pop("unknown") is False, (name, m)
+        if rec.get("min_ess_bulk") is None and "Effective sample size" not in rec["checks"]:
+            assert h["checks"].pop("Effective sample size") == "REVIEW", (name, m)
     diffs = diff_paths(got, expected)
     assert not diffs, (f"{name}'s grades differ from the record beyond the 2026-12-13 changes: "
                        f"{sorted(diffs)[:5]}")

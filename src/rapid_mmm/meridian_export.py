@@ -30,7 +30,7 @@ from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
 from .errors import UserValueError, require_extra, user_message
-from .health_rules import apply_standard
+from .health_rules import apply_standard, posterior_sampler_numbers
 from .history import record_run
 from .textfiles import write_text
 from .export_common import (  # noqa: F401  (re-exported for existing imports)
@@ -595,7 +595,9 @@ def extract_health(mmm) -> dict:
     import numpy as np
     from meridian.analysis import analyzer
 
-    health: dict = {"source": _engine()}
+    # mcmc: judged on the shared standard even if every sampler number fails
+    # to compute (each then reads "not assessed", v0.12).
+    health: dict = {"source": _engine(), "mcmc": True}
     notes: list[str] = []
     try:
         window = holdout_window_from_model(mmm)
@@ -640,6 +642,14 @@ def extract_health(mmm) -> dict:
             health["max_r_hat_parameter"] = param
     except Exception as e:
         notes.append(f"R-hat unavailable: {e}")
+    try:
+        # v0.12: R-hat from the posterior when get_rhat gave none (it raised,
+        # or every value was NaN), and bulk ESS as hb computes it, so a
+        # well-mixed fit can PASS the shared standard.
+        health.update(posterior_sampler_numbers(mmm.inference_data.posterior,
+                                                need_rhat=health.get("max_r_hat") is None))
+    except Exception as e:
+        notes.append(f"Bulk ESS unavailable: {e}")
     try:
         ident = identified_r_hat(mmm.inference_data.posterior)
         if ident:

@@ -1444,16 +1444,20 @@ def health(f: Facts) -> Slide:
                                {"t": fmt.ratio(m.roi) + (f" ({fmt.ratio_range(*m.roi_ci)})" if m.roi_ci else "")}]})
     for key, lo in inp.left_out_health.items():
         h = lo["health"]
+        st = lo.get("status", "FAIL")
         failing = [ck.get("name") for ck in (h.get("checks") or [])
                    if ck.get("status") == "FAIL" and ck.get("name")]
         rh = h.get("max_r_hat")
         rows.append({"muted": True, "cells": [
             {"t": f"{ENGINE_LABEL.get(lo['engine'], lo['engine'])} (another fit)", "bold": True},
-            {"t": "FAIL", "tone": "down", "bold": True},
-            {"t": "Fails " + (rules.join([n.lower() for n in failing]) or "the standard")},
+            {"t": st, "tone": "down", "bold": True},
+            {"t": ("Fails " + (rules.join([n.lower() for n in failing]) or "the standard")) if st == "FAIL"
+             else "Health unknown: no diagnostics to judge"},
             {"t": rhat_text(rh) if rh is not None else "undefined"},
             {"t": str(h.get("divergences", "–"))}, {"t": "left out, not shown"}]})
-    n_ok, n_out = len(f.models), len(inp.left_out_health)
+    n_ok = len(f.models)
+    n_out = sum(lo.get("status", "FAIL") == "FAIL" for lo in inp.left_out_health.values())
+    n_unknown = len(inp.left_out_health) - n_out
     n_pass = sum(m.status == "PASS" for m in f.models)
     if n_pass == n_ok:
         lead = (f"{fmt.count_word(n_ok).capitalize()} model{'s' if n_ok != 1 else ''} "
@@ -1464,8 +1468,16 @@ def health(f: Facts) -> Slide:
     else:
         lead = (f"{fmt.count_word(n_pass).capitalize()} of {fmt.count_word(n_ok)} models "
                 f"pass{'es' if n_pass == 1 else ''} the shared health standard and the rest are usable with caution")
-    head = lead + (f"; {fmt.count_word(n_out)} fail{'s' if n_out == 1 else ''} and "
-                   f"{'is' if n_out == 1 else 'are'} left out of every number in this report." if n_out else ".")
+    if not n_unknown:
+        head = lead + (f"; {fmt.count_word(n_out)} fail{'s' if n_out == 1 else ''} and "
+                       f"{'is' if n_out == 1 else 'are'} left out of every number in this report." if n_out else ".")
+    else:
+        gone = [s for s in (f"{fmt.count_word(n_out)} fail{'s' if n_out == 1 else ''}" if n_out else "",
+                            f"{fmt.count_word(n_unknown)} {'has' if n_unknown == 1 else 'have'} no health "
+                            "checks to judge") if s]
+        n_gone = n_out + n_unknown
+        head = lead + (f"; {' and '.join(gone)}, so {'it is' if n_gone == 1 else 'they are'} left out of "
+                       "every number in this report.")
     return Slide("table", "appendix", "A17 · MODEL HEALTH", head, "a17.pass_and_left_out",
                  data={"columns": cols, "rows": rows},
                  footnotes=[f"Standard: R-hat ≤ {fmt.index(PASS_R_HAT, 2)} passes, ≤ {fmt.index(REVIEW_R_HAT, 2)} needs "

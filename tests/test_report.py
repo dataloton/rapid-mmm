@@ -130,6 +130,27 @@ def e_all_fail(tmp_path_factory):
     return dst / "report.json"
 
 
+def test_a_model_with_unknown_health_is_left_out_and_named(tmp_path):
+    """v0.12 sweep: an export with no diagnostics used to be averaged into
+    every number as UNKNOWN. Now it is left out and named on A17."""
+    import shutil
+    dst = tmp_path / "business_e"
+    shutil.copytree(ROOT / "data" / "business_e", dst,
+                    ignore=shutil.ignore_patterns("*truth*", "*.pkl", "*model*.nc", "hb_model"))
+    run = json.loads((dst / "report.json").read_text(encoding="utf-8"))
+    info = dst / run["models"]["hb_fit"]["export"] / "model_info.json"
+    j = json.loads(info.read_text(encoding="utf-8"))
+    j.pop("health")
+    info.write_text(json.dumps(j), encoding="utf-8")
+    d = build_report(dst / "report.json")
+    assert d.meta["left_out"]["hb_fit"] == "UNKNOWN"
+    assert "hb_fit" not in d.meta["models"]
+    (a17,) = [s for s in d.slides if s.kicker == "A17 · MODEL HEALTH"]
+    rows = [[c["t"] for c in r["cells"]] for r in a17.data["rows"]]
+    assert any(r[1] == "UNKNOWN" and "Health unknown" in r[2] for r in rows), rows
+    assert "no health checks to judge" in a17.headline
+
+
 def test_no_returns_when_no_model_passes(e_all_fail):
     d = build_report(e_all_fail)
     assert d.meta["models"] == []

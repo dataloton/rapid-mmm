@@ -1591,7 +1591,7 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     diag = meta["diagnostics"]
     # max_r_hat is absent when no element has a finite R-hat (one chain);
     # fits saved before 2026-12-11 have no r_hat_constant/r_hat_undefined.
-    health = {"source": meta["engine"], **{k: diag[k] for k in (
+    health = {"source": meta["engine"], "mcmc": True, **{k: diag[k] for k in (
         "divergences", "draws", "min_ess_bulk", "min_ess_parameter")}, "fit": fit,
         **{k: diag[k] for k in ("max_r_hat", "max_r_hat_parameter", "r_hat_constant",
                                 "r_hat_undefined", "sampler", "sampling_seconds")

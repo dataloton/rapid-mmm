@@ -343,6 +343,7 @@ def wmape_check(holdout: float, in_sample: float) -> dict:
 # backing keeps its existing cap at B, the level of a flagged but
 # consistent readout. Identifiability's prior part: C (a contraction of
 # 0.05-0.2). The predictive check: C, where a failed check caps.
+HEALTH_UNKNOWN = "the model's health is unknown"
 NOT_ASSESSED_CAP = {"agreement": "C", "convergence": "C", "experiment": "B",
                     "prior_part": "C", "predictive_check": "C"}
 
@@ -350,6 +351,7 @@ NOT_ASSESSED_CAP = {"agreement": "C", "convergence": "C", "experiment": "B",
 def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = False,
                   shared_blind_spot: bool = False, ppc_failed: bool = False,
                   robyn: bool = False, health_failed: bool = False,
+                  health_unknown: bool = False,
                   curve_identifiable: bool = True,
                   not_assessed_why: Mapping[str, str] | None = None,
                   predictive_check_not_assessed: str | None = None) -> dict:
@@ -376,6 +378,8 @@ def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = 
          f"predictive check not assessed: {predictive_check_not_assessed}"),
         (robyn, "C", "Robyn"),
         (health_failed, "D", "the model failed health"),
+        # v0.12: health that can't be judged is not healthy either.
+        (health_unknown and not health_failed, "D", HEALTH_UNKNOWN),
     ]
     # The cap that decides the grade is the main reason ("set_by"). Every
     # other cap that applies is kept as a secondary reason ("also_limited_by"),
@@ -539,6 +543,11 @@ CLIENT_WORDS = {
     "Robyn": ("Robyn reports a spread across candidate models rather than a probability range, so its "
               "figures stay directional."),
     "the model failed health": "The model failed its health checks.",
+    # v0.12 sweep, drafted for approval.
+    HEALTH_UNKNOWN: ("This model's health checks couldn't be run, so its results are left out "
+                     "of this report's figures."),
+    "agreement not assessed: " + HEALTH_UNKNOWN: ("This model's health checks couldn't be run, so it "
+                                                  "wasn't compared with the others."),
     "no component assessed": "None of the evidence checks could be run for this channel.",
 }
 # Reasons whose text after the colon varies, worded by their start.

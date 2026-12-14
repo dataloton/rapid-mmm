@@ -60,7 +60,11 @@ def test_health_is_exported_with_holdout(fitted):
     h = MMMResults.load(out).model_health()
     assert h["verdict"] in {"Healthy", "Usable with caution", "Not reliable"}
     assert h["holdout"] is True
-    assert [c["name"] for c in h["checks"]] == ["Convergence", "Divergences", "Goodness of fit"]
+    # v0.12: the exporter computes bulk ESS, so its check runs on a real fit.
+    assert [c["name"] for c in h["checks"]] == ["Convergence", "Divergences", "Effective sample size",
+                                                "Goodness of fit"]
+    assert health["min_ess_bulk"] > 0 and health["min_ess_parameter"]
+    assert all(c.get("assessed", True) for c in h["checks"])
 
 
 def test_calibration_reaches_the_model_and_the_export(fitted):

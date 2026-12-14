@@ -266,9 +266,12 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         r = MMMResults.load(folder)
         period = period or r.period
         status = (apply_standard(r.health).get("status") if r.health else None) or "UNKNOWN"
-        if status == "FAIL":
+        if status in ("FAIL", "UNKNOWN"):
+            # v0.12: health that can't be judged is left out like a failure,
+            # and named on the health slide.
             left_out[key] = status
-            left_health[key] = {"engine": spec["engine"], "health": apply_standard(r.health)}
+            left_health[key] = {"engine": spec["engine"], "status": status,
+                                "health": apply_standard(r.health) if r.health else {}}
             continue
         all_health[key] = apply_standard(r.health) if r.health else {}
         models[key] = model_stats(key, spec["engine"], r, status)

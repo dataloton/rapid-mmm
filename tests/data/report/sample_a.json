@@ -3361,7 +3361,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A17 · MODEL HEALTH",
-   "headline": "One of three models passes the shared health standard and the rest are usable with caution.",
+   "headline": "Three models are usable with caution under the shared health standard.",
    "headline_rule": "a17.pass_and_left_out",
    "data": {
     "columns": [
@@ -3401,12 +3401,12 @@
         "bold": true
        },
        {
-        "t": "PASS",
+        "t": "REVIEW",
         "bold": true,
-        "tone": "up"
+        "tone": "warn"
        },
        {
-        "t": "Healthy"
+        "t": "Usable with caution"
        },
        {
         "t": "1.010"

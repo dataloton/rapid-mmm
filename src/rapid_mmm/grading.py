@@ -44,6 +44,8 @@ def raw_health(results) -> dict:
     verdict = results.model_health().get("verdict")
     return {"status": status, "verdict": verdict,
             "failed": status == "FAIL" or verdict == "Not reliable",
+            # v0.12: no diagnostics to judge is not healthy; out of every pool.
+            "unknown": verdict == "Unknown",
             "max_r_hat": h.get("max_r_hat"), "divergences": h.get("divergences"),
             "draws": h.get("draws"), "min_ess_bulk": h.get("min_ess_bulk"),
             "identified_r_hat": h.get("identified_r_hat"),
@@ -335,7 +337,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
             next_step=("grade the models fitted on one data file together, or record how one "
                        "file is derived from the other (a data_derivation note beside the export) "
                        "so the link can be checked."))
-    healthy = [m for m in models if not health[m]["failed"]]
+    healthy = [m for m in models if not health[m]["failed"] and not health[m]["unknown"]]
     agreeing = [m for m in healthy if m not in left_out]   # who agreement compares
     swaps = swap_pairs(diag, info)
     flags = data_flags(diag, swaps)
@@ -403,7 +405,9 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                               relative_widths={h: (None if w is None else (round(w, 4) if w != math.inf else "inf"))
                                                for h, w in widths.items()})
             else:
-                agree = _comp(None, "the model failed health" if m not in healthy else "one healthy engine")
+                agree = _comp(None, "one healthy engine" if m in healthy else
+                              grades.HEALTH_UNKNOWN if health[m]["unknown"] and not health[m]["failed"]
+                              else "the model failed health")
             exp, contradicted = experiment_component(r, mi, ch, records, checks, weekly, geo_col, date_col)
             fired = [*f["entries"], *med.get(ch, []), *own.get(ch, [])]
             if ch in {rec.get("channel") for rec in records}:
@@ -428,6 +432,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 lv["identifiability"] = ident_level
                 return grades.grade_channel(lv, contradicted=contradicted, shared_blind_spot=shared,
                                             ppc_failed=False, robyn=robyn, health_failed=hf["failed"],
+                                            health_unknown=hf["unknown"],
                                             curve_identifiable=f["curve_identifiable"],
                                             not_assessed_why={k: c["reason"] for k, c in comps.items()
                                                               if c["level"] is None},

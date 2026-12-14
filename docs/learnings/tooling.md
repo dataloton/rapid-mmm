@@ -844,6 +844,41 @@ tests took 17 s.
 doctor never imports an engine: AVX2 and Python limits come from
 `errors.engines_this_python_cant_run`, which asks the system.
 
+## doctor: uv's copy of the command is this install
+
+*2026-12-14, v0.12.* My first real run of `doctor` from a `uv tool`
+install warned that "typing rapid-mmm runs another copy first", naming
+the file in `.local\bin`. It isn't another copy. uv's docs say ("Tool
+executables", read 2026-12-14): "Tool executables are symlinked into the
+executable directory on Unix and copied on Windows." The check compared
+the two paths with `os.path.samefile`, which is true for a link and false
+for a copy, so every `uv tool` install on Windows got the warning.
+
+The rule now: the command PATH finds first is this install's when it is
+the same file or has the same bytes. A command starts the Python it was
+written for, so a copy with the same bytes starts this install, and
+another install's command differs. On this laptop uv's copy and the
+tool's own `Scripts\rapid-mmm.exe` are byte for byte the same, and a
+scratch environment's `rapid-mmm.exe` differs from both. I didn't use
+uv's bin folder as the test (`UV_TOOL_BIN_DIR`, `XDG_BIN_HOME`,
+`XDG_DATA_HOME/../bin`, `~/.local/bin`): a different install can sit in
+that folder too.
+
+Two tests, one per case; the different-install one uses two files of the
+same size, so only the bytes tell them apart.
+
+**The R path.** The Windows lookup for Rscript globs
+`C:/Program Files/R/R-*/bin/Rscript.exe` and returns the path with both
+separators. doctor prints it through `os.path.normpath`; R is still
+started by the path as found.
+
+**A test must call the real function.** My first version of the R-path
+test called `doctor._r_for_robyn()`, which the test file's autouse
+fixture replaces, so it failed before the fix for the wrong reason (the
+stand-in returns no path). It now calls the function saved before the
+fixture runs (`REAL_R_CHECK`), and fails without the fix on the path
+itself.
+
 ## A "nothing was written" test compares before and after
 
 *2026-12-14, v0.12.* `rapid-mmm sample` writes its grade files to the

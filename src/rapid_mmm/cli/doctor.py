@@ -100,9 +100,28 @@ def _command(mode: str) -> dict:
             out["fix"] = "run: pipx ensurepath, then open a new terminal"
         else:
             out["fix"] = f"run it by its full path, for example: {by_path}"
-    elif not _same_file(found, exe):
+    elif not _same_command(found, exe):
         out["other"] = found
     return out
+
+
+def _same_command(found: str | Path, exe: Path) -> bool:
+    """Whether the command PATH finds first is this install's own.
+
+    It is when it is the same file (a link: uv links a tool's commands into
+    its bin folder on Linux and macOS) or a copy with the same bytes (uv
+    copies them there on Windows; uv's docs, "Tool executables", read
+    2026-12-14). A command starts the Python it was written for, so a copy
+    with the same bytes starts this install, and another install's command
+    has other bytes.
+    """
+    if _same_file(found, exe):
+        return True
+    try:
+        return (os.path.getsize(found) == os.path.getsize(exe)
+                and Path(found).read_bytes() == exe.read_bytes())
+    except OSError:
+        return False
 
 
 def _same_file(a: str | Path, b: str | Path) -> bool:
@@ -161,7 +180,9 @@ def _r_for_robyn() -> dict:
         version = got.stdout.strip() if got.returncode == 0 else None
     except (OSError, subprocess.SubprocessError):
         version = None
-    out = {"rscript": rscript, "robyn": version}
+    # Shown with one kind of separator: the Windows lookup returns
+    # C:/Program Files/R\R-x.y.z\bin\Rscript.exe. R is started by the path found.
+    out = {"rscript": os.path.normpath(rscript), "robyn": version}
     if not version:
         out["fix"] = 'in R, run: install.packages("Robyn")'
     return out

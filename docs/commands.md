@@ -166,6 +166,8 @@ rapid-mmm-models/
   written: they hold the column roles, which stay right, so fix the data
   file and run `rapid-mmm check` again. Without the `diagnose` extra the
   check isn't run; `init` says so and prints the command that adds it.
+  The check compares regions, so it isn't run on national data (no
+  `--geo`); `init` says that too.
   Revenue or spend written as text (`"1,234.50"`) is refused before
   anything is written.
 - **The data's full path.** Every config names the CSV by its full path,

@@ -18,6 +18,7 @@ import datetime
 import json
 import math
 import os
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -160,6 +161,9 @@ class GeoPanel:
         return {g: sum(self.spend[channel][g][t] for t in weeks) / len(weeks) for g in geos}
 
 
+_YMD = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
 def _require_weekly(path: Path, dates: Sequence[str]) -> None:
     """Refuse dates that aren't YYYY-MM-DD or aren't a week apart.
 
@@ -173,7 +177,7 @@ def _require_weekly(path: Path, dates: Sequence[str]) -> None:
     parsed = []
     for d in dates:                       # sorted as text, which is date order only for YYYY-MM-DD
         try:
-            day = datetime.date.fromisoformat(d) if len(d) == 10 else None
+            day = datetime.date.fromisoformat(d) if _YMD.fullmatch(d) else None   # not 2024-W01-1
         except ValueError:
             day = None
         if day is not None:

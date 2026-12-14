@@ -689,8 +689,18 @@ def _refuse_write_outside(target: Path, writes: str, next_step: str) -> None:
     models, user = Path(_workspace()).resolve(), user_data_dir().resolve()
     packaged = is_packaged_samples(models)
     resolved = Path(target).resolve()
-    if any(resolved == folder or folder in resolved.parents
-           for folder in ([user] if packaged else [models, user])):
+    inside = any(resolved == folder or folder in resolved.parents
+                 for folder in ([user] if packaged else [models, user]))
+    from .registry import registry_dir
+    records = [Path(registry_dir()).resolve(), Path(os.environ.get("MMM_RUNS") or models / "runs").resolve()]
+    kept = next((r for r in records if resolved == r or r in resolved.parents), None)
+    if kept is not None:                    # every .json in these folders is read as a record
+        raise UserValueError(
+            what=f"{writes} would go to {resolved}, inside {kept}.",
+            why="that folder holds rapid-mmm's own records (the experiment registry or the run history), "
+                "and every .json file in it is read as one of them.",
+            next_step="choose another folder inside the models folder or rapid-mmm's own folder.")
+    if inside:
         return
     raise UserValueError(
         what=f"{writes} would go to {resolved}, where rapid-mmm's tools don't write.",
@@ -730,6 +740,7 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     `out_dir` (or a default) anywhere else is refused.
     """
     require_extra("diagnose", "grade_models")   # numpy and pandas
+    from .errors import user_data_dir
     from .grading import DEFAULT_OUT, MANIFEST
     from .grading import grade_models as _grade
     if not dataset and not exports:
@@ -749,10 +760,12 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     elif exports:
         try:
             target = Path(os.path.commonpath([str(Path(e).resolve().parent) for e in exports])) / DEFAULT_OUT
-        except ValueError:                  # folders on different drives: grading refuses them itself
-            target = None
+        except ValueError:                  # no common parent: export folders on different drives
+            raise UserValueError(
+                what="the export folders are on different drives, so they have no folder in common.",
+                why="without out_dir the grades go to a grades_output folder in the exports' common parent.",
+                next_step=f"give out_dir, for example {user_data_dir() / 'grades'}.") from None
     if target is not None:
-        from .errors import user_data_dir
         _refuse_write_outside(
             target, "the grades (grades.json and grades_summary.md)",
             f"give out_dir a folder inside one of those two, for example {user_data_dir() / 'grades'}. "

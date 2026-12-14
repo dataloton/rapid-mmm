@@ -69,7 +69,8 @@ def refused(message: str, column: str = "revenue", value: str = FIRST_BAD) -> No
 @pytest.mark.parametrize("value, ok", [
     ("1234.50", True), ("0", True), ("-12", True), (" 7 ", True), ("1e3", True), ("", True),
     ("1,234.50", False), ("1.234,50", False), ("£1234", False), ("1 234", False), ("12%", False),
-    ("n/a", False), ("1_000", False),
+    ("n/a", False), ("NA", False), ("1_000", False),
+    ("١٢٣", False), ("１２", False), ("−5", False),   # other scripts' digits; U+2212
 ])
 def test_what_counts_as_a_plain_number(value, ok):
     assert number_columns.is_number(value) is ok
@@ -141,6 +142,20 @@ def test_init_refuses_up_front_and_writes_nothing(text_numbers, tmp_path):
     assert code == 1
     refused(out)
     assert not out_dir.exists()
+
+
+def test_a_header_with_spaces_after_the_commas_is_still_checked(text_numbers, tmp_path):
+    """init reads header cells without the spaces around them, so the number
+    check must find the same columns: before, it matched none and passed."""
+    lines = text_numbers.read_text(encoding="utf-8").splitlines()
+    lines[0] = ", ".join(lines[0].split(","))
+    text_numbers.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+    with pytest.raises(errors.UserValueError) as e:
+        number_columns.check_file(text_numbers, ["revenue", "tv_spend"])
+    refused(e.value.message)
+    code, out = call("init", text_numbers, *ROLES, "--out", tmp_path / "models")
+    assert code == 1 and not (tmp_path / "models").exists()
+    refused(out)
 
 
 def test_the_report_refuses_before_it_builds(text_numbers, tmp_path, monkeypatch):

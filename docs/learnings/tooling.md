@@ -1114,3 +1114,35 @@ typing names the folder. Sixteen existing tests failed on it, all
 because they handed the tools a temporary folder outside both places; I
 changed their setup (the temporary folder becomes the user folder or the
 models folder) and no assertion.
+
+**What the review of these five fixes found.** I had the diff reviewed
+before committing. Its findings, each now with a test:
+
+- An assert that couldn't fail: `"4 " in message` was meant to check the
+  number of gaps, but "14 days" two words earlier already holds "4 ". It
+  now computes the count from the file.
+- `init`'s check caught every `ImportError` as "the extra isn't
+  installed", so a broken import inside rapid-mmm would have read as a
+  missing package. It now gives that answer only for the extra itself or
+  a missing numpy or pandas.
+- The test it suggested for national data found a bug older than this
+  branch: the data check needs a region column, and a config without one
+  (what `init` writes for national data) stopped `rapid-mmm check` with
+  `KeyError: 'geo_column'`. The check now refuses such a config in three
+  parts, and `init` says the check wasn't run on national data and why.
+- A header written with a space after each comma made the text-number
+  check match no column and pass. It now matches header cells as `init`
+  reads them.
+- Python's `float()` reads digits of other scripts as numbers and pandas
+  doesn't, so the check now wants ASCII.
+- `2024-W01-1` is ten characters and a valid ISO date to Python 3.11, so
+  the date test is now a pattern, not a length.
+- An output folder inside the experiment registry or the run history was
+  allowed, and every `.json` there is read as a record: both are refused.
+- A bug in the data check after `init` had written its files lost the
+  list of what was made; `init` now prints it before the error is
+  reported.
+
+"The models folder" in the write rule is the folder of the `models.json`
+in use; for a single export folder, or models given as `name=folder`
+pairs, it is the first export's parent, which can be a wide folder.

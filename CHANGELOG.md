@@ -144,7 +144,10 @@ have the details. All data in the repo is synthetic.
   blocking finding listed and exit status 1; the configs are still
   written, since the column roles stay right. Before, `init` accepted
   such a file without a word. Without the `diagnose` extra it says the
-  check wasn't run and how to add it.
+  check wasn't run and how to add it. The check compares regions, so on
+  national data `init` says it wasn't run, and `rapid-mmm check` on a
+  config with no region column says why (it stopped with an internal
+  error before).
 - **The experiment tools refuse a history with missing weeks.**
   `design_experiment`, `recommend_next_measurement` and
   `analyze_experiment` count weeks by their position in the geo data, so

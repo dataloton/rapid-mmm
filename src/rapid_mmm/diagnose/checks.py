@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .. import number_columns
+from ..errors import UserValueError
 from ..knowledge import signals
 from . import anomalies, panel, questionnaire, readout
 
@@ -99,6 +100,13 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
         cfg = {**cfg, "date_column": cc["time"], "geo_column": cc["geo"], "target_column": cc["kpi"],
                "channel_columns": cfg.get("media_spend_to_channel") or cc.get("media_spend") or [],
                "control_columns": cc.get("controls") or []}
+    if not cfg.get("geo_column"):                       # a national config: this was a KeyError
+        raise UserValueError(
+            what=f"the data check can't read {cfg_path.name}: the config names no geo column.",
+            why="every check here compares regions with each other (one row per region per week), so "
+                "national data, one row per week, can't be checked this way yet.",
+            next_step="for data by region, name the region column as geo_column in the config (rapid-mmm "
+                      "init --geo COLUMN writes it); national data can still be fitted, without this check.")
     # hb resolves csv_path against the config's folder; PyMC-Marketing and
     # Meridian against the working folder.
     csv = cfg_path.parent / cfg["csv_path"]

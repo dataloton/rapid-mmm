@@ -208,7 +208,7 @@ def main_report(argv: list[str] | None = None) -> int:
     _refuse_text_numbers(run)
     build_report, render = _report()
     rep = build_report(run)
-    written = render(rep, a.out, formats=formats, stem=a.stem)
+    written = render(rep, a.out, formats=formats, stem=stem)
     for note in rep.notes:
         print(f"Note: {note}")
     made = [(f"Report ({kind})", path) for kind, path in written.items() if kind != "json"]

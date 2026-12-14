@@ -483,3 +483,61 @@ def test_a_check_that_cant_run_still_leaves_the_list_of_what_was_made(data, tmp_
     assert code == 1
     assert "the data file has no week 3." in text and "What to do: add it." in text
     assert "Made:" in text and text.strip().splitlines()[-1].startswith("Next:")
+
+
+def test_the_real_check_is_skipped_only_for_the_missing_extra(tmp_path, monkeypatch):
+    """`_data_check` gives None (init then says "wasn't run") for the diagnose
+    extra and its two packages only; any other import error is a bug and must
+    not read as "not installed"."""
+    assert REAL_DATA_CHECK is not None
+
+    def missing(extra, for_what):
+        raise errors.missing_extra(extra, for_what)
+    monkeypatch.setattr(errors, "require_extra", missing)
+    assert REAL_DATA_CHECK(tmp_path / "hb.json") is None
+
+    def broken(extra, for_what):
+        raise ImportError("cannot import name 'structure'", name="rapid_mmm.diagnose.checks")
+    monkeypatch.setattr(errors, "require_extra", broken)
+    with pytest.raises(ImportError):
+        REAL_DATA_CHECK(tmp_path / "hb.json")
+
+    def no_pandas(extra, for_what):
+        raise ModuleNotFoundError("No module named 'pandas'", name="pandas")
+    monkeypatch.setattr(errors, "require_extra", no_pandas)
+    assert REAL_DATA_CHECK(tmp_path / "hb.json") is None
+
+
+def test_a_bug_in_the_check_still_leaves_the_list_of_what_was_made(data, tmp_path, monkeypatch):
+    def bug(config):
+        raise KeyError("geo_column")
+    monkeypatch.setattr(init, "_data_check", bug)
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), pytest.raises(KeyError):
+        cli.main(["init", str(data), *CHECK_ROLES, "--out", str(tmp_path / "models")])
+    text = out.getvalue()
+    assert "Made:" in text and str(tmp_path / "models" / "configs" / "hb.json") in text
+    assert text.strip().splitlines()[-1].startswith("Next:")
+
+
+def test_the_real_check_runs_on_national_data_and_an_awkward_column_name(real_check, tmp_path):
+    rows = [r for r in csv.DictReader(io.StringIO(WEEKLY.decode("utf-8"))) if r["geo"] == "g01"]
+    assert len(rows) == 104
+    national = tmp_path / "national.csv"
+    columns = [c for c in rows[0] if c != "geo"]
+    national.write_bytes(("\n".join([",".join(columns), *(",".join(r[c] for c in columns) for r in rows)])
+                          + "\n").encode("utf-8"))
+    code, text = call("init", national, "--date", "date", "--outcome", "revenue",
+                      "--channels", "tv_spend", "search_spend", "social_spend", "--out", tmp_path / "n")
+    # the check compares regions, so on national data init says it wasn't run (it was a KeyError)
+    assert code == 0 and "The data check wasn't run: it reads data by region" in text
+    assert text.strip().splitlines()[-1].startswith("Next:")
+    with pytest.raises(errors.UserValueError) as e:
+        call("check", tmp_path / "n" / "configs" / "hb.json")
+    assert "names no geo column" in e.value.message
+    for part in ("What happened:", "Why:", "What to do:"):
+        assert part in e.value.message
+    code, text = call("init", awkward(tmp_path, "html_channel_name"), "--date", "date", "--outcome", "revenue",
+                      "--geo", "geo", "--channels", "<b>tv</b>", "search_spend", "social_spend",
+                      "--out", tmp_path / "h")
+    assert code == 0 and "Data check: The data can be modelled with caution" in text

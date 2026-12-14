@@ -154,3 +154,29 @@ def test_asking_the_questions_writes_nothing_so_any_config_may_be_asked_about(fo
     with pytest.raises(errors.UserValueError):       # an empty set of answers still writes the file
         server.readiness_questionnaire(str(outside / "hb.json"), answers={})
     assert len(asked) == 2
+
+
+@pytest.mark.parametrize("records", ["experiments", "runs", "experiments/2026"])
+def test_the_registry_and_run_history_folders_take_no_other_files(folders, graded, monkeypatch, records):
+    """Every .json in those folders is read as a record, so a grades.json
+    there would break list_experiments and each fit's calibration pull."""
+    models, user, _ = folders
+    monkeypatch.delenv("MMM_EXPERIMENTS", raising=False)
+    monkeypatch.delenv("MMM_RUNS", raising=False)
+    with pytest.raises(errors.UserValueError) as e:
+        server.grade_models(dataset=str(models), out_dir=str(models / records))
+    message = refused(e)
+    assert "records" in message and str(models / records.split("/")[0]) in message
+    assert graded == []
+
+
+def test_export_folders_with_no_common_parent_need_an_out_dir(folders, graded, monkeypatch):
+    models, user, _ = folders
+
+    def no_common_parent(paths):
+        raise ValueError("Paths don't have the same drive")
+    monkeypatch.setattr(server.os.path, "commonpath", no_common_parent)
+    with pytest.raises(errors.UserValueError) as e:
+        server.grade_models(exports=[str(models / "fit1"), str(models / "fit2")], configs=["c1", "c2"],
+                            diagnosis_config="d.json")
+    assert "out_dir" in refused(e) and graded == []

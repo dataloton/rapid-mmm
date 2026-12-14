@@ -10,6 +10,7 @@ check blocks the same file ("Dates are not weekly").
 from __future__ import annotations
 
 import csv
+import datetime
 import importlib.util
 import json
 import re
@@ -59,8 +60,22 @@ def test_missing_weeks_are_refused_with_the_first_gap_named(messy):
         GeoPanel.load(path, spend_columns=SPEND)
     message = three_parts(e.value)
     assert before in message and after in message and "14 days" in message   # the first gap
-    assert "4 " in message and "week" in message                              # how many steps are off
+    days = [datetime.date.fromisoformat(d) for d in have]
+    gaps = sum((b - a).days != 7 for a, b in zip(days, days[1:]))            # neighbours gone make one gap
+    assert 1 <= gaps <= 4
+    assert f"in {gaps} place{'s' if gaps != 1 else ''};" in message
     assert "0 spend" not in message          # a missing week isn't filled in by guessing its spend
+
+
+def test_an_iso_week_date_is_not_a_year_month_day_date(tmp_path):
+    lines = CLEAN.read_text(encoding="utf-8").splitlines()
+    first = lines[1][:10]
+    out = [lines[0], *(f"2024-W27-1{x[10:]}" if x.startswith(first) else x for x in lines[1:])]
+    path = tmp_path / "weekly.csv"
+    path.write_bytes(("\n".join(out) + "\n").encode("utf-8"))
+    with pytest.raises(errors.UserValueError) as e:
+        GeoPanel.load(path, spend_columns=SPEND)
+    assert 'the date "2024-W27-1"' in three_parts(e.value)
 
 
 def test_the_design_tools_reach_that_refusal_through_the_workspace(messy, tmp_path):

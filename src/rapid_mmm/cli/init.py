@@ -492,7 +492,12 @@ def main(argv: list[str] | None = None) -> int:
     from . import SUBCOMMANDS
     check = "rapid-mmm check" if "check" in SUBCOMMANDS else "rapid-mmm-diagnose"
     again = f"{check} {_q(out / 'configs' / 'hb.json')}"
-    lines, blocked = checked(out / "configs" / "hb.json", csv_path)
+    try:
+        lines, blocked = checked(out / "configs" / "hb.json", csv_path, national=not roles["geo"])
+    except Exception:                      # a bug in the check: say what was made, then let it be reported
+        print(end_block(made, f"the data check stopped with an error, reported below; the configs are "
+                              f"written. Check the data once it is fixed: {again}"))
+        raise
     print("\n".join(lines))
     print()
     if blocked:
@@ -508,13 +513,19 @@ def _data_check(config: Path) -> dict | None:
     diagnose extra isn't installed. Its own function so a test can replace it."""
     try:
         errors.require_extra("diagnose", "the data check")
-        from ..diagnose import diagnose
-    except ImportError:                    # MissingExtra is one; so is a checkout without pandas
+        import numpy  # noqa: F401  (a checkout has no installed metadata for require_extra to read)
+        import pandas  # noqa: F401
+    except errors.MissingExtra:
         return None
+    except ImportError as e:               # only the two packages the extra adds: any other
+        if (e.name or "").split(".")[0] not in ("numpy", "pandas"):   # import error is a bug
+            raise
+        return None
+    from ..diagnose import diagnose
     return diagnose(str(config))
 
 
-def checked(config: Path, csv_path: Path) -> tuple[list[str], bool]:
+def checked(config: Path, csv_path: Path, national: bool = False) -> tuple[list[str], bool]:
     """What init says about the data, and whether the file is blocked.
 
     init used to write configs for any file whose columns it could find
@@ -524,6 +535,9 @@ def checked(config: Path, csv_path: Path) -> tuple[list[str], bool]:
     a file that isn't ready. The configs are already written by then: they
     hold the roles, which a blocked file doesn't make wrong.
     """
+    if national:                           # the check compares regions; it has nothing to read here
+        return ["The data check wasn't run: it reads data by region, and this file is national (no "
+                "--geo column). Look the file over for repeated or missing weeks yourself before a fit."], False
     try:
         res = _data_check(config)
     except errors.UserFacingError as e:    # the check refused the file: that is the finding

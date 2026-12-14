@@ -28,8 +28,8 @@ def is_number(value: object) -> bool:
     text = str(value).strip()
     if not text:
         return True
-    if "_" in text:                # Python reads 1_000 as a number; no CSV reader does
-        return False
+    if "_" in text or not text.isascii():   # Python's float() reads 1_000 and digits of other
+        return False                        # scripts as numbers; pandas leaves both as text
     try:
         float(text)
     except ValueError:
@@ -66,16 +66,17 @@ def check_values(path: str | Path, column: str, values: Iterable[object], first_
 
 def check_file(path: str | Path, columns: Sequence[str]) -> None:
     """Refuse a CSV whose ``columns`` hold a value that isn't a plain number
-    (the first one, in file order). Columns the file doesn't have are left
-    to whoever reads it next."""
+    (the first one, in file order). A header cell is matched with the
+    spaces around it removed, as init reads headers. Columns the file
+    doesn't have are left to whoever reads it next."""
     with open(path, newline="", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
-        wanted = [c for c in columns if c in (reader.fieldnames or [])]
+        reader = csv.reader(f)
+        header = [h.strip() for h in next(reader, [])]
+        wanted = [(header.index(c), c) for c in columns if c in header]
         for number, row in enumerate(reader, start=2):
-            for column in wanted:
-                value = row.get(column)
-                if isinstance(value, str) and not is_number(value):
-                    refuse(path, column, value, number)
+            for index, column in wanted:
+                if index < len(row) and not is_number(row[index]):
+                    refuse(path, column, row[index], number)
 
 
 def check_frame(path: str | Path, frame, columns: Sequence[str]) -> None:

@@ -343,3 +343,38 @@ the cell is 515 px wide and the table fits.
 The page reader (`tests/js/page_text.js`) has no layout, so the test
 checks the cells' class and the stylesheet's rule. I measured the widths
 in a browser.
+
+## "Every" counts only what was checked
+
+Two takeaways on the dashboard were written as a search for a
+counter-example: "is any marginal ROI below 1?" and "does any compared
+model fail to beat the benchmark?". When the search found nothing, the
+sentence said "every": "Every channel's next unit of spend still returns
+more than it costs", "Every model predicts the held-out weeks better".
+
+But the search skipped what it couldn't judge. A channel whose marginal
+ROI is `None` was skipped by `mroi is not None and mroi < 1`, and a model
+whose benchmark result was "not comparable" was in neither the "better"
+list nor the "comparable but not better" one. So a page could say every
+channel pays back when one had no number, and "Both models predict
+better" beside a third that was never compared.
+
+The rule: a sentence that says "every", "both", "all" or "none" is
+written from three lists, not two (passed, failed, not judged), and the
+universal word is used only when the third list is empty. Otherwise the
+ones that passed are named and so are the ones not judged:
+
+- "Where a marginal ROI was estimated, the next unit of spend still
+  returns more than it costs. No marginal ROI for TV in Meridian."
+- "Meridian and PyMC predict the held-out weeks better than ...: ...
+  lower MAPE. Robyn couldn't be compared with it (its row says why)."
+
+The same fix found a made-up reason. With no model comparable the line
+said none "held out the same weeks as the benchmark", but `media_adds`
+has four reasons (other data, no holdout window, other weeks, no holdout
+error exported). The line now points to each model's row, which carries
+its own reason.
+
+Tests: `tests/test_dashboard_takeaways.py`, on sample A with a stand-in
+benchmark Robyn can't be compared with. Seven of its nine tests failed
+on the old code; the two that passed hold the wording that stays.

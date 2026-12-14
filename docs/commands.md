@@ -262,10 +262,31 @@ last read on 2026-12-14:
 | Claude Code | its own command, `claude mcp add --scope user`, which stores the server in `~/.claude.json`; `.mcp.json` in a project | [Claude Code: MCP](https://code.claude.com/docs/en/mcp) |
 | Cursor | `~/.cursor/mcp.json`; `.cursor/mcp.json` in a project; a local server has `"type": "stdio"` | [Cursor: MCP](https://cursor.com/docs/context/mcp) |
 
-- **Claude Desktop from the Microsoft Store** may keep its config under
-  `%LOCALAPPDATA%\Packages\`, which its documentation doesn't mention.
-  If the app doesn't see the server, open **Settings → Developer → Edit
-  Config** to find the file it reads, and pass that file with `--config`.
+- **Claude Desktop from the Microsoft Store** keeps its config in
+  `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json` and
+  its logs in
+  `%LOCALAPPDATA%\Packages\Claude_<id>\LocalCache\Local\Claude\logs`.
+  Its documentation doesn't give these; I read them from a real install
+  on Windows 10 on 2026-12-14. `connect` and `doctor` find it without
+  being told. A `%APPDATA%\Claude` folder that holds only the Store
+  version's `.user-data-left.<id>` marker isn't counted as the regular
+  app.
+- **The Store version and the user folder.** Windows gives a Store app,
+  and the server it starts, a private copy of AppData for new files, so
+  the server's records (the sample's experiment registry, error logs)
+  would sit where no terminal looks. For a Store install `connect` adds
+  `RAPID_MMM_HOME` to the entry, pointing at `.rapid-mmm` in the home
+  folder, makes that folder and copies the terminal's records into it
+  (each copy checked, originals left). Once the folder exists, rapid-mmm
+  on Windows uses it as the user folder when `RAPID_MMM_HOME` isn't set.
+  A folder the entry already names outside AppData is kept, and so is the
+  terminal's own `RAPID_MMM_HOME` when it is outside AppData; where the
+  two would still differ, connect says so. It never merges: records the
+  app's server already wrote to its private copy are named and left.
+- **More than one Claude Desktop** (the regular installer and the Store
+  version, or two Store installs): `connect` lists each with its config
+  and asks which to connect. With nobody to ask it changes nothing and
+  prints the `--config` to use for each. `doctor` shows a line for each.
 - **Claude Code:** `~/.claude.json` also holds the app's own state, so
   connect doesn't edit it. It shows and runs `claude mcp add` (after a
   backup of the file), and to update an existing entry runs
@@ -286,8 +307,9 @@ Step-by-step guides, with what to check when it doesn't work:
 [Claude Desktop](guides/claude-desktop.md) ·
 [Claude Code](guides/claude-code.md) ·
 [ChatGPT desktop and Codex](guides/chatgpt.md) ·
-[Gemini tools (Antigravity)](guides/gemini.md). connect doesn't set up
-the last two; their guides give the steps.
+[Gemini tools (Antigravity)](guides/gemini.md) ·
+[Grok Build](guides/grok.md). connect doesn't set up the last three;
+their guides give the steps.
 
 ## check
 

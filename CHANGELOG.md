@@ -88,7 +88,21 @@ have the details. All data in the repo is synthetic.
   entry under any name that already runs `rapid-mmm-server` (or
   `meridian-mcp`) is updated, never joined by a duplicate. For Claude
   Code it runs the documented `claude mcp add` and doesn't edit
-  `~/.claude.json`. `doctor` lists which apps are connected.
+  `~/.claude.json`. `doctor` lists which apps are connected. On Windows
+  both find Claude Desktop from the Microsoft Store, which keeps its
+  config in `%LOCALAPPDATA%\Claude-Data\claude_<id>`, and `doctor` gives
+  the folder of its logs; with more than one Claude Desktop, `connect`
+  lists them and asks which.
+- **One user folder for the Store version and the terminal.** Windows
+  gives a Store app, and the server it starts, a private copy of AppData
+  for new files, so that server kept its records (the sample's experiment
+  registry, error logs) where no `rapid-mmm` command in a terminal looked.
+  For a Store install `connect` now sets `RAPID_MMM_HOME` in the entry to
+  `.rapid-mmm` in the home folder, makes the folder and copies the
+  terminal's records into it (every copy checked, originals left, never a
+  merge). On Windows that folder, once it exists, is the user folder when
+  `RAPID_MMM_HOME` isn't set. `doctor` says when a Store app's server
+  still keeps its records apart.
 - **`rapid-mmm check`, `health`, `report`, `dashboard` and `server`.**
   The data check, the client report, the dashboard and the server under
   the one name, running the same code as `rapid-mmm-diagnose`,
@@ -106,6 +120,14 @@ have the details. All data in the repo is synthetic.
   against each platform's docs on 2026-12-14 and not yet tested end to
   end. They install `rapid-mmm[diagnose]`, which the evidence grades
   need.
+- **A guide for Grok Build** (`docs/guides/grok.md`), xAI's command-line
+  tool: `grok mcp add rapid-mmm -- rapid-mmm-server`, your own models
+  through `~/.grok/config.toml`, and where it logs. Written from xAI's
+  docs as read on 2026-12-14; I haven't run it. Grok in the cloud can't
+  reach a server on your computer.
+- **"Which AI apps work" in the README:** one table of the apps that can
+  start Rapid MMM on your computer, with each guide, and the ones that
+  need a hosted version, which doesn't exist yet.
 - **`start` and `sample` without the `diagnose` extra** show the
   comparison, then say in three parts that the grades need the extra,
   with the install command for this installation.
@@ -244,6 +266,16 @@ have the details. All data in the repo is synthetic.
   fixed: a deep dive's "Return by region" heading could start inside the
   grade chip, A16's headline read "no of three channels", and slide 13's
   region table shrank when Robyn's note took its own line.
+- **Two dashboard sentences said "every" about things they hadn't
+  checked.** "Every channel's next unit of spend still returns more than
+  it costs" counted a channel with no marginal ROI as one that pays back;
+  such channels are now named ("No marginal ROI for ..."), and the
+  sentence claims only the channels that have one. "Every model predicts
+  the held-out weeks better than a forecast with no media" (or "Both
+  models") left out models that couldn't be compared with the benchmark;
+  now the models that were compared are named and so are the ones that
+  weren't. With none comparable it no longer gives "held out different
+  weeks" as the reason, which was only one of four.
 - **Robyn couldn't read a CSV saved from Excel as "CSV UTF-8".** The
   byte-order mark at its start became part of the first column's name.
   Robyn's reader and the spend range every export writes now read it,

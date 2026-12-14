@@ -575,14 +575,35 @@ def _bug(exc: BaseException, doing: str, log: Path | None) -> UserFacingError:
     return BugReport(exc, doing, log)
 
 
+def this_platform() -> str:
+    return sys.platform
+
+
+def shared_home() -> Path:
+    """On Windows, a user folder outside AppData: `.rapid-mmm` in the
+    user's home folder."""
+    return Path.home() / ".rapid-mmm"
+
+
 def user_data_dir() -> Path:
     """rapid-mmm's own folder for logs, settings and the user's experiments,
     as its real path (see real_path)."""
     if os.environ.get("RAPID_MMM_HOME"):
         return real_path(Path(os.environ["RAPID_MMM_HOME"]))
-    if sys.platform == "win32":
+    platform = this_platform()
+    if platform == "win32":
+        # A program started by a Microsoft Store app gets a private copy of
+        # AppData for new files, so a folder there can't be shared with a
+        # terminal. Once `rapid-mmm connect` has made the folder outside
+        # AppData, every rapid-mmm program uses it, however it was started.
+        shared = shared_home()
+        try:
+            if shared.is_dir():
+                return real_path(shared)
+        except OSError:
+            pass
         base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    elif sys.platform == "darwin":
+    elif platform == "darwin":
         base = Path.home() / "Library" / "Application Support"
     else:
         base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")

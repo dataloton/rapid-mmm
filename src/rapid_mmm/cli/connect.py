@@ -10,6 +10,10 @@ Where each app keeps its servers, as its own documentation gave it on
 - **Claude Desktop:** `claude_desktop_config.json` in
   `~/Library/Application Support/Claude` (macOS), `%APPDATA%\\Claude`
   (Windows) or `~/.config/Claude` (Linux); servers under `mcpServers`.
+  The Microsoft Store version on Windows keeps it in
+  `%LOCALAPPDATA%\\Claude-Data\\claude_<id>` instead (`desktop_configs`,
+  from a real install, not from the docs); with more than one install
+  connect lists them and asks.
 - **Cursor:** `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project;
   servers under `mcpServers`, a local one with `"type": "stdio"`.
 - **Claude Code:** the documented way is its own command, `claude mcp add`,
@@ -39,6 +43,7 @@ import sysconfig
 from datetime import date
 from pathlib import Path
 
+from .. import errors
 from ..errors import UserFileNotFoundError, UserRuntimeError, UserValueError
 from ..textfiles import write_text
 from .common import end_block, parser
@@ -66,6 +71,10 @@ def ask(question: str) -> str:
 
 def home() -> Path:
     return Path.home()
+
+
+def this_platform() -> str:
+    return sys.platform
 
 
 def claude_program() -> str | None:
@@ -101,10 +110,84 @@ def server_command() -> str:
 
 # ---------------------------------------------------------------- where, and what
 
+def desktop_configs(platform: str | None = None, env: dict | None = None,
+                    home: Path | None = None) -> list[dict]:
+    """Every Claude Desktop on this computer: kind ("regular" or "store"),
+    label, config path and logs folder.
+
+    The regular installer keeps `claude_desktop_config.json` in the folder
+    the app's docs give. The Microsoft Store version doesn't: on Windows it
+    is in `%LOCALAPPDATA%\\Claude-Data\\claude_<id>`, and its logs in
+    `%LOCALAPPDATA%\\Packages\\Claude_<id>\\LocalCache\\Local\\Claude\\logs`
+    (read from a real install on Windows 10, 2026-12-14; the app's docs
+    don't give it). An app counts as installed when its folder is there;
+    the regular one must hold more than the Store version's marker.
+    With none, the regular location is returned, as the place a new config
+    goes.
+    """
+    platform = platform or this_platform()
+    env = os.environ if env is None else env
+    base = home or globals()["home"]()
+    if platform == "darwin":
+        folder = base / "Library" / "Application Support" / "Claude"
+    elif platform == "win32":
+        folder = Path(env.get("APPDATA") or base / "AppData" / "Roaming") / "Claude"
+    else:
+        folder = Path(env.get("XDG_CONFIG_HOME") or base / ".config") / "Claude"
+    regular = {"kind": "regular", "label": APPS["claude-desktop"],
+               "path": folder / "claude_desktop_config.json", "logs": folder / "logs"}
+    if platform != "win32":
+        return [regular]
+    local = Path(env.get("LOCALAPPDATA") or base / "AppData" / "Local")
+    try:
+        ids = sorted(p for p in (local / "Claude-Data").glob("claude_*") if p.is_dir())
+        packages = {p.name.lower(): p for p in (local / "Packages").glob("Claude_*")}
+    except OSError:
+        ids, packages = [], {}
+    store = []
+    for data in ids:
+        package = packages.get(data.name.lower(), local / "Packages" / ("C" + data.name[1:]))
+        store.append({"kind": "store", "label": f"{APPS['claude-desktop']} (Microsoft Store)",
+                      "path": data / "claude_desktop_config.json",
+                      "logs": package / "LocalCache" / "Local" / "Claude" / "logs"})
+    # The Store version leaves `.user-data-left.claude_<id>` in the regular
+    # folder when it takes the data over: a folder with nothing else in it
+    # is not a regular install.
+    try:
+        used = folder.is_dir() and any(not p.name.startswith(".user-data-left.") for p in folder.iterdir())
+    except OSError:
+        used = False
+    found = ([regular] if used else []) + store
+    return found or [regular]
+
+
+def choose_desktop(found: list[dict]) -> dict:
+    """The one Claude Desktop to connect. With several, list them and ask;
+    with nobody to ask, say how to name one."""
+    if len(found) == 1:
+        return found[0]
+    print(f"There is more than one Claude Desktop on this computer ({len(found)}):")
+    for n, c in enumerate(found, start=1):
+        state = "has a config" if c["path"].is_file() else "no config yet"
+        print(f"  {n}. {c['label']}: {c['path']}  ({state})")
+    answer = ask(f"Which one should rapid-mmm connect? [1-{len(found)}]: ") if interactive() else ""
+    if answer.isdigit() and 1 <= int(answer) <= len(found):
+        print()
+        return found[int(answer) - 1]
+    named = "; or ".join(f'--config "{c["path"]}"' for c in found)
+    raise UserValueError(
+        what=f"rapid-mmm connect found {len(found)} Claude Desktop installs and wasn't told which to connect.",
+        why=("each keeps its own config (the regular installer and the Microsoft Store version use "
+             "different folders), and connect changes one file at a time"
+             + (f"; the answer {answer!r} names none of them." if answer else ".")),
+        next_step=f"run it again with the config of the one you use: {named}. Nothing was changed.")
+
+
 def config_path(app: str, *, project: bool = False, platform: str | None = None,
                 env: dict | None = None, home: Path | None = None) -> Path:
-    """The JSON file the app reads its servers from."""
-    platform = platform or sys.platform
+    """The JSON file the app reads its servers from (for Claude Desktop,
+    the first of `desktop_configs`)."""
+    platform = platform or this_platform()
     env = os.environ if env is None else env
     base = home or globals()["home"]()
     if project:
@@ -112,13 +195,7 @@ def config_path(app: str, *, project: bool = False, platform: str | None = None,
     if app == "cursor":
         return base / ".cursor" / "mcp.json"
     if app == "claude-desktop":
-        if platform == "darwin":
-            folder = base / "Library" / "Application Support" / "Claude"
-        elif platform == "win32":
-            folder = Path(env.get("APPDATA") or base / "AppData" / "Roaming") / "Claude"
-        else:
-            folder = Path(env.get("XDG_CONFIG_HOME") or base / ".config") / "Claude"
-        return folder / "claude_desktop_config.json"
+        return desktop_configs(platform, env, base)[0]["path"]
     return base / ".claude.json"           # Claude Code's own file: backed up, never edited
 
 
@@ -223,13 +300,24 @@ def connected() -> list[dict]:
     isn't there or can't be read has no entries."""
     rows = []
     for app, label in APPS.items():
-        path = config_path(app)
-        try:
-            servers = json.loads(path.read_text(encoding="utf-8-sig")).get("mcpServers")
-        except (OSError, ValueError, AttributeError):
-            servers = None
-        names = same_server(servers, None) if isinstance(servers, dict) else []
-        rows.append({"app": app, "label": label, "path": str(path), "there": path.is_file(), "names": names})
+        if app == "claude-desktop":
+            found = desktop_configs()
+            places = [{**c, "several": len(found) > 1} for c in found]
+        else:
+            places = [{"kind": "regular", "label": label, "path": config_path(app), "logs": None,
+                       "several": False}]
+        for place in places:
+            path = place["path"]
+            try:
+                servers = json.loads(path.read_text(encoding="utf-8-sig")).get("mcpServers")
+            except (OSError, ValueError, AttributeError):
+                servers = None
+            names = same_server(servers, None) if isinstance(servers, dict) else []
+            envs = [(servers[n].get("env") or {}) if isinstance(servers[n], dict) else {} for n in names]
+            rows.append({"app": app, "label": place["label"], "path": str(path), "there": path.is_file(),
+                         "names": names, "kind": place["kind"], "several": place["several"],
+                         "apart": place["kind"] == "store" and any(not e.get("RAPID_MMM_HOME") for e in envs),
+                         "logs": str(place["logs"]) if place["kind"] == "store" else None})
     return rows
 
 
@@ -264,22 +352,158 @@ def _indent(text: str, by: str = "    ") -> str:
 
 # ---------------------------------------------------------------- a JSON config
 
-def connect_json(app: str, path: Path, asked: str | None, new: dict, *, print_only: bool, yes: bool) -> int:
-    label = APPS[app]
+# ------------------------------------------- one user folder for a Store app and the terminal
+#
+# Windows gives a packaged (Microsoft Store) app, and the programs it
+# starts, a private copy of AppData for new files (Microsoft's MSIX docs,
+# "Understanding how packaged desktop apps run on Windows", read
+# 2026-12-14: new files under AppData go to a per-user, per-app location;
+# apart from AppData, the app writes wherever the user can). The server
+# the Store version starts so kept its records where no terminal looks.
+# The fix is a folder outside AppData that both are pointed at.
+
+def _files(folder: Path) -> list[Path]:
+    try:
+        return sorted(p for p in folder.rglob("*") if p.is_file())
+    except OSError:
+        return []
+
+
+def _inside(path: Path, roots: list[Path]) -> bool:
+    here = os.path.normcase(os.path.abspath(path))
+    return any(here == r or here.startswith(r + os.sep)
+               for r in (os.path.normcase(os.path.abspath(root)) for root in roots))
+
+
+def _count(n: int) -> str:
+    return f"{n} file" + ("" if n == 1 else "s")
+
+
+def store_folder(place: dict, old: dict | None) -> dict:
+    """Where the Store app's server and this terminal can both keep
+    rapid-mmm's records, and what that changes. Makes nothing."""
+    base = home()
+    appdata = [Path(os.environ.get("LOCALAPPDATA") or base / "AppData" / "Local"),
+               Path(os.environ.get("APPDATA") or base / "AppData" / "Roaming")]
+    kept = ((old or {}).get("env") or {}).get("RAPID_MMM_HOME") if isinstance(old, dict) else None
+    mine = os.environ.get("RAPID_MMM_HOME")
+    default = errors.shared_home()
+    if kept and not _inside(Path(kept), appdata):
+        folder, source = Path(kept), "entry"
+    elif mine and not _inside(Path(mine), appdata):
+        folder, source = Path(mine), "terminal"
+    else:
+        folder, source = default, "default"
+    # What this terminal uses now, worked out without making a folder.
+    # An empty shared folder counts as not used yet, so records still in
+    # AppData are brought along.
+    if mine:
+        current = Path(mine)
+    else:
+        current = default if _files(default) else appdata[0] / "rapid-mmm"
+    same = os.path.normcase(os.path.abspath(current)) == os.path.normcase(os.path.abspath(folder))
+    follows = same or (source == "default" and not mine)
+    private = place["logs"].parents[1] / "rapid-mmm"       # ...\LocalCache\Local\rapid-mmm
+    # Records are copied only into the folder this terminal will read from
+    # now on, and only when that folder holds nothing: never a merge.
+    return {"folder": folder, "source": source, "current": current, "same": same,
+            "terminal_follows": follows,
+            "to_copy": _files(current) if follows and not same and not _files(folder) else [],
+            "private": private, "private_files": len(_files(private))}
+
+
+def terminal_note(plan: dict) -> list[str]:
+    """Said whenever this terminal and the app's server would still keep
+    their records in different folders."""
+    if plan["terminal_follows"]:
+        return []
+    return [f"Note: this terminal keeps its records in {plan['current']}, and the app's server in "
+            f"{plan['folder']}. To share one folder, set RAPID_MMM_HOME to {plan['folder']} in this "
+            "terminal too."]
+
+
+def store_folder_lines(plan: dict) -> list[str]:
+    folder = plan["folder"]
+    out = ["Windows gives a Microsoft Store app, and the server it starts, a private copy of AppData "
+           "for new files, so records kept there are never seen by rapid-mmm in a terminal. The entry "
+           f"below sets RAPID_MMM_HOME to a folder outside AppData that both can use: {folder}"]
+    if plan["source"] == "entry":
+        out.append("That folder is the one this entry already names, kept as it is.")
+    if plan["to_copy"]:
+        out.append(f"This terminal's records ({_count(len(plan['to_copy']))} in {plan['current']}) are "
+                   "copied into it, each copy checked against its original; the originals are left as "
+                   "they are and no longer read.")
+    out += terminal_note(plan)
+    if plan["private_files"]:
+        out.append(f"The app's server has already written {_count(plan['private_files'])} to its "
+                   f"private copy, {plan['private']}. They are left there and not merged; copy across "
+                   "by hand any you still need (Windows removes that folder when the app is "
+                   "uninstalled).")
+    return out
+
+
+def share_records(plan: dict) -> Path:
+    """Make the shared folder, with this terminal's records copied in and
+    every copy checked. The folder appears complete or not at all."""
+    folder = plan["folder"]
+    if not plan["to_copy"]:
+        folder.mkdir(parents=True, exist_ok=True)
+        return folder
+    staging = folder.parent / f"{folder.name}.partial"
+    problem = None
+    try:
+        if staging.exists():
+            shutil.rmtree(staging)             # this command's own leftover
+        for src in plan["to_copy"]:
+            dst = staging / src.relative_to(plan["current"])
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, dst)
+            if dst.read_bytes() != src.read_bytes():
+                problem = f"the copy of {src} doesn't match the original"
+                break
+        if problem is None:
+            if folder.exists():
+                folder.rmdir()                 # empty, or to_copy would be empty
+            os.replace(staging, folder)
+    except OSError as exc:
+        problem = f"{type(exc).__name__}: {exc.strerror or exc}"
+    if problem is None:
+        return folder
+    shutil.rmtree(staging, ignore_errors=True)
+    raise UserRuntimeError(
+        what=f"the folder {folder} couldn't be made with this terminal's records in it ({problem}).",
+        why="connect copies the records first and changes the app's config only once every copy matches.",
+        next_step=(f"nothing was changed and the records are still in {plan['current']}. Check the disk "
+                   "has room and the folder can be written, then run this again."))
+
+
+def connect_json(app: str, path: Path, asked: str | None, new: dict, *, print_only: bool, yes: bool,
+                 place: dict | None = None) -> int:
+    label = place["label"] if place else APPS[app]
+    if place and place["kind"] == "store":
+        print("This is the Microsoft Store version of Claude Desktop, which keeps its config and logs "
+              f"in its own folders. Its logs (mcp.log says why a server didn't start): {place['logs']}")
     data = read_config(path)
     servers = data.get("mcpServers", {})
     name, existing = choose_name(servers, asked, f"the app's config {path}")
     old = servers.get(name)
     others = [k for k in servers if k != name]
+    plan = store_folder(place, old) if place and place["kind"] == "store" else None
+    if plan:
+        new = {**new, "env": {**(new.get("env") or {}), "RAPID_MMM_HOME": str(plan["folder"])}}
     restart = (f"quit {label} completely and start it again, then ask it: {FIRST_QUESTION}"
                if app != "claude-code" else f"start Claude Code in this folder and ask it: {FIRST_QUESTION}")
 
     print(f"{label} reads its servers from: {path}" + ("" if path.exists() else "  (not there yet)"))
     if old == new:
         print(f"The server \"{name}\" is already there, exactly as it would be written.")
+        for line in terminal_note(plan) if plan else []:
+            print(line)
         print()
         print(end_block([], restart, nothing="nothing: it was already connected"))
         return 0
+    for line in store_folder_lines(plan) if plan else []:
+        print(line)
     if existing:
         print(f"This file already runs the rapid-mmm server as \"{name}\". That entry is updated, "
               "rather than a second one added, which would show the app every tool twice. "
@@ -312,6 +536,8 @@ def connect_json(app: str, path: Path, asked: str | None, new: dict, *, print_on
         return 0
 
     made = []
+    if plan:                               # first: a failed copy leaves the config untouched
+        made.append(("Folder for rapid-mmm's records, shared with the app", share_records(plan)))
     if path.exists():
         backup = backup_path(path)
         shutil.copy2(path, backup)
@@ -453,6 +679,17 @@ def main(argv: list[str] | None = None) -> int:
     new = entry(a.app, Path(a.models) if a.models else None)
     if a.app == "claude-code" and not (a.project or a.config):
         return connect_claude_code(a.name, new, print_only=a.print_only, yes=a.yes)
-    path = Path(a.config) if a.config else config_path(a.app, project=a.project)
+    place = None
+    if a.config:
+        path = Path(a.config)
+        if a.app == "claude-desktop":      # a Store app's config, named: still a Store app
+            named = os.path.normcase(os.path.abspath(path))
+            place = next((c for c in desktop_configs() if c["kind"] == "store"
+                          and os.path.normcase(os.path.abspath(c["path"])) == named), None)
+    elif a.app == "claude-desktop":
+        place = choose_desktop(desktop_configs())
+        path = place["path"]
+    else:
+        path = config_path(a.app, project=a.project)
     return connect_json(a.app, path.resolve() if path.exists() else path.absolute(), a.name, new,
-                        print_only=a.print_only, yes=a.yes)
+                        print_only=a.print_only, yes=a.yes, place=place)

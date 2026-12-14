@@ -178,11 +178,36 @@ claude mcp add rapid-mmm -- C:\path\to\.venv\Scripts\rapid-mmm-server.exe
 config up and adds the server; `--print-only` changes nothing
 ([connect](docs/commands.md#connect)).
 
+### Which AI apps work
+
+Rapid MMM is a program on your computer, so it works with apps that can
+start a local MCP server. An app that runs only in the cloud can reach a
+server at a URL, and Rapid MMM has no hosted version yet.
+
+| App | Works? | How |
+| --- | --- | --- |
+| Claude Desktop | Yes, on your computer | [guide](docs/guides/claude-desktop.md), or `rapid-mmm connect claude-desktop` |
+| Claude Code | Yes, on your computer | [guide](docs/guides/claude-code.md), or `rapid-mmm connect claude-code` |
+| ChatGPT desktop app and Codex | Yes, on your computer | [guide](docs/guides/chatgpt.md) |
+| Antigravity (Google's Gemini tools) | Yes, on your computer | [guide](docs/guides/gemini.md) |
+| Grok Build (xAI's command-line tool) | Yes, on your computer | [guide](docs/guides/grok.md) |
+| Cursor | Yes, on your computer | `rapid-mmm connect cursor` ([connect](docs/commands.md#connect)) |
+| DeepSeek | Through an MCP client that runs its models, such as OpenCode or Codex | set the server up in that client; the [ChatGPT and Codex guide](docs/guides/chatgpt.md) covers Codex |
+| ChatGPT on the web | Not yet: needs a hosted version | |
+| The Gemini app | Not yet: needs a hosted version | |
+| Grok in the cloud | Not yet: needs a hosted version | |
+| Meta Muse | Not yet: needs a hosted version | |
+
+Each guide follows the app's own documentation and says when it was
+last checked. None has yet been tested end to end on a clean machine,
+and DeepSeek, Grok Build and Cursor haven't been run here at all.
+
 Step-by-step guides for each app, with what to check when it doesn't
 work: [Claude Desktop](docs/guides/claude-desktop.md) ·
 [Claude Code](docs/guides/claude-code.md) ·
 [ChatGPT desktop and Codex](docs/guides/chatgpt.md) ·
-[Gemini tools (Antigravity)](docs/guides/gemini.md). The guides install
+[Gemini tools (Antigravity)](docs/guides/gemini.md) ·
+[Grok Build](docs/guides/grok.md). The guides install
 `rapid-mmm[diagnose]`, which adds the evidence grades and the data check
 to the server's tools.
 
@@ -202,6 +227,12 @@ Set `RAPID_MMM_HOME` to use another folder. With your own models the
 registry sits next to them (`experiments/` beside `models.json`), and
 `MMM_EXPERIMENTS` overrides both: when it is set, the registry is there.
 Messages always print the folder's full real path.
+
+On Windows, if `.rapid-mmm` exists in your home folder, that is the user
+folder instead. `rapid-mmm connect claude-desktop` makes it for Claude
+Desktop from the Microsoft Store, whose server can't share a folder under
+AppData with a terminal
+([why](docs/guides/claude-desktop.md#the-microsoft-store-version-on-windows)).
 
 Python from the Microsoft Store redirects `%LOCALAPPDATA%` into a hidden
 private copy (under `%LOCALAPPDATA%\Packages\PythonSoftwareFoundation...\LocalCache\Local`),

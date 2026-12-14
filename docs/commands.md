@@ -307,8 +307,9 @@ Step-by-step guides, with what to check when it doesn't work:
 [Claude Desktop](guides/claude-desktop.md) ·
 [Claude Code](guides/claude-code.md) ·
 [ChatGPT desktop and Codex](guides/chatgpt.md) ·
-[Gemini tools (Antigravity)](guides/gemini.md). connect doesn't set up
-the last two; their guides give the steps.
+[Gemini tools (Antigravity)](guides/gemini.md) ·
+[Grok Build](guides/grok.md). connect doesn't set up the last three;
+their guides give the steps.
 
 ## check
 

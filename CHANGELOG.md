@@ -120,6 +120,11 @@ have the details. All data in the repo is synthetic.
   against each platform's docs on 2026-12-14 and not yet tested end to
   end. They install `rapid-mmm[diagnose]`, which the evidence grades
   need.
+- **A guide for Grok Build** (`docs/guides/grok.md`), xAI's command-line
+  tool: `grok mcp add rapid-mmm -- rapid-mmm-server`, your own models
+  through `~/.grok/config.toml`, and where it logs. Written from xAI's
+  docs as read on 2026-12-14; I haven't run it. Grok in the cloud can't
+  reach a server on your computer.
 - **`start` and `sample` without the `diagnose` extra** show the
   comparison, then say in three parts that the grades need the extra,
   with the install command for this installation.

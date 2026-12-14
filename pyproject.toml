@@ -86,6 +86,8 @@ standard = [
 [project.scripts]
 # Every command goes through rapid_mmm.commands: it checks the extra the
 # command needs and turns any failure into what happened / why / what to do.
+# The one command: rapid-mmm doctor, rapid-mmm start, ... (rapid_mmm.cli).
+rapid-mmm = "rapid_mmm.commands:rapid_mmm"
 rapid-mmm-server = "rapid_mmm.commands:server"
 # Old name, kept as a working alias.
 meridian-mcp = "rapid_mmm.commands:server"

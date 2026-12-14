@@ -1,0 +1,226 @@
+"""`rapid-mmm` (the one command) and `rapid-mmm doctor`.
+
+doctor says what is installed, what this Python and CPU can't run, where
+rapid-mmm keeps its files, and the exact command for each gap. It never
+stops on a gap: a broken model folder is reported, with its three-part
+message, and the exit status is 1.
+"""
+
+from __future__ import annotations
+
+import sys
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from rapid_mmm import __version__, cli, commands, errors
+from rapid_mmm.cli import doctor
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def _default_models(monkeypatch):
+    monkeypatch.delenv("MMM_DATA_DIR", raising=False)
+    monkeypatch.delenv("MMM_MODELS", raising=False)
+    monkeypatch.delenv("MMM_EXPERIMENTS", raising=False)
+
+
+@pytest.fixture(autouse=True)
+def _no_r(monkeypatch):
+    """doctor asks R for Robyn's version, which takes seconds: these tests
+    say R isn't there, except the one that tests that line."""
+    monkeypatch.setattr(doctor, "_r_for_robyn", lambda: {"rscript": None, "fix": "install R"})
+
+
+def run(capsys, *argv) -> tuple[int, str]:
+    """(exit status, everything printed) of `rapid-mmm <argv>` through the
+    same guard the installed command uses."""
+    old = sys.argv
+    sys.argv = ["rapid-mmm", *argv]
+    try:
+        code = commands.rapid_mmm() or 0      # the installed command passes this to sys.exit
+    except SystemExit as e:
+        code = e.code or 0
+    finally:
+        sys.argv = old
+    got = capsys.readouterr()
+    return code, got.out + got.err
+
+
+# ---------------------------------------------------------------- the one command
+
+def test_the_command_is_installed_through_the_error_boundary():
+    scripts = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["scripts"]
+    assert scripts["rapid-mmm"] == "rapid_mmm.commands:rapid_mmm"
+    assert commands.COMMANDS["rapid-mmm"][:2] == ("cli", "main")
+
+
+def test_alone_it_prints_the_start_line_and_every_subcommand(capsys):
+    code, out = run(capsys)
+    assert code == 0
+    assert "New here? Run: rapid-mmm start" in out
+    for name in cli.SUBCOMMANDS:
+        assert f"rapid-mmm {name}" in out
+    assert run(capsys, "--help")[1] == out
+
+
+def test_version(capsys):
+    assert run(capsys, "--version") == (0, f"rapid-mmm {__version__}\n")
+
+
+def test_an_unknown_subcommand_gets_three_parts_and_no_traceback(capsys):
+    code, out = run(capsys, "docter")
+    assert code == 1
+    assert "What happened:" in out and "Why:" in out and "What to do:" in out
+    assert "docter" in out and "rapid-mmm doctor" in out      # the nearest name is offered
+    assert "Traceback" not in out
+
+
+@pytest.mark.parametrize("name", sorted(cli.SUBCOMMANDS))
+def test_every_subcommand_answers_help_with_an_example_and_a_docs_link(capsys, name):
+    code, out = run(capsys, name, "--help")
+    assert code == 0, out
+    assert f"rapid-mmm {name}" in out
+    assert "Example:" in out
+    # The docs line, compared for equality: this command's section of the commands page.
+    docs = [line.strip() for line in out.splitlines() if line.strip().startswith("Docs:")]
+    assert docs == [f"Docs: https://github.com/dataloton/rapid-mmm/blob/main/docs/commands.md#{name}"]
+    extra = cli.SUBCOMMANDS[name].extra
+    if extra:
+        assert f"[{extra}]" in out                  # the extra it needs is named
+
+
+def test_a_bad_flag_gets_three_parts(capsys):
+    code, out = run(capsys, "doctor", "--nope")
+    assert code == 1
+    assert "What happened:" in out and "--nope" in out and "rapid-mmm doctor --help" in out
+    assert "Traceback" not in out
+
+
+# ---------------------------------------------------------------- doctor
+
+def test_doctor_reports_the_basics_and_ends_with_a_next_step(capsys):
+    code, out = run(capsys, "doctor")
+    assert code == 0, out
+    assert f"rapid-mmm {__version__}" in out
+    assert "Python {}.{}".format(*sys.version_info[:2]) in out
+    assert sys.executable in out
+    assert str(errors.user_data_dir()) in out
+    assert "Experiment registry:" in out
+    assert "the bundled sample" in out and "4 models load" in out
+    lines = out.strip().splitlines()
+    assert any(line.startswith("Made:") for line in lines)
+    assert lines[-1].startswith("Next:")
+
+
+def test_doctor_names_the_install_route(capsys, tmp_path, monkeypatch):
+    monkeypatch.setattr(sys, "prefix", str(tmp_path))
+    (tmp_path / "uv-receipt.toml").write_text(
+        '[tool]\nrequirements = [{ name = "rapid-mmm" }]\n', encoding="utf-8")
+    assert "uv tool" in run(capsys, "doctor")[1]
+
+
+def fake_extras(monkeypatch, installed=(), unavailable=None):
+    """Every extra has metadata; `installed` are ready; `unavailable` maps an
+    extra to the three-part reason it can't run here."""
+    monkeypatch.setattr(errors, "_extra_requirements", lambda extra: [(f"pkg-{extra}", "")])
+    monkeypatch.setattr(errors, "installed_extras", lambda: list(installed))
+    monkeypatch.setattr(errors, "engines_this_python_cant_run", lambda: dict(unavailable or {}))
+    monkeypatch.setattr(errors, "extra_available_here", lambda extra: True)
+
+
+def test_a_missing_extra_comes_with_its_exact_install_command(capsys, monkeypatch):
+    fake_extras(monkeypatch, installed=["diagnose"])
+    code, out = run(capsys, "doctor")
+    assert code == 0
+    assert errors.install_command("report") in out
+    assert errors.install_command("hb") in out
+    assert errors.install_command("diagnose") not in out     # installed: nothing to fix
+    states = {e["extra"]: e["state"] for e in doctor.gather()["extras"]}
+    assert states["diagnose"] == "ready" and states["report"] == "missing"
+
+
+def test_an_engine_this_computer_cant_run_says_why_and_what_to_do(capsys, monkeypatch):
+    reason = errors.no_avx2("the meridian engine").message
+    fake_extras(monkeypatch, installed=["meridian"], unavailable={"meridian": reason})
+    code, out = run(capsys, "doctor")
+    assert code == 0
+    assert "can't run here" in out
+    assert "AVX2" in out and "Colab" in out            # the why and the way round it
+    assert errors.install_command("meridian") not in out   # installing again wouldn't help
+    states = {e["extra"]: e["state"] for e in doctor.gather()["extras"]}
+    assert states["meridian"] == "unavailable"
+
+
+def test_without_installed_metadata_doctor_looks_for_the_packages(monkeypatch):
+    """A checkout on the Python path has no metadata: the extras are read
+    from whether their packages can be found, never reported as all missing."""
+    monkeypatch.setattr(errors, "_extra_requirements", lambda extra: [])
+    monkeypatch.setattr(errors, "engines_this_python_cant_run", lambda: {})
+    monkeypatch.setattr(doctor, "_found", lambda module: module in ("numpy", "pandas"))
+    states = {e["extra"]: e["state"] for e in doctor.gather()["extras"]}
+    assert states["diagnose"] == "ready"
+    assert states["report"] == "missing"
+
+
+def test_a_broken_model_folder_is_reported_not_raised(capsys, tmp_path, monkeypatch):
+    monkeypatch.setenv("MMM_DATA_DIR", str(tmp_path))          # holds no model
+    code, out = run(capsys, "doctor")
+    assert code == 1
+    assert "What happened:" in out and str(tmp_path) in out and "What to do:" in out
+    assert "Traceback" not in out
+    assert out.strip().splitlines()[-1].startswith("Next:")
+
+
+def test_a_command_off_the_path_gets_its_full_path_and_the_fix(capsys, tmp_path, monkeypatch):
+    exe = tmp_path / ("rapid-mmm.exe" if sys.platform == "win32" else "rapid-mmm")
+    exe.write_bytes(b"")
+    monkeypatch.setattr(doctor, "_scripts_dir", lambda: tmp_path)
+    monkeypatch.setattr(doctor.shutil, "which", lambda name: None)
+    out = run(capsys, "doctor")[1]
+    assert str(exe) in out and "not on PATH" in out
+    monkeypatch.setattr(doctor.shutil, "which", lambda name: str(exe))
+    assert "not on PATH" not in run(capsys, "doctor")[1]
+
+
+def test_r_for_robyn_is_found_or_comes_with_what_to_install(capsys, monkeypatch):
+    monkeypatch.setattr(doctor, "_r_for_robyn",
+                        lambda: {"rscript": "/usr/bin/Rscript", "robyn": "3.12.1"})
+    assert "R for Robyn: Robyn 3.12.1 (/usr/bin/Rscript)" in run(capsys, "doctor")[1]
+    monkeypatch.undo()
+    monkeypatch.delenv("MMM_DATA_DIR", raising=False)
+    monkeypatch.delenv("MMM_MODELS", raising=False)
+    from rapid_mmm import robyn_export
+
+    def no_r(explicit=None):
+        raise robyn_export.RobynNotAvailable(what="Rscript was not found.", why="w", next_step="n")
+    monkeypatch.setattr(robyn_export, "find_rscript", no_r)
+    out = run(capsys, "doctor")[1]
+    assert "R (Rscript) wasn't found" in out
+    # The whole line, compared for equality: the download address is the one in the code.
+    assert doctor.R_DOWNLOAD == "https://www.r-project.org/"
+    fix = ('install R from https://www.r-project.org/, then in R run: install.packages("Robyn"). '
+           "If R is installed somewhere unusual, set RSCRIPT to the full path of Rscript.")
+    assert fix in [line.strip() for line in out.splitlines()]
+
+
+def test_the_registry_follows_the_setting(capsys, tmp_path, monkeypatch):
+    monkeypatch.setenv("MMM_EXPERIMENTS", str(tmp_path / "my experiments"))
+    out = run(capsys, "doctor")[1]
+    assert str(tmp_path / "my experiments") in out and "MMM_EXPERIMENTS" in out
+
+
+def test_report_writes_one_file_with_the_last_error_log(capsys):
+    logs = errors.user_data_dir() / "logs"
+    logs.mkdir(parents=True, exist_ok=True)
+    (logs / "error-20261214-090000.txt").write_text("rapid-mmm report\n\nBoom\n", encoding="utf-8")
+    code, out = run(capsys, "doctor", "--report")
+    assert code == 0
+    made = [Path(line.split(": ", 1)[1]) for line in out.splitlines()
+            if line.strip().startswith("Doctor report: ")]
+    assert len(made) == 1 and made[0].is_absolute() and made[0].is_file()
+    text = made[0].read_text(encoding="utf-8")
+    assert f"rapid-mmm {__version__}" in text and "Boom" in text
+    assert b"\r\n" not in made[0].read_bytes()

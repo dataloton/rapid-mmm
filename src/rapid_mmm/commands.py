@@ -16,6 +16,8 @@ from .errors import cli_guard
 
 # command name -> (module, function, extra it needs or None)
 COMMANDS: dict[str, tuple[str, str, str | None]] = {
+    # The one command; each subcommand checks its own extra (rapid_mmm.cli).
+    "rapid-mmm": ("cli", "main", None),
     "rapid-mmm-server": ("server", "main", None),
     "rapid-mmm-fit": ("meridian_export", "main_fit", "meridian"),
     "rapid-mmm-export": ("meridian_export", "main_export", "meridian"),
@@ -46,7 +48,8 @@ def _entry(command: str) -> Callable[[], object]:
     return guarded
 
 
-server = _entry("rapid-mmm-server")             # also meridian-mcp, the old name
+rapid_mmm = _entry("rapid-mmm")
+server = _entry("rapid-mmm-server")           # also meridian-mcp, the old name
 fit_meridian = _entry("rapid-mmm-fit")
 export_meridian = _entry("rapid-mmm-export")
 fit_pymc = _entry("rapid-mmm-fit-pymc")

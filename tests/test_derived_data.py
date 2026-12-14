@@ -179,3 +179,80 @@ def test_a_preprocessed_fit_alone_with_one_other_leaves_nothing_to_compare():
     ms = {m: MMMResults.load(D / m) for m in ("hb_plan", "meridian_plan_11c")}
     with pytest.raises(UserValueError, match="leaves hb_plan to compare"):
         compare_models(ms)
+
+
+# ---------------------------------------------------------------- remove_byte_order_mark
+
+UNMARK = {"kind": "remove_byte_order_mark"}
+MARK = b"\xef\xbb\xbf"
+
+
+def _unmark_note(folder: Path, source: bytes) -> dict:
+    """source.csv (with its mark), the copy rebuilt from it, and the note; the copy's fingerprint."""
+    built = derived_data.rebuild(source, UNMARK)
+    (folder / "source.csv").write_bytes(source)
+    (folder / "copy.csv").write_bytes(built)
+    (folder / "data_derivation_2026-12-14.json").write_text(json.dumps({
+        "fitted_on": {"file": "copy.csv", "sha256": derived_data.sha256(built)},
+        "derived_from": {"file": "source.csv", "path": "source.csv", "sha256": derived_data.sha256(source)},
+        "step": UNMARK}), encoding="utf-8")
+    return {"sha256": derived_data.sha256(built)}
+
+
+@pytest.mark.parametrize("body", [
+    b"date,x\n2024-01-01,1\n",
+    b"date,x\r\n2024-01-01,1\r\n",                         # CRLF, as Excel writes on Windows
+    b"date,x\n2024-01-01,1",                               # no final newline
+    "date,r\u00e9gion\n2024-01-01,\u00cele\n".encode("utf-8"),
+    b'date,x\n2024-01-01,"a\rb"\n',                        # a lone CR inside a field
+    "date,x\n2024-01-01,a\ufeffb\n".encode("utf-8"),       # the same character later in the file
+    MARK + b"date,x\n1,2\n",                               # two marks: one comes off, one stays
+], ids=["lf", "crlf", "no-final-newline", "non-ascii", "lone-cr", "mark-inside", "two-marks"])
+def test_removing_the_mark_takes_off_exactly_one_mark_and_rebuilds_byte_for_byte(tmp_path, body):
+    source = MARK + body
+    built = derived_data.rebuild(source, UNMARK)
+    assert built == body.replace(b"\r\n", b"\n")           # only the mark gone (and CRLF as LF, as fingerprints read)
+    assert derived_data.rebuild(source, UNMARK) == built   # the same bytes every time
+    d = derived_data.check(tmp_path, _unmark_note(tmp_path, source))
+    assert d.problem is None and d.source["sha256"] == derived_data.sha256(source)
+    assert d.describe().endswith("without its byte-order mark")
+
+
+def test_removing_a_mark_that_isnt_there_is_refused_and_the_check_says_so(tmp_path):
+    """The step never strips a first character that isn't the mark."""
+    with pytest.raises(UserValueError, match="doesn't start with one"):
+        derived_data.rebuild(b"date,x\n1,2\n", UNMARK)
+    fp = _unmark_note(tmp_path, MARK + b"date,x\n1,2\n")
+    (tmp_path / "source.csv").write_bytes(b"date,x\n1,2\n")           # the mark is gone from the source
+    rec = json.loads((tmp_path / "data_derivation_2026-12-14.json").read_text(encoding="utf-8"))
+    rec["derived_from"]["sha256"] = derived_data.sha256(b"date,x\n1,2\n")
+    (tmp_path / "data_derivation_2026-12-14.json").write_text(json.dumps(rec), encoding="utf-8")
+    d = derived_data.check(tmp_path, fp)
+    assert d.source is None and "can't be run" in d.problem
+
+
+def test_a_changed_copy_or_source_fails_the_mark_check(tmp_path):
+    source = MARK + b"date,x\n1,2\n"
+    fp = _unmark_note(tmp_path, source)
+    assert "but the export was fitted on" in derived_data.check(tmp_path, {"sha256": "0" * 64}).problem
+    (tmp_path / "source.csv").write_bytes(MARK + b"date,x\n1,3\n")
+    assert "has changed" in derived_data.check(tmp_path, fp).problem
+
+
+def test_a_file_that_isnt_utf8_fails_the_check_safely(tmp_path):
+    fp = _unmark_note(tmp_path, MARK + b"date,x\n1,2\n")
+    bad = MARK + b"date,x\n1,\xff\n"
+    (tmp_path / "source.csv").write_bytes(bad)
+    rec = json.loads((tmp_path / "data_derivation_2026-12-14.json").read_text(encoding="utf-8"))
+    rec["derived_from"]["sha256"] = derived_data.sha256(bad)
+    (tmp_path / "data_derivation_2026-12-14.json").write_text(json.dumps(rec), encoding="utf-8")
+    assert "can't be run" in derived_data.check(tmp_path, fp).problem
+
+
+def test_business_cs_population_note_still_checks_out_with_the_second_step_added():
+    info = json.loads((C / "meridian_before" / "model_info.json").read_text(encoding="utf-8"))
+    d = derived_data.check(C / "meridian_before", info["data_fingerprint"])
+    assert d.problem is None and d.step == POPULATION
+    assert d.fitted_on["sha256"] == MERIDIAN_WEEKLY_SHA and d.source["sha256"] == WEEKLY_SHA
+    assert d.describe() == ("meridian_weekly.csv (a5d950579b22), which is weekly.csv (9646150f64c4) "
+                            "plus a constant population column (= 1)")

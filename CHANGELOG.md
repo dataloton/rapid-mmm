@@ -54,6 +54,67 @@ have the details. All data in the repo is synthetic.
 - **A readable Evidence column on phones.** On screens under 768 px, the
   dashboard's Evidence column keeps at least 35 characters a line while
   the table scrolls sideways. Before, it was a sliver about 107 px wide.
+- **One `rapid-mmm` command, and `rapid-mmm doctor`.** `rapid-mmm` on its
+  own lists its subcommands and where to start. `rapid-mmm doctor` says
+  what is installed, how, and whether the command is on PATH; lists each
+  engine and extra as ready, not installed (with the install command for
+  your installation) or one this Python or CPU can't run (with the
+  reason); and shows where the models, the experiment registry and the
+  user folder are. `--report` writes it to one file for an issue. The
+  older commands still work. See [docs/commands.md](docs/commands.md).
+- **`rapid-mmm start` and `rapid-mmm sample`.** `sample` shows the
+  bundled sample's four engines compared channel by channel, and its
+  evidence grades, with nothing fitted and no engine loaded. `start`
+  runs `doctor` in brief, then the sample, then says what to do next:
+  connect an AI app, or set up your own data. Each next step names a
+  `rapid-mmm` subcommand only once that subcommand exists.
+- **`rapid-mmm init`.** From one CSV and its column roles (flags, or
+  questions in a terminal), it writes a fit config for each of the four
+  engines and a `models.json`, all reading the same data by its full
+  path. It fits nothing. On regional data with no population column it
+  builds Meridian's file with population = 1 through
+  `rapid_mmm.derived_data` and writes the derivation note beside it, so
+  the same-data check can rebuild the file and show the four fits read
+  the same data; `--population` names a real one. A CSV with a
+  byte-order mark (Excel's "CSV UTF-8") is accepted: the four configs
+  read a copy without the mark, recorded the same way (a new
+  `remove_byte_order_mark` step in `rapid_mmm.derived_data`). It never
+  replaces a config without `--force`; with it, every file an earlier
+  `init` wrote is replaced or removed, and nothing else is.
+- **`rapid-mmm connect`.** Registers the server in Claude Desktop,
+  Claude Code or Cursor. It shows the app's config path, the entry before
+  and after and the servers it keeps, asks, copies the config to a dated
+  backup, then changes its one entry; `--print-only` changes nothing. An
+  entry under any name that already runs `rapid-mmm-server` (or
+  `meridian-mcp`) is updated, never joined by a duplicate. For Claude
+  Code it runs the documented `claude mcp add` and doesn't edit
+  `~/.claude.json`. `doctor` lists which apps are connected.
+- **`rapid-mmm check`, `health`, `report`, `dashboard` and `server`.**
+  The data check, the client report, the dashboard and the server under
+  the one name, running the same code as `rapid-mmm-diagnose`,
+  `rapid-mmm-report`, `rapid-mmm-dashboard` and `rapid-mmm-server`, which
+  stay installed. `health` is new on the command line: the verdict and
+  warnings of the `get_model_health` tool for every loaded model, or
+  every check for one. Each has three-part usage errors and ends with
+  what it made and the next step, except `server`, which prints nothing
+  on standard output because the app reads it. `check` exits with status
+  1 when the data are "not ready" (`rapid-mmm-diagnose` still exits 0),
+  and says plainly when a config's data file is gone. `init` now ends by
+  naming `rapid-mmm check`.
+- **Connection guides** for Claude Desktop, Claude Code, ChatGPT desktop
+  and Codex, and Google's Gemini tools, in `docs/guides/`, checked
+  against each platform's docs on 2026-12-14 and not yet tested end to
+  end. They install `rapid-mmm[diagnose]`, which the evidence grades
+  need.
+- **`start` and `sample` without the `diagnose` extra** show the
+  comparison, then say in three parts that the grades need the extra,
+  with the install command for this installation.
+- **The server is called `rapid-mmm` in every example** (the README said
+  `mmm`). An entry called `mmm` keeps working, and `connect` updates it
+  in place.
+- **`rapid-mmm doctor` names fit configs whose data file is gone.** For
+  each config beside your models it says when the CSV is no longer at the
+  path the config names, and how to point the configs at it again.
 
 ### Changed
 

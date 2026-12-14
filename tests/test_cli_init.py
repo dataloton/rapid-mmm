@@ -1,0 +1,393 @@
+"""`rapid-mmm init`: from one CSV and its column roles, the four engine
+configs and models.json, all reading the same data.
+
+A generator only: it writes files and fits nothing. Every config names the
+CSV by its full path (hb reads a relative path from the config's folder,
+the other engines from the working folder). Meridian needs a population
+per region: without a population column, init builds Meridian's file with
+population = 1 through rapid_mmm.derived_data and writes the derivation
+note beside it, so the same-data check can prove the four fits read the
+same data.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import csv
+import io
+import json
+import re
+from pathlib import Path
+
+import pytest
+
+from rapid_mmm import cli, derived_data, errors
+from rapid_mmm.cli import init
+from rapid_mmm.models import DEFAULT_DATA_DIR
+
+WEEKLY = (DEFAULT_DATA_DIR / "weekly.csv").read_bytes()
+ROLES = ["--date", "date", "--outcome", "revenue", "--geo", "geo",
+         "--channels", "tv_spend", "search_spend=paid_search", "social_spend", "--controls", "promo"]
+
+
+def call(*argv) -> tuple[int, str]:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        code = cli.main([str(a) for a in argv]) or 0
+    return code, out.getvalue()
+
+
+@pytest.fixture
+def data(tmp_path):
+    folder = tmp_path / "my data"            # a space, as real folders have
+    folder.mkdir()
+    csv = folder / "weekly.csv"
+    csv.write_bytes(WEEKLY)
+    return csv
+
+
+@pytest.fixture
+def made(data, tmp_path):
+    out = tmp_path / "models"
+    code, text = call("init", data, *ROLES, "--out", out)
+    assert code == 0, text
+    return {"out": out, "text": text, "csv": data,
+            "configs": {e: json.loads((out / "configs" / f"{e}.json").read_text(encoding="utf-8"))
+                        for e in init.ENGINES}}
+
+
+def test_it_writes_four_configs_and_models_json_and_fits_nothing(made):
+    out = made["out"]
+    assert sorted(p.name for p in (out / "configs").iterdir()) == [
+        "hb.json", "meridian.json", "pymc.json", "robyn.json"]
+    assert json.loads((out / "models.json").read_text(encoding="utf-8")) == {
+        "meridian": "meridian", "pymc": "pymc", "robyn": "robyn", "hb": "hb"}
+    for p in [out / "models.json", *(out / "configs").iterdir()]:
+        assert b"\r\n" not in p.read_bytes()
+    assert not any((out / e / "model_info.json").exists() for e in init.ENGINES)
+
+
+def test_three_engines_name_the_csv_by_its_full_path_and_the_same_roles(made):
+    for engine in ("pymc", "robyn", "hb"):
+        c = made["configs"][engine]
+        assert Path(c["csv_path"]).is_absolute() and Path(c["csv_path"]) == made["csv"].resolve()
+        assert (c["date_column"], c["target_column"], c["geo_column"]) == ("date", "revenue", "geo")
+        assert c["channel_columns"] == {"tv_spend": "tv", "search_spend": "paid_search",
+                                        "social_spend": "social"}
+        assert c["control_columns"] == ["promo"]
+
+
+def test_the_configs_carry_no_sampler_settings_so_each_engines_defaults_apply(made):
+    for c in made["configs"].values():
+        assert "sampling" not in c and "model_spec" not in c
+
+
+def test_each_engines_own_reader_accepts_its_config(made):
+    from rapid_mmm import hb_export, robyn_export
+    spec = hb_export.parse_hb_config(made["configs"]["hb"], made["out"] / "configs")
+    assert sorted(spec["channels"]) == ["paid_search", "social", "tv"]
+    assert Path(spec["csv_path"]).is_file()
+    rows, _ = robyn_export.read_national(made["configs"]["robyn"])
+    assert len(rows) == 104
+    robyn_export.parse_robyn_spec(made["configs"]["robyn"].get("model_spec"),
+                                  list(made["configs"]["robyn"]["channel_columns"]))
+
+
+def test_the_data_check_reads_the_hb_config(made):
+    pytest.importorskip("pandas")
+    from rapid_mmm.diagnose import checks
+    panel = checks.load(made["out"] / "configs" / "hb.json")
+    assert sorted(panel.channels) == ["paid_search", "social", "tv"]
+
+
+def test_without_a_population_column_meridian_gets_population_1_through_a_checked_derivation(made):
+    c = made["configs"]["meridian"]
+    fitted = Path(c["csv_path"])
+    assert fitted.is_absolute() and fitted.parent == (made["out"] / "meridian").resolve()
+    assert fitted != made["csv"].resolve()
+    lines = fitted.read_text(encoding="utf-8").splitlines()
+    assert lines[0].endswith(",population") and all(line.endswith(",1") for line in lines[1:])
+    assert c["coord_to_columns"] == {
+        "time": "date", "geo": "geo", "kpi": "revenue", "population": "population",
+        "controls": ["promo"], "media": ["tv_spend", "search_spend", "social_spend"],
+        "media_spend": ["tv_spend", "search_spend", "social_spend"]}
+    assert c["media_to_channel"] == c["media_spend_to_channel"] == {
+        "tv_spend": "tv", "search_spend": "paid_search", "social_spend": "social"}
+    # The same check compare_models runs: the note beside the file, the source
+    # found from it, and the file rebuilt byte for byte from the source.
+    checked = derived_data.check(fitted.parent, {"sha256": derived_data.sha256(fitted.read_bytes())})
+    assert checked is not None and checked.problem is None, checked
+    assert checked.source["sha256"] == derived_data.sha256(made["csv"].read_bytes())
+    assert "population was set to 1 for every region" in made["text"]
+    assert "--population" in made["text"]
+
+
+def test_the_derivation_check_fails_once_the_source_changes(made):
+    """The proof must be able to fail: a changed source no longer rebuilds the file."""
+    fitted = Path(made["configs"]["meridian"]["csv_path"])
+    made["csv"].write_bytes(WEEKLY.replace(b"6469.44", b"6469.45", 1))
+    checked = derived_data.check(fitted.parent, {"sha256": derived_data.sha256(fitted.read_bytes())})
+    assert checked.problem and "has changed" in checked.problem
+
+
+def test_with_a_population_column_meridian_reads_the_same_csv(data, tmp_path):
+    text = derived_data.add_constant_column(WEEKLY.decode("utf-8"), "people", 250000)
+    data.write_bytes(text.encode("utf-8"))
+    out = tmp_path / "models"
+    code, shown = call("init", data, *ROLES, "--population", "people", "--out", out)
+    assert code == 0
+    c = json.loads((out / "configs" / "meridian.json").read_text(encoding="utf-8"))
+    assert Path(c["csv_path"]) == data.resolve()
+    assert c["coord_to_columns"]["population"] == "people"
+    assert not (out / "meridian").exists()
+    assert "population was set to 1" not in shown
+
+
+def test_national_data_has_no_geo_and_no_derived_file(data, tmp_path):
+    out = tmp_path / "models"
+    roles = [r for r in ROLES if r not in ("--geo", "geo")]
+    assert call("init", data, *roles, "--out", out)[0] == 0
+    c = json.loads((out / "configs" / "meridian.json").read_text(encoding="utf-8"))
+    assert "geo" not in c["coord_to_columns"] and "population" not in c["coord_to_columns"]
+    assert Path(c["csv_path"]) == data.resolve() and not (out / "meridian").exists()
+    assert "geo_column" not in json.loads((out / "configs" / "hb.json").read_text(encoding="utf-8"))
+
+
+def test_it_ends_with_what_was_made_in_full_and_the_next_step(made):
+    lines = made["text"].strip().splitlines()
+    start = lines.index("Made:")
+    end = next(i for i in range(start + 1, len(lines)) if not lines[i].startswith("  "))
+    paths = [Path(line.split(": ", 1)[1]) for line in lines[start + 1:end]]
+    assert len(paths) == 7                         # 4 configs, models.json, Meridian's file, its note
+    assert all(p.is_absolute() and p.exists() for p in paths)
+    nxt = made["text"][made["text"].index("Next:"):]
+    assert str(made["out"] / "configs" / "hb.json") in nxt
+    assert set(re.findall(r"rapid-mmm ([a-z]+) ", nxt)) <= set(cli.SUBCOMMANDS)
+
+
+def refusal(*argv) -> errors.UserFacingError:
+    with pytest.raises(errors.UserFacingError) as e:
+        call(*argv)
+    return e.value
+
+
+def test_a_column_that_isnt_there_is_refused_with_the_columns_that_are(data, tmp_path):
+    out = tmp_path / "models"
+    e = refusal("init", data, "--date", "week", "--outcome", "revenue", "--channels", "tv_spend",
+                "--out", out)
+    assert "'week'" in e.what and "tv_spend" in e.next_step and "date" in e.next_step
+    assert not out.exists()                                # nothing half-written
+
+
+@pytest.mark.parametrize("roles, said", [
+    (["--date", "date", "--outcome", "revenue", "--channels", "tv_spend", "--controls", "tv_spend"],
+     "tv_spend"),
+    (["--date", "date", "--outcome", "revenue", "--channels", "tv_spend=x", "search_spend=x"], "'x'"),
+    (["--date", "date", "--outcome", "revenue", "--geo", "geo", "--channels", "tv_spend",
+      "--kpi-type", "revenue", "--population", "promo", "--controls", "promo"], "promo"),
+])
+def test_one_column_in_two_roles_or_one_name_for_two_channels_is_refused(data, tmp_path, roles, said):
+    e = refusal("init", data, *roles, "--out", tmp_path / "models")
+    assert said in e.what
+    assert not (tmp_path / "models").exists()
+
+
+def test_a_missing_or_empty_csv_is_refused(tmp_path):
+    e = refusal("init", tmp_path / "nope.csv", *ROLES)
+    assert str(tmp_path / "nope.csv") in e.what
+    empty = tmp_path / "empty.csv"
+    empty.write_bytes(b"date,revenue,tv_spend\n")
+    assert "no rows" in refusal("init", empty, "--date", "date", "--outcome", "revenue",
+                                "--channels", "tv_spend").what
+
+
+BOM = b"\xef\xbb\xbf"
+
+
+def rows(raw: bytes) -> list[dict]:
+    return list(csv.DictReader(io.StringIO(raw.decode("utf-8-sig"), newline="")))
+
+
+def checked(path: Path) -> derived_data.Derivation:
+    """The same-data check, run on a file init wrote and the note beside it."""
+    return derived_data.check(path.parent, {"sha256": derived_data.sha256(path.read_bytes())})
+
+
+def test_a_byte_order_mark_is_taken_off_in_a_copy_all_four_configs_read(data, tmp_path):
+    """Excel's "CSV UTF-8" starts with a byte-order mark, which Robyn's reader
+    takes as part of the first column's name. init writes a copy without it,
+    as a recorded derivation, and every config reads the copy."""
+    from rapid_mmm import robyn_export
+    data.write_bytes(BOM + WEEKLY)
+    roles = [r for r in ROLES if r not in ("--geo", "geo")]            # national: one data file
+    robyn = {"csv_path": str(data), "date_column": "date", "target_column": "revenue",
+             "channel_columns": {"tv_spend": "tv"}}
+    with pytest.raises(errors.UserValueError, match="no column 'date'"):   # why the copy is needed
+        robyn_export.read_national(robyn)
+    out = tmp_path / "models"
+    code, shown = call("init", data, *roles, "--out", out)
+    assert code == 0
+    copy = (out / "data" / "weekly.csv").resolve()
+    for engine in init.ENGINES:
+        c = json.loads((out / "configs" / f"{engine}.json").read_text(encoding="utf-8"))
+        assert Path(c["csv_path"]) == copy, engine
+    assert not copy.read_bytes().startswith(BOM)
+    assert rows(copy.read_bytes()) == rows(data.read_bytes()) and len(rows(copy.read_bytes())) == 1664
+    assert copy.read_bytes() == WEEKLY.replace(b"\r\n", b"\n")
+    d = checked(copy)
+    assert d.problem is None and d.source["sha256"] == derived_data.sha256(data.read_bytes())
+    assert d.step == {"kind": "remove_byte_order_mark"}
+    robyn_export.read_national({**robyn, "csv_path": str(copy)})       # Robyn reads the copy
+    assert "byte-order mark" in shown and str(copy) in shown
+    assert data.read_bytes() == BOM + WEEKLY                           # the original is untouched
+    data.write_bytes(BOM + WEEKLY.replace(b"6469.44", b"6469.45", 1))
+    assert "has changed" in checked(copy).problem                      # the check can fail
+
+
+def test_with_a_mark_and_no_population_meridians_file_is_derived_from_the_copy(data, tmp_path):
+    data.write_bytes(BOM + WEEKLY)
+    out = tmp_path / "models"
+    assert call("init", data, *ROLES, "--out", out)[0] == 0
+    copy = out / "data" / "weekly.csv"
+    meridian = Path(json.loads((out / "configs" / "meridian.json").read_text(encoding="utf-8"))["csv_path"])
+    assert meridian == (out / "meridian" / "meridian_weekly.csv").resolve()
+    d = checked(meridian)
+    assert d.problem is None
+    # Meridian's fit counts as fitted on the file the other three configs name.
+    assert d.source["sha256"] == derived_data.sha256(copy.read_bytes())
+    assert checked(copy).problem is None
+
+
+def test_a_windows_file_with_the_mark_and_crlf_checks_out(data, tmp_path):
+    data.write_bytes(BOM + WEEKLY.replace(b"\n", b"\r\n"))
+    out = tmp_path / "models"
+    assert call("init", data, *ROLES, "--out", out)[0] == 0
+    copy = out / "data" / "weekly.csv"
+    assert checked(copy).problem is None and rows(copy.read_bytes()) == rows(data.read_bytes())
+    assert checked(out / "meridian" / "meridian_weekly.csv").problem is None
+
+
+@pytest.mark.parametrize("marked", [True, False], ids=["its-own-copy-path", "an-earlier-copy"])
+def test_the_source_is_never_a_file_init_would_write_or_remove(tmp_path, marked):
+    """--force must not reach the user's data: a CSV sitting where init puts
+    its copy would be overwritten, or removed as an earlier run's file."""
+    out = tmp_path / "models"
+    source = tmp_path / "weekly.csv"
+    source.write_bytes(BOM + WEEKLY)
+    assert call("init", source, *ROLES, "--out", out)[0] == 0
+    inside = out / "data" / "weekly.csv"                   # an earlier run's copy (no mark)
+    if marked:
+        inside.write_bytes(BOM + WEEKLY)                   # or the user's own marked file, put there
+    before = inside.read_bytes()
+    e = refusal("init", inside, *ROLES, "--out", out, "--force")
+    assert str(inside.resolve()) in e.what and "--out" in e.next_step
+    assert inside.read_bytes() == before
+    assert (out / "configs" / "hb.json").is_file()         # nothing was cleared either
+
+
+def test_a_file_without_the_mark_gets_no_copy(made):
+    assert not (made["out"] / "data").exists() and "byte-order mark" not in made["text"]
+
+
+def files_in(folder: Path) -> list[str]:
+    return sorted(p.relative_to(folder).as_posix() for p in folder.rglob("*") if p.is_file())
+
+
+def test_force_leaves_no_file_from_the_earlier_run(data, tmp_path):
+    """Regional with a mark, then national without: the copy, Meridian's file
+    and both notes must go, and what init didn't write must stay."""
+    out = tmp_path / "models"
+    data.write_bytes(BOM + WEEKLY)
+    assert call("init", data, *ROLES, "--out", out)[0] == 0
+    assert len(files_in(out)) == 9          # 4 configs, models.json, copy + note, Meridian's file + note
+    (out / "meridian" / "model_info.json").write_text("{}", encoding="utf-8")        # a fit's export
+    (out / "meridian" / "data_derivation_2026-01-01.json").write_text(               # someone's own note
+        json.dumps({"script": "scripts/mine.py", "fitted_on": {"file": "model_info.json"}}), encoding="utf-8")
+    (out / "configs" / "arima.json").write_text("{}", encoding="utf-8")
+    data.write_bytes(WEEKLY)
+    roles = [r for r in ROLES if r not in ("--geo", "geo")]
+    assert call("init", data, *roles, "--out", out, "--force")[0] == 0
+    assert files_in(out) == [
+        "configs/arima.json", "configs/hb.json", "configs/meridian.json", "configs/pymc.json",
+        "configs/robyn.json", "meridian/data_derivation_2026-01-01.json", "meridian/model_info.json",
+        "models.json"]
+    assert not (out / "data").exists()
+
+
+def test_stale_files_are_refused_without_force_even_if_this_run_wouldnt_write_them(made):
+    for engine in init.ENGINES:
+        (made["out"] / "configs" / f"{engine}.json").unlink()
+    roles = [r for r in ROLES if r not in ("--geo", "geo")]
+    e = refusal("init", made["csv"], *roles, "--out", made["out"])
+    assert "meridian_weekly.csv" in e.what and "--force" in e.next_step
+    assert (made["out"] / "meridian" / "meridian_weekly.csv").is_file()
+
+
+def test_existing_files_are_never_overwritten_without_force(made):
+    cfg = made["out"] / "configs" / "hb.json"
+    cfg.write_text('{"mine": true}', encoding="utf-8")
+    e = refusal("init", made["csv"], *ROLES, "--out", made["out"])
+    assert "hb.json" in e.what and "--force" in e.next_step
+    assert cfg.read_text(encoding="utf-8") == '{"mine": true}'
+    assert call("init", made["csv"], *ROLES, "--out", made["out"], "--force")[0] == 0
+    assert "csv_path" in json.loads(cfg.read_text(encoding="utf-8"))
+
+
+def test_force_keeps_other_models_already_listed(made):
+    listed = made["out"] / "models.json"
+    listed.write_text('{"arima": "arima_run", "hb": "my_hb"}', encoding="utf-8")
+    assert call("init", made["csv"], *ROLES, "--out", made["out"], "--force")[0] == 0
+    assert json.loads(listed.read_text(encoding="utf-8")) == {
+        "arima": "arima_run", "hb": "my_hb", "meridian": "meridian", "pymc": "pymc", "robyn": "robyn"}
+
+
+def test_without_roles_and_without_a_terminal_it_says_which_flags_to_give(data, tmp_path, monkeypatch):
+    monkeypatch.setattr(init, "interactive", lambda: False)
+    e = refusal("init", data, "--out", tmp_path / "models")
+    assert "--date" in e.next_step and "--outcome" in e.next_step and "--channels" in e.next_step
+    assert "tv_spend" in e.next_step                       # the file's own columns
+
+
+def test_in_a_terminal_it_asks_for_each_role_and_offers_its_guess(data, tmp_path, monkeypatch):
+    asked = []
+    answers = iter(["", "", "", "", "tv_spend, search_spend=paid_search, social_spend", "promo"])
+
+    def ask(question: str) -> str:
+        asked.append(question)
+        return next(answers)
+    monkeypatch.setattr(init, "interactive", lambda: True)
+    monkeypatch.setattr(init, "ask", ask)
+    out = tmp_path / "models"
+    assert call("init", data, "--out", out)[0] == 0
+    assert len(asked) == 6 and "[date]" in asked[0] and "[revenue]" in asked[1] and "[geo]" in asked[2]
+    hb = json.loads((out / "configs" / "hb.json").read_text(encoding="utf-8"))
+    assert (hb["date_column"], hb["target_column"], hb["geo_column"]) == ("date", "revenue", "geo")
+    assert hb["channel_columns"]["search_spend"] == "paid_search" and hb["control_columns"] == ["promo"]
+
+
+def test_an_answer_that_isnt_a_column_is_asked_again(data, tmp_path, monkeypatch):
+    answers = iter(["wk", "date", "", "none", "", ""])
+    said = []
+    monkeypatch.setattr(init, "interactive", lambda: True)
+    monkeypatch.setattr(init, "ask", lambda q: (said.append(q), next(answers))[1])
+    out = tmp_path / "models"
+    assert call("init", data, "--out", out)[0] == 0
+    hb = json.loads((out / "configs" / "hb.json").read_text(encoding="utf-8"))
+    assert hb["date_column"] == "date" and "geo_column" not in hb
+    assert list(hb["channel_columns"]) == ["tv_spend", "search_spend", "social_spend"]   # the guess
+
+
+# ---------------------------------------------------------------- doctor
+
+def test_doctor_says_plainly_when_a_configs_csv_is_gone(made, monkeypatch):
+    from rapid_mmm.cli import doctor
+    monkeypatch.setattr(doctor, "_r_for_robyn", lambda: {"rscript": None, "fix": "install R"})
+    monkeypatch.delenv("MMM_MODELS", raising=False)
+    monkeypatch.setenv("MMM_DATA_DIR", str(made["out"]))
+    assert "no longer there" not in call("doctor")[1]
+    made["csv"].unlink()
+    out = call("doctor")[1]
+    for engine in ("pymc", "robyn", "hb"):
+        assert f"{engine}.json" in out
+    assert out.count("no longer there") >= 3 and str(made["csv"].resolve()) in out
+    assert "rapid-mmm init" in out                         # the way to point the configs at it again

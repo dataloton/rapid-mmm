@@ -1,0 +1,458 @@
+"""rapid-mmm connect: register the rapid-mmm server in an AI app.
+
+    rapid-mmm connect claude-desktop
+    rapid-mmm connect cursor --models C:\\results
+    rapid-mmm connect claude-code --print-only
+
+Where each app keeps its servers, as its own documentation gave it on
+2026-12-14 (docs/commands.md#connect has the links):
+
+- **Claude Desktop:** `claude_desktop_config.json` in
+  `~/Library/Application Support/Claude` (macOS), `%APPDATA%\\Claude`
+  (Windows) or `~/.config/Claude` (Linux); servers under `mcpServers`.
+- **Cursor:** `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project;
+  servers under `mcpServers`, a local one with `"type": "stdio"`.
+- **Claude Code:** the documented way is its own command, `claude mcp add`,
+  which stores a user-scope server in `~/.claude.json`. That file also
+  holds the app's own state, so connect runs the command and never edits
+  the file. `--project` writes `.mcp.json` in this folder, which the docs
+  give as a plain file.
+
+For a JSON config it: reads the file (and refuses one it can't read,
+leaving it alone); shows the path, the entry before and after, and the
+servers it keeps; asks; copies the file to a dated backup beside it, never
+over an earlier backup; then writes the file with only its own entry
+changed. `--print-only` stops after showing. `--config PATH` names the
+file when the app keeps it somewhere else.
+
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import sysconfig
+from datetime import date
+from pathlib import Path
+
+from ..errors import UserFileNotFoundError, UserRuntimeError, UserValueError
+from ..textfiles import write_text
+from .common import end_block, parser
+
+APPS = {"claude-desktop": "Claude Desktop", "claude-code": "Claude Code", "cursor": "Cursor"}
+DEFAULT_NAME = "rapid-mmm"                 # the name the connection guides use (docs/guides/)
+SERVER = "rapid-mmm-server"
+SERVER_COMMANDS = (SERVER, "meridian-mcp")  # meridian-mcp: the command's name before the rename, still installed
+CHECKED = "2026-12-14"                     # when each app's config location was last read in its own docs
+# Cursor: https://cursor.com/docs/context/mcp, which on that date redirected to
+# https://docs.grok.com/build/agents-window/mcp ("Grok Build"); that page still
+# gives ~/.cursor/mcp.json and .cursor/mcp.json, and "type": "stdio" as required.
+FIRST_QUESTION = "\"Compare the models\""
+
+
+# ---------------------------------------------------------------- seams the tests replace
+
+def interactive() -> bool:
+    return bool(sys.stdin and sys.stdin.isatty())
+
+
+def ask(question: str) -> str:
+    return input(question).strip()
+
+
+def home() -> Path:
+    return Path.home()
+
+
+def claude_program() -> str | None:
+    """Claude Code's own command, when it is on PATH."""
+    return shutil.which("claude")
+
+
+def run(cmd: list[str]) -> tuple[int, str]:
+    """Run another program; its exit status and what it printed."""
+    done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=120, check=False)
+    return done.returncode, (done.stdout + done.stderr).strip()
+
+
+def server_command() -> str:
+    """The full path of the rapid-mmm-server command. An app started from
+    the desktop doesn't share the terminal's PATH, so the bare name isn't
+    enough. Installed commands are in the scripts folder, not next to
+    Python (docs/learnings/testing.md)."""
+    name = SERVER + (".exe" if os.name == "nt" else "")
+    beside = Path(sysconfig.get_path("scripts")) / name
+    if beside.is_file():
+        return str(beside)
+    found = shutil.which(SERVER)
+    if found:
+        return str(Path(found).resolve())
+    raise UserFileNotFoundError(
+        what=f"rapid-mmm connect couldn't find the {SERVER} command to give the app.",
+        why=(f"it isn't in this Python's scripts folder ({beside.parent}) or on PATH, which is "
+             "what happens when rapid-mmm runs from a source folder without being installed."),
+        next_step="install rapid-mmm (rapid-mmm doctor shows how it is installed), then run this again.")
+
+
+# ---------------------------------------------------------------- where, and what
+
+def config_path(app: str, *, project: bool = False, platform: str | None = None,
+                env: dict | None = None, home: Path | None = None) -> Path:
+    """The JSON file the app reads its servers from."""
+    platform = platform or sys.platform
+    env = os.environ if env is None else env
+    base = home or globals()["home"]()
+    if project:
+        return Path.cwd() / (".mcp.json" if app == "claude-code" else Path(".cursor") / "mcp.json")
+    if app == "cursor":
+        return base / ".cursor" / "mcp.json"
+    if app == "claude-desktop":
+        if platform == "darwin":
+            folder = base / "Library" / "Application Support" / "Claude"
+        elif platform == "win32":
+            folder = Path(env.get("APPDATA") or base / "AppData" / "Roaming") / "Claude"
+        else:
+            folder = Path(env.get("XDG_CONFIG_HOME") or base / ".config") / "Claude"
+        return folder / "claude_desktop_config.json"
+    return base / ".claude.json"           # Claude Code's own file: backed up, never edited
+
+
+def models_env(models: Path | None) -> dict[str, str]:
+    """The environment that points the server at the user's models."""
+    if models is None:
+        return {}
+    path = Path(models)
+    if path.is_dir():
+        return {"MMM_DATA_DIR": str(path.resolve())}
+    if path.is_file():
+        return {"MMM_MODELS": str(path.resolve())}
+    raise UserFileNotFoundError(
+        what=f"rapid-mmm connect couldn't find the models at {path}.",
+        why="--models takes the folder that holds the model exports, or a models.json file, and nothing is at that path.",
+        next_step="check the path, or leave --models out to connect with the bundled sample models.")
+
+
+def entry(app: str, models: Path | None) -> dict:
+    """The server's entry in the app's config."""
+    out: dict = {"type": "stdio"} if app == "cursor" else {}
+    out["command"] = server_command()
+    env = models_env(models)
+    if env:
+        out["env"] = env
+    return out
+
+
+def read_config(path: Path) -> dict:
+    """The config as it is, {} when the file isn't there yet. Refuses a
+    file it can't read: it is never overwritten on a guess."""
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError) as exc:
+        raise UserValueError(
+            what=f"the app's config {path} isn't JSON rapid-mmm can read ({exc}).",
+            why="connect changes one entry and keeps the rest, which it can only do for a file it can read.",
+            next_step="fix the file in a text editor (or move it aside to start a new one), then run this again; "
+                      "--print-only shows the entry to add by hand.") from None
+    if not isinstance(data, dict):
+        raise UserValueError(
+            what=f"the app's config {path} isn't a JSON object.",
+            why="the app reads its servers from an object with an mcpServers key.",
+            next_step="fix the file in a text editor, then run this again; --print-only shows the entry to add by hand.")
+    if not isinstance(data.get("mcpServers", {}), dict):
+        raise UserValueError(
+            what=f"in the app's config {path}, mcpServers isn't an object of server name to entry.",
+            why="connect adds its entry to that object and keeps the others, and can't tell what is there.",
+            next_step="fix the file in a text editor, then run this again; --print-only shows the entry to add by hand.")
+    return data
+
+
+def is_server(entry) -> bool:
+    """Whether a config entry starts the rapid-mmm server, whatever the
+    entry is called: its command, or one of its arguments (`uvx --from
+    rapid-mmm rapid-mmm-server`), is the server command under its present
+    or its old name, with or without a folder and `.exe`."""
+    if not isinstance(entry, dict):
+        return False
+    args = entry.get("args") if isinstance(entry.get("args"), list) else []
+    for word in [entry.get("command"), *args]:
+        if not isinstance(word, str):
+            continue
+        base = word.replace("\\", "/").rsplit("/", 1)[-1].lower()
+        for ending in (".exe", ".cmd"):
+            base = base.removesuffix(ending)
+        if base in SERVER_COMMANDS:
+            return True
+    return False
+
+
+def same_server(servers: dict, name: str | None) -> list[str]:
+    """Other entries that start the rapid-mmm server (the README once called it "mmm")."""
+    return [k for k, v in servers.items() if k != name and is_server(v)]
+
+
+def choose_name(servers: dict, asked: str | None, where: str) -> tuple[str, bool]:
+    """The entry to write, and whether it is an existing entry under another
+    name. A name given with --name is used as it is. Otherwise an entry
+    that already runs the server is updated rather than joined by a second
+    one, which would show the app every tool twice."""
+    if asked:
+        return asked, False
+    if DEFAULT_NAME in servers:
+        return DEFAULT_NAME, False
+    twins = same_server(servers, None)
+    if len(twins) > 1:
+        quoted = ", ".join(f'"{t}"' for t in twins)
+        raise UserValueError(
+            what=f"{where} already runs the rapid-mmm server under more than one name: {quoted}.",
+            why="connect updates the entry that is there rather than add another, and can't tell which of these you use.",
+            next_step=(f"say which to update with --name, e.g. --name {twins[0]}, and remove the other from "
+                       "the app's config by hand; or give a new name with --name to add one more."))
+    return (twins[0], True) if twins else (DEFAULT_NAME, False)
+
+
+def connected() -> list[dict]:
+    """For doctor: each app's user config and the entries in it that run
+    the rapid-mmm server. Read-only, and never an error: a config that
+    isn't there or can't be read has no entries."""
+    rows = []
+    for app, label in APPS.items():
+        path = config_path(app)
+        try:
+            servers = json.loads(path.read_text(encoding="utf-8-sig")).get("mcpServers")
+        except (OSError, ValueError, AttributeError):
+            servers = None
+        names = same_server(servers, None) if isinstance(servers, dict) else []
+        rows.append({"app": app, "label": label, "path": str(path), "there": path.is_file(), "names": names})
+    return rows
+
+
+def backup_path(path: Path) -> Path:
+    """A dated name beside the file that no earlier backup has."""
+    stem = f"{path.name}.backup-{date.today().isoformat()}"
+    candidate, n = path.with_name(stem), 1
+    while candidate.exists():
+        n += 1
+        candidate = path.with_name(f"{stem}-{n}")
+    return candidate
+
+
+def confirm(question: str, yes: bool, print_only_hint: str) -> bool:
+    if yes:
+        return True
+    if not interactive():
+        raise UserValueError(
+            what="rapid-mmm connect needs a yes before it changes an app's config, and there is nobody to ask.",
+            why="it was started by another program, not typed in a terminal.",
+            next_step=f"add --yes to make the change shown above, or --print-only to {print_only_hint}.")
+    return ask(f"{question} [y/N]: ").lower() in ("y", "yes")
+
+
+def _json(value) -> str:
+    return json.dumps(value, indent=2)
+
+
+def _indent(text: str, by: str = "    ") -> str:
+    return "\n".join(by + line for line in text.splitlines())
+
+
+# ---------------------------------------------------------------- a JSON config
+
+def connect_json(app: str, path: Path, asked: str | None, new: dict, *, print_only: bool, yes: bool) -> int:
+    label = APPS[app]
+    data = read_config(path)
+    servers = data.get("mcpServers", {})
+    name, existing = choose_name(servers, asked, f"the app's config {path}")
+    old = servers.get(name)
+    others = [k for k in servers if k != name]
+    restart = (f"quit {label} completely and start it again, then ask it: {FIRST_QUESTION}"
+               if app != "claude-code" else f"start Claude Code in this folder and ask it: {FIRST_QUESTION}")
+
+    print(f"{label} reads its servers from: {path}" + ("" if path.exists() else "  (not there yet)"))
+    if old == new:
+        print(f"The server \"{name}\" is already there, exactly as it would be written.")
+        print()
+        print(end_block([], restart, nothing="nothing: it was already connected"))
+        return 0
+    if existing:
+        print(f"This file already runs the rapid-mmm server as \"{name}\". That entry is updated, "
+              "rather than a second one added, which would show the app every tool twice. "
+              f"To add a separate entry instead, give it a name with --name (e.g. --name {DEFAULT_NAME}).")
+    print(f"Server \"{name}\", now:")
+    print(_indent(_json(old) if old is not None else "(not there)"))
+    print(f"Server \"{name}\", after:")
+    print(_indent(_json(new)))
+    print("Other servers, kept as they are: " + (", ".join(others) if others else "none"))
+    print("Everything else in the file is kept as it is.")
+    twins = same_server(servers, name)
+    if twins:
+        quoted = ", ".join(f'"{t}"' for t in twins)
+        print(f"Note: this file also runs the rapid-mmm server as {quoted}. That entry is kept, so "
+              "the app would show every tool twice. To update it instead, answer no and run this "
+              f"with --name {twins[0]}; or remove it from the file by hand afterwards.")
+    print()
+    if print_only:
+        print(f"To do it by hand, put this under \"mcpServers\" in that file:")
+        print(_indent(_json({name: new})))
+        print()
+        print(end_block([], f"run it without --print-only to make the change, then {restart}",
+                        nothing="nothing: --print-only"))
+        return 0
+    question = (f"Update the entry \"{name}\" in {path}?" if old is not None
+                else f"Add the entry \"{name}\" to {path}?")
+    if not confirm(question, yes, "see the entry and add it by hand"):
+        print(end_block([], "run it again and answer y, or use --print-only to add the entry by hand",
+                        nothing="nothing: you answered no"))
+        return 0
+
+    made = []
+    if path.exists():
+        backup = backup_path(path)
+        shutil.copy2(path, backup)
+        if backup.read_bytes() != path.read_bytes():
+            raise UserRuntimeError(
+                what=f"the backup of {path} doesn't match the file, so nothing was changed.",
+                why=f"the copy at {backup} differs from the original, which a full disk or another program writing the file can cause.",
+                next_step="close the app, check the disk has room, and run this again.")
+        made.append(("Backup of the config as it was", backup))
+    updated = {**data, "mcpServers": {**{k: v for k, v in servers.items() if k != name}, name: new}}
+    if old is not None:                    # an entry of ours keeps its place in the file
+        updated["mcpServers"] = {k: (new if k == name else v) for k, v in servers.items()}
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text(path, _json(updated) + "\n")
+    made.insert(0, (f"{label} config, with the server \"{name}\"", path))
+    print(end_block(made, restart))
+    return 0
+
+
+# ---------------------------------------------------------------- Claude Code, through its own command
+
+def claude_command(program: str, name: str, new: dict) -> list[str]:
+    """`claude mcp add [options] <name> -- <command>`. An option stands
+    between --env and the name, or the name is read as one more KEY=value."""
+    cmd = [program, "mcp", "add", "--scope", "user"]
+    for key, value in (new.get("env") or {}).items():
+        cmd += ["--env", f"{key}={value}"]
+    return [*cmd, "--transport", "stdio", name, "--", new["command"]]
+
+
+def user_servers(state: Path) -> dict:
+    """The user-scope servers in Claude Code's own file, read only, to see
+    whether the server is already there. {} when the file can't be read:
+    the claude command then says what it finds."""
+    try:
+        servers = json.loads(state.read_text(encoding="utf-8")).get("mcpServers")
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return servers if isinstance(servers, dict) else {}
+
+
+def connect_claude_code(asked: str | None, new: dict, *, print_only: bool, yes: bool) -> int:
+    program = claude_program()
+    state = config_path("claude-code")
+    servers = user_servers(state)
+    name, existing = choose_name(servers, asked, f"Claude Code's file {state}")
+    there = name in servers
+
+    def steps(prog: str) -> list[list[str]]:
+        remove = [[prog, "mcp", "remove", "--scope", "user", name]] if there else []
+        return [*remove, claude_command(prog, name, new)]
+
+    print("Claude Code registers a server with its own command, which keeps it in "
+          f"{state} for every project. rapid-mmm runs that command and doesn't edit the file.")
+    if existing:
+        print(f"That file already runs the rapid-mmm server as \"{name}\". That entry is updated, "
+              "rather than a second one added, which would show Claude Code every tool twice. "
+              f"To add a separate entry instead, give it a name with --name (e.g. --name {DEFAULT_NAME}).")
+    if there:
+        print(f"Server \"{name}\", now:")
+        print(_indent(_json(servers[name])))
+        print("Claude Code has no command to change an entry, so it is removed and added again. "
+              "No other server is touched.")
+    twins = same_server(servers, name)
+    if twins:
+        quoted = ", ".join(f'"{t}"' for t in twins)
+        print(f"Note: that file also runs the rapid-mmm server as {quoted}; that entry is kept.")
+    print("The command:" if not there else "The commands:")
+    for cmd in steps("claude"):
+        print(f"    {' '.join(cmd)}")
+    print()
+    if print_only:
+        print(end_block([], "run that yourself, then check with: claude mcp list",
+                        nothing="nothing: --print-only"))
+        return 0
+    if program is None:
+        raise UserFileNotFoundError(
+            what="rapid-mmm connect couldn't find Claude Code's command, claude, on PATH.",
+            why="it registers the server by running claude mcp add, the way Claude Code documents.",
+            next_step=("install Claude Code or open a terminal where claude works and run this again; "
+                       "or use --print-only for the command to run yourself; or --project to write "
+                       ".mcp.json in this folder instead."))
+    if not confirm("Run it?", yes, "get the command to run yourself"):
+        print(end_block([], "run it again and answer y, or use --print-only for the command",
+                        nothing="nothing: you answered no"))
+        return 0
+    made = []
+    if state.is_file():
+        backup = backup_path(state)
+        shutil.copy2(state, backup)
+        made.append(("Backup of Claude Code's file as it was", backup))
+    for cmd in steps(program):
+        code, said = run(cmd)
+        if code != 0:
+            break
+    if code != 0:
+        raise UserRuntimeError(
+            what=(f"Claude Code's command didn't register the server (claude {' '.join(cmd[1:4])}, "
+                  f"exit status {code})."),
+            why=f"it said: {said or 'nothing'}.",
+            next_step=(f"if a server called {name} is already there, see it with claude mcp get {name}, "
+                       f"remove it with claude mcp remove {name}, and run this again; or choose another "
+                       "name with --name."
+                       + (f" The file as it was is at {made[0][1]}." if made else "")))
+    made.insert(0, (f"Claude Code's file, with the server \"{name}\" (written by claude)", state))
+    print(end_block(made, f"check it with: claude mcp list, then ask Claude Code: {FIRST_QUESTION}"))
+    return 0
+
+
+# ---------------------------------------------------------------- the command
+
+def main(argv: list[str] | None = None) -> int:
+    p = parser("connect", "Register the rapid-mmm server in an AI app: Claude Desktop, Claude Code or "
+                          "Cursor. Shows the change and asks before making it; backs the config up first.",
+               "rapid-mmm connect claude-desktop --print-only")
+    p.add_argument("app", help="claude-desktop, claude-code or cursor")
+    p.add_argument("--print-only", action="store_true", help="show what would change and change nothing")
+    p.add_argument("--yes", action="store_true", help="make the change without asking")
+    p.add_argument("--models", metavar="PATH",
+                   help="your models: the folder of exports, or a models.json (default: the bundled sample)")
+    p.add_argument("--name", help=f"the server's name in the app (default: {DEFAULT_NAME}, or the name of "
+                                  "an entry that already runs the server, which is then updated)")
+    p.add_argument("--project", action="store_true",
+                   help="for claude-code and cursor: this folder's config (.mcp.json, .cursor/mcp.json), not the user's")
+    p.add_argument("--config", metavar="PATH", help="the app's config file, when it isn't in the documented place")
+    a = p.parse_args(argv)
+
+    if a.app not in APPS:
+        raise UserValueError(
+            what=f"rapid-mmm connect doesn't know the app {a.app!r}.",
+            why="it knows where three apps keep their servers, each checked against the app's own documentation.",
+            next_step=(f"use one of: {', '.join(APPS)}. For another app, rapid-mmm connect claude-desktop "
+                       "--print-only shows the entry most apps take under mcpServers."))
+    if a.project and a.app == "claude-desktop":
+        raise UserValueError(
+            what="--project doesn't apply to Claude Desktop.",
+            why="Claude Desktop has one config for the whole computer; only Claude Code and Cursor read one from a project folder.",
+            next_step="leave --project out.")
+    new = entry(a.app, Path(a.models) if a.models else None)
+    if a.app == "claude-code" and not (a.project or a.config):
+        return connect_claude_code(a.name, new, print_only=a.print_only, yes=a.yes)
+    path = Path(a.config) if a.config else config_path(a.app, project=a.project)
+    return connect_json(a.app, path.resolve() if path.exists() else path.absolute(), a.name, new,
+                        print_only=a.print_only, yes=a.yes)

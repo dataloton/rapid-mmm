@@ -158,7 +158,7 @@ both refuse to install those pairs together
 **Connect it to Claude Code:**
 
 ```powershell
-claude mcp add mmm -- C:\path\to\.venv\Scripts\rapid-mmm-server.exe
+claude mcp add rapid-mmm -- C:\path\to\.venv\Scripts\rapid-mmm-server.exe
 ```
 
 **Or Claude Desktop**, in `claude_desktop_config.json`:
@@ -166,12 +166,25 @@ claude mcp add mmm -- C:\path\to\.venv\Scripts\rapid-mmm-server.exe
 ```json
 {
   "mcpServers": {
-    "mmm": {
+    "rapid-mmm": {
       "command": "C:\\path\\to\\.venv\\Scripts\\rapid-mmm-server.exe"
     }
   }
 }
 ```
+
+**Or let Rapid MMM do it:** `rapid-mmm connect claude-desktop` (or
+`claude-code`, or `cursor`) shows the change, asks, backs the app's
+config up and adds the server; `--print-only` changes nothing
+([connect](docs/commands.md#connect)).
+
+Step-by-step guides for each app, with what to check when it doesn't
+work: [Claude Desktop](docs/guides/claude-desktop.md) ·
+[Claude Code](docs/guides/claude-code.md) ·
+[ChatGPT desktop and Codex](docs/guides/chatgpt.md) ·
+[Gemini tools (Antigravity)](docs/guides/gemini.md). The guides install
+`rapid-mmm[diagnose]`, which adds the evidence grades and the data check
+to the server's tools.
 
 ### Where Rapid MMM keeps your files
 
@@ -267,7 +280,8 @@ there, give the full path.
    [Engines](docs/engines.md) gives the config and command for each.
 4. **Point the server at the exports.** Set `MMM_DATA_DIR` to the
    export folder, for example
-   `claude mcp add mmm -e MMM_DATA_DIR=C:\path\to\results -- ...`, or an
+   `rapid-mmm connect claude-code --models C:\path\to\results` (or
+   `claude mcp add --env MMM_DATA_DIR=C:\path\to\results --transport stdio rapid-mmm -- ...`), or an
    `"env"` entry in the Desktop config.
    [Several models](docs/engines.md#several-models) loads more than one.
 

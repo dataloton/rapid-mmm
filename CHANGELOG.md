@@ -125,6 +125,9 @@ have the details. All data in the repo is synthetic.
   through `~/.grok/config.toml`, and where it logs. Written from xAI's
   docs as read on 2026-12-14; I haven't run it. Grok in the cloud can't
   reach a server on your computer.
+- **"Which AI apps work" in the README:** one table of the apps that can
+  start Rapid MMM on your computer, with each guide, and the ones that
+  need a hosted version, which doesn't exist yet.
 - **`start` and `sample` without the `diagnose` extra** show the
   comparison, then say in three parts that the grades need the extra,
   with the install command for this installation.

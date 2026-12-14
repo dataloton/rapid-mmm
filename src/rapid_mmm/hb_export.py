@@ -81,6 +81,7 @@ from .experiment_config import (
 from .experiment_config import flag as _flag
 from .health_rules import fit_checks as _checks
 from .health_rules import rhat_summary as shared_rhat_summary
+from .textfiles import write_text
 
 SATURATIONS = ("logistic", "hill")
 MIN_PYMC = (5, 10)
@@ -1203,7 +1204,7 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
         from .priors import enforce, hb_prior_check
         report = hb_prior_check(data, seed=int(spec["sampling"]["seed"]))
         out.mkdir(parents=True, exist_ok=True)
-        (out / "prior_check.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        write_text(out / "prior_check.json", json.dumps(report, indent=1) + "\n")
         enforce(report)
     model = build_model(data)
     stats: dict = {}
@@ -1214,8 +1215,7 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
     meta = {"engine": _engine(), "config": config,
             "base_dir": relative_base_dir(base_dir, out),
             "diagnostics": diag, "data_fingerprint": data_fingerprint(spec["csv_path"])}
-    (out / "meta.json").write_text(json.dumps(meta, indent=2, default=str) + "\n",
-                                   encoding="utf-8")
+    write_text(out / "meta.json", json.dumps(meta, indent=2, default=str) + "\n")
     return out
 
 

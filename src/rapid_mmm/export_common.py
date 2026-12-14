@@ -11,6 +11,7 @@ import math
 from pathlib import Path
 
 from .errors import InternalError, UserValueError
+from .textfiles import open_text, write_text
 
 DEFAULT_MULTIPLIERS = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
 MROI_MULTIPLIER = 1.01
@@ -124,7 +125,7 @@ def stamp_fingerprint(out_dir: str | Path, csv_path: str | Path) -> None:
     info_path = Path(out_dir) / "model_info.json"
     info = json.loads(info_path.read_text(encoding="utf-8"))
     info["data_fingerprint"] = data_fingerprint(csv_path)
-    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    write_text(info_path, json.dumps(info, indent=2) + "\n")
 
 
 def spend_columns(config: dict) -> tuple[str, dict[str, str]]:
@@ -199,7 +200,7 @@ def stamp_spend_range(out_dir: str | Path, config: dict,
         info["spend_range_geo"] = rng["geo"]
     info["spend_range_weeks"] = ("training weeks only (holdout excluded)" if exclude
                                  else "every week of the data")
-    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    write_text(info_path, json.dumps(info, indent=2) + "\n")
 
 
 def carryover_entry(convention: str, decay_function: str, values, *, n_lags: int | None,
@@ -276,7 +277,7 @@ def regrade_status(export_dir: str | Path, *, date: str, reason: str = STATUS_RE
             "new_verdict": replace(res, health=fixed).model_health()["verdict"]}
     fixed["regraded"] = list(health.get("regraded") or []) + [note]
     info["health"] = fixed
-    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(p, json.dumps(info, indent=2) + "\n")
     return note
 
 
@@ -301,7 +302,7 @@ def carry_forward(out_dir: str | Path, previous: dict | None) -> list[str]:
         if k in previous:
             info[k] = previous[k]
             kept.append(k)
-    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    write_text(info_path, json.dumps(info, indent=2) + "\n")
     return kept
 
 
@@ -331,8 +332,7 @@ def write_export(export: dict, out_dir: str | Path,
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "model_info.json").write_text(
-        json.dumps(export["model_info"], indent=2) + "\n", encoding="utf-8")
+    write_text(out / "model_info.json", json.dumps(export["model_info"], indent=2) + "\n")
     summary_cols = ["channel", "spend", "incremental_outcome", "roi", "mroi"]
     if any("switch_off_roi" in r for r in export["channel_summary"]):
         summary_cols += SWITCH_OFF_COLUMNS
@@ -392,7 +392,7 @@ def _adjust_baseline_for_interactions(out: Path) -> None:
     info.setdefault("notes", {})["interactions"] = (
         "Interaction lift supplied separately; not estimated by the model. "
         "Baseline reduced by the same amount so totals still add up.")
-    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    write_text(info_path, json.dumps(info, indent=2) + "\n")
 
 
 OPTIONAL = {"geo", "source", "flags", "estimated_from", "switch_off_outcome",
@@ -405,7 +405,7 @@ SWITCH_OFF_COLUMNS = ["switch_off_outcome", "switch_off_roi", "switch_off_mroi"]
 def _write_rows(path: Path, header: list[str], rows: list[dict]) -> None:
     if any(r.get("geo") for r in rows):
         header = [*header, "geo"]
-    with path.open("w", newline="", encoding="utf-8") as f:
+    with open_text(path) as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(header)
         for r in rows:

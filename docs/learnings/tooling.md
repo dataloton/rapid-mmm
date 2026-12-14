@@ -584,6 +584,7 @@ So the README writes `\$`, and a hatch-fancy-pypi-readme substitution
 turns every `\$` into `\\$` for PyPI only. `tests/test_packaging.py`
 fails on any unescaped dollar in the README's prose or in the docs it
 links to, and on any dollar on the PyPI text that isn't `\\$`.
+
 ## MCP tool errors reach the client only as ToolError
 
 *2026-12-13, v0.11.3.* In the v0.12 readiness audit, 21 of 29 bad tool
@@ -727,6 +728,66 @@ there and see if it really fails.
 folder in the user folder would mix their records. Sample A keeps
 0.11's `experiments/`, and business C gets `business_c/experiments/`
 beside it.
+
+## Every text write goes through one helper
+
+*2026-12-13, v0.12.* The two tuned hb JSON files (`model_info.json`,
+`hb_model/meta.json`) were CRLF in my working copy. Git would have stored
+them as LF, so the bytes in the repository differed from the bytes on my
+disk. The cause was in the package: on Windows, `Path.write_text` and
+`open(..., "w")` turn every `\n` into CRLF unless they're given
+`newline="\n"`. 23 writers didn't pass it.
+
+- Every text write now goes through `rapid_mmm.textfiles`:
+  `write_text(path, text)` and `open_text(path)` write UTF-8 with LF.
+  `tests/test_text_writes.py` parses the package and fails on any
+  `.write_text()`, text-mode `open(..., "w"/"a"/"x"/"+")`, csv writer or
+  `to_csv` that doesn't go through them or set `lineterminator="\n"`.
+  Before the change, the scan listed 39 sites.
+- Only new writes change. Existing registry records and exports are never
+  rewritten to convert them. The two hb files were rewritten as LF before
+  their first commit, so the committed bytes are the ones on disk.
+- Old CRLF files still verify:
+  - `export_common.data_fingerprint` and `derived_data.sha256` normalise
+    CRLF to LF;
+  - a run record's 8-character name is hashed once, from the text it was
+    written with, and nothing hashes the file again;
+  - the registry's move out of the package compares each copy with its
+    own original, byte for byte.
+
+  Tests load a CRLF copy of a committed registry record and of a run
+  record, check that each reads the same as the LF copy, and check that
+  the registry record moves unchanged. A planted move that rewrote line
+  endings was caught by the move's own checksum.
+- `.gitattributes` already fixed `eol=lf` for csv, json, md, py and txt,
+  which overrides `core.autocrlf`. A checkout with autocrlf=true and one
+  with autocrlf=false gave the same bytes for all 612 files. A wheel built
+  from the Windows checkout ships the same bytes as both checkouts for
+  all 51 packaged sample files. npz, ttf, xlsx, gif, pdf and pkl are now
+  marked `binary` by name rather than left to git's guess, and
+  `tests/test_line_endings.py` checks the attributes and that no tracked
+  or staged data CSV or JSON (`git ls-files`, what a commit would hold)
+  has CRLF on disk. Untracked files are out of scope until added. The originals under
+  `data/business_e/source/` keep their received bytes (`-text`).
+
+## Pin the PyPI page's images and links to the release tag
+
+*2026-12-14, v0.12.* hatch-fancy-pypi-readme rewrote the README's
+relative images and links to `main`, so a release's PyPI page would show
+whatever `main` held later, and an image renamed or removed after the
+release would break it. Every substitution now names the tag `v` + the
+version (raw.githubusercontent.com for images, `blob/<tag>/` for links,
+`blob/<tag>/README.md#…` for anchors and the Mermaid stand-in).
+`tests/test_packaging.py` checks two things: the tag in each
+substitution equals the package version, and every link to a file in the
+repository in the rewritten README names that tag. Links to GitHub's own
+pages (CI badge, issues, Discussions, the clone URL) have no ref and are
+skipped.
+
+The tag is bumped with the version (RELEASING.md, step 2). It exists
+before PyPI shows the page, because `publish.yml` builds only once the
+GitHub release is published. Before tagging, the URLs don't resolve, so a
+local preview shows broken images.
 
 ## A sample's report run is a dated file it points to
 

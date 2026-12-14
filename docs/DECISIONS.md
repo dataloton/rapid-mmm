@@ -876,6 +876,10 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Why:** v0.12 had put the check first, so the guard and gate tests failed wherever hb isn't installed (CI installs `.[dev,report]`). hb installs on Python 3.15 (PyMC 6.5.0, numba 0.68.1), so a skip on 3.15 would have been wrong.
 - **Where:** `hb_export.main_fit`, `hb_export.fit`; test `test_install_command.py::test_the_hb_fit_command_names_the_hb_extra_before_any_fitting`.
 
+### CI runs Python 3.12 to 3.15, and the core tests may not skip (2026-12-13)
+- **Decision:** the test and smoke matrices cover 3.12, 3.13, 3.14 and 3.15. pytest runs with `-rs`, and `REQUIRE_CORE=1` fails any skip whose reason isn't on `ALLOWED_SKIPS` in `tests/conftest.py`: an engine extra that isn't installed, an opt-in fit, a git-ignored file, and a few other listed cases.
+- **Why:** the core tests must actually run on 3.14 and 3.15, not skip there unnoticed.
+
 ### A check that can't be done never raises a grade (2026-12-13)
 - **Decision:** a grading component or check that isn't assessed caps the grade where weak measured evidence would, and "set by" names it as "<check> not assessed: <why>". The caps:
   - agreement (excluded data, one healthy engine, no fingerprint) → C, was B;

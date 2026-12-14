@@ -32,6 +32,7 @@ from .calibrate import pull_for_fit, stamp
 from .errors import UserValueError, require_extra, user_message
 from .health_rules import apply_standard
 from .history import record_run
+from .textfiles import write_text
 from .export_common import (  # noqa: F401  (re-exported for existing imports)
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
@@ -761,7 +762,7 @@ def regrade_export(export_dir: str | Path, *, date: str, reason: str = REGRADE_R
             "original_verdict": before, "new_verdict": after}
     fixed["regraded"] = list(health.get("regraded") or []) + [note]
     info["health"] = fixed
-    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(p, json.dumps(info, indent=2) + "\n")
     return note
 
 

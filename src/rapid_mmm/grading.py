@@ -24,6 +24,7 @@ from typing import Mapping
 from . import grades, knowledge, registry
 from .errors import UserFileNotFoundError, UserValueError
 from .health_rules import sampler_checks
+from .textfiles import write_text
 
 RULES = "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)"
 MEDIATOR_SHARE = 0.20            # decision 10
@@ -612,10 +613,10 @@ def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], ou
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     text = json.dumps(res, indent=1, default=float) + "\n"
-    (out / "grades.json").write_text(text, encoding="utf-8", newline="\n")
+    write_text(out / "grades.json", text)
     written = json.loads(text)
     summary = grades.summary_markdown(written)
-    (out / "grades_summary.md").write_text(summary, encoding="utf-8", newline="\n")
+    write_text(out / "grades_summary.md", summary)
     return written, summary
 
 

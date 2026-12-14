@@ -38,6 +38,7 @@ from .experiment_config import (  # noqa: F401  (calibration_record: re-exported
     with_experiments,
 )
 from .history import record_run
+from .textfiles import write_text
 from .health_rules import HOLDOUT_MAPE_REVIEW  # noqa: F401  (re-exported)
 from .health_rules import fit_checks as _checks
 from .health_rules import rhat_summary as shared_rhat_summary
@@ -1029,8 +1030,7 @@ def pymc_prior_gate(frame, config: dict, channels: list[str]) -> dict:
 
     report = pymc_prior_check_for(frame, config, channels)
     if config.get("prior_check_out"):
-        Path(config["prior_check_out"]).write_text(json.dumps(report, indent=1) + "\n",
-                                                   encoding="utf-8")
+        write_text(config["prior_check_out"], json.dumps(report, indent=1) + "\n")
     enforce(report)
     return report
 

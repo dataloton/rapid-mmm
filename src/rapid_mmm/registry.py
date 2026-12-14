@@ -53,6 +53,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .errors import InternalError, UserFacingError, UserKeyError, UserValueError
+from .textfiles import write_text
 
 SCHEMA_VERSION = 1
 DESIGN_TYPES = ("go_dark", "scale_up", "creative_swap", "factorial")
@@ -498,7 +499,7 @@ def register(folder: str | Path, record: dict, now: str | None = None) -> dict:
     if history:
         out["history"] = history
     folder.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(p, json.dumps(out, indent=2) + "\n")
     return out
 
 

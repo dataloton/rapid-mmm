@@ -55,6 +55,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from .errors import InternalError, UserValueError
+from .textfiles import open_text, write_text
 
 LAST_CLICK, LINEAR, MARKOV, SHAPLEY = "last_click", "linear", "markov", "shapley"
 MARKOV_INFLATED = "markov (no non-converting paths — inflated)"
@@ -483,10 +484,9 @@ def build(by_method: dict, spend, mapping, source: str, period: str = "",
 def write(export: dict, out_dir: str | Path) -> Path:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "model_info.json").write_text(json.dumps(export["model_info"], indent=2,
-                                                    ensure_ascii=False), encoding="utf-8")
+    write_text(out / "model_info.json", json.dumps(export["model_info"], indent=2, ensure_ascii=False))
     cols = ["channel", "method", "attributed_conversions", "attributed_revenue", "spend"]
-    with (out / "attribution.csv").open("w", newline="", encoding="utf-8") as f:
+    with open_text(out / "attribution.csv") as f:
         w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
         w.writeheader()
         for r in export["attribution"]:

@@ -13,6 +13,17 @@ have the details. All data in the repo is synthetic.
 > v0.10.0.
 
 ## [Unreleased]
+
+### Correction
+
+- **The 0.11 sample's three models were generated, not fitted.** They
+  were made to illustrate one story, not fitted on data, and 0.11's
+  comparison output didn't say so. 0.12 says it, and switches the default
+  sample to business C, whose models were fitted on the same data and
+  checked by fingerprint.
+
+### Added
+
 - **Python 3.12 to 3.15.** `requires-python` is now `>=3.12`, and CI
   tests 3.12, 3.13, 3.14 and 3.15 on Ubuntu and Windows. The server,
   dashboard and report run on all four. Engine extras that can't install
@@ -39,6 +50,8 @@ have the details. All data in the repo is synthetic.
 - **A readable Evidence column on phones.** On screens under 768 px, the
   dashboard's Evidence column keeps at least 35 characters a line while
   the table scrolls sideways. Before, it was a sliver about 107 px wide.
+
+### Changed
 
 - **Errors say what happened, why and what to do.** Every message a tool
   or command gives for a problem has those three parts. Tool errors now
@@ -68,8 +81,53 @@ have the details. All data in the repo is synthetic.
   dated file, `report_2026-12-13.json`, which `workspace.json` names
   (`report_run`). The earlier run stays as it was. The report now covers
   four models and gains business C's regional slides.
+- **The PyPI page links to the release.** Its images and links into the
+  repository point at the release tag, not `main`, so the page keeps
+  showing the files of the version it describes.
+
+- **The default sample is business C.** With no configuration the server
+  loads business C's Meridian, PyMC-Marketing, Robyn and hb fits. The
+  first outputs (`list_models`, `compare_models`, `get_model_health`)
+  explain in plain words what the sample is and what "Usable with
+  caution" (REVIEW) means for each. hb's fit is a refit with more tuning
+  (tune 3000, `target_accept` 0.99, same seed), because the earlier
+  settings failed the health standard on this data. Its intercept is the
+  least settled part. `grade_models` with no arguments grades the
+  sample and writes to rapid-mmm's user data folder. Sample A is still
+  packaged: set `MMM_DATA_DIR` to the folder this prints:
+  `python -c "from rapid_mmm.models import SAMPLE_A_DIR; print(SAMPLE_A_DIR)"`.
+  Each packaged sample keeps its experiment registry in its own user
+  folder, so their records never mix. Sample A's stays where 0.11 put it.
+- **Same data through a recorded derivation.** Business C's Meridian fit
+  read `weekly.csv` plus a constant population column. A dated note
+  beside the export records the step, and `compare_models` and
+  `grade_models` count the fit as fitted on `weekly.csv` only after
+  rebuilding the file and matching both fingerprints. A file that differs
+  in any other way is still refused. `grade_models` now refuses models
+  fitted on different data, as `compare_models` already did.
+- **A preprocessed input is named and left out.** Business D's Meridian
+  fit read a preprocessed file (one more region-week left out, anomaly
+  indicator and population columns added, awareness dropped).
+  `compare_models` and `grade_models` name the changes and leave that fit
+  out of same-data agreement. The engine-comparison slide of a report
+  says so in its own data note. Business D's committed grades and report
+  are not rewritten: a dated note beside them gives what changes.
+- **Sample A's comparison says its models are generated.** When no model
+  recorded a data fingerprint, `compare_models` says the same data can't
+  be confirmed. For sample A it also says the models are generated
+  sample models, not fits.
+
+### Fixed
+
+- **Files written on Windows had CRLF line endings.** Exports, registry
+  and run records, logs and other text files are now written in UTF-8
+  with LF on every system. Older CRLF files aren't rewritten, and they
+  still read and verify the same (data fingerprints ignore line endings).
 - **Grading crashed on exports without per-chain summaries** (business
   C's older fits). The missing block now counts as "not assessed".
+- **The core tests can't skip unnoticed in CI.** With `REQUIRE_CORE=1`,
+  a skipped test fails the run unless the skip is for an engine extra
+  that isn't installed, an opt-in fit or a git-ignored file.
 
 ## [0.11.3] - 2026-12-13
 

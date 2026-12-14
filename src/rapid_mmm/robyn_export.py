@@ -43,6 +43,7 @@ from pathlib import Path, PureWindowsPath
 from .calibrate import pull_for_fit, stamp
 from .errors import UserFacingError, UserFileNotFoundError, UserRuntimeError, UserValueError
 from .history import record_run
+from .textfiles import open_text, write_text
 from .export_common import (
     DEFAULT_MULTIPLIERS,
     MROI_MULTIPLIER,
@@ -462,10 +463,10 @@ def run_robyn(job: dict, rscript: str | None = None, timeout: float | None = Non
     exe = find_rscript(rscript)
     model_dir = Path(job["model_dir"])
     job_path = model_dir / "job.json"
-    job_path.write_text(json.dumps(job, indent=2), encoding="utf-8")
+    write_text(job_path, json.dumps(job, indent=2))
     proc = subprocess.run([exe, str(R_SCRIPT), str(job_path)], capture_output=True,
                           text=True, encoding="utf-8", errors="replace", timeout=timeout)
-    (model_dir / "robyn_log.txt").write_text(proc.stdout + "\n" + proc.stderr, encoding="utf-8")
+    write_text(model_dir / "robyn_log.txt", proc.stdout + "\n" + proc.stderr)
     if proc.returncode != 0:
         msg = next((line.split("RAPID_MMM_ERROR:", 1)[1].strip()
                     for line in proc.stderr.splitlines() if "RAPID_MMM_ERROR:" in line), None)
@@ -715,15 +716,14 @@ def fit(config: dict, model_dir: str | Path, multipliers=DEFAULT_MULTIPLIERS,
     job, extras = build_job(config, rows, model_dir, multipliers, outcome, python)
     cols = [config["date_column"], config["target_column"], *config["channel_columns"],
             *(config.get("control_columns") or [])]
-    with (model_dir / "robyn_input.csv").open("w", newline="", encoding="utf-8") as f:
+    with open_text(model_dir / "robyn_input.csv") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(cols)
         for r in rows:
             w.writerow([r[c] for c in cols])
     extras["geo_note"] = notes[0] if notes else None
     raw = run_robyn(job, rscript)
-    (model_dir / "extras.json").write_text(json.dumps(extras, indent=2, default=str),
-                                           encoding="utf-8")
+    write_text(model_dir / "extras.json", json.dumps(extras, indent=2, default=str))
     scrub_local_paths(model_dir)
     return raw, job, extras
 
@@ -740,7 +740,7 @@ def scrub_local_paths(model_dir: str | Path) -> None:
         job = json.loads(job_path.read_text(encoding="utf-8"))
         if job.get("python"):
             job["python"] = ""
-            job_path.write_text(json.dumps(job, indent=2), encoding="utf-8")
+            write_text(job_path, json.dumps(job, indent=2))
     for f in model_dir.glob("RobynModel-*.json"):
         m = json.loads(f.read_text(encoding="utf-8"))
         changed = False
@@ -755,7 +755,7 @@ def scrub_local_paths(model_dir: str | Path) -> None:
                 section["plot_folder"] = short if isinstance(pf, list) else short[0]
                 changed = True
         if changed:
-            f.write_text(json.dumps(m, indent=2), encoding="utf-8")
+            write_text(f, json.dumps(m, indent=2))
 
 
 def robyn_carryover(model_dir: str | Path, names: dict) -> dict:
@@ -797,7 +797,7 @@ def stamp_carryover(out_dir: str | Path, carry: dict) -> None:
     info_path = Path(out_dir) / "model_info.json"
     info = json.loads(info_path.read_text(encoding="utf-8"))
     info["carryover"] = carry
-    info_path.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    write_text(info_path, json.dumps(info, indent=2) + "\n")
 
 
 def load_saved(model_dir: str | Path) -> tuple[dict, dict, dict]:

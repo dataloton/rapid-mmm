@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..errors import UserValueError
+from ..textfiles import write_text
 
 SCHEMA_VERSION = 1
 FILE_NAME = "readiness.json"
@@ -311,7 +312,7 @@ def session(config: str | Path, answers: dict | None = None, *, group: str | Non
                 "note": "Nothing was written: fix these answers and send them again.", **progress(stored)}
     raw = {"schema_version": SCHEMA_VERSION, "questions": {q: _ASK[q][0] for q in IDS},
            "answers": {q: merged.get(q) for q in IDS}}
-    path.write_text(json.dumps(raw, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(path, json.dumps(raw, indent=2) + "\n")
     res = diagnose(config, readiness=path)
     rc = next(c for c in res["checks"] if c["check"] == "readiness.questionnaire")
     nxt = asking(merged)

@@ -340,3 +340,13 @@ than it claimed to.
   data block stay out.
 - Each fix was failed once: a `fetch(` planted in `app.js`, and text
   planted in an icon's `innerHTML`.
+
+## Core tests may not skip in CI
+
+*2026-12-13, v0.12.* A test that skips on a new Python version looks like
+a pass. With `REQUIRE_CORE=1` (CI, every Python), a skip fails the run
+unless its reason matches `ALLOWED_SKIPS` in `tests/conftest.py`: an
+engine extra that isn't installed, an opt-in fit, a git-ignored file, or
+a test that applies elsewhere. The allowed reasons came from the 3.15
+suite's `-rs` output. A probe test with a missing core package failed
+the run, and an opt-in fit skip didn't.

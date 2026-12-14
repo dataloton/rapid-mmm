@@ -27,6 +27,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from .errors import InternalError, UserValueError
+from .textfiles import write_text
 
 VIEWS_FILE = "views.json"
 
@@ -110,7 +111,7 @@ def combined_view(export_dir: str | Path, members: Sequence[str], name: str = "v
 def write_views(export_dir: str | Path, views: dict[str, Sequence[str]]) -> Path:
     out = Path(export_dir) / VIEWS_FILE
     data = {name: combined_view(export_dir, members, name) for name, members in views.items()}
-    out.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    write_text(out, json.dumps(data, indent=1) + "\n")
     return out
 
 

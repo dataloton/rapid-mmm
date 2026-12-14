@@ -27,6 +27,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from . import __version__
+from .textfiles import write_text
 
 SCHEMA_VERSION = 1
 
@@ -112,7 +113,7 @@ def write_record(rec: dict, runs_dir: str | Path) -> Path:
     short = hashlib.sha256(body.encode("utf-8")).hexdigest()[:8]
     stamp = rec["timestamp"].replace(":", "").replace("-", "")
     path = runs / f"{stamp}_{_slug(rec['model_name'])}_{short}.json"
-    path.write_text(body, encoding="utf-8", newline="\n")
+    write_text(path, body)
     return path
 
 

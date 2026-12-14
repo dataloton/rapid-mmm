@@ -42,6 +42,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from . import registry
+from .textfiles import write_text
 from .errors import (MissingExtra, UserFacingError, UserRuntimeError, UserValueError,
                      user_message)
 
@@ -191,7 +192,7 @@ def run_method(method: str, spec: dict, env: Mapping[str, str] | None = None,
         child_env.setdefault(k, "1")
     with tempfile.TemporaryDirectory() as tmp:
         i, o = Path(tmp) / "in.json", Path(tmp) / "out.json"
-        i.write_text(json.dumps(spec), encoding="utf-8")
+        write_text(i, json.dumps(spec))
         p = subprocess.run([py, "-m", _MODULE[method], "--input", str(i), "--output", str(o)],
                            env=child_env, capture_output=True, text=True, timeout=timeout)
         out = json.loads(o.read_text(encoding="utf-8")) if o.exists() else None
@@ -489,7 +490,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     res = analyze(spec, base, design, a.start, a.end, a.methods.split(","), seed=a.seed)
     print(res["summary"])
     if a.output:
-        Path(a.output).write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8", newline="\n")
+        write_text(a.output, json.dumps(res, indent=2) + "\n")
     note = single_method_note(res) or window_note(design, res)
     if a.register and note:
         print(note)

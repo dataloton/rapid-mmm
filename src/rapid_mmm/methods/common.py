@@ -9,6 +9,7 @@ import traceback
 from pathlib import Path
 
 from ..errors import UserValueError
+from ..textfiles import write_text
 
 GROUPS4 = ("a_on_b_on", "a_on_b_off", "a_off_b_on", "a_off_b_off")
 
@@ -28,7 +29,7 @@ def run(main) -> None:
         out = {"error": "failed", "message": f"{type(e).__name__}: {e}",
                "traceback": traceback.format_exc()}
         code = 4
-    Path(a.output).write_text(json.dumps(out, indent=2), encoding="utf-8")
+    write_text(a.output, json.dumps(out, indent=2))
     sys.exit(code)
 
 

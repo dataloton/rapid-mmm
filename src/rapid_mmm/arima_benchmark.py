@@ -40,6 +40,7 @@ from pathlib import Path
 from .errors import (InternalError, MissingExtra, UserRuntimeError, UserValueError,
                      missing_extra)
 from .export_common import _parse_date, data_fingerprint, fit_stats, parse_holdout
+from .textfiles import open_text, write_text
 
 SEASON = 52
 MIN_SEASONAL_WEEKS = 2 * SEASON
@@ -201,10 +202,9 @@ def build_export(series: dict, primary: dict, secondary: dict | None, engine: st
 def write_benchmark(export: dict, out_dir: str | Path) -> Path:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
-    (out / "model_info.json").write_text(json.dumps(export["model_info"], indent=2),
-                                         encoding="utf-8")
+    write_text(out / "model_info.json", json.dumps(export["model_info"], indent=2))
     rows = export["holdout_forecast"]
-    with (out / "holdout_forecast.csv").open("w", newline="", encoding="utf-8") as f:
+    with open_text(out / "holdout_forecast.csv") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
         for r in rows:

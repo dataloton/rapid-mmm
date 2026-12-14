@@ -232,22 +232,28 @@ content-type = "text/markdown"
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
 path = "README.md"
 
+# Every image and link points at the release's tag (v + the version above),
+# so a PyPI page shows the files of its own release, not whatever main holds
+# later. tests/test_packaging.py checks the tag equals the version; bump them
+# together (docs/RELEASING.md, step 2). Until the tag is pushed these URLs
+# don't resolve, so a local preview of the PyPI README before tagging shows
+# broken images.
 # PyPI doesn't draw Mermaid: link to the diagram on GitHub instead.
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '(?s)```mermaid\n.*?\n```'
-replacement = '*The diagram of how it works is in the [README on GitHub](https://github.com/dataloton/rapid-mmm#how-it-works).*'
+replacement = '*The diagram of how it works is in the [README on GitHub](https://github.com/dataloton/rapid-mmm/blob/v0.11.3/README.md#how-it-works).*'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '!\[([^\]]*)\]\((?!https?://)([^)\s]+)\)'
-replacement = '![\1](https://raw.githubusercontent.com/dataloton/rapid-mmm/main/\2)'
+replacement = '![\1](https://raw.githubusercontent.com/dataloton/rapid-mmm/v0.11.3/\2)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\]\(#([^)\s]+)\)'
-replacement = '](https://github.com/dataloton/rapid-mmm#\1)'
+replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.11.3/README.md#\1)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\]\((?!https?://|mailto:)([^)\s]+)\)'
-replacement = '](https://github.com/dataloton/rapid-mmm/blob/main/\1)'
+replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.11.3/\1)'
 
 # PyPI runs MathJax over the rendered page, so two dollar signs in one
 # paragraph become maths. The README writes every dollar as \$ (a dollar

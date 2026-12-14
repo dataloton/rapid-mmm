@@ -312,7 +312,48 @@ def test_the_pypi_readme_has_only_absolute_links_and_no_mermaid():
     assert re.findall(r"^\[[^\]]+\]:\s*(?!https?://)\S+", text, re.M) == [], "reference-style relative link"
     assert re.findall(r'(?:href|src)="(?!https?://)', text) == [], "relative HTML link"
     assert "```mermaid" not in text
-    assert "https://raw.githubusercontent.com/dataloton/rapid-mmm/main/docs/images/" in text
+    tag = "v" + PYPROJECT["project"]["version"]
+    assert f"https://raw.githubusercontent.com/dataloton/rapid-mmm/{tag}/docs/images/" in text
+
+
+REPO_URL = re.compile(r"https://(?:raw\.githubusercontent\.com|github\.com)/dataloton/rapid-mmm\b([^)\s\"']*)")
+
+
+def repo_refs(text: str) -> list[str]:
+    """The ref each link to a file in the repository names: the path segment
+    after raw.githubusercontent.com/<repo>/ or github.com/<repo>/blob|tree/,
+    or "" for the repository's front page (which always shows main). Links
+    to GitHub's pages rather than files (CI, issues, discussions, releases,
+    the clone URL) have no ref and are skipped."""
+    out = []
+    for rest in REPO_URL.findall(text):
+        if rest.startswith(("/actions", "/issues", "/discussions", "/releases", ".git")):
+            continue
+        m = re.match(r"/(?:blob/|tree/)?([^/#]+)/", rest)
+        out.append(m.group(1) if m else "")
+    return out
+
+
+def test_every_pypi_link_into_the_repository_is_pinned_to_the_release_tag():
+    """The PyPI page shows its own release's images and files: every link
+    into the repository names the tag v<version>, and the tag in each
+    substitution equals the package version (bump them together)."""
+    version = PYPROJECT["project"]["version"]
+    from rapid_mmm import __version__
+    assert __version__ == version
+    subs = HATCH["metadata"]["hooks"]["fancy-pypi-readme"]["substitutions"]
+    tags = {t for s in subs for t in re.findall(r"/(?:blob/)?(v\d[^/]*)/", s["replacement"])}
+    assert tags == {f"v{version}"}, tags
+    refs = repo_refs(pypi_readme())
+    assert refs and set(refs) == {f"v{version}"}, sorted(set(refs))
+
+
+def test_the_pin_check_sees_main_and_the_front_page():
+    text = ("![a](https://raw.githubusercontent.com/dataloton/rapid-mmm/main/docs/a.gif) "
+            "[b](https://github.com/dataloton/rapid-mmm/blob/v0.11.3/docs/b.md) "
+            "[c](https://github.com/dataloton/rapid-mmm#how-it-works) "
+            "[d](https://github.com/dataloton/rapid-mmm/issues)")
+    assert repo_refs(text) == ["main", "v0.11.3", ""]
 
 
 def prose(text: str) -> list[tuple[int, str]]:

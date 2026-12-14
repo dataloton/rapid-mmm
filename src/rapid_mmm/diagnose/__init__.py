@@ -11,6 +11,7 @@ import json
 from pathlib import Path
 
 from ..errors import UserFacingError, require_extra
+from ..textfiles import write_text
 
 VERDICTS = ("ready", "ready with caution", "not ready")
 MAX_SUMMARY_FINDINGS = 7
@@ -92,8 +93,7 @@ def require_ready(config: str | Path, out_dir: str | Path | None = None, *,
     res = diagnose(config, currency=currency)
     if out_dir:
         Path(out_dir).mkdir(parents=True, exist_ok=True)
-        (Path(out_dir) / "diagnosis.json").write_text(json.dumps(res, indent=1, default=str) + "\n",
-                                                      encoding="utf-8", newline="\n")
+        write_text(Path(out_dir) / "diagnosis.json", json.dumps(res, indent=1, default=str) + "\n")
     if res["verdict"] == "not ready":
         saved = f" (diagnosis.json in {out_dir} has the details)" if out_dir else ""
         raise DataNotReady(
@@ -117,5 +117,5 @@ def main(argv: list[str] | None = None) -> None:
     res = diagnose(a.config, experiments=a.experiments, currency=a.currency, readiness=a.readiness)
     text = json.dumps(res, indent=1, default=str) + "\n"
     if a.out:
-        Path(a.out).write_text(text, encoding="utf-8", newline="\n")
+        write_text(a.out, text)
     print("\n".join(res["summary"]))

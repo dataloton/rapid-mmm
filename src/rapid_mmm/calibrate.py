@@ -46,6 +46,7 @@ from pathlib import Path
 
 from . import registry
 from .errors import UserFacingError, UserValueError
+from .textfiles import write_text
 
 # hb's and PyMC-Marketing's in-model experiment route (calibration_method),
 # v0.11 phase 2.
@@ -409,7 +410,7 @@ def stamp(out_dir: str | Path, record: Mapping) -> None:
     info["calibration_experiments"] = dict(record)
     if converted_channels(record):
         info["calibration"] = with_converted(info.get("calibration"), record)
-    p.write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8", newline="\n")
+    write_text(p, json.dumps(info, indent=2) + "\n")
 
 
 def describe(record: Mapping) -> str:

@@ -19,6 +19,41 @@ def _user_folder_in_tmp(tmp_path_factory, monkeypatch):
 
 OPT_IN = ("robyn", "arima", "hb", "pyfixest", "causalpy", "pymc_fit")
 
+# REQUIRE_CORE=1 (CI, every Python): the core tests must run, so a skip fails
+# unless its reason is one of these: an engine or optional extra that isn't
+# installed, a real fit that runs only by marker, a git-ignored file, or a
+# test that only applies elsewhere. Anything else (numpy, pandas, mcp,
+# reportlab missing, say) means core tests didn't run there.
+import os
+import re
+
+ALLOWED_SKIPS = re.compile("|".join([
+    r"real \w+ fit; run with pytest -m",
+    r"needs (PyMC|PyMC-Marketing|pymc-marketing|xarray|arviz)\b",
+    r"could not import '(pymc|pymc_marketing|meridian|arviz|pytensor|pytensor\.tensor|xarray|openpyxl"
+    r"|tensorflow|jax|statsmodels|pyfixest|causalpy)'",
+    r"is git-ignored and not in this checkout",
+    r"is a git-ignored saved fit, not here",
+    r"is installed here",             # a test of the advice shown when an engine is missing
+    r"installed by uv pip",
+    r"GitHub's x86 runners have AVX2",
+    r"no sampler numbers",
+    r"extra can't install on Python",
+]))
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    rep = outcome.get_result()
+    if os.environ.get("REQUIRE_CORE") != "1" or not rep.skipped or hasattr(rep, "wasxfail"):
+        return
+    reason = rep.longrepr[2] if isinstance(rep.longrepr, tuple) else str(rep.longrepr)
+    if not ALLOWED_SKIPS.search(reason):
+        rep.outcome = "failed"
+        rep.longrepr = (f"REQUIRE_CORE=1: a core test skipped ({reason}). Install what it needs, "
+                        "or add the reason to ALLOWED_SKIPS in tests/conftest.py if it is an engine extra.")
+
 
 def pytest_collection_modifyitems(config, items):
     selected = config.getoption("-m") or ""

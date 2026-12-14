@@ -8,6 +8,14 @@
 *.txt text eol=lf
 *.png binary
 *.zip binary
+# Binary formats git must never convert, named rather than left to its guess:
+# saved posteriors, fonts, workbooks and the README's images.
+*.npz binary
+*.ttf binary
+*.xlsx binary
+*.gif binary
+*.pdf binary
+*.pkl binary
 # Business E: git never converts the originals (source_manifest.json), the
 # generator's seed workbook or its reference outputs (truth JSONs, model-ready CSVs)
 data/business_e/source/** -text

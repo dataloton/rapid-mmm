@@ -31,6 +31,7 @@ from .grades import ALSO_LABEL, REASON_WORDS, SET_BY_LABEL, also_limited_by
 from .health_rules import RHAT_PASS, RHAT_REVIEW, apply_standard, rhat_text
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
 from .results import OBJECTIVES, MMMResults, quantile
+from .textfiles import write_text
 
 ASSETS = Path(__file__).resolve().parent / "dashboard_assets"
 
@@ -945,7 +946,7 @@ def write_page(payload: dict, out_dir: str | Path, title: str = "Rapid MMM dashb
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     page = out / "index.html"
-    page.write_text(render(_clean(payload), title), encoding="utf-8")
+    write_text(page, render(_clean(payload), title))
     return page
 
 

@@ -323,6 +323,19 @@ synergy included, if it were switched off for the whole period.
 The [dashboard](docs/dashboard.md) shows the same answers as a static
 page, built from the same exports and the same code as the tools.
 
+## The client report
+
+`rapid-mmm-report` turns the same exports into a slide report for the
+people who own the budget, as HTML and PDF. It covers the executive
+summary, channel returns with their evidence grades, engine agreement,
+diminishing returns, budget scenarios, the tests to run next, and an
+appendix with regions, channel deep dives and model health. It needs the
+`report` extra. In a clone, business E's report is one command:
+
+```bash
+rapid-mmm-report --run data/business_e/report.json --out results/report
+```
+
 ## Tools
 
 20 tools. Details and real outputs are in [docs/tools.md](docs/tools.md)

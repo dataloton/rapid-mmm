@@ -125,6 +125,13 @@ have the details. All data in the repo is synthetic.
   `rapid-mmm report`. The message names the column, the first such value
   and its row, and says how to save the file. Before, these paths stopped
   with an internal error, and `init` accepted the file.
+- **The experiment tools refuse a history with missing weeks.**
+  `design_experiment`, `recommend_next_measurement` and
+  `analyze_experiment` count weeks by their position in the geo data, so
+  the file's dates must be `YYYY-MM-DD` and a week apart. A file with
+  weeks missing is refused, with the first gap named. Before, it was read
+  as consecutive weeks and the design's assurance was wrong with no
+  warning (95% for a test the full history gives 80%).
 - **Errors say what happened, why and what to do.** Every message a tool
   or command gives for a problem has those three parts. Tool errors now
   reach the MCP client as errors: before, most arrived as a bare "Error

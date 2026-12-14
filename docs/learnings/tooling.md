@@ -1061,3 +1061,18 @@ fixed the readers, not the command wrappers, so a tool call and a script
 get the same message. The tests take each reader's refusal from the
 generated awkward file, and with the number check switched off each one
 fails with the error the run found.
+
+**The geo panel is weekly, or it is refused.** `GeoPanel.load` checked
+that every geo has every date in the file. That is "balanced", not
+"weekly": with four weeks removed for every geo it loaded 100 rows per
+geo, and the design tools, which count weeks by position, read them as
+100 consecutive weeks. The TV go-dark on business C then showed 95%
+assurance where the full history gives 80%, and the search scale-up 0.28
+where it gives 0.40, with no warning. The data check blocked the same
+file. The loader now parses each date as YYYY-MM-DD (it sorts them as
+text, which is date order only in that form) and refuses dates that
+aren't 7 days apart, naming the first gap and how many there are. I
+chose refusal over a warning: a number in the answer is read, a warning
+beside it often isn't, and the data check already calls this blocking. A
+missing week is never filled in, since its spend and sales aren't known.
+Business C's and D's committed panels load as before.

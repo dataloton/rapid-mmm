@@ -30,7 +30,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-COMMANDS = ["rapid-mmm-server", "meridian-mcp", "rapid-mmm-fit", "rapid-mmm-export",
+COMMANDS = ["rapid-mmm", "rapid-mmm-server", "meridian-mcp", "rapid-mmm-fit", "rapid-mmm-export",
             "rapid-mmm-fit-pymc", "rapid-mmm-export-pymc", "rapid-mmm-fit-robyn",
             "rapid-mmm-export-robyn", "rapid-mmm-fit-hb", "rapid-mmm-export-hb",
             "rapid-mmm-benchmark-arima", "rapid-mmm-import-mta", "rapid-mmm-dashboard",

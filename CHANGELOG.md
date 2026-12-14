@@ -54,6 +54,19 @@ have the details. All data in the repo is synthetic.
 - **A readable Evidence column on phones.** On screens under 768 px, the
   dashboard's Evidence column keeps at least 35 characters a line while
   the table scrolls sideways. Before, it was a sliver about 107 px wide.
+- **One `rapid-mmm` command, and `rapid-mmm doctor`.** `rapid-mmm` on its
+  own lists its subcommands and where to start. `rapid-mmm doctor` says
+  what is installed, how, and whether the command is on PATH; lists each
+  engine and extra as ready, not installed (with the install command for
+  your installation) or one this Python or CPU can't run (with the
+  reason); and shows where the models, the experiment registry and the
+  user folder are. `--report` writes it to one file for an issue. The
+  older commands still work. See [docs/commands.md](docs/commands.md).
+- **`rapid-mmm start` and `rapid-mmm sample`.** `sample` shows the
+  bundled sample's four engines compared channel by channel, and its
+  evidence grades, with nothing fitted and no engine loaded. `start`
+  runs `doctor` in brief, then the sample, then says what to do next:
+  connect an AI app, or set up your own data.
 
 ### Changed
 

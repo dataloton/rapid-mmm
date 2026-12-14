@@ -804,3 +804,65 @@ run is kept. With the pointer on the old run, the test fails on
 `hb_before`. The new run's report has 45 slides against 29, because hb
 brings the regional slides. Its snapshot isn't recorded yet, so the
 report tests still build business C from `report.json`.
+
+## The rapid-mmm command: subcommands return their exit status
+
+*2026-12-14, v0.12.* `rapid-mmm` (`rapid_mmm.cli`) picks the subcommand by
+hand instead of argparse subparsers, so an unknown name gets a three-part
+message with the nearest name, and each subcommand's module loads only
+when it runs.
+
+- **Exit status.** `scripts/error_inventory.py` reads
+  `raise SystemExit(code)` as an error site with no message (only a
+  literal number is skipped), so the test that allows no plain sites
+  fails. A subcommand returns its status; `cli.main` returns it; the
+  installed command passes it to `sys.exit`.
+- **Output.** A `print(..., file=...)` is also an error site. Subcommands
+  print their findings to stdout; only the boundary writes to stderr.
+- **Usage errors.** argparse's own are a usage line and exit status 2.
+  `cli.common.Parser.error` raises a `UserValueError` instead, so a
+  misspelt flag gets what happened, why and `--help`.
+- **Help.** `cli.common.parser` builds each subcommand's parser, so
+  every `--help` names the extra, an example and the docs link; one
+  parametrised test covers every name in `cli.SUBCOMMANDS`.
+
+## doctor without installed metadata
+
+*2026-12-14, v0.12.* In my development environment rapid-mmm is installed
+from another checkout and this one is on `PYTHONPATH`, and the first
+`doctor` listed extras from whatever that installation's metadata said.
+Where there is no metadata at all (`errors._extra_requirements` returns
+nothing) `installed_extras()` is empty, which would read as "nothing is
+installed". `doctor` then looks for the extra's packages
+(`errors.MODULE_EXTRAS`) with `importlib.util.find_spec`, which imports
+nothing, and says it is running from source.
+
+Asking R for Robyn's version starts `Rscript` and takes seconds, so it is
+one function (`doctor._r_for_robyn`) that the tests replace; with it, 15
+tests took 17 s.
+
+doctor never imports an engine: AVX2 and Python limits come from
+`errors.engines_this_python_cant_run`, which asks the system.
+
+## A "nothing was written" test compares before and after
+
+*2026-12-14, v0.12.* `rapid-mmm sample` writes its grade files to the
+user folder. The first test asserted that
+`data/business_c/grades_output` didn't exist. It failed, but because I
+had earlier called the `grade_models` tool from this checkout, which
+writes there by design (the folder is git-ignored). The test now lists
+every file of the sample with its modification time before and after the
+command and compares the two. With the command's output folder pointed
+back at the sample, it fails.
+
+The same command prints text the tools wrote, which holds characters a
+Windows code page lacks (the comparison's summary has an en dash; other
+text has U+2212 and R²). When output is piped, Python encodes with the
+code page and stops with UnicodeEncodeError. `cli.main` sets
+`errors="replace"` on stdout and stderr, so such a character prints as
+"?" there, and prints as itself in a terminal.
+
+`sample` and `start` take their figures from `compare.compare_models`
+and `grading.grade_models`, and the test compares each printed ROI with
+the comparison function's own output, so the command can't show a number
+the tools wouldn't.

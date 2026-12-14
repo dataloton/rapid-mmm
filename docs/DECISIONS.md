@@ -908,6 +908,12 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected:** FAIL for a not-assessed check. It would throw away every PyMC-Marketing and Meridian fit for a number its exporter never computed.
 - **Where:** `health_rules.sampled`, `not_assessed_check`, `sampler_checks`, `apply_standard`, `ess_summary`, `posterior_sampler_numbers`; `pymc_export.extract_health`; `meridian_export.extract_health`; `robyn_export.extract`; the `mcmc` marker in the hb, PyMC-Marketing and Meridian exporters; `results.model_health`; `grading.raw_health`; `grades.HEALTH_UNKNOWN`; `report.data.load`, `report.appendix.health`.
 
+### The `rapid-mmm` command and `doctor` (2026-12-14)
+- **Decision:** one console command, `rapid-mmm`, in the package `rapid_mmm.cli`, behind the same error boundary as the others (`commands.rapid_mmm`). It picks the subcommand itself; each subcommand checks its own extra, takes its arguments through one parser class whose usage errors have three parts, and ends with the same block: what was made (full paths), anything left out, and the next step.
+- **doctor's exit status:** 0 unless the core can't work (an unsupported Python, models that don't load, a user folder that can't be written to). A missing extra or engine is a finding with its command, not a failure, so `docker run … doctor` passes on an image with no engines.
+- **Rejected:** argparse subparsers (an unknown subcommand would be argparse's usage error, and every subcommand's module would load for `--help`); counting every missing extra as something to fix (eight "fixes" on a base install, most of them for engines the user doesn't want).
+- **Where:** `src/rapid_mmm/cli/`, `commands.py`, `docs/commands.md`; tests `tests/test_cli_doctor.py`.
+
 ## Open (no decision yet)
 
 - **Knowledge-base thresholds:** I set eight entries' thresholds after seeing the data that shows the finding (listed in [knowledge.md](knowledge.md#thresholds-chosen-after-seeing-the-data)); they await the reviewer.

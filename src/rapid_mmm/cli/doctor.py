@@ -1,0 +1,429 @@
+"""rapid-mmm doctor: what's installed, what works here, and what to fix.
+
+    rapid-mmm doctor            read-only: prints the findings
+    rapid-mmm doctor --report   also writes them, with the last error log,
+                                to one file to attach to an issue
+
+It reports, each with the exact command for any gap:
+- the version, the Python, and how rapid-mmm was installed;
+- whether the `rapid-mmm` command is on PATH, with its full path either way;
+- each engine and extra: ready, not installed (with the install command for
+  this installation), or one this Python or CPU can't run (with the reason
+  and the way round it), plus R for Robyn;
+- where the models come from, and whether they load;
+- rapid-mmm's user folder and the experiment registry, and whether they
+  can be written to.
+
+A gap never stops it. The exit status is 1 only when the core can't work:
+an unsupported Python, models that don't load, or a user folder that can't
+be written to.
+
+`gather()` collects the facts (no printing), `render()` turns them into
+text, so both can be tested.
+
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import sysconfig
+import tempfile
+import textwrap
+from datetime import datetime
+from importlib import metadata, util
+from pathlib import Path
+
+from .. import __version__, errors
+from .common import end_block, parser
+
+MIN_PYTHON = (3, 12)
+ENGINES = ("meridian", "pymc", "robyn", "hb")
+ENGINE_NAMES = {"meridian": "Google Meridian", "pymc": "PyMC-Marketing", "robyn": "Robyn",
+                "hb": "hb, Rapid MMM's own engine"}
+# What a first report and data check need; doctor offers them as one command.
+FIRST_STEPS = ("report", "diagnose")
+R_DOWNLOAD = "https://www.r-project.org/"
+ROUTES = {"uv-tool": "as a uv tool (uv tool install)", "pipx": "as a pipx app",
+          "uv": "with uv pip", "pip": "with pip"}
+
+
+# ---------------------------------------------------------------- the facts
+
+def _python() -> dict:
+    version = tuple(sys.version_info[:3])
+    return {"version": ".".join(map(str, version)), "executable": sys.executable,
+            "supported": version[:2] >= MIN_PYTHON}
+
+
+def _install() -> dict:
+    try:
+        metadata.distribution("rapid-mmm")
+        installed = True
+    except metadata.PackageNotFoundError:
+        installed = False
+    return {"mode": errors.install_mode(), "installed": installed, "environment": sys.prefix,
+            "code": str(Path(__file__).resolve().parents[1])}
+
+
+def _scripts_dir() -> Path:
+    """Where this Python's commands are installed: next to python on Linux
+    and macOS, in Scripts\\ on Windows (never guessed from sys.executable)."""
+    return Path(sysconfig.get_path("scripts"))
+
+
+def _upgrade_command(mode: str) -> str:
+    if mode == "uv-tool":
+        return "uv tool upgrade rapid-mmm"
+    if mode == "pipx":
+        return "pipx upgrade rapid-mmm"
+    if mode == "uv":
+        return f'uv pip install --python "{sys.executable}" --upgrade rapid-mmm'
+    return f'"{sys.executable}" -m pip install --upgrade rapid-mmm'
+
+
+def _command(mode: str) -> dict:
+    exe = _scripts_dir() / ("rapid-mmm.exe" if sys.platform == "win32" else "rapid-mmm")
+    found = shutil.which("rapid-mmm")
+    out = {"path": str(exe), "exists": exe.is_file(), "on_path": found}
+    if not out["exists"]:
+        out["fix"] = ("install rapid-mmm again in this environment, which writes the command: "
+                      + _upgrade_command(mode))
+    elif not found:
+        by_path = f'& "{exe}" doctor' if sys.platform == "win32" else f'"{exe}" doctor'
+        if mode == "uv-tool":
+            out["fix"] = "run: uv tool update-shell, then open a new terminal"
+        elif mode == "pipx":
+            out["fix"] = "run: pipx ensurepath, then open a new terminal"
+        else:
+            out["fix"] = f"run it by its full path, for example: {by_path}"
+    elif not _same_file(found, exe):
+        out["other"] = found
+    return out
+
+
+def _same_file(a: str | Path, b: str | Path) -> bool:
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return False
+
+
+def _found(module: str) -> bool:
+    """Whether a top-level package can be found, without importing it."""
+    try:
+        return util.find_spec(module) is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def _extras() -> list[dict]:
+    """Each extra as ready, missing or unavailable, with what to do."""
+    cant = errors.engines_this_python_cant_run()
+    installed = set(errors.installed_extras())
+    out = []
+    for extra, purpose in errors.EXTRA_PURPOSE.items():
+        row = {"extra": extra, "purpose": purpose, "engine": extra in ENGINES}
+        if extra in cant:
+            row.update(state="unavailable", reason=cant[extra])
+        elif not errors.extra_available_here(extra):
+            row.update(state="unavailable", reason=errors.missing_extra(extra, purpose).message)
+        elif errors._extra_requirements(extra):
+            ready = extra in installed
+            row.update(state="ready" if ready else "missing")
+        else:
+            # No installed metadata (a checkout on the Python path): look for
+            # the extra's packages instead of calling everything missing.
+            modules = [m for m, e in errors.MODULE_EXTRAS.items() if e == extra]
+            row.update(state="ready" if modules and all(map(_found, modules)) else "missing",
+                       guessed=True)
+        if row["state"] == "missing":
+            row["fix"] = errors.install_command(extra)
+        out.append(row)
+    return out
+
+
+def _r_for_robyn() -> dict:
+    """Robyn runs in R: where Rscript is, and whether R has the Robyn package."""
+    from ..robyn_export import find_rscript
+    try:
+        rscript = find_rscript()
+    except errors.UserFacingError:
+        return {"rscript": None,
+                "fix": (f"install R from {R_DOWNLOAD}, then in R run: install.packages(\"Robyn\"). "
+                        "If R is installed somewhere unusual, set RSCRIPT to the full path of Rscript.")}
+    try:
+        got = subprocess.run([rscript, "-e", "cat(as.character(packageVersion('Robyn')))"],
+                             capture_output=True, text=True, timeout=60)
+        version = got.stdout.strip() if got.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError):
+        version = None
+    out = {"rscript": rscript, "robyn": version}
+    if not version:
+        out["fix"] = 'in R, run: install.packages("Robyn")'
+    return out
+
+
+def _models() -> dict:
+    from ..models import DEFAULT_DATA_DIR, ModelSet
+    if os.environ.get("MMM_MODELS"):
+        out = {"source": "MMM_MODELS", "where": os.environ["MMM_MODELS"]}
+    elif os.environ.get("MMM_DATA_DIR"):
+        out = {"source": "MMM_DATA_DIR", "where": os.environ["MMM_DATA_DIR"]}
+    else:
+        out = {"source": "the bundled sample", "where": str(DEFAULT_DATA_DIR)}
+    try:
+        loaded = ModelSet.from_env()
+        out["names"] = [*loaded.names, *loaded.evidence]
+    except Exception as exc:
+        problem = errors.from_exception(exc, "rapid-mmm doctor")
+        if problem is None:
+            raise                          # not an explained failure: a bug, for the boundary
+        out["problem"] = problem.message
+        out["fix"] = problem.next_step
+    return out
+
+
+def _writable(folder: Path) -> bool:
+    """Whether a file can be made in `folder` (tried, when it exists), or,
+    for a folder that isn't there yet, in the nearest one above it."""
+    if folder.is_dir():
+        try:
+            with tempfile.TemporaryFile(dir=folder):
+                return True
+        except OSError:
+            return False
+    above = folder
+    while not above.exists() and above.parent != above:
+        above = above.parent
+    return above.is_dir() and os.access(above, os.W_OK)
+
+
+def _folders(models_ok: bool) -> list[dict]:
+    home = errors.user_data_dir()
+    how = "set by RAPID_MMM_HOME" if os.environ.get("RAPID_MMM_HOME") else "the default for this system"
+    rows = [{"name": "User folder", "path": str(home), "note": how, "writable": _writable(home),
+             "core": True},
+            {"name": "Error logs", "path": str(home / "logs"), "note": "",
+             "writable": _writable(home / "logs")}]
+    if models_ok or os.environ.get("MMM_EXPERIMENTS"):
+        from ..registry import registry_dir
+        reg = Path(registry_dir())
+        try:
+            reg.resolve().relative_to(home)
+            where = "in the user folder, since the bundled sample is read-only"
+        except ValueError:
+            where = "beside the models in use"
+        if os.environ.get("MMM_EXPERIMENTS"):
+            where = "set by MMM_EXPERIMENTS"
+        rows.append({"name": "Experiment registry", "path": str(reg), "note": where,
+                     "writable": _writable(reg)})
+    else:
+        rows.append({"name": "Experiment registry", "path": None, "writable": None,
+                     "note": "it sits beside the models, which don't load yet"})
+    for row in rows:
+        if row["writable"] is False:
+            row["fix"] = ("choose a folder this account can write to: set RAPID_MMM_HOME to it"
+                          if row.get("core") else
+                          f"make {row['path']} writable for this account, or point it elsewhere "
+                          "(MMM_EXPERIMENTS for the registry, RAPID_MMM_HOME for the user folder)")
+    return rows
+
+
+def gather() -> dict:
+    """Everything doctor reports, as plain data."""
+    install = _install()
+    models = _models()
+    extras = _extras()
+    robyn = next(e for e in extras if e["extra"] == "robyn")
+    return {"version": __version__, "python": _python(), "install": install,
+            "command": _command(install["mode"]), "extras": extras,
+            "r": _r_for_robyn() if robyn["state"] != "unavailable" else None,
+            "models": models, "folders": _folders("problem" not in models)}
+
+
+def core_works(facts: dict) -> bool:
+    return (facts["python"]["supported"] and "problem" not in facts["models"]
+            and all(f["writable"] is not False for f in facts["folders"] if f.get("core")))
+
+
+# ---------------------------------------------------------------- the text
+
+def _indent(text: str, by: str = "         ") -> str:
+    return textwrap.indent(text, by)
+
+
+def _line(mark: str, text: str) -> str:
+    return f"  {mark:<4} {text}"
+
+
+def render(facts: dict) -> tuple[str, list[str]]:
+    """The findings as text, and the list of things to fix (each with its command)."""
+    fixes: list[str] = []
+    out = [f"rapid-mmm {facts['version']}", ""]
+
+    py = facts["python"]
+    out.append("Python")
+    if py["supported"]:
+        out.append(_line("ok", f"Python {py['version']} ({py['executable']})"))
+    else:
+        need = ".".join(map(str, MIN_PYTHON))
+        out.append(_line("fix", f"Python {py['version']} ({py['executable']}): rapid-mmm needs "
+                                f"Python {need} or later"))
+        fixes.append(f"Python {py['version']} is too old: install rapid-mmm on Python {need} or later, "
+                     f'for example: uv tool install --python {need} "rapid-mmm[report,diagnose]"')
+
+    ins, cmd = facts["install"], facts["command"]
+    out += ["", "Installation"]
+    route = ROUTES.get(ins["mode"], ins["mode"])
+    if ins["installed"]:
+        out.append(_line("ok", f"installed {route}, in {ins['environment']}"))
+    else:
+        out.append(_line("note", "running from source: rapid-mmm isn't installed in this Python "
+                                 f"({ins['environment']}), so extras are found by looking for their packages"))
+    out.append(_line("", f"code: {ins['code']}"))
+    if "fix" in cmd:
+        state = "not on PATH" if cmd["exists"] else "not there"
+        out.append(_line("fix", f"the rapid-mmm command: {cmd['path']} ({state})"))
+        out.append(_indent(cmd["fix"]))
+        fixes.append(f"the rapid-mmm command is {state}: {cmd['fix']}")
+    else:
+        out.append(_line("ok", f"the rapid-mmm command: {cmd['path']} (on PATH)"))
+        if cmd.get("other"):
+            out.append(_indent(f"note: typing rapid-mmm runs another copy first, {cmd['other']}"))
+
+    to_add: list[str] = []
+
+    def extra_lines(rows):
+        for e in rows:
+            name = ENGINE_NAMES.get(e["extra"], e["purpose"])
+            label = f"{name} [{e['extra']}]"
+            if e["state"] == "ready":
+                out.append(_line("ok", f"{label}: ready"))
+            elif e["state"] == "missing":
+                out.append(_line("add", f"{label}: not installed"))
+                out.append(_indent(f"install it with: {e['fix']}"))
+                to_add.append(e["extra"])
+            else:
+                out.append(_line("no", f"{label}: can't run here"))
+                out.append(_indent(e["reason"]))
+
+    out += ["", "Engines (each fits models; reading models needs none of them)"]
+    extra_lines(sorted((e for e in facts["extras"] if e["engine"]),
+                       key=lambda e: ENGINES.index(e["extra"])))
+    r = facts["r"]
+    if r is not None:
+        if r.get("robyn"):
+            out.append(_line("ok", f"R for Robyn: Robyn {r['robyn']} ({r['rscript']})"))
+        else:
+            what = (f"R is at {r['rscript']}, without the Robyn package" if r["rscript"]
+                    else "R (Rscript) wasn't found")
+            out.append(_line("add", f"R for Robyn: {what}"))
+            out.append(_indent(r["fix"]))
+    out += ["", "Other extras"]
+    extra_lines([e for e in facts["extras"] if not e["engine"]])
+
+    m = facts["models"]
+    out += ["", "Models"]
+    if "problem" in m:
+        out.append(_line("fix", f"{m['source']} ({m['where']}): the models don't load"))
+        out.append(_indent(m["problem"]))
+        fixes.append(f"the models don't load: {m['fix']}")
+    else:
+        n = len(m["names"])
+        out.append(_line("ok", f"{m['source']} ({m['where']}): {n} model{'s' if n != 1 else ''} "
+                               f"load{'s' if n == 1 else ''}: {', '.join(m['names'])}"))
+
+    out += ["", "Folders"]
+    for f in facts["folders"]:
+        note = f" ({f['note']})" if f["note"] else ""
+        if f["path"] is None:
+            out.append(_line("note", f"{f['name']}: not known yet{note}"))
+        elif f["writable"]:
+            out.append(_line("ok", f"{f['name']}: {f['path']}{note}"))
+        else:
+            out.append(_line("fix", f"{f['name']}: {f['path']}{note}: can't be written to"))
+            out.append(_indent(f["fix"]))
+            fixes.append(f"{f['name']} can't be written to: {f['fix']}")
+
+    first = [e for e in FIRST_STEPS if e in to_add]
+    if first:
+        out += ["", f"For a first report and data check, add {' and '.join(first)}:",
+                f"  {errors.install_command(first)}"]
+    if fixes:
+        out += ["", f"To fix ({len(fixes)}):"]
+        out += [f"  {i}. {fix}" for i, fix in enumerate(fixes, 1)]
+    return "\n".join(out), fixes
+
+
+def brief(facts: dict) -> tuple[str, list[str]]:
+    """The findings in a few lines, for rapid-mmm start, and the things to fix."""
+    fixes = render(facts)[1]
+    py, ins, cmd, m = facts["python"], facts["install"], facts["command"], facts["models"]
+    how = (f"installed {ROUTES.get(ins['mode'], ins['mode'])}" if ins["installed"]
+           else "running from source")
+    out = [_line("ok" if py["supported"] else "fix",
+                 f"rapid-mmm {facts['version']} on Python {py['version']}, {how}")]
+    if "fix" in cmd:
+        out.append(_line("fix", f"the rapid-mmm command: {cmd['path']} "
+                                f"({'not on PATH' if cmd['exists'] else 'not there'})"))
+    by_state: dict[str, list[str]] = {"ready": [], "missing": [], "unavailable": []}
+    for e in facts["extras"]:
+        if e["engine"]:
+            by_state[e["state"]].append(ENGINE_NAMES[e["extra"]].split(",")[0])
+    words = [f"{label}: {', '.join(names)}" for label, names in (
+        ("ready to fit", by_state["ready"]), ("not installed", by_state["missing"]),
+        ("can't run on this computer", by_state["unavailable"])) if names]
+    out.append(_line("", "engines, " + "; ".join(words) + " (reading models needs none of them)"))
+    if "problem" in m:
+        out.append(_line("fix", f"your models ({m['source']}) don't load"))
+    else:
+        out.append(_line("ok", f"{len(m['names'])} models load from {m['source']}"))
+    if fixes:
+        out += ["", f"To fix ({len(fixes)}):"]
+        out += [f"  {i}. {fix}" for i, fix in enumerate(fixes, 1)]
+    return "\n".join(out), fixes
+
+
+def _last_error_log() -> str:
+    logs = sorted((errors.user_data_dir() / "logs").glob("error-*.txt"))
+    if not logs:
+        return "No error log yet."
+    try:
+        return f"{logs[-1]}\n\n{logs[-1].read_text(encoding='utf-8', errors='replace')}"
+    except OSError:
+        return f"{logs[-1]} (couldn't be read)"
+
+
+def write_report(text: str) -> Path:
+    from ..textfiles import write_text
+    path = errors.user_data_dir() / f"doctor-report-{datetime.now():%Y%m%d-%H%M%S}.txt"
+    write_text(path, f"{text}\n\nLast error log\n--------------\n{_last_error_log()}\n")
+    return path
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = parser("doctor", "What's installed, what works on this computer, and what to fix.",
+               "rapid-mmm doctor")
+    p.add_argument("--report", action="store_true",
+                   help="also write the findings and the last error log to one file, to attach to an issue")
+    args = p.parse_args(argv)
+    facts = gather()
+    text, fixes = render(facts)
+    print(text)
+    print()
+    made = []
+    if args.report:
+        made.append(("Doctor report", write_report(text)))
+    if fixes:
+        step = "do the first fix above, then run rapid-mmm doctor again."
+    elif args.report:
+        step = ("read the report (it holds folder paths from this computer), then attach it to "
+                f"your issue at {errors.ISSUES}")
+    else:
+        step = "see the sample models compared and graded, with no fitting: rapid-mmm start"
+    print(end_block(made, step, nothing="nothing: doctor only reads"))
+    return 0 if core_works(facts) else 1

@@ -281,6 +281,12 @@ have the details. All data in the repo is synthetic.
   and the run history all read it as a dict and stopped. They now read
   both forms: a list counts as calibrated on its tests, with the
   registry searched.
+- **Slides printed what was missing.** With no currency the cover's
+  line ended in an empty item and labels read "Spend ()" and "CPM ()". A
+  region with no spend showed "nan" for its return, and a readout
+  without its method left the footnote "Readout: .". A value that can't
+  be computed now reads "n/a", as elsewhere in the deck, and a label
+  leaves out the part it doesn't have.
 - **Report claims went beyond their ranges.** A model without draws had
   its single estimate used as its 90% range, so a slide could say "pays
   back" on single estimates, and the pooled scenario ranges narrowed

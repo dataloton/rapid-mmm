@@ -253,7 +253,7 @@ def cover(f: Facts) -> Slide:
         meta.append(f"{f.weeks} weeks")
     if geos:
         meta.append(f"{geos} regions")
-    meta += [f"{len(f.channels)} channels", inp.currency]
+    meta += [f"{len(f.channels)} channels"] + ([inp.currency] if inp.currency else [])
     return Slide(
         "cover", "business", "COVER", f"{line1} {''.join(t for t, _ in line2)}", "cover.payback_and_grades",
         data={"agency": wl.get("agency") or "", "client": wl.get("client") or inp.run["client"],
@@ -770,7 +770,8 @@ def context(f: Facts) -> Slide | None:
     moved = ("was flat" if fmt.pct(abs(growth)) == "0%" else
              f"{'grew' if growth >= 0 else 'fell'} {fmt.pct(abs(growth))}")
     head = (f"Revenue {moved} from {_yname(years[0])} to {_yname(years[-1])}"
-            + (f" while competitors spent {fmt.times(comp_ratio)} your media budget" if comp_ratio else "")
+            + (f" while competitors spent {fmt.times(comp_ratio)} your media budget"
+               if comp_ratio and math.isfinite(comp_ratio) else "")      # no own spend: no ratio (v0.12)
             + (f"; the models account for {rules.join(accounted + ['seasonality'])} before crediting media."
                if accounted else "."))
     return Slide("context", "business", "MARKET & BUSINESS CONTEXT", head, "context.growth_and_controls",
@@ -869,7 +870,8 @@ def investment(f: Facts) -> Slide | None:
                                    if prev is not None else []) +
                                   [f"Mix {last}" if last.isdigit() else "Mix, latest"],
                        "rows": rows, "stack": stack},
-                 footnotes=[f"Spend in {inp.currency}, from the weekly data the models were fitted on."]
+                 footnotes=[(f"Spend in {inp.currency}, from" if inp.currency else "Spend from")
+                            + " the weekly data the models were fitted on."]
                  + _ynote(years))
 
 
@@ -969,7 +971,7 @@ def investment_map(f: Facts) -> Slide:
                                   for v in (0.1, 0.2, 0.5, 1, f.be, 5, 10, 20, 50) if ylo <= v <= yhi],
                        "ymin": ylo, "ymax": yhi, "xmax": xt[-1] if xt[-1] >= max(f.spend.values()) else xmax,
                        "xticks": [[v, fmt.tick(v) if v else "0"] for v in xt],
-                       "xlabel": f"Spend over the period ({f.inp.currency})",
+                       "xlabel": f"Spend over the period{fmt.unit(f.inp.currency)}",
                        "ylabel": "Revenue per $1, middle of the models (log scale)",
                        "side": [["How to read it",
                                  "Higher is a better return per dollar; further right is more spend; bigger "
@@ -1189,7 +1191,7 @@ def experiments(f: Facts) -> Slide | None:
                                 "range_text": side,
                                 "note": " ".join(caveat)},
                        "next": card2},
-                 footnotes=[f"Readout: {rec['lift'].get('method', '').split(' (')[0]}."])
+                 footnotes=[f"Readout: {m}." for m in [(rec["lift"].get("method") or "").split(" (")[0]] if m])
 
 
 def roadmap(f: Facts) -> Slide:

@@ -44,7 +44,7 @@
      ]
     ],
     "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
-    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels · ",
+    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels",
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
@@ -1099,7 +1099,7 @@
     "page": "8"
    },
    "footnotes": [
-    "Spend in , from the weekly data the models were fitted on.",
+    "Spend from the weekly data the models were fitted on.",
     "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 25 Dec 2023, 52 weeks to 23 Dec 2024 and 52 weeks to 22 Dec 2025."
    ],
    "banner": null,
@@ -1524,7 +1524,7 @@
       "8M"
      ]
     ],
-    "xlabel": "Spend over the period ()",
+    "xlabel": "Spend over the period",
     "ylabel": "Revenue per $1, middle of the models (log scale)",
     "side": [
      [

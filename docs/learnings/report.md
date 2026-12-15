@@ -207,3 +207,37 @@ the first applies to it.
 Fail-once: six of the eleven tests fail on main's code (it builds
 without a word); the other five check the fixture and that committed
 runs still load.
+
+## Missing inputs never reach a slide
+
+v0.12, from the sweep. Slides printed what they were missing:
+
+- with no currency in the run or the exports, the cover's line ended in
+  an empty item (" · ") and labels read "Spend over the period ()",
+  "COST PER 1,000 IMPRESSIONS ()" and "CPM ()"; the spend footnote read
+  "Spend in , from …";
+- a region with no spend has no return (it divides by zero), shown as
+  "nan";
+- a readout without its method left the footnote "Readout: .".
+
+Now `fmt` turns a value that can't be computed into "n/a", the deck's
+existing word for it, in every number format and range (the code
+review found `times` and `dollars_or_cents` missed at first). The
+competitors' spend sentence is left out when the ratio can't be
+computed. `fmt.unit`
+leaves the currency out of a label when there is none. The footnotes
+leave out what they lack.
+
+`tests/test_report_text_gaps.py` builds business E's deck with no
+currency and no readout methods, and scans every slide text for "()",
+"None", "nan", "Readout: ." and empty separators. It failed on five
+texts before the fix. Business D's run names no currency, so its slide
+snapshot (`tests/data/report/business_d.json`) had recorded three of
+them. I regenerated it with `UPDATE_REPORT_SNAPSHOTS=1`, and only those
+three texts changed.
+
+A registered test always has its length: the registry refuses a record
+without `weeks`, and the experiment slide reads it directly, so the
+sweep's "None weeks" only follows a hand-edited record and wasn't
+changed. A grade of None still draws as "•" on a chip; what it should
+say is open.

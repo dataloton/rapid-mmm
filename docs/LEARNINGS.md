@@ -211,6 +211,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-13 · v0.11 · A negative SVG width draws nothing, with only a console error: business D's A5 put 18 region panels in one row and every bar was −13 px wide; a test now fails on any negative size in the four sample renders. [→](learnings/report.md#a-negative-width-draws-nothing-silently)
 - 2026-12-12 · v0.11 · Measure every shown spend change against its own scope's spend (a region's plan against the region): regional cards on the national baseline showed Atlantic's out of home at −97% in a −50% band; a test now checks every card, chart and A7 cell. [→](learnings/report.md#measure-a-spend-change-against-its-own-scope)
 - 2026-12-14 · v0.12 · The report runs the data check's structure rules and both same-data checks before it builds (business C with eight repeated region-weeks: "fell 1%" for "flat", spend 634k for 630k, silently); weekly data other than the models', models on different data, or a blocking finding stop it with the reason. [→](learnings/report.md#the-report-checks-its-data-before-it-builds)
+- 2026-12-14 · v0.12 · A value that can't be computed reads "n/a" (`fmt`), never "nan"; a label leaves out what it doesn't have ("Spend ()" with no currency, "Readout: ." with no method); a test builds a deck with the inputs missing and scans every text. [→](learnings/report.md#missing-inputs-never-reach-a-slide)
 
 ## Tooling
 

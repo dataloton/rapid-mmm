@@ -368,3 +368,20 @@ def test_a_national_row_without_national_spend_is_never_silent():
     assert "isn't known" in note
     given = registry.calibration_for("pymc", [rec], ["tv"], national_x={"tv": 50000})
     assert given["tests"][0]["x"] == 50000 and "50,000" in _national_notes(given["notes"])[0]
+
+
+# ------------------------------- the converted prior reads a file with a mark
+
+def test_region_history_reads_a_csv_that_starts_with_a_byte_order_mark(tmp_path):
+    """Excel's "CSV UTF-8" starts with U+FEFF. Read as plain utf-8 the mark
+    lands in the first column's name, so the date column wasn't found."""
+    from rapid_mmm import converted_prior as cp
+
+    text = ("date,geo,tv_spend\n2026-01-05,a,100\n2026-01-05,b,300\n"
+            "2026-01-12,a,0\n2026-01-12,b,300\n")
+    plain, marked = tmp_path / "plain.csv", tmp_path / "marked.csv"
+    plain.write_bytes(text.encode("utf-8"))
+    marked.write_bytes(b"\xef\xbb\xbf" + text.encode("utf-8"))
+    want = {"share": 100 / 700, "weeks_on": 1, "mean_on_week": 100.0}
+    assert cp.region_history(plain, "tv", ["a"]) == pytest.approx(want)
+    assert cp.region_history(marked, "tv", ["a"]) == pytest.approx(want)

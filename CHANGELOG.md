@@ -385,6 +385,11 @@ have the details. All data in the repo is synthetic.
   ROAS mode and the in-model route are unchanged. This changes the
   numbers of a national PyMC-Marketing fit calibrated from the
   registry; no committed export is one.
+- **The converted prior couldn't read a CSV saved as "CSV UTF-8".**
+  `converted_prior.region_history` opened the weekly data as plain
+  UTF-8, so a file starting with a byte-order mark gave "no column
+  'date'" (a `KeyError`) when the date was the first column. It reads
+  with `utf-8-sig` now, as the other readers on the fit's path do.
 
 ## [0.11.3] - 2026-12-13
 

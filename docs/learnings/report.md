@@ -164,3 +164,46 @@ change. The wording now lives in `compare` (`named_verdict`,
 `agreement_tag`, `agreement_clause`), shared with the dashboard's
 Channels tab, and raises on a verdict it has no words for. The Compare
 tab, the grades' reason and A7b are plan item 7.
+
+## The report checks its data before it builds
+
+v0.12, from the messy-data runs. The report read whatever weekly file
+the run named and never checked it. I built business C's current run
+(`report_2026-12-14.json`) with its weekly data replaced by
+`scripts/make_messy_data.py`'s duplicate_dates file (eight region-weeks
+repeated, seed 20261214) and compared every slide text with the clean
+build:
+
+- "Revenue was flat" became "Revenue fell 1%" (the 52 weeks to June
+  2025 against the 52 weeks to June 2026);
+- media spend in the earlier year went from 630k to 634k, in the spend
+  slide's headline and in two figures;
+- the seasonality slide said the yearly shape "changes from year to
+  year" instead of following the same shape (lowest correlation 0.78
+  against 0.81).
+
+Nothing said the data were off. The report also set models side by side
+without the same-data check `compare_models` refuses on.
+
+`report.data.load` now stops in three cases, each with what is wrong
+and what to do:
+
+1. The healthy models were fitted on different data (`compare.data_files`).
+2. The weekly data aren't the file the models were fitted on: its
+   fingerprint against each model's recorded one, or a checked
+   derivation's source. This is what catches the case above, where the
+   models were fitted on the clean file.
+3. The weekly data fail a blocking structure check, the same
+   `diagnose.checks.structure` rules `diagnose_data` runs. This catches
+   models fitted on the messy file itself.
+
+A fit on a checked preprocessing of another's file (business D's
+Meridian 11C) is left out of both same-data checks, as `compare_models`
+leaves it out. A weekly file without the config's date or outcome
+column stops the report too, rather than skip the checks. C, D and E's
+committed runs pass all three; sample A names no weekly data, so only
+the first applies to it.
+
+Fail-once: six of the eleven tests fail on main's code (it builds
+without a word); the other five check the fixture and that committed
+runs still load.

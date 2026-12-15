@@ -267,6 +267,14 @@ have the details. All data in the repo is synthetic.
   with the findings as the reason ("the data check blocks: ..."), listed
   at the top of `grades_summary.md` and as `data_blocked` in
   `grades.json`.
+- **The report could describe other data than its models.** It never
+  checked its weekly data. Given business C's weekly file with eight
+  repeated region-weeks, it said revenue "fell 1%" instead of "was flat"
+  and put media spend at 634k instead of 630k, without a word. It also
+  set side by side models that `compare_models` refuses to compare. The
+  report now stops, saying why, when the weekly data aren't the data the
+  models were fitted on, when the models were fitted on different data,
+  or when the weekly data fail a blocking data check.
 - **Report claims went beyond their ranges.** A model without draws had
   its single estimate used as its 90% range, so a slide could say "pays
   back" on single estimates, and the pooled scenario ranges narrowed

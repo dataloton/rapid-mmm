@@ -696,6 +696,30 @@ windows move about as much as these tests' effects. Social's estimate is
 other drivers moving in Quebec, [readout checks](learnings/experiments.md#validate-a-readout-against-the-exact-test-before-calibrating)).
 The placebo interval covers it only because it is wide.
 
+## Which tests calibrate a fit (v0.12)
+
+A fit takes a registered test only when the test measured what the model
+explains. Beside the channel, weeks and geos, calibration compares:
+
+| | From the test's record | From the fit config | When they differ |
+| --- | --- | --- | --- |
+| Outcome | `outcome` | `target_column` (Meridian: `coord_to_columns.kpi`) | not used |
+| Currency | `currency` | `currency`, or `diagnosis.currency` | not used |
+| Data | `source` (`real` or `simulated`) | `data_source` (`real` or `simulated`) | not used |
+
+Outcomes are compared by name. Two names for money (`revenue` and
+`net_revenue`) are the same outcome, and the note asks you to check that
+they count the same sales; money and a count, or two counts (`orders` and
+`signups`), are different. When a name doesn't say (`sales` against
+`revenue`, or `orders` against `order_count`), or one side gives nothing,
+the test is used and the note says what couldn't be compared. Results
+registered by the tools before 0.12 say `revenue` whatever the data held,
+so a model of orders leaves them out; analyse the test again to record its
+real outcome. A simulated test is always named
+in the notes; set `"data_source": "real"` in the config of a fit on real
+data to leave simulated tests out. A config that asks for calibration and
+is left with no usable test stops, as before.
+
 ## hb: the test simulated inside the model (v0.11)
 
 With `"calibration_method": "experiment_likelihood"` in an hb fit config,

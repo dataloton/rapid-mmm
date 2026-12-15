@@ -676,15 +676,63 @@ def _overlaps(start: str, end: str, period: tuple[str, str] | None) -> bool:
     return start >= lo and end <= hi
 
 
+def measured_for(r: dict, model: Mapping) -> tuple[str | None, list[str]]:
+    """(why a test isn't about what the model explains, or None; what
+    couldn't be compared). ``model`` is ``calibrate.model_measures``:
+    ``outcome``, ``outcome_kind``, ``currency`` and ``source``, each None
+    where the fit config doesn't say. A plain difference leaves the test
+    out; something that can't be compared is said, never passed over."""
+    from . import outcomes
+    unsure = []
+    mine, theirs = r.get("outcome"), model.get("outcome")
+    same = outcomes.compare(mine, theirs, model.get("outcome_kind"))
+    if same == "different":
+        why = f"measured {mine} and this model explains {theirs}"
+        if str(mine).strip().lower() == "revenue":
+            why += (" (a result registered by a tool before 0.12 says revenue whatever the data held: if "
+                    "this one did measure the model's outcome, analyse it again)")
+        return why, []
+    if same == "same" and str(mine).strip().lower() != str(theirs).strip().lower():
+        unsure.append(f"it measured {mine} and this model explains {theirs}: both are money, so check "
+                      "that they count the same sales")
+    if same == "unknown":
+        unsure.append("can't tell whether it measured what the model explains ("
+                      + (f"the test says {mine!r}" if mine else "the test names no outcome") + ", "
+                      + (f"the model's outcome column is {theirs!r}" if theirs
+                         else "the fit config names no outcome column") + ")")
+    cur, want = (str(v or "").strip().upper() for v in (r.get("currency"), model.get("currency")))
+    if cur and want and cur != want:
+        if not all(len(c) == 3 and c.isalpha() for c in (cur, want)):     # "$" names several currencies
+            unsure.append(f"can't tell whether its currency ({cur}) is the model's ({want}); give both as "
+                          "three-letter codes such as USD")
+        else:
+            return f"is in {cur} and this model is in {want}", []
+    if bool(cur) != bool(want) and outcomes.kind(mine) != "count":
+        unsure.append(f"its currency ({cur}) wasn't compared, since the fit config names no currency "
+                      "(add \"currency\")" if cur else
+                      f"it names no currency, so it wasn't compared with the model's ({want})")
+    source, data = r.get("source", "real"), model.get("source")
+    if data and (source == "simulated") != (data == "simulated"):
+        return (f"comes from {source} data and the fit config says its own data_source is {data}"), []
+    if source == "simulated" and not data:
+        unsure.append("it is a simulated test: use it only for a model of the same simulated data "
+                      "(\"data_source\": \"real\" in the fit config leaves simulated tests out)")
+    return None, unsure
+
+
 def matching(records: list[dict], channels: list[str], period: tuple[str, str] | None = None,
-             geos: list[str] | None = None) -> tuple[list[dict], list[str]]:
+             geos: list[str] | None = None,
+             model: Mapping | None = None) -> tuple[list[dict], list[str]]:
     """The analysed tests a model can be calibrated with, and why others aren't.
 
     A test matches when its channel(s) are in the model, its weeks lie
     inside the model's data period, and (for a geo model) its geos are the
     model's. Tests without a lift estimate, whose two methods disagree,
-    that only one method read, or whose placebo readout fails its own
-    checks (``placebo_problems``) are skipped with a note.
+    that only one method read, or whose readouts fail their own checks
+    (``placebo_problems``, ``synthetic_control_problems``) are skipped with
+    a note. With ``model`` (``calibrate.model_measures``), so is a test that
+    measured another outcome, in another currency or on another kind of
+    data (``measured_for``).
     """
     out, notes = [], []
     for r in records:
@@ -729,8 +777,39 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
                          "result by hand (the estimate without the analysis block), with the "
                          "reason in its notes.")
             continue
+        probs, unchecked = synthetic_control_problems(r)
+        if probs:
+            notes.append(f"{tag}: its synthetic control (causalpy) fails its own checks: "
+                         + "; and ".join(probs) + ". It isn't used for calibration. Analyse the "
+                         "test again, or make using it a manual decision: register the result by "
+                         "hand (the estimate without the analysis block), with the reason in its notes.")
+            continue
+        if model is not None:
+            why, unsure = measured_for(r, model)
+            if why:
+                notes.append(f"{tag} {why}; not used.")
+                continue
+            if unsure:
+                notes.append(f"{tag} is used, but " + "; ".join(unsure) + ".")
+        if unchecked:
+            notes.append(f"{tag}: its synthetic control (causalpy) was analysed before its sampler "
+                         "and pre-period fit were recorded, so they can't be checked; used as "
+                         "registered. Analyse the test again to check them.")
         out.append(r)
     return out, notes
+
+
+def synthetic_control_problems(r: dict) -> tuple[list[str], bool]:
+    """(what the CausalPy result stored in a record's analysis fails on,
+    whether it was stored before those checks existed). A result from
+    before 0.12 holds neither figure: it stays in use, and is named."""
+    res = ((r.get("analysis") or {}).get("methods") or {}).get("causalpy")
+    if not res:
+        return [], False
+    if "sampler" not in res and "pre_fit_r2" not in res:
+        return [], True
+    from .methods import causalpy_sc
+    return causalpy_sc.check_problems(res), False
 
 
 def placebo_problems(r: dict) -> list[str]:
@@ -887,7 +966,8 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
                     meridian_plain: bool = False, experiment_likelihood: bool = False,
                     national_x_by_test: Mapping[str, float] | None = None,
                     national_x_missing: Mapping[str, str] | None = None,
-                    x_notes: bool = True, own_rows: Sequence[str] = ()) -> dict:
+                    x_notes: bool = True, own_rows: Sequence[str] = (),
+                    model: Mapping | None = None) -> dict:
     """Everything an engine pulls from the registry, in its own form.
 
     ``engine`` is ``meridian``, ``pymc``, ``hb`` or ``robyn``. Returns
@@ -906,9 +986,10 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
     the notes say which spend every other row sits at. ``x_notes`` False
     switches both off, for a caller that doesn't use the rows
     (PyMC-Marketing's ROAS mode); ``own_rows`` names tests whose rows the
-    config supplies itself, which are left alone too.
+    config supplies itself, which are left alone too. ``model`` is what the
+    fit explains, compared with what each test measured (``matching``).
     """
-    found, notes = matching(records, channels, period, geos)
+    found, notes = matching(records, channels, period, geos, model)
     tests, synergy, used = [], [], []
 
     def use(r):

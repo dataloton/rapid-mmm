@@ -143,11 +143,14 @@ def test_design_experiment_says_the_anomaly_check_ran(tmp_path):
     assert not any("Anomaly check" in w for w in out["warnings"])
 
 
-def test_design_experiment_without_a_diagnosis_config_says_nothing_about_it():
+def test_design_experiment_without_a_diagnosis_config_says_the_check_wasnt_run():
+    """Until the v0.12 audit it said nothing, on purpose; silence read as
+    "no anomalies" (DECISIONS, 2026-12-15)."""
     from rapid_mmm import server
     out = server.design_experiment(channel="tv", fold_strategy="random")
-    assert "anomaly_check" not in out
-    assert not any("Anomaly check" in w for w in out["warnings"])
+    assert out["anomaly_check"] == {"ran": False, "reason": "no diagnosis_config was given"}
+    (note,) = [w for w in out["warnings"] if w.startswith("Anomaly check not run")]
+    assert "no diagnosis_config was given" in note and note in out["summary"]
 
 
 # --------------------------- a channel made of several columns (v0.12)

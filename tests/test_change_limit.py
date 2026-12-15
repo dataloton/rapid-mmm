@@ -87,7 +87,7 @@ def test_design_spend_change_reads_the_same_way(monkeypatch, given, share):
 
     def fake(models, panel, **kw):
         seen.update(kw)
-        return {"spend_change_pct": kw["spend_change_pct"]}
+        return {"spend_change_pct": kw["spend_change_pct"], "warnings": [], "summary": ""}
 
     monkeypatch.setattr(design, "design_experiment", fake)
     monkeypatch.setattr(server, "_panel", lambda: None)

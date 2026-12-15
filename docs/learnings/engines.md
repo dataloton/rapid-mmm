@@ -138,6 +138,17 @@ and read as "changes nothing"; and a Robyn export with one model has a
 range of zero width, which read as certain. The first is now left out
 with the reason, the second counts as no range.
 
+## A floor on a share of draws has no slope
+
+`min_prob_gain` asks for a share of draws, which moves in steps: most
+small changes to a plan leave it where it was. When I moved the floor to
+the gain after the extra spend, the search first stopped at plans the old
+one had beaten (81% of draws fell to 77% on the hb sample at 0.9 times the
+budget). When no plan meets the floor, the search now also climbs on the
+gain in the one draw that decides the floor, which changes smoothly
+(83% on that case). I compared 954 plans across 24 exports before and
+after: none that met the floor now misses it.
+
 ## Every start of a search must fit the budget
 
 *2026-12-15, v0.12.* The draw-based optimiser (objective "p10", or a

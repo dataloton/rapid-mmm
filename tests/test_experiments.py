@@ -217,6 +217,12 @@ def _res(method, est, lo, hi):
         out["placebos"] = {"effective": 27, "total": 40}
         out["false_positive_check"] = {"held_out": 40, "excluded_zero": 2, "allowed": 6,
                                        "passes": True}
+    if method == "causalpy":
+        # Likewise for the synthetic control (v0.12 audit,
+        # tests/test_synthetic_control_checks.py): a sound sampler and fit.
+        out["sampler"] = {"mcmc": True, "max_r_hat": 1.0, "divergences": 0, "draws": 4000,
+                          "min_ess_bulk": 1000.0}
+        out["pre_fit_r2"] = {"treated": 0.8}
     return out
 
 

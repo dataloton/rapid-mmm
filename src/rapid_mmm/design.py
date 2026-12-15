@@ -341,6 +341,58 @@ def _period_weeks(r, warnings: list[str] | None = None) -> float:
     return weeks
 
 
+def models_for_design(models: Mapping) -> tuple[dict, dict, list[str]]:
+    """(the models a design counts, {model left out: why}, warnings).
+
+    Every model used to count equally. Now a model that fails its health
+    check or whose health is unknown is left out while any other passes
+    (``every_model.NOT_COUNTED``, the rule for budget answers), and so is
+    one without draws while any other has them: its single number would
+    count as certain. When none is left the design still runs, on all of
+    them, and says what that means."""
+    from .every_model import NOT_COUNTED
+
+    def verdict(r):
+        return r.model_health()["verdict"] if hasattr(r, "model_health") else "Unknown"
+    used, out, warnings = dict(models), {}, []
+    bad = {n: v for n, v in ((n, verdict(r)) for n, r in used.items()) if v in NOT_COUNTED}
+    if bad and len(bad) == len(used):
+        warnings.append(
+            f"No model here passes its health check ({', '.join(f'{n}: {v}' for n, v in bad.items())}), "
+            "so their expected effects, and anything worked out from them, can't be relied on.")
+        bad = {}
+    for n, v in bad.items():
+        out[n] = "its health is unknown" if v == "Unknown" else "it fails its health check"
+        del used[n]
+    points = [n for n, r in used.items() if not r.n_draws]
+    if points and len(points) == len(used):
+        warnings.append(
+            f"No model here has draws ({', '.join(points)}), so each model's expected effect is one "
+            "number with no range: an assurance worked out from them counts the test's noise only and "
+            "is too high.")
+        points = []
+    for n in points:
+        out[n] = "its export has no draws, so how sure it is isn't known"
+        del used[n]
+    warnings += [left_out_text(n, why) for n, why in out.items()]
+    return used, out, warnings
+
+
+def left_out_text(name: str, why: str) -> str:
+    return f"{name} is left out of the expected effect: {why}."
+
+
+def _effect(r, values: Sequence[float]) -> dict:
+    """A model's expected effect; no range where it has no draws, or where
+    this effect is one number in every draw (a synergy exported without draws)."""
+    q = _quantiles(values)
+    return {**q, "ci90": None, "point_estimate_only": True} if _one_number(r, values) else q
+
+
+def _one_number(r, values: Sequence[float]) -> bool:
+    return not r.n_draws or (len(values) > 0 and min(values) == max(values))
+
+
 def _draws(r) -> list[int | None]:
     n = r.n_draws
     return list(range(n)) if n else [None]
@@ -406,6 +458,66 @@ def planned_spend_extrapolation(models: Mapping, panel: GeoPanel, channel: str,
         if f:
             out[name] = {**f, "range_from": "model export" if rng is not hist else "geo data"}
     return out
+
+
+def changed_spend_extrapolation(models: Mapping, panel: GeoPanel, channel: str,
+                                ratio: float) -> dict:
+    """{model: flag} for models whose curve the test reads outside the
+    weekly spend it was fitted on once the change is made: ``ratio`` times
+    the average on-air week, which is where the curve is read whether the
+    spend was planned or taken from history."""
+    out = {}
+    for name, r in models.items():
+        rng = (getattr(r, "spend_range", None) or {}).get(channel) or {}
+        if rng.get("mean_on_week"):
+            f = planned_spend_extrapolation({name: r}, panel, channel, ratio * rng["mean_on_week"])
+        else:
+            on = panel.on_air_weeks(channel)
+            mean = (sum(panel.spend[channel][g][t] for t in on for g in panel.geos) / len(on)
+                    if on else 0.0)
+            f = planned_spend_extrapolation({name: r}, panel, channel, ratio * mean)
+        out.update(f)
+    return out
+
+
+def _changed_spend_warnings(flags: Mapping, channel: str, change: float) -> list[str]:
+    """One warning per distinct flag, naming the models that share it."""
+    by_note: dict[str, list[str]] = {}
+    for name, f in flags.items():
+        by_note.setdefault(f["note"], []).append(name)
+    what = "switched off" if change == -1 else f"changed by {change * 100:+g}%".replace("-", "−")
+    return [f"{', '.join(names)}: with {channel} {what}, spend is outside the weekly range seen, so "
+            f"the expected effect relies on the curve's shape. {note}" for note, names in by_note.items()]
+
+
+def tests_in_history(panel: GeoPanel, groups: Mapping[str, Sequence[str]],
+                     tests: Sequence[Mapping]) -> list[dict]:
+    """Registered tests that changed spend in the design's geos during the
+    history: [{"id", "weeks": [panel week numbers]}], cool-down included.
+    A test in other geos moves neither the groups nor the placebo windows."""
+    import datetime
+    in_design = {g for gs in groups.values() for g in gs}
+    untreated = {"control", "a_off_b_off"}
+    out = []
+    for r in tests:
+        treated = {g for k, gs in (r.get("geos") or {}).items() if k not in untreated for g in gs}
+        if not r.get("start_date") or not treated & in_design:
+            continue
+        end = r.get("end_date") or r["start_date"]
+        measured = int(r.get("measured_weeks") or r.get("weeks") or 0)
+        if measured:
+            end = max(end, (datetime.date.fromisoformat(r["start_date"])
+                            + datetime.timedelta(weeks=measured - 1)).isoformat())
+        # A week's row is its first day, so a test that started midweek is in it.
+        first = (datetime.date.fromisoformat(r["start_date"]) - datetime.timedelta(days=6)).isoformat()
+        weeks = [i for i, d in enumerate(panel.dates) if first <= str(d) <= end]
+        if weeks:
+            out.append({"id": r.get("id"), "weeks": weeks})
+    return out
+
+
+NO_CARRYOVER = ("Carryover isn't modelled for this design: each curve is read as a sustained level over "
+                "the test's {weeks} weeks, which overstates a short test on a channel with carryover.")
 
 
 def model_on_air_share(r, channel: str) -> float | None:
@@ -528,8 +640,13 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                       planned_on_air: Sequence[bool] | None = None,
                       planned_weekly_spend: Mapping[str, float] | None = None,
                       cooldown_weeks: int = 0,
-                      anomalies: Sequence[Mapping] | None = None) -> dict:
+                      anomalies: Sequence[Mapping] | None = None,
+                      other_tests: Sequence[Mapping] | None = None) -> dict:
     """Propose a geo test and say how likely it is to give a clear answer.
+
+    ``other_tests`` (registry records): placebo windows that overlap one in
+    the design's geos are left out, and one in the matching weeks is named.
+    None means nobody looked, and the result says that.
 
     ``anomalies`` (events from diagnose_data: ``geo``, ``first_week``,
     ``last_week``): each one in the test's geos that falls in the matching
@@ -644,6 +761,8 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                       f"{', '.join(sorted(panel.geos))}.")
     end = panel.n_weeks
     assumptions, warnings = [], []
+    models, models_left_out, model_warnings = models_for_design(models)
+    warnings += model_warnings
     for name, r in models.items():
         mv = (getattr(r, "notes", None) or {}).get("model_version") or {}
         if mv.get("superseded"):
@@ -824,6 +943,9 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                 warnings.append(
                     f"{name}: the planned on-air spend is outside {channel}'s observed weekly "
                     f"range, so the expected effect relies on the curve's shape. {f['note']}")
+        after = changed_spend_extrapolation(models, panel, channel, level * factor)
+        spend_block["extrapolation_after_change"] = after
+        warnings += _changed_spend_warnings(after, channel, spend_change_pct)
         if level != 1.0:
             assumptions.append(
                 f"The planned on-air spend is {level:.2f}x {channel}'s historical average on-air "
@@ -878,12 +1000,14 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
             raise UserValueError(
                 what=f"no loaded model estimates both creatives {new!r} and {old!r}.",
                 why="creative effectiveness comes from the hb engine, and no loaded model "
-                    "lists both creatives.",
+                    "lists both creatives." + "".join(
+                        " " + left_out_text(n, w) for n, w in models_left_out.items()),
                 next_step="check the creative names against the hb model's creatives, or pass "
                           "effect_prior (the expected effect of the swap).")
         spend_block = {"x": _r({g: recent[g] for g in treated}),
                        "delta_x": _r({g: 0.0 for g in treated}),
                        "swap": f"spend moves from {old} to {new} in the treated geos"}
+        warnings.append(NO_CARRYOVER.format(weeks=weeks))
         assumptions.append("A creative's effect is its relative effect times the channel's ROI, "
                            "with the interval read as normal: creative draws aren't exported.")
     else:
@@ -897,6 +1021,10 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                            "delta_x": _r({g: ra[g] * spend_change_pct for g in on_a})},
                        b: {"x": _r({g: rb[g] for g in on_b}),
                            "delta_x": _r({g: rb[g] * spend_change_pct for g in on_b})}}
+        warnings.append(NO_CARRYOVER.format(weeks=weeks))
+        for c in (a, b):
+            warnings += _changed_spend_warnings(changed_spend_extrapolation(models, panel, c, factor),
+                                                c, spend_change_pct)
         total_change = (sum(ra[g] for g in on_a) + sum(rb[g] for g in on_b)) * spend_change_pct * weeks
         main_change = 0.0
         for c, on in ((a, on_a), (b, on_b)):
@@ -930,7 +1058,15 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
     else:
         alt = []
         prior_note = "none"
-    expected = {n: _round(_quantiles(v)) for n, v in per_model.items()}
+    expected = {n: _round(_effect(models[n], v)) for n, v in per_model.items()}
+    pooled = _quantiles(alt) if alt else None
+    single = [n for n, v in per_model.items() if _one_number(models[n], v)]
+    if pooled and not effect_prior and len(single) == len(per_model):
+        pooled["ci90"] = None        # the spread of single numbers isn't a 90% range
+    without = [n for n in single if models[n].n_draws]
+    if without:
+        warnings.append(f"{', '.join(without)} {'gives' if len(without) == 1 else 'give'} this effect as one "
+                        "number, without draws, so it counts as certain and the assurance is too high.")
     robyn_like = [n for n, r in models.items() if n in per_model and r.model_selection]
     if robyn_like:
         assumptions.append(f"{', '.join(robyn_like)}'s draws are its Pareto-optimal models "
@@ -942,6 +1078,32 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         rope = 0.2 * med if med > 0 else None
     # ---------------------------------------------------------- reliability
     reliability, suggestions = None, []
+    # A past week in which a registered test ran holds that test's effect, so
+    # a placebo window on it isn't a null (the readout's rule, v0.12).
+    earlier = tests_in_history(panel, groups, other_tests or [])
+    tested = sorted({w for t in earlier for w in t["weeks"]})
+    kept = dict(exclude=tested) if tested else {}
+    first = math.ceil(placebo.MIN_TRAINING_PCT * end)
+    in_windows = [t["id"] for t in earlier if t["weeks"][-1] >= first and t["weeks"][0] < end]
+    # Windows kept, but measured against weeks a test moved (did's pre-period).
+    after_test = [s for s in placebo.candidate_starts(end, weeks, exclude=tested)
+                  if any(s - pre_weeks <= w < s for w in tested)] if tested else []
+    if in_windows:
+        it = "it" if len(in_windows) == 1 else "them"
+        warnings.append(
+            f"{', '.join(in_windows)} {'is' if len(in_windows) == 1 else 'are'} registered in these geos "
+            f"during the history, so the placebo windows that overlap {it} are left out of the reliability "
+            "check." + (f" {len(after_test)} of the windows kept come within {pre_weeks} weeks after {it} and "
+                        f"are compared with weeks {it} moved, so the check's error can be off: treat the "
+                        "assurance as approximate." if after_test else ""))
+    in_match = [t["id"] for t in earlier if t["weeks"][-1] >= end - pre_weeks]
+    if in_match:
+        warnings.append(
+            f"{', '.join(in_match)}: registered in these geos in the matching pre-period (the last "
+            f"{pre_weeks} weeks), so the groups were matched on outcomes a test moved. Wait until those "
+            "weeks are behind the pre-period, or leave the geos out.")
+    quiet = ("no registered test running in these geos" if other_tests is not None else
+             "not checked against other tests")
     est = lambda start, length: (lambda d: (d["estimate"], d["se"]))(  # noqa: E731
         did(panel.subset(start + length), groups, start, length, pre_weeks))
     try:
@@ -957,7 +1119,7 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         # draw would cut the simulation to one and the rate to 0% or 100%.
         rel = placebo.reliability(est, end, measured, alt, rope, n_folds=n_folds,
                                   threshold=threshold, seed=seed, n_sims=n_sims,
-                                  strategy=fold_strategy)
+                                  strategy=fold_strategy, **kept)
         oc = rel["operating_characteristics"]
         reliability = {k: v for k, v in rel.items() if not k.startswith("_")}
         reliability["folds"] = [{**f, "start_date": panel.dates[f["start"]]}
@@ -976,10 +1138,10 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
             math.sqrt(sum((x - mt) ** 2 for x in th) / max(len(th) - 1, 1)), 2)
         reliability["median_fold_sd"] = round(sorted(rel["_fold_sds"])[len(rel["_fold_sds"]) // 2], 2)
         k = reliability["effective_windows"]
-        where = (f"{n_win} overlapping placebo windows in this data's history (no test running), "
+        where = (f"{n_win} overlapping placebo windows in this data's history ({quiet}), "
                  f"worth about {k} non-overlapping {'one' if k == 1 else 'ones'}"
                  if fold_strategy == "all" and n_win != k else
-                 f"{n_win} placebo window{'s' if n_win != 1 else ''} in this data's history (no test running)")
+                 f"{n_win} placebo window{'s' if n_win != 1 else ''} in this data's history ({quiet})")
         rates = ("the assurance and false positive rate rest" if alt else
                  "the false positive rate rests")
         reliability["caveat"] = (
@@ -999,7 +1161,7 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         elif suggest and alt:
             suggestions = _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds,
                                        seed, n_sims, design, spend_change_pct, len(geos), oc,
-                                       fold_strategy)
+                                       fold_strategy, tested)
     except ValueError as e:
         text = (" ".join((e.what, e.why, e.next_step)) if isinstance(e, UserFacingError)
                 else str(e))
@@ -1038,7 +1200,7 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         "balance": bal,
         "spend": spend_block,
         "expected_effect": {"by_model": expected,
-                            "pooled": _round(_quantiles(alt)) if alt else None,
+                            "pooled": _round(pooled) if pooled else None,
                             "source": prior_note,
                             "measures": ("interaction contrast in the both-changed geos"
                                          if design == "factorial" else
@@ -1051,14 +1213,20 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         "suggestions": suggestions,
         "assumptions": assumptions + [
             "Placebo-in-time assumes the past weeks are representative of the test weeks "
-            "(no other test of this kind ran in them, and no unusual shock lies ahead).",
+            "(" + ("no test outside the registry ran in them" if other_tests is not None else
+                   "no other test ran in them, which wasn't checked")
+            + ", and no unusual shock lies ahead).",
             f"ROPE rule: an answer is Actionable when the posterior puts at least {threshold:.0%} "
             f"on an effect beyond ±{_fmt(rope)}, Practically null when it puts that much inside, "
             "and Indeterminate otherwise (Kruschke 2018; Bugaev & Trujillo)."],
         "warnings": warnings,
         "anomalies_in_design": in_design,
+        "models_left_out": models_left_out,
+        "other_tests": {"checked": other_tests is not None, "in_placebo_weeks": in_windows,
+                        "windows_compared_with_test_weeks": len(after_test),
+                        "in_matching_weeks": in_match},
     }
-    out["summary"] = _summary(out, verdict_text)
+    out["summary"] = " ".join([_summary(out, verdict_text), *model_warnings])
     if calendar:
         out["summary"] += " Test calendar: " + calendar["note"]
     if reliability and reliability.get("caveat"):
@@ -1148,7 +1316,7 @@ def _separation(per_model, rel, seed):
 
 
 def _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds, seed, n_sims,
-                 design, pct, n_geos, oc, fold_strategy=DEFAULT_FOLD_STRATEGY):
+                 design, pct, n_geos, oc, fold_strategy=DEFAULT_FOLD_STRATEGY, tested=()):
     if oc["assurance"] is not None and oc["assurance"] >= TARGET_ASSURANCE and \
             oc["false_positive_rate"] <= MAX_FPR:
         return []
@@ -1158,7 +1326,8 @@ def _suggestions(est, panel, end, weeks, alt, rope, threshold, n_folds, seed, n_
         try:
             rel = placebo.reliability(est, end, length, [a * effect_scale * length / weeks for a in alt],
                                       rope * length / weeks, n_folds=n_folds, threshold=threshold,
-                                      seed=seed, n_sims=n_sims, strategy=fold_strategy)
+                                      seed=seed, n_sims=n_sims, strategy=fold_strategy,
+                                      exclude=tested)
         except ValueError as e:
             out.append({"change": what, "possible": False, "reason": str(e)})
             return
@@ -1277,8 +1446,10 @@ def _summary(d, verdict_text):
         groups = (f"{len(d['geos']['treatment'])} treated and {len(d['geos']['control'])} "
                   "control geos")
     pooled = d["expected_effect"]["pooled"]
-    eff = (f" The models expect {_fmt(pooled['median'])} (90% range {_fmt(pooled['ci90'][0])} to "
-           f"{_fmt(pooled['ci90'][1])})." if pooled else "")
+    eff = ("" if not pooled else
+           f" The models expect {_fmt(pooled['median'])} (90% range {_fmt(pooled['ci90'][0])} to "
+           f"{_fmt(pooled['ci90'][1])})." if pooled["ci90"] else
+           f" The models expect {_fmt(pooled['median'])}, with no range: no draws for it.")
     bal = {"good": "Groups are well balanced before the test.",
            "acceptable": "Groups are reasonably balanced before the test.",
            "poor": "Groups are poorly balanced before the test; see warnings."}[d["balance"]["rating"]]

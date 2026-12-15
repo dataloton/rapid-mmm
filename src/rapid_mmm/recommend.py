@@ -35,7 +35,8 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping, Sequence
 
-from .design import DEFAULT_FOLD_STRATEGY, MAX_FPR, design_experiment, windows_text
+from .design import (DEFAULT_FOLD_STRATEGY, MAX_FPR, design_experiment, models_for_design,
+                     windows_text)
 from .errors import UserValueError
 from .geo_data import GeoPanel
 
@@ -47,8 +48,12 @@ def _ms(xs):
 
 
 def _models_normal(d: dict, per_model: Mapping[str, list[float]] | None, scale: float):
+    """{model: (mean, sd)} per unit of spend. A model that gives this effect
+    as one number is left out: an sd of 0 would score it as certain."""
     out = {}
     for name, q in d["expected_effect"]["by_model"].items():
+        if q["ci90"] is None:
+            continue
         lo, hi = q["ci90"]
         out[name] = (q["mean"] / scale, max((hi - lo) / (2 * 1.645), 0.0) / scale)
     return out
@@ -142,17 +147,32 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
                                objective: str = "disagreement", fixed_cost: float = 0.0,
                                include_factorial: bool = True, seed: int = 0,
                                n_sims: int = 2000,
-                               fold_strategy: str = DEFAULT_FOLD_STRATEGY) -> dict:
+                               fold_strategy: str = DEFAULT_FOLD_STRATEGY,
+                               other_tests: Sequence[Mapping] | None = None) -> dict:
     if objective not in ("disagreement", "uncertainty"):
         raise UserValueError(
             what=f"the objective {objective!r} isn't known.",
             why="objective must be disagreement or uncertainty.",
             next_step=("use \"disagreement\" to test where the models disagree most, or "
                        "\"uncertainty\" to test where they are least sure."))
+    models, left_out, model_warnings = models_for_design(models)
+    if not any(r.n_draws for r in models.values()):
+        raise UserValueError(
+            what="tests can't be ranked: none of the models has draws.",
+            why="the ranking scores how much a test would move each model, which depends on how sure "
+                "the model is, and a single estimate doesn't say.",
+            next_step="export the models again with draws (the fit commands write them by default), or "
+                      "design one test at a time with design_experiment.")
+    if objective == "disagreement" and len(models) == 1:
+        raise UserValueError(
+            what=f"tests can't be ranked by disagreement: {next(iter(models))} is the only model counted.",
+            why="disagreement needs two models." + "".join(" " + w for w in model_warnings),
+            next_step="use objective \"uncertainty\", which ranks by how sure that model is, or fit or "
+                      "repair a second model.")
     common = set.intersection(*(set(r.channels) for r in models.values()))
     chans = [c for c in (channels or sorted(common)) if c in common and c in panel.spend]
     skipped = sorted(set(channels or common) - set(chans))
-    cands, notes = [], []
+    cands, notes = [], list(model_warnings)
     if skipped:
         notes.append(f"No candidates for {', '.join(skipped)}: not in every model and the geo data.")
     specs = [dict(design="go_dark", channel=c) for c in chans]
@@ -167,7 +187,8 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
     for kw in specs:
         try:
             d = design_experiment(models, panel, weeks=weeks, seed=seed, n_sims=n_sims,
-                                  suggest=False, fold_strategy=fold_strategy, **kw)
+                                  suggest=False, fold_strategy=fold_strategy,
+                                  other_tests=other_tests, **kw)
         except ValueError as e:
             notes.append(f"{kw.get('channel') or ' x '.join(kw['channels'])}: {e}")
             continue
@@ -180,8 +201,15 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
         fold_var = sum(f["sd"] ** 2 for f in rel["folds"]) / len(rel["folds"])
         se_test = math.sqrt(fold_var + nm["tau"]["mean"] ** 2) / change
         mods = _models_normal(d, None, change)
+        points = [n for n in d["expected_effect"]["by_model"] if n not in mods]
+        if points:
+            notes.append(f"{_label(d)}: {', '.join(points)} {'gives' if len(points) == 1 else 'give'} this effect "
+                         "without draws, so how sure it is isn't known; not counted in its rank.")
+        if not mods:
+            notes.append(f"{_label(d)}: no model gives this effect with draws; not ranked.")
+            continue
         if d["design_type"] == "factorial":
-            additive = [n for n in models if n not in mods]
+            additive = [n for n in models if n not in mods and n not in points]
             for n in additive:
                 mods[n] = (0.0, 0.0)
         pp = preposterior(mods, se_test)
@@ -205,6 +233,9 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
             "cost": round(cost, 2), "reduction": round(gain, 4),
             "reduction_per_1000_cost": round(1000 * gain / cost, 5) if cost else None,
             "model_roi": {n: round(m, 4) for n, m in means.items()},
+            # Which models' curves this test reads outside the spend they saw.
+            "extrapolation_after_change": (d.get("spend") or {}).get("extrapolation_after_change") or {},
+            "other_tests": d["other_tests"],
             "design_summary": d["summary"]})
         cand = cands[-1]
         if d["design_type"] != "factorial":
@@ -269,7 +300,9 @@ def recommend_next_measurement(models: Mapping, panel: GeoPanel, *, weeks: int =
         text += (" For curve shape: " + "; ".join(
             f"{c['test']} (rank {c['rank']})" for c in shape)
             + " would show the return at a new spend level, which no go-dark test can.")
+    text = " ".join([text, *model_warnings])
     return {"objective": objective, "candidates": cands, "summary": text, "notes": notes,
+            "models_left_out": left_out,
             "bias_checks": [{"test": c["test"], "rank": c["rank"], **c["shared_bias_risk"]}
                             for c in bias],
             "method": ("preposterior normal update with the test's noise from its placebo "

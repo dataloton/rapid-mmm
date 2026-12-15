@@ -87,15 +87,69 @@ def test_a_budget_that_isnt_an_amount_is_refused(sample, total):
         sample.get("hb").optimize_budget(total_budget=total, objective="p10")
 
 
-def test_a_floor_met_only_before_the_extra_spend_is_warned_about(sample):
-    """min_prob_gain counts the outcome alone: a plan half as big again
-    passed an 80% floor and lost money in most draws."""
+@pytest.mark.parametrize("name", MODELS)
+def test_the_floor_is_judged_after_the_extra_spend(sample, name):
+    """min_prob_gain used to count the outcome alone: PyMC-Marketing's plan
+    for half as much again passed an 80% floor and lost money in most draws."""
+    r = sample.get(name)
+    out = r.optimize_budget(total_budget=1.5 * current(r), min_prob_gain=0.8)
+    o = out["optimizer"]
+    # hb spends none of the extra, and then the two shares are the same.
+    share = o["scores"].get("share_with_net_gain", o["scores"]["share_with_gain"])
+    assert share >= 0.8 or "No plan found" in o["warning"]
+    assert out["total_scenario_spend"] >= current(r) - 0.05       # only extra money is left unspent
+
+
+def test_extra_money_left_unspent_for_the_floor_is_explained(sample):
+    r = sample.get("pymc")
+    total = 1.5 * current(r)
+    o = r.optimize_budget(total_budget=total, min_prob_gain=0.8)["optimizer"]
+    assert o["scores"]["share_with_net_gain"] >= 0.8
+    assert o["unallocated"] > 0 and o["allocated"] + o["unallocated"] == pytest.approx(total, abs=0.05)
+    assert "left unspent" in o["warning"] and "upper bound" not in o["warning"]
+    # Spending it all misses the floor, which is why it isn't spent.
+    free = r.optimize_budget(total_budget=total)["optimizer"]
+    assert free["unallocated"] < 0.05 and free["scores"]["share_with_net_gain"] < 0.8
+
+
+def test_a_plan_near_the_floor_is_warned_about(sample):
     r = sample.get("pymc")
     o = r.optimize_budget(total_budget=1.5 * current(r), min_prob_gain=0.8)["optimizer"]
-    assert o["scores"]["share_with_gain"] >= 0.8 > o["scores"]["share_with_net_gain"]
-    assert "before the change in spend" in o["net_warning"] and "80%" in o["net_warning"]
+    assert o["scores"]["share_with_net_gain"] < 0.85
+    assert "Once the change in spend is counted" in o["net_warning"] and "80%" in o["net_warning"]
     same = r.optimize_budget(min_prob_gain=0.8)["optimizer"]
     assert "net_warning" not in same and "share_with_net_gain" not in same["scores"]
+
+
+@pytest.mark.parametrize("name", MODELS)
+def test_money_the_limits_leave_over_isnt_blamed_on_the_floor(sample, name):
+    """Every channel at its +10% cap: the floor has nothing to do with the rest."""
+    r = sample.get(name)
+    o = r.optimize_budget(total_budget=1.5 * current(r), max_change_pct=10, min_prob_gain=0.5)["optimizer"]
+    if name == "meridian":
+        assert "upper bound" in o["warning"] and "min_prob_gain" not in o["warning"]
+    room = sum(hi for _, hi in o["bounds"].values()) - o["allocated"]
+    assert ("left unspent" in o.get("warning", "")) == (room > 0.001 * 1.5 * current(r))
+
+
+def test_a_plan_every_draw_agrees_on_isnt_close_to_the_floor(sample):
+    r = sample.get("meridian")
+    o = r.optimize_budget(total_budget=1.5 * current(r), max_change_pct=10, min_prob_gain=0.99)["optimizer"]
+    assert o["scores"]["share_with_net_gain"] == 1.0 and "net_warning" not in o
+
+
+def test_a_floor_on_a_smaller_budget_counts_the_saving(sample):
+    """A cut can't raise revenue, and can still leave more money."""
+    r = sample.get("hb")
+    o = r.optimize_budget(total_budget=0.8 * current(r), min_prob_gain=0.5)["optimizer"]
+    assert o["scores"]["share_with_net_gain"] >= 0.5 and "No plan found" not in o.get("warning", "")
+
+
+def test_a_floor_for_an_outcome_that_isnt_money_is_before_spend_and_says_so(sample):
+    r = replace(sample.get("pymc"), outcome="orders")
+    o = r.optimize_budget(total_budget=1.5 * current(r), min_prob_gain=0.8)["optimizer"]
+    assert o["unallocated"] < 1 and o["scores"]["share_with_gain"] >= 0.8
+    assert "orders" in o["net_warning"] and "before" in o["net_warning"]
 
 
 def test_current_spend_is_still_a_start_when_it_fits(sample):
@@ -105,3 +159,11 @@ def test_current_spend_is_still_a_start_when_it_fits(sample):
         o = r.optimize_budget(objective="p10")["optimizer"]
         today = r._plan_scores(r._current_spend())["p10_total_outcome"]
         assert o["scores"]["p10_total_outcome"] >= today - 1e-6
+
+
+def test_a_plan_that_meets_the_floor_is_found_where_one_exists(sample):
+    """The share of draws moves in steps, and a climb on it stopped at 77%
+    on this budget while plans above 80% exist."""
+    r = sample.get("hb")
+    o = r.optimize_budget(total_budget=0.9 * current(r), min_prob_gain=0.8, objective="p10")["optimizer"]
+    assert o["scores"]["share_with_net_gain"] >= 0.8 and "No plan found" not in o.get("warning", "")

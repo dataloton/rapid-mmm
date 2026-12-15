@@ -1140,3 +1140,33 @@ Records written by 0.11 aren't validated when they are read, so
 `matching` checks them again and skips one with the reason (the rule of
 [A check at registration](#a-check-at-registration-doesnt-cover-records-already-registered)).
 The four committed records name every region.
+
+## A test must measure what the model explains
+
+Calibration matched a test to a fit by channel, weeks and geos only. An
+orders test in euros therefore calibrated a revenue model in dollars, with
+no note. `registry.measured_for` now compares the outcome, the currency
+and the source. Two things made this hard to see:
+
+- Results registered from the geo data always said `"revenue"`, whatever
+  the outcome column held. They now carry the column's name.
+- Most configs give no currency. A missing value can't be compared, so
+  the test is used and the note says what wasn't checked.
+
+## CausalPy's score can't fail
+
+`sc.score` is a Bayesian R² (a ratio of variances), which is above 0 even
+for weights that follow nothing. A check on it could never fire. The
+check uses the ordinary R² of the posterior mean on the weeks before the
+test, which falls below 0 when the treated geos' own average would have
+done better. On a made-up panel where the geos share a season, CausalPy
+0.9 gives 0.92 on this measure and 0.90 on its own.
+
+## One rule, every caller
+
+Two rules existed and were applied in one place each: budget answers left
+out unreliable models, and `analyze_experiment` kept placebo windows clear
+of other tests. Test designs, the ranking and the analysis command did
+neither. A rule about which models or weeks count belongs to everything
+that pools models or picks placebo windows, so search for those when
+adding one.

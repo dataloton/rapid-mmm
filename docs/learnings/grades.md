@@ -516,3 +516,41 @@ changed for the new rule. No threshold, seed or criterion changed:
   `min_ess_bulk`. Status of every committed export, old
 code against new: only `data/pymc_sample` changes, PASS to REVIEW, with
 reasons naming the missing ESS and the missing draw count.
+
+## A blocking data finding caps every grade
+
+v0.12, from the messy-data runs. When `diagnose_data` finds a blocking
+problem in the structure of the data (dates not a week apart, repeated
+region-weeks, missing region-weeks, under a year of history, bad values,
+a channel that never spends), it marks every later check "not
+applicable": no identifiability, collinearity or confounding numbers.
+Grading read the empty checks as nothing found. No channel was flagged
+for lacking spend levels, so no curve grade stepped down, and no
+data-based knowledge-base cap fired.
+
+I graded business C's four exports against a diagnosis config pointing
+at each of `scripts/make_messy_data.py`'s blocking files (seed 20261214,
+generated in a scratch folder). Headline (ROI, curve) per channel:
+
+| Data | TV | Search | Social |
+|---|---|---|---|
+| clean `weekly.csv` | D, D | C, D | C, C |
+| duplicate_dates | D, D | C, C | C, C |
+| missing_weeks | D, D | C, C | C, C |
+| short_history | D, D | C, C | C, C |
+
+Search's curve grade rose from D to C in all four models on all three
+files. Now any check with status "block" caps every grade at D, with
+"the data check blocks: <findings>" as the reason that sets it.
+`grades.json` lists the findings (`data_blocked`), `grades_summary.md`
+lists them before the grades, and identifiability notes that its data part wasn't
+measured. The cap is D, not C: C is the not-assessed cap and would still
+let the curve grade rise. The decision is in DECISIONS.md.
+
+`data_blocked` is written only when there are findings. No committed
+diagnosis blocks, so no committed `grades.json` or summary changes.
+
+Fail-once: the three messy-file cases fail on main's code (search's
+curve is C; TV is already D but has no blocking reason), and the unit
+test fails because `grade_channel` has no `data_blocked` argument. No
+existing test changed.

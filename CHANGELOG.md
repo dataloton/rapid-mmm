@@ -258,6 +258,15 @@ have the details. All data in the repo is synthetic.
   on those tests, and the tools say "calibration unknown". Every fit and
   re-export also adds its folder to the `models.json` above it, never
   removing an entry, so `models.json` no longer needs writing by hand.
+- **A blocking data finding could raise a grade.** When the data check
+  blocks (repeated or missing weeks, under a year of history, bad values,
+  a channel that never spends), its other checks don't run, so nothing
+  data-based capped the grades: on business C's weekly data with
+  duplicate dates, missing weeks or 12 weeks of history, search's curve
+  grade rose from D to C. A blocking finding now caps every grade at D,
+  with the findings as the reason ("the data check blocks: ..."), listed
+  at the top of `grades_summary.md` and as `data_blocked` in
+  `grades.json`.
 - **Report claims went beyond their ranges.** A model without draws had
   its single estimate used as its 90% range, so a slide could say "pays
   back" on single estimates, and the pooled scenario ranges narrowed

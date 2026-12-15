@@ -346,6 +346,10 @@ def wmape_check(holdout: float, in_sample: float) -> dict:
 HEALTH_UNKNOWN = "the model's health is unknown"
 NOT_ASSESSED_CAP = {"agreement": "C", "convergence": "C", "experiment": "B",
                     "prior_part": "C", "predictive_check": "C"}
+# v0.12: when diagnose_data blocks, its other checks are "not applicable",
+# so nothing data-based can fire; the blocking findings cap every grade at
+# D (the verdict is "not ready"), with the findings after the colon.
+DATA_BLOCKED = "the data check blocks"
 
 
 def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = False,
@@ -354,17 +358,20 @@ def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = 
                   health_unknown: bool = False,
                   curve_identifiable: bool = True,
                   not_assessed_why: Mapping[str, str] | None = None,
-                  predictive_check_not_assessed: str | None = None) -> dict:
+                  predictive_check_not_assessed: str | None = None,
+                  data_blocked: str | None = None) -> dict:
     """Weakest link over the assessed components, then the caps, then the
     curve grade. Returns the ROI grade, the curve grade and what set them.
     A component that isn't assessed never raises a grade: it caps it at
-    NOT_ASSESSED_CAP, with "<component> not assessed: <why>" as the reason."""
+    NOT_ASSESSED_CAP, with "<component> not assessed: <why>" as the reason.
+    ``data_blocked``: diagnose_data's blocking findings, which cap at D."""
     why = not_assessed_why or {}
     assessed = {k: g for k, g in components.items() if g is not None}
     grade = worst(assessed.values()) or "A"
     set_by = [k for k, g in assessed.items() if g == grade] or ["no component assessed"]
     caps = []
     rules = [
+        (data_blocked is not None, "D", f"{DATA_BLOCKED}: {data_blocked}"),
         (contradicted, "D", "a validated experiment contradicts the model"),
         (shared_blind_spot, "C", "a shared blind spot"),
         (components.get("experiment") is None, NOT_ASSESSED_CAP["experiment"], "no experiment backing"),
@@ -558,6 +565,10 @@ CLIENT_WORDS_BY_PREFIX = {
     # preprocessed, derived or different file (grading's left_out reasons).
     "agreement not assessed: ": ("This model was fitted on a differently prepared version of the data, so "
                                  "it wasn't compared with the others."),
+    # v0.12 messy-data fix, drafted for approval.
+    DATA_BLOCKED + ": ": ("The data failed a basic check (such as repeated or missing weeks, or too short "
+                          "a history), so no result can be relied on until the data are fixed and the "
+                          "models refitted."),
 }
 
 
@@ -594,8 +605,12 @@ def summary_markdown(g: Mapping) -> str:
     data: grades_summary.md is this text, and the grades tool returns it."""
     head = g.get("headline") or {}
     lines = [f"# Evidence grades: {g.get('dataset', '')}", "",
-             f"Rules: {g.get('rules', '')}. Grades never read the truth.", "",
-             "## Headline per channel", "",
+             f"Rules: {g.get('rules', '')}. Grades never read the truth.", ""]
+    if g.get("data_blocked"):
+        lines += ["## The data check blocks", "",
+                  "Every grade is capped at D until these are fixed and the models refitted:", ""]
+        lines += [f"- {b['finding']}" for b in g["data_blocked"]] + [""]
+    lines += ["## Headline per channel", "",
              "The lowest grade over the models that pass health "
              f"({', '.join(g.get('healthy_models') or []) or 'none'}).", "",
              f"| Channel | ROI grade | Curve grade | {SET_BY_LABEL.capitalize()} | What would raise it |",

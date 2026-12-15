@@ -31450,7 +31450,7 @@
     "page": "50"
    },
    "footnotes": [
-    "Every test is read with two methods and checked for regions drifting apart before it started. A test set aside stays on record but never moves a model."
+    "Each test is read with the one method its record names. Every test is checked for regions drifting apart before it started. A test set aside stays on record but never moves a model."
    ],
    "banner": null,
    "dark": false

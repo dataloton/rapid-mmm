@@ -352,3 +352,19 @@ tests on the contradiction itself, the no-grades test on "varies on its
 own", and the three A16 tests on the old heading. The five report snapshots were regenerated: the
 changes are the deep dives' grade text and DATA lines, the top 10's
 reason lines that used the spend sentence, and A16's heading.
+
+## A footnote about every test counts the records
+
+v0.12 audit, item 42. A15's footnote said "Every test is read with two
+methods and checked for regions drifting apart before it started."
+Business E's four records were written from the dataset's own readouts,
+and each names one method (`lift.method`); a record the analysis tool
+writes holds every method it ran (`analysis.methods`). The footnote now
+counts both from the records (`appendix.methods_read`), and counts the
+tests the drift check reached in the readout checks. Business E's now
+reads "Each test is read with the one method its record names. Every
+test is checked for regions drifting apart before it started." The
+sentences are drafts for approval.
+
+Tests: `tests/test_report_register.py`. Both fail on the earlier
+footnote. Business E's snapshot changes in that footnote only.

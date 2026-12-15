@@ -1465,8 +1465,41 @@ def register(f: Facts) -> Slide | None:
                 f"{fmt.count_word(used)} used as evidence and {fmt.count_word(aside)} set aside.")
     return Slide("table", "appendix", "A15 · EXPERIMENTS REGISTER", head, "a15.used_and_set_aside",
                  data={"columns": cols, "rows": rows, "size": 15},
-                 footnotes=["Every test is read with two methods and checked for regions drifting apart before it "
-                            "started. A test set aside stays on record but never moves a model."])
+                 footnotes=[_register_footnote([e["record"] for e in entries], f.inp.readout_checks)])
+
+
+def methods_read(record: dict) -> int:
+    """How many methods read a test: the analysis's methods when the
+    record was written from one, else the one its lift names."""
+    return len(((record.get("analysis") or {}).get("methods")) or {}) or 1
+
+
+def _register_footnote(records: list[dict], readout_checks: dict | None) -> str:
+    """A15's footnote from the records: it said every test is read with two
+    methods and checked for drift, and business E's records name one
+    method (v0.12 audit, item 42). Drafted for approval."""
+    n = len(records)
+    two = sum(methods_read(r) >= 2 for r in records)
+    rc = (readout_checks or {}).get("tests") or {}
+    drift = sum((rc.get(r.get("id")) or {}).get("pre_gap_drift_pct") is not None for r in records)
+    if two == n:
+        read = "Every test is read with two methods."
+    elif two == 0:
+        read = ("Each test is read with the one method its record names." if n > 1
+                else "The test is read with the one method its record names.")
+    else:
+        read = (f"{fmt.count_word(two).capitalize()} of {fmt.count_word(n)} tests {'is' if two == 1 else 'are'} "
+                "read with two methods; the others with one.")
+    if drift == n:
+        checked = ("Every test is checked for regions drifting apart before it started." if n > 1
+                   else "The test is checked for regions drifting apart before it started.")
+    elif drift == 0:
+        checked = "No test could be checked for regions drifting apart before it started."
+    else:
+        checked = (f"{fmt.count_word(drift).capitalize()} of {fmt.count_word(n)} tests "
+                   f"{'is' if drift == 1 else 'are'} checked for regions drifting apart before "
+                   f"{'it' if drift == 1 else 'they'} started.")
+    return f"{read} {checked} A test set aside stays on record but never moves a model."
 
 
 def _data_checks_head(f: Facts, first: dict) -> str:

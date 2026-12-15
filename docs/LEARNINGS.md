@@ -231,6 +231,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-15 · v0.12 · Test a formatting fix through the whole deck, not only the formatter: business E with a region where CRM never spends builds, A6 reads "n/a", and no slide reads "nan" (it did). [→](learnings/report.md#missing-inputs-never-reach-a-slide)
 - 2026-12-15 · v0.12 · A finding with no grade is "–" (not graded) with a note saying why, never "•"; check a slide's footnotes are drawn, not only in its data (the top 10 never drew its "–" note). [→](learnings/report.md#missing-inputs-never-reach-a-slide)
 - 2026-12-15 · v0.12 · Word a grade by the part that set it, and never default a claim to the good case: business C's deep dives blamed the spend (data part A; the prior part wasn't assessed) beside "varies on its own", and A16 said the data held nothing back while two curves were capped for spend levels. [→](learnings/report.md#say-what-set-the-grade-not-the-components-name)
+- 2026-12-15 · v0.12 · A footnote about how every test was read is a claim about the records: count it from them (A15 said two methods; business E's records name one). [→](learnings/report.md#a-footnote-about-every-test-counts-the-records)
 
 ## Tooling
 

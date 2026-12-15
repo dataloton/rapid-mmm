@@ -550,6 +550,9 @@ have the details. All data in the repo is synthetic.
   C, whose search and TV curves are capped for too few spend levels; its
   heading now counts every data limit, and says when blocked data caps
   every grade.
+- **A15 said every test is read with two methods.** Business E's
+  records each name one. The footnote now counts the methods each
+  record holds and the tests the drift check reached.
 
 ## [0.11.3] - 2026-12-13
 

@@ -89,3 +89,62 @@ def test_the_anomaly_check_itself_says_why_it_didnt_run():
 def test_a_check_that_ran_says_so(tmp_path):
     res = diagnose(tmp_path, with_osa(), **OSA)
     assert by_check(res)["anomalies"]["details"]["ran"] is True
+
+
+# ------------------------------- design_experiment's anomaly check (v0.12)
+# A diagnosis config was given, the check couldn't run, and the design
+# showed no anomaly warnings, which read as "none found".
+
+def not_run_config(tmp_path, column="osa"):
+    df = with_osa()
+    df.loc[[10, 200, 311], column] = np.nan
+    return write(tmp_path, df, **OSA)
+
+
+def test_the_report_says_when_the_check_ran(tmp_path):
+    rep = dg.anomaly_report(write(tmp_path, with_osa(), **OSA))
+    assert rep == {"ran": True, "events": [], "reason": None}
+
+
+@pytest.mark.parametrize("column, words", [("osa", "3 empty"), ("revenue", "Revenue (3 empty)")])
+def test_the_report_says_when_it_didnt_and_why(tmp_path, column, words):
+    rep = dg.anomaly_report(not_run_config(tmp_path, column))
+    assert rep["ran"] is False and rep["events"] == []
+    assert words in rep["reason"]
+
+
+def test_the_events_list_is_never_empty_because_the_check_didnt_run(tmp_path):
+    """An empty list means the check ran and found nothing. When it
+    couldn't run, asking for the events is refused with the reason."""
+    assert dg.anomaly_events(write(tmp_path / "ok", with_osa(), **OSA)) == []
+    with pytest.raises(ValueError) as e:
+        dg.anomaly_events(not_run_config(tmp_path / "bad"))
+    assert "couldn't run" in e.value.what and "3 empty" in e.value.what
+    assert e.value.why and e.value.next_step
+
+
+def test_design_experiment_says_the_anomaly_check_couldnt_run(tmp_path):
+    from rapid_mmm import server
+    out = server.design_experiment(channel="tv", fold_strategy="random",
+                                   diagnosis_config=str(not_run_config(tmp_path)))
+    note = [w for w in out["warnings"] if w.startswith("Anomaly check not run")]
+    assert len(note) == 1 and "3 empty" in note[0]
+    assert "not because none was found" in note[0]
+    assert out["anomaly_check"]["ran"] is False and "3 empty" in out["anomaly_check"]["reason"]
+    assert note[0] in out["summary"]
+    assert out["anomalies_in_design"] == []
+
+
+def test_design_experiment_says_the_anomaly_check_ran(tmp_path):
+    from rapid_mmm import server
+    out = server.design_experiment(channel="tv", fold_strategy="random",
+                                   diagnosis_config=str(write(tmp_path, with_osa(), **OSA)))
+    assert out["anomaly_check"] == {"ran": True, "events": 0, "reason": None}
+    assert not any("Anomaly check" in w for w in out["warnings"])
+
+
+def test_design_experiment_without_a_diagnosis_config_says_nothing_about_it():
+    from rapid_mmm import server
+    out = server.design_experiment(channel="tv", fold_strategy="random")
+    assert "anomaly_check" not in out
+    assert not any("Anomaly check" in w for w in out["warnings"])

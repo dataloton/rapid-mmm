@@ -404,6 +404,9 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     `diagnosis_config` (a fit config, as for diagnose_data): its anomaly
     events are checked against the design, with a warning for each that
     falls in the matching pre-period or a placebo window of the test's geos.
+    `anomaly_check` in the result says whether that check ran; when it
+    couldn't (empty values in the outcome or a driver), a warning and the
+    summary say so and why: no anomaly warnings then doesn't mean none found.
 
     design: go_dark (switch `channel` off in treated geos), scale_up (raise
     it by `spend_change_pct`, default +50%; 50 or 0.5 both mean +50%: below
@@ -443,14 +446,16 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     reading = _spend_change(spend_change_pct)
     spend_change_pct = reading["share"] if reading else None
     from . import design as _design
+    checked = _anomaly_report(diagnosis_config)
     out = _design.design_experiment(get_models().models, _panel(), design=design,
                                     channel=channel, channels=channels, creatives=creatives,
                                     weeks=weeks, spend_change_pct=spend_change_pct, geos=geos,
                                     rope=rope, seed=seed, planned_on_air=planned_on_air,
                                     planned_weekly_spend=planned_weekly_spend,
                                     cooldown_weeks=cooldown_weeks,
-                                    anomalies=_anomaly_events(diagnosis_config),
+                                    anomalies=checked["events"] if checked else None,
                                     fold_strategy=fold_strategy)
+    _note_anomaly_check(out, checked)
     if register_as:
         from . import analysis, registry
         rec = registry.register(registry.registry_dir(workspace=_workspace()),
@@ -605,11 +610,31 @@ def get_run_history(channel: str | None = None, model: str | None = None) -> dic
     return run_history(runs, channel=channel, model=model)
 
 
-def _anomaly_events(config: str | None) -> list[dict] | None:
+def _anomaly_report(config: str | None) -> dict | None:
+    """The anomaly check on a diagnosis config's data, or None when no
+    config was given (then the design says nothing about anomalies)."""
     if not config:
         return None
-    from .diagnose import anomaly_events
-    return anomaly_events(config)
+    from .diagnose import anomaly_report
+    return anomaly_report(config)
+
+
+def _note_anomaly_check(out: dict, report: dict | None) -> None:
+    """Say in the design whether the anomaly check behind it ran. Without
+    this a check that couldn't run looked the same as one that found
+    nothing: no warnings (v0.12)."""
+    if report is None:
+        return
+    out["anomaly_check"] = {"ran": report["ran"], "events": len(report["events"]),
+                            "reason": report["reason"]}
+    if report["ran"]:
+        return
+    del out["anomaly_check"]["events"]
+    note = (f"Anomaly check not run: {report['reason']}. No anomaly warning is shown for this "
+            "design because the check couldn't run, not because none was found; fix the values "
+            "(diagnose_data on the same config lists them) and design again.")
+    out["warnings"].append(note)
+    out["summary"] = f"{out['summary']} {note}"
 
 
 @tool()

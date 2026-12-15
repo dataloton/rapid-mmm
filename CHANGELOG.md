@@ -322,6 +322,14 @@ have the details. All data in the repo is synthetic.
   which answered "not applicable"; the verdict ignores that status. It
   is now a warning that says the check couldn't run, with the column
   and the count, and the verdict is "ready with caution".
+- **A design showed no anomaly warnings when the anomaly check hadn't
+  run.** `design_experiment` with a `diagnosis_config` got an empty list
+  of events both when the check found nothing and when it couldn't run
+  (empty values in the outcome or a driver). The result now has
+  `anomaly_check` (`ran`, and the reason when it didn't), and a warning
+  and the summary say that no anomaly was looked for.
+  `diagnose.anomaly_events` refuses instead of returning an empty list
+  for a check that didn't run.
 
 ## [0.11.3] - 2026-12-13
 

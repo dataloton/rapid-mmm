@@ -218,3 +218,32 @@ Both carry `details.ran: false`, `reason` and `empty`; a check that ran
 carries `ran: true`.
 
 Tests: `tests/test_diagnose_missing.py` (three of five failed before).
+
+## An empty list must mean "looked and found nothing"
+
+`design_experiment` takes a `diagnosis_config` and warns about each
+anomaly event that falls in the weeks the design leans on. It got the
+events from `diagnose.anomaly_events`, which ended in
+`details.get("events") or []`. When the anomaly check couldn't run (an
+empty value in the outcome or a driver) its details held no events, so
+the function returned `[]`, the same as for clean data, and the design
+came back with no anomaly warnings. A reader who had passed a diagnosis
+config would take that as "none found".
+
+Now (2026-12-14, v0.12):
+
+- `diagnose.anomaly_report(config)` returns `ran`, `events` and, when it
+  didn't run, `reason`;
+- `design_experiment`'s result carries `anomaly_check`, and when the
+  check didn't run a warning and the summary say "Anomaly check not run",
+  why, and that no warning doesn't mean none was found;
+- `diagnose.anomaly_events` still returns the list, and refuses with a
+  three-part message when the check didn't run, so no other caller can
+  get an empty list for that reason.
+
+The general rule: a function that returns a list of findings needs a
+separate way to say it didn't look. `x.get("events") or []` on a result
+that may not have the key removes exactly that.
+
+Tests: `tests/test_diagnose_missing.py` (six of the eight for this item
+failed before; the other two are the unchanged cases).

@@ -300,6 +300,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.10 · The readiness questionnaire (`readiness.json` next to the config) is the source of truth for what the data can't say; each answer feeds a diagnose_data input, and without it the verdict can't be "ready". [→](learnings/diagnosis.md#the-readiness-questionnaire-feeds-the-diagnosis)
 - 2026-12-10 · v0.10 · readiness_questionnaire writes nothing if an answer in the call can't be used; problems from earlier answers don't block new ones; its rerun reads the file it just wrote. [→](learnings/diagnosis.md#the-questionnaire-tool-writes-only-usable-answers)
 - 2026-12-14 · v0.12 · "Not applicable" is only for a check that sits behind another check's block; a check that can't run for a reason nothing else reports is a warning the verdict counts: an empty value in a declared driver that isn't a control stopped the anomaly check and the data still read "ready". [→](learnings/diagnosis.md#not-applicable-is-only-for-a-check-behind-a-block)
+- 2026-12-14 · v0.12 · An empty list must mean "looked and found nothing": `anomaly_events` returned `details.get("events") or []`, so a check that couldn't run gave `design_experiment` the same empty list as a clean one and the design showed no anomaly warnings; return whether it ran beside the list (`anomaly_report`), and have the caller say so. [→](learnings/diagnosis.md#an-empty-list-must-mean-looked-and-found-nothing)
 
 ## Evidence grades
 

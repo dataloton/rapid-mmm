@@ -56,6 +56,28 @@ def deck_with_gaps():
     return [(s.kicker, t) for s in slides for t in texts(s)]
 
 
+def test_a_region_where_a_channel_never_spends_reads_n_a_end_to_end():
+    """Business E's deck with CRM never spending in its first region: that
+    region's CRM return can't be computed (no spend), as an export records
+    it (NaN). The whole deck is built, and the return-by-region heatmap
+    reads "n/a" there, with no "nan" anywhere (it printed "nan" before)."""
+    import dataclasses
+
+    inp = load(E_RUN)
+    (hb,) = [m for m in inp.models.values() if m.results.geos]
+    geo = hb.results.list_geos()[0]
+    r = hb.results.geos[geo]
+    r.channels["crm"] = dataclasses.replace(r.channels["crm"], spend=0.0, roi=math.nan, mroi=math.nan)
+    assert math.isnan(r.channel_roi("crm")["roi"])
+    slides, _ = business.build(inp)
+    (a6,) = [s for s in slides if s.kicker.startswith("A6")]
+    row = a6.data["rows"].index(inp.label("crm"))
+    col = a6.data["cols"].index(inp.region_label(geo))
+    assert a6.data["cells"][row][col]["t"] == "n/a"
+    stray = [(s.kicker, t) for s in slides for t in texts(s) if re.search(r"\bnan\b|\binf\b", t, re.I)]
+    assert not stray, stray[:5]
+
+
 def test_missing_inputs_leave_no_stray_text(deck_with_gaps):
     stray = re.compile(r"\(\)|\bNone\b|\bnan\b|Readout: \.|· ·|· $|\bin ,")
     bad = [(title, t) for title, t in deck_with_gaps if stray.search(t)]

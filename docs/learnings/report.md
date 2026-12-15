@@ -265,6 +265,14 @@ sweep's "None weeks" only follows a hand-edited record and wasn't
 changed. A grade of None still draws as "•" on a chip; what it should
 say is open.
 
+The "nan" region is tested end to end too
+(`test_a_region_where_a_channel_never_spends_reads_n_a_end_to_end`),
+not only through `fmt`. It builds business E's whole deck with CRM never
+spending in the first region and that region's CRM return recorded as
+NaN, as an export records a return it can't compute. A6's heatmap cell
+reads "n/a" and no text on any slide reads "nan" or "inf". On the code
+before the fix the cell read "nan".
+
 Settled 2026-12-15: a grade of None reads "not graded", as a channel
 without a grade does since the Sweep 2 fix. Only the top 10 passed None:
 its findings that aren't one channel's claim (media's share of revenue,

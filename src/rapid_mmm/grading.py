@@ -436,6 +436,13 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                     rec = next((x for x in records if x["id"] == rid), {})
                     if rec.get("channel") == ch and "experiment-readout-confounded" in (c.get("entries") or []):
                         fired.append(("experiment-readout-confounded", f"readout {rid} flagged"))
+            # Why the prior-overridden check can't run, or None: one value for
+            # the KB note and the not-assessed cap (v0.12).
+            prior_na = ("graded without the uncalibrated fit this export's prior was converted from, "
+                        "so whether the prior moved the estimate wasn't checked"
+                        if unc is None and ch in {c.get("channel") for c in
+                                                  (calibration_record(mi) or {}).get("converted") or []}
+                        else None)
             kb_caps = [caps[e][0] for e, _ in fired if caps.get(e, (None,))[0]]
             kb = _comp(grades.kb_level(kb_caps), "lowest grade_cap among the entries firing" if kb_caps
                        else "no capping entry fires",
@@ -451,18 +458,12 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                        # Graded without the fit its prior was converted from, the
                        # prior-overridden check can't run: say so (v0.12).
                        + ([{"id": "prior-cant-override-confounded-evidence", "grade_cap": None,
-                            "why": "not assessed: graded without the uncalibrated fit this export's "
-                                   "prior was converted from, so whether the prior moved the estimate "
-                                   "wasn't checked"}]
-                          if unc is None and ch in {c.get("channel") for c in
-                                                    (calibration_record(mi) or {}).get("converted") or []}
-                          else []))
+                            "why": f"not assessed: {prior_na}"}] if prior_na else []))
             shared = any(caps.get(e, (None, False))[1] for e, _ in fired)
             comps = {"convergence": conv, "identifiability": ident, "agreement": agree,
                      "experiment": exp, "kb": kb}
-
             def grade_with(ident_level, comps=comps, shared=shared, contradicted=contradicted,
-                           robyn=robyn, hf=hf, f=f):
+                           robyn=robyn, hf=hf, f=f, prior_na=prior_na):
                 lv = {k: c["level"] for k, c in comps.items()}
                 lv["identifiability"] = ident_level
                 return grades.grade_channel(lv, contradicted=contradicted, shared_blind_spot=shared,
@@ -472,6 +473,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                                             not_assessed_why={k: c["reason"] for k, c in comps.items()
                                                               if c["level"] is None},
                                             predictive_check_not_assessed=ppc_why,
+                                            prior_check_not_assessed=prior_na,
                                             data_blocked=blocked_why)
 
             g = grade_with(ident_lv)

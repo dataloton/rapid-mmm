@@ -344,8 +344,12 @@ def wmape_check(holdout: float, in_sample: float) -> dict:
 # consistent readout. Identifiability's prior part: C (a contraction of
 # 0.05-0.2). The predictive check: C, where a failed check caps.
 HEALTH_UNKNOWN = "the model's health is unknown"
+# v0.12: the prior-overridden check (a calibrated fit graded without the
+# fit its prior was converted from) is a prior check too, so it caps where
+# identifiability's prior part does: C.
 NOT_ASSESSED_CAP = {"agreement": "C", "convergence": "C", "experiment": "B",
-                    "prior_part": "C", "predictive_check": "C"}
+                    "prior_part": "C", "predictive_check": "C", "prior_check": "C"}
+PRIOR_CHECK_NOT_ASSESSED = "prior check not assessed"
 # v0.12: when diagnose_data blocks, its other checks are "not applicable",
 # so nothing data-based can fire; the blocking findings cap every grade at
 # D (the verdict is "not ready"), with the findings after the colon.
@@ -359,11 +363,14 @@ def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = 
                   curve_identifiable: bool = True,
                   not_assessed_why: Mapping[str, str] | None = None,
                   predictive_check_not_assessed: str | None = None,
+                  prior_check_not_assessed: str | None = None,
                   data_blocked: str | None = None) -> dict:
     """Weakest link over the assessed components, then the caps, then the
     curve grade. Returns the ROI grade, the curve grade and what set them.
     A component that isn't assessed never raises a grade: it caps it at
     NOT_ASSESSED_CAP, with "<component> not assessed: <why>" as the reason.
+    ``prior_check_not_assessed``: why the prior-overridden check couldn't
+    run on a calibrated fit (C).
     ``data_blocked``: diagnose_data's blocking findings, which cap at D."""
     why = not_assessed_why or {}
     assessed = {k: g for k, g in components.items() if g is not None}
@@ -383,6 +390,8 @@ def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = 
         (ppc_failed, "C", "the predictive check failed"),
         (predictive_check_not_assessed is not None and not ppc_failed, NOT_ASSESSED_CAP["predictive_check"],
          f"predictive check not assessed: {predictive_check_not_assessed}"),
+        (prior_check_not_assessed is not None, NOT_ASSESSED_CAP["prior_check"],
+         f"{PRIOR_CHECK_NOT_ASSESSED}: {prior_check_not_assessed}"),
         (robyn, "C", "Robyn"),
         (health_failed, "D", "the model failed health"),
         # v0.12: health that can't be judged is not healthy either.
@@ -573,6 +582,10 @@ CLIENT_WORDS_BY_PREFIX = {
     # preprocessed, derived or different file (grading's left_out reasons).
     "agreement not assessed: ": ("This model was fitted on a differently prepared version of the data, so "
                                  "it wasn't compared with the others."),
+    # v0.12: the rest names why the check couldn't run (drafted for approval).
+    PRIOR_CHECK_NOT_ASSESSED + ": ": ("This model was calibrated with a test result, but the version "
+                                      "fitted without it wasn't available, so we couldn't check "
+                                      "whether the test changed the estimate."),
     # v0.12 messy-data fix (approved 2026-12-15).
     DATA_BLOCKED + ": ": ("The data failed a basic check (such as repeated or missing weeks, or too short "
                           "a history), so no result can be relied on until the data are fixed and the "

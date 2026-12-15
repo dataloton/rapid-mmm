@@ -16,7 +16,7 @@ import pytest
 
 pytest.importorskip("pandas")
 
-from rapid_mmm import grading  # noqa: E402
+from rapid_mmm import grades, grading  # noqa: E402
 
 E = Path(__file__).resolve().parents[1] / "data" / "business_e"
 ID = "prior-cant-override-confounded-evidence"
@@ -47,3 +47,21 @@ def test_an_unpaired_calibrated_export_lists_the_prior_check_as_not_assessed():
 def test_a_paired_export_runs_the_check_and_lists_nothing():
     res = _grade(with_uncalibrated=True)
     assert not _notes(res, "tv")
+    tv = res["models"]["meridian_calibrated"]["channels"]["tv"]
+    assert not any(r.startswith(grades.PRIOR_CHECK_NOT_ASSESSED) for r in tv["set_by"] + tv["also_limited_by"])
+
+
+def test_the_check_that_cant_run_caps_the_grade_at_c():
+    """Under the not-assessed rule the unrun check caps at C, as the prior
+    part of identifiability does, and says why."""
+    tv = _grade(with_uncalibrated=False)["models"]["meridian_calibrated"]["channels"]["tv"]
+    reasons = [r for r in tv["set_by"] + tv["also_limited_by"]
+               if r.startswith(grades.PRIOR_CHECK_NOT_ASSESSED + ": ")]
+    assert reasons == ["prior check not assessed: graded without the uncalibrated fit this export's prior "
+                       "was converted from, so whether the prior moved the estimate wasn't checked"]
+    assert tv["roi_grade"] in ("C", "D")
+    g = grades.grade_channel({k: "A" for k in ("convergence", "identifiability", "agreement",
+                                               "experiment", "kb")},
+                             prior_check_not_assessed="no uncalibrated fit")
+    assert (g["roi_grade"], g["set_by"]) == ("C", ["prior check not assessed: no uncalibrated fit"])
+    assert grades.client_words(g["set_by"][0])

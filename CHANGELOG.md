@@ -291,7 +291,9 @@ have the details. All data in the repo is synthetic.
 - **A calibrated export graded alone skipped a check without saying
   so.** Graded without the uncalibrated fit its prior was converted
   from, the check that a prior can't override confounded evidence
-  couldn't run. It is now listed in the grade's notes as not assessed.
+  couldn't run. It is now listed in the grade's notes as not assessed,
+  and it caps the grade at C under the not-assessed rule ("prior check
+  not assessed: ...").
 - **Report claims went beyond their ranges.** A model without draws had
   its single estimate used as its 90% range, so a slide could say "pays
   back" on single estimates, and the pooled scenario ranges narrowed

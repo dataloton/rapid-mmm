@@ -583,3 +583,15 @@ Open: whether a check that can't run should also cap, as a not-assessed
 component does. If the check had run and fired, it would cap at D.
 `tests/test_grading_unpaired_calibration.py` fails without the note
 and checks that a paired export lists nothing.
+
+Settled 2026-12-15: it caps, under the not-assessed rule. The check is
+about the prior, so it caps where identifiability's prior part does when
+that can't be assessed: C (`NOT_ASSESSED_CAP["prior_check"]`). The
+reason is "prior check not assessed: graded without the uncalibrated
+fit …". The note stays, because it names the KB entry. D, the level the
+check gives when it runs and fires, was not used: the not-assessed rule
+caps where weak measured evidence would, not where the worst finding
+would. The rule doesn't apply to a paired export. Business E's unpaired
+`meridian_calibrated` TV was D already, so the cap appears there under
+"also limited by". Fail-once: with only the constant added to the earlier
+code, the cap test finds no reason (`[]`).

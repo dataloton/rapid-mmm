@@ -368,3 +368,31 @@ install it finds both commands. With `meridian-mcp` taken out of a copy of
 the folder, it fails and names the missing command.
 `scripts/smoke_wheel.py` still looks next to `sys.executable`; it runs
 inside the venv it builds, where the two folders are the same.
+
+## A record that hashes code by path fails when that code changes
+
+`data/business_d/heavyup_sizing.json` stores the sha256 of `design.py`,
+`placebo.py` and `carryover.py`, and `test_the_inputs_are_unchanged`
+compares them with the files as they are. The test imports none of the
+three, so picking affected tests by what a test imports missed it: Tier 2
+item 15 changed `design.py` and `placebo.py`, my local runs passed, and CI
+failed on every platform.
+
+The record is historical and is not regenerated. When hashed code changes
+without changing what it computes, I rerun the script with the new code
+and the record's `n_sims`, compare every field except `inputs_sha256`
+with the record, and only then add a dated note beside it
+(`heavyup_sizing_code_update_<date>.json`: reason, new hashes, the proof
+with its counts). For item 15: 17 rows, 803 values, all identical. A
+change that moves a figure gets no note; the recomputation tests fail and
+the record is redone on purpose.
+
+`data/business_c/tv_carryover_grid.json` hashes the same files, but no
+test reads its hashes: the release checklist does. I reran its script on
+the code before item 15 and after it: all 1,492 values are identical, so
+item 15 changes nothing there either. Both runs differ from the committed
+grid in 64 `null_mean` values at the last digits (largest relative
+difference 4e-15), which is older than item 15; I didn't trace which
+earlier change moved them. `scripts/affected_tests.py`
+now follows files named by path as well as imports, and is run before
+every commit.

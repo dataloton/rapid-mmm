@@ -1160,11 +1160,11 @@ def test_reliability_weights_all_windows_by_the_separate_count():
     from rapid_mmm import placebo
 
     rel = placebo.reliability(lambda s, n: (float((s * 37) % 11 - 5), 3.0), 104, 4,
-                              [10.0], 2.0, strategy="all", n_sims=200)
+                              [10.0] * 200, 2.0, strategy="all", n_sims=200)
     assert rel["n_folds"] == 69 and rel["separate_windows"] == 18
     assert rel["likelihood_weight"] == pytest.approx(18 / 69)
     seq = placebo.reliability(lambda s, n: (float((s * 37) % 11 - 5), 3.0), 104, 4,
-                              [10.0], 2.0, strategy="sequential", n_folds=18, n_sims=200)
+                              [10.0] * 200, 2.0, strategy="sequential", n_folds=18, n_sims=200)
     assert seq["likelihood_weight"] == 1.0 and seq["n_folds"] == 18
 
 

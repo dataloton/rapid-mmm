@@ -301,6 +301,13 @@ have the details. All data in the repo is synthetic.
   does, so a well-mixed new fit can pass. Exports written before this
   carry no ESS and are held at REVIEW; of the committed ones only the
   synthetic `pymc_sample` changes, from PASS to REVIEW.
+- **A design's false positive rate came from one simulation.** With a
+  `rope` given and no expected effect (a 2x2 test when no model has a
+  synergy term), `design_experiment` ran its placebo simulation once, so
+  the rate it printed was 0% or 100%. The null is now simulated on every
+  draw whatever the number of effect draws, the alternative's rates are
+  left empty when there is no effect to simulate, and a rate from a
+  single simulation is refused.
 
 ## [0.11.3] - 2026-12-13
 

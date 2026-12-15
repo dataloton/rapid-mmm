@@ -952,12 +952,13 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                     "and neither the models nor the arguments say what that is.",
                 next_step="pass rope (the smallest effect that matters), in the same units as "
                           "the test's effect.")
-        rel = placebo.reliability(est, end, measured, alt or [0.0], rope, n_folds=n_folds,
+        # With no expected effect the null is still simulated n_sims times
+        # (placebo.operating_characteristics); a stand-in effect of one
+        # draw would cut the simulation to one and the rate to 0% or 100%.
+        rel = placebo.reliability(est, end, measured, alt, rope, n_folds=n_folds,
                                   threshold=threshold, seed=seed, n_sims=n_sims,
                                   strategy=fold_strategy)
         oc = rel["operating_characteristics"]
-        if not alt:
-            oc["assurance"] = None
         reliability = {k: v for k, v in rel.items() if not k.startswith("_")}
         reliability["folds"] = [{**f, "start_date": panel.dates[f["start"]]}
                                 for f in reliability["folds"]]
@@ -979,10 +980,12 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                  f"worth about {k} non-overlapping {'one' if k == 1 else 'ones'}"
                  if fold_strategy == "all" and n_win != k else
                  f"{n_win} placebo window{'s' if n_win != 1 else ''} in this data's history (no test running)")
+        rates = ("the assurance and false positive rate rest" if alt else
+                 "the false positive rate rests")
         reliability["caveat"] = (
-            f"The test's error comes from {where}, so the assurance and false positive rate "
-            f"rest on {k} draw{'s' if k != 1 else ''} of how matched geos drift apart: treat them "
-            "as approximate.")
+            f"The test's error comes from {where}, so {rates} "
+            f"on {k} draw{'s' if k != 1 else ''} of how matched geos drift apart: treat "
+            f"{'them' if alt else 'it'} as approximate.")
         if not reliability["fpr_can_tell_target"]:
             reliability["caveat"] += " " + reliability["fpr_note"]
         if alt:
@@ -1008,7 +1011,9 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
     warnings += [a["warning"] for a in in_design]
 
     verdict, verdict_text = _verdict(oc, alt, (reliability or {}).get("effective_windows"))
-    if design == "factorial" and oc and (oc.get("assurance") or 0) < TARGET_ASSURANCE:
+    # An assurance that wasn't simulated (no expected effect) isn't a low one.
+    if (design == "factorial" and oc and oc.get("assurance") is not None
+            and oc["assurance"] < TARGET_ASSURANCE):
         verdict_text += (" With only the geos available, a 2x2 test is unlikely to pin the "
                          "synergy down; the suggestions say what would.")
     cost = _cost(design, alt, total_change,

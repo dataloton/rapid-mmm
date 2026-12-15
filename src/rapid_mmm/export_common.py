@@ -287,23 +287,147 @@ def read_info(out_dir: str | Path) -> dict | None:
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def carry_forward(out_dir: str | Path, previous: dict | None) -> list[str]:
-    """After re-exporting a saved model into ``out_dir``, keep the fields of
-    the export it replaced that only the fit knew (CARRY_FORWARD): the
-    calibration record (written from the fit config's tests, which a saved
-    model doesn't carry), the registry stamp and the data fingerprint. They
-    replace whatever the re-export wrote. Returns the keys kept."""
-    if not previous:
-        return []
+FIT_IDENTITY = "fit_identity.json"
+
+
+def identity_path(model: str | Path) -> Path:
+    """Where a saved model's fit record sits: inside a model folder (hb,
+    Robyn), or beside a model file as ``<file>.fit_identity.json``
+    (PyMC-Marketing, Meridian)."""
+    m = Path(model)
+    return m / FIT_IDENTITY if m.is_dir() else m.with_name(m.name + "." + FIT_IDENTITY)
+
+
+def read_identity(model: str | Path) -> dict | None:
+    """The fit record saved with a model, or None (a model saved before
+    v0.12, or by hand)."""
+    p = identity_path(model)
+    try:
+        d = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return d if isinstance(d, dict) and d.get("config_sha256") and d.get("data_fingerprint") else None
+
+
+def record_fit_identity(out_dir: str | Path, model: str | Path, config: dict) -> dict | None:
+    """After a fit: what the fit was (its config, as fitted, and its data's
+    fingerprint), saved beside the model and in the export, so a later
+    re-export can tell whether the export it replaces came from this fit.
+    None when the export has no data fingerprint to record."""
     info_path = Path(out_dir) / "model_info.json"
     info = json.loads(info_path.read_text(encoding="utf-8"))
-    kept = []
-    for k in CARRY_FORWARD:
-        if k in previous:
-            info[k] = previous[k]
-            kept.append(k)
+    fp = info.get("data_fingerprint")
+    if not (fp and fp.get("sha256")):
+        return None
+    canon = json.dumps(config, sort_keys=True, default=str).encode("utf-8")
+    ident = {"config_sha256": hashlib.sha256(canon).hexdigest(), "data_fingerprint": fp}
+    write_text(identity_path(model), json.dumps(ident, indent=2) + "\n")
+    info["fit_identity"] = ident
     write_text(info_path, json.dumps(info, indent=2) + "\n")
-    return kept
+    return ident
+
+
+def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path) -> tuple[list[str], str]:
+    """After re-exporting the saved ``model`` into ``out_dir``, keep the
+    fields of the export it replaced that only the fit knew (CARRY_FORWARD):
+    the calibration record (written from the fit config's tests, which a
+    saved model doesn't carry), the registry stamp, the data fingerprint and
+    the spend range.
+
+    Only from the same fit (v0.12): the model's fit record must equal the
+    one in the export it replaces (same config, same data). Otherwise
+    nothing is carried, so another fit's calibration or fingerprint never
+    describes this one. The fit record and its data fingerprint are written
+    into the export either way. Returns the keys kept and a sentence for
+    the user."""
+    ident = read_identity(model)
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    if ident:
+        info["fit_identity"] = ident
+        info.setdefault("data_fingerprint", ident["data_fingerprint"])
+    kept: list[str] = []
+    info.pop("calibration_unknown", None)
+    if not previous:
+        note = ""
+    elif ident is not None and previous.get("fit_identity") == ident:
+        for k in CARRY_FORWARD:
+            if k in previous:
+                info[k] = previous[k]
+                kept.append(k)
+        if "calibration_unknown" in previous and "calibration_experiments" not in previous:
+            info["calibration_unknown"] = previous["calibration_unknown"]     # still unknown
+            kept.append("calibration_unknown")
+        note = f"Kept from the previous export (the same fit): {', '.join(kept)}." if kept else ""
+    else:
+        why = (f"the saved model has no fit record ({identity_path(model).name}) to show it is "
+               "the same fit" if ident is None else
+               "it came from another fit (a different config or data)")
+        note = (f"Not kept from the previous export in {out_dir}: {why}, so its calibration "
+                "record, data fingerprint and spend range weren't carried over.")
+        dropped = calibration_dropped(previous, info)
+        if dropped:
+            # The previous export says the fit was calibrated; this one can't
+            # say either way, so it must not read as uncalibrated (v0.12).
+            info["calibration_unknown"] = {
+                "reason": (f"the previous export in this folder had a calibration record that "
+                           f"wasn't carried over: {why}."),
+                "previous": dropped}
+            note += (" That export was calibrated, so this one records its calibration as "
+                     "unknown (calibration_unknown), and grading treats it as calibrated on "
+                     "those tests. Refit to settle it.")
+    write_text(info_path, json.dumps(info, indent=2) + "\n")
+    return kept, note
+
+
+def calibration_dropped(previous: dict, info: dict) -> dict:
+    """The calibration fields of ``previous`` that say the fit was calibrated
+    and that ``info`` (a re-export) doesn't hold itself, as they were. An
+    earlier unknown record counts too, so a chain of re-exports keeps it."""
+    out = dict((previous.get("calibration_unknown") or {}).get("previous") or {})
+    ce = previous.get("calibration_experiments") or {}
+    if (ce.get("used") or ce.get("converted")) and info.get("calibration_experiments") != ce:
+        out["calibration_experiments"] = ce
+    cal = previous.get("calibration") or {}
+    if cal.get("channels") and (info.get("calibration") or {}).get("channels") != cal["channels"]:
+        out["calibration"] = cal
+    return out
+
+
+def say(sentence: str) -> None:
+    """Print a sentence for the user, if there is one."""
+    if sentence:
+        print(sentence)
+
+
+def register_export(out_dir: str | Path) -> str:
+    """Add the export folder to the ``models.json`` in its parent folder,
+    creating the file if needed (v0.12), so no one writes it by hand. The
+    entry is the folder's name, relative to the file, as ``init`` writes
+    them. Never removes or changes an entry: a folder already listed is
+    left as it is, and a name already used for another folder is not
+    taken. Never fails the export; returns a sentence for the user."""
+    out = Path(out_dir).resolve()
+    path = out.parent / "models.json"
+    try:
+        listed = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    except (OSError, ValueError):
+        listed = None
+    if not isinstance(listed, dict):
+        return (f"Not added to {path}: it isn't a models.json rapid-mmm can read (a JSON object of "
+                "model name to export folder); fix it, then add this folder to it.")
+    for folder in listed.values():
+        if isinstance(folder, str) and (path.parent / folder).resolve() == out:
+            return ""
+    name = out.name
+    if name in listed:
+        return (f"Not added to {path}: the name {name!r} is already used for another folder "
+                f"({listed[name]}); add this folder under another name.")
+    try:
+        write_text(path, json.dumps({**listed, name: name}, indent=2) + "\n")
+    except OSError as e:
+        return f"Not added to {path}: it can't be written ({e})."
+    return f"Added {name} to {path}."
 
 
 def fingerprints_differ(a: dict | None, b: dict | None) -> bool:
@@ -322,6 +446,12 @@ def _num(v) -> float | None:
 
 
 
+# The files write_export writes only when the export has them, all read by
+# MMMResults.load when present.
+OPTIONAL_FILES = ("holdout_predictions.csv", "response_curve_draws.csv", "interactions.csv",
+                  "interaction_draws.csv", "creative_summary.csv", "creative_attributes_effects.csv")
+
+
 def write_export(export: dict, out_dir: str | Path,
                  interactions: str | Path | None = None) -> Path:
     """Write the files the MCP server reads into ``out_dir``.
@@ -332,6 +462,12 @@ def write_export(export: dict, out_dir: str | Path,
     """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    # v0.12: an optional file this export doesn't write must not survive
+    # from the export it replaces, or MMMResults.load reads another fit's data.
+    keep = Path(interactions).resolve() if interactions else None    # --interactions may name the file here
+    for name in OPTIONAL_FILES:
+        if (out / name).resolve() != keep:
+            (out / name).unlink(missing_ok=True)
     write_text(out / "model_info.json", json.dumps(export["model_info"], indent=2) + "\n")
     summary_cols = ["channel", "spend", "incremental_outcome", "roi", "mroi"]
     if any("switch_off_roi" in r for r in export["channel_summary"]):

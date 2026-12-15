@@ -390,6 +390,12 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
             out[c] = {"status": "calibrated", "tests": ids, "kinds": kinds,
                       "text": f"calibrated by {_join(ids)}, " + " and ".join(KIND_TEXT[k] for k in kinds),
                       "note": r._calibration_for(c)["note"]}
+        elif r.calibration_unknown:
+            # A re-export that couldn't carry the fit's calibration record:
+            # it may be calibrated, so it never reads "not calibrated" (v0.12).
+            out[c] = {"status": "calibration unknown",
+                      "text": "calibration unknown: the record wasn't carried over when the model "
+                              "was re-exported, so it's graded as if calibrated"}
         elif c in refused:
             out[c] = {"status": "refused", "text": "refused: no usable test", "refused": refused[c]}
         elif off:

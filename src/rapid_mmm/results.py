@@ -401,6 +401,10 @@ class MMMResults:
     # The fit's registry search (model_info.calibration_experiments): the
     # registry folder, the tests used, and a note per test set aside.
     calibration_experiments: dict = field(default_factory=dict)
+    # A re-export that couldn't carry the calibration record of the export it
+    # replaced (export_common.carry_forward): {"reason", "previous"}. The
+    # model may be calibrated, so it never reads as uncalibrated (v0.12).
+    calibration_unknown: dict = field(default_factory=dict)
     # What fitted the model, e.g. "Google Meridian 2.2.2" or "PyMC-Marketing 1.5.0".
     engine: str = ""
     # How curves are drawn between their points: "pchip" or "linear".
@@ -474,6 +478,7 @@ class MMMResults:
             calibration_recorded="calibration" in info,
             calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
             calibration_experiments=info.get("calibration_experiments") or {},
+            calibration_unknown=info.get("calibration_unknown") or {},
             engine=info.get("engine") or (info.get("health") or {}).get("source", ""),
             interpolation=method,
             uncertainty_kind=kind,
@@ -808,7 +813,7 @@ class MMMResults:
         if syn:
             out["own_effect"] = {"label": OWN_EFFECT_LABEL, **own}
         out.update(self._uncertainty())
-        if self.calibration_recorded:
+        if self.calibration_recorded or self.calibration_unknown:
             out["calibration"] = self._calibration_for(c.name)
         warnings = self.health.get("channel_warnings", {}).get(c.name)
         if warnings:
@@ -877,6 +882,9 @@ class MMMResults:
 
     def _calibration_for(self, name: str) -> dict:
         tests = self.calibration.get(name)
+        if not tests and self.calibration_unknown:
+            return {"calibrated": None,
+                    "note": f"Calibration unknown: {self.calibration_unknown.get('reason')}"}
         if not tests:
             return {"calibrated": False,
                     "note": "Not calibrated: this channel's ROI comes from the model alone."}
@@ -1044,6 +1052,8 @@ class MMMResults:
                if h.get("holdout_leak") else {}),
             "channel_warnings": h.get("channel_warnings", {}),
             "calibrated_channels": sorted(self.calibration),
+            **({"calibration_unknown": self.calibration_unknown["reason"]}
+               if self.calibration_unknown else {}),
             "checks": checks,
             "convergence_standard": CONVERGENCE_STANDARD,
         }
@@ -1129,6 +1139,8 @@ class MMMResults:
             out["model_health"] = self.model_health()["verdict"]
         if self.calibration_recorded:
             out["calibrated_channels"] = sorted(self.calibration)
+        if self.calibration_unknown:
+            out["calibration_unknown"] = self.calibration_unknown["reason"]
         out.update(self._uncertainty())
         return out
 

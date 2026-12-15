@@ -40,6 +40,9 @@ from .export_common import (  # noqa: F401  (re-exported for existing imports)
     _parse_date,
     holdout_rows,
     parse_holdout,
+    record_fit_identity,
+    register_export,
+    say,
     stamp_fingerprint,
     stamp_spend_range,
     carry_forward,
@@ -1175,14 +1178,13 @@ def main_export(argv: list[str] | None = None) -> None:
             next_step=("pass --config with the fit config the model was fitted from, pointing "
                        "at the same data file, or refit on the new data.")))
     _export(load_model(args.model), args)
-    kept = carry_forward(args.out, previous)
-    if kept:
-        print(f"Kept from the previous export: {', '.join(kept)}")
+    say(carry_forward(args.out, previous, args.model)[1])
     if config:
-        if not (previous or {}).get("data_fingerprint"):
+        if not (read_info(args.out) or {}).get("data_fingerprint"):
             stamp_fingerprint(args.out, config["csv_path"])
         stamp_spend_range(args.out, config)
     record_run(args.out, engine="meridian", action="export")
+    say(register_export(args.out))
 
 
 def main_fit(argv: list[str] | None = None) -> None:
@@ -1206,8 +1208,11 @@ def main_fit(argv: list[str] | None = None) -> None:
     stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
     stamp_spend_range(args.out, config)
-    print(f"Saved fitted model to {save_model(mmm, args.out)}")
+    saved = save_model(mmm, args.out)
+    record_fit_identity(args.out, saved, config)
+    print(f"Saved fitted model to {saved}")
     record_run(args.out, engine="meridian", config=config, action="fit")
+    say(register_export(args.out))
 
 
 if __name__ == "__main__":

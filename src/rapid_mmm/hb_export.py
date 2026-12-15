@@ -2100,8 +2100,11 @@ def main_fit(argv: list[str] | None = None) -> None:
     model_dir = Path(args.model_dir or Path(args.out) / "hb_model")
     fit(config, model_dir, cfg_path.parent)
     _export(model_dir, args)
+    from .export_common import record_fit_identity, register_export, say
+    record_fit_identity(args.out, model_dir, config)
     print(f"Saved the posterior to {model_dir}")
     record_run(args.out, engine="hb", config=config, action="fit")
+    say(register_export(args.out))
 
 
 def main_export(argv: list[str] | None = None) -> None:
@@ -2110,11 +2113,12 @@ def main_export(argv: list[str] | None = None) -> None:
     _common(p)
     args = p.parse_args(argv)
     require_extra("hb", "rapid-mmm-export-hb")      # before numpy loads
-    from .export_common import carry_forward, read_info
+    from .export_common import carry_forward, read_info, register_export, say
     previous = read_info(args.out)
     _export(args.model, args)
-    carry_forward(args.out, previous)
+    say(carry_forward(args.out, previous, args.model)[1])
     record_run(args.out, engine="hb", action="export")
+    say(register_export(args.out))
 
 
 if __name__ == "__main__":

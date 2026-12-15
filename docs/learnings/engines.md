@@ -619,3 +619,41 @@ in turn before the fix.
 The converted Meridian prior (`converted_prior.py`) reads the weekly CSV
 with `utf-8` too. It is fixed with the calibration changes, which touch
 that file.
+
+## A re-export keeps nothing from another fit
+
+v0.12 (sweep HIGH 8, 9). Re-exporting a saved model writes over an
+export folder. Two things survived from whatever export was there before:
+
+- `write_export` wrote the optional files (holdout predictions, curve
+  draws, interactions and their draws, the creative tables) only when the
+  export had them, and never removed old copies. `MMMResults.load` reads
+  any it finds, so a model without creative effects could load another
+  fit's creative table.
+- `carry_forward` copied the replaced export's calibration record,
+  registry stamp, data fingerprint and spend range whatever fit it came
+  from. A fingerprint check could then pass on another fit's fingerprint.
+
+The fit itself is the only thing that knows its config and data, so each
+fit now records both (`fit_identity`: a hash of the config as fitted and
+the data fingerprint) beside the saved model, where a re-export finds it,
+and in the export. A re-export carries the fields only when the replaced
+export's record equals the model's; otherwise it carries nothing and says
+why. Models saved before v0.12 have no record, so nothing is carried for
+them: re-export them with the fit config (Meridian's `--config`) or refit
+to get the fingerprint back. The data fingerprint alone wasn't enough: a
+refit with another config on the same data would have kept a calibration
+record from the old config.
+
+Not carrying a calibration record mustn't make a model look uncalibrated.
+Meridian writes its registry record (`calibration_experiments`, with the
+converted priors) only at fit time, so a re-export without it read as
+uncalibrated, and grading then skipped the prior-overridden cap (business
+E's TV). The re-export now records `calibration_unknown` with the old
+record. Grading reads that record as the fit's calibration, and the tools
+say "calibration unknown". Unknown is graded at least as strictly as
+calibrated: the same caps, and readouts never counted as independent.
+
+The tests run Robyn's real re-export from the committed fixture (no R
+needed). Each failed on the old code: a planted `creative_summary.csv`
+survived, and another fit's calibration and spend range were carried.

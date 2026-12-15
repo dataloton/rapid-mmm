@@ -149,8 +149,8 @@ each one. A factorial (2×2) test needs a JSON record instead.
 | `measured_weeks` | Weeks the readout measured, if more than `weeks` (a cool-down). |
 | `treatment_geos`, `control_geos` | Geos, separated by `;`. |
 | `pre_period_start`, `pre_period_end` | The weeks the readout compared against, ending before the test. The readout check uses them; without them it uses a generic rule (the last 8 weeks in the 40 before the test, outside holiday weeks and other tests). |
-| `spend_x` | Weekly spend before the test, per treated geo: `geo=value;geo=value`. |
-| `spend_delta_x` | The weekly change the test made (negative for a go-dark). |
+| `spend_x` | Weekly spend before the test, for every treated geo: `geo=value;geo=value`. |
+| `spend_delta_x` | The weekly change the test made (negative for a go-dark), for every treated geo; 0 where spend didn't change. A geo left out is refused: it would make the return too high. |
 | `lift_estimate`, `lift_se` | The measured effect over the measured weeks, in outcome units, and its standard error. |
 | `lift_ci_low`, `lift_ci_high`, `lift_ci_level` | Its interval (level 0.9 if blank). |
 | `lift_pct` | The effect as a percentage of the treated geos' outcome; the readout check needs it. |

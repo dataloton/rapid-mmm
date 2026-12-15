@@ -109,6 +109,56 @@ because the change was a difference of two rounded totals. The server
 (`_change`) and `mmm.js` now sum item-by-item differences, so an
 unchanged budget gives exactly 0.
 
+## A budget answer shows every model and what is left after the spend
+
+*2026-12-15, v0.12.* The README's own question, \$50,000 from TV to
+search, was answered by the first model alone: +163,173, probability 1.0.
+The other three on the same data say +48,623, +24,461 and, for Robyn,
+−11,942 with none of its 7 models showing a gain. Nothing in the answer
+hinted at that; `compare_models` would have, to someone who knew to ask.
+`every_model` now puts the budget to each model and reads the answers
+together, before the one model's numbers.
+
+The same audit found that \$50,000 more on TV returned 40,442 with
+"probability 1.0": the probability was that revenue rises, not that the
+money comes back. `net_change` takes the extra spend off, and the
+models' verdict is read from it. Two details:
+
+- Spend can be taken off only an outcome that is money. Only "revenue"
+  says so; "sales" may be units.
+- Moving money between channels leaves rounding noise in the total, so a
+  change under a millionth of today's spend counts as none. Python and
+  `mmm.js` use the same rule, and the parity test covers the new fields.
+
+Signs alone overstate a disagreement: −442 against +6,294 is two models
+near zero. It is "disagree" only when two ranges don't overlap, else "not
+clear". The review of the first version found two more wrong readings: a
+channel with no curve gives NaN, which is neither above nor below zero
+and read as "changes nothing"; and a Robyn export with one model has a
+range of zero width, which read as certain. The first is now left out
+with the reason, the second counts as no range.
+
+## Every start of a search must fit the budget
+
+*2026-12-15, v0.12.* The draw-based optimiser (objective "p10", or a
+`min_prob_gain` floor) starts from the best-on-average plan and from
+today's spend, and then moves money between channels, which keeps the
+start's total. With a budget below today's spend the second start was
+already over it, and the search kept it: more spend always scores
+better. The result said `unallocated` 0, because an overspend was
+clamped to zero. That start is now scaled down to fit (dropping it gave
+hb a plan 1.7% worse than today's split at 70% of the budget). Checked
+for four models, three objectives and two budgets; the "mean" objective
+overspent only by rounding, which is trimmed now: each channel is rounded
+to a cent, and a "cent" of spend kept in millions is 10,000.
+
+The "mean" objective had the opposite fault. Adding money step by step
+from zero can't see a channel whose curve starts slowly, and Robyn's are
+S-curves: at 80% of today's budget it put everything on social, for
+240,289, where today's split scaled down makes 504,248. When that split
+beats the plan, the search now starts from it. The step also had a floor
+of 1, which is the whole budget when spend is kept in millions.
+
 ## The server stays light
 
 *2026-12-06, v0.3.* The server imports neither numpy nor any modelling

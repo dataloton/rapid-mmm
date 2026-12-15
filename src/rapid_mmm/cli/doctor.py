@@ -82,7 +82,7 @@ def _upgrade_command(mode: str) -> str:
         return "pipx upgrade rapid-mmm"
     if mode == "uv":
         return f'uv pip install --python "{sys.executable}" --upgrade rapid-mmm'
-    return f'"{sys.executable}" -m pip install --upgrade rapid-mmm'
+    return f"{errors.program(sys.executable)} -m pip install --upgrade rapid-mmm"
 
 
 def _command(mode: str) -> dict:
@@ -93,7 +93,7 @@ def _command(mode: str) -> dict:
         out["fix"] = ("install rapid-mmm again in this environment, which writes the command: "
                       + _upgrade_command(mode))
     elif not found:
-        by_path = f'& "{exe}" doctor' if sys.platform == "win32" else f'"{exe}" doctor'
+        by_path = f"{errors.program(exe)} doctor"
         if mode == "uv-tool":
             out["fix"] = "run: uv tool update-shell, then open a new terminal"
         elif mode == "pipx":

@@ -272,7 +272,19 @@ def install_command(extras: list[str] | str) -> str:
     exe = sys.executable
     if mode == "uv":                       # uv's environments have no pip of their own
         return f'uv pip install --python "{exe}" {spec}'
-    return f'"{exe}" -m pip install {spec}'
+    return f'{program(exe)} -m pip install {spec}'
+
+
+def program(path: str | Path) -> str:
+    """A program's full path as a printed command starts with it. To
+    PowerShell a quoted path is a string, and running it needs `&` first;
+    the guides and the rest of the messages use PowerShell on Windows."""
+    text = str(path)
+    if platform_name() != "win32":
+        return f'"{text}"'
+    if "$" in text or "`" in text:          # PowerShell reads these inside double quotes
+        return "& '" + text.replace("'", "''") + "'"
+    return f'& "{text}"'
 
 
 def supported_versions(extra: str) -> list[str]:

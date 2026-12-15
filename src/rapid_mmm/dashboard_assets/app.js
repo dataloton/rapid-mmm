@@ -911,13 +911,23 @@
     var p = res.probability_change_positive;
     var dSpend = res.total_scenario_spend - res.total_current_spend;
     var changed = res.channels.some(function (r) { return r.scenario_spend !== r.current_spend; });
+    // Revenue can rise by less than the extra spend: once the total changes,
+    // what is left after it is shown beside the change in revenue.
+    var net = res.spend_change && res.net_change !== undefined;
+    var netGain = res.models_with_net_gain ? res.models_with_net_gain.text
+      : res.probability_net_positive === undefined ? null : pct(res.probability_net_positive);
     append(out, [
       h("div", { class: "kpis" },
         kpi("Total spend", money(res.total_scenario_spend, cur), dSpend ? signedMoney(dSpend, cur) + " vs current" : "same as current", true),
         kpi("Change in " + PM[m].summary.outcome, signedMoney(res.total_change, cur),
           res.total_change_ci && range(res.total_change_ci, function (v) { return signedMoney(v, cur); })),
         kpi(isRange(m) ? "Models with a gain" : "P(gain)", !changed ? "n/a" : gainText(res)),
+        net ? kpi(res.spend_change > 0 ? "After the extra spend" : "With the spend saved", signedMoney(res.net_change, cur),
+          res.net_change_ci && range(res.net_change_ci, function (v) { return signedMoney(v, cur); })) : null,
+        net && netGain ? kpi(isRange(m) ? "Models with a gain after spend" : "P(gain after spend)", netGain) : null,
         kpi("Scenario ROI", num(res.scenario_roi))),
+      res.spend_change && res.net_change === undefined ? h("p", { class: "note warn", text: "Total spend changes by " +
+        signedMoney(res.spend_change, cur) + ". The outcome isn't recorded as revenue, so the spend can't be taken off it." }) : null,
       h("p", { class: "note", text: isRange(m)
         ? "The interval is the range across " + nDraws(m) + " Pareto-optimal Robyn models, and the count is how many of them show a gain: model-selection spread, not a posterior."
         : p === undefined ? "No posterior draws were exported, so there is no interval." :
@@ -938,7 +948,11 @@
     document.getElementById("scenario-take").textContent = changed
       ? "This budget changes " + PM[m].summary.outcome + " by " + signedMoney(res.total_change, cur) +
         (res.models_with_gain ? ", a gain in " + res.models_with_gain.text :
-         p === undefined ? "" : ", a gain in " + pct(p) + " of posterior draws") + "."
+         p === undefined ? "" : ", a gain in " + pct(p) + " of posterior draws") + "." +
+        (net ? " " + (res.spend_change > 0 ? "After the extra " : "With the saving of ") + money(Math.abs(res.spend_change), cur) +
+          (res.spend_change > 0 ? " of spend" : "") + " that is " + signedMoney(res.net_change, cur) +
+          (netGain ? ", a gain in " + netGain + (isRange(m) ? "" : " of posterior draws") : "") +
+          ", before the cost of the products sold." : "")
       : "At current spend nothing changes; move a slider to try a budget.";
     if (!HAS_CHART) return;
     var canvas = document.getElementById("chart-scenario"), chart = Chart.getChart(canvas);

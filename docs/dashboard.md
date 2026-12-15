@@ -25,7 +25,8 @@ self-contained HTML page, for people who'd rather look than ask. Tabs:
   a curve that isn't concave is flagged on its card.
 - **Scenario planner:** a slider per channel; the change in outcome, its
   interval and P(gain) (for Robyn, how many models show a gain) update as you
-  move them.
+  move them. When total spend changes, it also shows what is left after the
+  extra spend (or with the spend saved), with its own interval and P(gain).
 - **Optimiser:** the best split of today's budget with each channel limited
   to ±10%, ±20% or ±30%, or with no limit, with the plan that's best on
   average and the cautious one (best 10th percentile) side by side. Tight

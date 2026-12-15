@@ -996,6 +996,31 @@ mark fails two of them.
   `diagnose` extra. The guides now install `rapid-mmm[diagnose]`, and
   `start` and `sample` explain the missing extra in three parts instead
   of a one-line "left out".
+- **An update keeps the entry's settings** (2026-12-15). connect wrote
+  its entry whole, so running it again after an upgrade, without
+  `--models`, dropped `MMM_DATA_DIR` and every other variable, and the
+  app answered from the sample. A test had recorded that as the expected
+  result. `connect.keep_settings` now replaces only the command and
+  arguments. New models replace the old ones under either name, because
+  the server reads `MMM_MODELS` before `MMM_DATA_DIR`.
+
+## Printed commands are run in the real shell
+
+*2026-12-15, v0.12.* Two kinds of printed command failed when pasted:
+
+- `"C:\...\python.exe" -m pip install ...` is a string to PowerShell,
+  which stops at `-m` ("Unexpected token"). It needs the call operator:
+  `& "C:\...\python.exe" -m pip ...`. `errors.program` writes it on
+  Windows. `cmd.exe` doesn't take the `&`; every guide here uses
+  PowerShell.
+- The `claude mcp add` line was joined with spaces and no quotes, so a
+  home folder with a space in its name split the paths.
+  `connect.shell_word` quotes a word when the shell needs it, with
+  single quotes when it holds `$` or a backtick, which PowerShell reads
+  inside double quotes.
+
+Comparing strings wouldn't have caught either, so the tests hand the
+printed line to PowerShell and check what the program receives.
 
 ## Claude Desktop from the Microsoft Store
 

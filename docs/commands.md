@@ -223,7 +223,7 @@ use its tools. The app is `claude-desktop`, `claude-code` or `cursor`.
 | --- | --- |
 | `--print-only` | show what would change, and the entry to add by hand; change nothing |
 | `--yes` | make the change without asking |
-| `--models PATH` | point the server at your models: the folder of exports (`MMM_DATA_DIR`) or a `models.json` (`MMM_MODELS`). Without it the server loads the bundled sample |
+| `--models PATH` | point the server at your models: the folder of exports (`MMM_DATA_DIR`) or a `models.json` (`MMM_MODELS`). Without it a new entry loads the bundled sample, and an entry being updated keeps the models it has |
 | `--name NAME` | the server's name in the app. Default: `rapid-mmm`, or the name of an entry that already runs the server |
 | `--project` | for `claude-code` and `cursor`: this folder's config (`.mcp.json`, `.cursor/mcp.json`) instead of yours |
 | `--config PATH` | the app's config file, when it isn't in the documented place |
@@ -249,6 +249,15 @@ updates that entry and keeps its name, because two entries show the app
 every tool twice. To add a separate one on purpose, name it with
 `--name`. If two such entries are already there, it changes nothing and
 asks which to update.
+
+**Updating keeps the entry's settings.** Only how the server is started
+(its command and arguments) is replaced. The models it was pointed at and
+any other setting stay, and connect names what it kept. `--models`
+replaces the models, however they were named before; check
+`MMM_EXPERIMENTS` and `MMM_GEO_DATA` then, since they stay and were set for
+the old models. An entry of that name that runs another program, or is
+reached by address, is replaced whole. To go back to the
+bundled sample, remove `MMM_DATA_DIR` or `MMM_MODELS` from the entry.
 
 **It never removes or changes another server,** or any other key in the
 file.

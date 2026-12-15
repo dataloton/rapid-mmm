@@ -39,11 +39,13 @@ def node():
     return found
 
 
-def read_page(node: str, page: Path, query: str = "", charts: bool = True, narrow: bool = False) -> dict:
+def read_page(node: str, page: Path, query: str = "", charts: bool = True, narrow: bool = False,
+              slide: dict[str, float] | None = None) -> dict:
+    """`slide` moves channels' sliders in the scenario planner before it is read."""
     # Node writes UTF-8; decode it as that, never the console's code page
     # (Windows runners default to cp1252 and would garble R² and −).
     cmd = ([node, str(READER), str(page), query] + ([] if charts else ["--no-charts"])
-           + (["--narrow"] if narrow else []))
+           + (["--narrow"] if narrow else []) + [f"--slide={c}={v}" for c, v in (slide or {}).items()])
     out = subprocess.run(cmd, capture_output=True, encoding="utf-8", check=True)
     got = json.loads(out.stdout)
     assert got["errors"] == [], got["errors"]

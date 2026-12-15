@@ -108,6 +108,7 @@ def results(node, tmp_path_factory):
     assert hb.interactions[0].lift_draws
     models["hb"] = hb
     models["hb-geo"] = hb.for_geo("north")
+    models["orders"] = replace(ms.get("meridian"), outcome="orders")     # not money: no net figures
     rng = random.Random(42)
     cases = [{"model": m, "budget": b} for m, r in models.items() for b in budgets(r, rng)]
     interp = []
@@ -164,9 +165,14 @@ def test_scenarios_match_python(results):
         # The planner shows these; make sure JS really returned them.
         gain = ("models_with_gain" if models[case["model"]].model_selection
                 else "probability_change_positive")
-        for key in ("total_change", "total_change_ci", gain,
+        net = ("models_with_net_gain" if models[case["model"]].model_selection
+               else "probability_net_positive")
+        for key in ("total_change", "total_change_ci", gain, "spend_change",
                     "scenario_roi", "total_scenario_spend", "channels"):
             assert key in js, key
+        # Net of the extra spend, only when the outcome is money.
+        for key in ("net_change", "net_change_ci", net):
+            assert (key in js) == (key in py) == models[case["model"]].money_outcome, key
         assert ("interactions" in js) == ("interactions" in py)
         assert [("warning" in r) for r in js["channels"]] == [
             ("warning" in r) for r in py["channels"]]

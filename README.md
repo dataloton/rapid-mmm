@@ -273,7 +273,9 @@ py -3.12 -m venv .venv
 With no setup, the server loads sample business C, which comes with
 the package. Its Meridian, PyMC-Marketing, Robyn and hb models were
 fitted on the same weekly data, checked by fingerprint. Each is "Usable
-with caution", and the first answer explains what that means. Ask:
+with caution" (`get_model_health` says why), and every answer says it is
+about sample data. On the second question the four models disagree, and
+the answer gives all four. Ask:
 
 - *"Do our models agree on TV?"*
 - *"What if we move \$50k from TV to search?"*
@@ -327,17 +329,22 @@ synergy included, if it were switched off for the whole period.
 >
 > **Assistant:** *calls `run_budget_scenario` once per channel*
 >
-> Search. Adding the \$50k to each channel in turn gives:
+> Search. Adding the \$50k to each channel in turn gives, on Meridian's
+> figures:
 >
-> | Extra \$50k goes to | Added revenue | 90% credible interval |
-> | --- | --- | --- |
-> | Search | +\$86,900 | \$66,300 to \$109,000 |
-> | Social | +\$52,700 | \$30,800 to \$84,400 |
-> | TV | +\$32,500 | \$12,200 to \$55,600 |
+> | Extra \$50k goes to | Added revenue | Left after the \$50k | 90% credible interval | Chance it pays back |
+> | --- | --- | --- | --- | --- |
+> | Search | +\$86,900 | +\$36,900 | +\$16,300 to +\$59,000 | 100% of draws |
+> | Social | +\$52,700 | +\$2,700 | −\$19,200 to +\$34,400 | 58% |
+> | TV | +\$32,500 | −\$17,500 | −\$37,800 to +\$5,600 | 10% |
 >
-> Search's number includes about \$6,900 of extra TV × search synergy, because
-> a bigger search response amplifies the halo TV already creates. All three
-> options are positive in every posterior draw, but search is the clear winner.
+> Revenue rises in every case, but only search clearly earns back the \$50k,
+> and all three models say so (+\$28,000 to +\$36,900 left after it). Social is
+> about break-even on all three. On TV the models disagree: PyMC says it
+> gains \$56,800, Meridian and Robyn say it loses money. None of this takes off
+> what the products sold cost you. Search's number includes about \$6,900 of
+> extra TV × search synergy, because a bigger search response amplifies the
+> halo TV already creates.
 >
 > **You:** OK, and how should we split the budget we already have? We can't
 > move any channel more than 30%.

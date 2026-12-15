@@ -20,7 +20,9 @@ const vm = require("vm");
 const args = process.argv.slice(2);
 const noCharts = args.includes("--no-charts");
 const narrow = args.includes("--narrow");
-const [pagePath, query = ""] = args.filter((a) => a !== "--no-charts" && a !== "--narrow");
+// --slide=<channel>=<spend>: move that channel's slider in the scenario planner first.
+const slides = args.filter((a) => a.startsWith("--slide=")).map((a) => a.slice("--slide=".length));
+const [pagePath, query = ""] = args.filter((a) => !/^--(no-charts$|narrow$|slide=)/.test(a));
 const page = fs.readFileSync(pagePath, "utf8");
 
 // ------------------------------------------------------------ fake DOM
@@ -262,6 +264,13 @@ const tablist = document.getElementById("tabs");
 for (const tab of tablist.children) {
   tab.dispatch("click");          // renders the panel on first open
   const id = tab.id.replace(/^tab-/, "");
+  if (id === "scenario") {
+    for (const s of slides) {
+      const at = s.lastIndexOf("="), input = document.getElementById("slider-" + s.slice(0, at));
+      input.value = s.slice(at + 1);
+      (input.listeners.input || []).forEach((fn) => fn({ target: input }));
+    }
+  }
   tabs[id] = { title: tab.textContent, ...read(document.getElementById("panel-" + id)), charts: [] };
 }
 for (const chart of live.values()) {

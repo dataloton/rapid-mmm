@@ -7,6 +7,7 @@ import math
 import pytest
 
 from rapid_mmm import registry
+from rapid_mmm.errors import UserValueError
 
 GEOS_T = ["g01", "g02", "g03", "g04"]
 GEOS_C = ["g05", "g06", "g07", "g08"]
@@ -79,6 +80,52 @@ def test_round_trip_and_revisions(tmp_path):
 def test_validation(change, message):
     with pytest.raises(ValueError, match=message):
         registry.validate(go_dark(**change))
+
+
+@pytest.mark.parametrize("key", ["x", "delta_x"])
+def test_a_treated_region_missing_from_the_spend_is_refused_by_name(key):
+    """v0.12 audit, 4: the return is the lift over every treated region
+    divided by the spend change, so one left out of delta_x made an ROI of
+    1.0 read 2.0. A region whose spend didn't change is written as 0."""
+    spend = {k: dict(v) for k, v in go_dark()["spend"].items()}
+    del spend[key]["g03"]
+    with pytest.raises(UserValueError) as e:
+        registry.validate(go_dark(spend=spend))
+    assert "g03" in e.value.what and f"spend.{key}" in e.value.what
+    assert "g01" not in e.value.what and "0" in e.value.next_step
+    spend[key]["g03"] = 0
+    assert registry.validate(go_dark(spend=spend))["spend"][key]["g03"] == 0
+
+
+def test_a_factorial_names_the_channel_whose_spend_misses_a_region():
+    spend = json.loads(json.dumps(factorial()["spend"]))
+    del spend["search"]["delta_x"]["g05"]
+    with pytest.raises(UserValueError) as e:
+        registry.validate(factorial(spend=spend))
+    assert "spend.search.delta_x" in e.value.what and "g05" in e.value.what
+
+
+def test_a_record_registered_before_the_check_isnt_calibrated_on():
+    """Files written by 0.11 aren't validated again when they are read."""
+    rec = {**go_dark(), "revision": 1}
+    assert registry.matching([rec], ["tv"])[0] == [rec]
+    spend = {"x": rec["spend"]["x"], "delta_x": {"g01": -4000, "g02": -3000}}
+    used, notes = registry.matching([{**rec, "spend": spend}], ["tv"])
+    assert used == []
+    assert len(notes) == 1 and "g03, g04" in notes[0] and "not used" in notes[0]
+    spend = {"x": {"g01": 4000}, "delta_x": rec["spend"]["delta_x"]}         # x counts too
+    used, notes = registry.matching([{**rec, "spend": spend}], ["tv"])
+    assert used == [] and "g02, g03, g04" in notes[0]
+
+
+def test_an_older_factorial_that_misses_a_region_isnt_calibrated_on():
+    rec = {**factorial(), "revision": 1}
+    channels = rec["channels"]
+    assert registry.matching([rec], channels)[0] == [rec]
+    spend = json.loads(json.dumps(rec["spend"]))
+    del spend["search"]["delta_x"]["g05"]
+    used, notes = registry.matching([{**rec, "spend": spend}], channels)
+    assert used == [] and "g05" in notes[0]
 
 
 def test_factorial_needs_four_groups_and_two_channels():

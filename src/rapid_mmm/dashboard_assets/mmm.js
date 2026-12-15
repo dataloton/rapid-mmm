@@ -188,12 +188,22 @@
     return [quantile(vals, tail), quantile(vals, 1 - tail)];
   };
 
-  // MMMResults._share for "change_positive".
-  Model.prototype.share = function (flags) {
-    var k = flags.filter(function (f) { return f; }).length, n = flags.length;
-    if (this.modelSelection) return { models_with_gain: { count: k, of: n, text: k + " of " + n + " models" } };
-    return { probability_change_positive: k / n };
+  // MMMResults._share for "change_positive" and "net_positive".
+  var SHARE_KEYS = { change_positive: ["models_with_gain", "probability_change_positive"],
+                     net_positive: ["models_with_net_gain", "probability_net_positive"] };
+  Model.prototype.share = function (flags, what) {
+    var k = flags.filter(function (f) { return f; }).length, n = flags.length, out = {};
+    if (this.modelSelection) out[SHARE_KEYS[what][0]] = { count: k, of: n, text: k + " of " + n + " models" };
+    else out[SHARE_KEYS[what][1]] = k / n;
+    return out;
   };
+
+  // results._spend_change: 0 when the total is the same but for rounding.
+  function spendChange(current, scenario) {
+    var t = 0;
+    Object.keys(current).forEach(function (n) { t += scenario[n] - current[n]; });
+    return Math.abs(t) <= 1e-6 * sum(values(current)) ? 0 : t;
+  }
 
   Model.prototype.currentSpend = function () {
     var out = {}, ch = this.inputs.channels;
@@ -262,11 +272,20 @@
       channels: rows
     };
     if (interRows.length) out.interactions = interRows;
+    function add(sh) { Object.keys(sh).forEach(function (key) { out[key] = sh[key]; }); }
+    var changes = dCur.map(function (c, k) { return change(c, dNew[k]); });
     if (this.nDraws) {
-      var changes = dCur.map(function (c, k) { return change(c, dNew[k]); });
       out.total_change_ci = this.ci(changes);
-      var sh = this.share(changes.map(function (v) { return v > 0; }));
-      Object.keys(sh).forEach(function (key) { out[key] = sh[key]; });
+      add(this.share(changes.map(function (v) { return v > 0; }), "change_positive"));
+    }
+    var extra = out.spend_change = spendChange(current, scenario);
+    if (this.inputs.money_outcome) {
+      out.net_change = out.total_change - extra;
+      if (this.nDraws) {
+        var net = changes.map(function (v) { return v - extra; });
+        out.net_change_ci = this.ci(net);
+        add(this.share(net.map(function (v) { return v > 0; }), "net_positive"));
+      }
     }
     return out;
   };

@@ -682,6 +682,7 @@ class MMMResults:
         k, n = sum(flags), len(flags)
         if self.model_selection:
             names = {"change_positive": "models_with_gain",
+                     "net_positive": "models_with_net_gain",
                      "roi_above_1": "models_with_roi_above_1",
                      "synergy_positive": "models_with_positive_synergy"}
             return {names[key]: {"count": k, "of": n, "text": f"{k} of {n} models"}}
@@ -1153,6 +1154,11 @@ class MMMResults:
         """
         for name, value in budget.items():
             self._channel(name)  # validate names up front
+            if not math.isfinite(value):
+                raise UserValueError(
+                    what=f"spend for {name} must be a number, got {value}.",
+                    why="a budget is an amount of money for each channel.",
+                    next_step=f"give {name} an amount, or leave it out to keep its current spend.")
             if value < 0:
                 raise UserValueError(
                     what=f"spend for {name} must be >= 0, got {value}.",
@@ -1221,10 +1227,19 @@ class MMMResults:
         }
         if inter_rows:
             out["interactions"] = inter_rows
+        changes = [_change(c, n) for c, n in zip(d_cur, d_new)]
         if self.n_draws:
-            changes = [_change(c, n) for c, n in zip(d_cur, d_new)]
             out["total_change_ci"] = self._ci(changes)
             out.update(self._share([v > 0 for v in changes], "change_positive"))
+        extra = out["spend_change"] = _spend_change(current, scenario)
+        if self.money_outcome:
+            out["net_change"] = out["total_change"] - extra
+            if self.n_draws:
+                net = [v - extra for v in changes]
+                out["net_change_ci"] = self._ci(net)
+                out.update(self._share([v > 0 for v in net], "net_positive"))
+        if extra:
+            out["net_note"] = self._net_note(extra)
         out.update(self._uncertainty())
         out["note"] = ("Interpolated from exported response curves; spend beyond "
                        "the last curve point is treated as fully saturated.")
@@ -1239,6 +1254,32 @@ class MMMResults:
             out["curve_shape_note"] = " ".join(
                 f"{r['channel']}: {r['curve_shape']['message']}" for r in shp)
         return out
+
+    @property
+    def money_outcome(self) -> bool:
+        """Whether the outcome is money, so spend can be taken off it. Only
+        "revenue" says so (the rule the MTA cross-check uses): "sales" or a
+        KPI can be a count."""
+        return self.outcome.strip().lower() == "revenue"
+
+    def _net_note(self, extra: float) -> str:
+        """What a change in total spend means for the figures beside it."""
+        amount = f"{abs(extra):,.0f} {self.currency}".strip()
+        more = "more" if extra > 0 else "less"
+        said = f"This budget spends {amount} {more} than now. "
+        if not self.money_outcome:
+            return said + (f"The model's outcome is \"{self.outcome}\", which isn't recorded as revenue, "
+                           "so the spend can't be taken off it: total_change is the change in "
+                           f"{self.outcome} before counting the spend.")
+        key = "models_with_net_gain" if self.model_selection else "probability_net_positive"
+        if extra > 0:
+            said += ("total_change is the extra revenue before that spend is taken off; net_change is "
+                     "what is left after it, so a negative net_change loses money even when revenue rises.")
+        else:
+            said += "net_change adds the spend saved to the change in revenue."
+        if self.n_draws:
+            said += f" Judge the budget by net_change and {key}."
+        return said + " Neither figure takes off what the products sold cost to make or deliver."
 
     # A move this large (either way) counts as "large" for a channel whose
     # shape is only weakly identified (contraction signal alone).
@@ -1298,13 +1339,16 @@ class MMMResults:
           outcome across the draws: a cautious plan that protects the bad case.
         - ``min_prob_gain``: only accept plans that beat current spend in at
           least this share of draws (e.g. 0.8), and maximise the objective
-          among those.
+          among those. The gain is in the outcome, before any change in
+          total spend; ``net_warning`` says when the plan misses the floor
+          once that is counted.
 
         Spend is never pushed past a channel's last curve point, because the
         model has no evidence there. "mean" without a floor uses greedy
         marginal allocation and pairwise rebalancing on the point curves. With
         "p10" or a floor, the search runs on the draws: it starts from the
-        better of that plan and current spend and moves money between pairs
+        better of that plan and current spend (scaled down when it is over
+        the budget) and moves money between pairs
         of channels, with a step that shrinks from 1/50 to 1/1000 of the
         budget. Every plan is scored on every draw.
         """
@@ -1341,9 +1385,9 @@ class MMMResults:
                                "or plan with a model that has a curve for every channel."))
         current = self._current_spend()
         total = float(sum(current.values()) if total_budget is None else total_budget)
-        if total < 0:
+        if total < 0 or not math.isfinite(total):
             raise UserValueError(
-                what=f"total_budget must be >= 0, got {total:,.0f}.",
+                what=f"total_budget must be an amount of 0 or more, got {total:,.0f}.",
                 why="a budget can't be negative.",
                 next_step="give a total budget of 0 or more, or leave it out to keep current total spend.")
         limit = change_limit(max_change_pct)
@@ -1373,18 +1417,44 @@ class MMMResults:
                 why="every channel's minimum (from min_spend and max_change_pct) must fit inside the budget.",
                 next_step="raise total_budget, lower some channels' min_spend, or loosen max_change_pct.")
 
-        step = float(step) if step else max(total / 2000, 1.0)
+        # A share of the budget, whatever unit spend is kept in: a floor of 1
+        # was the whole budget for spend kept in millions.
+        step = float(step) if step else (total / 2000 or 1.0)
         plan = self._mean_plan(names, lo, hi, total, step)
         search = {"method": "greedy marginal allocation + pairwise rebalancing on "
                             "point-estimate curves"}
+        # Adding money step by step can miss a channel whose curve starts
+        # slowly (Robyn's S-curves). When today's split, sized to this
+        # budget, beats the plan, the search starts from that split.
+        split = self._todays_split(names, lo, hi, total)
+        if self._total(split) > self._total(plan) + 1e-9:
+            plan = self._mean_plan(names, lo, hi, total, step, start=split)
+            search["method"] += ", from today's split"
         if draw_based:
             plan, search = self._draw_search(plan, names, lo, hi, total, objective,
                                              min_prob_gain)
 
-        plan = {n: round(v, 2) for n, v in plan.items()}
+        # To the cent; finer when the data's unit is large (spend in millions).
+        digits = 2 if total >= 1000 else 8
+        plan = {n: round(v, digits) for n, v in plan.items()}
+        over = sum(plan.values()) - total
+        if over > (1e-6 if digits == 2 else 1e-9):        # rounding up must not overspend the budget
+            for n in sorted(names, key=lambda n: lo[n] - plan[n]):
+                cut = min(over, max(plan[n] - lo[n], 0.0))
+                if cut > 0:              # down to a whole cent
+                    plan[n] = math.floor(round((plan[n] - cut) * 10**digits, 3)) / 10**digits
+                over -= cut
+                if over <= 0:
+                    break
         result = self.run_scenario(plan)
-        unallocated = round(max(total - sum(plan.values()), 0.0), 2)
+        unallocated = round(max(total - sum(plan.values()), 0.0), digits)
         scores = self._plan_scores(plan)
+        extra = result["spend_change"]
+        if extra and self.money_outcome and self.n_draws:
+            # share_with_gain is before the change in spend; this is after it.
+            scores["share_with_net_gain"] = (
+                result["models_with_net_gain"]["count"] / self.n_draws if self.model_selection
+                else result["probability_net_positive"])
         result["optimizer"] = {
             "objective": objective,
             "min_prob_gain": min_prob_gain,
@@ -1392,7 +1462,7 @@ class MMMResults:
                                 else result["total_scenario_incremental_outcome"]),
             "scores": scores,
             "total_budget": total,
-            "allocated": round(sum(plan.values()), 2),
+            "allocated": round(sum(plan.values()), digits),
             "unallocated": unallocated,
             "bounds": {n: [round(lo[n], 2), round(hi[n], 2)] for n in names},
             # The limit actually used, so a misread value can't pass unseen.
@@ -1409,16 +1479,36 @@ class MMMResults:
             result["optimizer"]["warning"] = (
                 "Part of the budget was left unallocated: every channel reached "
                 "its upper bound or the end of its response curve.")
+        net_share = scores.get("share_with_net_gain")
+        if min_prob_gain is not None and net_share is not None and net_share < min_prob_gain - 1e-12:
+            # More decimals when rounding would show the two as equal.
+            p = next((p for p in range(4) if f"{net_share:.{p}%}" != f"{min_prob_gain:.{p}%}"), 4)
+            result["optimizer"]["net_warning"] = (
+                f"min_prob_gain counts a gain in {self.outcome} before the change in spend. Once that is "
+                f"counted, this plan comes out ahead in {net_share:.{p}%} of {self._draw_noun()}, under the "
+                f"{min_prob_gain:.{p}%} asked for.")
         return result
 
     def _draw_noun(self) -> str:
         return f"{self.n_draws} models" if self.model_selection else \
             f"{self.n_draws} posterior draws"
 
-    def _mean_plan(self, names, lo, hi, total, step) -> dict[str, float]:
-        """Greedy marginal allocation then pairwise rebalancing, on the
-        point-estimate curves (plus interactions)."""
-        plan = dict(lo)
+    def _todays_split(self, names, lo, hi, total) -> dict[str, float]:
+        """Current spend inside the bounds, scaled down (towards each
+        channel's minimum) when it is over the budget."""
+        now = self._current_spend()
+        plan = {n: min(max(now[n], lo[n]), hi[n]) for n in names}
+        size, least = sum(plan.values()), sum(lo.values())
+        if size > total and size > least:
+            keep = max(total - least, 0.0) / (size - least)
+            plan = {n: lo[n] + (plan[n] - lo[n]) * keep for n in names}
+        return plan
+
+    def _mean_plan(self, names, lo, hi, total, step, start=None) -> dict[str, float]:
+        """Greedy marginal allocation (from each channel's minimum, or
+        `start`) then pairwise rebalancing, on the point-estimate curves
+        (plus interactions)."""
+        plan = dict(start or lo)
         remaining = total - sum(plan.values())
         value = self._total(plan)
         while remaining > 1e-9:
@@ -1540,7 +1630,8 @@ class MMMResults:
             return (min(share, floor) if floor is not None else 0.0, goal)
 
         best_plan, best_key = None, None
-        for cand in (start, self._current_spend()):
+        # The moves below keep a start's total, so both must fit the budget.
+        for cand in (start, self._todays_split(names, lo, hi, total)):
             cand = {n: min(max(cand[n], lo[n]), hi[n]) for n in names}
             k = key(cand)
             if best_key is None or k > best_key:
@@ -1606,6 +1697,14 @@ def _change(cur: tuple[dict, dict], new: tuple[dict, dict]) -> float:
     would count as a gain or loss on some draws)."""
     return (sum(new[0][k] - cur[0][k] for k in cur[0])
             + sum(new[1][k] - cur[1][k] for k in cur[1]))
+
+
+def _spend_change(current: dict[str, float], scenario: dict[str, float]) -> float:
+    """Scenario spend minus current, 0 when the total is the same: moving
+    money between channels leaves rounding noise (a plan is rounded to the
+    cent), which isn't a change. mmm.js does the same."""
+    change = sum(scenario[n] - current[n] for n in current)
+    return 0.0 if abs(change) <= 1e-6 * sum(current.values()) else change
 
 
 def _opt_float(v) -> float | None:

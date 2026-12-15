@@ -369,6 +369,22 @@ have the details. All data in the repo is synthetic.
   as before (business E's committed calibrated export still rebuilds),
   with the note above. A wider lift can also fail the route's own
   gate: the ratio must be positive on 90% of draws.
+- **A national PyMC-Marketing model's lift test sat at the treated
+  regions' spend.** A registry record holds the treated regions'
+  weekly spend; a national model's curve is in national spend. The
+  code could take the national figure but no fit ever passed it, so
+  the lift row's `x` was the treated regions' total, a lower point on
+  the curve than the test was run at, with no note. The fit now reads
+  the channel's national weekly spend from its own data (the average
+  of its last 13 on-air weeks before the test starts) and puts the row
+  there. When that can't be read (an empty value in those weeks, no
+  week before the test, or a figure below the record's own treated
+  spend) the test is left out and the calibration record says why; a
+  config that asks for calibration and has no other usable test stops,
+  as it does whenever it finds none. Geo models, hb, Robyn (which doesn't use `x`), the
+  ROAS mode and the in-model route are unchanged. This changes the
+  numbers of a national PyMC-Marketing fit calibrated from the
+  registry; no committed export is one.
 
 ## [0.11.3] - 2026-12-13
 

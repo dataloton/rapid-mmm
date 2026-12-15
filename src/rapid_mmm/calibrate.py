@@ -107,6 +107,101 @@ def data_extent(csv_path: Path, date_column: str, geo_column: str | None
     return (lo, hi), (sorted(geos) if geo_column else None)
 
 
+ON_AIR_WEEKS = 13   # the design tools' history proxy (GeoPanel.on_air_weekly_spend)
+
+
+def national_weekly_spend(csv_path: str | Path, date_column: str, columns: Sequence[str],
+                          before: str, last: int = ON_AIR_WEEKS) -> float:
+    """A channel's average weekly spend over its last ``last`` on-air weeks
+    before ``before`` (a test's start date), from the fit's own data: every
+    row of a week and every one of the channel's ``columns`` added.
+
+    This is the level a national model's lift row sits at (``x``). It
+    mirrors how a design reads the treated regions' spend (their average
+    over the channel's last 13 on-air weeks), so the two are the same kind
+    of figure. An empty or unreadable value in a week it would use is
+    refused, never read as 0: the level would be understated.
+    """
+    weeks: dict[str, float | str] = {}
+    with open(csv_path, newline="", encoding="utf-8-sig") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            n = reader.line_num   # the file's own line, blank lines counted
+            d = (row[date_column] or "").strip()[:10]
+            if not d or d >= before or isinstance(weeks.get(d), str):
+                continue
+            for c in columns:
+                raw = (row[c] or "").strip()
+                try:
+                    v = float(raw)
+                    ok = math.isfinite(v) and v >= 0
+                except ValueError:
+                    ok = False
+                if not ok:
+                    weeks[d] = (f"{c} has {'an empty value' if not raw else f'the value {raw!r}'} "
+                                f"on {d} (row {n})")
+                    break
+                weeks[d] = weeks.get(d, 0.0) + v
+    if not weeks:
+        raise UserValueError(
+            what=f"the data has no week before the test's start ({before})",
+            why="the national level is the channel's spend in the weeks before the test.",
+            next_step="fit on data that starts before the test, or leave the test out.")
+    on: list[float] = []
+    for d in sorted(weeks, reverse=True):
+        v = weeks[d]
+        if isinstance(v, str):
+            raise UserValueError(
+                what=v, why="a spend that can't be read is never counted as 0.",
+                next_step="fill the value in the data file, then fit again.")
+        if v > 0:
+            on.append(v)
+            if len(on) == last:
+                break
+    if not on:
+        raise UserValueError(
+            what=f"{', '.join(columns)} has no spend in any week before the test's start ({before})",
+            why="the national level is the channel's average over its on-air weeks before the test.",
+            next_step="check the channel's spend columns in the fit config.")
+    return sum(on) / len(on)
+
+
+def national_levels(records: Sequence[dict], data: Mapping) -> tuple[dict, dict]:
+    """({experiment id: national weekly spend before it}, {id: why not}) for
+    each one-channel test, from ``data`` ({"csv_path", "date_column",
+    "columns": {channel: [its spend columns]}}). A national figure below
+    the record's own treated spend isn't used: the data and the record
+    don't describe the same spend. A test with a "why not" is left out of
+    the calibration (``registry.calibration_for``): its row would sit at a
+    level known to be wrong."""
+    found, missing = {}, {}
+    for r in records:
+        ch = r.get("channel")
+        if r["design_type"] == "factorial":
+            continue
+        cols = (data.get("columns") or {}).get(ch)
+        if not cols:
+            missing[r["id"]] = f"the fit config names no spend column for {ch}"
+            continue
+        try:
+            nx = national_weekly_spend(data["csv_path"], data["date_column"], cols,
+                                       r["start_date"])
+        except UserFacingError as e:
+            missing[r["id"]] = e.what
+            continue
+        except (OSError, KeyError) as e:
+            missing[r["id"]] = f"the data file couldn't be read for it: {e!r}"
+            continue
+        x, _ = registry._treated_spend(r, ch)
+        treated = sum(x.values())
+        if nx < treated * (1 - 1e-9):
+            missing[r["id"]] = (f"the data gives {nx:,.0f} a week nationally, below the treated "
+                                f"regions' {treated:,.0f} in the record")
+            continue
+        found[r["id"]] = nx
+    return found, missing
+
+
 def roas_rows(r: dict, geos: Sequence[str] | None) -> list[dict]:
     """PyMC-Marketing cost-per-target rows (as ROAS) for a one-channel test.
 
@@ -153,8 +248,14 @@ def _where_looked(config: Mapping, folder: Path | None, out_dir: Path) -> str:
 
 def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels: Sequence[str],
          period: tuple[str, str] | None, geos: Sequence[str] | None,
-         env: Mapping[str, str] | None = None) -> tuple[dict, dict]:
+         env: Mapping[str, str] | None = None,
+         national: Mapping | None = None) -> tuple[dict, dict]:
     """The config with the registry's matching tests added, and a record of them.
+
+    ``national`` ({"csv_path", "date_column", "columns": {channel: [spend
+    columns]}}; ``pull_for_fit`` builds it) is where a national
+    PyMC-Marketing model's lift rows read the channel's national weekly
+    spend before each test (``national_levels``).
 
     A config that asks for calibration (``calibration_requested``) and
     finds no usable test stops with an error naming where it looked: a
@@ -162,7 +263,7 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
     true`` lets it run, with a note in the record (2026-12-11)."""
     folder = registry_folder(config, config_dir, out_dir, env)
     out, record = _pull(engine, config, folder=folder, config_dir=config_dir, channels=channels,
-                        period=period, geos=geos)
+                        period=period, geos=geos, national=national)
     if record["used"] or not calibration_requested(config):
         return out, record
     where = _where_looked(config, folder, out_dir)
@@ -181,7 +282,7 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
 
 def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
           channels: Sequence[str], period: tuple[str, str] | None,
-          geos: Sequence[str] | None) -> tuple[dict, dict]:
+          geos: Sequence[str] | None, national: Mapping | None = None) -> tuple[dict, dict]:
     record = {"registry": portable_path(folder) if folder else None, "used": [], "notes": []}
     if folder is None:
         record["notes"].append("Registry calibration is switched off in the fit config.")
@@ -196,15 +297,26 @@ def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
         return _pull_converted(config, records, config_dir=config_dir, channels=channels,
                                period=period, geos=geos, record=record)
     in_model = engine in ("hb", "pymc") and method == EXPERIMENT_LIKELIHOOD
-    cal = registry.calibration_for(engine, records, list(channels), period,
-                                   list(geos) if geos else None,
-                                   meridian_plain=method == registry.PLAIN_ROUTE,
-                                   experiment_likelihood=in_model)
-    out = dict(config)
+    mode = EXPERIMENT_LIKELIHOOD if in_model else config.get("calibration_mode", "lift")
+    # A national PyMC-Marketing model's lift rows sit at national spend,
+    # read from the fit's data for each matching test (the one case where
+    # the rows' x is used and the record's own x is the wrong level).
+    x_rows = engine == "pymc" and not geos and not in_model and mode != "roas"
     key = "experiment_calibration" if in_model else "calibration"
     given = list(config.get(key) or [])
     already = {t.get("experiment") for t in given if isinstance(t, dict)}
-    mode = EXPERIMENT_LIKELIHOOD if in_model else config.get("calibration_mode", "lift")
+    levels, no_level = {}, {}
+    if x_rows and national:
+        found, _ = registry.matching(records, list(channels), period, None)
+        levels, no_level = national_levels([r for r in found if r["id"] not in already],
+                                           national)
+    cal = registry.calibration_for(engine, records, list(channels), period,
+                                   list(geos) if geos else None,
+                                   meridian_plain=method == registry.PLAIN_ROUTE,
+                                   experiment_likelihood=in_model,
+                                   national_x_by_test=levels, national_x_missing=no_level,
+                                   x_notes=x_rows, own_rows=sorted(a for a in already if a))
+    out = dict(config)
     if in_model:
         out[key] = given + [t for t in cal["tests"] if t.get("experiment") not in already]
     elif engine == "pymc" and mode == "roas":
@@ -352,8 +464,14 @@ def pull_for_fit(engine: str, config: dict, config_path: Path, out_dir: Path,
                        + (", or correct it relative to the config's folder."
                           if engine == "hb" else ", or run the command from the config's folder."))
         ) from None
+    national = None
+    if engine == "pymc" and not geo_col:
+        columns: dict[str, list[str]] = {}
+        for col, ch in (config.get("channel_columns") or {}).items():
+            columns.setdefault(ch, []).append(col)
+        national = {"csv_path": csv_path, "date_column": date_col, "columns": columns}
     return pull(engine, config, config_dir=base, out_dir=out_dir, channels=channels,
-                period=period, geos=geos if geo_col else None, env=env)
+                period=period, geos=geos if geo_col else None, env=env, national=national)
 
 
 def converted_channels(record: Mapping | None) -> dict:

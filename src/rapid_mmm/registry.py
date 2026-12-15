@@ -49,7 +49,7 @@ import math
 import os
 import re
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from .errors import InternalError, UserFacingError, UserKeyError, UserValueError
@@ -730,6 +730,32 @@ def lift_rows(r: dict, geo_level: bool, national_x: float | None = None) -> list
              "sigma": sd_week * s / norm} for g, s in shares.items()]
 
 
+def national_note(r: dict, national_x: float | None, why_not: str | None = None) -> str:
+    """What a calibration record says about where a national model's lift
+    row sits on the curve. The record holds only the treated regions'
+    spend; a national curve is in national spend, so the row belongs at the
+    channel's national weekly spend before the test. Before v0.12 no fit
+    passed that figure, and the row sat at the treated regions' spend in
+    silence."""
+    ch = r["channel"]
+    if national_x is not None:
+        return (f"experiment {r['id']}: its lift row sits at {ch}'s national weekly spend "
+                f"before the test ({national_x:,.0f}), with the treated regions' spend change.")
+    x, _ = _treated_spend(r, ch)
+    treated = f"{sum(x.values()):,.0f}"
+    if why_not:
+        # The fit looked for the figure and couldn't read it: the test is
+        # left out, never calibrated at a level known to be wrong.
+        return (f"experiment {r['id']}: {ch}'s national weekly spend before the test isn't "
+                f"known ({why_not}), so the test isn't used: its lift row would sit at the "
+                f"treated regions' own weekly spend ({treated}), a lower point on a national "
+                "curve than the test was run at. Fix the data and fit again.")
+    return (f"experiment {r['id']}: {ch}'s national weekly spend before the test isn't known "
+            f"(none was given), so its lift row sits at the treated regions' own weekly spend "
+            f"({treated}). That is a lower point on a national curve than the test was run "
+            "at: give national_x, or read this calibration with caution.")
+
+
 PLAIN_ROUTE = "lift_over_spend"
 
 
@@ -800,7 +826,10 @@ def experiment_test(r: dict) -> dict:
 def calibration_for(engine: str, records: list[dict], channels: list[str],
                     period: tuple[str, str] | None = None, geos: list[str] | None = None,
                     national_x: Mapping[str, float] | None = None,
-                    meridian_plain: bool = False, experiment_likelihood: bool = False) -> dict:
+                    meridian_plain: bool = False, experiment_likelihood: bool = False,
+                    national_x_by_test: Mapping[str, float] | None = None,
+                    national_x_missing: Mapping[str, str] | None = None,
+                    x_notes: bool = True, own_rows: Sequence[str] = ()) -> dict:
     """Everything an engine pulls from the registry, in its own form.
 
     ``engine`` is ``meridian``, ``pymc``, ``hb`` or ``robyn``. Returns
@@ -808,6 +837,18 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
     "notes": [...]}``; ``tests`` are in the shape the engine's own
     ``calibration`` config list takes, or, for hb and PyMC-Marketing with
     ``experiment_likelihood``, its ``experiment_calibration`` list.
+
+    A national model's lift rows take the channel's national weekly spend
+    before the test from ``national_x_by_test`` ({experiment id: spend},
+    which ``calibrate`` reads from the fit's data) or else ``national_x``
+    ({channel: spend}); ``national_x_missing`` ({experiment id: why}) says
+    why the fit's data gave none for a test. For PyMC-Marketing, the one
+    engine whose lift rows use ``x``, a test with such a reason is left
+    out, with a note (its row would sit at a level known to be wrong), and
+    the notes say which spend every other row sits at. ``x_notes`` False
+    switches both off, for a caller that doesn't use the rows
+    (PyMC-Marketing's ROAS mode); ``own_rows`` names tests whose rows the
+    config supplies itself, which are left alone too.
     """
     found, notes = matching(records, channels, period, geos)
     tests, synergy, used = [], [], []
@@ -840,8 +881,22 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
             tests.append(experiment_test(r))
         elif engine in ("pymc", "hb", "robyn"):
             geo_level = engine == "hb" or (engine == "pymc" and geos is not None)
-            nx = (national_x or {}).get(r["channel"]) if not geo_level else None
+            nx = None
+            if not geo_level:
+                nx = (national_x_by_test or {}).get(r["id"])
+                if nx is None:
+                    nx = (national_x or {}).get(r["channel"])
+            # Where PyMC-Marketing uses the row's x on a national curve. A
+            # test whose rows the config supplies itself is left alone.
+            national = (engine == "pymc" and not geo_level and x_notes
+                        and r["id"] not in own_rows)
+            why_not = (national_x_missing or {}).get(r["id"])
+            if national and nx is None and why_not:
+                notes.append(national_note(r, None, why_not))
+                continue
             tests += lift_rows(r, geo_level=geo_level, national_x=nx)
+            if national:
+                notes.append(national_note(r, nx))
         else:
             raise InternalError(f"unknown engine {engine!r}")
         use(r)

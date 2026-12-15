@@ -6,6 +6,10 @@ part is missing (v0.12).
   for every engine and every route.
 - Meridian's converted prior draws the measured lift with the same
   sqrt(se^2 + tau^2) every other route uses.
+- A national PyMC-Marketing model's lift row sits at the channel's
+  national weekly spend before the test, read from the fit's own data;
+  when that can't be read, the row keeps the treated regions' spend and
+  the record says so.
 """
 
 from __future__ import annotations
@@ -203,3 +207,164 @@ def test_a_spread_that_isnt_a_number_of_zero_or_more_is_refused(tau):
 
     with pytest.raises(UserValueError, match="structural_sd"):
         _convert(_planted(30.0, tau), "lognormal_median")
+
+
+# --------------------------- a national model's lift row: national spend
+
+def _national_csv(path, weekly, *, bom=False, header=("week", "revenue", "tv_spend", "search_spend")):
+    """One row per week from 2025-12-29; ``weekly`` is {week index: the tv
+    cell(s)}, default 40000."""
+    import datetime
+
+    first = datetime.date(2025, 12, 29)
+    lines = [",".join(header)]
+    for k in range(52):
+        tv = weekly.get(k, 40000)
+        cells = list(tv) if isinstance(tv, (list, tuple)) else [tv]
+        lines.append(",".join([(first + datetime.timedelta(weeks=k)).isoformat(), "1000",
+                               *map(str, cells), "50"]))
+    path.write_bytes((b"\xef\xbb\xbf" if bom else b"") + ("\n".join(lines) + "\n").encode("utf-8"))
+
+
+def _national_pull(tmp_path, weekly=None, *, engine="pymc", bom=False, columns=None, header=None,
+                   **cfg):
+    """A national model (no geo column) pulling the TV go-dark, which starts
+    2026-07-06 (week 27 of the file) and removes 10,000 a week."""
+    kw = {"header": header} if header else {}
+    _national_csv(tmp_path / "data.csv", weekly or {}, bom=bom, **kw)
+    folder = tmp_path / "experiments"
+    if not folder.exists():
+        registry.register(folder, go_dark(), now="2026-12-08T10:00:00Z")
+    (tmp_path / "out").mkdir(exist_ok=True)
+    base = {"csv_path": str(tmp_path / "data.csv"), "date_column": "week",
+            "channel_columns": columns or {"tv_spend": "tv", "search_spend": "search"}, **cfg}
+    (tmp_path / "cfg.json").write_text(json.dumps(base), encoding="utf-8")
+    return calibrate.pull_for_fit(engine, base, tmp_path / "cfg.json", tmp_path / "out", env={})
+
+
+def _national_notes(notes):
+    return [n for n in notes if "national weekly spend" in n]
+
+
+def test_a_national_models_lift_row_sits_at_national_spend(tmp_path):
+    # In the test weeks the data holds the spend with the change (30,000).
+    cfg, rec = _national_pull(tmp_path, {k: 30000 for k in range(27, 35)})
+    (row,) = cfg["calibration"]
+    assert "geo" not in row
+    assert row["x"] == 40000 and row["delta_x"] == -10000   # before: the treated regions' 10,000
+    assert row["delta_y"] == pytest.approx(-96000 / 8)
+    (note,) = _national_notes(rec["notes"])
+    assert "c-tv-go-dark" in note and "40,000" in note
+
+
+def test_national_spend_is_the_last_13_on_air_weeks_before_the_test(tmp_path):
+    """Weeks 0-9 at 20,000, then 40,000 with four weeks off air; the test
+    starts at week 27. The 13 on-air weeks before it are 10-26 less the
+    four dark ones: all at 40,000. Test weeks and later ones don't count."""
+    weekly = {**{k: 20000 for k in range(10)}, **{k: 0 for k in (12, 15, 20, 24)},
+              **{k: 90000 for k in range(27, 52)}}
+    cfg, _ = _national_pull(tmp_path, weekly)
+    assert cfg["calibration"][0]["x"] == 40000
+    # One more dark week reaches back to a 20,000 week: (12 x 40,000 + 20,000) / 13.
+    cfg, _ = _national_pull(tmp_path, {**weekly, 26: 0})
+    assert cfg["calibration"][0]["x"] == pytest.approx((12 * 40000 + 20000) / 13)
+
+
+def test_a_file_with_a_byte_order_mark_is_read(tmp_path):
+    cfg, _ = _national_pull(tmp_path, bom=True)
+    assert cfg["calibration"][0]["x"] == 40000
+
+
+def test_a_weeks_rows_are_added(tmp_path):
+    """Two rows for every week (25,000 and 15,000) are one week of 40,000."""
+    from rapid_mmm.calibrate import national_weekly_spend
+
+    lines = ["week,tv_spend"]
+    for k in range(20):
+        d = f"2026-01-{k + 1:02d}"
+        lines += [f"{d},25000", f"{d},15000"]
+    (tmp_path / "d.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    assert national_weekly_spend(tmp_path / "d.csv", "week", ["tv_spend"], "2026-02-01") == 40000
+
+
+def _not_used(cfg, rec):
+    """The test was left out: no row, not listed as used, one note."""
+    assert cfg.get("calibration") == [] and rec["used"] == []
+    (note,) = _national_notes(rec["notes"])
+    assert "isn't known" in note and "isn't used" in note and "10,000" in note
+    return note
+
+
+def test_an_empty_value_in_the_weeks_used_leaves_the_test_out_and_says_why(tmp_path):
+    note = _not_used(*_national_pull(tmp_path, {20: ""}))
+    assert "tv_spend has an empty value on 2026-05-18 (row 22)" in note
+
+
+def test_an_unreadable_value_outside_the_weeks_used_changes_nothing(tmp_path):
+    """Week 2 is older than the 13 on-air weeks used, and weeks from the
+    test's start on aren't read at all."""
+    cfg, rec = _national_pull(tmp_path, {2: "", 30: "n/a", 45: ""})
+    assert cfg["calibration"][0]["x"] == 40000 and rec["used"]
+
+
+def test_national_spend_below_the_treated_regions_leaves_the_test_out(tmp_path):
+    note = _not_used(*_national_pull(tmp_path, {k: 8000 for k in range(52)}))
+    assert "8,000" in note
+    # Equal to the treated regions' spend is a nation with nothing else: used.
+    cfg, _ = _national_pull(tmp_path, {k: 10000 for k in range(52)})
+    assert cfg["calibration"][0]["x"] == 10000
+
+
+def test_no_week_before_the_test_leaves_the_test_out(tmp_path):
+    folder = tmp_path / "experiments"
+    registry.register(folder, go_dark(start_date="2025-12-29", end_date="2026-02-16"))
+    assert "no week before" in _not_used(*_national_pull(tmp_path))
+
+
+def test_a_fit_that_asks_for_calibration_stops_when_the_level_cant_be_read(tmp_path):
+    """Leaving the test out isn't silent: a config that asks for calibration
+    stops with the reason, and allow_uncalibrated is the way past."""
+    with pytest.raises(ValueError, match="tv_spend has an empty value on 2026-05-18"):
+        _national_pull(tmp_path, {20: ""}, experiments="auto")
+    cfg, rec = _national_pull(tmp_path, {20: ""}, experiments="auto", allow_uncalibrated=True)
+    assert rec["used"] == [] and not cfg.get("calibration")
+
+
+@pytest.mark.parametrize("kw, key", [
+    ({"calibration_mode": "roas"}, "roas_calibration"),
+    ({"calibration_method": "experiment_likelihood"}, "experiment_calibration"),
+])
+def test_routes_that_dont_use_the_rows_x_arent_touched_on_a_national_model(tmp_path, kw, key):
+    """ROAS rows and the in-model experiment have no x: an unreadable
+    national figure neither drops the test nor adds a note."""
+    cfg, rec = _national_pull(tmp_path, {20: ""}, **kw)
+    assert rec["used"] and cfg[key] and not cfg.get("calibration")
+    assert not _national_notes(rec["notes"])
+
+
+def test_a_row_the_config_supplies_itself_is_left_alone(tmp_path):
+    own = [{"channel": "tv", "x": 123, "delta_x": -1, "delta_y": -1, "sigma": 1,
+            "experiment": "c-tv-go-dark"}]
+    cfg, rec = _national_pull(tmp_path, {20: ""}, calibration=own)
+    assert cfg["calibration"] == own          # no registry row beside it
+    assert not _national_notes(rec["notes"])  # and no claim about an x the fit doesn't use
+
+
+def test_a_geo_model_and_the_other_routes_are_untouched(workspace):  # noqa: F811
+    cfg, rec = _pull("pymc", workspace)   # a geo model: one row per treated geo
+    assert {r["x"] for r in cfg["calibration"]} == {4000, 3000, 2000, 1000}
+    assert not _national_notes(rec["notes"])
+    for engine, kw in (("robyn", {}), ("hb", {}), ("pymc", {"calibration_mode": "roas"})):
+        _, rec = _pull(engine, workspace, **kw)
+        assert not _national_notes(rec["notes"]), engine
+
+
+def test_a_national_row_without_national_spend_is_never_silent():
+    """Straight from the registry, with nothing to read national spend from."""
+    rec = dict(go_dark(), revision=1)
+    cal = registry.calibration_for("pymc", [rec], ["tv"])
+    assert cal["tests"][0]["x"] == 10000
+    (note,) = _national_notes(cal["notes"])
+    assert "isn't known" in note
+    given = registry.calibration_for("pymc", [rec], ["tv"], national_x={"tv": 50000})
+    assert given["tests"][0]["x"] == 50000 and "50,000" in _national_notes(given["notes"])[0]

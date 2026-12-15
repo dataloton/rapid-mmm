@@ -583,6 +583,21 @@ From the plan review on 2026-12-11. The plan is
 - **Rejected:** refusing a record without the field; a default tau (any value would be made up).
 - **Where:** `registry.spread_note`, called from `registry.calibration_for`; `tests/test_calibration_inputs.py`.
 
+### A national model's lift row sits at national spend, read from the fit's data (2026-12-14)
+- **Finding:** `registry.lift_rows` gives a national model one row whose `x` is the channel's national weekly spend "when given, else the treated geos' total". Only a test ever gave it: `calibrate` never passed `national_x`. So a national PyMC-Marketing fit calibrated from the registry put each lift at the treated regions' spend on a national curve, with no note. Robyn gets the same row but doesn't use `x`.
+- **Decision:** for a national PyMC-Marketing model on the lift-row route, the fit reads the channel's national weekly spend from its own data: the rows of each week added, averaged over the channel's last 13 on-air weeks before the test's start date. The calibration record says which spend each row sits at. When the figure can't be read (an empty or unreadable value in the weeks it would use, no week before the test, no spend before the test, or a national figure below the record's treated spend), the test is left out, with a note saying why. A config that asks for calibration and has no other usable test then stops, as it does whenever it finds none (`allow_uncalibrated` is the way past).
+- **Reason:** 13 on-air weeks is how a design reads the treated regions' spend (`GeoPanel.on_air_weekly_spend`), so the national figure is the same kind of number as the record's `x`. Weeks from the test's start on are left out because the data there holds the spend with the change. A test without the figure is left out because its row would sit at a level known to be wrong: on a concave curve the first 10,000 of spend returns more than the step from 30,000 to 40,000, so the fit would be pulled the way this change exists to stop. That differs from a record with no structural spread, where the method's se is a real, if optimistic, number.
+- **Rejected:**
+  - Keeping the treated spend with a note when the figure can't be read. This was my first version; the review argued against it and I agree.
+  - The spend the test weeks would have had without the change (the data's test weeks less `delta_x`, as the in-model route does). It is the better figure for a seasonal or flighted channel, but it trusts the record's `delta_x` to equal the realised change, and it is not the kind of figure the record's `x` is. Worth reopening if a national lift-row fit is ever published.
+  - Scaling the record's `x` by the treated share (a national file has no regions to take the share from); storing national spend in the record (older records don't have it).
+- **Limits:**
+  - A test designed with `planned_weekly_spend` records its planned level and the national figure is from history, so the two can differ; the check against the treated spend catches only a national figure below it.
+  - The walk back takes 13 on-air weeks however far back they lie, as the design proxy does, so a sparse channel averages old levels.
+  - Weeks of an earlier test on the same channel hold changed spend and aren't taken out.
+  - A direct call to `registry.calibration_for` with no national figure and no reason still gets the row at the treated spend, with a note; every fit goes through `calibrate`, which always gives one or the other.
+- **Where:** `calibrate.national_weekly_spend`, `calibrate.national_levels`, `calibrate.pull_for_fit`; `registry.national_note`, `registry.calibration_for`; `tests/test_calibration_inputs.py`.
+
 ### No v0.10.2 for the dropped exclusion: a known issue on the v0.10.1 release page (2026-12-11)
 - **Finding:** in v0.10.0 and v0.10.1, re-analysing a record with `analyze_experiment` (default `register=true`) builds the new revision without its `exclude_from_calibration` or `pre_period`. An excluded multi-geo test whose methods don't disagree then calibrates every engine's next fit. Reproduced with both releases' code on a two-geo record.
 - **Decision:** no patch release. The v0.10.1 release page lists it as a known issue, with the workaround: `register=false`, or re-add the field after analysing. The fix ships in v0.11, phase 1 item 4.

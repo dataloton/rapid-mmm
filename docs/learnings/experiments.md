@@ -1032,3 +1032,44 @@ that spread.
 Tests: `tests/test_calibration_inputs.py` (6 failed before the fix): a
 record with se 300 and spread 400 gets exactly the prior a record with se
 500 gets, in all three families.
+
+## An argument only tests pass
+
+`registry.lift_rows(r, geo_level, national_x=None)` gives a national model
+one lift row, at "the channel's national weekly spend before the test when
+given, else the treated geos' total". `calibration_for` took a
+`national_x` mapping and handed it down. `calibrate._pull`, the only
+caller outside the tests, never passed one. The test that covered it
+called `calibration_for` directly with `national_x={"tv": 50000}`, so the
+feature looked tested.
+
+The effect: a national PyMC-Marketing fit calibrated from the registry
+told the model "raising weekly spend from the treated regions' total by
+delta_x changes the outcome by delta_y", on a curve whose x axis is
+national spend. That is a lower point than the test was run at. Robyn
+gets the same row and ignores `x` (it reads the window and the spend
+change), hb and geo-level PyMC-Marketing get a row per treated geo, and
+the ROAS and in-model routes don't use `x`.
+
+Now (2026-12-14, v0.12) `calibrate.pull_for_fit` gives the pull the data
+file, the date column and each channel's spend columns when the model is
+PyMC-Marketing without a geo column, and `calibrate.national_levels`
+reads, for each matching test, the channel's average weekly spend over its
+last 13 on-air weeks before the test's start. The definition and what I
+rejected are in [DECISIONS.md](../DECISIONS.md). The calibration record
+says which spend each row sits at. When the figure can't be read (an
+empty value in the weeks used, no week before the test, or a national
+figure below the record's treated spend) the test is left out with the
+reason, and a config that asks for calibration stops. My first version
+kept the row at the treated spend with a note; the review pointed out
+that this calibrates on a level known to be wrong, which a note doesn't
+fix.
+
+Check for the next one: for each optional argument of a function in
+`src/`, find a caller in `src/` that passes it. An argument only tests
+pass is covered and unused at once.
+
+Tests: `tests/test_calibration_inputs.py` (7 of 8 failed before the
+first version of the fix; the tests of leaving a test out, the ROAS and
+in-model routes on a national model, and a row the config supplies itself
+were added after the review).

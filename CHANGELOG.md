@@ -390,6 +390,10 @@ have the details. All data in the repo is synthetic.
   UTF-8, so a file starting with a byte-order mark gave "no column
   'date'" (a `KeyError`) when the date was the first column. It reads
   with `utf-8-sig` now, as the other readers on the fit's path do.
+- **An experiments CSV saved as "CSV UTF-8" was refused.**
+  `registry.records_from_csv` read the file as plain UTF-8, so one
+  starting with a byte-order mark was said to be missing its first
+  column. It reads with `utf-8-sig` now.
 - **A placebo readout registered before 0.12 still calibrated.** The
   fix above keeps a failing placebo readout out of the registry from
   now on; a record already there kept feeding every engine's next fit.

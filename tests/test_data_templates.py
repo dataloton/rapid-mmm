@@ -90,6 +90,19 @@ def test_experiments_template_reads_into_registry_records(tmp_path):
     assert {"awareness", "consideration"} <= set(c["details"]["driver_z"])   # mediators are drivers
 
 
+def test_experiments_csv_with_a_byte_order_mark_reads_the_same(tmp_path):
+    """Excel's "CSV UTF-8" starts the file with a byte-order mark. Read as
+    plain UTF-8 it becomes part of the first column's name, and the reader
+    says the file is missing that column."""
+    from rapid_mmm import registry
+
+    text = (T / "experiments.csv").read_text(encoding="utf-8")
+    marked = tmp_path / "experiments.csv"
+    marked.write_text(text, encoding="utf-8-sig", newline="")
+    assert marked.read_bytes()[:3] == b"\xef\xbb\xbf"   # the mark is really there
+    assert registry.records_from_csv(marked) == registry.records_from_csv(T / "experiments.csv")
+
+
 def test_experiments_csv_errors_name_the_row(tmp_path):
     from rapid_mmm import registry
 

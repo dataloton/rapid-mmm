@@ -531,7 +531,9 @@ def records_from_csv(path: str | Path) -> list[dict]:
             out[g.strip()] = float(x)
         return out
 
-    with open(path, newline="", encoding="utf-8") as f:
+    # utf-8-sig: a file saved from Excel as "CSV UTF-8" starts with a
+    # byte-order mark, which plain utf-8 leaves in the first column's name.
+    with open(path, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     if rows and set(CSV_COLUMNS) - set(rows[0]):
         raise UserValueError(

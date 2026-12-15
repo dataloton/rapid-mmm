@@ -622,11 +622,16 @@ date column). Fixed 2026-12-14 with the calibration changes
 (`tests/test_calibration_inputs.py` feeds it one file with and without
 the mark; the marked one failed before).
 
-Still plain `utf-8` after that, and not changed here:
 `registry.records_from_csv` (a CSV of experiments a person may write in
-Excel), `arima_benchmark.py` (the weekly data), and the readers of files
-rapid-mmm writes itself (`results.py`, `views.py`, `evidence.py`,
-`export_common.py`), which never start with a mark. The lesson: after a
+Excel) was next: with a mark it said the file was missing its first
+column, `id`. Fixed 2026-12-14 (`tests/test_data_templates.py` reads the
+template with and without the mark and expects the same records; the
+marked one failed before).
+
+Still plain `utf-8` after that: `arima_benchmark.py` (the weekly data,
+for 0.12.1), and the readers of files rapid-mmm writes itself
+(`results.py`, `views.py`, `evidence.py`, `export_common.py`), which
+never start with a mark. The lesson: after a
 rule about how a user's file is read, grep every `open(` and
 `read_text(`, not only the readers on the path that failed.
 

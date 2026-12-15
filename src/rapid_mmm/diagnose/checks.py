@@ -275,8 +275,32 @@ def structure(p: Panel) -> list[dict]:
 def anomaly_check(p: Panel) -> list[dict]:
     df = p.df
     drivers = [c for c in p.drivers if c in df.columns]
-    if (df[p.outcome] <= 0).any() or df[[p.outcome] + drivers].isna().any().any():
-        return [_c("anomalies", "not applicable", "Fix the bad values first (structure.values).")]
+    # The rule regresses the outcome on the drivers, so it can't run with an
+    # empty value in any of them. Which of the two answers it gives depends
+    # on whether structure.values has already said so:
+    # - the outcome and the controls are its columns, and it blocks on them,
+    #   so here the check is "not applicable" behind that block;
+    # - a declared driver that isn't a control (OSA, distribution) is in no
+    #   structure check. The fit doesn't read it, so it doesn't block, but
+    #   the check not running is a finding of its own: a warning, which the
+    #   verdict counts. It used to be "not applicable", which the verdict
+    #   ignores, and the data read "ready" with no look for anomalous weeks.
+    empty = {c: int(df[c].isna().sum()) for c in [p.outcome] + drivers if df[c].isna().any()}
+    bad_y = int((df[p.outcome] <= 0).sum())
+    if empty or bad_y:
+        named = ", ".join(f"{_label(c)} ({k} empty)" for c, k in empty.items())
+        reason = "; ".join(([f"empty values in {named}"] if empty else [])
+                           + ([f"{bad_y} row(s) with zero or negative {p.outcome}"] if bad_y else []))
+        details = dict(ran=False, reason=reason, empty=empty, outcome_not_positive=bad_y)
+        only_drivers = [c for c in empty if c != p.outcome and c not in p.controls]
+        if not bad_y and len(only_drivers) == len(empty):
+            return [_c("anomalies", "warn",
+                       f"The anomaly check couldn't run: {reason}. The rule compares each week with "
+                       "what the known drivers predict, so it needs every one of them in every row. "
+                       "Fill the values in, or take the column out of the declared drivers; until "
+                       "then no anomalous week has been looked for.", **details)]
+        return [_c("anomalies", "not applicable", "Fix the bad values first (structure.values).",
+                   **details)]
     run = anomalies.detect(df[[p.date, p.geo, p.outcome] + drivers].rename(
         columns={p.date: "date", p.geo: "geo", p.outcome: "revenue"}), drivers)
     explained, flagged = [], []
@@ -301,7 +325,7 @@ def anomaly_check(p: Panel) -> list[dict]:
         if why:
             e["expected"] = why
     entries = ["low-osa-weeks-flagged-as-anomalies"] if explained else []
-    details = dict(rule=run["rule"], drivers=drivers, events=flagged, explained=explained,
+    details = dict(ran=True, rule=run["rule"], drivers=drivers, events=flagged, explained=explained,
                    largest_unflagged_abs_z=run["largest_unflagged_abs_z"])
     if not flagged:
         note = (f" {len(explained)} event(s) fall in weeks where a known driver is at its lowest "

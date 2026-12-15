@@ -316,6 +316,12 @@ have the details. All data in the repo is synthetic.
   calibrated on. Now it is returned with the reason in its summary and
   isn't registered; a readout with neither check recorded is treated
   the same way. Business E's four readouts pass both.
+- **An empty value in a declared driver let the data read "ready".** A
+  driver named for the data check that isn't a control (on-shelf
+  availability, say) with an empty value stopped the anomaly check,
+  which answered "not applicable"; the verdict ignores that status. It
+  is now a warning that says the check couldn't run, with the column
+  and the count, and the verdict is "ready with caution".
 
 ## [0.11.3] - 2026-12-13
 

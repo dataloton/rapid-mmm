@@ -190,3 +190,31 @@ geos.
 - **Two breaks first survived.** Two fail-once breaks (replacing the stored
   answers instead of merging, and rerunning without the path) passed the
   first tests. Both now have a test.
+
+## "Not applicable" is only for a check behind a block
+
+The verdict counts blocks and warnings and ignores "not applicable",
+which is right when a check is skipped because an earlier one blocked:
+the block already makes the data "not ready". The anomaly check also
+answered "not applicable" for a reason nothing else reported. Its rule
+regresses the outcome on the drivers, so it stops on an empty value in
+any of them. `structure.values` looks at the outcome, the channels and
+the controls. A driver declared under `diagnosis.drivers` (or in the
+readiness questionnaire) that isn't a control, such as on-shelf
+availability, is in neither list, so three empty OSA values gave: every
+structure check passed, anomalies "not applicable", verdict "ready". No
+anomalous week had been looked for.
+
+Now (2026-12-14, v0.12) the anomaly check tells the two cases apart:
+
+- an empty or non-positive outcome, or an empty control: "not
+  applicable", as before, behind `structure.values`' block;
+- an empty value only in drivers that aren't controls: a warning, "The
+  anomaly check couldn't run", with the column and the count. The verdict
+  becomes "ready with caution". It doesn't block, because no fit reads
+  that column.
+
+Both carry `details.ran: false`, `reason` and `empty`; a check that ran
+carries `ran: true`.
+
+Tests: `tests/test_diagnose_missing.py` (three of five failed before).

@@ -364,7 +364,12 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
     export's own note: those are written for the analyst and can cite the
     data's answer key. A test the run's registry doesn't hold gets the
     register's first sentence only."""
-    ce = r.calibration_experiments or {}
+    from .export_common import calibration_tests
+
+    # A list (older exports) is the tests the fit used from the registry,
+    # so the registry was searched and calibration wasn't off (v0.12).
+    ce = calibration_tests(r.calibration_experiments)
+    searched = bool(ce.get("registry") or ce.get("used"))
     refused: dict[str, list[dict]] = {}
     set_aside = []
     for note in ce.get("notes") or []:
@@ -377,7 +382,7 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
         (refused.setdefault(ch, []) if ch else set_aside).append({"test": test, "reason": reason})
     # Calibration off: the fit's registry search was switched off and it
     # calibrated no channel from its own config either.
-    off = bool(ce) and not ce.get("registry") and not any(r.calibration.values())
+    off = bool(ce) and not searched and not any(r.calibration.values())
     out = {}
     for c in r.list_channels():
         tests = r.calibration.get(c)
@@ -405,7 +410,7 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
         else:
             out[c] = {"status": "not recorded", "text": "not recorded"}
     return {"channels": out, "set_aside": set_aside,
-            "registry": "searched" if ce.get("registry") else "off" if ce else None}
+            "registry": "searched" if searched else "off" if ce else None}
 
 
 def grades_payload(grades: dict | None, channels: list[str]) -> dict:
@@ -435,6 +440,7 @@ def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
     """Fix 5: the experiments register, worded as the report's A15
     (``report.appendix.register_entries``), with each model on the page that
     was calibrated with the test."""
+    from .export_common import calibration_tests
     from .report.appendix import register_entries
 
     rows = []
@@ -442,7 +448,8 @@ def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
         rec = e["record"]
         lift = rec.get("lift") or {}
         by = [m for m, r in ms.models.items()
-              if any(u.get("id") == rec["id"] for u in (r.calibration_experiments or {}).get("used") or [])]
+              if any(u.get("id") == rec["id"]
+                     for u in calibration_tests(r.calibration_experiments).get("used") or [])]
         rows.append({"id": rec["id"], "channel": rec.get("channel"),
                      "test": f"{inputs.channel_labels.get(rec.get('channel')) or labels['channels'].get(rec.get('channel')) or label(rec.get('channel') or '')} "
                              f"{(rec.get('design_type') or '').replace('_', ' ')}",

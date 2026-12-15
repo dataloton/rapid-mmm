@@ -487,8 +487,10 @@ def converted_channels(record: Mapping | None) -> dict:
     median is 4.09)."""
     from .converted_prior import lognormal_quantiles, truncated_normal_quantiles
 
+    from .export_common import calibration_tests     # a list record (older exports) converted nothing
+
     out: dict[str, list[dict]] = {}
-    for c in (record or {}).get("converted") or []:
+    for c in calibration_tests(record).get("converted") or []:
         prior = c.get("prior") or {}
         family = prior.get("distribution", "LogNormal")
         if family == "TruncatedNormal":

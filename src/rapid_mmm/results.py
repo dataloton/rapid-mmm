@@ -399,8 +399,10 @@ class MMMResults:
     # (PyMC-Marketing: tests are extra observations the model must fit).
     calibration_kind: str = "roi_prior"
     # The fit's registry search (model_info.calibration_experiments): the
-    # registry folder, the tests used, and a note per test set aside.
-    calibration_experiments: dict = field(default_factory=dict)
+    # registry folder, the tests used, and a note per test set aside; older
+    # exports hold a list of the tests used (read it with
+    # export_common.calibration_tests).
+    calibration_experiments: dict | list = field(default_factory=dict)
     # A re-export that couldn't carry the calibration record of the export it
     # replaced (export_common.carry_forward): {"reason", "previous"}. The
     # model may be calibrated, so it never reads as uncalibrated (v0.12).

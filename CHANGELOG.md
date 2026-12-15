@@ -275,6 +275,12 @@ have the details. All data in the repo is synthetic.
   report now stops, saying why, when the weekly data aren't the data the
   models were fitted on, when the models were fitted on different data,
   or when the weekly data fail a blocking data check.
+- **An export with its calibration record as a list stopped the
+  dashboard.** Older exports record the registry tests a fit used as a
+  list. Loading one, the dashboard's calibration column and register,
+  and the run history all read it as a dict and stopped. They now read
+  both forms: a list counts as calibrated on its tests, with the
+  registry searched.
 - **Report claims went beyond their ranges.** A model without draws had
   its single estimate used as its 90% range, so a slide could say "pays
   back" on single estimates, and the pooled scenario ranges narrowed

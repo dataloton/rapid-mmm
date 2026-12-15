@@ -287,6 +287,10 @@ have the details. All data in the repo is synthetic.
   without its method left the footnote "Readout: .". A value that can't
   be computed now reads "n/a", as elsewhere in the deck, and a label
   leaves out the part it doesn't have.
+- **A calibrated export graded alone skipped a check without saying
+  so.** Graded without the uncalibrated fit its prior was converted
+  from, the check that a prior can't override confounded evidence
+  couldn't run. It is now listed in the grade's notes as not assessed.
 - **Report claims went beyond their ranges.** A model without draws had
   its single estimate used as its 90% range, so a slide could say "pays
   back" on single estimates, and the pooled scenario ranges narrowed

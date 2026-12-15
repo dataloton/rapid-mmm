@@ -447,6 +447,15 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                             "why": (f"{mi['calibration_unknown'].get('reason')} Graded as calibrated "
                                     "on the previous export's tests, never as uncalibrated.")}]
                           if mi.get("calibration_unknown") and not mi.get("calibration_experiments")
+                          else [])
+                       # Graded without the fit its prior was converted from, the
+                       # prior-overridden check can't run: say so (v0.12).
+                       + ([{"id": "prior-cant-override-confounded-evidence", "grade_cap": None,
+                            "why": "not assessed: graded without the uncalibrated fit this export's "
+                                   "prior was converted from, so whether the prior moved the estimate "
+                                   "wasn't checked"}]
+                          if unc is None and ch in {c.get("channel") for c in
+                                                    (calibration_record(mi) or {}).get("converted") or []}
                           else []))
             shared = any(caps.get(e, (None, False))[1] for e, _ in fired)
             comps = {"convergence": conv, "identifiability": ident, "agreement": agree,

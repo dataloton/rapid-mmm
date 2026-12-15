@@ -554,3 +554,24 @@ Fail-once: the three messy-file cases fail on main's code (search's
 curve is C; TV is already D but has no blocking reason), and the unit
 test fails because `grade_channel` has no `data_blocked` argument. No
 existing test changed.
+
+## A check that can't run is listed
+
+v0.12, from the sweep. The KB entry "a prior can't override strong
+confounded evidence" compares a converted-prior fit's ROI with the ROI
+of the uncalibrated fit it was converted from (`grading.model_entries`).
+When a calibrated export was graded without that fit (no
+`uncalibrated` in the manifest or the tool call), the check didn't run
+and the grade said nothing about it.
+
+It is now listed in the KB component's notes for each converted
+channel: `prior-cant-override-confounded-evidence`, "not assessed:
+graded without the uncalibrated fit …", with no cap, as
+`calibration-unknown` is listed. Every committed manifest pairs its
+converted export (business E's `meridian_calibrated` with
+`meridian_fit`), so no committed grade changes.
+
+Open: whether a check that can't run should also cap, as a not-assessed
+component does. If the check had run and fired, it would cap at D.
+`tests/test_grading_unpaired_calibration.py` fails without the note
+and checks that a paired export lists nothing.

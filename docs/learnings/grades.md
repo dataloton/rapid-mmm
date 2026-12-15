@@ -555,6 +555,14 @@ curve is C; TV is already D but has no blocking reason), and the unit
 test fails because `grade_channel` has no `data_blocked` argument. No
 existing test changed.
 
+The blocked cap first had no mapped action, so "what would raise it"
+could read "run a test; not mapped: the data check blocks". A test can't
+lift a grade the data check blocks, so the action is now "fix the data
+and refit the models". When a channel's actions merge, it beats a test,
+the action that otherwise lifts every cap. On the three messy files every
+channel's action, and the whole raise ranking, reads it. Fail-once: on
+the earlier code the merged action was "run a test".
+
 ## A check that can't run is listed
 
 v0.12, from the sweep. The KB entry "a prior can't override strong

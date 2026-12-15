@@ -266,7 +266,8 @@ have the details. All data in the repo is synthetic.
   grade rose from D to C. A blocking finding now caps every grade at D,
   with the findings as the reason ("the data check blocks: ..."), listed
   at the top of `grades_summary.md` and as `data_blocked` in
-  `grades.json`.
+  `grades.json`. What would raise it is "fix the data and refit the
+  models", never a test.
 - **The report could describe other data than its models.** It never
   checked its weekly data. Given business C's weekly file with eight
   repeated region-weeks, it said revenue "fell 1%" instead of "was flat"

@@ -427,16 +427,22 @@ ACTION_TEST = "run a test"
 ACTION_PROXY = f"add a demand proxy, or {ACTION_TEST}"
 ACTION_VARIATION = f"more spend variation, or {ACTION_TEST}"
 ACTION_FLIGHTS = f"run flights in off-peak weeks, or {ACTION_TEST}"
+# v0.12: the one action that isn't "or run a test". No test can lift a
+# grade the data check blocks: the data must be fixed first.
+ACTION_FIX_DATA = "fix the data and refit the models"
 FLIGHTED = "flighted-channels-run-in-high-weeks"
 
 
 def merge_actions(actions: Iterable[str | None]) -> str | None:
     """One action for a channel: the mapped action when every binding cap
     maps to the same one, otherwise a test, the one action that lifts them
-    all. None when nothing is mapped."""
+    all. None when nothing is mapped. Blocked data comes first: while the
+    data check blocks, fixing the data is the action, never a test."""
     distinct = list(dict.fromkeys(a for a in actions if a))
     if not distinct:
         return None
+    if ACTION_FIX_DATA in distinct:
+        return ACTION_FIX_DATA
     return distinct[0] if len(distinct) == 1 else ACTION_TEST
 
 
@@ -448,7 +454,9 @@ def binding_actions(unit: Mapping) -> list[dict]:
     out = []
     for why in unit.get("set_by") or []:
         action, reason = None, why
-        if why == "no experiment backing":
+        if why.startswith(DATA_BLOCKED + ": "):
+            action, reason = ACTION_FIX_DATA, DATA_BLOCKED
+        elif why == "no experiment backing":
             action = ACTION_TEST
         elif why == "a shared blind spot":
             action = ACTION_PROXY
@@ -565,7 +573,7 @@ CLIENT_WORDS_BY_PREFIX = {
     # preprocessed, derived or different file (grading's left_out reasons).
     "agreement not assessed: ": ("This model was fitted on a differently prepared version of the data, so "
                                  "it wasn't compared with the others."),
-    # v0.12 messy-data fix, drafted for approval.
+    # v0.12 messy-data fix (approved 2026-12-15).
     DATA_BLOCKED + ": ": ("The data failed a basic check (such as repeated or missing weeks, or too short "
                           "a history), so no result can be relied on until the data are fixed and the "
                           "models refitted."),

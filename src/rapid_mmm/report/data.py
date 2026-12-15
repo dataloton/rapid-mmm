@@ -356,13 +356,25 @@ def check_same_data(run: dict, root: Path, models: dict[str, ModelStats]) -> Non
             name = fp.get("file") or "another file"
             other[k] = name + (f" (another version, {fp['sha256'][:12]})" if name == weekly["file"] else "")
     if other:
+        # A model fitted on a checked preprocessing of this very file: the
+        # report can't yet trace it back (0.12.1), so it asks for the
+        # preprocessed file the model read.
+        prepared = {k: (pooled[k].data_fingerprint or {}).get("file") or "its preprocessed file"
+                    for k in other
+                    if (p := pooled[k].data_preprocessing) is not None and p.checked
+                    and p.derived_from.get("sha256") == weekly["sha256"]}
         raise UserValueError(
             what=(f"the run file's weekly_data ({weekly['file']}) isn't the data the models were fitted on: "
                   + "; ".join(f"{k} was fitted on {f}" for k, f in other.items()) + "."),
             why=("the report's spend, revenue and year-on-year figures come from the weekly data, so they "
-                 "would describe other data than the models' results."),
-            next_step=("name the data file the models were fitted on as weekly_data in the run file, or "
-                       "refit the models on this file."))
+                 "would describe other data than the models' results."
+                 + (f" {', '.join(prepared)} read a preprocessed version of {weekly['file']}, and the report "
+                    "can't yet take its figures from the file it was prepared from." if prepared else "")),
+            next_step=((f"pass the preprocessed weekly file the models were fitted on "
+                        f"({', '.join(sorted(set(prepared.values())))}) as weekly_data in the run file, "
+                        "with the config that describes it." if len(prepared) == len(other) else "")
+                       or ("name the data file the models were fitted on as weekly_data in the run file, or "
+                           "refit the models on this file.")))
 
 
 def check_weekly_data(name: str, weekly, config: dict, date_column: str = "date") -> None:

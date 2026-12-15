@@ -275,7 +275,9 @@ have the details. All data in the repo is synthetic.
   set side by side models that `compare_models` refuses to compare. The
   report now stops, saying why, when the weekly data aren't the data the
   models were fitted on, when the models were fitted on different data,
-  or when the weekly data fail a blocking data check.
+  or when the weekly data fail a blocking data check. When the models
+  read a preprocessed version of the weekly file, it says to pass that
+  preprocessed file instead.
 - **An export with its calibration record as a list stopped the
   dashboard.** Older exports record the registry tests a fit used as a
   list. Loading one, the dashboard's calibration column and register,

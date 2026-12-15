@@ -59,6 +59,18 @@ def a_run(folder: Path, weekly: Path, fitted_on: dict[str, Path]) -> Path:
     return folder / "report.json"
 
 
+def three_parts(e: UserValueError) -> str:
+    """Every refusal says what happened, why, and what to do (errors.py):
+    three labelled lines, each with a sentence that ends in a full stop."""
+    lines = e.value.message.split("\n")
+    labels = ("What happened: ", "Why: ", "What to do: ")
+    assert [line.split(": ", 1)[0] + ": " for line in lines] == list(labels), lines
+    for line, label in zip(lines, labels):
+        text = line[len(label):]
+        assert len(text) > 20 and text.endswith("."), line
+    return e.value.message
+
+
 def test_the_fixture_loads_on_clean_data(tmp_path):
     clean = C / "weekly.csv"
     inp = rdata.load(a_run(tmp_path, clean, {k: clean for k in MODELS}))
@@ -69,7 +81,7 @@ def test_the_fixture_loads_on_clean_data(tmp_path):
 def test_weekly_data_other_than_the_models_data_is_refused(messy, name):
     with pytest.raises(UserValueError) as e:
         rdata.load(C / "report_2026-12-14.json", overrides={"weekly_data": str(messy / f"{name}.csv")})
-    assert "isn't the data the models were fitted on" in e.value.message
+    assert "isn't the data the models were fitted on" in three_parts(e)
     assert f"{name}.csv" in e.value.message and "weekly.csv" in e.value.message
 
 
@@ -78,7 +90,7 @@ def test_weekly_data_the_data_check_blocks_are_refused_with_the_findings(messy, 
     csv = messy / f"{name}.csv"
     with pytest.raises(UserValueError) as e:
         rdata.load(a_run(tmp_path, csv, {k: csv for k in MODELS}))
-    text = e.value.message
+    text = three_parts(e)
     assert "fails the data check" in text
     expected = {"duplicate_dates": "repeated geo-week", "missing_weeks": "Dates are not weekly",
                 "short_history": "12 weeks of history"}[name]
@@ -89,7 +101,7 @@ def test_models_fitted_on_different_data_are_refused(messy, tmp_path):
     clean = C / "weekly.csv"
     with pytest.raises(UserValueError) as e:
         rdata.load(a_run(tmp_path, clean, {"pymc_before": clean, "robyn_before": messy / "unsorted_dates.csv"}))
-    assert "fitted on different data" in e.value.message
+    assert "fitted on different data" in three_parts(e)
     assert "unsorted_dates.csv" in e.value.message
 
 
@@ -117,7 +129,28 @@ def test_weekly_data_without_the_configs_columns_is_refused(tmp_path):
     folder.mkdir()
     with pytest.raises(UserValueError) as e:
         rdata.load(a_run(folder, csv, {k: csv for k in MODELS}))
-    assert f"has no '{cfg['target_column']}' column" in e.value.message
+    assert f"has no '{cfg['target_column']}' column" in three_parts(e)
+
+
+D_RUN = ROOT / "data" / "business_d" / "report.json"
+D_11C = {"meridian_plan_11c": {"export": "meridian_plan_11c", "engine": "meridian"}}
+
+
+def test_a_run_of_a_preprocessed_fit_is_told_to_pass_the_preprocessed_file():
+    """Business D's Meridian 11C read a checked preprocessing of D's weekly
+    file. Alone in a run naming that file, the report refuses (it can't yet
+    take figures from the file an input was prepared from: 0.12.1), and the
+    refusal names the preprocessed file to pass instead. Passing it, with the
+    config that describes it, builds."""
+    with pytest.raises(UserValueError) as e:
+        rdata.load(D_RUN, overrides={"models": D_11C, "grades": None})
+    text = three_parts(e)
+    assert ("What to do: pass the preprocessed weekly file the models were fitted on (meridian_weekly.csv) "
+            "as weekly_data in the run file, with the config that describes it.") in text
+    assert "meridian_plan_11c read a preprocessed version of weekly.csv" in text
+    inp = rdata.load(D_RUN, overrides={"models": D_11C, "grades": None, "weekly_data": "meridian_weekly.csv",
+                                       "config": "configs/meridian_plan_11c.json"})
+    assert list(inp.models) == ["meridian_plan_11c"]
 
 
 @pytest.mark.parametrize("run", ("data/business_c/report_2026-12-14.json", "data/business_d/report.json",

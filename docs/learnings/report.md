@@ -208,6 +208,29 @@ Fail-once: six of the eleven tests fail on main's code (it builds
 without a word); the other five check the fixture and that committed
 runs still load.
 
+A run of a preprocessed fit alone, such as business D's Meridian 11C in
+a run naming D's `weekly.csv`, is refused. 11C isn't left out there,
+because no other model's file is its source. The report can't yet take
+figures from the file the input was prepared from; that is 0.12.1 work.
+Until then, the refusal says which model read a preprocessed version of
+the weekly file and tells the user to "pass the preprocessed weekly
+file the models were fitted on (meridian_weekly.csv) as weekly_data in
+the run file, with the config that describes it". The test follows that
+advice and the report builds. On the earlier code the refusal gave the
+generic "name the data file … or refit".
+
+Every refusal from these checks now passes a three-part check: the
+labelled lines "What happened", "Why" and "What to do", each a sentence
+ending in a full stop. All four already did, because `UserValueError`
+requires the three parts. The check was shown to fail on a message
+missing "What to do" and on a part with no full stop.
+
+On the full report, 11C sits on the cross-check slide ("MODELS
+CROSS-CHECKED"). Its data note there says Meridian's input "was prepared
+from the same data with these changes: …", and
+`test_the_engine_comparison_slide_names_a_derived_or_preprocessed_input`
+holds that.
+
 ## Missing inputs never reach a slide
 
 v0.12, from the sweep. Slides printed what they were missing:

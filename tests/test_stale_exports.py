@@ -185,7 +185,8 @@ def test_every_engines_fit_records_its_identity_and_every_export_registers():
         exp = src[src.index("def main_export("):]
         exp = exp[:exp.index("\ndef ", 1)] if "\ndef " in exp[1:] else exp
         assert "record_fit_identity(" in fit and "register_export(" in fit, engine
-        assert "carry_forward(args.out, previous, args.model)" in exp and "register_export(" in exp, engine
+        # Meridian adds same_data= (its --config checks the data), so the call isn't closed here.
+        assert "carry_forward(args.out, previous, args.model" in exp and "register_export(" in exp, engine
 
 
 def test_an_export_lists_its_folder_in_models_json(tmp_path):

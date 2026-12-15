@@ -327,7 +327,18 @@ def record_fit_identity(out_dir: str | Path, model: str | Path, config: dict) ->
     return ident
 
 
-def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path) -> tuple[list[str], str]:
+def calibration_tests(value) -> dict:
+    """An export's ``calibration_experiments`` as a dict. Older exports
+    write the list of registry tests the fit used (``[{"id", "revision"}]``),
+    newer ones a dict with ``used`` (and ``converted``): a list becomes
+    ``{"used": list}``, so a non-empty list counts as calibrated."""
+    if isinstance(value, list):
+        return {"used": list(value)}
+    return dict(value) if isinstance(value, dict) else {}
+
+
+def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path, *,
+                  same_data: bool = False) -> tuple[list[str], str]:
     """After re-exporting the saved ``model`` into ``out_dir``, keep the
     fields of the export it replaced that only the fit knew (CARRY_FORWARD):
     the calibration record (written from the fit config's tests, which a
@@ -335,9 +346,12 @@ def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path)
     the spend range.
 
     Only from the same fit (v0.12): the model's fit record must equal the
-    one in the export it replaces (same config, same data). Otherwise
-    nothing is carried, so another fit's calibration or fingerprint never
-    describes this one. The fit record and its data fingerprint are written
+    one in the export it replaces (same config, same data). A model saved
+    with no fit record (before v0.12) counts as the same fit only when the
+    re-export checked its data against the replaced export's fingerprint
+    (``same_data``: Meridian's ``--config``). Otherwise nothing is carried,
+    so another fit's calibration or fingerprint never describes this one.
+    The fit record and its data fingerprint are written
     into the export either way. Returns the keys kept and a sentence for
     the user."""
     ident = read_identity(model)
@@ -350,7 +364,7 @@ def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path)
     info.pop("calibration_unknown", None)
     if not previous:
         note = ""
-    elif ident is not None and previous.get("fit_identity") == ident:
+    elif (previous.get("fit_identity") == ident) if ident is not None else same_data:
         for k in CARRY_FORWARD:
             if k in previous:
                 info[k] = previous[k]
@@ -358,7 +372,9 @@ def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path)
         if "calibration_unknown" in previous and "calibration_experiments" not in previous:
             info["calibration_unknown"] = previous["calibration_unknown"]     # still unknown
             kept.append("calibration_unknown")
-        note = f"Kept from the previous export (the same fit): {', '.join(kept)}." if kept else ""
+        same = ("the same fit" if ident is not None else
+                "the same data, checked against its fingerprint; the saved model has no fit record")
+        note = f"Kept from the previous export ({same}): {', '.join(kept)}." if kept else ""
     else:
         why = (f"the saved model has no fit record ({identity_path(model).name}) to show it is "
                "the same fit" if ident is None else
@@ -385,9 +401,10 @@ def calibration_dropped(previous: dict, info: dict) -> dict:
     and that ``info`` (a re-export) doesn't hold itself, as they were. An
     earlier unknown record counts too, so a chain of re-exports keeps it."""
     out = dict((previous.get("calibration_unknown") or {}).get("previous") or {})
-    ce = previous.get("calibration_experiments") or {}
-    if (ce.get("used") or ce.get("converted")) and info.get("calibration_experiments") != ce:
-        out["calibration_experiments"] = ce
+    ce = calibration_tests(previous.get("calibration_experiments"))
+    if (ce.get("used") or ce.get("converted")) and \
+            calibration_tests(info.get("calibration_experiments")) != ce:
+        out["calibration_experiments"] = previous["calibration_experiments"]    # as it was written
     cal = previous.get("calibration") or {}
     if cal.get("channels") and (info.get("calibration") or {}).get("channels") != cal["channels"]:
         out["calibration"] = cal

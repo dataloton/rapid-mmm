@@ -1169,8 +1169,8 @@ def main_export(argv: list[str] | None = None) -> None:
     previous = read_info(args.out)     # re-exporting a saved model: no refit
     config = (json.loads(Path(args.config).read_text(encoding="utf-8"))
               if args.config else None)
-    if config and previous and fingerprints_differ(previous.get("data_fingerprint"),
-                                                   data_fingerprint(config["csv_path"])):
+    new_fp = data_fingerprint(config["csv_path"]) if config else None
+    if config and previous and fingerprints_differ(previous.get("data_fingerprint"), new_fp):
         sys.exit(user_message(
             what=(f"{config['csv_path']} isn't the data the export in {args.out} was fitted on "
                   "(its fingerprint differs); nothing was written."),
@@ -1178,7 +1178,12 @@ def main_export(argv: list[str] | None = None) -> None:
             next_step=("pass --config with the fit config the model was fitted from, pointing "
                        "at the same data file, or refit on the new data.")))
     _export(load_model(args.model), args)
-    say(carry_forward(args.out, previous, args.model)[1])
+    # A model saved before v0.12 has no fit record; --config checked its data
+    # against the replaced export's fingerprint, which is what that record
+    # would have shown (with the config hash).
+    old_fp = (previous or {}).get("data_fingerprint") or {}
+    same_data = bool(new_fp and old_fp.get("sha256") and old_fp["sha256"] == new_fp["sha256"])
+    say(carry_forward(args.out, previous, args.model, same_data=same_data)[1])
     if config:
         if not (read_info(args.out) or {}).get("data_fingerprint"):
             stamp_fingerprint(args.out, config["csv_path"])

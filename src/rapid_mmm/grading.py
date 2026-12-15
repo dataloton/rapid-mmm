@@ -217,12 +217,15 @@ def calibration_record(model_info: Mapping) -> dict:
     """The fit's registry calibration record. When a re-export couldn't
     carry it (``calibration_unknown``), the replaced export's record: the
     model may be calibrated on those tests, so it is graded as if it were,
-    never as uncalibrated (v0.12)."""
+    never as uncalibrated (v0.12). Either form of the record, a list
+    (older exports) or a dict, comes back as a dict (``calibration_tests``)."""
+    from .export_common import calibration_tests
+
     own = model_info.get("calibration_experiments")
     if own:
-        return dict(own)
-    return dict(((model_info.get("calibration_unknown") or {}).get("previous") or {})
-                .get("calibration_experiments") or {})
+        return calibration_tests(own)
+    return calibration_tests(((model_info.get("calibration_unknown") or {}).get("previous") or {})
+                             .get("calibration_experiments"))
 
 
 def readout_checks(diag: Mapping) -> dict[str, dict]:

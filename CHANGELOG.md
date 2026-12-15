@@ -249,7 +249,10 @@ have the details. All data in the repo is synthetic.
   draws, interactions or creative tables it didn't write itself. Optional
   files are now removed before writing, and fields are carried only from
   an export of the same fit: every fit records its config and data hashes
-  (`fit_identity`) beside the saved model and in the export. A calibration
+  (`fit_identity`) beside the saved model and in the export. A model
+  saved before 0.12 has no such record; its fields are kept when the
+  re-export checks that the data are the same (Meridian's `--config`).
+  A calibration
   record that isn't carried makes the calibration unknown
   (`calibration_unknown`), never absent: grading treats it as calibrated
   on those tests, and the tools say "calibration unknown". Every fit and

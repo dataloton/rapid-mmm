@@ -240,7 +240,7 @@
    "data": {
     "findings": [
      {
-      "grade": null,
+      "grade": "–",
       "head": "Media drove 15%–19% of revenue, 2.94–3.65 per $1 across three models.",
       "sub": "Around profit breakeven at a 40% margin.",
       "n": "01"
@@ -270,7 +270,7 @@
       "n": "05"
      },
      {
-      "grade": null,
+      "grade": "–",
       "head": "Media's share of revenue is highest in BC Vancouver (25%) and lowest in SK (10%).",
       "sub": "Regional splits are worth testing before national moves. From the Hierarchical Bayesian model, the one with regions.",
       "n": "06"
@@ -282,7 +282,9 @@
     ],
     "page": "5"
    },
-   "footnotes": [],
+   "footnotes": [
+    "–: not graded. These findings are about media as a whole, the regions or the tests, not one channel, so they carry no evidence grade."
+   ],
    "banner": null,
    "dark": false
   },

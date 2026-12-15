@@ -648,11 +648,22 @@ def top10(f: Facts) -> Slide:
                                 "yet, because the channels aren't graded.",
                         "sub": "The experiments register in the appendix lists every test."})
     out = out[:10]
+    # v0.12: a finding that isn't one channel's claim (grade None) is not
+    # graded, shown as a "–" chip and explained. In a graded run a channel
+    # finding can be "–" too (no model passes for it): its note is the
+    # channel one, so neither chip is explained by the other's reason.
+    aggregate = any(x["grade"] is None for x in out)
+    ungraded_channel = any(x["grade"] == rules.NOT_GRADED for x in out)
     for i, x in enumerate(out, 1):
         x["n"] = f"{i:02d}"
+        if x["grade"] is None:
+            x["grade"] = rules.NOT_GRADED
     head = (f"{'Ten' if len(out) == 10 else fmt.count_word(len(out)).capitalize()} things the models say, "
             "each with how far to trust it.")
-    return Slide("top10", "business", "TOP 10 FINDINGS", head, "top10.count", data={"findings": out})
+    notes = (([rules.NOT_GRADED_FINDING_NOTE] if aggregate else [])
+             + ([rules.NOT_GRADED_NOTE] if ungraded_channel else [])) if f.graded else []
+    return Slide("top10", "business", "TOP 10 FINDINGS", head, "top10.count", data={"findings": out},
+                 footnotes=notes)
 
 
 # ---- context
@@ -1286,7 +1297,8 @@ def build(inp: Inputs) -> tuple[list[Slide], list[str]]:
         s.data.setdefault("footer", footer)
         # v0.12: a "–" chip (no grade) is explained on its slide; a missing
         # grade showed an unexplained "•" or an invented C before.
-        if _shows_not_graded(s.data) and rules.NOT_GRADED_NOTE not in s.footnotes:
+        if (_shows_not_graded(s.data) and rules.NOT_GRADED_NOTE not in s.footnotes
+                and rules.NOT_GRADED_FINDING_NOTE not in s.footnotes):
             s.footnotes.append(rules.NOT_GRADED_NOTE)
     return slides, notes
 

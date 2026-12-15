@@ -22,6 +22,11 @@ GRADE_COLOUR = {"A": "#15803D", "B": "#0E7490", "C": "#B45309", "D": "#B91C1C", 
 GRADE_NAME = {"A": "Decision-grade", "B": "Usable", "C": "Directional", "D": "Not decision-grade",
               NOT_GRADED: "Not graded"}
 NOT_GRADED_NOTE = "–: not graded. This report has no evidence grades for these channels yet."
+# v0.12: the top 10 also lists findings that aren't one channel's claim
+# (media as a whole, the regions, the tests). They carry no grade, drawn as
+# NOT_GRADED ("•" before); in a graded run this note explains it (draft).
+NOT_GRADED_FINDING_NOTE = ("–: not graded. These findings are about media as a whole, the regions or "
+                           "the tests, not one channel, so they carry no evidence grade.")
 # Never within a sentence that names a D channel (tests/test_report_rules.py).
 ABSOLUTES = ("clearly", "proved", "proves", "definitely", "certainly", "without doubt", "guaranteed")
 # Only in the appendix (stage 1b): the business section must read without them.

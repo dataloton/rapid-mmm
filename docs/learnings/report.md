@@ -241,3 +241,38 @@ without `weeks`, and the experiment slide reads it directly, so the
 sweep's "None weeks" only follows a hand-edited record and wasn't
 changed. A grade of None still draws as "•" on a chip; what it should
 say is open.
+
+Settled 2026-12-15: a grade of None reads "not graded", as a channel
+without a grade does since the Sweep 2 fix. Only the top 10 passed None:
+its findings that aren't one channel's claim (media's share of revenue,
+the regions, channels that move together, the tests). They now carry
+`rules.NOT_GRADED`, drawn as a grey "–" chip, and `layout.chip` draws
+None the same way. The slide explains the chip:
+- in a run without grades, with the Sweep 2 note;
+- in a graded run, with "–: not graded. These findings are about media
+  as a whole, the regions or the tests, not one channel, so they carry
+  no evidence grade." (a draft for approval).
+
+A channel finding can be "–" in a graded run too, when no model passes
+for that channel. The code review found that the finding note then
+explained that chip with the wrong reason. The top 10 now adds the
+channel note as well whenever a channel finding is "–"
+(`test_a_channel_without_a_grade_in_a_graded_run_gets_the_channel_note`;
+on the earlier version it got only the finding note).
+
+`draw_top10` never drew footnotes, so sample A's and business C's
+earlier runs had the Sweep 2 note in the slide data but not on the
+slide. It now draws them under the findings: business E's ten findings
+and the note end at y = 661 of 848.
+
+Test changes:
+- `test_a_graded_run_shows_its_grades` used to assert that no slide of
+  a graded run shows "–". It now leaves out the top 10's non-channel
+  findings, because they have no grade to show, and checks the top 10's
+  note.
+- The five report snapshots were regenerated
+  (`UPDATE_REPORT_SNAPSHOTS=1`). They change in 10 top-10 grades
+  (null → "–") and in the note on the three graded runs (C, D, E).
+
+Fail-once: on the earlier code the new test finds None grades in all
+five runs. With only the old `draw.py`, sample A's note isn't drawn.

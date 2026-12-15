@@ -236,7 +236,7 @@
    "data": {
     "findings": [
      {
-      "grade": null,
+      "grade": "–",
       "head": "Media drove 7%–48% of revenue, 0.61–4.36 per $1 across four models.",
       "sub": "Around profit breakeven at a 40% margin.",
       "n": "01"
@@ -260,7 +260,7 @@
       "n": "04"
      },
      {
-      "grade": null,
+      "grade": "–",
       "head": "Media's share of revenue is highest in G02 (19%) and lowest in G11 (15%).",
       "sub": "Regional splits are worth testing before national moves. From the Hierarchical Bayesian model, the one with regions.",
       "n": "05"
@@ -272,7 +272,9 @@
     ],
     "page": "5"
    },
-   "footnotes": [],
+   "footnotes": [
+    "–: not graded. These findings are about media as a whole, the regions or the tests, not one channel, so they carry no evidence grade."
+   ],
    "banner": null,
    "dark": false
   },

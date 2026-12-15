@@ -287,7 +287,10 @@ have the details. All data in the repo is synthetic.
   region with no spend showed "nan" for its return, and a readout
   without its method left the footnote "Readout: .". A value that can't
   be computed now reads "n/a", as elsewhere in the deck, and a label
-  leaves out the part it doesn't have.
+  leaves out the part it doesn't have. A top-10 finding with no grade
+  (media as a whole, the regions, the tests) drew an unexplained "•"
+  chip. It now reads "–", not graded, with a note saying why, and the
+  top 10 draws its footnotes, which it never did.
 - **A calibrated export graded alone skipped a check without saying
   so.** Graded without the uncalibrated fit its prior was converted
   from, the check that a prior can't override confounded evidence

@@ -134,9 +134,10 @@ class Canvas:
         return self.runs(x, top, width, [(s, w, fill)], size, lh, anchor, ls)
 
     def chip(self, x, y, grade, size=30):
-        from .rules import GRADE_COLOUR
+        from .rules import GRADE_COLOUR, NOT_GRADED
+        grade = grade or NOT_GRADED      # v0.12: no grade reads as not graded, never an unexplained "•"
         self.rect(x, y, size, size, fill=GRADE_COLOUR.get(grade, "#0B1F33"), r=size * 7 / 30)
-        label = grade or "•"
+        label = grade
         fs = size * 16 / 30
         self.text(x + size / 2, y + size / 2 + fs * 0.36, label, fs, "xb", "#FFFFFF", "middle")
 

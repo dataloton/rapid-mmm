@@ -98,17 +98,47 @@ def fit_stats(y, yhat) -> dict:
             "wmape": _num(sum(abs(a - b) for a, b in zip(y, yhat)) / abs_y) if abs_y else None}
 
 
-def holdout_rows(dates, actual, predicted, window: dict | None) -> list[dict]:
+# The holdout's predictive interval: the grades' predictive check counts the
+# weeks inside it (grades.coverage_check, nominal 90%).
+HOLDOUT_INTERVAL = 0.90
+INTERVAL_COLUMNS = ("lower_90", "upper_90")
+
+
+def predictive_band(draws, level: float = HOLDOUT_INTERVAL) -> tuple[list[float], list[float]]:
+    """The central ``level`` interval of each week's predictive draws.
+    ``draws``: (n_draws, n_weeks) national outcome draws that include the
+    observation noise, so the band is a predictive interval, not one for
+    the mean."""
+    import numpy as np
+
+    d = np.asarray(draws, dtype=float)
+    if d.ndim != 2 or d.shape[0] < 2:
+        raise InternalError("predictive_band needs (draws, weeks) with at least two draws")
+    tail = (1 - level) / 2
+    return ([float(v) for v in np.quantile(d, tail, axis=0)],
+            [float(v) for v in np.quantile(d, 1 - tail, axis=0)])
+
+
+def holdout_rows(dates, actual, predicted, window: dict | None,
+                 lower=None, upper=None) -> list[dict]:
     """``holdout_predictions.csv`` rows: the national actual and predicted
-    outcome for each date inside the holdout window's date ranges."""
+    outcome for each date inside the holdout window's date ranges, with
+    the 90% predictive interval (``lower_90``, ``upper_90``) when given."""
     if not window or "dates" not in window:
         return []
+    if (lower is None) != (upper is None):
+        raise InternalError("holdout_rows needs both ends of the interval, or neither")
     ranges = window["dates"]
+    dates = list(dates)
+    if lower is not None and not len(lower) == len(upper) == len(dates):
+        raise InternalError(f"the holdout interval has {len(lower)} weeks for {len(dates)} dates")
+    band = zip(lower, upper) if lower is not None else iter(lambda: None, 0)
     rows = []
-    for d, a, p in zip(dates, actual, predicted):
+    for d, a, p, b in zip(dates, actual, predicted, band):
         d = str(d)[:10]
         if any(lo <= d <= hi for lo, hi in ranges):
-            rows.append({"date": d, "actual": float(a), "predicted": float(p)})
+            rows.append({"date": d, "actual": float(a), "predicted": float(p),
+                         **(dict(zip(INTERVAL_COLUMNS, map(float, b))) if b else {})})
     return rows
 
 
@@ -496,8 +526,9 @@ def write_export(export: dict, out_dir: str | Path,
     if export.get("holdout_predictions"):
         # The national forecast for each held-out week, so holdout fit can be
         # recomputed, charted and set against a no-media benchmark.
-        _write_rows(out / "holdout_predictions.csv", ["date", "actual", "predicted"],
-                    export["holdout_predictions"])
+        rows = export["holdout_predictions"]
+        band = list(INTERVAL_COLUMNS) if all(c in r for r in rows for c in INTERVAL_COLUMNS) else []
+        _write_rows(out / "holdout_predictions.csv", ["date", "actual", "predicted", *band], rows)
     if export.get("response_curve_draws"):
         _write_rows(out / "response_curve_draws.csv",
                     ["channel", "draw", "spend", "incremental_outcome"],

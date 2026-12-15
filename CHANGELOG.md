@@ -24,6 +24,17 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **The holdout's 90% predictive interval, and the predictive check that
+  reads it.** The hb, PyMC-Marketing and Meridian exporters write each
+  held-out week's 90% posterior predictive interval (`lower_90`,
+  `upper_90`, the model's observation noise included) beside the point
+  prediction in `holdout_predictions.csv`. Grading runs the approved
+  check on it: k of n weeks covered (`coverage_check`) and holdout WMAPE
+  against in-sample (`wmape_check`), from the export or from a
+  `backtest` export named in `grading.json`. No graded fit on C, D or E
+  was fitted with a holdout, so no grade changes until their backtest
+  refits exist. Meridian's interval is untested on a real fit (it needs
+  the cloud run).
 - **Python 3.12 to 3.15.** `requires-python` is now `>=3.12`, and CI
   tests 3.12, 3.13, 3.14 and 3.15 on Ubuntu and Windows. The server,
   dashboard and report run on all four. Engine extras that can't install

@@ -451,7 +451,7 @@ def extract(
     model_info["chains"] = meridian_chains(mmm, channels, by_mult[1.0], spend)
     preds = None
     if include_health:
-        health = extract_health(mmm)
+        health = extract_health(mmm, seed=seed)
         preds = health.pop("holdout_predictions", None)
         model_info["health"] = health
     out = {
@@ -465,7 +465,7 @@ def extract(
     return out
 
 
-def _holdout_predictions(an, window: dict | None, use_kpi: bool) -> list[dict]:
+def _holdout_predictions(an, window: dict | None, use_kpi: bool, band=(None, None)) -> list[dict]:
     """National expected vs actual outcome in the held-out weeks, from
     Analyzer.expected_vs_actual_data (posterior mean of the Test set). Only
     for a date holdout: a random holdout has no national weekly series."""
@@ -475,7 +475,45 @@ def _holdout_predictions(an, window: dict | None, use_kpi: bool) -> list[dict]:
                                     split_by_holdout_id=True)
     times = [str(t)[:10] for t in ds["time"].values]
     expected = ds["expected"].sel(metric="mean", evaluation_set="Test").values
-    return holdout_rows(times, ds["actual"].values, expected, window)
+    return holdout_rows(times, ds["actual"].values, expected, window, *band)
+
+
+def predictive_draws(expected, sigma, stdev: float, population, revenue_per_kpi, rng):
+    """National posterior predictive draws, (samples, times): Meridian's
+    likelihood is Normal(mu, sigma) on the scaled KPI, (kpi / population −
+    mean) / stdev, so in KPI units a geo-week's noise sd is
+    sigma[g] · stdev · population[g], times revenue per KPI for revenue.
+    ``expected``: (chain, draw, geo, time) expected outcome in the same
+    units; ``sigma``: (chain, draw) or (chain, draw, geo). Noise is drawn
+    per geo-week and summed over geos within each draw."""
+    import numpy as np
+
+    e = np.asarray(expected, dtype=float)
+    s = np.asarray(sigma, dtype=float)
+    if s.ndim == 2:
+        s = s[..., None]
+    sd = s[..., None] * float(stdev) * np.asarray(population, dtype=float)[None, None, :, None]
+    if revenue_per_kpi is not None:
+        sd = sd * np.asarray(revenue_per_kpi, dtype=float)[None, None]
+    sims = e + np.broadcast_to(sd, e.shape) * rng.standard_normal(e.shape)
+    return sims.sum(axis=2).reshape(-1, e.shape[-1])
+
+
+def holdout_band(an, mmm, use_kpi: bool, seed: int = 0):
+    """Each week's 90% posterior predictive interval of the national outcome,
+    for every time period (holdout_rows keeps the held-out ones)."""
+    import numpy as np
+
+    from .export_common import predictive_band
+
+    expected = np.asarray(an.expected_outcome(use_posterior=True, aggregate_geos=False,
+                                              aggregate_times=False, use_kpi=use_kpi))
+    sigma = np.asarray(mmm.inference_data.posterior["sigma"].values)
+    kt = mmm.kpi_transformer
+    rpk = None if use_kpi else np.asarray(mmm.input_data.revenue_per_kpi.values)
+    sims = predictive_draws(expected, sigma, float(np.asarray(kt.population_scaled_stdev)),
+                            np.asarray(mmm.population), rpk, np.random.default_rng([int(seed), 1]))
+    return predictive_band(sims)
 
 
 def _fit_metrics(ds) -> dict:
@@ -586,7 +624,7 @@ def divergence_count(sample_stats) -> dict | None:
             "divergence_field": field}
 
 
-def extract_health(mmm) -> dict:
+def extract_health(mmm, seed: int = 0) -> dict:
     """Fit diagnostics for model_info.json's ``health`` block.
 
     Runs Meridian's ModelReviewer (convergence, baseline, posterior
@@ -629,7 +667,13 @@ def extract_health(mmm) -> dict:
     except Exception as e:
         notes.append(f"Fit metrics unavailable: {e}")
     try:
-        preds = _holdout_predictions(an, health.get("holdout_window"), use_kpi)
+        band = (None, None)
+        if (health.get("holdout_window") or {}).get("dates"):
+            try:
+                band = holdout_band(an, mmm, use_kpi, seed)
+            except Exception as e:     # the point predictions stay; grading reads "no interval"
+                notes.append(f"Holdout predictive interval unavailable: {e}")
+        preds = _holdout_predictions(an, health.get("holdout_window"), use_kpi, band)
         if preds:
             health["holdout_predictions"] = preds
     except Exception as e:

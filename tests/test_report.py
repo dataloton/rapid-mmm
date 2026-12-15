@@ -508,10 +508,14 @@ def test_a_grades_file_for_other_models_stops_the_report(tmp_path):
 
 def test_a16_headline_reads_for_no_one_or_several_pairs(reports):
     """v0.12: business C has no channel pair, and A16 read "no of three
-    channels move with others"."""
+    channels move with others". v0.12 audit item 38: the heading counts
+    every data limit, not only pairs, so C's reads that two curves are held
+    back by too few spend levels (it said nothing held the data back)."""
     heads = {k: [s.headline for s in r.slides if s.kicker == "A16 · DATA CHECKS"] for k, r in reports.items()}
     (c,) = heads["business_c"]
-    assert c.startswith("None of the three channels moves with another"), c
+    assert c.startswith("The data holds back two of three channels: TV and paid search ran at too few "
+                        "spend levels"), c
+    assert "moves with" not in c, c
     for k, hs in heads.items():
         for h in hs:
             assert " no of " not in h, (k, h)

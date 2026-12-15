@@ -350,12 +350,28 @@ def _fit_frame(mmm):
     return mmm.idata["fit_data"].to_dataset().to_dataframe().reset_index()
 
 
-def _predict(mmm, X, **kw):
-    """Posterior-predictive mean of the target, original scale, (date, *dims)."""
+def _predict_draws(mmm, X, **kw):
+    """Posterior-predictive draws of the target (the likelihood's own
+    noise included), original scale, (chain, draw, date, *dims)."""
     pp = mmm.sample_posterior_predictive(X, extend_idata=False, combined=False,
                                          progressbar=False, **kw)
     scale = mmm.get_scales_as_xarray()["target_scale"]
-    return (pp["y"] * scale).mean(("chain", "draw"))
+    return pp["y"] * scale
+
+
+def _predict(mmm, X, **kw):
+    """Posterior-predictive mean of the target, original scale, (date, *dims)."""
+    return _predict_draws(mmm, X, **kw).mean(("chain", "draw"))
+
+
+def national_band(draws, dims) -> tuple[list[float], list[float]]:
+    """The 90% predictive interval of the national outcome per date, from
+    (chain, draw, date, *dims) draws: geos summed within each draw."""
+    from .export_common import predictive_band
+
+    nat = draws.sum(dims) if dims else draws
+    flat = nat.stack(sample=("chain", "draw")).transpose("sample", "date")
+    return predictive_band(flat.values)
 
 
 def _observed(X_with_y, mmm, pred):
@@ -757,6 +773,8 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
             health["holdout_leak"] = leak
         if hold.get("predictions"):
             health["holdout_predictions"] = hold["predictions"]
+        if hold.get("interval_note"):
+            health.setdefault("notes", []).append(hold["interval_note"])
         for level, sets in hold["fit"].items():
             fit.setdefault(level, {}).update(sets)
     if fit:
@@ -1317,8 +1335,9 @@ def fit(config: dict):
         train_df, test_df = scaled(train_df, m._rapid_scaling), scaled(test_df, m._rapid_scaling)
         pred_tr = _predict(m, train_df.drop(columns=[target]), random_seed=seed)
         sets["train"] = _stats_by_level(_observed(train_df, m, pred_tr), pred_tr, dims)
-        pred_te = _predict(m, test_df.drop(columns=[target]), include_last_observations=True,
-                           random_seed=seed)
+        draws_te = _predict_draws(m, test_df.drop(columns=[target]), include_last_observations=True,
+                                  random_seed=seed)
+        pred_te = draws_te.mean(("chain", "draw"))
         sets["test"] = _stats_by_level(_observed(test_df, m, pred_te), pred_te, dims)
         fit_by_level: dict = defaultdict(dict)
         for split, levels in sets.items():
@@ -1327,11 +1346,17 @@ def fit(config: dict):
         obs_te = _observed(test_df, m, pred_te)
         nat_obs = obs_te.sum(dims) if dims else obs_te
         nat_pred = pred_te.sum(dims) if dims else pred_te
+        try:
+            band = national_band(draws_te.sel(date=nat_pred["date"]), dims)
+            band_note = None
+        except Exception as e:     # the point predictions stay; grading reads "no interval"
+            band, band_note = (None, None), f"Holdout predictive interval unavailable: {e}"
         predictions = holdout_rows([str(t)[:10] for t in nat_pred["date"].values],
-                                   nat_obs.values, nat_pred.values, holdout)
+                                   nat_obs.values, nat_pred.values, holdout, *band)
         hold = {"window": holdout, "fit": dict(fit_by_level), "predictions": predictions,
                 "note": "train/test from a fit without the held-out weeks; 'all' "
-                        "from the exported fit on every week"}
+                        "from the exported fit on every week",
+                **({"interval_note": band_note} if band_note else {})}
 
     mmm = fitted(df, experiments)
     if hold:

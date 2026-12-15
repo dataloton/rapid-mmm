@@ -44,6 +44,9 @@ from .errors import InternalError, UserFileNotFoundError, UserKeyError, UserValu
 from .health_rules import STANDARD as CONVERGENCE_STANDARD
 from .health_rules import sampler_checks
 
+# holdout_predictions.csv's interval columns (export_common.INTERVAL_COLUMNS).
+HOLDOUT_BAND = ("lower_90", "upper_90")
+
 Points = tuple[tuple[float, float], ...]
 
 # Relative spend increase used for marginal ROI, matching Meridian's 1% default.
@@ -416,7 +419,8 @@ class MMMResults:
     # intervals are the range across models and probabilities are counts.
     uncertainty_kind: str = "posterior"
     # National holdout weeks: ({"date", "actual", "predicted"}, ...), from
-    # holdout_predictions.csv when the exporter wrote one.
+    # holdout_predictions.csv when the exporter wrote one; with "lower_90"
+    # and "upper_90", the 90% predictive interval, from v0.12 exporters.
     holdout_predictions: tuple = ()
     # Hash of the data the model was fitted on ({"sha256", "file"}), if exported.
     data_fingerprint: dict | None = None
@@ -507,7 +511,8 @@ class MMMResults:
             national, geos=geos,
             holdout_predictions=tuple(
                 {"date": r["date"], "actual": float(r["actual"]),
-                 "predicted": float(r["predicted"])}
+                 "predicted": float(r["predicted"]),
+                 **{k: float(r[k]) for k in HOLDOUT_BAND if r.get(k) not in (None, "")}}
                 for r in _read_csv(data_dir / "holdout_predictions.csv")),
             creatives=tuple(_creative_row(r) for r in tables["creative_summary"]),
             creative_attributes=tuple(_attribute_row(r)

@@ -365,7 +365,10 @@ def experiments_folder(diagnosis_config: str | Path, experiments: str | Path | N
     from .calibrate import portable_path       # the places looked are written into grades.json
 
     def show(p: Path) -> str:
-        return Path(portable_path(p)).as_posix()
+        """Repository-relative; outside a repository, the last two folders
+        only, so grades.json never names a local folder."""
+        s = portable_path(p)
+        return Path(s).as_posix() if not Path(s).is_absolute() else f".../{p.parent.name}/{p.name}"
 
     env = os.environ if env is None else env
     if experiments:
@@ -386,10 +389,83 @@ def experiments_folder(diagnosis_config: str | Path, experiments: str | Path | N
     return (p, looked) if p.is_dir() else (None, looked)
 
 
+NO_HOLDOUT = "the export has no holdout"
+NO_INTERVAL = "the export has no holdout predictive interval"
+
+
+def predictive_check(r, source: str | None = None) -> dict:
+    """The posterior predictive check on the holdout (approved 2026-12-10,
+    phase3_evidence.md), read from ``r``: the graded export, or its
+    backtest sibling (``source`` names it). k of n held-out weeks inside the
+    90% predictive interval (grades.coverage_check) and the national holdout
+    WMAPE against the same fit's in-sample (training-week) WMAPE
+    (grades.wmape_check). Either failing fails the check; a check that
+    can't be done is "not assessed" with why. A labelled holdout
+    (Meridian's, or one an experiment reached) is assessed and carries its
+    label into the reason. Returns {"level": "pass" | "fail" | None,
+    "reason", ...}."""
+    from .export_common import fit_stats
+
+    def na(why):
+        return {"level": None, "reason": f"not assessed: {why}", "why": why,
+                **({"backtest": source} if source else {})}
+
+    rows = list(r.holdout_predictions)
+    if not r.model_health().get("holdout") and not rows:
+        return na(NO_HOLDOUT)
+    if not rows or not all(math.isfinite(x.get("lower_90", math.nan)) and
+                           math.isfinite(x.get("upper_90", math.nan)) for x in rows):
+        return na(NO_INTERVAL)        # a missing or non-finite bound would count as a miss
+    n = len(rows)
+    k = sum(x["lower_90"] <= x["actual"] <= x["upper_90"] for x in rows)
+    cov = grades.coverage_check(n, k)
+    if cov["status"] == "not assessed":
+        return na(cov["reason"])
+    fit = (r.health.get("fit") or {}).get("national") or {}
+    in_sample = (fit.get("train") or {}).get("wmape")
+    hold = fit_stats([x["actual"] for x in rows], [x["predicted"] for x in rows])["wmape"]
+    if in_sample is None or hold is None:
+        return na("the export has no national in-sample WMAPE for its training weeks")
+    wm = grades.wmape_check(hold, in_sample)
+    failed = cov["status"] == "fail" or wm["status"] == "fail"
+    leak = r.health.get("holdout_leak")
+    reason = f"{cov['reason']}; {wm['reason']}" + (f" (labelled holdout: {leak})" if leak else "")
+    return {"level": "fail" if failed else "pass", "reason": reason,
+            "coverage": {"weeks": n, "covered": k, **{x: cov[x] for x in ("status", "p_low", "p_high")}},
+            "wmape": {"holdout": hold, "in_sample": in_sample, "status": wm["status"]},
+            **({"labelled": leak} if leak else {}), **({"backtest": source} if source else {})}
+
+
+def backtest_of(export: Path, backtest: str | Path | None):
+    """The export the predictive check reads: the graded export itself, or
+    its backtest sibling (the same config refitted with the last weeks held
+    out, design/backtesting.md). A sibling must be the same engine on the
+    same data file, or grading stops."""
+    from .results import MMMResults
+
+    if not backtest:
+        return None, None
+    b = MMMResults.load(backtest)
+    g = MMMResults.load(export)
+    sha = lambda x: (x.data_fingerprint or {}).get("sha256")      # noqa: E731
+    if (b.engine or "").split()[:1] != (g.engine or "").split()[:1] or not sha(g) or sha(b) != sha(g):
+        raise UserValueError(
+            what=(f"the backtest {Path(backtest).as_posix()} isn't a refit of {Path(export).as_posix()}: "
+                  f"engine {b.engine or 'unknown'} against {g.engine or 'unknown'}, data "
+                  f"{(sha(b) or 'unrecorded')[:12]} against {(sha(g) or 'unrecorded')[:12]}."),
+            why="the predictive check grades a fit through its backtest, so both must be one model on one data file.",
+            next_step="name the backtest fitted from the same config and data file, with only the holdout added.")
+    from .calibrate import portable_path
+    s, p = portable_path(backtest), Path(backtest)
+    return b, (Path(s).as_posix() if not Path(s).is_absolute() else f".../{p.parent.name}/{p.name}")
+
+
 def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *,
                   diagnosis: Mapping | None = None, experiments: str | Path | None = None) -> dict:
     """``models``: name -> {"export": folder, "config": fit config,
-    optional "uncalibrated": the export a calibrated fit was converted from}.
+    optional "uncalibrated": the export a calibrated fit was converted from,
+    optional "backtest": its refit with the last weeks held out, which the
+    predictive check reads (``backtest_of``)}.
     ``experiments``: the registry folder (see ``experiments_folder``)."""
     from .compare import _channel_row, channel_verdict, data_files, derivation_notes, preprocessed
     from .diagnose import diagnose
@@ -447,10 +523,11 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         own = model_entries(m, r, mi, r.channels, unc)
         robyn = "robyn" in (r.engine or "").lower()
         hf = health[m]
-        # No export carries a holdout predictive interval yet, so the check is
-        # never assessed; it caps at C, where a failed check would (2026-12-13).
-        ppc_why = ("the export has no holdout" if not r.model_health().get("holdout")
-                   else "the export has no holdout predictive interval")
+        # The predictive check: from the export's own holdout, or from its
+        # backtest sibling. Not assessed caps at C, as a fail does (2026-12-13).
+        bt, bt_name = backtest_of(spec["export"], spec.get("backtest"))
+        ppc = predictive_check(bt or r, bt_name)
+        ppc_why = ppc.pop("why", None)
         per: dict = {}
         for ch in r.channels:
             if ch not in flags:
@@ -541,7 +618,8 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 lv = {k: c["level"] for k, c in comps.items()}
                 lv["identifiability"] = ident_level
                 return grades.grade_channel(lv, contradicted=contradicted, shared_blind_spot=shared,
-                                            ppc_failed=False, robyn=robyn, health_failed=hf["failed"],
+                                            ppc_failed=ppc["level"] == "fail", robyn=robyn,
+                                            health_failed=hf["failed"],
                                             health_unknown=hf["unknown"],
                                             curve_identifiable=f["curve_identifiable"],
                                             not_assessed_why={k: c["reason"] for k, c in comps.items()
@@ -565,7 +643,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 per[ch]["stability"] = {"roi_grade": grades.stability(g["roi_grade"], rg),
                                         "curve_grade": grades.stability(g["curve_grade"], cg)}
         out_models[m] = {"export": str(spec["export"]).replace("\\", "/"), "engine": r.engine, "health": hf,
-                         "predictive_check": {"level": None, "reason": f"not assessed: {ppc_why}"},
+                         "predictive_check": ppc,
                          "channels": per}
     headline = {}
     for ch in channels:
@@ -646,7 +724,8 @@ def _label(path: str | Path, root: Path | None) -> str:
 
 def load_manifest(dataset: str | Path) -> tuple[Path, dict]:
     """A dataset folder's grading.json: the diagnosis config and the models
-    to grade ({name: {"export", "config", optional "uncalibrated"}}), with
+    to grade ({name: {"export", "config", optional "uncalibrated" and
+    "backtest"}}), with
     paths resolved against the folder."""
     d = Path(dataset)
     f = d / MANIFEST
@@ -670,6 +749,8 @@ def load_manifest(dataset: str | Path) -> tuple[Path, dict]:
     models = {}
     for name, spec in man["models"].items():
         models[name] = {"export": d / spec["export"], "config": d / spec["config"]}
+        if spec.get("backtest"):          # the refit the predictive check reads
+            models[name]["backtest"] = d / spec["backtest"]
         if spec.get("uncalibrated"):
             models[name]["uncalibrated"] = d / man["models"][spec["uncalibrated"]]["export"] \
                 if spec["uncalibrated"] in man["models"] else d / spec["uncalibrated"]

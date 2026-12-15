@@ -198,8 +198,9 @@ def check(name: str, fresh: dict, committed: dict) -> None:
     # Change 5 (v0.12 audit, 2026-12-15): no registry is said, not silent.
     na = got["not_assessed"].pop("experiments", None)
     assert (na is None) == (name == "business_e"), (name, na)
-    if na is not None:
-        assert na == "no experiments folder found (looked in data/business_d/experiments)", na
+    if na is not None:      # repository-relative, or the last two folders of a copy elsewhere
+        assert na in ("no experiments folder found (looked in data/business_d/experiments)",
+                      "no experiments folder found (looked in .../business_d/experiments)"), na
     diffs = diff_paths(got, expected)
     assert not diffs, (f"{name}'s grades differ from the record beyond the 2026-12-13 changes: "
                        f"{sorted(diffs)[:5]}")

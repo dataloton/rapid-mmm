@@ -1092,7 +1092,18 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected:** capping the grades instead (the data checks would still describe other data, and a cap can't say which ones are wrong); refusing a model with no fingerprint (exports before fingerprints would stop grading, and the report doesn't refuse them either).
 - **Where:** `grading.check_diagnosis_data`; tests in `tests/test_grading_diagnosis_data.py`. The blocked-data test turns the check off, because its models stand in for models fitted on the messy files.
 
+### The predictive check reads a 90% predictive interval, from the export or its backtest (2026-12-15)
+
+- **What:** the hb, PyMC-Marketing and Meridian exporters write each held-out week's 90% posterior predictive interval (`lower_90`, `upper_90`) in `holdout_predictions.csv`. Grading runs the approved check (phase3_evidence.md, 2026-12-10) as written: coverage by `grades.coverage_check`, holdout WMAPE against the same fit's training-week WMAPE by `grades.wmape_check` (national, design decision 3); either failing caps at C. The check reads the graded export's own holdout, or a `backtest` export named for the model in `grading.json`, which must be the same engine on the same data file (fingerprint), or grading stops.
+- **Labelled holdouts** (Meridian's, whose KPI scaling includes the held-out weeks) are assessed, with the label in the reason, because the approved rule says so. The backtesting design note says a Meridian backtest should never be scored on the leaky holdout; the two disagree, and I follow the approved rule until I decide otherwise.
+- **Why:** the check was never assessed, which capped every channel at C on every business.
+- **Rejected:** the interval of Meridian's expected outcome (`expected_vs_actual_data`'s ci_lo/ci_hi): it has no observation noise, so it would fail coverage for the wrong reason.
+- **Not changed:** no threshold. No graded fit on C, D or E has a holdout, so no grade changes until their backtest refits are run and named.
+- **Where:** `export_common.predictive_band`, `hb_export.holdout_band`, `pymc_export.national_band`, `meridian_export.predictive_draws`/`holdout_band`, `grading.predictive_check`/`backtest_of`; tests in `tests/test_predictive_check.py`, and the leakage tests in `test_hb_fit.py` and `test_pymc_fit.py`.
+
 ## Open (no decision yet)
+
+- **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.
 
 - **For v0.12.1, a data check for national data:** not built. Every check in `rapid_mmm.diagnose` compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data`, and `rapid-mmm init` says the check wasn't run on a national file. To decide: which checks carry over to one row per week (weekly spacing, history length, repeated weeks, dark runs) and what replaces the ones that need regions.
 - **For v0.12.1, "NA" and "N/A" in a spend or outcome column:** `rapid-mmm init` and the geo panel refuse them as values that aren't plain numbers (`rapid_mmm.number_columns`), while the data check reads the file with pandas, which takes them as missing values. To decide: one reading for all readers, either refuse everywhere or treat as a missing value everywhere and report it as a gap.

@@ -79,6 +79,8 @@ class Panel:
     experiments: Path | None = None
     source: str = ""
     readiness: questionnaire.Readiness = field(default_factory=questionnaire.Readiness)
+    # channel -> the data's columns added into it (one or several)
+    members: dict[str, list[str]] = field(default_factory=dict)
 
     @property
     def dates(self) -> list:
@@ -122,9 +124,13 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     # and the first bad value, before any check adds them up. Never converted.
     number_columns.check_frame(csv if csv.exists() else Path(cfg["csv_path"]), df,
                                [cfg["target_column"], *(c for members in groups.values() for c in members)])
+    # A channel's spend is its columns added up, and it is empty wherever any
+    # one of them is: structure.values then counts the row as missing. With
+    # pandas' default (and min_count=1, as here before v0.12) an empty value
+    # in one of several columns was added as 0 and the check passed.
     for name, members in groups.items():
         if members != [name]:
-            df[name] = df[members].sum(axis=1, min_count=1)
+            df[name] = df[members].sum(axis=1, skipna=False)
     diag = cfg.get("diagnosis") or {}
     controls = list(cfg.get("control_columns") or [])
     if experiments is None:
@@ -145,7 +151,7 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     merge = lambda a, b: list(dict.fromkeys(list(a) + list(b)))  # noqa: E731
     base_drivers = list(diag.get("drivers") or controls)
     return Panel(df=df, date=cfg["date_column"], geo=cfg["geo_column"], outcome=cfg["target_column"],
-                 channels=list(groups), controls=controls,
+                 channels=list(groups), controls=controls, members={k: list(v) for k, v in groups.items()},
                  currency=cfg_currency or rd.currency,
                  drivers=merge(base_drivers, rd.drivers),
                  declared_drivers=merge(diag.get("drivers") or [], rd.drivers),
@@ -232,12 +238,23 @@ def structure(p: Panel) -> list[dict]:
     nan = {c: int(df[c].isna().sum()) for c in used if c in df.columns and df[c].isna().any()}
     neg = {c: int((df[c] < 0).sum()) for c in p.channels if (df[c] < 0).any()}
     bad_y = int((df[p.outcome] <= 0).sum())
+    # For a channel made of several columns, which of them the values are
+    # missing from: the channel's own name isn't a column the reader has.
+    parts_of = {c: {m: int(df[m].isna().sum()) for m in p.members.get(c, [])
+                    if m != c and m in df.columns and df[m].isna().any()} for c in nan}
+    parts_of = {c: v for c, v in parts_of.items() if v}
+
+    def _where(c: str, k: int) -> str:
+        cols = parts_of.get(c)
+        return (f"{_label(c)} ({k}: " + ", ".join(f"{n} in column {m}" for m, n in cols.items()) + ")"
+                if cols else f"{_label(c)} ({k})")
     if nan or neg or bad_y:
-        parts = ([f"empty values in {', '.join(f'{_label(c)} ({k})' for c, k in nan.items())}"] if nan else []) + \
+        parts = ([f"empty values in {', '.join(_where(c, k) for c, k in nan.items())}"] if nan else []) + \
                 ([f"negative spend in {', '.join(f'{_label(c)} ({k})' for c, k in neg.items())}"] if neg else []) + \
                 ([f"{bad_y} row(s) with zero or negative {p.outcome}"] if bad_y else [])
         out.append(_c("structure.values", "block", "Bad values: " + "; ".join(parts) + ".",
-                      empty=nan, negative_spend=neg, outcome_not_positive=bad_y))
+                      empty=nan, empty_columns=parts_of, negative_spend=neg,
+                      outcome_not_positive=bad_y))
     else:
         out.append(_c("structure.values", "pass", "No empty, negative or non-positive values."))
 
@@ -275,8 +292,32 @@ def structure(p: Panel) -> list[dict]:
 def anomaly_check(p: Panel) -> list[dict]:
     df = p.df
     drivers = [c for c in p.drivers if c in df.columns]
-    if (df[p.outcome] <= 0).any() or df[[p.outcome] + drivers].isna().any().any():
-        return [_c("anomalies", "not applicable", "Fix the bad values first (structure.values).")]
+    # The rule regresses the outcome on the drivers, so it can't run with an
+    # empty value in any of them. Which of the two answers it gives depends
+    # on whether structure.values has already said so:
+    # - the outcome and the controls are its columns, and it blocks on them,
+    #   so here the check is "not applicable" behind that block;
+    # - a declared driver that isn't a control (OSA, distribution) is in no
+    #   structure check. The fit doesn't read it, so it doesn't block, but
+    #   the check not running is a finding of its own: a warning, which the
+    #   verdict counts. It used to be "not applicable", which the verdict
+    #   ignores, and the data read "ready" with no look for anomalous weeks.
+    empty = {c: int(df[c].isna().sum()) for c in [p.outcome] + drivers if df[c].isna().any()}
+    bad_y = int((df[p.outcome] <= 0).sum())
+    if empty or bad_y:
+        named = ", ".join(f"{_label(c)} ({k} empty)" for c, k in empty.items())
+        reason = "; ".join(([f"empty values in {named}"] if empty else [])
+                           + ([f"{bad_y} row(s) with zero or negative {p.outcome}"] if bad_y else []))
+        details = dict(ran=False, reason=reason, empty=empty, outcome_not_positive=bad_y)
+        only_drivers = [c for c in empty if c != p.outcome and c not in p.controls]
+        if not bad_y and len(only_drivers) == len(empty):
+            return [_c("anomalies", "warn",
+                       f"The anomaly check couldn't run: {reason}. The rule compares each week with "
+                       "what the known drivers predict, so it needs every one of them in every row. "
+                       "Fill the values in, or take the column out of the declared drivers; until "
+                       "then no anomalous week has been looked for.", **details)]
+        return [_c("anomalies", "not applicable", "Fix the bad values first (structure.values).",
+                   **details)]
     run = anomalies.detect(df[[p.date, p.geo, p.outcome] + drivers].rename(
         columns={p.date: "date", p.geo: "geo", p.outcome: "revenue"}), drivers)
     explained, flagged = [], []
@@ -301,7 +342,7 @@ def anomaly_check(p: Panel) -> list[dict]:
         if why:
             e["expected"] = why
     entries = ["low-osa-weeks-flagged-as-anomalies"] if explained else []
-    details = dict(rule=run["rule"], drivers=drivers, events=flagged, explained=explained,
+    details = dict(ran=True, rule=run["rule"], drivers=drivers, events=flagged, explained=explained,
                    largest_unflagged_abs_z=run["largest_unflagged_abs_z"])
     if not flagged:
         note = (f" {len(explained)} event(s) fall in weeks where a known driver is at its lowest "

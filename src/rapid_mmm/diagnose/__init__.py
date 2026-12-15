@@ -65,14 +65,40 @@ def diagnose(config: str | Path, *, experiments: str | Path | None = None,
                      "readiness": portable_path(p.readiness.path) if p.readiness.path else None}}
 
 
-def anomaly_events(config: str | Path) -> list[dict]:
-    """The anomaly events diagnose_data flags (not those a declared driver
-    explains), for design_experiment's check."""
+def anomaly_report(config: str | Path) -> dict:
+    """Whether the anomaly check ran on this config's data, the events it
+    flagged (not those a declared driver explains), and, when it couldn't
+    run, why: ``{"ran": bool, "events": [...], "reason": str | None}``.
+
+    An empty ``events`` with ``ran`` true means the check looked and found
+    nothing. With ``ran`` false nothing was looked for, which a caller
+    must say rather than show no warnings (design_experiment, v0.12)."""
     require_extra("diagnose", "The anomaly check")   # before numpy and pandas load
     from . import checks as ck
 
-    p = ck.load(config)
-    return ck.anomaly_check(p)[0]["details"].get("events") or []
+    c = ck.anomaly_check(ck.load(config))[0]
+    d = c["details"]
+    if d.get("ran") is False:
+        return {"ran": False, "events": [], "reason": d.get("reason") or c["finding"]}
+    return {"ran": True, "events": d.get("events") or [], "reason": None}
+
+
+def anomaly_events(config: str | Path) -> list[dict]:
+    """The anomaly events diagnose_data flags (not those a declared driver
+    explains). Refused when the check couldn't run: an empty list from
+    here always means it ran and flagged nothing. ``anomaly_report`` gives
+    the reason without raising."""
+    from ..errors import UserValueError
+
+    rep = anomaly_report(config)
+    if not rep["ran"]:
+        raise UserValueError(
+            what=f"the anomaly check couldn't run on {Path(config).name}: {rep['reason']}.",
+            why="its rule compares each week with what the outcome's known drivers predict, so it "
+                "needs the outcome and every driver in every row.",
+            next_step="fill the values in (or take the column out of the declared drivers) and run "
+                      "it again; diagnose_data on the same config lists every bad value.")
+    return rep["events"]
 
 
 class DataNotReady(UserFacingError, SystemExit):

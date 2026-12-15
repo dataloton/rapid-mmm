@@ -568,6 +568,14 @@ From the plan review on 2026-12-11. The plan is
 - **Validation report:** for each of business E's tests, the number of placebos from space, from time and from space × time (E has only 4 regions).
 - **Where:** [v0.11 plan, phase 1 build plan](fitting_plans/v0.11_plan.md#phase-1-build-plan-2026-12-11-approved), item 1.
 
+### A placebo readout that fails its own checks is a readout, not a record (2026-12-14)
+- **Finding:** `placebo_did` wrote its false-positive check and its warning under 20 effective placebos into the result, and nothing read them. A readout whose intervals excluded zero too often where there was no test, or that rested on a handful of placebos, was registered like any other and every engine's next fit calibrated on it.
+- **Decision:** an analysis whose placebo readout has a problem is returned and not registered, the same way as a single-method result or a read of the wrong window: `registered: null`, a `calibration` note with the reason, and the reason in the summary. A problem is a failed false-positive check, fewer than 20 effective placebos (`placebo_did.MIN_EFFECTIVE`), or either check missing from the result. Neither threshold changed.
+- **Reason:** the registry is what calibration and the grades read, so a result kept out of it is kept out of both, without a new field every reader would have to learn. A missing check counts as a problem because a check that wasn't run hasn't passed.
+- **Rejected:** registering with a flag for calibration to skip (it would need changes in the registry and calibration modules and every reader would have to honour it); refusing with an error (the estimate and the placebo counts are still worth reading).
+- **Not covered:** records already in a registry aren't screened again. None of the committed registries holds a placebo readout, and business E's four recorded readouts pass both checks (27 to 35 effective placebos).
+- **Where:** `placebo_did.check_problems`, `analysis.placebo_check_note` and `analysis.not_registered_note` (the tool and the command both ask it); `tests/test_placebo_checks.py`.
+
 ### No v0.10.2 for the dropped exclusion: a known issue on the v0.10.1 release page (2026-12-11)
 - **Finding:** in v0.10.0 and v0.10.1, re-analysing a record with `analyze_experiment` (default `register=true`) builds the new revision without its `exclude_from_calibration` or `pre_period`. An excluded multi-geo test whose methods don't disagree then calibrates every engine's next fit. Reproduced with both releases' code on a two-geo record.
 - **Decision:** no patch release. The v0.10.1 release page lists it as a known issue, with the workaround: `register=false`, or re-add the field after analysing. The fix ships in v0.11, phase 1 item 4.

@@ -917,3 +917,64 @@ The rule now:
 go-dark, and the result says "read as -100%: the channel goes dark".
 `tests/test_change_limit.py` covers 1, 1.5, 2.5 and the go-dark. With the
 refusal removed, five tests failed.
+
+## A stand-in value sets the simulation's size
+
+`design_experiment` handed the placebo check `alt or [0.0]` when it had no
+expected effect, meaning "no effect to simulate". But
+`placebo.operating_characteristics` ran min(null draws, effect draws)
+simulations, so the one stand-in value cut 4,000 simulations to one. The
+false positive rate, which doesn't depend on the effect at all, was then
+the share of one decision: 0% or 100%. It showed on business C as
+`"simulations": 1` for a tv x search 2x2 test read with a model that has
+no synergy term, with a rope passed in; the design said "0% false
+positive rate".
+
+Now (2026-12-14, v0.12):
+
+- the null is simulated on every null draw, whatever the number of effect
+  draws; the alternative on the effect draws there are
+  (`alternative_simulations` beside `simulations`);
+- with no effect draws the alternative's rates (assurance, right sign,
+  indeterminacy, called null) are None, and the design says only the
+  false positive rate is known;
+- a rate from a single simulation is refused in either arm.
+
+With null and effect draws of the same length the results are unchanged
+for a seed: the draws are taken in the same order, and a test recomputes
+them by hand. One existing test passed a single effect draw for a check
+of something else (the likelihood weight); its input is now 200 draws,
+its assertions unchanged.
+
+Tests: `tests/test_design_no_effect.py`. Before the fix seven of its
+eight failed.
+
+## A check nothing reads isn't a check
+
+The placebo readout (`placebo_did`, for a test with one treated geo)
+ended by writing two things about itself into its result: a
+`false_positive_check` (each placebo held out in turn; do the intervals
+exclude zero more often than 10% plus the binomial allowance?) and a
+`warning` when it had fewer than 20 effective placebos. Only the script
+that builds business E's validation table read them. `analysis.analyze`,
+the tool and the command didn't, so a readout that failed its own check
+was registered and the next fit of every engine calibrated on it.
+
+Now (2026-12-14, v0.12) `placebo_did.check_problems` turns the two into
+sentences, the readout carries `complete` and `check_problems`, the
+analysis puts a failed one in its summary (`readout_complete: false`),
+and `analysis.not_registered_note` keeps it out of the registry with the
+reason. A check missing from the result counts as a problem: it wasn't
+run, which isn't the same as passing. The decision and what was rejected
+are in [DECISIONS.md](../DECISIONS.md).
+
+What I'd do differently: when a check is added, its test should show that
+a failure changes what happens next (here, that the registry is
+unchanged), not only that the check's fields are present. The v0.11 test
+asserted `fp["passes"] == (fp["excluded_zero"] <= fp["allowed"])`, which
+is true whether or not anyone acts on it.
+
+Tests: `tests/test_placebo_checks.py` (13 of 14 failed before the fix;
+with the note switched off in memory, the four registration tests fail).
+The stand-in placebo result in `tests/test_experiments.py` now carries
+passing checks, as a real one always does; no assertion changed.

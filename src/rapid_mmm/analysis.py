@@ -126,6 +126,69 @@ def window_note(record: Mapping, analysis: Mapping) -> str | None:
             "record's own dates.")
 
 
+def placebo_problems(analysis: Mapping) -> list[str]:
+    """What the placebo readout's own checks found in this analysis: empty
+    when it didn't run or passed both. Recomputed from the result's fields
+    (``placebo_did.check_problems``), never taken from a flag in it, so a
+    result written before the flag existed is judged the same way."""
+    r = (analysis.get("methods") or {}).get(SINGLE_GEO)
+    if not r:
+        return []
+    from . import placebo_did
+    return placebo_did.check_problems(r)
+
+
+def placebo_check_note(analysis: Mapping) -> str | None:
+    """Why an analysis isn't registered because of the placebo readout's
+    own checks, or None.
+
+    The readout's interval comes from placebo assignments. If its
+    intervals exclude zero too often where there was no test (its false
+    positive check), or it rests on fewer than 20 effective placebos, or
+    either check wasn't run, the interval can't be relied on: the result is
+    a readout, returned and not registered, so no engine calibrates on it
+    and no grade counts it as evidence (v0.12).
+    """
+    probs = placebo_problems(analysis)
+    if not probs:
+        return None
+    return ("Not registered for calibration: the placebo readout (placebo_did) isn't complete: "
+            + "; and ".join(probs) + ". Read this as a readout. More untreated geos or more "
+            "weeks of history before the test give it more placebos; to calibrate on it "
+            "anyway, make that a manual decision: register the result by hand, with the "
+            "reason in its notes.")
+
+
+def earlier_result_note(record: Mapping) -> str | None:
+    """What stays in force when a new analysis isn't registered: a record
+    that already holds a result keeps it, and calibration keeps using it.
+    None for a record with no result yet (a planned test)."""
+    kind = next((k for k in ("lift", "interaction")
+                 if (record.get(k) or {}).get("estimate") is not None), None)
+    if kind is None:
+        return None
+    rev = record.get("revision")
+    which = f"revision {rev}" if rev else "the record as it stands"
+    return (f"The registry is unchanged: {which} of this test already holds a {kind}, and "
+            "calibration still uses it unless the record says otherwise. To keep it out, add "
+            "exclude_from_calibration (with the reason) to the record.")
+
+
+def not_registered_note(record: Mapping, analysis: Mapping) -> str | None:
+    """Why an analysis is a readout and not a record, or None: one method
+    alone, a window other than the record's, or a placebo readout that
+    failed its own checks (the first that applies). When the record
+    already holds a result, the note also says that result is still in
+    force. The tool and the command both ask here, so they can't decide
+    differently."""
+    note = (single_method_note(analysis) or window_note(record, analysis)
+            or placebo_check_note(analysis))
+    if not note:
+        return None
+    still = earlier_result_note(record)
+    return f"{note} {still}" if still else note
+
+
 def cannot_run(method: str, groups: Mapping) -> str | None:
     """Why ``method`` can't analyse a test laid out in ``groups``, or None.
 
@@ -296,8 +359,20 @@ def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end
             why="each method stopped for the reason given above.",
             next_step="fix what the reasons name (the test's geos, its dates, or the geo data), "
                       "or choose other methods with the methods argument, and analyse again.")
-    return {"methods": results, "unavailable": errors, "verdict": v, "summary": text,
-            "measures": next(iter(results.values()))["measures"]}
+    out = {"methods": results, "unavailable": errors, "verdict": v, "summary": text,
+           "measures": next(iter(results.values()))["measures"]}
+    # The placebo readout's own checks are part of the answer, not a field
+    # to go looking for: a failed one is said in the summary.
+    probs = placebo_problems(out)
+    if SINGLE_GEO in results:
+        out["readout_complete"] = not probs
+    if probs:
+        # What this function knows is that the result won't be registered;
+        # whether an earlier revision of the test is still calibrated on is
+        # the registry's to say (earlier_result_note).
+        out["summary"] += (" The placebo readout (placebo_did) isn't complete: "
+                           + "; and ".join(probs) + ". This result isn't registered.")
+    return out
 
 
 def other_tests_weeks(records: Sequence[Mapping], skip_id: str) -> list[tuple[str, str]]:
@@ -491,7 +566,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(res["summary"])
     if a.output:
         write_text(a.output, json.dumps(res, indent=2) + "\n")
-    note = single_method_note(res) or window_note(design, res)
+    note = not_registered_note(design, res)
     if a.register and note:
         print(note)
     elif a.register:

@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-14",
+  "record": "data/business_d/heavyup_sizing.json",
+  "reason": "v0.12 Tier 2 item 15 changed placebo.py and design.py: the placebo check simulates the null on every null draw and the alternative on its own effect draws, returns no assurance when there are no effect draws, and refuses a rate from one simulation; design.py passes the effect draws as they are instead of a stand-in. Every design in this record has effect draws, and the rerun below gives every figure unchanged. Item 16 (the placebo readout's own checks) changed placebo_did.py and analysis.py, which this record doesn't hash. The record is historical and was not regenerated.",
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "c8c79b9459bc59f02ca171482b570e67aa12ff3d7e217450c6f83271da4d4c64",
+    "src/rapid_mmm/placebo.py": "e4a4ab022df3e305d4dc2bfdd9f2684981f2f9cf00c3d801c524e52d365a06f5"
+  },
+  "proof": {
+    "method": "scripts/business_d_heavyup_sizing.py run() with the new code and the record's n_sims, compared field by field with the record (every field except inputs_sha256); rerun on 2026-12-14 at commit b00c1ce",
+    "rows": 17,
+    "values_compared": 803,
+    "identical": true,
+    "max_relative_difference": 0.0
+  }
+}

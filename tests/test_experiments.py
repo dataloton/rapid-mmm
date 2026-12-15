@@ -208,8 +208,16 @@ def test_builtin_factorial_contrast_equals_interaction_coefficient():
 # --------------------------------------------------------------- analysis
 
 def _res(method, est, lo, hi):
-    return {"method": method, "estimate": est, "se": (hi - lo) / 3.29, "ci": [lo, hi],
-            "ci_level": 0.9, "weeks": 8, "measures": "lift"}
+    out = {"method": method, "estimate": est, "se": (hi - lo) / 3.29, "ci": [lo, hi],
+           "ci_level": 0.9, "weeks": 8, "measures": "lift"}
+    if method == "placebo_did":
+        # The real readout always reports its own checks, and one without
+        # them isn't registered (v0.12, tests/test_placebo_checks.py): the
+        # stand-in passes both, as business E's four readouts do.
+        out["placebos"] = {"effective": 27, "total": 40}
+        out["false_positive_check"] = {"held_out": 40, "excluded_zero": 2, "allowed": 6,
+                                       "passes": True}
+    return out
 
 
 @pytest.mark.parametrize("a,b,expected", [
@@ -1160,11 +1168,11 @@ def test_reliability_weights_all_windows_by_the_separate_count():
     from rapid_mmm import placebo
 
     rel = placebo.reliability(lambda s, n: (float((s * 37) % 11 - 5), 3.0), 104, 4,
-                              [10.0], 2.0, strategy="all", n_sims=200)
+                              [10.0] * 200, 2.0, strategy="all", n_sims=200)
     assert rel["n_folds"] == 69 and rel["separate_windows"] == 18
     assert rel["likelihood_weight"] == pytest.approx(18 / 69)
     seq = placebo.reliability(lambda s, n: (float((s * 37) % 11 - 5), 3.0), 104, 4,
-                              [10.0], 2.0, strategy="sequential", n_folds=18, n_sims=200)
+                              [10.0] * 200, 2.0, strategy="sequential", n_folds=18, n_sims=200)
     assert seq["likelihood_weight"] == 1.0 and seq["n_folds"] == 18
 
 

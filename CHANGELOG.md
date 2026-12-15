@@ -301,6 +301,41 @@ have the details. All data in the repo is synthetic.
   does, so a well-mixed new fit can pass. Exports written before this
   carry no ESS and are held at REVIEW; of the committed ones only the
   synthetic `pymc_sample` changes, from PASS to REVIEW.
+- **A design's false positive rate came from one simulation.** With a
+  `rope` given and no expected effect (a 2x2 test when no model has a
+  synergy term), `design_experiment` ran its placebo simulation once, so
+  the rate it printed was 0% or 100%. The null is now simulated on every
+  draw whatever the number of effect draws, the alternative's rates are
+  left empty when there is no effect to simulate, and a rate from a
+  single simulation is refused.
+- **The placebo readout's own checks were written and never read.** A
+  test with one treated geo is read against placebo assignments, and
+  the readout reports whether its intervals exclude zero too often
+  where there was no test, and warns under 20 effective placebos.
+  Nothing looked at either, so such a readout was registered and
+  calibrated on. Now it is returned with the reason in its summary and
+  isn't registered; a readout with neither check recorded is treated
+  the same way. Business E's four readouts pass both.
+- **An empty value in a declared driver let the data read "ready".** A
+  driver named for the data check that isn't a control (on-shelf
+  availability, say) with an empty value stopped the anomaly check,
+  which answered "not applicable"; the verdict ignores that status. It
+  is now a warning that says the check couldn't run, with the column
+  and the count, and the verdict is "ready with caution".
+- **A design showed no anomaly warnings when the anomaly check hadn't
+  run.** `design_experiment` with a `diagnosis_config` got an empty list
+  of events both when the check found nothing and when it couldn't run
+  (empty values in the outcome or a driver). The result now has
+  `anomaly_check` (`ran`, and the reason when it didn't), and a warning
+  and the summary say that no anomaly was looked for.
+  `diagnose.anomaly_events` refuses instead of returning an empty list
+  for a check that didn't run.
+- **An empty value in one column of a channel was added as zero.** When
+  a channel's spend is several columns added together (two TV columns,
+  or a creative's column), an empty value in one of them left the sum
+  looking complete, and the data check's missing-values rule passed.
+  The channel is now empty wherever any of its columns is, the check
+  blocks, and it names the column the value is missing from.
 
 ## [0.11.3] - 2026-12-13
 

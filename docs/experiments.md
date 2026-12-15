@@ -662,6 +662,13 @@ two-method rule as before.
   intervals may exclude zero, plus the binomial 2.5% tail for that count.
   Placebos that share weeks aren't independent, so the allowance is
   approximate.
+- **Both checks are read (v0.12):** a readout that fails the
+  false-positive check, rests on fewer than 20 effective placebos, or
+  carries neither check isn't complete. Its result says so
+  (`complete: false`, with `check_problems`), the analysis says so in
+  its summary, and it isn't registered, so nothing calibrates on it.
+  More untreated geos or more weeks of history before the test give it
+  more placebos.
 
 **Business E** (`data/business_e/placebo_readouts.json`, from
 `scripts/business_e_placebo_readouts.py`; CausalPy 0.9.0, seed 0). Each

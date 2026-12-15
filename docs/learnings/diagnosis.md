@@ -190,3 +190,84 @@ geos.
 - **Two breaks first survived.** Two fail-once breaks (replacing the stored
   answers instead of merging, and rerunning without the path) passed the
   first tests. Both now have a test.
+
+## "Not applicable" is only for a check behind a block
+
+The verdict counts blocks and warnings and ignores "not applicable",
+which is right when a check is skipped because an earlier one blocked:
+the block already makes the data "not ready". The anomaly check also
+answered "not applicable" for a reason nothing else reported. Its rule
+regresses the outcome on the drivers, so it stops on an empty value in
+any of them. `structure.values` looks at the outcome, the channels and
+the controls. A driver declared under `diagnosis.drivers` (or in the
+readiness questionnaire) that isn't a control, such as on-shelf
+availability, is in neither list, so three empty OSA values gave: every
+structure check passed, anomalies "not applicable", verdict "ready". No
+anomalous week had been looked for.
+
+Now (2026-12-14, v0.12) the anomaly check tells the two cases apart:
+
+- an empty or non-positive outcome, or an empty control: "not
+  applicable", as before, behind `structure.values`' block;
+- an empty value only in drivers that aren't controls: a warning, "The
+  anomaly check couldn't run", with the column and the count. The verdict
+  becomes "ready with caution". It doesn't block, because no fit reads
+  that column.
+
+Both carry `details.ran: false`, `reason` and `empty`; a check that ran
+carries `ran: true`.
+
+Tests: `tests/test_diagnose_missing.py` (three of five failed before).
+
+## An empty list must mean "looked and found nothing"
+
+`design_experiment` takes a `diagnosis_config` and warns about each
+anomaly event that falls in the weeks the design leans on. It got the
+events from `diagnose.anomaly_events`, which ended in
+`details.get("events") or []`. When the anomaly check couldn't run (an
+empty value in the outcome or a driver) its details held no events, so
+the function returned `[]`, the same as for clean data, and the design
+came back with no anomaly warnings. A reader who had passed a diagnosis
+config would take that as "none found".
+
+Now (2026-12-14, v0.12):
+
+- `diagnose.anomaly_report(config)` returns `ran`, `events` and, when it
+  didn't run, `reason`;
+- `design_experiment`'s result carries `anomaly_check`, and when the
+  check didn't run a warning and the summary say "Anomaly check not run",
+  why, and that no warning doesn't mean none was found;
+- `diagnose.anomaly_events` still returns the list, and refuses with a
+  three-part message when the check didn't run, so no other caller can
+  get an empty list for that reason.
+
+The general rule: a function that returns a list of findings needs a
+separate way to say it didn't look. `x.get("events") or []` on a result
+that may not have the key removes exactly that.
+
+Tests: `tests/test_diagnose_missing.py` (six of the eight for this item
+failed before; the other two are the unchanged cases).
+
+## A sum hides an empty value
+
+A config can give a channel several columns (`channel_columns` mapping
+two columns to `tv`, or a creative's column under
+`creatives.spend_columns`). The data check adds them into one column per
+channel and then looks for empty values in the channels. It added them
+with `df[members].sum(axis=1, min_count=1)`. `min_count=1` makes the sum
+empty only when every column in the row is empty; with one of two empty,
+the other's value is the sum. So the channel had a number in every row,
+`structure.values` passed, and a week with half its TV spend missing was
+read as a week of low TV spend.
+
+Now (2026-12-14, v0.12) the columns are added with `skipna=False`: the
+channel is empty wherever any of its columns is, and `structure.values`
+blocks. The finding names the column ("TV (2: 2 in column tv_promo)") and
+`details.empty_columns` holds the counts per column, because the summed
+channel's name isn't a column in the reader's file. Nothing is filled in.
+
+This covers the data check only. Each engine reads the columns its own
+way; a fit run with strict data mode is stopped by this check first.
+
+Tests: `tests/test_diagnose_missing.py` (four of the five for this item
+failed before).

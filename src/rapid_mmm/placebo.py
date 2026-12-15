@@ -282,24 +282,34 @@ def operating_characteristics(theta_new: Sequence[float], fold_sds: Sequence[flo
 
     ``sd_scale`` rescales the estimator's reported sds (used to ask "what
     if the test were longer or had more geos").
+
+    The null is simulated on every draw of ``theta_new``, whatever the
+    number of effect draws: with no expected effect (an empty list) only
+    the null's rates are returned and the alternative's are None. A rate
+    is never returned from one simulation.
     """
     rng = random.Random(seed)
-    n = min(len(theta_new), len(expected_effect))
-    if n == 0:
-        raise InternalError("need null predictive draws and expected-effect draws")
-    nulls, alts = [], []
     eff = list(expected_effect)
+    n = len(theta_new)
+    n_alt = min(n, len(eff))
+    if n < 2 or (eff and n_alt < 2):
+        raise InternalError(
+            f"a rate can't be quoted from one simulation: {n} null predictive "
+            f"draw{'s' if n != 1 else ''} and {len(eff)} expected-effect "
+            f"draw{'s' if len(eff) != 1 else ''} were given")
+    nulls, alts = [], []
     rng.shuffle(eff)
     for i in range(n):
         sd = rng.choice(fold_sds) * sd_scale
         c0 = theta_new[i] + (rng.gauss(0.0, sd) if center_noise else 0.0)
-        c1 = eff[i] + theta_new[i] + (rng.gauss(0.0, sd) if center_noise else 0.0)
         nulls.append(rope_decision(c0, sd, rope, threshold))
-        alts.append(rope_decision(c1, sd, rope, threshold))
+        if i < n_alt:
+            c1 = eff[i] + theta_new[i] + (rng.gauss(0.0, sd) if center_noise else 0.0)
+            alts.append(rope_decision(c1, sd, rope, threshold))
 
     def share(xs, *cats):
-        return sum(x in cats for x in xs) / len(xs)
-    sign = 1 if _mean(eff) >= 0 else -1
+        return sum(x in cats for x in xs) / len(xs) if xs else None
+    sign = 1 if not eff or _mean(eff) >= 0 else -1
     right, wrong = ("positive", "negative") if sign > 0 else ("negative", "positive")
     return {
         "false_positive_rate": share(nulls, "positive", "negative"),
@@ -310,6 +320,7 @@ def operating_characteristics(theta_new: Sequence[float], fold_sds: Sequence[flo
         "null_correctly_null": share(nulls, "null"),
         "alternative_called_null": share(alts, "null"),
         "simulations": n,
+        "alternative_simulations": n_alt,
         "center_noise": center_noise,
     }
 

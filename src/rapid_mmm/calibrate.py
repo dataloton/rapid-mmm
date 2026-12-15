@@ -279,6 +279,9 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
         priors.append(converted_prior.calibration_entry(c))
         used.append({"id": rec["id"], "revision": rec["revision"],
                      "design_type": rec["design_type"]})
+        spread = registry.spread_note(rec)
+        if spread:
+            notes.append(spread)
     if not priors:
         # pull's shared rule refuses this (or, with allow_uncalibrated, notes it).
         record["notes"] = (['calibration_method "experiment_prediction": no registered test '

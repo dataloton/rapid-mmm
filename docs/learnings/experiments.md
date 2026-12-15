@@ -1000,3 +1000,35 @@ that isn't used (out of period, excluded, refused by the engine) gets
 none either.
 
 Tests: `tests/test_calibration_inputs.py` (5 of 8 failed before the fix).
+
+## A second route must call the first route's function
+
+Meridian's converted prior (`converted_prior.convert`) draws the measured
+lift, divides by the uncalibrated fit's prediction and multiplies the ROI
+draws. It drew the lift from Normal(estimate, `lift.se`). Every other
+route (lift rows, ROAS rows, the plain ROI prior, the synergy and
+in-model likelihoods) takes its uncertainty from
+`registry.calibration_se`, which adds the structural spread. So a test
+with a `structural_sd` gave Meridian a narrower prior than the same test
+gave the other engines. It went unnoticed because business E's records,
+the only ones this route has run on, have no `structural_sd`.
+
+Now (2026-12-14, v0.12) `convert` calls `calibration_se`. Two details:
+
+- With no spread (absent, or 0) it passes `se` itself to the draw, not
+  `sqrt(se * se)`, which can differ in the last digit. The committed
+  business E export therefore still rebuilds exactly
+  (`test_the_lognormal_family_still_reproduces_business_es_committed_export`).
+- The converted record's `measured` block states `se`, `structural_sd`
+  and `calibration_se` when the record has a spread, and is unchanged
+  when it has none.
+
+A wider lift can fail the route's own gate. With a spread the size of its
+se, business E's TV go-dark has a positive ratio on 88% of draws, under
+the 90% the route needs (97.5% as registered), and is refused with that
+reason. That is the gate working: I found it because my first test used
+that spread.
+
+Tests: `tests/test_calibration_inputs.py` (6 failed before the fix): a
+record with se 300 and spread 400 gets exactly the prior a record with se
+500 gets, in all three families.

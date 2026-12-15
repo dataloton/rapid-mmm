@@ -359,6 +359,16 @@ have the details. All data in the repo is synthetic.
   calibrates; the fit's calibration record (`calibration_experiments`
   in `model_info.json`) now carries a note naming the test, for every
   engine and route. Business E's four readouts are such records.
+- **Meridian's converted prior ignored a test's structural spread.**
+  `calibration_method: "experiment_prediction"` drew the measured lift
+  with the method's standard error, never `sqrt(se² + tau²)`, so a
+  test with a `structural_sd` gave a narrower prior there than its
+  design allows. It now uses the same figure as every other route, and
+  the converted record states `se`, `structural_sd` and
+  `calibration_se`. A record with no `structural_sd` converts exactly
+  as before (business E's committed calibrated export still rebuilds),
+  with the note above. A wider lift can also fail the route's own
+  gate: the ratio must be positive on 90% of draws.
 
 ## [0.11.3] - 2026-12-13
 

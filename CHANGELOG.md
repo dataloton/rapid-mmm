@@ -553,6 +553,12 @@ have the details. All data in the repo is synthetic.
 - **A15 said every test is read with two methods.** Business E's
   records each name one. The footnote now counts the methods each
   record holds and the tests the drift check reached.
+- **A test registered by the analysis tool showed no lift.** Its record
+  has the lift in money and no percentage (`lift.pct`), so the test
+  slide, the top 10 and A15 left the lift blank, and the tested region's
+  page stopped with a KeyError. The report now shows such a lift in money
+  with its range. A factorial test, which has no single channel, no
+  longer stops the test slide, A15 or the region pages.
 
 ## [0.11.3] - 2026-12-13
 

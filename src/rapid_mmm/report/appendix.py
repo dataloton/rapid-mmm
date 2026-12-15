@@ -15,7 +15,7 @@ from statistics import median
 from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by
 from ..health_rules import rhat_text
 from . import fmt, rules
-from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort
+from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort, shown_lift
 
 # v0.12: A14's rows carry example grade chips, and its data is creative-level,
 # not the driver-contribution export the shared banner names.
@@ -677,8 +677,10 @@ def region_slides(f: Facts) -> list[Slide]:
         for rec in f.inp.experiments:
             if g in (rec.get("geos") or {}).get("treatment", []):
                 st = "set aside" if rec.get("exclude_from_calibration") else "used"
-                tests.append(f"{f.lab(rec['channel'])} {rec['design_type'].replace('_', ' ')} from "
-                             f"{rec['start_date']}: {fmt.signed_pct_points(rec['lift']['pct']['estimate'])} ({st})")
+                lp = shown_lift(rec, f.inp.currency)
+                names = rules.join(f.labs([rec["channel"]] if rec.get("channel") else rec.get("channels") or []))
+                tests.append(f"{names} {rec['design_type'].replace('_', ' ')} from "
+                             f"{rec['start_date']}: {lp['text'] if lp else 'no estimate'} ({st})")
         xmax = max(max(roi.values()), max(nat_roi.values()))
         cap = min(xmax, max(10.0, sorted(roi.values())[-2] * 1.4 if len(roi) > 1 else xmax))
         bars = {"rows": [{"label": f.lab(c), "chip": f.grade[c], "value": roi[c], "marker": nat_roi[c],
@@ -1393,7 +1395,7 @@ def creative_returns(f: Facts) -> Slide:
 
 
 def register_entries(experiments: list[dict], readout_checks: dict | None,
-                     grades: dict | None) -> list[dict]:
+                     grades: dict | None, currency: str | None = None) -> list[dict]:
     """The experiments register, one entry per registry record by start date:
     used as evidence or set aside, and why. Shared by A15 and the
     dashboard's Experiments tab, so both say the same."""
@@ -1406,9 +1408,8 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
                 flag[r["id"]] = r.get("readout_check")
     out = []
     for r in sorted(experiments, key=lambda r: r.get("start_date", "")):
-        lp = r["lift"].get("pct") or {}
-        ci = lp.get("ci") or [None, None]
-        est = lp.get("estimate")
+        lp = shown_lift(r, currency)
+        ci = (lp or {}).get("ci") or [None, None]
         if r.get("exclude_from_calibration"):
             used = False
             bits = ["Set aside in the registry before calibration."]
@@ -1429,15 +1430,15 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
             if flag.get(r["id"]) in ("warn", "fail"):
                 why += " Its readout is flagged for review, so it holds the channel's grade down."
         out.append({"record": r, "used": used, "why": why,
-                    # v0.12: a missing estimate read "0.0%".
-                    "lift_pct": fmt.signed_pct_points(est) if est is not None else "–",
-                    "lift_pct_range": (f"{fmt.signed_pct_points(ci[0])} to {fmt.signed_pct_points(ci[1])}"
-                                       if ci[0] is not None else "")})
+                    # v0.12: a missing estimate read "0.0%"; a record with no
+                    # percentage shows its lift in money (audit item 39).
+                    "lift_pct": lp["text"] if lp else "–",
+                    "lift_pct_range": lp["range"].split(" range ", 1)[1] if lp and lp["range"] else ""})
     return out
 
 
 def register(f: Facts) -> Slide | None:
-    entries = register_entries(f.inp.experiments, f.inp.readout_checks, f.inp.grades)
+    entries = register_entries(f.inp.experiments, f.inp.readout_checks, f.inp.grades, f.inp.currency)
     if not entries:
         return None
     cols = [{"label": "Test", "w": 0.20}, {"label": "Region", "w": 0.10}, {"label": "Start", "w": 0.12},
@@ -1448,7 +1449,8 @@ def register(f: Facts) -> Slide | None:
         geos = (r.get("geos") or {}).get("treatment", [])
         status, tone = (("USED", "up") if e["used"] else ("NOT GRADED", None) if e["used"] is None
                         else ("SET ASIDE", "down"))
-        rows.append({"cells": [{"t": f"{f.lab(r['channel'])} {r['design_type'].replace('_', ' ')}", "bold": True},
+        names = rules.join(f.labs([r["channel"]] if r.get("channel") else r.get("channels") or []))
+        rows.append({"cells": [{"t": f"{names} {r['design_type'].replace('_', ' ')}", "bold": True},
                                {"t": ", ".join(f.inp.region_label(g) for g in geos)},
                                {"t": r["start_date"], "sub": f"{r.get('weeks')} weeks"},
                                {"t": e["lift_pct"], "sub": e["lift_pct_range"]},

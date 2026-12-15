@@ -368,3 +368,31 @@ sentences are drafts for approval.
 
 Tests: `tests/test_report_register.py`. Both fail on the earlier
 footnote. Business E's snapshot changes in that footnote only.
+
+## Test the report on every writer's records
+
+v0.12 audit, item 39. The report's tests run on the committed registry
+records, which carry a percentage lift (`lift.pct`) from each dataset's
+own readout. A record written by the analysis tool
+(`analysis.build_record`) has the lift in money and no percentage. The
+test slide, the top 10's test line and A15 read only `lift.pct`, so
+they showed no lift or range; the tested region's page read
+`rec["lift"]["pct"]["estimate"]` and stopped with a KeyError. A
+factorial record has `channels` and `interaction` instead of `channel`
+and `lift`, and stopped the same pages.
+
+One helper, `business.shown_lift`, now gives a record's lift as every
+slide shows it: the percentage when there is one, else the lift in the
+run's currency, with its range at the record's own interval level. The
+test slide's record is a one-channel test (`Facts.test_record`); A15 and
+the region page name a factorial's channels.
+
+Writing `lift.pct` is the analysis tool's side (items 39, M7 and M14
+share that cause), so the money fallback stays useful for any record
+without one. The dashboard's call to `register_entries` passes no
+currency yet, so there an amount shows without its currency.
+
+Tests: `tests/test_report_register.py` strips `lift.pct` from business
+E's records and adds a factorial. On the earlier code the three tests
+fail: with KeyError: 'pct' on the region page and KeyError: 'lift' on
+the factorial.

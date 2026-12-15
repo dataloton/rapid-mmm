@@ -336,17 +336,29 @@ def printed(out: str) -> list[str]:
     return [line.strip() for line in out.splitlines() if line.strip().startswith("claude mcp ")]
 
 
-def test_the_printed_claude_command_quotes_a_path_with_a_space(tmp_path, monkeypatch):
+@pytest.mark.parametrize("platform", ["win32", "linux", "darwin"])
+def test_the_printed_claude_command_quotes_a_path_with_a_space(tmp_path, monkeypatch, platform):
     """v0.12 audit, 48: printed without quotes, a home folder with a space
-    in its name split the server's path and the models' in two."""
+    in its name split the server's path and the models' in two. PowerShell
+    gets double quotes, a POSIX shell single ones; each system's quoting is
+    checked on every system, and read back as its shell reads it."""
+    import shlex
     server = "C:/Program Files/py/rapid-mmm-server.exe"
+    monkeypatch.setattr(connect, "this_platform", lambda: platform)
     monkeypatch.setattr(connect, "server_command", lambda: server)
     monkeypatch.setattr(connect, "home", lambda: tmp_path)
     monkeypatch.setattr(connect, "claude_program", lambda: None)
     models = tmp_path / "my results"
     models.mkdir()
     (line,) = printed(call("connect", "claude-code", "--print-only", "--models", models)[1])
-    assert f'"MMM_DATA_DIR={models.resolve()}"' in line and line.endswith(f'-- "{server}"')
+    setting = f"MMM_DATA_DIR={models.resolve()}"
+    if platform == "win32":
+        # The tests below have the real PowerShell read it.
+        assert f'"{setting}"' in line and line.endswith(f'-- "{server}"')
+    else:
+        assert f"'{setting}'" in line and line.endswith(f"-- '{server}'")
+        assert shlex.split(line) == ["claude", "mcp", "add", "--scope", "user", "--env", setting,
+                                     "--transport", "stdio", "rapid-mmm", "--", server]
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows PowerShell only")

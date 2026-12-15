@@ -47,6 +47,8 @@ ALLOWED_SKIPS = re.compile("|".join([
     r"GitHub's x86 runners have AVX2",
     r"no sampler numbers",
     r"extra can't install on Python",
+    # The real shell isn't there elsewhere. On Windows these tests must run.
+    *([] if os.name == "nt" else [r"Windows PowerShell only"]),
 ]))
 
 

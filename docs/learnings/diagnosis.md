@@ -247,3 +247,27 @@ that may not have the key removes exactly that.
 
 Tests: `tests/test_diagnose_missing.py` (six of the eight for this item
 failed before; the other two are the unchanged cases).
+
+## A sum hides an empty value
+
+A config can give a channel several columns (`channel_columns` mapping
+two columns to `tv`, or a creative's column under
+`creatives.spend_columns`). The data check adds them into one column per
+channel and then looks for empty values in the channels. It added them
+with `df[members].sum(axis=1, min_count=1)`. `min_count=1` makes the sum
+empty only when every column in the row is empty; with one of two empty,
+the other's value is the sum. So the channel had a number in every row,
+`structure.values` passed, and a week with half its TV spend missing was
+read as a week of low TV spend.
+
+Now (2026-12-14, v0.12) the columns are added with `skipna=False`: the
+channel is empty wherever any of its columns is, and `structure.values`
+blocks. The finding names the column ("TV (2: 2 in column tv_promo)") and
+`details.empty_columns` holds the counts per column, because the summed
+channel's name isn't a column in the reader's file. Nothing is filled in.
+
+This covers the data check only. Each engine reads the columns its own
+way; a fit run with strict data mode is stopped by this check first.
+
+Tests: `tests/test_diagnose_missing.py` (four of the five for this item
+failed before).

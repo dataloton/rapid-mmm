@@ -330,6 +330,12 @@ have the details. All data in the repo is synthetic.
   and the summary say that no anomaly was looked for.
   `diagnose.anomaly_events` refuses instead of returning an empty list
   for a check that didn't run.
+- **An empty value in one column of a channel was added as zero.** When
+  a channel's spend is several columns added together (two TV columns,
+  or a creative's column), an empty value in one of them left the sum
+  looking complete, and the data check's missing-values rule passed.
+  The channel is now empty wherever any of its columns is, the check
+  blocks, and it names the column the value is missing from.
 
 ## [0.11.3] - 2026-12-13
 

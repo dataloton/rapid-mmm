@@ -301,6 +301,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-10 · v0.10 · readiness_questionnaire writes nothing if an answer in the call can't be used; problems from earlier answers don't block new ones; its rerun reads the file it just wrote. [→](learnings/diagnosis.md#the-questionnaire-tool-writes-only-usable-answers)
 - 2026-12-14 · v0.12 · "Not applicable" is only for a check that sits behind another check's block; a check that can't run for a reason nothing else reports is a warning the verdict counts: an empty value in a declared driver that isn't a control stopped the anomaly check and the data still read "ready". [→](learnings/diagnosis.md#not-applicable-is-only-for-a-check-behind-a-block)
 - 2026-12-14 · v0.12 · An empty list must mean "looked and found nothing": `anomaly_events` returned `details.get("events") or []`, so a check that couldn't run gave `design_experiment` the same empty list as a clean one and the design showed no anomaly warnings; return whether it ran beside the list (`anomaly_report`), and have the caller say so. [→](learnings/diagnosis.md#an-empty-list-must-mean-looked-and-found-nothing)
+- 2026-12-14 · v0.12 · Add columns with `skipna=False` before a missing-values check: `sum(axis=1, min_count=1)` is empty only when every column is, so an empty value in one of a channel's columns was added as 0 and the check passed; name the column in the finding, since the summed channel isn't one the reader has. [→](learnings/diagnosis.md#a-sum-hides-an-empty-value)
 
 ## Evidence grades
 

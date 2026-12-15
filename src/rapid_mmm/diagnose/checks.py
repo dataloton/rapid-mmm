@@ -79,6 +79,8 @@ class Panel:
     experiments: Path | None = None
     source: str = ""
     readiness: questionnaire.Readiness = field(default_factory=questionnaire.Readiness)
+    # channel -> the data's columns added into it (one or several)
+    members: dict[str, list[str]] = field(default_factory=dict)
 
     @property
     def dates(self) -> list:
@@ -122,9 +124,13 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     # and the first bad value, before any check adds them up. Never converted.
     number_columns.check_frame(csv if csv.exists() else Path(cfg["csv_path"]), df,
                                [cfg["target_column"], *(c for members in groups.values() for c in members)])
+    # A channel's spend is its columns added up, and it is empty wherever any
+    # one of them is: structure.values then counts the row as missing. With
+    # pandas' default (and min_count=1, as here before v0.12) an empty value
+    # in one of several columns was added as 0 and the check passed.
     for name, members in groups.items():
         if members != [name]:
-            df[name] = df[members].sum(axis=1, min_count=1)
+            df[name] = df[members].sum(axis=1, skipna=False)
     diag = cfg.get("diagnosis") or {}
     controls = list(cfg.get("control_columns") or [])
     if experiments is None:
@@ -145,7 +151,7 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     merge = lambda a, b: list(dict.fromkeys(list(a) + list(b)))  # noqa: E731
     base_drivers = list(diag.get("drivers") or controls)
     return Panel(df=df, date=cfg["date_column"], geo=cfg["geo_column"], outcome=cfg["target_column"],
-                 channels=list(groups), controls=controls,
+                 channels=list(groups), controls=controls, members={k: list(v) for k, v in groups.items()},
                  currency=cfg_currency or rd.currency,
                  drivers=merge(base_drivers, rd.drivers),
                  declared_drivers=merge(diag.get("drivers") or [], rd.drivers),
@@ -232,12 +238,23 @@ def structure(p: Panel) -> list[dict]:
     nan = {c: int(df[c].isna().sum()) for c in used if c in df.columns and df[c].isna().any()}
     neg = {c: int((df[c] < 0).sum()) for c in p.channels if (df[c] < 0).any()}
     bad_y = int((df[p.outcome] <= 0).sum())
+    # For a channel made of several columns, which of them the values are
+    # missing from: the channel's own name isn't a column the reader has.
+    parts_of = {c: {m: int(df[m].isna().sum()) for m in p.members.get(c, [])
+                    if m != c and m in df.columns and df[m].isna().any()} for c in nan}
+    parts_of = {c: v for c, v in parts_of.items() if v}
+
+    def _where(c: str, k: int) -> str:
+        cols = parts_of.get(c)
+        return (f"{_label(c)} ({k}: " + ", ".join(f"{n} in column {m}" for m, n in cols.items()) + ")"
+                if cols else f"{_label(c)} ({k})")
     if nan or neg or bad_y:
-        parts = ([f"empty values in {', '.join(f'{_label(c)} ({k})' for c, k in nan.items())}"] if nan else []) + \
+        parts = ([f"empty values in {', '.join(_where(c, k) for c, k in nan.items())}"] if nan else []) + \
                 ([f"negative spend in {', '.join(f'{_label(c)} ({k})' for c, k in neg.items())}"] if neg else []) + \
                 ([f"{bad_y} row(s) with zero or negative {p.outcome}"] if bad_y else [])
         out.append(_c("structure.values", "block", "Bad values: " + "; ".join(parts) + ".",
-                      empty=nan, negative_spend=neg, outcome_not_positive=bad_y))
+                      empty=nan, empty_columns=parts_of, negative_spend=neg,
+                      outcome_not_positive=bad_y))
     else:
         out.append(_c("structure.values", "pass", "No empty, negative or non-positive values."))
 

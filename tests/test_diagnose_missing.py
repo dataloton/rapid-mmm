@@ -148,3 +148,66 @@ def test_design_experiment_without_a_diagnosis_config_says_nothing_about_it():
     out = server.design_experiment(channel="tv", fold_strategy="random")
     assert "anomaly_check" not in out
     assert not any("Anomaly check" in w for w in out["warnings"])
+
+
+# --------------------------- a channel made of several columns (v0.12)
+# The channel's spend is its columns added up. An empty value in one of
+# them was added as 0, so the channel had a number in every row and the
+# missing-values check passed.
+
+SPLIT = {"tv_brand": "tv", "tv_promo": "tv", "search_spend": "search",
+         "social_spend": "social", "display_spend": "display"}
+
+
+def split_tv():
+    """The clean panel with TV's spend in two columns."""
+    df = clean_panel()
+    df["tv_brand"], df["tv_promo"] = df["tv_spend"] * 0.6, df["tv_spend"] * 0.4
+    return df.drop(columns="tv_spend")
+
+
+def test_a_channel_in_two_columns_is_ready_when_complete(tmp_path):
+    res = diagnose(tmp_path, split_tv(), channel_columns=SPLIT)
+    assert res["verdict"] == "ready"
+    assert by_check(res)["structure.values"]["status"] == "pass"
+
+
+def test_an_empty_value_in_one_column_of_a_channel_counts_as_missing(tmp_path):
+    df = split_tv()
+    df.loc[[4, 90], "tv_promo"] = np.nan
+    res = diagnose(tmp_path, df, channel_columns=SPLIT)
+    c = by_check(res)["structure.values"]
+    assert c["status"] == "block" and res["verdict"] == "not ready"
+    # It names the column the value is missing from, not only the channel.
+    assert c["details"]["empty"] == {"tv": 2}
+    assert c["details"]["empty_columns"] == {"tv": {"tv_promo": 2}}
+    assert "(2: 2 in column tv_promo)" in c["finding"]
+
+
+def test_empty_values_in_both_columns_of_a_row_still_count(tmp_path):
+    df = split_tv()
+    df.loc[4, ["tv_brand", "tv_promo"]] = np.nan
+    c = by_check(diagnose(tmp_path, df, channel_columns=SPLIT))["structure.values"]
+    assert c["status"] == "block" and c["details"]["empty"] == {"tv": 1}
+    assert c["details"]["empty_columns"] == {"tv": {"tv_brand": 1, "tv_promo": 1}}
+
+
+def test_the_summed_channel_is_empty_where_any_part_is(tmp_path):
+    from rapid_mmm.diagnose import checks as ck
+    df = split_tv()
+    df.loc[4, "tv_promo"] = np.nan
+    p = ck.load(write(tmp_path, df, channel_columns=SPLIT))
+    assert np.isnan(p.df.loc[4, "tv"])
+    assert p.df.loc[5, "tv"] == pytest.approx(df.loc[5, "tv_brand"] + df.loc[5, "tv_promo"])
+    assert p.members["tv"] == ["tv_brand", "tv_promo"]
+
+
+def test_a_creative_column_with_an_empty_value_counts_too(tmp_path):
+    """creatives.spend_columns are added into their channel the same way."""
+    df = clean_panel()
+    df["tv_creative_b"] = df["tv_spend"] * 0.1
+    df.loc[7, "tv_creative_b"] = np.nan
+    res = diagnose(tmp_path, df, creatives={"spend_columns": {"tv_creative_b": "tv"}})
+    c = by_check(res)["structure.values"]
+    assert c["status"] == "block"
+    assert c["details"]["empty_columns"] == {"tv": {"tv_creative_b": 1}}

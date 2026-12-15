@@ -52,6 +52,9 @@ from .export_common import (
     _parse_date,
     holdout_rows,
     parse_holdout,
+    record_fit_identity,
+    register_export,
+    say,
     stamp_fingerprint,
     stamp_spend_range,
     thin_indices,
@@ -1398,8 +1401,9 @@ def main_export(argv: list[str] | None = None) -> None:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
         fit_seed = (cfg.get("sampling") or {}).get("seed", 0)
     _export(load_model(args.model), args, fit_seed)
-    carry_forward(args.out, previous)
+    say(carry_forward(args.out, previous, args.model)[1])
     record_run(args.out, engine="pymc", action="export")
+    say(register_export(args.out))
 
 
 def main_fit(argv: list[str] | None = None) -> None:
@@ -1426,8 +1430,11 @@ def main_fit(argv: list[str] | None = None) -> None:
     stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
     stamp_spend_range(args.out, config)
-    print(f"Saved fitted model to {save_model(mmm, args.out)}")
+    saved = save_model(mmm, args.out)
+    record_fit_identity(args.out, saved, config)
+    print(f"Saved fitted model to {saved}")
     record_run(args.out, engine="pymc", config=config, action="fit")
+    say(register_export(args.out))
 
 
 if __name__ == "__main__":

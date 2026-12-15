@@ -243,6 +243,21 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **A re-export could keep another fit's data.** Re-exporting a saved
+  model into a folder kept the previous export's calibration record, data
+  fingerprint and spend range whatever fit it came from, and any curve
+  draws, interactions or creative tables it didn't write itself. Optional
+  files are now removed before writing, and fields are carried only from
+  an export of the same fit: every fit records its config and data hashes
+  (`fit_identity`) beside the saved model and in the export. A model
+  saved before 0.12 has no such record; its fields are kept when the
+  re-export checks that the data are the same (Meridian's `--config`).
+  A calibration
+  record that isn't carried makes the calibration unknown
+  (`calibration_unknown`), never absent: grading treats it as calibrated
+  on those tests, and the tools say "calibration unknown". Every fit and
+  re-export also adds its folder to the `models.json` above it, never
+  removing an entry, so `models.json` no longer needs writing by hand.
 - **Report claims went beyond their ranges.** A model without draws had
   its single estimate used as its 90% range, so a slide could say "pays
   back" on single estimates, and the pooled scenario ranges narrowed

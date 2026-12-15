@@ -72,6 +72,30 @@ rest load as one sub-model per geo (the tools' `geo` argument).
 hash of the input CSV with line endings normalised), which every exporter
 and the ARIMA benchmark now write.
 
+**What a fit was (v0.12).** A fit also writes `fit_identity`
+(`{"config_sha256", "data_fingerprint"}`: a hash of the fit config as
+fitted, and the data's fingerprint) into `model_info.json` and beside the
+saved model: `fit_identity.json` inside hb's and Robyn's model folders,
+`<model file>.fit_identity.json` beside PyMC-Marketing's and Meridian's.
+Re-exporting a saved model writes the data fingerprint from that record,
+and keeps the calibration record, fingerprint and spend range of the
+export it replaces only when that export came from the same fit (the
+same record). Otherwise they aren't carried, and the command says why. A
+model saved before v0.12 has no record, so nothing is carried. If the
+replaced export was calibrated, the new one records `calibration_unknown`
+(the reason, and the old calibration fields as they were): grading treats
+the model as calibrated on those tests, and the tools and dashboard say
+"calibration unknown". An optional
+file (holdout predictions, curve draws, interactions, creative tables)
+that an export doesn't write is removed, so none survives from the export
+it replaces.
+
+**models.json writes itself (v0.12).** Every fit and re-export adds its
+folder to the `models.json` in the folder above it, creating the file if
+needed. It never removes or changes an entry: a folder already listed is
+left as it is, and a name already used for another folder isn't taken
+(the command says so).
+
 **How synergy scales.** `lift` is the extra outcome at current spend. At other
 spend levels it is multiplied by the share of each channel's current response
 that is kept:
@@ -159,9 +183,9 @@ machine.
 
 This is what it takes today to compare Meridian, PyMC-Marketing, Robyn
 and hb on your own data: two Python environments plus R, about thirteen
-commands, and five files written by hand. Phase 2 of v0.12 plans a
-config generator (`rapid-mmm init`) and exports that add themselves to
-`models.json`, which remove the hand-written files.
+commands, and four config files written by hand. Since v0.12 the
+exports add themselves to `models.json` (step 6), and a config generator
+(`rapid-mmm init`) removes the hand-written configs.
 
 On Windows, in PowerShell (on macOS or Linux use `python3.13 -m venv`
 and `.venv-…/bin/` instead of `py -3.13` and `.venv-…\Scripts\`):
@@ -201,8 +225,10 @@ and `.venv-…/bin/` instead of `py -3.13` and `.venv-…\Scripts\`):
    .venv-meridian\Scripts\rapid-mmm-export-hb.exe --model results\hb\hb_model --out results\hb
    ```
 
-6. `results\models.json`, by hand:
-   `{"meridian": "meridian", "pymc": "pymc", "robyn": "robyn", "hb": "hb"}`.
+6. `results\models.json` is written by the fits above, each adding its
+   folder: `{"meridian": "meridian", "pymc": "pymc", "robyn": "robyn", "hb": "hb"}`
+   (in the order they ran; the first is the default, so reorder it by hand
+   if you want another).
 7. Point the server at it: `MMM_DATA_DIR` set to `results`, in
    `claude mcp add` or the Desktop config.
 

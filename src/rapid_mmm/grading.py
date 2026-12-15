@@ -213,6 +213,21 @@ def prior_part(results, model_info: Mapping, ch: str, *, robyn: bool = False,
     return out
 
 
+def calibration_record(model_info: Mapping) -> dict:
+    """The fit's registry calibration record. When a re-export couldn't
+    carry it (``calibration_unknown``), the replaced export's record: the
+    model may be calibrated on those tests, so it is graded as if it were,
+    never as uncalibrated (v0.12). Either form of the record, a list
+    (older exports) or a dict, comes back as a dict (``calibration_tests``)."""
+    from .export_common import calibration_tests
+
+    own = model_info.get("calibration_experiments")
+    if own:
+        return calibration_tests(own)
+    return calibration_tests(((model_info.get("calibration_unknown") or {}).get("previous") or {})
+                             .get("calibration_experiments"))
+
+
 def readout_checks(diag: Mapping) -> dict[str, dict]:
     return {c["check"].split(".", 1)[1]: c for c in diag["checks"] if c["check"].startswith("experiments.")}
 
@@ -230,7 +245,7 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
         why = "no experiment on the channel" + (f" (excluded from calibration: {', '.join(excluded)})"
                                                  if excluded else "")
         return _comp(None, why), False
-    used = {u.get("id") for u in (model_info.get("calibration_experiments") or {}).get("used") or []}
+    used = {u.get("id") for u in calibration_record(model_info).get("used") or []}
     rows, level, contradicted = [], None, False
     for rec in recs:
         chk = checks.get(rec["id"], {})
@@ -280,7 +295,7 @@ def model_entries(name: str, results, model_info: Mapping, channels, uncalibrate
         named = list((sc["values"].get("roi_by_chain") or {})) or list(channels)
         for ch in named:
             out.setdefault(ch, []).append(("stuck-chain-or-competing-modes", sc["detail"]))
-    cal = model_info.get("calibration_experiments")
+    cal = calibration_record(model_info) or None
     ct = signals.calibration_targets_switch_off(cal)
     if ct["fired"]:
         for conv in cal.get("converted") or []:
@@ -421,7 +436,12 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                        entries=[{"id": e, "grade_cap": caps.get(e, (None,))[0], "why": w} for e, w in fired],
                        notes=[{"id": "collinear-channels-swap-a-brand-effect", "grade_cap": None,
                                "why": f"moves with {p}, a pair not flagged under round 2's R3"}
-                              for p in f["unflagged_pairs"]])
+                              for p in f["unflagged_pairs"]]
+                       + ([{"id": "calibration-unknown", "grade_cap": None,
+                            "why": (f"{mi['calibration_unknown'].get('reason')} Graded as calibrated "
+                                    "on the previous export's tests, never as uncalibrated.")}]
+                          if mi.get("calibration_unknown") and not mi.get("calibration_experiments")
+                          else []))
             shared = any(caps.get(e, (None, False))[1] for e, _ in fired)
             comps = {"convergence": conv, "identifiability": ident, "agreement": agree,
                      "experiment": exp, "kb": kb}

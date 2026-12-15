@@ -53,6 +53,9 @@ from .export_common import (
     fit_stats,
     holdout_rows,
     parse_holdout,
+    record_fit_identity,
+    register_export,
+    say,
     stamp_fingerprint,
     stamp_spend_range,
     write_export,
@@ -851,8 +854,10 @@ def main_fit(argv: list[str] | None = None) -> None:
     stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
     stamp_spend_range(args.out, config)
+    record_fit_identity(args.out, model_dir, config)
     print(f"Saved Robyn output to {model_dir}")
     record_run(args.out, engine="robyn", config=config, action="fit")
+    say(register_export(args.out))
 
 
 def main_export(argv: list[str] | None = None) -> None:
@@ -865,9 +870,10 @@ def main_export(argv: list[str] | None = None) -> None:
     from .export_common import carry_forward, read_info
     previous = read_info(args.out)
     _write(raw, job, extras, args)
-    carry_forward(args.out, previous)
+    say(carry_forward(args.out, previous, args.model)[1])
     stamp_carryover(args.out, robyn_carryover(args.model, extras["channel_names"]))
     record_run(args.out, engine="robyn", action="export")
+    say(register_export(args.out))
 
 
 __all__ = ["fit", "extract", "extract_health", "parse_robyn_spec", "parse_robyn_holdout",

@@ -396,3 +396,28 @@ difference 4e-15), which is older than item 15; I didn't trace which
 earlier change moved them. `scripts/affected_tests.py`
 now follows files named by path as well as imports, and is run before
 every commit.
+
+## A change to a shared module runs every test file that imports it
+
+v0.12, sweep item 4. I ran the tests I judged affected (320 passed) and
+CI failed on every platform in one I hadn't picked:
+`tests/test_health.py::test_meridian_reexport_from_a_saved_model_keeps_fit_only_fields`.
+`calibration_experiments` has two forms: a list of the registry tests a
+fit used (older exports, and that test) and a dict with `used` and
+`converted`. Item 4's `calibration_dropped` called `.get` on it, and
+grading's `calibration_record` called `dict()` on it; both assumed the
+dict. Both now go through `export_common.calibration_tests`, which turns
+a list into `{"used": list}`, so a non-empty list counts as calibrated.
+
+The same test asserts that a `--model` re-export keeps the calibration
+record. Its saved model has no fit record, which item 4 treated as
+another fit. A model saved before v0.12 now counts as the same fit when
+the re-export checked its data against the replaced export's
+fingerprint: Meridian's `--config` already refuses different data, and
+the fingerprint is what the fit record would have shown, apart from the
+config hash. Without that check the calibration is still recorded as
+unknown. The test is unchanged and was the fail-first.
+
+The rule: after changing a module other code shares (`export_common`,
+`results`, `grading`, an exporter), grep `tests/` for every file that
+imports it and run them all, with the inventory and the guards.

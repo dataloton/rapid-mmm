@@ -49,7 +49,7 @@ import math
 import os
 import re
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from .errors import InternalError, UserFacingError, UserKeyError, UserValueError
@@ -531,7 +531,9 @@ def records_from_csv(path: str | Path) -> list[dict]:
             out[g.strip()] = float(x)
         return out
 
-    with open(path, newline="", encoding="utf-8") as f:
+    # utf-8-sig: a file saved from Excel as "CSV UTF-8" starts with a
+    # byte-order mark, which plain utf-8 leaves in the first column's name.
+    with open(path, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.DictReader(f))
     if rows and set(CSV_COLUMNS) - set(rows[0]):
         raise UserValueError(
@@ -625,6 +627,25 @@ def calibration_se(est: dict) -> float:
     return math.sqrt(se * se + tau * tau)
 
 
+def spread_note(r: dict) -> str | None:
+    """What a calibration record says about a used test whose estimate has
+    no structural spread, or None when it has one (0 counts: it is recorded).
+
+    ``calibration_se`` then uses the method's standard error alone. That
+    was silent before v0.12, while every calibration is described as
+    sqrt(se^2 + tau^2). The test still calibrates (my decision,
+    2026-12-14): refusing it would drop every hand-registered readout.
+    """
+    key = "interaction" if r["design_type"] == "factorial" else "lift"
+    if (r.get(key) or {}).get("structural_sd") is not None:
+        return None
+    return (f"experiment {r['id']} (revision {r['revision']}) records no structural spread "
+            f"({key}.structural_sd, the placebo check's spread of results where there was no "
+            "test), so it calibrates on its method's standard error alone and may look more "
+            "precise than the test design allows. A test registered from a design with a "
+            "reliability check carries it; for another, add structural_sd to the record.")
+
+
 def _overlaps(start: str, end: str, period: tuple[str, str] | None) -> bool:
     if not period:
         return True
@@ -638,8 +659,9 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
 
     A test matches when its channel(s) are in the model, its weeks lie
     inside the model's data period, and (for a geo model) its geos are the
-    model's. Tests without a lift estimate, or whose two methods disagree,
-    are skipped with a note.
+    model's. Tests without a lift estimate, whose two methods disagree,
+    that only one method read, or whose placebo readout fails its own
+    checks (``placebo_problems``) are skipped with a note.
     """
     out, notes = [], []
     for r in records:
@@ -670,8 +692,34 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
                          "agree; not used (a readout, unless registered by hand as a manual "
                          "decision).")
             continue
+        probs = placebo_problems(r)
+        if probs:
+            notes.append(f"{tag}: its placebo readout (placebo_did) isn't complete: "
+                         + "; and ".join(probs) + ". It isn't used for calibration. To "
+                         "calibrate on it anyway, make that a manual decision: register the "
+                         "result by hand (the estimate without the analysis block), with the "
+                         "reason in its notes.")
+            continue
         out.append(r)
     return out, notes
+
+
+def placebo_problems(r: dict) -> list[str]:
+    """What the placebo readout stored in a record's analysis fails on
+    (``placebo_did.check_problems``); empty when the record holds no such
+    readout or it passes.
+
+    From 0.12 an analysis whose placebo readout fails its own checks isn't
+    registered. A record written before that can hold one, and calibration
+    used it: this screens it out, whichever method's estimate was
+    registered (the readout is one of the two the result rests on). A
+    record entered by hand has no analysis block and isn't screened.
+    """
+    res = ((r.get("analysis") or {}).get("methods") or {}).get("placebo_did")
+    if not res:
+        return []
+    from . import placebo_did
+    return placebo_did.check_problems(res)
 
 
 def _treated_spend(r: dict, channel: str) -> tuple[dict, dict]:
@@ -709,6 +757,32 @@ def lift_rows(r: dict, geo_level: bool, national_x: float | None = None) -> list
     norm = math.sqrt(sum(s * s for s in shares.values()))
     return [{**base, "geo": g, "x": x[g], "delta_x": dx[g], "delta_y": dy_week * s,
              "sigma": sd_week * s / norm} for g, s in shares.items()]
+
+
+def national_note(r: dict, national_x: float | None, why_not: str | None = None) -> str:
+    """What a calibration record says about where a national model's lift
+    row sits on the curve. The record holds only the treated regions'
+    spend; a national curve is in national spend, so the row belongs at the
+    channel's national weekly spend before the test. Before v0.12 no fit
+    passed that figure, and the row sat at the treated regions' spend in
+    silence."""
+    ch = r["channel"]
+    if national_x is not None:
+        return (f"experiment {r['id']}: its lift row sits at {ch}'s national weekly spend "
+                f"before the test ({national_x:,.0f}), with the treated regions' spend change.")
+    x, _ = _treated_spend(r, ch)
+    treated = f"{sum(x.values()):,.0f}"
+    if why_not:
+        # The fit looked for the figure and couldn't read it: the test is
+        # left out, never calibrated at a level known to be wrong.
+        return (f"experiment {r['id']}: {ch}'s national weekly spend before the test isn't "
+                f"known ({why_not}), so the test isn't used: its lift row would sit at the "
+                f"treated regions' own weekly spend ({treated}), a lower point on a national "
+                "curve than the test was run at. Fix the data and fit again.")
+    return (f"experiment {r['id']}: {ch}'s national weekly spend before the test isn't known "
+            f"(none was given), so its lift row sits at the treated regions' own weekly spend "
+            f"({treated}). That is a lower point on a national curve than the test was run "
+            "at: give national_x, or read this calibration with caution.")
 
 
 PLAIN_ROUTE = "lift_over_spend"
@@ -781,7 +855,10 @@ def experiment_test(r: dict) -> dict:
 def calibration_for(engine: str, records: list[dict], channels: list[str],
                     period: tuple[str, str] | None = None, geos: list[str] | None = None,
                     national_x: Mapping[str, float] | None = None,
-                    meridian_plain: bool = False, experiment_likelihood: bool = False) -> dict:
+                    meridian_plain: bool = False, experiment_likelihood: bool = False,
+                    national_x_by_test: Mapping[str, float] | None = None,
+                    national_x_missing: Mapping[str, str] | None = None,
+                    x_notes: bool = True, own_rows: Sequence[str] = ()) -> dict:
     """Everything an engine pulls from the registry, in its own form.
 
     ``engine`` is ``meridian``, ``pymc``, ``hb`` or ``robyn``. Returns
@@ -789,14 +866,33 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
     "notes": [...]}``; ``tests`` are in the shape the engine's own
     ``calibration`` config list takes, or, for hb and PyMC-Marketing with
     ``experiment_likelihood``, its ``experiment_calibration`` list.
+
+    A national model's lift rows take the channel's national weekly spend
+    before the test from ``national_x_by_test`` ({experiment id: spend},
+    which ``calibrate`` reads from the fit's data) or else ``national_x``
+    ({channel: spend}); ``national_x_missing`` ({experiment id: why}) says
+    why the fit's data gave none for a test. For PyMC-Marketing, the one
+    engine whose lift rows use ``x``, a test with such a reason is left
+    out, with a note (its row would sit at a level known to be wrong), and
+    the notes say which spend every other row sits at. ``x_notes`` False
+    switches both off, for a caller that doesn't use the rows
+    (PyMC-Marketing's ROAS mode); ``own_rows`` names tests whose rows the
+    config supplies itself, which are left alone too.
     """
     found, notes = matching(records, channels, period, geos)
     tests, synergy, used = [], [], []
+
+    def use(r):
+        used.append({"id": r["id"], "revision": r["revision"]})
+        note = spread_note(r)
+        if note:
+            notes.append(note)
+
     for r in found:
         if r["design_type"] == "factorial":
             if engine == "hb":
                 synergy.append(synergy_test(r))
-                used.append({"id": r["id"], "revision": r["revision"]})
+                use(r)
             else:
                 notes.append(f"experiment {r['id']} measured the {' x '.join(r['channels'])} "
                              f"interaction; {engine} has no synergy term, so it isn't used.")
@@ -814,9 +910,23 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
             tests.append(experiment_test(r))
         elif engine in ("pymc", "hb", "robyn"):
             geo_level = engine == "hb" or (engine == "pymc" and geos is not None)
-            nx = (national_x or {}).get(r["channel"]) if not geo_level else None
+            nx = None
+            if not geo_level:
+                nx = (national_x_by_test or {}).get(r["id"])
+                if nx is None:
+                    nx = (national_x or {}).get(r["channel"])
+            # Where PyMC-Marketing uses the row's x on a national curve. A
+            # test whose rows the config supplies itself is left alone.
+            national = (engine == "pymc" and not geo_level and x_notes
+                        and r["id"] not in own_rows)
+            why_not = (national_x_missing or {}).get(r["id"])
+            if national and nx is None and why_not:
+                notes.append(national_note(r, None, why_not))
+                continue
             tests += lift_rows(r, geo_level=geo_level, national_x=nx)
+            if national:
+                notes.append(national_note(r, nx))
         else:
             raise InternalError(f"unknown engine {engine!r}")
-        used.append({"id": r["id"], "revision": r["revision"]})
+        use(r)
     return {"tests": tests, "synergy": synergy, "used": used, "notes": notes}

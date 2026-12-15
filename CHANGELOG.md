@@ -351,6 +351,59 @@ have the details. All data in the repo is synthetic.
   looking complete, and the data check's missing-values rule passed.
   The channel is now empty wherever any of its columns is, the check
   blocks, and it names the column the value is missing from.
+- **A test with no structural spread calibrated without saying so.**
+  Every calibration is described as `sqrt(se² + tau²)`, but a registered
+  test whose estimate has no `structural_sd` (its design had no
+  reliability check, or it was registered by hand) was used on its
+  method's standard error alone, and nothing said so. It still
+  calibrates; the fit's calibration record (`calibration_experiments`
+  in `model_info.json`) now carries a note naming the test, for every
+  engine and route. Business E's four readouts are such records.
+- **Meridian's converted prior ignored a test's structural spread.**
+  `calibration_method: "experiment_prediction"` drew the measured lift
+  with the method's standard error, never `sqrt(se² + tau²)`, so a
+  test with a `structural_sd` gave a narrower prior there than its
+  design allows. It now uses the same figure as every other route, and
+  the converted record states `se`, `structural_sd` and
+  `calibration_se`. A record with no `structural_sd` converts exactly
+  as before (business E's committed calibrated export still rebuilds),
+  with the note above. A wider lift can also fail the route's own
+  gate: the ratio must be positive on 90% of draws.
+- **A national PyMC-Marketing model's lift test sat at the treated
+  regions' spend.** A registry record holds the treated regions'
+  weekly spend; a national model's curve is in national spend. The
+  code could take the national figure but no fit ever passed it, so
+  the lift row's `x` was the treated regions' total, a lower point on
+  the curve than the test was run at, with no note. The fit now reads
+  the channel's national weekly spend from its own data (the average
+  of its last 13 on-air weeks before the test starts) and puts the row
+  there. When that can't be read (an empty value in those weeks, no
+  week before the test, or a figure below the record's own treated
+  spend) the test is left out and the calibration record says why; a
+  config that asks for calibration and has no other usable test stops,
+  as it does whenever it finds none. Geo models, hb, Robyn (which doesn't use `x`), the
+  ROAS mode and the in-model route are unchanged. This changes the
+  numbers of a national PyMC-Marketing fit calibrated from the
+  registry; no committed export is one.
+- **The converted prior couldn't read a CSV saved as "CSV UTF-8".**
+  `converted_prior.region_history` opened the weekly data as plain
+  UTF-8, so a file starting with a byte-order mark gave "no column
+  'date'" (a `KeyError`) when the date was the first column. It reads
+  with `utf-8-sig` now, as the other readers on the fit's path do.
+- **An experiments CSV saved as "CSV UTF-8" was refused.**
+  `registry.records_from_csv` read the file as plain UTF-8, so one
+  starting with a byte-order mark was said to be missing its first
+  column. It reads with `utf-8-sig` now.
+- **A placebo readout registered before 0.12 still calibrated.** The
+  fix above keeps a failing placebo readout out of the registry from
+  now on; a record already there kept feeding every engine's next fit.
+  Calibration now reads the readout stored in the record's analysis
+  and skips the test, with the reason, when its false positive check
+  failed, it rests on fewer than 20 effective placebos, or either
+  check is missing, whichever method's estimate was registered. A
+  config that asks for calibration and is left with no usable test
+  stops, as before. A record entered by hand, with no analysis, is
+  still a manual decision and is used.
 
 ## [0.11.3] - 2026-12-13
 

@@ -5,7 +5,9 @@ ROI that Meridian's ROI prior describes. So the uncalibrated fit's own export
 predicts that experiment (``predict_experiment``: the record's region, weeks
 and spend, through the design code's curve and carryover), and the
 channel's ROI draws are scaled draw by draw by measured / predicted, with
-the measured lift drawn from Normal(lift, se). A prior of the chosen
+the measured lift drawn from Normal(lift, sqrt(se^2 + tau^2)): the
+method's se and the record's structural spread, as the registry's
+``calibration_se`` gives it. A prior of the chosen
 family is fitted to the product draws. It is a labelled sensitivity
 ("converted with the uncalibrated fit's own prediction"), never the main
 route: a scale ratio can't fix a shape error in the model's carryover.
@@ -35,6 +37,7 @@ import math
 from pathlib import Path
 
 from .errors import InternalError, UserValueError
+from .registry import calibration_se
 
 LABEL = "sensitivity: converted with the uncalibrated fit's own prediction (R13)"
 TARGET = "experiment_prediction"
@@ -58,7 +61,9 @@ def region_history(weekly_csv: str | Path, channel: str, geos, *, period=None,
     col = f"{channel}_spend"
     tot = mine = 0.0
     on: dict[str, list[float]] = {}
-    with open(weekly_csv, newline="", encoding="utf-8") as f:
+    # utf-8-sig: Excel's "CSV UTF-8" starts with a byte-order mark, which
+    # plain utf-8 leaves in the first column's name.
+    with open(weekly_csv, newline="", encoding="utf-8-sig") as f:
         for row in csv.DictReader(f):
             d = row[date_col]
             if (lo and d < lo) or (hi and d > hi):
@@ -216,7 +221,7 @@ def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
             min_positive_share: float = MIN_POSITIVE_SHARE,
             family: str = DEFAULT_FAMILY) -> dict:
     """The converted prior for one record: ratio_d = measured_d / predicted_d
-    with measured_d ~ Normal(lift, se), times the channel's ROI draw d; a
+    with measured_d ~ Normal(lift, sqrt(se^2 + tau^2)), times the channel's ROI draw d; a
     prior of ``family`` fitted to the positive products (module docstring).
     Refused (ValueError, with the reason) when the ratio is positive on
     fewer than ``min_positive_share`` of draws (a positive prior can't
@@ -234,8 +239,27 @@ def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
     if pred.shape != roi.shape:
         raise InternalError(f"{pred.size} predictions for {roi.size} ROI draws: pair them by draw")
     lift = record["lift"]
+    # The lift's uncertainty is the registry's sqrt(se^2 + tau^2), as on
+    # every other route (v0.12; before, the structural spread was ignored
+    # here). Without a spread it is the method's se itself, not
+    # sqrt(se * se), so an export built before stays exact to rebuild.
+    se, tau = float(lift["se"]), lift.get("structural_sd")
+    if tau is not None:
+        # Registration checks this; a record file edited afterwards isn't
+        # checked again, and a negative spread would widen like a positive one.
+        try:
+            tau = float(tau)
+        except (TypeError, ValueError):
+            tau = math.nan
+        if not (math.isfinite(tau) and tau >= 0):
+            raise UserValueError(
+                what=(f"experiment {record['id']}: lift.structural_sd is "
+                      f"{lift['structural_sd']!r}, not a number of 0 or more."),
+                why="the converted prior draws the measured lift with sqrt(se^2 + structural_sd^2).",
+                next_step="correct structural_sd in the registry record, or remove it.")
+    cal_se = calibration_se({"se": se, "structural_sd": tau}) if tau else se
     rng = np.random.default_rng(seed)
-    measured = rng.normal(float(lift["estimate"]), float(lift["se"]), pred.size)
+    measured = rng.normal(float(lift["estimate"]), cal_se, pred.size)
     with np.errstate(divide="ignore", invalid="ignore"):
         ratio = measured / pred
     pos = np.isfinite(ratio) & (ratio > 0)
@@ -287,9 +311,12 @@ def convert(record: dict, predicted, roi_draws, *, seed: int = 0,
                  "q05_q50_q95": lognormal_quantiles(ln["mu"], ln["sigma"])}
     # The product draws it was fitted to, apart from the prior's own quantiles.
     block["draws_q05_q50_q95"] = q(prior)
+    measured_block = {"estimate": float(lift["estimate"]), "se": se,
+                      "weeks": int(record.get("measured_weeks", record["weeks"]))}
+    if tau is not None:   # stated only when the record has one
+        measured_block.update(structural_sd=float(tau), calibration_se=cal_se)
     return {"experiment": record["id"], "revision": record["revision"], "channel": record["channel"],
-            "measured": {"estimate": float(lift["estimate"]), "se": float(lift["se"]),
-                         "weeks": int(record.get("measured_weeks", record["weeks"]))},
+            "measured": measured_block,
             "predicted": {"mean": round(float(pred.mean()), 2), "q05_q50_q95": q(pred)},
             "ratio": {"q05_q50_q95": q(ratio[pos]), "positive_share": round(share, 4)},
             "roi_before": {"q05_q50_q95": q(roi)},

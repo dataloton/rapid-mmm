@@ -616,9 +616,24 @@ Both now read with `utf-8-sig`. The test feeds one file with and without
 the mark to both and expects identical results. It failed on each reader
 in turn before the fix.
 
-The converted Meridian prior (`converted_prior.py`) reads the weekly CSV
-with `utf-8` too. It is fixed with the calibration changes, which touch
-that file.
+The converted Meridian prior (`converted_prior.region_history`) read the
+weekly CSV with `utf-8` too, and failed the same way (a `KeyError` on the
+date column). Fixed 2026-12-14 with the calibration changes
+(`tests/test_calibration_inputs.py` feeds it one file with and without
+the mark; the marked one failed before).
+
+`registry.records_from_csv` (a CSV of experiments a person may write in
+Excel) was next: with a mark it said the file was missing its first
+column, `id`. Fixed 2026-12-14 (`tests/test_data_templates.py` reads the
+template with and without the mark and expects the same records; the
+marked one failed before).
+
+Still plain `utf-8` after that: `arima_benchmark.py` (the weekly data,
+for 0.12.1), and the readers of files rapid-mmm writes itself
+(`results.py`, `views.py`, `evidence.py`, `export_common.py`), which
+never start with a mark. The lesson: after a
+rule about how a user's file is read, grep every `open(` and
+`read_text(`, not only the readers on the path that failed.
 
 ## A re-export keeps nothing from another fit
 

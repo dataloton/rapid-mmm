@@ -804,10 +804,10 @@ Arguments:
   or fewer than 20 effective placebos) isn't registered either: it
   comes back with `readout_complete: false` and the reason in the
   summary and in `calibration`. When the record already holds a result
-  from an earlier revision, the note says that revision is still used;
-  a placebo readout registered before v0.12 isn't screened again.
-  Calibration also skips any single-method revision already in a
-  registry.
+  from an earlier revision, the note says whether calibration still
+  uses that revision. Calibration also skips any single-method revision
+  already in a registry, and any revision whose stored placebo readout
+  fails the same checks (one registered before v0.12 can).
 - `source`: the new revision's `source` (`real` by default; the example
   below is `simulated`).
 

@@ -978,3 +978,127 @@ Tests: `tests/test_placebo_checks.py` (13 of 14 failed before the fix;
 with the note switched off in memory, the four registration tests fail).
 The stand-in placebo result in `tests/test_experiments.py` now carries
 passing checks, as a real one always does; no assertion changed.
+
+## A missing spread isn't a spread of zero
+
+`registry.calibration_se` returns sqrt(se² + tau²), with
+`tau = float(est.get("structural_sd") or 0.0)`. A record without the field
+therefore calibrated on its method's standard error alone. That is what
+the arithmetic should do, but nothing said it had happened, and the
+module docstrings, the docs and the exports all describe the full
+formula. `analysis.build_record` writes the field only when the design
+carried a reliability check, and a record registered by hand or from a
+CSV has it only if someone typed it. Business E's four readouts have
+none.
+
+I decided (2026-12-14, v0.12) the test still calibrates and the fit's
+calibration record says so: `registry.spread_note` gives one note per
+used test, added in `registry.calibration_for`, so every engine and route
+that goes through it carries the note into `calibration_experiments`. A
+recorded `structural_sd` of 0 gets no note: someone measured it. A test
+that isn't used (out of period, excluded, refused by the engine) gets
+none either.
+
+Tests: `tests/test_calibration_inputs.py` (5 of 8 failed before the fix).
+
+## A second route must call the first route's function
+
+Meridian's converted prior (`converted_prior.convert`) draws the measured
+lift, divides by the uncalibrated fit's prediction and multiplies the ROI
+draws. It drew the lift from Normal(estimate, `lift.se`). Every other
+route (lift rows, ROAS rows, the plain ROI prior, the synergy and
+in-model likelihoods) takes its uncertainty from
+`registry.calibration_se`, which adds the structural spread. So a test
+with a `structural_sd` gave Meridian a narrower prior than the same test
+gave the other engines. It went unnoticed because business E's records,
+the only ones this route has run on, have no `structural_sd`.
+
+Now (2026-12-14, v0.12) `convert` calls `calibration_se`. Two details:
+
+- With no spread (absent, or 0) it passes `se` itself to the draw, not
+  `sqrt(se * se)`, which can differ in the last digit. The committed
+  business E export therefore still rebuilds exactly
+  (`test_the_lognormal_family_still_reproduces_business_es_committed_export`).
+- The converted record's `measured` block states `se`, `structural_sd`
+  and `calibration_se` when the record has a spread, and is unchanged
+  when it has none.
+
+A wider lift can fail the route's own gate. With a spread the size of its
+se, business E's TV go-dark has a positive ratio on 88% of draws, under
+the 90% the route needs (97.5% as registered), and is refused with that
+reason. That is the gate working: I found it because my first test used
+that spread.
+
+Tests: `tests/test_calibration_inputs.py` (6 failed before the fix): a
+record with se 300 and spread 400 gets exactly the prior a record with se
+500 gets, in all three families.
+
+## An argument only tests pass
+
+`registry.lift_rows(r, geo_level, national_x=None)` gives a national model
+one lift row, at "the channel's national weekly spend before the test when
+given, else the treated geos' total". `calibration_for` took a
+`national_x` mapping and handed it down. `calibrate._pull`, the only
+caller outside the tests, never passed one. The test that covered it
+called `calibration_for` directly with `national_x={"tv": 50000}`, so the
+feature looked tested.
+
+The effect: a national PyMC-Marketing fit calibrated from the registry
+told the model "raising weekly spend from the treated regions' total by
+delta_x changes the outcome by delta_y", on a curve whose x axis is
+national spend. That is a lower point than the test was run at. Robyn
+gets the same row and ignores `x` (it reads the window and the spend
+change), hb and geo-level PyMC-Marketing get a row per treated geo, and
+the ROAS and in-model routes don't use `x`.
+
+Now (2026-12-14, v0.12) `calibrate.pull_for_fit` gives the pull the data
+file, the date column and each channel's spend columns when the model is
+PyMC-Marketing without a geo column, and `calibrate.national_levels`
+reads, for each matching test, the channel's average weekly spend over its
+last 13 on-air weeks before the test's start. The definition and what I
+rejected are in [DECISIONS.md](../DECISIONS.md). The calibration record
+says which spend each row sits at. When the figure can't be read (an
+empty value in the weeks used, no week before the test, or a national
+figure below the record's treated spend) the test is left out with the
+reason, and a config that asks for calibration stops. My first version
+kept the row at the treated spend with a note; the review pointed out
+that this calibrates on a level known to be wrong, which a note doesn't
+fix.
+
+Check for the next one: for each optional argument of a function in
+`src/`, find a caller in `src/` that passes it. An argument only tests
+pass is covered and unused at once.
+
+Tests: `tests/test_calibration_inputs.py` (7 of 8 failed before the
+first version of the fix; the tests of leaving a test out, the ROAS and
+in-model routes on a national model, and a row the config supplies itself
+were added after the review).
+
+## A check at registration doesn't cover records already registered
+
+"A check nothing reads isn't a check" (above) made a placebo readout that
+fails its own checks a readout, not a record: it is no longer registered.
+That closed the door for new results only. A registry written by 0.11
+can hold such a record, complete with the failing counts in
+`analysis.methods.placebo_did`, and `registry.matching` handed it to
+every engine as before. I listed this as "not covered" at the time,
+because `registry.py` wasn't mine to change that day.
+
+Now (2026-12-14, v0.12) `registry.placebo_problems` runs
+`placebo_did.check_problems` on the readout stored in a record, and
+`matching` skips the record with the reason when it finds a problem: a
+failed false positive check, fewer than 20 effective placebos, or either
+check missing. It doesn't matter which method's estimate was registered:
+under `differ_in_certainty` that can be CausalPy's, and the placebo
+readout is still one of the two the result rests on. A record entered by
+hand has no analysis block, so it isn't screened: that is the manual
+decision the note tells people to make. `analysis.earlier_result_note`
+asks the same function, so a refused analysis no longer says "calibration
+still uses" a revision that calibration now skips.
+
+The rule for next time: a check added where data is written needs its
+twin where the data is read, or everything written before the check
+passes unexamined.
+
+Tests: `tests/test_calibration_inputs.py` (12 of 14 failed before the
+fix; the test of the earlier-revision wording was written after it).

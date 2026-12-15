@@ -169,6 +169,10 @@ def earlier_result_note(record: Mapping) -> str | None:
         return None
     rev = record.get("revision")
     which = f"revision {rev}" if rev else "the record as it stands"
+    if registry.placebo_problems(dict(record)):
+        return (f"The registry is unchanged: {which} of this test already holds a {kind}, but "
+                "its own placebo readout fails the same checks, so calibration doesn't use it "
+                "either.")
     return (f"The registry is unchanged: {which} of this test already holds a {kind}, and "
             "calibration still uses it unless the record says otherwise. To keep it out, add "
             "exclude_from_calibration (with the reason) to the record.")

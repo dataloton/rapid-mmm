@@ -258,6 +258,47 @@ have the details. All data in the repo is synthetic.
   on those tests, and the tools say "calibration unknown". Every fit and
   re-export also adds its folder to the `models.json` above it, never
   removing an entry, so `models.json` no longer needs writing by hand.
+- **A blocking data finding could raise a grade.** When the data check
+  blocks (repeated or missing weeks, under a year of history, bad values,
+  a channel that never spends), its other checks don't run, so nothing
+  data-based capped the grades: on business C's weekly data with
+  duplicate dates, missing weeks or 12 weeks of history, search's curve
+  grade rose from D to C. A blocking finding now caps every grade at D,
+  with the findings as the reason ("the data check blocks: ..."), listed
+  at the top of `grades_summary.md` and as `data_blocked` in
+  `grades.json`. What would raise it is "fix the data and refit the
+  models", never a test.
+- **The report could describe other data than its models.** It never
+  checked its weekly data. Given business C's weekly file with eight
+  repeated region-weeks, it said revenue "fell 1%" instead of "was flat"
+  and put media spend at 634k instead of 630k, without a word. It also
+  set side by side models that `compare_models` refuses to compare. The
+  report now stops, saying why, when the weekly data aren't the data the
+  models were fitted on, when the models were fitted on different data,
+  or when the weekly data fail a blocking data check. When the models
+  read a preprocessed version of the weekly file, it says to pass that
+  preprocessed file instead.
+- **An export with its calibration record as a list stopped the
+  dashboard.** Older exports record the registry tests a fit used as a
+  list. Loading one, the dashboard's calibration column and register,
+  and the run history all read it as a dict and stopped. They now read
+  both forms: a list counts as calibrated on its tests, with the
+  registry searched.
+- **Slides printed what was missing.** With no currency the cover's
+  line ended in an empty item and labels read "Spend ()" and "CPM ()". A
+  region with no spend showed "nan" for its return, and a readout
+  without its method left the footnote "Readout: .". A value that can't
+  be computed now reads "n/a", as elsewhere in the deck, and a label
+  leaves out the part it doesn't have. A top-10 finding with no grade
+  (media as a whole, the regions, the tests) drew an unexplained "•"
+  chip. It now reads "–", not graded, with a note saying why, and the
+  top 10 draws its footnotes, which it never did.
+- **A calibrated export graded alone skipped a check without saying
+  so.** Graded without the uncalibrated fit its prior was converted
+  from, the check that a prior can't override confounded evidence
+  couldn't run. It is now listed in the grade's notes as not assessed,
+  and it caps the grade at C under the not-assessed rule ("prior check
+  not assessed: ...").
 - **Report claims went beyond their ranges.** A model without draws had
   its single estimate used as its 90% range, so a slide could say "pays
   back" on single estimates, and the pooled scenario ranges narrowed

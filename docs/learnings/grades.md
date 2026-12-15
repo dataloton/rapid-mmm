@@ -516,3 +516,82 @@ changed for the new rule. No threshold, seed or criterion changed:
   `min_ess_bulk`. Status of every committed export, old
 code against new: only `data/pymc_sample` changes, PASS to REVIEW, with
 reasons naming the missing ESS and the missing draw count.
+
+## A blocking data finding caps every grade
+
+v0.12, from the messy-data runs. When `diagnose_data` finds a blocking
+problem in the structure of the data (dates not a week apart, repeated
+region-weeks, missing region-weeks, under a year of history, bad values,
+a channel that never spends), it marks every later check "not
+applicable": no identifiability, collinearity or confounding numbers.
+Grading read the empty checks as nothing found. No channel was flagged
+for lacking spend levels, so no curve grade stepped down, and no
+data-based knowledge-base cap fired.
+
+I graded business C's four exports against a diagnosis config pointing
+at each of `scripts/make_messy_data.py`'s blocking files (seed 20261214,
+generated in a scratch folder). Headline (ROI, curve) per channel:
+
+| Data | TV | Search | Social |
+|---|---|---|---|
+| clean `weekly.csv` | D, D | C, D | C, C |
+| duplicate_dates | D, D | C, C | C, C |
+| missing_weeks | D, D | C, C | C, C |
+| short_history | D, D | C, C | C, C |
+
+Search's curve grade rose from D to C in all four models on all three
+files. Now any check with status "block" caps every grade at D, with
+"the data check blocks: <findings>" as the reason that sets it.
+`grades.json` lists the findings (`data_blocked`), `grades_summary.md`
+lists them before the grades, and identifiability notes that its data part wasn't
+measured. The cap is D, not C: C is the not-assessed cap and would still
+let the curve grade rise. The decision is in DECISIONS.md.
+
+`data_blocked` is written only when there are findings. No committed
+diagnosis blocks, so no committed `grades.json` or summary changes.
+
+Fail-once: the three messy-file cases fail on main's code (search's
+curve is C; TV is already D but has no blocking reason), and the unit
+test fails because `grade_channel` has no `data_blocked` argument. No
+existing test changed.
+
+The blocked cap first had no mapped action, so "what would raise it"
+could read "run a test; not mapped: the data check blocks". A test can't
+lift a grade the data check blocks, so the action is now "fix the data
+and refit the models". When a channel's actions merge, it beats a test,
+the action that otherwise lifts every cap. On the three messy files every
+channel's action, and the whole raise ranking, reads it. Fail-once: on
+the earlier code the merged action was "run a test".
+
+## A check that can't run is listed
+
+v0.12, from the sweep. The KB entry "a prior can't override strong
+confounded evidence" compares a converted-prior fit's ROI with the ROI
+of the uncalibrated fit it was converted from (`grading.model_entries`).
+When a calibrated export was graded without that fit (no
+`uncalibrated` in the manifest or the tool call), the check didn't run
+and the grade said nothing about it.
+
+It is now listed in the KB component's notes for each converted
+channel: `prior-cant-override-confounded-evidence`, "not assessed:
+graded without the uncalibrated fit …", with no cap, as
+`calibration-unknown` is listed. Every committed manifest pairs its
+converted export (business E's `meridian_calibrated` with
+`meridian_fit`), so no committed grade changes.
+
+Open: whether a check that can't run should also cap, as a not-assessed
+component does. If the check had run and fired, it would cap at D.
+`tests/test_grading_unpaired_calibration.py` fails without the note
+and checks that a paired export lists nothing.
+
+Settled 2026-12-15: it caps, under the not-assessed rule. The check is
+about the prior, so it caps where identifiability's prior part does when
+that can't be assessed: C (`NOT_ASSESSED_CAP["prior_check"]`). The
+reason is "prior check not assessed: graded without the uncalibrated
+fit …". The note stays, because it names the KB entry. D, the level the
+check gives when it runs and fires, was not used: the not-assessed rule
+caps where weak measured evidence would, not where the worst finding
+would. The rule doesn't apply to a paired export. Business E's unpaired
+`meridian_calibrated` TV was D already, so the cap appears there under
+"also limited by". Fail-once: with only the constant added to the earlier
+code, the cap test finds no reason (`[]`).

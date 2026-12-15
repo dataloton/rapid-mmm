@@ -247,7 +247,7 @@
    "data": {
     "findings": [
      {
-      "grade": null,
+      "grade": "–",
       "head": "Media drove 16%–22% of revenue, 1.89–2.65 per $1 across three models.",
       "sub": "Around profit breakeven at a 40% margin.",
       "n": "01"
@@ -289,19 +289,19 @@
       "n": "07"
      },
      {
-      "grade": null,
+      "grade": "–",
       "head": "Media's share of revenue is similar in every region (21%–22%).",
       "sub": "National decisions lose little by ignoring regions. From the Hierarchical Bayesian model, the one with regions.",
       "n": "08"
      },
      {
-      "grade": null,
+      "grade": "–",
       "head": "Streaming video, TV and online video move together (weekly spend correlation above 0.8).",
       "sub": "Flighting them apart is the cheapest way to sharpen all three.",
       "n": "09"
      },
      {
-      "grade": null,
+      "grade": "–",
       "head": "Of four tests run, one is used as evidence; three were set aside.",
       "sub": "The TV test is the one the grades use; the experiments register in the appendix says why the others were set aside.",
       "n": "10"
@@ -313,7 +313,9 @@
     ],
     "page": "5"
    },
-   "footnotes": [],
+   "footnotes": [
+    "–: not graded. These findings are about media as a whole, the regions or the tests, not one channel, so they carry no evidence grade."
+   ],
    "banner": null,
    "dark": false
   },

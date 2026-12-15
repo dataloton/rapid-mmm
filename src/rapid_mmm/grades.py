@@ -344,8 +344,16 @@ def wmape_check(holdout: float, in_sample: float) -> dict:
 # consistent readout. Identifiability's prior part: C (a contraction of
 # 0.05-0.2). The predictive check: C, where a failed check caps.
 HEALTH_UNKNOWN = "the model's health is unknown"
+# v0.12: the prior-overridden check (a calibrated fit graded without the
+# fit its prior was converted from) is a prior check too, so it caps where
+# identifiability's prior part does: C.
 NOT_ASSESSED_CAP = {"agreement": "C", "convergence": "C", "experiment": "B",
-                    "prior_part": "C", "predictive_check": "C"}
+                    "prior_part": "C", "predictive_check": "C", "prior_check": "C"}
+PRIOR_CHECK_NOT_ASSESSED = "prior check not assessed"
+# v0.12: when diagnose_data blocks, its other checks are "not applicable",
+# so nothing data-based can fire; the blocking findings cap every grade at
+# D (the verdict is "not ready"), with the findings after the colon.
+DATA_BLOCKED = "the data check blocks"
 
 
 def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = False,
@@ -354,17 +362,23 @@ def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = 
                   health_unknown: bool = False,
                   curve_identifiable: bool = True,
                   not_assessed_why: Mapping[str, str] | None = None,
-                  predictive_check_not_assessed: str | None = None) -> dict:
+                  predictive_check_not_assessed: str | None = None,
+                  prior_check_not_assessed: str | None = None,
+                  data_blocked: str | None = None) -> dict:
     """Weakest link over the assessed components, then the caps, then the
     curve grade. Returns the ROI grade, the curve grade and what set them.
     A component that isn't assessed never raises a grade: it caps it at
-    NOT_ASSESSED_CAP, with "<component> not assessed: <why>" as the reason."""
+    NOT_ASSESSED_CAP, with "<component> not assessed: <why>" as the reason.
+    ``prior_check_not_assessed``: why the prior-overridden check couldn't
+    run on a calibrated fit (C).
+    ``data_blocked``: diagnose_data's blocking findings, which cap at D."""
     why = not_assessed_why or {}
     assessed = {k: g for k, g in components.items() if g is not None}
     grade = worst(assessed.values()) or "A"
     set_by = [k for k, g in assessed.items() if g == grade] or ["no component assessed"]
     caps = []
     rules = [
+        (data_blocked is not None, "D", f"{DATA_BLOCKED}: {data_blocked}"),
         (contradicted, "D", "a validated experiment contradicts the model"),
         (shared_blind_spot, "C", "a shared blind spot"),
         (components.get("experiment") is None, NOT_ASSESSED_CAP["experiment"], "no experiment backing"),
@@ -376,6 +390,8 @@ def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = 
         (ppc_failed, "C", "the predictive check failed"),
         (predictive_check_not_assessed is not None and not ppc_failed, NOT_ASSESSED_CAP["predictive_check"],
          f"predictive check not assessed: {predictive_check_not_assessed}"),
+        (prior_check_not_assessed is not None, NOT_ASSESSED_CAP["prior_check"],
+         f"{PRIOR_CHECK_NOT_ASSESSED}: {prior_check_not_assessed}"),
         (robyn, "C", "Robyn"),
         (health_failed, "D", "the model failed health"),
         # v0.12: health that can't be judged is not healthy either.
@@ -420,16 +436,22 @@ ACTION_TEST = "run a test"
 ACTION_PROXY = f"add a demand proxy, or {ACTION_TEST}"
 ACTION_VARIATION = f"more spend variation, or {ACTION_TEST}"
 ACTION_FLIGHTS = f"run flights in off-peak weeks, or {ACTION_TEST}"
+# v0.12: the one action that isn't "or run a test". No test can lift a
+# grade the data check blocks: the data must be fixed first.
+ACTION_FIX_DATA = "fix the data and refit the models"
 FLIGHTED = "flighted-channels-run-in-high-weeks"
 
 
 def merge_actions(actions: Iterable[str | None]) -> str | None:
     """One action for a channel: the mapped action when every binding cap
     maps to the same one, otherwise a test, the one action that lifts them
-    all. None when nothing is mapped."""
+    all. None when nothing is mapped. Blocked data comes first: while the
+    data check blocks, fixing the data is the action, never a test."""
     distinct = list(dict.fromkeys(a for a in actions if a))
     if not distinct:
         return None
+    if ACTION_FIX_DATA in distinct:
+        return ACTION_FIX_DATA
     return distinct[0] if len(distinct) == 1 else ACTION_TEST
 
 
@@ -441,7 +463,9 @@ def binding_actions(unit: Mapping) -> list[dict]:
     out = []
     for why in unit.get("set_by") or []:
         action, reason = None, why
-        if why == "no experiment backing":
+        if why.startswith(DATA_BLOCKED + ": "):
+            action, reason = ACTION_FIX_DATA, DATA_BLOCKED
+        elif why == "no experiment backing":
             action = ACTION_TEST
         elif why == "a shared blind spot":
             action = ACTION_PROXY
@@ -558,6 +582,14 @@ CLIENT_WORDS_BY_PREFIX = {
     # preprocessed, derived or different file (grading's left_out reasons).
     "agreement not assessed: ": ("This model was fitted on a differently prepared version of the data, so "
                                  "it wasn't compared with the others."),
+    # v0.12: the rest names why the check couldn't run (drafted for approval).
+    PRIOR_CHECK_NOT_ASSESSED + ": ": ("This model was calibrated with a test result, but the version "
+                                      "fitted without it wasn't available, so we couldn't check "
+                                      "whether the test changed the estimate."),
+    # v0.12 messy-data fix (approved 2026-12-15).
+    DATA_BLOCKED + ": ": ("The data failed a basic check (such as repeated or missing weeks, or too short "
+                          "a history), so no result can be relied on until the data are fixed and the "
+                          "models refitted."),
 }
 
 
@@ -594,8 +626,12 @@ def summary_markdown(g: Mapping) -> str:
     data: grades_summary.md is this text, and the grades tool returns it."""
     head = g.get("headline") or {}
     lines = [f"# Evidence grades: {g.get('dataset', '')}", "",
-             f"Rules: {g.get('rules', '')}. Grades never read the truth.", "",
-             "## Headline per channel", "",
+             f"Rules: {g.get('rules', '')}. Grades never read the truth.", ""]
+    if g.get("data_blocked"):
+        lines += ["## The data check blocks", "",
+                  "Every grade is capped at D until these are fixed and the models refitted:", ""]
+        lines += [f"- {b['finding']}" for b in g["data_blocked"]] + [""]
+    lines += ["## Headline per channel", "",
              "The lowest grade over the models that pass health "
              f"({', '.join(g.get('healthy_models') or []) or 'none'}).", "",
              f"| Channel | ROI grade | Curve grade | {SET_BY_LABEL.capitalize()} | What would raise it |",

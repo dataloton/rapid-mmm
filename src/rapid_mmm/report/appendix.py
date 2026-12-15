@@ -1273,7 +1273,7 @@ def effectiveness(f: Facts) -> Slide | None:
     head = (f"{f.lows(dear, cap=True)} buy the most expensive impressions; " + " and ".join(parts) + ".")
     cx = max(cpm.values()) * 1.1
     rx = max(rpm.values()) * 1.1
-    p1 = {"title": f"COST PER 1,000 IMPRESSIONS ({f.inp.currency})",
+    p1 = {"title": f"COST PER 1,000 IMPRESSIONS{fmt.unit(f.inp.currency)}",
           "rows": [{"label": f.lab(c), "value": cpm[c], "text": fmt.ratio(cpm[c]), "colour": "#94A3B8"} for c in order],
           "xmax": cx, "label_w": 190, "text_w": 70}
     p2 = {"title": "REVENUE PER 1,000 IMPRESSIONS (middle model)",
@@ -1299,7 +1299,7 @@ def vendors(f: Facts) -> Slide | None:
     head = (f"{fmt.count_word(len(top)).capitalize()} of {n} vendor-channel buys carry {fmt.pct(share)} of spend; "
             "returns are measured by channel, so vendor choices should be tested, not ranked from these models.")
     cols = [{"label": "Vendor", "w": 0.27}, {"label": "Channel", "w": 0.22}, {"label": "Spend", "w": 0.12, "align": "end"},
-            {"label": "Share of media", "w": 0.14, "align": "end"}, {"label": f"CPM ({f.inp.currency})", "w": 0.13, "align": "end"},
+            {"label": "Share of media", "w": 0.14, "align": "end"}, {"label": f"CPM{fmt.unit(f.inp.currency)}", "w": 0.13, "align": "end"},
             {"label": "Channel grade", "w": 0.12}]
     rows = []
     for (v, c), r in top.iterrows():

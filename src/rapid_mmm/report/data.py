@@ -298,6 +298,9 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         weekly = pd.read_csv(io.StringIO(rt(root / run["weekly_data"])),
                              parse_dates=[run.get("date_column", "date")])
     config = opt("config", rj)
+    check_same_data(run, root, models)
+    if weekly is not None and config:
+        check_weekly_data(run["weekly_data"], weekly, config, run.get("date_column", "date"))
     validation = None
     if run.get("driver_validation") and (root / run["driver_validation"]).exists():
         validation = rj(root / run["driver_validation"])
@@ -315,6 +318,103 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
                  weekly, config, validation, media, period, left_health, all_health)
     inp.region_pages   # a bad value stops here, not after the slides are built
     return inp
+
+
+def check_same_data(run: dict, root: Path, models: dict[str, ModelStats]) -> None:
+    """v0.12: the report sets its models side by side and takes figures from
+    the weekly data, so, as compare_models and grading do, it stops when the
+    models were fitted on different data, or when the weekly data isn't the
+    data they were fitted on. A model fitted on a checked preprocessing of
+    another's file is left out of both checks, as compare_models leaves it
+    out of its comparison."""
+    from ..compare import data_files, derivation_notes, preprocessed, same_data_fingerprint
+    from ..export_common import data_fingerprint
+
+    results = {k: m.results for k, m in models.items()}
+    left = preprocessed(results)
+    pooled = {k: r for k, r in results.items() if k not in left}
+    split = data_files(pooled) if len(pooled) > 1 else None
+    if split:
+        raise UserValueError(
+            what=("the run's models were fitted on different data: "
+                  + "; ".join(f"{f}: {', '.join(ms)}" for f, ms in split.items()) + "."
+                  + "".join(f" {line}" for line in derivation_notes(pooled))),
+            why=("the report sets the models' results side by side (the cross-check and the ranges "
+                 "across models), which only means something when they read the same data."),
+            next_step=("list models fitted on one data file in the run file, or refit one of them on "
+                       "the other's data."))
+    if not run.get("weekly_data"):
+        return
+    weekly = data_fingerprint(root / run["weekly_data"])
+    other = {}
+    for k, r in pooled.items():
+        fp = same_data_fingerprint(r) or {}
+        # The file the model read, or the source of its checked derivation:
+        # weekly data matching either is the model's data.
+        read = (r.data_fingerprint or {}).get("sha256")
+        if fp.get("sha256") and weekly["sha256"] not in (fp["sha256"], read):
+            name = fp.get("file") or "another file"
+            other[k] = name + (f" (another version, {fp['sha256'][:12]})" if name == weekly["file"] else "")
+    if other:
+        # A model fitted on a checked preprocessing of this very file: the
+        # report can't yet trace it back (0.12.1), so it asks for the
+        # preprocessed file the model read.
+        prepared = {k: (pooled[k].data_fingerprint or {}).get("file") or "its preprocessed file"
+                    for k in other
+                    if (p := pooled[k].data_preprocessing) is not None and p.checked
+                    and p.derived_from.get("sha256") == weekly["sha256"]}
+        raise UserValueError(
+            what=(f"the run file's weekly_data ({weekly['file']}) isn't the data the models were fitted on: "
+                  + "; ".join(f"{k} was fitted on {f}" for k, f in other.items()) + "."),
+            why=("the report's spend, revenue and year-on-year figures come from the weekly data, so they "
+                 "would describe other data than the models' results."
+                 + (f" {', '.join(prepared)} read a preprocessed version of {weekly['file']}, and the report "
+                    "can't yet take its figures from the file it was prepared from." if prepared else "")),
+            next_step=((f"pass the preprocessed weekly file the models were fitted on "
+                        f"({', '.join(sorted(set(prepared.values())))}) as weekly_data in the run file, "
+                        "with the config that describes it." if len(prepared) == len(other) else "")
+                       or ("name the data file the models were fitted on as weekly_data in the run file, or "
+                           "refit the models on this file.")))
+
+
+def check_weekly_data(name: str, weekly, config: dict, date_column: str = "date") -> None:
+    """v0.12: diagnose_data's structure checks on the weekly data the report
+    reads. A blocking finding (repeated or missing weeks, under a year of
+    history, bad values, a channel that never spends) stops the report:
+    every figure taken from the weekly data would be off without a word.
+    Numbers written as text stop it the way the data check does."""
+    from .. import number_columns
+    from ..diagnose import checks as ck
+
+    cfg = dict(config)
+    if "coord_to_columns" in cfg:                       # a Meridian config
+        cc = cfg["coord_to_columns"]
+        cfg.update(date_column=cc.get("time"), geo_column=cc.get("geo"), target_column=cc.get("kpi"),
+                   channel_columns=cfg.get("media_spend_to_channel") or cc.get("media_spend") or [],
+                   control_columns=cc.get("controls") or [])
+    date, outcome = cfg.get("date_column") or date_column, cfg.get("target_column")
+    shown = Path(name).name
+    missing = [c for c in (date, outcome) if c not in weekly.columns]
+    if missing:     # the checks can't run, so the report doesn't build on unchecked data (v0.12)
+        raise UserValueError(
+            what=(f"the weekly data ({shown}) has no {' or '.join(repr(c) for c in missing)} column, "
+                  "which the run's config names."),
+            why="the report checks the weekly data before using it, and can't without its date and outcome.",
+            next_step="name the config the models were fitted with, and the data file it describes, in the run file.")
+    channels = [c for c in (cfg.get("channel_columns") or []) if c in weekly.columns]
+    number_columns.check_frame(shown, weekly, [outcome, *channels])
+    geo = cfg.get("geo_column") if cfg.get("geo_column") in weekly.columns else None
+    df = weekly if geo else weekly.assign(_national="national")   # national data: one row a week
+    p = ck.Panel(df=df, date=date, geo=geo or "_national", outcome=outcome, channels=channels,
+                 controls=[c for c in (cfg.get("control_columns") or []) if c in weekly.columns])
+    blocks = [c for c in ck.structure(p) if c["status"] == "block"]
+    if blocks:
+        raise UserValueError(
+            what=f"the weekly data ({shown}) fails the data check: " + " ".join(c["finding"] for c in blocks),
+            why=("every figure the report takes from the weekly data (spend, revenue, growth, the weeks "
+                 "counted) would be off without a word, and models fitted on it can't be relied on."),
+            next_step=("fix the data (diagnose_data lists each problem), refit the models on the fixed "
+                       "file, and build the report again."))
 
 
 def _grades_export(p: str, grades_dir: Path) -> Path | None:

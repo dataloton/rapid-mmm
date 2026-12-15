@@ -164,3 +164,146 @@ change. The wording now lives in `compare` (`named_verdict`,
 `agreement_tag`, `agreement_clause`), shared with the dashboard's
 Channels tab, and raises on a verdict it has no words for. The Compare
 tab, the grades' reason and A7b are plan item 7.
+
+## The report checks its data before it builds
+
+v0.12, from the messy-data runs. The report read whatever weekly file
+the run named and never checked it. I built business C's current run
+(`report_2026-12-14.json`) with its weekly data replaced by
+`scripts/make_messy_data.py`'s duplicate_dates file (eight region-weeks
+repeated, seed 20261214) and compared every slide text with the clean
+build:
+
+- "Revenue was flat" became "Revenue fell 1%" (the 52 weeks to June
+  2025 against the 52 weeks to June 2026);
+- media spend in the earlier year went from 630k to 634k, in the spend
+  slide's headline and in two figures;
+- the seasonality slide said the yearly shape "changes from year to
+  year" instead of following the same shape (lowest correlation 0.78
+  against 0.81).
+
+Nothing said the data were off. The report also set models side by side
+without the same-data check `compare_models` refuses on.
+
+`report.data.load` now stops in three cases, each with what is wrong
+and what to do:
+
+1. The healthy models were fitted on different data (`compare.data_files`).
+2. The weekly data aren't the file the models were fitted on: its
+   fingerprint against each model's recorded one, or a checked
+   derivation's source. This is what catches the case above, where the
+   models were fitted on the clean file.
+3. The weekly data fail a blocking structure check, the same
+   `diagnose.checks.structure` rules `diagnose_data` runs. This catches
+   models fitted on the messy file itself.
+
+A fit on a checked preprocessing of another's file (business D's
+Meridian 11C) is left out of both same-data checks, as `compare_models`
+leaves it out. A weekly file without the config's date or outcome
+column stops the report too, rather than skip the checks. C, D and E's
+committed runs pass all three; sample A names no weekly data, so only
+the first applies to it.
+
+Fail-once: six of the eleven tests fail on main's code (it builds
+without a word); the other five check the fixture and that committed
+runs still load.
+
+A run of a preprocessed fit alone, such as business D's Meridian 11C in
+a run naming D's `weekly.csv`, is refused. 11C isn't left out there,
+because no other model's file is its source. The report can't yet take
+figures from the file the input was prepared from; that is 0.12.1 work.
+Until then, the refusal says which model read a preprocessed version of
+the weekly file and tells the user to "pass the preprocessed weekly
+file the models were fitted on (meridian_weekly.csv) as weekly_data in
+the run file, with the config that describes it". The test follows that
+advice and the report builds. On the earlier code the refusal gave the
+generic "name the data file … or refit".
+
+Every refusal from these checks now passes a three-part check: the
+labelled lines "What happened", "Why" and "What to do", each a sentence
+ending in a full stop. All four already did, because `UserValueError`
+requires the three parts. The check was shown to fail on a message
+missing "What to do" and on a part with no full stop.
+
+On the full report, 11C sits on the cross-check slide ("MODELS
+CROSS-CHECKED"). Its data note there says Meridian's input "was prepared
+from the same data with these changes: …", and
+`test_the_engine_comparison_slide_names_a_derived_or_preprocessed_input`
+holds that.
+
+## Missing inputs never reach a slide
+
+v0.12, from the sweep. Slides printed what they were missing:
+
+- with no currency in the run or the exports, the cover's line ended in
+  an empty item (" · ") and labels read "Spend over the period ()",
+  "COST PER 1,000 IMPRESSIONS ()" and "CPM ()"; the spend footnote read
+  "Spend in , from …";
+- a region with no spend has no return (it divides by zero), shown as
+  "nan";
+- a readout without its method left the footnote "Readout: .".
+
+Now `fmt` turns a value that can't be computed into "n/a", the deck's
+existing word for it, in every number format and range (the code
+review found `times` and `dollars_or_cents` missed at first). The
+competitors' spend sentence is left out when the ratio can't be
+computed. `fmt.unit`
+leaves the currency out of a label when there is none. The footnotes
+leave out what they lack.
+
+`tests/test_report_text_gaps.py` builds business E's deck with no
+currency and no readout methods, and scans every slide text for "()",
+"None", "nan", "Readout: ." and empty separators. It failed on five
+texts before the fix. Business D's run names no currency, so its slide
+snapshot (`tests/data/report/business_d.json`) had recorded three of
+them. I regenerated it with `UPDATE_REPORT_SNAPSHOTS=1`, and only those
+three texts changed.
+
+A registered test always has its length: the registry refuses a record
+without `weeks`, and the experiment slide reads it directly, so the
+sweep's "None weeks" only follows a hand-edited record and wasn't
+changed. A grade of None still draws as "•" on a chip; what it should
+say is open.
+
+The "nan" region is tested end to end too
+(`test_a_region_where_a_channel_never_spends_reads_n_a_end_to_end`),
+not only through `fmt`. It builds business E's whole deck with CRM never
+spending in the first region and that region's CRM return recorded as
+NaN, as an export records a return it can't compute. A6's heatmap cell
+reads "n/a" and no text on any slide reads "nan" or "inf". On the code
+before the fix the cell read "nan".
+
+Settled 2026-12-15: a grade of None reads "not graded", as a channel
+without a grade does since the Sweep 2 fix. Only the top 10 passed None:
+its findings that aren't one channel's claim (media's share of revenue,
+the regions, channels that move together, the tests). They now carry
+`rules.NOT_GRADED`, drawn as a grey "–" chip, and `layout.chip` draws
+None the same way. The slide explains the chip:
+- in a run without grades, with the Sweep 2 note;
+- in a graded run, with "–: not graded. These findings are about media
+  as a whole, the regions or the tests, not one channel, so they carry
+  no evidence grade." (a draft for approval).
+
+A channel finding can be "–" in a graded run too, when no model passes
+for that channel. The code review found that the finding note then
+explained that chip with the wrong reason. The top 10 now adds the
+channel note as well whenever a channel finding is "–"
+(`test_a_channel_without_a_grade_in_a_graded_run_gets_the_channel_note`;
+on the earlier version it got only the finding note).
+
+`draw_top10` never drew footnotes, so sample A's and business C's
+earlier runs had the Sweep 2 note in the slide data but not on the
+slide. It now draws them under the findings: business E's ten findings
+and the note end at y = 661 of 848.
+
+Test changes:
+- `test_a_graded_run_shows_its_grades` used to assert that no slide of
+  a graded run shows "–". It now leaves out the top 10's non-channel
+  findings, because they have no grade to show, and checks the top 10's
+  note.
+- The five report snapshots were regenerated
+  (`UPDATE_REPORT_SNAPSHOTS=1`). They change in 10 top-10 grades
+  (null → "–") and in the note on the three graded runs (C, D, E).
+
+Fail-once: on the earlier code the new test finds None grades in all
+five runs. With only the old `draw.py`, sample A's note isn't drawn.

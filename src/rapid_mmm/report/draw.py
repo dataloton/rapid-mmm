@@ -227,6 +227,9 @@ def draw_top10(c: Canvas, s: Slide, top: float):
             b = c.para(tx, b + 2, colw - (tx - x), fnd["sub"], 15, "r", MUTED, lh=1.35)
             hs.append(b - y)
         y += max(hs) + 14
+    # v0.12: the "–" note was in the slide's data but never drawn here.
+    if s.footnotes:
+        c.para(L, y + 4, CW, " ".join(s.footnotes), 15, "r", MUTED, lh=1.4)
 
 
 def _bars(c: Canvas, x, y, w, h, panel):

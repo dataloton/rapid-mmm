@@ -1102,3 +1102,28 @@ passes unexamined.
 
 Tests: `tests/test_calibration_inputs.py` (12 of 14 failed before the
 fix; the test of the earlier-revision wording was written after it).
+
+## A field with two forms has one reader
+
+v0.12. `calibration_experiments` in `model_info.json` is a list of the
+registry tests a fit used in older exports, and a dict (`used`,
+`notes`, `registry`, `converted`) in newer ones. An earlier v0.12 fix
+made grading and the carry-forward read it through
+`export_common.calibration_tests`. Four readers still called `.get` on
+it and stopped on a list:
+
+- `calibrate.converted_channels`, when any export loads;
+- `dashboard.calibration_payload`, the Channels tab's calibration column;
+- `dashboard.register_payload`, the register's "calibrated" column;
+- `history.build_record`, the run history.
+
+A list now counts as the tests used, with the registry searched, so the
+dashboard says "calibrated by …" for those channels, never "calibration
+off".
+`tests/test_calibration_list_form.py` writes business E's
+`pymc_likelihood` export with its record as a list. Each of its three
+tests failed before the fix: the load first, then the dashboard at the
+calibration column, then the history.
+
+When a field has two forms, grep for every reader of it, not only those
+in the change at hand.

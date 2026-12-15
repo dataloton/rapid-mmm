@@ -449,6 +449,46 @@ def test_a_run_without_grades_says_not_graded_and_shows_no_grade(reports, name):
     assert flagged, name
 
 
+@pytest.mark.parametrize("name", list(RUNS))
+def test_a_finding_without_a_grade_reads_not_graded_and_says_why(reports, name):
+    """v0.12: a top-10 finding that isn't one channel's claim (media as a
+    whole, the regions, the tests) has no grade. Its chip drew an
+    unexplained "•"; it is now "–" (not graded), and the note that explains
+    it is drawn on the slide."""
+    from rapid_mmm.report.draw import lay_out
+    from rapid_mmm.report.layout import Canvas
+
+    (s,) = [s for s in reports[name].slides if s.kind == "top10"]
+    grades_ = [x["grade"] for x in s.data["findings"]]
+    assert None not in grades_ and rules.NOT_GRADED in grades_, (name, grades_)
+    graded = any(g != rules.NOT_GRADED for g in grades_)
+    note = rules.NOT_GRADED_FINDING_NOTE if graded else rules.NOT_GRADED_NOTE
+    assert s.footnotes == [note], (name, s.footnotes)
+    prims = [p for p in lay_out(s) if p["t"] == "text"]
+    chips = [p["s"] for p in prims if p["fill"] == "#FFFFFF" and p["w"] == "xb"]    # chip labels
+    assert chips == grades_, (name, chips)
+    drawn = " ".join(p["s"] for p in prims)
+    assert "•" not in drawn
+    assert "carry no evidence grade" in drawn if graded else "no evidence grades for these channels" in drawn
+    c = Canvas()
+    c.chip(0, 0, None)
+    assert [p["s"] for p in c.prims if p["t"] == "text"] == [rules.NOT_GRADED]
+
+
+def test_a_channel_without_a_grade_in_a_graded_run_gets_the_channel_note():
+    """In a graded run a channel can still have no grade (no model passes for
+    it). Its top-10 chip is "–" too, and the slide explains it with the
+    channel note, not only the note for findings about media as a whole."""
+    from rapid_mmm.report import business
+
+    inp = rdata.load(ROOT / RUNS["business_c"])
+    inp.grades = json.loads(json.dumps(inp.grades))
+    for h in inp.grades["headline"].values():
+        h.update(roi_grade=None, curve_grade=None, note="no model passes health")
+    (s,) = [s for s in business.build(inp)[0] if s.kind == "top10"]
+    assert s.footnotes == [rules.NOT_GRADED_FINDING_NOTE, rules.NOT_GRADED_NOTE], s.footnotes
+
+
 def test_a_grades_file_for_other_models_stops_the_report(tmp_path):
     """v0.12: a run's grades must grade the run's own exports. Business C's
     grades with hb_before in place of the tuned refit stop the build, naming
@@ -519,9 +559,15 @@ def test_a_deep_dives_grade_chip_never_overlaps_the_next_heading(reports, name):
 
 
 def test_a_graded_run_shows_its_grades(reports):
-    """The graded current run of business C shows letters, never the "–" mark."""
-    marks = {m for s in reports["business_c"].slides for m in _grade_marks(s.data)}
+    """The graded current run of business C shows letters, never the "–" mark,
+    except on the top 10's findings that aren't one channel's claim (media as a
+    whole, the regions, the tests), which have no grade to show (v0.12)."""
+    slides = reports["business_c"].slides
+    marks = {m for s in slides if s.kind != "top10" for m in _grade_marks(s.data)}
     assert marks and rules.NOT_GRADED not in marks and marks <= set("ABCD"), marks
+    (top,) = [s for s in slides if s.kind == "top10"]
+    assert set(_grade_marks(top.data)) - {rules.NOT_GRADED} <= set("ABCD")
+    assert top.footnotes == [rules.NOT_GRADED_FINDING_NOTE]
 
 
 # ---------- report claims (v0.12 item 3) ----------

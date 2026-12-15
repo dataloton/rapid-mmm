@@ -356,6 +356,10 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
     agreeing = [m for m in healthy if m not in left_out]   # who agreement compares
     swaps = swap_pairs(diag, info)
     flags = data_flags(diag, swaps)
+    # v0.12: a blocking data finding leaves the other data checks "not
+    # applicable", so nothing data-based fires; the findings cap every grade.
+    blocked = [c for c in diag["checks"] if c["status"] == "block"]
+    blocked_why = "; ".join(c["finding"].rstrip(".") for c in blocked) or None
     boot: dict = {}            # (model, channel) -> resampled (roi grades, curve grades)
 
     out_models: dict = {}
@@ -399,7 +403,9 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                           + "; prior sensitivity not run",
                           on_air_share=f["on_air_share"], within_geo_cv=f["within_geo_cv"], pairs=f["pairs"],
                           data_part=data_lv, prior_part=prior,
-                          notes=[prior["wider_than_prior"]] if prior.get("wider_than_prior") else [])
+                          notes=([prior["wider_than_prior"]] if prior.get("wider_than_prior") else [])
+                          + ([f"data part not measured: {grades.DATA_BLOCKED}, so its identifiability "
+                              "checks weren't run"] if blocked_why else []))
             if m in left_out:
                 agree = _comp(None, left_out[m])
             elif m in agreeing and len(agreeing) >= 2:
@@ -430,6 +436,13 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                     rec = next((x for x in records if x["id"] == rid), {})
                     if rec.get("channel") == ch and "experiment-readout-confounded" in (c.get("entries") or []):
                         fired.append(("experiment-readout-confounded", f"readout {rid} flagged"))
+            # Why the prior-overridden check can't run, or None: one value for
+            # the KB note and the not-assessed cap (v0.12).
+            prior_na = ("graded without the uncalibrated fit this export's prior was converted from, "
+                        "so whether the prior moved the estimate wasn't checked"
+                        if unc is None and ch in {c.get("channel") for c in
+                                                  (calibration_record(mi) or {}).get("converted") or []}
+                        else None)
             kb_caps = [caps[e][0] for e, _ in fired if caps.get(e, (None,))[0]]
             kb = _comp(grades.kb_level(kb_caps), "lowest grade_cap among the entries firing" if kb_caps
                        else "no capping entry fires",
@@ -441,13 +454,16 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                             "why": (f"{mi['calibration_unknown'].get('reason')} Graded as calibrated "
                                     "on the previous export's tests, never as uncalibrated.")}]
                           if mi.get("calibration_unknown") and not mi.get("calibration_experiments")
-                          else []))
+                          else [])
+                       # Graded without the fit its prior was converted from, the
+                       # prior-overridden check can't run: say so (v0.12).
+                       + ([{"id": "prior-cant-override-confounded-evidence", "grade_cap": None,
+                            "why": f"not assessed: {prior_na}"}] if prior_na else []))
             shared = any(caps.get(e, (None, False))[1] for e, _ in fired)
             comps = {"convergence": conv, "identifiability": ident, "agreement": agree,
                      "experiment": exp, "kb": kb}
-
             def grade_with(ident_level, comps=comps, shared=shared, contradicted=contradicted,
-                           robyn=robyn, hf=hf, f=f):
+                           robyn=robyn, hf=hf, f=f, prior_na=prior_na):
                 lv = {k: c["level"] for k, c in comps.items()}
                 lv["identifiability"] = ident_level
                 return grades.grade_channel(lv, contradicted=contradicted, shared_blind_spot=shared,
@@ -456,7 +472,9 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                                             curve_identifiable=f["curve_identifiable"],
                                             not_assessed_why={k: c["reason"] for k, c in comps.items()
                                                               if c["level"] is None},
-                                            predictive_check_not_assessed=ppc_why)
+                                            predictive_check_not_assessed=ppc_why,
+                                            prior_check_not_assessed=prior_na,
+                                            data_blocked=blocked_why)
 
             g = grade_with(ident_lv)
             roi = r.channel_roi(ch)
@@ -518,6 +536,8 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
             "reference records exist (" + ", ".join(refs) + ") but the ROI reference isn't built: not assessed"),
     }
     return {"dataset": diag["data"]["config"], "rules": RULES, "reads_truth": False,
+            **({"data_blocked": [{"check": c["check"], "finding": c["finding"]} for c in blocked]}
+               if blocked else {}),
             "healthy_models": healthy, "not_assessed": not_assessed, "models": out_models,
             "headline": headline, "raise_ranking": ranking,
             "flagged_pairs": sorted([sorted(p) + [w] for p, w in {

@@ -44,7 +44,7 @@
      ]
     ],
     "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
-    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels · ",
+    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels",
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
@@ -240,7 +240,7 @@
    "data": {
     "findings": [
      {
-      "grade": null,
+      "grade": "–",
       "head": "Media drove 15%–19% of revenue, 2.94–3.65 per $1 across three models.",
       "sub": "Around profit breakeven at a 40% margin.",
       "n": "01"
@@ -270,7 +270,7 @@
       "n": "05"
      },
      {
-      "grade": null,
+      "grade": "–",
       "head": "Media's share of revenue is highest in BC Vancouver (25%) and lowest in SK (10%).",
       "sub": "Regional splits are worth testing before national moves. From the Hierarchical Bayesian model, the one with regions.",
       "n": "06"
@@ -282,7 +282,9 @@
     ],
     "page": "5"
    },
-   "footnotes": [],
+   "footnotes": [
+    "–: not graded. These findings are about media as a whole, the regions or the tests, not one channel, so they carry no evidence grade."
+   ],
    "banner": null,
    "dark": false
   },
@@ -1099,7 +1101,7 @@
     "page": "8"
    },
    "footnotes": [
-    "Spend in , from the weekly data the models were fitted on.",
+    "Spend from the weekly data the models were fitted on.",
     "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 25 Dec 2023, 52 weeks to 23 Dec 2024 and 52 weeks to 22 Dec 2025."
    ],
    "banner": null,
@@ -1524,7 +1526,7 @@
       "8M"
      ]
     ],
-    "xlabel": "Spend over the period ()",
+    "xlabel": "Spend over the period",
     "ylabel": "Revenue per $1, middle of the models (log scale)",
     "side": [
      [

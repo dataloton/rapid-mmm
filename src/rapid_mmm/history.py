@@ -91,8 +91,10 @@ def build_record(out_dir: str | Path, *, engine: str, engine_version: str | None
         "health": {"verdict": health.get("verdict"), "status": health.get("status")},
         "channels": channels,
     }
+    from .export_common import calibration_tests     # a list (older exports) or a dict
+
     cal = info.get("calibration_experiments")
-    used = calibration_used if calibration_used is not None else (cal or {}).get("used")
+    used = calibration_used if calibration_used is not None else calibration_tests(cal).get("used")
     if used:
         rec["calibration_experiments"] = used
     if isinstance(cal, dict):

@@ -625,6 +625,25 @@ def calibration_se(est: dict) -> float:
     return math.sqrt(se * se + tau * tau)
 
 
+def spread_note(r: dict) -> str | None:
+    """What a calibration record says about a used test whose estimate has
+    no structural spread, or None when it has one (0 counts: it is recorded).
+
+    ``calibration_se`` then uses the method's standard error alone. That
+    was silent before v0.12, while every calibration is described as
+    sqrt(se^2 + tau^2). The test still calibrates (my decision,
+    2026-12-14): refusing it would drop every hand-registered readout.
+    """
+    key = "interaction" if r["design_type"] == "factorial" else "lift"
+    if (r.get(key) or {}).get("structural_sd") is not None:
+        return None
+    return (f"experiment {r['id']} (revision {r['revision']}) records no structural spread "
+            f"({key}.structural_sd, the placebo check's spread of results where there was no "
+            "test), so it calibrates on its method's standard error alone and may look more "
+            "precise than the test design allows. A test registered from a design with a "
+            "reliability check carries it; for another, add structural_sd to the record.")
+
+
 def _overlaps(start: str, end: str, period: tuple[str, str] | None) -> bool:
     if not period:
         return True
@@ -792,11 +811,18 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
     """
     found, notes = matching(records, channels, period, geos)
     tests, synergy, used = [], [], []
+
+    def use(r):
+        used.append({"id": r["id"], "revision": r["revision"]})
+        note = spread_note(r)
+        if note:
+            notes.append(note)
+
     for r in found:
         if r["design_type"] == "factorial":
             if engine == "hb":
                 synergy.append(synergy_test(r))
-                used.append({"id": r["id"], "revision": r["revision"]})
+                use(r)
             else:
                 notes.append(f"experiment {r['id']} measured the {' x '.join(r['channels'])} "
                              f"interaction; {engine} has no synergy term, so it isn't used.")
@@ -818,5 +844,5 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
             tests += lift_rows(r, geo_level=geo_level, national_x=nx)
         else:
             raise InternalError(f"unknown engine {engine!r}")
-        used.append({"id": r["id"], "revision": r["revision"]})
+        use(r)
     return {"tests": tests, "synergy": synergy, "used": used, "notes": notes}

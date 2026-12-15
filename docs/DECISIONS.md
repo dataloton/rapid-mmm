@@ -576,6 +576,13 @@ From the plan review on 2026-12-11. The plan is
 - **Not covered:** records already in a registry aren't screened again. None of the committed registries holds a placebo readout, and business E's four recorded readouts pass both checks (27 to 35 effective placebos).
 - **Where:** `placebo_did.check_problems`, `analysis.placebo_check_note` and `analysis.not_registered_note` (the tool and the command both ask it); `tests/test_placebo_checks.py`.
 
+### A test with no structural spread calibrates, with a note (2026-12-14)
+- **Finding:** `registry.calibration_se` reads a missing `structural_sd` as tau = 0, so a registered test without one calibrated on its method's standard error alone. Nothing said so, while the docs and every export describe calibration as `sqrt(se² + tau²)`. `analysis.build_record` leaves the field out when the design had no reliability check, and a hand-registered record has it only if someone wrote it. Business E's four readouts have none.
+- **Decision:** the test still calibrates. Each used test without the field adds a note to the fit's calibration record: which test, that it calibrates on its method's standard error alone, and how to add the spread. A recorded 0 gets no note.
+- **Reason:** refusing would drop every hand-registered readout and business E's four from calibration; the reader needs to know the precision is overstated, not to lose the test.
+- **Rejected:** refusing a record without the field; a default tau (any value would be made up).
+- **Where:** `registry.spread_note`, called from `registry.calibration_for`; `tests/test_calibration_inputs.py`.
+
 ### No v0.10.2 for the dropped exclusion: a known issue on the v0.10.1 release page (2026-12-11)
 - **Finding:** in v0.10.0 and v0.10.1, re-analysing a record with `analyze_experiment` (default `register=true`) builds the new revision without its `exclude_from_calibration` or `pre_period`. An excluded multi-geo test whose methods don't disagree then calibrates every engine's next fit. Reproduced with both releases' code on a two-geo record.
 - **Decision:** no patch release. The v0.10.1 release page lists it as a known issue, with the workaround: `register=false`, or re-add the field after analysing. The fix ships in v0.11, phase 1 item 4.

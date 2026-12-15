@@ -978,3 +978,25 @@ Tests: `tests/test_placebo_checks.py` (13 of 14 failed before the fix;
 with the note switched off in memory, the four registration tests fail).
 The stand-in placebo result in `tests/test_experiments.py` now carries
 passing checks, as a real one always does; no assertion changed.
+
+## A missing spread isn't a spread of zero
+
+`registry.calibration_se` returns sqrt(se² + tau²), with
+`tau = float(est.get("structural_sd") or 0.0)`. A record without the field
+therefore calibrated on its method's standard error alone. That is what
+the arithmetic should do, but nothing said it had happened, and the
+module docstrings, the docs and the exports all describe the full
+formula. `analysis.build_record` writes the field only when the design
+carried a reliability check, and a record registered by hand or from a
+CSV has it only if someone typed it. Business E's four readouts have
+none.
+
+I decided (2026-12-14, v0.12) the test still calibrates and the fit's
+calibration record says so: `registry.spread_note` gives one note per
+used test, added in `registry.calibration_for`, so every engine and route
+that goes through it carries the note into `calibration_experiments`. A
+recorded `structural_sd` of 0 gets no note: someone measured it. A test
+that isn't used (out of period, excluded, refused by the engine) gets
+none either.
+
+Tests: `tests/test_calibration_inputs.py` (5 of 8 failed before the fix).

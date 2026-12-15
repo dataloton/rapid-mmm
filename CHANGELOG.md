@@ -351,6 +351,14 @@ have the details. All data in the repo is synthetic.
   looking complete, and the data check's missing-values rule passed.
   The channel is now empty wherever any of its columns is, the check
   blocks, and it names the column the value is missing from.
+- **A test with no structural spread calibrated without saying so.**
+  Every calibration is described as `sqrt(se² + tau²)`, but a registered
+  test whose estimate has no `structural_sd` (its design had no
+  reliability check, or it was registered by hand) was used on its
+  method's standard error alone, and nothing said so. It still
+  calibrates; the fit's calibration record (`calibration_experiments`
+  in `model_info.json`) now carries a note naming the test, for every
+  engine and route. Business E's four readouts are such records.
 
 ## [0.11.3] - 2026-12-13
 

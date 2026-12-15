@@ -22,6 +22,9 @@ writes, and a fresh grading may differ from the records only as they say:
 4. (2026-12-14) Each model's health gains "unknown" (False on D and E),
    and an MCMC export without bulk ESS gains an "Effective sample size"
    check at REVIEW ("not assessed"). No status or verdict moves.
+5. (2026-12-15, v0.12 audit item 36) A dataset with no experiments folder
+   gains not_assessed["experiments"], saying where grading looked: D has
+   none, E has one. Each channel's experiment reason stays as recorded.
 
 No grade may change, and any other difference, text included, fails.
 """
@@ -192,6 +195,11 @@ def check(name: str, fresh: dict, committed: dict) -> None:
         assert h.pop("unknown") is False, (name, m)
         if rec.get("min_ess_bulk") is None and "Effective sample size" not in rec["checks"]:
             assert h["checks"].pop("Effective sample size") == "REVIEW", (name, m)
+    # Change 5 (v0.12 audit, 2026-12-15): no registry is said, not silent.
+    na = got["not_assessed"].pop("experiments", None)
+    assert (na is None) == (name == "business_e"), (name, na)
+    if na is not None:
+        assert na == "no experiments folder found (looked in data/business_d/experiments)", na
     diffs = diff_paths(got, expected)
     assert not diffs, (f"{name}'s grades differ from the record beyond the 2026-12-13 changes: "
                        f"{sorted(diffs)[:5]}")

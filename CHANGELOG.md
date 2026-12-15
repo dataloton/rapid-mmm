@@ -559,6 +559,20 @@ have the details. All data in the repo is synthetic.
   page stopped with a KeyError. The report now shows such a lift in money
   with its range. A factorial test, which has no single channel, no
   longer stops the test slide, A15 or the region pages.
+- **Grading didn't check that its data checks were on the models'
+  data.** Grades put the data checks of the diagnosis config's CSV
+  beside the models' results, and nothing checked that the CSV was the
+  file the models were fitted on. Grading now stops when it isn't, as
+  the report does. A model matches when the file is the one it read, or
+  the source of its checked derivation or preprocessing (business D's
+  11C). A model whose export records no data fingerprint is listed under
+  `not_assessed` as `diagnosis_data_match`.
+- **Grading found tests only beside the dataset.** Tests registered
+  anywhere but `experiments/` two levels above the diagnosis config read
+  as "no experiment on the channel". Grading now takes the registry
+  folder (`experiments`), else `MMM_EXPERIMENTS`, and a folder given that
+  doesn't exist stops it. With no registry found, `not_assessed` says
+  where it looked.
 
 ## [0.11.3] - 2026-12-13
 

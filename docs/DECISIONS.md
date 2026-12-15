@@ -1085,6 +1085,13 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **The dashboard words each refusal itself:** an export's notes are the analyst's record, not client text.
 - **Where:** `mta.apply_mapping`, `arima_benchmark.fit_forecast`, `evidence.media_adds`, `registry.SWAP_REASON`, `dashboard.REFUSALS`, `diagnose/checks.py`; tests `test_diagnose_silent.py`, `test_silent_results.py`.
 
+### Grading checks its diagnosis data is the models' data, and refuses (2026-12-15)
+
+- **What:** `grade_dataset` stops when the diagnosis config's CSV isn't the data each model was fitted on: the file it read, the source of its checked derivation, or the source of its checked preprocessing. A model with no recorded fingerprint is graded and named under `not_assessed` (`diagnosis_data_match`).
+- **Why:** v0.12 audit, item 35. Grades put that file's data checks beside the models' results, and nothing checked the file; the report refuses the same mismatch for its weekly data.
+- **Rejected:** capping the grades instead (the data checks would still describe other data, and a cap can't say which ones are wrong); refusing a model with no fingerprint (exports before fingerprints would stop grading, and the report doesn't refuse them either).
+- **Where:** `grading.check_diagnosis_data`; tests in `tests/test_grading_diagnosis_data.py`. The blocked-data test turns the check off, because its models stand in for models fitted on the messy files.
+
 ## Open (no decision yet)
 
 - **For v0.12.1, a data check for national data:** not built. Every check in `rapid_mmm.diagnose` compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data`, and `rapid-mmm init` says the check wasn't run on a national file. To decide: which checks carry over to one row per week (weekly spacing, history length, repeated weeks, dark runs) and what replaces the ones that need regions.

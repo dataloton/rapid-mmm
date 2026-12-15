@@ -595,3 +595,44 @@ would. The rule doesn't apply to a paired export. Business E's unpaired
 `meridian_calibrated` TV was D already, so the cap appears there under
 "also limited by". Fail-once: with only the constant added to the earlier
 code, the cap test finds no reason (`[]`).
+
+## The diagnosis data must be the models' data
+
+v0.12 audit, item 35. Grading reads `diagnose_data` on the diagnosis
+config's CSV and puts its checks (spend levels, pairs, blocking findings)
+beside the models' results. It checked that the models were fitted on
+the same data as each other, but never that the diagnosis CSV was that
+data: pointing the config at another file, or another version of it,
+graded the models on that file's checks.
+
+`grading.check_diagnosis_data` now runs before any grade. A model matches
+when the diagnosis CSV is the file it read, the source of its checked
+derivation (business C's Meridian, fitted on `meridian_weekly.csv`
+derived from `weekly.csv`), or the source of its checked preprocessing
+(business D's 11C). A mismatch stops grading with the three-part message
+the report uses. A model whose export records no data fingerprint can't
+be matched: it is graded, and named under `not_assessed` as
+`diagnosis_data_match` (the key appears only then, so the committed
+grades files are unchanged). C, D and E all match.
+
+Test change: `test_a_blocking_data_finding_caps_every_grade_at_d_and_says_why`
+grades business C's models with the diagnosis config on messy versions
+of its data, which the new check refuses. The models stand in for
+models fitted on the messy files, so that test now turns the check off
+(monkeypatch); it tests the cap, and the refusal has its own test.
+
+Item 36, the registry: grading read tests only from `experiments/` two
+levels above the diagnosis config, so tests anywhere else read as "no
+experiment on the channel". `grading.experiments_folder` now takes the
+folder given (`grade_models(experiments=...)`), else `MMM_EXPERIMENTS`,
+else that default, and passes it to `diagnose_data` too. A folder given
+that doesn't exist stops grading. With none found, each channel keeps
+"no experiment on the channel" and `not_assessed["experiments"]` says
+where grading looked. Test change: `tests/grade_changes.py` declares
+this as change 5 (business D has no registry; E has one). The server's
+`grade_models` tool doesn't pass the new argument yet (B's file).
+
+Tests: `tests/test_grading_diagnosis_data.py`. On the earlier code (no
+check), the mismatch test doesn't raise and the no-fingerprint test
+finds nothing; the business D test passes on both, guarding against a
+false refusal of a checked preprocessing.

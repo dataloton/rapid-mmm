@@ -48,7 +48,11 @@ def diagnosis_config(folder: Path, csv: Path) -> Path:
 
 
 @pytest.mark.parametrize("name", BLOCKING)
-def test_a_blocking_data_finding_caps_every_grade_at_d_and_says_why(messy, tmp_path, name):
+def test_a_blocking_data_finding_caps_every_grade_at_d_and_says_why(messy, tmp_path, name, monkeypatch):
+    # Business C's models stand in for models fitted on the messy file, so
+    # the check that the diagnosis data is the models' data (audit item 35,
+    # tests/test_grading_diagnosis_data.py) is turned off here.
+    monkeypatch.setattr(grading, "check_diagnosis_data", lambda weekly, loaded: [])
     res = grading.grade_dataset(diagnosis_config(tmp_path, messy / f"{name}.csv"), models())
     for m, entry in res["models"].items():
         for ch, g in entry["channels"].items():

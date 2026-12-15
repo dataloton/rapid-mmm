@@ -307,3 +307,48 @@ Test changes:
 
 Fail-once: on the earlier code the new test finds None grades in all
 five runs. With only the old `draw.py`, sample A's note isn't drawn.
+
+## Say what set the grade, not the component's name
+
+v0.12 audit, items 37 and 38. Grades name the component that set a
+level ("identifiability"), and the report had one client sentence per
+component: "This channel's spend didn't change enough on its own, or
+moved too closely with other channels". Identifiability is the lower of
+a data part and a prior part. On business C the data part was A for
+every channel; Meridian's identifiability was C because it has no prior
+ROI draws, so the prior part couldn't be assessed. The deep dives for
+search and social blamed the spend, and their DATA line, which said
+"varies on its own" whenever no pair was recorded, contradicted it.
+
+The report now words identifiability by the part that set it
+(`grades.identifiability_reason`): the spend sentence when the data part
+did, otherwise one of two drafts for approval:
+- prior part not assessed: "We couldn't check how much of this estimate
+  comes from the data rather than from the model's starting
+  assumptions.";
+- prior part weak: "The data moved this estimate only a little from the
+  model's starting assumptions.".
+
+grades.json keeps the reason "identifiability"; only the report's
+wording changes. The DATA line reads the grades entry (drafts too): a
+pair, too little variation, variation that couldn't be measured, or
+"varies on its own"; then "It ran at too few spend levels to trace the
+shape of its curve." when `curve_identifiable` is false. Without grades
+it says the data checks weren't part of the report.
+
+A16 said "None of the three channels moves with another, so the data
+doesn't hold the grades back" on business C, whose TV and search curves
+are capped for too few spend levels. Its heading now counts every data
+limit (pairs, little variation, few spend levels) and names blocked data
+first. Business D's heading now names six of seven channels, not four.
+
+The rule: when a grade has parts, word the part that set it; and a
+sentence that claims the good case must read the check that supports
+it, never be the default when no problem was recorded.
+
+Tests: `tests/test_report_grade_reasons.py`. All seven fail on the
+earlier code, run with only the new constants added: the deep-dive
+tests on the contradiction itself, the no-grades test on "varies on its
+own", and the three A16 tests on the old heading. The five report snapshots were regenerated: the
+changes are the deep dives' grade text and DATA lines, the top 10's
+reason lines that used the spend sentence, and A16's heading.

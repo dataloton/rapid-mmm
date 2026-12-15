@@ -147,7 +147,7 @@
      {
       "grade": "C",
       "head": "Paid search is likely the strongest channel: 0.6–9.2 per $1 in every model.",
-      "sub": "This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect."
+      "sub": "We couldn't check how much of this estimate comes from the data rather than from the model's starting assumptions."
      },
      {
       "grade": "D",
@@ -244,7 +244,7 @@
      {
       "grade": "C",
       "head": "Paid search is likely the strongest channel: 0.6–9.2 per $1 in every model.",
-      "sub": "This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect.",
+      "sub": "We couldn't check how much of this estimate comes from the data rather than from the model's starting assumptions.",
       "n": "02"
      },
      {
@@ -10490,7 +10490,7 @@
      ],
      [
       "DATA",
-      "Its spend varies on its own, so the models can separate it."
+      "Its spend varies on its own, so the models can separate it. It ran at too few spend levels to trace the shape of its curve."
      ],
      [
       "IMPLICATION",
@@ -10562,7 +10562,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. Also holding it back: No test has confirmed it yet.",
+    "grade_text": "To raise the grade: run a test. What limits this grade: We couldn't check how much of this estimate comes from the data rather than from the model's starting assumptions. The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -10974,7 +10974,7 @@
      ],
      [
       "DATA",
-      "Its spend varies on its own, so the models can separate it."
+      "Its spend varies on its own, so the models can separate it. It ran at too few spend levels to trace the shape of its curve."
      ],
      [
       "IMPLICATION",
@@ -11046,7 +11046,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. Also holding it back: No test has confirmed it yet.",
+    "grade_text": "To raise the grade: run a test. What limits this grade: We couldn't check how much of this estimate comes from the data rather than from the model's starting assumptions. The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -11729,7 +11729,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A16 · DATA CHECKS",
-   "headline": "None of the three channels moves with another, so the data doesn't hold the grades back; each channel's deep dive names what does.",
+   "headline": "The data holds back two of three channels: TV and paid search ran at too few spend levels to trace their curves. Tests or planned changes in spend would separate them.",
    "headline_rule": "a16.pairs_explain_grades",
    "data": {
     "columns": [

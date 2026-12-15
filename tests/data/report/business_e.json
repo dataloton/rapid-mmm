@@ -17584,7 +17584,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect.",
+    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: The data moved this estimate only a little from the model's starting assumptions.",
     "regions": [
      [
       "Atlantic",
@@ -20783,7 +20783,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect.",
+    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: The data moved this estimate only a little from the model's starting assumptions.",
     "regions": [
      [
       "Atlantic",
@@ -22370,7 +22370,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect.",
+    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: The data moved this estimate only a little from the model's starting assumptions.",
     "regions": [
      [
       "Atlantic",
@@ -28825,7 +28825,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect.",
+    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: The data moved this estimate only a little from the model's starting assumptions.",
     "regions": [
      [
       "Atlantic",
@@ -31459,7 +31459,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A16 · DATA CHECKS",
-   "headline": "The data explains the grades: eight of ten channels move with others, which no model can separate without tests or planned bursts.",
+   "headline": "The data holds back eight of ten channels: Streaming video, TV, Performance Max, display, paid search, paid social, out of home and online video move with other channels. Tests or planned changes in spend would separate them.",
    "headline_rule": "a16.pairs_explain_grades",
    "data": {
     "columns": [

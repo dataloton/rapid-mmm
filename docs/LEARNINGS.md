@@ -230,6 +230,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-14 · v0.12 · A value that can't be computed reads "n/a" (`fmt`), never "nan"; a label leaves out what it doesn't have ("Spend ()" with no currency, "Readout: ." with no method); a test builds a deck with the inputs missing and scans every text. [→](learnings/report.md#missing-inputs-never-reach-a-slide)
 - 2026-12-15 · v0.12 · Test a formatting fix through the whole deck, not only the formatter: business E with a region where CRM never spends builds, A6 reads "n/a", and no slide reads "nan" (it did). [→](learnings/report.md#missing-inputs-never-reach-a-slide)
 - 2026-12-15 · v0.12 · A finding with no grade is "–" (not graded) with a note saying why, never "•"; check a slide's footnotes are drawn, not only in its data (the top 10 never drew its "–" note). [→](learnings/report.md#missing-inputs-never-reach-a-slide)
+- 2026-12-15 · v0.12 · Word a grade by the part that set it, and never default a claim to the good case: business C's deep dives blamed the spend (data part A; the prior part wasn't assessed) beside "varies on its own", and A16 said the data held nothing back while two curves were capped for spend levels. [→](learnings/report.md#say-what-set-the-grade-not-the-components-name)
 
 ## Tooling
 

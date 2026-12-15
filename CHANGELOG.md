@@ -538,6 +538,18 @@ have the details. All data in the repo is synthetic.
   calibration, since it says nothing about the return on spend. It needs a
   JSON record: `experiments.csv` has no columns for the creatives, and now
   says so.
+- **The report blamed the spend for grades the spend didn't set.**
+  Business C's search and social deep dives said the channel's spend
+  "didn't change enough on its own" beside a DATA line saying it "varies
+  on its own". Their data part was A: identifiability was C because the
+  prior part couldn't be assessed. The grade text now names the part
+  that set the level (the spend, or a prior part that is weak or wasn't
+  assessed). The DATA line reads the data part, the pairs and whether
+  the spend levels can trace a curve, and without grades it claims
+  nothing. A16 said "the data doesn't hold the grades back" on business
+  C, whose search and TV curves are capped for too few spend levels; its
+  heading now counts every data limit, and says when blocked data caps
+  every grade.
 
 ## [0.11.3] - 2026-12-13
 

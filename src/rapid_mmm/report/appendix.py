@@ -12,7 +12,7 @@ from __future__ import annotations
 import math
 from statistics import median
 
-from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by, client_words
+from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by
 from ..health_rules import rhat_text
 from . import fmt, rules
 from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort
@@ -1061,6 +1061,35 @@ def funnel_view(f: Facts) -> Slide | None:
                             "estimated separately by the models.", FUNNEL_NOTE])
 
 
+# A deep dive's DATA line (v0.12 audit, item 37: it said "varies on its own"
+# by default, beside grade text blaming the spend). Drafted for approval.
+VARIES = "Its spend varies on its own, so the models can separate it."
+LITTLE_VARIATION = "Its spend didn't change enough on its own for the models to separate it well."
+UNMEASURED = "How much its spend varies on its own couldn't be measured from the data."
+FEW_LEVELS = "It ran at too few spend levels to trace the shape of its curve."
+NOT_CHECKED = "The data checks weren't part of this report, so how well its effect can be separated is unknown."
+
+
+def _data_line(entry: dict, moves: str | None) -> str:
+    """The DATA line from the channel's grades entry: the data part of its
+    identifiability, the pairs it moves with, and whether its spend levels
+    can trace a curve. Without grades it claims nothing."""
+    if not entry:
+        return NOT_CHECKED
+    v = ((entry.get("components") or {}).get("identifiability") or {}).get("value") or {}
+    if moves:
+        text = f"Moves with {moves}: flight them apart to separate their effects."
+    elif v.get("on_air_share") is None or v.get("within_geo_cv") is None:
+        text = UNMEASURED
+    elif v.get("data_part") in ("C", "D"):
+        text = LITTLE_VARIATION
+    else:
+        text = VARIES
+    if entry.get("curve_identifiable") is False:
+        text += " " + FEW_LEVELS
+    return text
+
+
 def deep_dives(f: Facts) -> list[Slide]:
     inp = f.inp
     out = []
@@ -1114,8 +1143,8 @@ def deep_dives(f: Facts) -> list[Slide]:
                      ENGINE_COLOUR.get(m.engine, "#0B1F33")] for m, ch in rois]
         act = f.action(c)
         # Client wording: one sentence per reason (grades.CLIENT_WORDS).
-        sb = [client_words(r) for r in f.reasons(c)]
-        also = [client_words(r) for r in also_limited_by(inp.headline(c))]
+        sb = [f.reason_words(c, r) for r in f.reasons(c)]
+        also = [f.reason_words(c, r) for r in also_limited_by(inp.headline(c))]
         grade_text = " ".join(t for t in (
             "Not graded: this report has no evidence grade for this channel yet." if g == rules.NOT_GRADED else "",
             f"To raise the grade: {act}." if act else "",
@@ -1205,8 +1234,7 @@ def deep_dives(f: Facts) -> list[Slide]:
             sat = sat[:-1] + (", but not decision-grade." if g == "D" else ", likely.")
         moves = (f.lows(pairs) if len(pairs) <= 3 else
                  f"{fmt.count_word(len(pairs))} channels, including {f.low(pairs[0])} and {f.low(pairs[1])}")
-        data_txt = (f"Moves with {moves}: flight them apart to separate their effects."
-                    if pairs else "Its spend varies on its own, so the models can separate it.")
+        data_txt = _data_line(f.channel_grades(c), moves if pairs else None)
         impl = {"A": "Use it to move budget.", "B": "Use it to move budget, within the bands.",
                 "C": "Use to choose tests, not to move budget.",
                 "D": "Test before acting on it."}.get(g, "Use to choose tests.")
@@ -1441,6 +1469,42 @@ def register(f: Facts) -> Slide | None:
                             "started. A test set aside stays on record but never moves a model."])
 
 
+def _data_checks_head(f: Facts, first: dict) -> str:
+    """A16's heading from every data limit the grades record, not only the
+    pairs: it said "the data doesn't hold the grades back" on business C,
+    whose search and TV curves are capped for too few spend levels (v0.12
+    audit, item 38). Drafted for approval."""
+    n = fmt.count_word(len(f.channels))
+    if (f.inp.grades or {}).get("data_blocked"):
+        return ("The data failed a basic check, so every grade is capped at D until the data are fixed "
+                "and the models refitted.")
+    pairs, little, few = [], [], []
+    for c in f.channels:
+        entry = (first.get("channels") or {}).get(c) or {}
+        v = ((entry.get("components") or {}).get("identifiability") or {}).get("value") or {}
+        if v.get("pairs"):
+            pairs.append(c)
+        elif v.get("data_part") in ("C", "D") or v.get("on_air_share") is None or v.get("within_geo_cv") is None:
+            little.append(c)
+        if entry.get("curve_identifiable") is False:
+            few.append(c)
+    held = [c for c in f.channels if c in pairs or c in little or c in few]
+    if not held:
+        return (f"None of the {n} channels is held back by its data: each varies on its own, at enough "
+                "spend levels to trace a curve. Each channel's deep dive names what holds its grade.")
+    parts = []
+    if pairs:
+        parts.append(f"{f.lows(pairs, cap=True)} {'moves' if len(pairs) == 1 else 'move'} with other channels")
+    if little:
+        parts.append(f"{f.lows(little, cap=not parts)}'s spend didn't vary enough on its own" if len(little) == 1
+                     else f"{f.lows(little, cap=not parts)} didn't vary enough on their own")
+    if few:
+        parts.append(f"{f.lows(few, cap=not parts)} ran at too few spend levels to trace "
+                     f"{'its curve' if len(few) == 1 else 'their curves'}")
+    return (f"The data holds back {fmt.count_word(len(held))} of {n} channels: " + "; ".join(parts)
+            + ". Tests or planned changes in spend would separate them.")
+
+
 def data_checks(f: Facts) -> Slide | None:
     g = (f.inp.grades or {}).get("models") or {}
     if not g:
@@ -1465,16 +1529,7 @@ def data_checks(f: Facts) -> Slide | None:
                                {"t": "yes" if "flighted-channels-run-in-high-weeks" in kb else "no"},
                                {"t": ", ".join(f.lab(p) for p in idv.get("pairs") or []) or "–", "wrap": True},
                                {"t": "", "chip": f.grade[c]}]})
-    pairs = [c for c in f.channels if ((((first.get("channels") or {}).get(c) or {}).get("components") or {})
-                                         .get("identifiability") or {}).get("value", {}).get("pairs")]
-    n = fmt.count_word(len(f.channels))
-    if not pairs:      # v0.12: was "no of three channels move with others"
-        head = (f"None of the {n} channels moves with another, so the data doesn't hold the grades back; "
-                "each channel's deep dive names what does.")
-    else:
-        head = (f"The data explains the grades: {fmt.count_word(len(pairs))} of {n} channels "
-                f"{'moves' if len(pairs) == 1 else 'move'} with others, which no model can separate "
-                "without tests or planned bursts.")
+    head = _data_checks_head(f, first)
     return Slide("table", "appendix", "A16 · DATA CHECKS", head, "a16.pairs_explain_grades",
                  data={"columns": cols, "rows": rows, "size": 14},
                  footnotes=["Weeks on air and variation from the grades' identifiability check (within-region "

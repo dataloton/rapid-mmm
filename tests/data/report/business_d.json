@@ -16700,7 +16700,7 @@
      ],
      [
       "DATA",
-      "Moves with paid search and TV: flight them apart to separate their effects."
+      "Moves with paid search and TV: flight them apart to separate their effects. It ran at too few spend levels to trace the shape of its curve."
      ],
      [
       "IMPLICATION",
@@ -17800,7 +17800,7 @@
      ],
      [
       "DATA",
-      "Moves with paid search: flight them apart to separate their effects."
+      "Moves with paid search: flight them apart to separate their effects. It ran at too few spend levels to trace the shape of its curve."
      ],
      [
       "IMPLICATION",
@@ -17867,7 +17867,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect.",
+    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: The data moved this estimate only a little from the model's starting assumptions.",
     "regions": [],
     "weekly": {
      "series": [
@@ -18350,7 +18350,7 @@
      ],
      [
       "DATA",
-      "Its spend varies on its own, so the models can separate it."
+      "Its spend didn't change enough on its own for the models to separate it well. It ran at too few spend levels to trace the shape of its curve."
      ],
      [
       "IMPLICATION",
@@ -18904,7 +18904,7 @@
      ],
      [
       "DATA",
-      "Its spend varies on its own, so the models can separate it."
+      "Its spend didn't change enough on its own for the models to separate it well. It ran at too few spend levels to trace the shape of its curve."
      ],
      [
       "IMPLICATION",
@@ -19179,7 +19179,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A16 · DATA CHECKS",
-   "headline": "The data explains the grades: four of seven channels move with others, which no model can separate without tests or planned bursts.",
+   "headline": "The data holds back six of seven channels: TV, online video, paid search and audio move with other channels; display and influencer didn't vary enough on their own; online video, audio, display and influencer ran at too few spend levels to trace their curves. Tests or planned changes in spend would separate them.",
    "headline_rule": "a16.pairs_explain_grades",
    "data": {
     "columns": [

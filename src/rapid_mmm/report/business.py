@@ -14,7 +14,7 @@ import math
 from statistics import median
 
 from ..compare import agreement_clause, agreement_tag, named_verdict
-from ..grades import CLIENT_WORDS
+from ..grades import CLIENT_WORDS, client_words, identifiability_reason
 from . import fmt, rules
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
 from .model import Slide
@@ -127,9 +127,33 @@ class Facts:
                     seen.append(r)
         return seen
 
+    def channel_grades(self, c, reason: str | None = None) -> dict:
+        """The channel's entry in grades.json for a model that sets its
+        headline (one whose set_by has ``reason``, when given), else for
+        any graded model; {} without grades."""
+        models = (self.inp.grades or {}).get("models") or {}
+        sb = self.inp.headline(c).get("set_by") or {}
+        order = [m for m, rs in sb.items() if reason is None or reason in rs] + list(models)
+        for m in order:
+            entry = ((models.get(m) or {}).get("channels") or {}).get(c)
+            if entry:
+                return entry
+        return {}
+
+    def reason_words(self, c, r: str) -> str:
+        """The client sentence for a grade reason. Identifiability is worded
+        by the part that set it: the spend, or a prior part that is weak or
+        wasn't assessed (v0.12 audit, item 37)."""
+        if r == "identifiability":
+            comp = (self.channel_grades(c, r).get("components") or {}).get("identifiability")
+            r = identifiability_reason(comp)
+        return client_words(r)
+
     def why(self, c) -> str:
         """One plain sentence on what holds the channel's grade down."""
         for r in self.reasons(c):
+            if r == "identifiability":
+                return self.reason_words(c, r)
             if r == "kb":
                 for m in (self.inp.grades or {}).get("models", {}).values():
                     kb = ((m.get("channels") or {}).get(c, {}).get("components") or {}).get("kb")

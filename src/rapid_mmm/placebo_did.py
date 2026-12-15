@@ -167,6 +167,40 @@ def false_positive_check(estimates: Sequence[float], weight: float, level: float
                      "aren't independent, so the allowance is approximate.")}
 
 
+def check_problems(result: Mapping) -> list[str]:
+    """What the readout's own checks found, as sentences; empty when both
+    passed. A check that isn't in the result wasn't run, which is a
+    problem, never a pass: the estimate's interval is only as good as the
+    placebos behind it.
+
+    ``analysis`` reads this to decide whether a readout is complete: one
+    with a problem is returned, not registered, so nothing calibrates on
+    it (v0.12; before, the check and the warning were written and never
+    read).
+    """
+    out = []
+    fp = result.get("false_positive_check")
+    # Only True and False are answers: anything else (absent, null, text
+    # from a result built elsewhere) is a check that isn't recorded.
+    passes = fp.get("passes") if isinstance(fp, Mapping) else None
+    if passes is False:
+        out.append(f"its false positive check failed: {fp.get('excluded_zero')} of "
+                   f"{fp.get('held_out')} held-out placebos gave an interval that excludes "
+                   f"zero, and at most {fp.get('allowed')} are allowed")
+    elif passes is not True:
+        out.append("its false positive check isn't recorded, so it isn't known whether its "
+                   "intervals exclude zero too often where there was no test")
+    counts = result.get("placebos")
+    n = counts.get("effective") if isinstance(counts, Mapping) else None
+    if isinstance(n, bool) or not isinstance(n, (int, float)) or not math.isfinite(n):
+        out.append("its number of effective placebos isn't recorded, so it isn't known how "
+                   "many assignments its interval rests on")
+    elif n < MIN_EFFECTIVE:
+        out.append(f"its interval rests on {n} effective placebos, under the {MIN_EFFECTIVE} "
+                   "the readout asks for")
+    return out
+
+
 def analyse(spec: Mapping) -> dict:
     """The readout, in the same shape as the other methods' results."""
     groups = spec["groups"]
@@ -250,4 +284,8 @@ def analyse(spec: Mapping) -> dict:
     if effective < MIN_EFFECTIVE:
         out["warning"] = (f"only {effective} effective placebos (under {MIN_EFFECTIVE}): the "
                           "interval's tails rest on few assignments.")
+    # The readout's own verdict on itself, so a reader doesn't have to
+    # know which fields to look at (analysis.placebo_check_note reads it).
+    out["check_problems"] = check_problems(out)
+    out["complete"] = not out["check_problems"]
     return out

@@ -948,3 +948,33 @@ its assertions unchanged.
 
 Tests: `tests/test_design_no_effect.py`. Before the fix seven of its
 eight failed.
+
+## A check nothing reads isn't a check
+
+The placebo readout (`placebo_did`, for a test with one treated geo)
+ended by writing two things about itself into its result: a
+`false_positive_check` (each placebo held out in turn; do the intervals
+exclude zero more often than 10% plus the binomial allowance?) and a
+`warning` when it had fewer than 20 effective placebos. Only the script
+that builds business E's validation table read them. `analysis.analyze`,
+the tool and the command didn't, so a readout that failed its own check
+was registered and the next fit of every engine calibrated on it.
+
+Now (2026-12-14, v0.12) `placebo_did.check_problems` turns the two into
+sentences, the readout carries `complete` and `check_problems`, the
+analysis puts a failed one in its summary (`readout_complete: false`),
+and `analysis.not_registered_note` keeps it out of the registry with the
+reason. A check missing from the result counts as a problem: it wasn't
+run, which isn't the same as passing. The decision and what was rejected
+are in [DECISIONS.md](../DECISIONS.md).
+
+What I'd do differently: when a check is added, its test should show that
+a failure changes what happens next (here, that the registry is
+unchanged), not only that the check's fields are present. The v0.11 test
+asserted `fp["passes"] == (fp["excluded_zero"] <= fp["allowed"])`, which
+is true whether or not anyone acts on it.
+
+Tests: `tests/test_placebo_checks.py` (13 of 14 failed before the fix;
+with the note switched off in memory, the four registration tests fail).
+The stand-in placebo result in `tests/test_experiments.py` now carries
+passing checks, as a real one always does; no assertion changed.

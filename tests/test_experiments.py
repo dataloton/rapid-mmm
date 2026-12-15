@@ -208,8 +208,16 @@ def test_builtin_factorial_contrast_equals_interaction_coefficient():
 # --------------------------------------------------------------- analysis
 
 def _res(method, est, lo, hi):
-    return {"method": method, "estimate": est, "se": (hi - lo) / 3.29, "ci": [lo, hi],
-            "ci_level": 0.9, "weeks": 8, "measures": "lift"}
+    out = {"method": method, "estimate": est, "se": (hi - lo) / 3.29, "ci": [lo, hi],
+           "ci_level": 0.9, "weeks": 8, "measures": "lift"}
+    if method == "placebo_did":
+        # The real readout always reports its own checks, and one without
+        # them isn't registered (v0.12, tests/test_placebo_checks.py): the
+        # stand-in passes both, as business E's four readouts do.
+        out["placebos"] = {"effective": 27, "total": 40}
+        out["false_positive_check"] = {"held_out": 40, "excluded_zero": 2, "allowed": 6,
+                                       "passes": True}
+    return out
 
 
 @pytest.mark.parametrize("a,b,expected", [

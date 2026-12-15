@@ -799,8 +799,15 @@ Arguments:
   alone (verdict `single_method`) is never registered. It comes back as
   a readout, with `registered: null` and a `calibration` note saying
   why; calibrating on it anyway is a manual decision, a record entered
-  by hand with the reason in its notes. Calibration also skips any
-  single-method revision already in a registry.
+  by hand with the reason in its notes. A test with one treated geo
+  whose placebo readout fails its own checks (its false-positive check,
+  or fewer than 20 effective placebos) isn't registered either: it
+  comes back with `readout_complete: false` and the reason in the
+  summary and in `calibration`. When the record already holds a result
+  from an earlier revision, the note says that revision is still used;
+  a placebo readout registered before v0.12 isn't screened again.
+  Calibration also skips any single-method revision already in a
+  registry.
 - `source`: the new revision's `source` (`real` by default; the example
   below is `simulated`).
 

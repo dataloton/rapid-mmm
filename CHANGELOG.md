@@ -308,6 +308,14 @@ have the details. All data in the repo is synthetic.
   draw whatever the number of effect draws, the alternative's rates are
   left empty when there is no effect to simulate, and a rate from a
   single simulation is refused.
+- **The placebo readout's own checks were written and never read.** A
+  test with one treated geo is read against placebo assignments, and
+  the readout reports whether its intervals exclude zero too often
+  where there was no test, and warns under 20 effective placebos.
+  Nothing looked at either, so such a readout was registered and
+  calibrated on. Now it is returned with the reason in its summary and
+  isn't registered; a readout with neither check recorded is treated
+  the same way. Business E's four readouts pass both.
 
 ## [0.11.3] - 2026-12-13
 

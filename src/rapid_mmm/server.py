@@ -569,7 +569,7 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
                            exclude_dates=analysis.other_tests_weeks(registry.load_all(folder),
                                                                      experiment_id))
     out = {"experiment_id": experiment_id, **res}
-    note = analysis.single_method_note(res) or analysis.window_note(rec, res)
+    note = analysis.not_registered_note(rec, res)
     if register and note:
         out["registered"], out["calibration"] = None, note
     elif register:

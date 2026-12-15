@@ -385,3 +385,117 @@ def test_region_history_reads_a_csv_that_starts_with_a_byte_order_mark(tmp_path)
     want = {"share": 100 / 700, "weeks_on": 1, "mean_on_week": 100.0}
     assert cp.region_history(plain, "tv", ["a"]) == pytest.approx(want)
     assert cp.region_history(marked, "tv", ["a"]) == pytest.approx(want)
+
+
+# ------------------- a registered placebo readout that fails its own checks
+
+def _placebo_record(placebo, *, method="placebo_did", stored=None, **over):
+    """A registered one-geo test whose analysis holds a placebo readout
+    (as records written before 0.12 can: nothing read its checks then).
+    ``placebo`` are the readout's counts; ``stored`` is a whole result to
+    store as it is."""
+    from test_placebo_checks import result
+
+    res = stored if stored is not None else result(**placebo)
+    other = {"method": "causalpy", "estimate": -160000.0, "se": 110000.0,
+             "ci": [-340000.0, 20000.0], "ci_level": 0.9, "weeks": 8}
+    rec = go_dark(analysis={"verdict": "agree", "summary": "the two methods agree",
+                            "methods": {"placebo_did": res, "causalpy": other}}, **over)
+    rec["lift"] = {**rec["lift"], "method": method}
+    return dict(rec, revision=1)
+
+
+def _placebo_notes(notes):
+    return [n for n in notes if "placebo readout" in n]
+
+
+def test_a_registered_placebo_readout_that_passes_is_used():
+    found, notes = registry.matching([_placebo_record({})], ["tv"], None)
+    assert len(found) == 1 and not _placebo_notes(notes)
+
+
+@pytest.mark.parametrize("placebo, says", [
+    ({"effective": 12}, "12 effective placebos"),
+    ({"excluded": 9, "allowed": 6}, "9 of 40 held-out placebos"),
+])
+def test_a_registered_placebo_readout_that_fails_a_check_isnt_used(placebo, says):
+    found, notes = registry.matching([_placebo_record(placebo)], ["tv"], None)
+    assert not found
+    (note,) = _placebo_notes(notes)
+    assert "c-tv-go-dark (revision 1)" in note and says in note
+    assert "isn't used for calibration" in note
+
+
+@pytest.mark.parametrize("drop", ["false_positive_check", "placebos"])
+def test_a_registered_placebo_readout_without_a_check_isnt_used(drop):
+    from test_placebo_checks import result
+
+    res = result()
+    del res[drop]
+    found, notes = registry.matching([_placebo_record({}, stored=res)], ["tv"], None)
+    assert not found and "isn't recorded" in _placebo_notes(notes)[0]
+
+
+def test_the_other_methods_estimate_doesnt_carry_a_failed_placebo_readout_in():
+    """Under differ_in_certainty the registered estimate can be CausalPy's;
+    the placebo readout is still one of the two methods it rests on."""
+    rec = _placebo_record({"effective": 12}, method="causalpy")
+    found, notes = registry.matching([rec], ["tv"], None)
+    assert not found and len(_placebo_notes(notes)) == 1
+
+
+def test_a_record_entered_by_hand_is_still_a_manual_decision():
+    """The way past the screen is a record without the analysis block, and
+    the note says so; a note in the record alone doesn't lift it."""
+    failing = _placebo_record({"effective": 12}, notes="used anyway: the only test we have")
+    found, notes = registry.matching([failing], ["tv"], None)
+    assert not found and "without the analysis block" in _placebo_notes(notes)[0]
+    by_hand = {k: v for k, v in failing.items() if k != "analysis"}
+    found, notes = registry.matching([by_hand], ["tv"], None)
+    assert len(found) == 1 and notes == []
+
+
+@pytest.mark.parametrize("engine, kw", [
+    ("pymc", {}), ("hb", {}), ("robyn", {}), ("meridian", {"meridian_plain": True}),
+    ("hb", {"experiment_likelihood": True}), ("pymc", {"experiment_likelihood": True}),
+])
+def test_no_engine_calibrates_on_a_failed_placebo_readout(engine, kw):
+    rec = _placebo_record({"effective": 12})
+    geos = None if engine == "robyn" else GEOS_T + GEOS_C
+    cal = registry.calibration_for(engine, [rec], ["tv"], geos=geos, **kw)
+    assert cal["tests"] == [] and cal["used"] == []
+    assert len(_placebo_notes(cal["notes"])) == 1
+
+
+def test_a_stored_record_is_screened_and_a_fit_that_asks_for_it_stops(tmp_path):
+    """Through the registry's own files (the checks survive the round
+    trip), then through a fit's pull: a config that asks for calibration
+    stops, with the reason, and never fits uncalibrated in silence."""
+    _national_csv(tmp_path / "data.csv", {})
+    folder = tmp_path / "experiments"
+    rec = {k: v for k, v in _placebo_record({"effective": 12}).items() if k != "revision"}
+    registry.register(folder, rec, now="2026-12-01T10:00:00Z")
+    stored = registry.load_all(folder)
+    assert stored[0]["analysis"]["methods"]["placebo_did"]["placebos"]["effective"] == 12
+    assert registry.matching(stored, ["tv"], None)[0] == []
+    (tmp_path / "out").mkdir()
+    cfg = {"csv_path": str(tmp_path / "data.csv"), "date_column": "week",
+           "channel_columns": {"tv_spend": "tv"}, "experiments": "auto"}
+    (tmp_path / "cfg.json").write_text(json.dumps(cfg), encoding="utf-8")
+    with pytest.raises(ValueError, match="12 effective placebos"):
+        calibrate.pull_for_fit("robyn", cfg, tmp_path / "cfg.json", tmp_path / "out", env={})
+    _, record = calibrate.pull_for_fit("robyn", dict(cfg, allow_uncalibrated=True),
+                                       tmp_path / "cfg.json", tmp_path / "out", env={})
+    assert record["used"] == [] and len(_placebo_notes(record["notes"])) == 1
+
+
+def test_the_not_registered_note_says_when_the_earlier_revision_is_out_too():
+    """A new analysis that isn't registered names what stays in force: an
+    earlier revision that passes is still used; one whose own placebo
+    readout fails isn't."""
+    from rapid_mmm import analysis
+
+    passing = analysis.earlier_result_note(_placebo_record({}))
+    assert "calibration still uses it" in passing
+    failing = analysis.earlier_result_note(_placebo_record({"effective": 12}))
+    assert "calibration doesn't use it either" in failing and "still uses" not in failing

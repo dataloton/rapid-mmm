@@ -1073,3 +1073,32 @@ Tests: `tests/test_calibration_inputs.py` (7 of 8 failed before the
 first version of the fix; the tests of leaving a test out, the ROAS and
 in-model routes on a national model, and a row the config supplies itself
 were added after the review).
+
+## A check at registration doesn't cover records already registered
+
+"A check nothing reads isn't a check" (above) made a placebo readout that
+fails its own checks a readout, not a record: it is no longer registered.
+That closed the door for new results only. A registry written by 0.11
+can hold such a record, complete with the failing counts in
+`analysis.methods.placebo_did`, and `registry.matching` handed it to
+every engine as before. I listed this as "not covered" at the time,
+because `registry.py` wasn't mine to change that day.
+
+Now (2026-12-14, v0.12) `registry.placebo_problems` runs
+`placebo_did.check_problems` on the readout stored in a record, and
+`matching` skips the record with the reason when it finds a problem: a
+failed false positive check, fewer than 20 effective placebos, or either
+check missing. It doesn't matter which method's estimate was registered:
+under `differ_in_certainty` that can be CausalPy's, and the placebo
+readout is still one of the two the result rests on. A record entered by
+hand has no analysis block, so it isn't screened: that is the manual
+decision the note tells people to make. `analysis.earlier_result_note`
+asks the same function, so a refused analysis no longer says "calibration
+still uses" a revision that calibration now skips.
+
+The rule for next time: a check added where data is written needs its
+twin where the data is read, or everything written before the check
+passes unexamined.
+
+Tests: `tests/test_calibration_inputs.py` (12 of 14 failed before the
+fix; the test of the earlier-revision wording was written after it).

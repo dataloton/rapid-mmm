@@ -657,8 +657,9 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
 
     A test matches when its channel(s) are in the model, its weeks lie
     inside the model's data period, and (for a geo model) its geos are the
-    model's. Tests without a lift estimate, or whose two methods disagree,
-    are skipped with a note.
+    model's. Tests without a lift estimate, whose two methods disagree,
+    that only one method read, or whose placebo readout fails its own
+    checks (``placebo_problems``) are skipped with a note.
     """
     out, notes = [], []
     for r in records:
@@ -689,8 +690,34 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
                          "agree; not used (a readout, unless registered by hand as a manual "
                          "decision).")
             continue
+        probs = placebo_problems(r)
+        if probs:
+            notes.append(f"{tag}: its placebo readout (placebo_did) isn't complete: "
+                         + "; and ".join(probs) + ". It isn't used for calibration. To "
+                         "calibrate on it anyway, make that a manual decision: register the "
+                         "result by hand (the estimate without the analysis block), with the "
+                         "reason in its notes.")
+            continue
         out.append(r)
     return out, notes
+
+
+def placebo_problems(r: dict) -> list[str]:
+    """What the placebo readout stored in a record's analysis fails on
+    (``placebo_did.check_problems``); empty when the record holds no such
+    readout or it passes.
+
+    From 0.12 an analysis whose placebo readout fails its own checks isn't
+    registered. A record written before that can hold one, and calibration
+    used it: this screens it out, whichever method's estimate was
+    registered (the readout is one of the two the result rests on). A
+    record entered by hand has no analysis block and isn't screened.
+    """
+    res = ((r.get("analysis") or {}).get("methods") or {}).get("placebo_did")
+    if not res:
+        return []
+    from . import placebo_did
+    return placebo_did.check_problems(res)
 
 
 def _treated_spend(r: dict, channel: str) -> tuple[dict, dict]:

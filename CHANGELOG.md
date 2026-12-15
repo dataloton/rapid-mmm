@@ -390,6 +390,16 @@ have the details. All data in the repo is synthetic.
   UTF-8, so a file starting with a byte-order mark gave "no column
   'date'" (a `KeyError`) when the date was the first column. It reads
   with `utf-8-sig` now, as the other readers on the fit's path do.
+- **A placebo readout registered before 0.12 still calibrated.** The
+  fix above keeps a failing placebo readout out of the registry from
+  now on; a record already there kept feeding every engine's next fit.
+  Calibration now reads the readout stored in the record's analysis
+  and skips the test, with the reason, when its false positive check
+  failed, it rests on fewer than 20 effective placebos, or either
+  check is missing, whichever method's estimate was registered. A
+  config that asks for calibration and is left with no usable test
+  stops, as before. A record entered by hand, with no analysis, is
+  still a manual decision and is used.
 
 ## [0.11.3] - 2026-12-13
 

@@ -154,6 +154,26 @@ def test_no_holdout_leakage(tmp_path, pooling):
     assert all(rb["actual"] > ra["actual"] for ra, rb in zip(a, b))   # the change took
     for ra, rb in zip(a, b):
         assert rb["predicted"] == pytest.approx(ra["predicted"], rel=1e-9), ra["date"]
+        # v0.12: the 90% predictive interval stays out of the holdout's reach too.
+        for k in ("lower_90", "upper_90"):
+            assert rb[k] == pytest.approx(ra[k], rel=1e-9), (ra["date"], k)
+
+
+def test_holdout_interval_is_written_and_holds_the_prediction(fitted):
+    """v0.12: each held-out week's 90% posterior predictive interval is in
+    holdout_predictions.csv, around the point prediction."""
+    import csv as _csv
+
+    _, _, out = fitted
+    with (out / "holdout_predictions.csv").open(newline="", encoding="utf-8") as f:
+        rows = list(_csv.DictReader(f))
+    assert len(rows) == 8
+    for r in rows:
+        assert float(r["lower_90"]) < float(r["predicted"]) < float(r["upper_90"]), r
+    r = MMMResults.load(out)
+    from rapid_mmm import grading
+    c = grading.predictive_check(r)
+    assert c["level"] in ("pass", "fail") and c["coverage"]["weeks"] == 8, c   # 8 weeks: at the floor
 
 
 def test_roas_calibration_reaches_the_model_and_the_export(tmp_path):

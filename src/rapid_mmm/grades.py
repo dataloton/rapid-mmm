@@ -537,6 +537,23 @@ ALSO_LABEL = "also limited by"
 REASON_WORDS = {"kb": "prior knowledge", "identifiability": "identifiability", "agreement": "model agreement",
                 "experiment": "a test result", "convergence": "convergence"}
 
+# The report's names for identifiability set by its prior part (v0.12 audit).
+IDENT_PRIOR_NOT_ASSESSED = "identifiability: prior part not assessed"
+IDENT_PRIOR = "identifiability: prior part"
+
+
+def identifiability_reason(component: Mapping | None) -> str:
+    """Which part set an identifiability level: "identifiability" when the
+    data part did (or nothing says otherwise), else one of the prior-part
+    reasons. Only the report's wording reads this."""
+    c = component or {}
+    v = c.get("value") or {}
+    data_lv, level = v.get("data_part"), c.get("level")
+    if data_lv is None or level is None or data_lv == level or worst([data_lv, level]) == data_lv:
+        return "identifiability"
+    return IDENT_PRIOR if (v.get("prior_part") or {}).get("level") else IDENT_PRIOR_NOT_ASSESSED
+
+
 # The client report's wording (approved 2026-12-14). Only the report uses it:
 # grades.json, the MCP results and the dashboard keep the analyst terms above.
 CLIENT_SET_BY_LABEL = "What limits this grade"
@@ -573,6 +590,12 @@ CLIENT_WORDS = {
     "agreement not assessed: " + HEALTH_UNKNOWN: ("This model's health checks couldn't be run, so it "
                                                   "wasn't compared with the others."),
     "no component assessed": "None of the evidence checks could be run for this channel.",
+    # v0.12 audit (item 37), drafted for approval: identifiability set by
+    # its prior part, not the spend. The report picks these from the
+    # component; grades.json keeps the reason "identifiability".
+    IDENT_PRIOR_NOT_ASSESSED: ("We couldn't check how much of this estimate comes from the data rather "
+                               "than from the model's starting assumptions."),
+    IDENT_PRIOR: "The data moved this estimate only a little from the model's starting assumptions.",
 }
 # Reasons whose text after the colon varies, worded by their start.
 CLIENT_WORDS_BY_PREFIX = {

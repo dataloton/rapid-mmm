@@ -595,3 +595,103 @@ would. The rule doesn't apply to a paired export. Business E's unpaired
 `meridian_calibrated` TV was D already, so the cap appears there under
 "also limited by". Fail-once: with only the constant added to the earlier
 code, the cap test finds no reason (`[]`).
+
+## The diagnosis data must be the models' data
+
+v0.12 audit, item 35. Grading reads `diagnose_data` on the diagnosis
+config's CSV and puts its checks (spend levels, pairs, blocking findings)
+beside the models' results. It checked that the models were fitted on
+the same data as each other, but never that the diagnosis CSV was that
+data: pointing the config at another file, or another version of it,
+graded the models on that file's checks.
+
+`grading.check_diagnosis_data` now runs before any grade. A model matches
+when the diagnosis CSV is the file it read, the source of its checked
+derivation (business C's Meridian, fitted on `meridian_weekly.csv`
+derived from `weekly.csv`), or the source of its checked preprocessing
+(business D's 11C). A mismatch stops grading with the three-part message
+the report uses. A model whose export records no data fingerprint can't
+be matched: it is graded, and named under `not_assessed` as
+`diagnosis_data_match` (the key appears only then, so the committed
+grades files are unchanged). C, D and E all match.
+
+Test change: `test_a_blocking_data_finding_caps_every_grade_at_d_and_says_why`
+grades business C's models with the diagnosis config on messy versions
+of its data, which the new check refuses. The models stand in for
+models fitted on the messy files, so that test now turns the check off
+(monkeypatch); it tests the cap, and the refusal has its own test.
+
+Item 36, the registry: grading read tests only from `experiments/` two
+levels above the diagnosis config, so tests anywhere else read as "no
+experiment on the channel". `grading.experiments_folder` now takes the
+folder given (`grade_models(experiments=...)`), else `MMM_EXPERIMENTS`,
+else that default, and passes it to `diagnose_data` too. A folder given
+that doesn't exist stops grading. With none found, each channel keeps
+"no experiment on the channel" and `not_assessed["experiments"]` says
+where grading looked. Test change: `tests/grade_changes.py` declares
+this as change 5 (business D has no registry; E has one). The server's
+`grade_models` tool doesn't pass the new argument yet (B's file).
+
+Tests: `tests/test_grading_diagnosis_data.py`. On the earlier code (no
+check), the mismatch test doesn't raise and the no-fingerprint test
+finds nothing; the business D test passes on both, guarding against a
+false refusal of a checked preprocessing.
+
+## The predictive check reads a holdout interval
+
+*2026-12-15, v0.12.* `grading.py` said no export carried a holdout
+predictive interval, so the posterior predictive check was never
+assessed and capped every channel at C, on every business: A or B was
+unreachable.
+
+Each exporter now writes each held-out week's 90% interval of the
+national outcome, from draws that include the model's own observation
+noise. The noise is drawn per draw and per geo, then summed over geos
+within each draw:
+
+- **hb:** the model's mean at every posterior draw plus Normal(0, σ_g ×
+  the geo's mean revenue), the likelihood hb fits (`obs` on revenue over
+  the geo mean). Every draw, not the 200 exported ones: a 5% tail of 200
+  rests on about 10. Its own random stream (`[seed, 1]`), so no other
+  number in the export moves.
+
+A failure while computing a band leaves the point predictions in place,
+with a health note, and grading reads "no interval". A missing or
+non-finite bound is "no interval" too, never a missed week. A band whose
+length differs from the dates stops the export (it would misalign
+weeks).
+
+Still open from the review: hb's in-sample WMAPE counts masked
+region-weeks (business D's anomalies), which makes its 1.5× rule a little
+more lenient than Meridian's; a backtest is checked for engine and data
+file but not for the same config (an uncalibrated refit could stand in
+for a calibrated fit); Meridian's band covers every geo-week, about 1 GB
+at D's size, before the holdout weeks are kept.
+- **PyMC-Marketing:** the posterior-predictive draws it already sampled
+  for the point prediction (`sample_posterior_predictive`, seeded), kept
+  instead of averaged.
+- **Meridian 2.2.2:** it has no predictive sampling (its likelihood node
+  `y` is pinned to the data), and `expected_vs_actual_data`'s interval is
+  for the expected outcome, with no noise. The noise is added from its
+  likelihood, Normal(μ, σ) on the scaled KPI (KPI ÷ population − mean) ÷
+  stdev: in KPI units, sd σ_g × stdev × population_g, times revenue per
+  KPI for revenue. σ is per geo or shared (`unique_sigma_for_each_geo`).
+  Read from Meridian's v2.2.2 source; not yet run on a real fit (no AVX2
+  here), so it needs the cloud check before a backtest relies on it.
+
+Grading applies the approved rule as written: coverage (`coverage_check`)
+and holdout WMAPE against the same fit's training-week WMAPE
+(`wmape_check`, national). The interval comes from the export's own
+holdout or from its `backtest` export, named in `grading.json`; a
+backtest that isn't the same engine on the same data file stops grading.
+
+**Regrading C, D and E changed no grade.** None of the 11 graded fits was
+fitted with a holdout, so each still reads "not assessed: the export has
+no holdout". The intervals matter once each graded fit has its 13-week
+backtest refit (design/backtesting.md). Even then a headline rises above
+C only where every healthy model on the channel passes, Meridian's
+included, and no other cap applies.
+
+Tests: `tests/test_predictive_check.py` (all 12 fail on the earlier
+code). The leakage tests in `test_hb_fit.py` and `test_pymc_fit.py` also
+require the interval not to move when the held-out outcomes change.

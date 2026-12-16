@@ -315,21 +315,170 @@ def model_entries(name: str, results, model_info: Mapping, channels, uncalibrate
     return out
 
 
+DIAGNOSIS_DATA_UNCHECKED = "the export records no data fingerprint, so its data couldn't be matched to the diagnosis config's"
+
+
+def check_diagnosis_data(weekly: Path | None, loaded: Mapping) -> list[str]:
+    """Grades put the data checks of the diagnosis config's CSV beside the
+    models' results, so that file must be the data the models were fitted
+    on (v0.12 audit, item 35: nothing checked it). A model matches when the
+    file is the one it read, the source of its checked derivation, or the
+    source of its checked preprocessing. Stops on a mismatch, as the report
+    does; returns the models that record no fingerprint (not checked)."""
+    from .compare import same_data_fingerprint
+    from .export_common import data_fingerprint
+
+    if weekly is None or not Path(weekly).exists():
+        return sorted(loaded)
+    w = data_fingerprint(weekly)
+    other, unknown = {}, []
+    for m, r in loaded.items():
+        own = r.data_fingerprint or {}
+        fp = same_data_fingerprint(r) or {}
+        p = r.data_preprocessing
+        prepared = p.derived_from.get("sha256") if p is not None and p.checked else None
+        if not own.get("sha256") and not fp.get("sha256"):
+            unknown.append(m)
+            continue
+        if w["sha256"] not in (own.get("sha256"), fp.get("sha256"), prepared):
+            name = fp.get("file") or own.get("file") or "another file"
+            sha = fp.get("sha256") or own.get("sha256")
+            other[m] = name + (f" (another version, {sha[:12]})" if name == w["file"] else "")
+    if other:
+        raise UserValueError(
+            what=(f"the diagnosis config's data ({w['file']}) isn't the data the models were fitted on: "
+                  + "; ".join(f"{m} was fitted on {f}" for m, f in other.items()) + "."),
+            why=("grades combine the data checks of that file with the models' results, so the checks "
+                 "would describe other data than the models read."),
+            next_step=("point the diagnosis config's csv_path at the data file the models were fitted on, "
+                       "or grade models fitted on this file."))
+    return sorted(unknown)
+
+
+def experiments_folder(diagnosis_config: str | Path, experiments: str | Path | None = None,
+                       env: Mapping[str, str] | None = None) -> tuple[Path | None, str]:
+    """The registry grading reads, and where it looked: the folder given,
+    else ``MMM_EXPERIMENTS``, else ``experiments/`` two levels above the
+    diagnosis config (diagnose_data's default). Tests anywhere else read
+    as "no experiment on the channel" (v0.12 audit, item 36). A folder
+    given that doesn't exist stops grading rather than read as no tests."""
+    from .calibrate import portable_path       # the places looked are written into grades.json
+
+    def show(p: Path) -> str:
+        """Repository-relative; outside a repository, the last two folders
+        only, so grades.json never names a local folder."""
+        s = portable_path(p)
+        return Path(s).as_posix() if not Path(s).is_absolute() else f".../{p.parent.name}/{p.name}"
+
+    env = os.environ if env is None else env
+    if experiments:
+        p = Path(experiments)
+        if not p.is_dir():
+            raise UserFileNotFoundError(
+                what=f"the experiments folder {experiments} doesn't exist.",
+                why="grading reads registered tests from it, and a missing folder would read as no tests.",
+                next_step="give the registry folder's full path (the folder of one JSON file per test).")
+        return p, f"{show(p)} (given)"
+    if env.get("MMM_EXPERIMENTS"):
+        p = Path(env["MMM_EXPERIMENTS"])
+        if p.is_dir():
+            return p, f"{show(p)} (MMM_EXPERIMENTS)"
+    p = Path(diagnosis_config).parent.parent / "experiments"
+    looked = (("MMM_EXPERIMENTS (not a folder) and " if env.get("MMM_EXPERIMENTS") else "")
+              + show(p.parent.resolve() / "experiments"))
+    return (p, looked) if p.is_dir() else (None, looked)
+
+
+NO_HOLDOUT = "the export has no holdout"
+NO_INTERVAL = "the export has no holdout predictive interval"
+
+
+def predictive_check(r, source: str | None = None) -> dict:
+    """The posterior predictive check on the holdout (approved 2026-12-10,
+    phase3_evidence.md), read from ``r``: the graded export, or its
+    backtest sibling (``source`` names it). k of n held-out weeks inside the
+    90% predictive interval (grades.coverage_check) and the national holdout
+    WMAPE against the same fit's in-sample (training-week) WMAPE
+    (grades.wmape_check). Either failing fails the check; a check that
+    can't be done is "not assessed" with why. A labelled holdout
+    (Meridian's, or one an experiment reached) is assessed and carries its
+    label into the reason. Returns {"level": "pass" | "fail" | None,
+    "reason", ...}."""
+    from .export_common import fit_stats
+
+    def na(why):
+        return {"level": None, "reason": f"not assessed: {why}", "why": why,
+                **({"backtest": source} if source else {})}
+
+    rows = list(r.holdout_predictions)
+    if not r.model_health().get("holdout") and not rows:
+        return na(NO_HOLDOUT)
+    if not rows or not all(math.isfinite(x.get("lower_90", math.nan)) and
+                           math.isfinite(x.get("upper_90", math.nan)) for x in rows):
+        return na(NO_INTERVAL)        # a missing or non-finite bound would count as a miss
+    n = len(rows)
+    k = sum(x["lower_90"] <= x["actual"] <= x["upper_90"] for x in rows)
+    cov = grades.coverage_check(n, k)
+    if cov["status"] == "not assessed":
+        return na(cov["reason"])
+    fit = (r.health.get("fit") or {}).get("national") or {}
+    in_sample = (fit.get("train") or {}).get("wmape")
+    hold = fit_stats([x["actual"] for x in rows], [x["predicted"] for x in rows])["wmape"]
+    if in_sample is None or hold is None:
+        return na("the export has no national in-sample WMAPE for its training weeks")
+    wm = grades.wmape_check(hold, in_sample)
+    failed = cov["status"] == "fail" or wm["status"] == "fail"
+    leak = r.health.get("holdout_leak")
+    reason = f"{cov['reason']}; {wm['reason']}" + (f" (labelled holdout: {leak})" if leak else "")
+    return {"level": "fail" if failed else "pass", "reason": reason,
+            "coverage": {"weeks": n, "covered": k, **{x: cov[x] for x in ("status", "p_low", "p_high")}},
+            "wmape": {"holdout": hold, "in_sample": in_sample, "status": wm["status"]},
+            **({"labelled": leak} if leak else {}), **({"backtest": source} if source else {})}
+
+
+def backtest_of(export: Path, backtest: str | Path | None):
+    """The export the predictive check reads: the graded export itself, or
+    its backtest sibling (the same config refitted with the last weeks held
+    out, design/backtesting.md). A sibling must be the same engine on the
+    same data file, or grading stops."""
+    from .results import MMMResults
+
+    if not backtest:
+        return None, None
+    b = MMMResults.load(backtest)
+    g = MMMResults.load(export)
+    sha = lambda x: (x.data_fingerprint or {}).get("sha256")      # noqa: E731
+    if (b.engine or "").split()[:1] != (g.engine or "").split()[:1] or not sha(g) or sha(b) != sha(g):
+        raise UserValueError(
+            what=(f"the backtest {Path(backtest).as_posix()} isn't a refit of {Path(export).as_posix()}: "
+                  f"engine {b.engine or 'unknown'} against {g.engine or 'unknown'}, data "
+                  f"{(sha(b) or 'unrecorded')[:12]} against {(sha(g) or 'unrecorded')[:12]}."),
+            why="the predictive check grades a fit through its backtest, so both must be one model on one data file.",
+            next_step="name the backtest fitted from the same config and data file, with only the holdout added.")
+    from .calibrate import portable_path
+    s, p = portable_path(backtest), Path(backtest)
+    return b, (Path(s).as_posix() if not Path(s).is_absolute() else f".../{p.parent.name}/{p.name}")
+
+
 def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *,
-                  diagnosis: Mapping | None = None) -> dict:
+                  diagnosis: Mapping | None = None, experiments: str | Path | None = None) -> dict:
     """``models``: name -> {"export": folder, "config": fit config,
-    optional "uncalibrated": the export a calibrated fit was converted from}."""
+    optional "uncalibrated": the export a calibrated fit was converted from,
+    optional "backtest": its refit with the last weeks held out, which the
+    predictive check reads (``backtest_of``)}.
+    ``experiments``: the registry folder (see ``experiments_folder``)."""
     from .compare import _channel_row, channel_verdict, data_files, derivation_notes, preprocessed
     from .diagnose import diagnose
     from .results import MMMResults
 
-    diag = diagnosis or diagnose(str(diagnosis_config))
+    exp_folder, looked = experiments_folder(diagnosis_config, experiments)
+    diag = diagnosis or diagnose(str(diagnosis_config), experiments=exp_folder)
     dcfg = json.loads(Path(diagnosis_config).read_text(encoding="utf-8"))
     base = Path(diagnosis_config).parent
     weekly = (base / dcfg["csv_path"]).resolve() if "csv_path" in dcfg else None
     cols = dcfg.get("coord_to_columns") or {}
     geo_col, date_col = cols.get("geo", dcfg.get("geo_column", "geo")), cols.get("time", dcfg.get("date_column", "date"))
-    exp_dir = diag["data"].get("experiments")
+    exp_dir = exp_folder if diagnosis is None else diag["data"].get("experiments")
     records = registry.load_all(exp_dir) if exp_dir else []
     checks = readout_checks(diag)
     caps = {e["id"]: (e["grade_cap"], e["shared_blind_spot"]) for e in knowledge.entries()}
@@ -339,6 +488,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         loaded[m] = MMMResults.load(spec["export"])
         info[m] = json.loads((Path(spec["export"]) / "model_info.json").read_text(encoding="utf-8"))
         health[m] = raw_health(loaded[m])
+    unchecked_data = check_diagnosis_data(weekly, loaded)
     left_out = preprocessed(loaded)                # a different input: graded, never in the agreement pool
     pooled = {m: r for m, r in loaded.items() if m not in left_out}
     split = data_files(pooled) if len(pooled) > 1 else None
@@ -373,10 +523,11 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         own = model_entries(m, r, mi, r.channels, unc)
         robyn = "robyn" in (r.engine or "").lower()
         hf = health[m]
-        # No export carries a holdout predictive interval yet, so the check is
-        # never assessed; it caps at C, where a failed check would (2026-12-13).
-        ppc_why = ("the export has no holdout" if not r.model_health().get("holdout")
-                   else "the export has no holdout predictive interval")
+        # The predictive check: from the export's own holdout, or from its
+        # backtest sibling. Not assessed caps at C, as a fail does (2026-12-13).
+        bt, bt_name = backtest_of(spec["export"], spec.get("backtest"))
+        ppc = predictive_check(bt or r, bt_name)
+        ppc_why = ppc.pop("why", None)
         per: dict = {}
         for ch in r.channels:
             if ch not in flags:
@@ -467,7 +618,8 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 lv = {k: c["level"] for k, c in comps.items()}
                 lv["identifiability"] = ident_level
                 return grades.grade_channel(lv, contradicted=contradicted, shared_blind_spot=shared,
-                                            ppc_failed=False, robyn=robyn, health_failed=hf["failed"],
+                                            ppc_failed=ppc["level"] == "fail", robyn=robyn,
+                                            health_failed=hf["failed"],
                                             health_unknown=hf["unknown"],
                                             curve_identifiable=f["curve_identifiable"],
                                             not_assessed_why={k: c["reason"] for k, c in comps.items()
@@ -491,7 +643,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 per[ch]["stability"] = {"roi_grade": grades.stability(g["roi_grade"], rg),
                                         "curve_grade": grades.stability(g["curve_grade"], cg)}
         out_models[m] = {"export": str(spec["export"]).replace("\\", "/"), "engine": r.engine, "health": hf,
-                         "predictive_check": {"level": None, "reason": f"not assessed: {ppc_why}"},
+                         "predictive_check": ppc,
                          "channels": per}
     headline = {}
     for ch in channels:
@@ -535,6 +687,10 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
             "ROI; the others are excluded from calibration or absent)" if not refs else
             "reference records exist (" + ", ".join(refs) + ") but the ROI reference isn't built: not assessed"),
     }
+    if not exp_dir:        # no registry: "no experiment on the channel" can't be told from "none found"
+        not_assessed["experiments"] = f"no experiments folder found (looked in {looked})"
+    if unchecked_data:     # only when some model couldn't be matched: committed grades are unchanged
+        not_assessed["diagnosis_data_match"] = f"{', '.join(unchecked_data)}: {DIAGNOSIS_DATA_UNCHECKED}"
     return {"dataset": diag["data"]["config"], "rules": RULES, "reads_truth": False,
             **({"data_blocked": [{"check": c["check"], "finding": c["finding"]} for c in blocked]}
                if blocked else {}),
@@ -568,7 +724,8 @@ def _label(path: str | Path, root: Path | None) -> str:
 
 def load_manifest(dataset: str | Path) -> tuple[Path, dict]:
     """A dataset folder's grading.json: the diagnosis config and the models
-    to grade ({name: {"export", "config", optional "uncalibrated"}}), with
+    to grade ({name: {"export", "config", optional "uncalibrated" and
+    "backtest"}}), with
     paths resolved against the folder."""
     d = Path(dataset)
     f = d / MANIFEST
@@ -592,6 +749,8 @@ def load_manifest(dataset: str | Path) -> tuple[Path, dict]:
     models = {}
     for name, spec in man["models"].items():
         models[name] = {"export": d / spec["export"], "config": d / spec["config"]}
+        if spec.get("backtest"):          # the refit the predictive check reads
+            models[name]["backtest"] = d / spec["backtest"]
         if spec.get("uncalibrated"):
             models[name]["uncalibrated"] = d / man["models"][spec["uncalibrated"]]["export"] \
                 if spec["uncalibrated"] in man["models"] else d / spec["uncalibrated"]
@@ -645,13 +804,14 @@ def models_from_exports(exports: list[str], configs: list[str],
 
 
 def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], out_dir: str | Path, *,
-                 root: str | Path | None = None, dataset_label: str | None = None) -> tuple[dict, str]:
+                 root: str | Path | None = None, dataset_label: str | None = None,
+                 experiments: str | Path | None = None) -> tuple[dict, str]:
     """Grade, write grades.json and grades_summary.md into ``out_dir``, and
     return (the grades as written, the summary). The summary is
     ``grades.summary_markdown`` of the file's own text, so the file, the
     summary and the tool's answer can't disagree. Paths are written relative
     to ``root`` when inside it."""
-    res = grade_dataset(diagnosis_config, models)
+    res = grade_dataset(diagnosis_config, models, experiments=experiments)
     res["dataset"] = dataset_label or _label(Path(diagnosis_config).parent.parent, root)
     for m in res["models"].values():
         m["export"] = _label(m["export"], root)
@@ -667,11 +827,16 @@ def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], ou
 
 def grade_models(dataset: str | None = None, exports: list[str] | None = None,
                  configs: list[str] | None = None, diagnosis_config: str | None = None,
-                 uncalibrated: Mapping[str, str] | None = None, out_dir: str | None = None) -> dict:
+                 uncalibrated: Mapping[str, str] | None = None, out_dir: str | None = None,
+                 experiments: str | None = None) -> dict:
     """The grade_models tool: grade a dataset (a folder with grading.json)
     or a list of export folders, write grades.json and grades_summary.md,
     and return the summary text with the "where to start" list. Never reads
     a truth file.
+
+    ``experiments`` names the registry folder; without it grading reads
+    ``MMM_EXPERIMENTS``, else ``experiments/`` beside the dataset, and
+    says so when it finds none (``not_assessed``).
 
     The files go to ``out_dir``, by default ``grades_output/`` inside the
     folder given (the dataset folder, or the export folders' common
@@ -715,7 +880,8 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
         label = _label(out / f, given)
         return label if not Path(label).is_absolute() else str(Path(out_dir) / f).replace("\\", "/")
 
-    written, summary = write_grades(diag_cfg, models, out, root=given, dataset_label=given.name)
+    written, summary = write_grades(diag_cfg, models, out, root=given, dataset_label=given.name,
+                                    experiments=experiments)
     return {"summary": summary,
             "where_to_start": written["raise_ranking"],
             "headline": {c: {"roi_grade": h.get("roi_grade"), "curve_grade": h.get("curve_grade"),

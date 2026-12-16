@@ -24,6 +24,17 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **The holdout's 90% predictive interval, and the predictive check that
+  reads it.** The hb, PyMC-Marketing and Meridian exporters write each
+  held-out week's 90% posterior predictive interval (`lower_90`,
+  `upper_90`, the model's observation noise included) beside the point
+  prediction in `holdout_predictions.csv`. Grading runs the approved
+  check on it: k of n weeks covered (`coverage_check`) and holdout WMAPE
+  against in-sample (`wmape_check`), from the export or from a
+  `backtest` export named in `grading.json`. No graded fit on C, D or E
+  was fitted with a holdout, so no grade changes until their backtest
+  refits exist. Meridian's interval is untested on a real fit (it needs
+  the cloud run).
 - **Python 3.12 to 3.15.** `requires-python` is now `>=3.12`, and CI
   tests 3.12, 3.13, 3.14 and 3.15 on Ubuntu and Windows. The server,
   dashboard and report run on all four. Engine extras that can't install
@@ -538,6 +549,41 @@ have the details. All data in the repo is synthetic.
   calibration, since it says nothing about the return on spend. It needs a
   JSON record: `experiments.csv` has no columns for the creatives, and now
   says so.
+- **The report blamed the spend for grades the spend didn't set.**
+  Business C's search and social deep dives said the channel's spend
+  "didn't change enough on its own" beside a DATA line saying it "varies
+  on its own". Their data part was A: identifiability was C because the
+  prior part couldn't be assessed. The grade text now names the part
+  that set the level (the spend, or a prior part that is weak or wasn't
+  assessed). The DATA line reads the data part, the pairs and whether
+  the spend levels can trace a curve, and without grades it claims
+  nothing. A16 said "the data doesn't hold the grades back" on business
+  C, whose search and TV curves are capped for too few spend levels; its
+  heading now counts every data limit, and says when blocked data caps
+  every grade.
+- **A15 said every test is read with two methods.** Business E's
+  records each name one. The footnote now counts the methods each
+  record holds and the tests the drift check reached.
+- **A test registered by the analysis tool showed no lift.** Its record
+  has the lift in money and no percentage (`lift.pct`), so the test
+  slide, the top 10 and A15 left the lift blank, and the tested region's
+  page stopped with a KeyError. The report now shows such a lift in money
+  with its range. A factorial test, which has no single channel, no
+  longer stops the test slide, A15 or the region pages.
+- **Grading didn't check that its data checks were on the models'
+  data.** Grades put the data checks of the diagnosis config's CSV
+  beside the models' results, and nothing checked that the CSV was the
+  file the models were fitted on. Grading now stops when it isn't, as
+  the report does. A model matches when the file is the one it read, or
+  the source of its checked derivation or preprocessing (business D's
+  11C). A model whose export records no data fingerprint is listed under
+  `not_assessed` as `diagnosis_data_match`.
+- **Grading found tests only beside the dataset.** Tests registered
+  anywhere but `experiments/` two levels above the diagnosis config read
+  as "no experiment on the channel". Grading now takes the registry
+  folder (`experiments`), else `MMM_EXPERIMENTS`, and a folder given that
+  doesn't exist stops it. With no registry found, `not_assessed` says
+  where it looked.
 
 ## [0.11.3] - 2026-12-13
 

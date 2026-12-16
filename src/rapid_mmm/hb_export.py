@@ -1363,6 +1363,24 @@ def _predict(np, data, p) -> "np.ndarray":
     return mu * data["ymean"][:, None]
 
 
+def holdout_band(np, data, post, keep, seed: int):
+    """Each week's 90% posterior predictive interval of the national
+    outcome: at each kept draw, the model's mean plus its own observation
+    noise (Normal, sd sigma[g] on revenue over the geo's mean), summed over
+    geos. Seeded from the export's seed on a stream of its own, so the other
+    draws of the export don't move."""
+    from .export_common import predictive_band
+
+    rng = np.random.default_rng([int(seed), 1])
+    sims = np.empty((len(keep), len(data["dates"])))
+    for di, i in enumerate(keep):
+        p = _draw_params(post, i)
+        sd = np.asarray(p["sigma"], dtype=float)[:, None] * data["ymean"][:, None]
+        mu = _predict(np, data, p)
+        sims[di] = (mu + sd * rng.standard_normal(mu.shape)).sum(0)
+    return predictive_band(sims)
+
+
 def hb_chains(post: dict, meta: dict, spec: dict, channels, keep, loglik, roi_by_channel) -> dict:
     """model_info's per-chain block. Carryover (alpha) over every draw;
     ROI and the outcome's log-likelihood over the exported draws (``keep``,
@@ -1694,7 +1712,13 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
                                      {c: curve[c][1.0].sum(axis=1) / float(spend_g[c].sum())
                                       if spend_g[c].sum() else np.full(len(keep), np.nan)
                                       for c in range(C)})
-    preds = holdout_rows(data["dates"], nat_y, nat_p, spec["holdout"])
+    band = (None, None)
+    if (~data["train"]).any():
+        try:      # every posterior draw: a 5% tail from the 200 exported ones rests on ~10
+            band = holdout_band(np, data, post, np.arange(total_draws), seed)
+        except Exception as e:     # the point predictions stay; grading reads "no interval"
+            health.setdefault("notes", []).append(f"Holdout predictive interval unavailable: {e}")
+    preds = holdout_rows(data["dates"], nat_y, nat_p, spec["holdout"], *band)
     return {"model_info": model_info, "channel_summary": summary, "response_curves": curves,
             "response_curve_draws": draws, "interactions": inters,
             "interaction_draws": inter_draws, "creative_summary": creative_rows,

@@ -12,10 +12,10 @@ from __future__ import annotations
 import math
 from statistics import median
 
-from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by, client_words
+from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by
 from ..health_rules import rhat_text
 from . import fmt, rules
-from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort
+from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort, shown_lift
 
 # v0.12: A14's rows carry example grade chips, and its data is creative-level,
 # not the driver-contribution export the shared banner names.
@@ -677,8 +677,10 @@ def region_slides(f: Facts) -> list[Slide]:
         for rec in f.inp.experiments:
             if g in (rec.get("geos") or {}).get("treatment", []):
                 st = "set aside" if rec.get("exclude_from_calibration") else "used"
-                tests.append(f"{f.lab(rec['channel'])} {rec['design_type'].replace('_', ' ')} from "
-                             f"{rec['start_date']}: {fmt.signed_pct_points(rec['lift']['pct']['estimate'])} ({st})")
+                lp = shown_lift(rec, f.inp.currency)
+                names = rules.join(f.labs([rec["channel"]] if rec.get("channel") else rec.get("channels") or []))
+                tests.append(f"{names} {rec['design_type'].replace('_', ' ')} from "
+                             f"{rec['start_date']}: {lp['text'] if lp else 'no estimate'} ({st})")
         xmax = max(max(roi.values()), max(nat_roi.values()))
         cap = min(xmax, max(10.0, sorted(roi.values())[-2] * 1.4 if len(roi) > 1 else xmax))
         bars = {"rows": [{"label": f.lab(c), "chip": f.grade[c], "value": roi[c], "marker": nat_roi[c],
@@ -1061,6 +1063,35 @@ def funnel_view(f: Facts) -> Slide | None:
                             "estimated separately by the models.", FUNNEL_NOTE])
 
 
+# A deep dive's DATA line (v0.12 audit, item 37: it said "varies on its own"
+# by default, beside grade text blaming the spend). Drafted for approval.
+VARIES = "Its spend varies on its own, so the models can separate it."
+LITTLE_VARIATION = "Its spend didn't change enough on its own for the models to separate it well."
+UNMEASURED = "How much its spend varies on its own couldn't be measured from the data."
+FEW_LEVELS = "It ran at too few spend levels to trace the shape of its curve."
+NOT_CHECKED = "The data checks weren't part of this report, so how well its effect can be separated is unknown."
+
+
+def _data_line(entry: dict, moves: str | None) -> str:
+    """The DATA line from the channel's grades entry: the data part of its
+    identifiability, the pairs it moves with, and whether its spend levels
+    can trace a curve. Without grades it claims nothing."""
+    if not entry:
+        return NOT_CHECKED
+    v = ((entry.get("components") or {}).get("identifiability") or {}).get("value") or {}
+    if moves:
+        text = f"Moves with {moves}: flight them apart to separate their effects."
+    elif v.get("on_air_share") is None or v.get("within_geo_cv") is None:
+        text = UNMEASURED
+    elif v.get("data_part") in ("C", "D"):
+        text = LITTLE_VARIATION
+    else:
+        text = VARIES
+    if entry.get("curve_identifiable") is False:
+        text += " " + FEW_LEVELS
+    return text
+
+
 def deep_dives(f: Facts) -> list[Slide]:
     inp = f.inp
     out = []
@@ -1114,8 +1145,8 @@ def deep_dives(f: Facts) -> list[Slide]:
                      ENGINE_COLOUR.get(m.engine, "#0B1F33")] for m, ch in rois]
         act = f.action(c)
         # Client wording: one sentence per reason (grades.CLIENT_WORDS).
-        sb = [client_words(r) for r in f.reasons(c)]
-        also = [client_words(r) for r in also_limited_by(inp.headline(c))]
+        sb = [f.reason_words(c, r) for r in f.reasons(c)]
+        also = [f.reason_words(c, r) for r in also_limited_by(inp.headline(c))]
         grade_text = " ".join(t for t in (
             "Not graded: this report has no evidence grade for this channel yet." if g == rules.NOT_GRADED else "",
             f"To raise the grade: {act}." if act else "",
@@ -1205,8 +1236,7 @@ def deep_dives(f: Facts) -> list[Slide]:
             sat = sat[:-1] + (", but not decision-grade." if g == "D" else ", likely.")
         moves = (f.lows(pairs) if len(pairs) <= 3 else
                  f"{fmt.count_word(len(pairs))} channels, including {f.low(pairs[0])} and {f.low(pairs[1])}")
-        data_txt = (f"Moves with {moves}: flight them apart to separate their effects."
-                    if pairs else "Its spend varies on its own, so the models can separate it.")
+        data_txt = _data_line(f.channel_grades(c), moves if pairs else None)
         impl = {"A": "Use it to move budget.", "B": "Use it to move budget, within the bands.",
                 "C": "Use to choose tests, not to move budget.",
                 "D": "Test before acting on it."}.get(g, "Use to choose tests.")
@@ -1365,7 +1395,7 @@ def creative_returns(f: Facts) -> Slide:
 
 
 def register_entries(experiments: list[dict], readout_checks: dict | None,
-                     grades: dict | None) -> list[dict]:
+                     grades: dict | None, currency: str | None = None) -> list[dict]:
     """The experiments register, one entry per registry record by start date:
     used as evidence or set aside, and why. Shared by A15 and the
     dashboard's Experiments tab, so both say the same."""
@@ -1378,9 +1408,8 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
                 flag[r["id"]] = r.get("readout_check")
     out = []
     for r in sorted(experiments, key=lambda r: r.get("start_date", "")):
-        lp = r["lift"].get("pct") or {}
-        ci = lp.get("ci") or [None, None]
-        est = lp.get("estimate")
+        lp = shown_lift(r, currency)
+        ci = (lp or {}).get("ci") or [None, None]
         if r.get("exclude_from_calibration"):
             used = False
             bits = ["Set aside in the registry before calibration."]
@@ -1401,15 +1430,15 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
             if flag.get(r["id"]) in ("warn", "fail"):
                 why += " Its readout is flagged for review, so it holds the channel's grade down."
         out.append({"record": r, "used": used, "why": why,
-                    # v0.12: a missing estimate read "0.0%".
-                    "lift_pct": fmt.signed_pct_points(est) if est is not None else "–",
-                    "lift_pct_range": (f"{fmt.signed_pct_points(ci[0])} to {fmt.signed_pct_points(ci[1])}"
-                                       if ci[0] is not None else "")})
+                    # v0.12: a missing estimate read "0.0%"; a record with no
+                    # percentage shows its lift in money (audit item 39).
+                    "lift_pct": lp["text"] if lp else "–",
+                    "lift_pct_range": lp["range"].split(" range ", 1)[1] if lp and lp["range"] else ""})
     return out
 
 
 def register(f: Facts) -> Slide | None:
-    entries = register_entries(f.inp.experiments, f.inp.readout_checks, f.inp.grades)
+    entries = register_entries(f.inp.experiments, f.inp.readout_checks, f.inp.grades, f.inp.currency)
     if not entries:
         return None
     cols = [{"label": "Test", "w": 0.20}, {"label": "Region", "w": 0.10}, {"label": "Start", "w": 0.12},
@@ -1420,7 +1449,8 @@ def register(f: Facts) -> Slide | None:
         geos = (r.get("geos") or {}).get("treatment", [])
         status, tone = (("USED", "up") if e["used"] else ("NOT GRADED", None) if e["used"] is None
                         else ("SET ASIDE", "down"))
-        rows.append({"cells": [{"t": f"{f.lab(r['channel'])} {r['design_type'].replace('_', ' ')}", "bold": True},
+        names = rules.join(f.labs([r["channel"]] if r.get("channel") else r.get("channels") or []))
+        rows.append({"cells": [{"t": f"{names} {r['design_type'].replace('_', ' ')}", "bold": True},
                                {"t": ", ".join(f.inp.region_label(g) for g in geos)},
                                {"t": r["start_date"], "sub": f"{r.get('weeks')} weeks"},
                                {"t": e["lift_pct"], "sub": e["lift_pct_range"]},
@@ -1437,8 +1467,77 @@ def register(f: Facts) -> Slide | None:
                 f"{fmt.count_word(used)} used as evidence and {fmt.count_word(aside)} set aside.")
     return Slide("table", "appendix", "A15 · EXPERIMENTS REGISTER", head, "a15.used_and_set_aside",
                  data={"columns": cols, "rows": rows, "size": 15},
-                 footnotes=["Every test is read with two methods and checked for regions drifting apart before it "
-                            "started. A test set aside stays on record but never moves a model."])
+                 footnotes=[_register_footnote([e["record"] for e in entries], f.inp.readout_checks)])
+
+
+def methods_read(record: dict) -> int:
+    """How many methods read a test: the analysis's methods when the
+    record was written from one, else the one its lift names."""
+    return len(((record.get("analysis") or {}).get("methods")) or {}) or 1
+
+
+def _register_footnote(records: list[dict], readout_checks: dict | None) -> str:
+    """A15's footnote from the records: it said every test is read with two
+    methods and checked for drift, and business E's records name one
+    method (v0.12 audit, item 42). Drafted for approval."""
+    n = len(records)
+    two = sum(methods_read(r) >= 2 for r in records)
+    rc = (readout_checks or {}).get("tests") or {}
+    drift = sum((rc.get(r.get("id")) or {}).get("pre_gap_drift_pct") is not None for r in records)
+    if two == n:
+        read = "Every test is read with two methods."
+    elif two == 0:
+        read = ("Each test is read with the one method its record names." if n > 1
+                else "The test is read with the one method its record names.")
+    else:
+        read = (f"{fmt.count_word(two).capitalize()} of {fmt.count_word(n)} tests {'is' if two == 1 else 'are'} "
+                "read with two methods; the others with one.")
+    if drift == n:
+        checked = ("Every test is checked for regions drifting apart before it started." if n > 1
+                   else "The test is checked for regions drifting apart before it started.")
+    elif drift == 0:
+        checked = "No test could be checked for regions drifting apart before it started."
+    else:
+        checked = (f"{fmt.count_word(drift).capitalize()} of {fmt.count_word(n)} tests "
+                   f"{'is' if drift == 1 else 'are'} checked for regions drifting apart before "
+                   f"{'it' if drift == 1 else 'they'} started.")
+    return f"{read} {checked} A test set aside stays on record but never moves a model."
+
+
+def _data_checks_head(f: Facts, first: dict) -> str:
+    """A16's heading from every data limit the grades record, not only the
+    pairs: it said "the data doesn't hold the grades back" on business C,
+    whose search and TV curves are capped for too few spend levels (v0.12
+    audit, item 38). Drafted for approval."""
+    n = fmt.count_word(len(f.channels))
+    if (f.inp.grades or {}).get("data_blocked"):
+        return ("The data failed a basic check, so every grade is capped at D until the data are fixed "
+                "and the models refitted.")
+    pairs, little, few = [], [], []
+    for c in f.channels:
+        entry = (first.get("channels") or {}).get(c) or {}
+        v = ((entry.get("components") or {}).get("identifiability") or {}).get("value") or {}
+        if v.get("pairs"):
+            pairs.append(c)
+        elif v.get("data_part") in ("C", "D") or v.get("on_air_share") is None or v.get("within_geo_cv") is None:
+            little.append(c)
+        if entry.get("curve_identifiable") is False:
+            few.append(c)
+    held = [c for c in f.channels if c in pairs or c in little or c in few]
+    if not held:
+        return (f"None of the {n} channels is held back by its data: each varies on its own, at enough "
+                "spend levels to trace a curve. Each channel's deep dive names what holds its grade.")
+    parts = []
+    if pairs:
+        parts.append(f"{f.lows(pairs, cap=True)} {'moves' if len(pairs) == 1 else 'move'} with other channels")
+    if little:
+        parts.append(f"{f.lows(little, cap=not parts)}'s spend didn't vary enough on its own" if len(little) == 1
+                     else f"{f.lows(little, cap=not parts)} didn't vary enough on their own")
+    if few:
+        parts.append(f"{f.lows(few, cap=not parts)} ran at too few spend levels to trace "
+                     f"{'its curve' if len(few) == 1 else 'their curves'}")
+    return (f"The data holds back {fmt.count_word(len(held))} of {n} channels: " + "; ".join(parts)
+            + ". Tests or planned changes in spend would separate them.")
 
 
 def data_checks(f: Facts) -> Slide | None:
@@ -1465,16 +1564,7 @@ def data_checks(f: Facts) -> Slide | None:
                                {"t": "yes" if "flighted-channels-run-in-high-weeks" in kb else "no"},
                                {"t": ", ".join(f.lab(p) for p in idv.get("pairs") or []) or "–", "wrap": True},
                                {"t": "", "chip": f.grade[c]}]})
-    pairs = [c for c in f.channels if ((((first.get("channels") or {}).get(c) or {}).get("components") or {})
-                                         .get("identifiability") or {}).get("value", {}).get("pairs")]
-    n = fmt.count_word(len(f.channels))
-    if not pairs:      # v0.12: was "no of three channels move with others"
-        head = (f"None of the {n} channels moves with another, so the data doesn't hold the grades back; "
-                "each channel's deep dive names what does.")
-    else:
-        head = (f"The data explains the grades: {fmt.count_word(len(pairs))} of {n} channels "
-                f"{'moves' if len(pairs) == 1 else 'move'} with others, which no model can separate "
-                "without tests or planned bursts.")
+    head = _data_checks_head(f, first)
     return Slide("table", "appendix", "A16 · DATA CHECKS", head, "a16.pairs_explain_grades",
                  data={"columns": cols, "rows": rows, "size": 14},
                  footnotes=["Weeks on air and variation from the grades' identifiability check (within-region "

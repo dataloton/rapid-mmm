@@ -14,7 +14,7 @@ import math
 from statistics import median
 
 from ..compare import agreement_clause, agreement_tag, named_verdict
-from ..grades import CLIENT_WORDS
+from ..grades import CLIENT_WORDS, client_words, identifiability_reason
 from . import fmt, rules
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
 from .model import Slide
@@ -30,6 +30,36 @@ KB_WHY = {
     "flighted-channels-run-in-high-weeks": "It runs in high-sales weeks, so part of its credit may belong to the season.",
     "vif-passes-but-pairs-are-inseparable": "It airs alongside other channels, so part of its credit is shared.",
 }
+
+
+def shown_lift(rec: dict, currency: str | None = None) -> dict | None:
+    """A test's lift as the report shows it: the percentage when the record
+    has one, else the lift itself in money. A record the analysis tool
+    writes has no percentage (``analysis.build_record``), so its slides
+    showed no lift, and the region page raised KeyError (v0.12 audit,
+    item 39). A factorial's lift is its ``interaction``. None without an
+    estimate."""
+    lift = rec.get("lift") or rec.get("interaction") or {}
+    p = lift.get("pct") or {}
+    if p.get("estimate") is not None:
+        est, ci, unit = p["estimate"], p.get("ci"), "pct"
+        text = fmt.signed_pct_points
+        size = f"{fmt.index(abs(est), 1)}%"
+    elif lift.get("estimate") is not None:
+        est, ci, unit = lift["estimate"], lift.get("ci"), "money"
+        cur = f" {currency}" if currency else ""
+
+        def text(v):
+            s = fmt.compact(v)
+            return (s if s.startswith(fmt.MINUS) else f"+{s}") + cur
+        size = fmt.compact(abs(est)) + cur
+    else:
+        return None
+    ci = list(ci) if ci and len(ci) == 2 and None not in ci else None
+    level = lift.get("ci_level") or 0.9
+    return {"estimate": est, "ci": ci, "unit": unit, "text": text(est), "size": size,
+            "range": f"{fmt.half_up(level * 100):.0f}% range {text(ci[0])} to {text(ci[1])}" if ci else "",
+            "excludes_zero": bool(ci) and (ci[1] < 0 or ci[0] > 0)}
 
 
 # ------------------------------------------------------------------ facts
@@ -127,9 +157,33 @@ class Facts:
                     seen.append(r)
         return seen
 
+    def channel_grades(self, c, reason: str | None = None) -> dict:
+        """The channel's entry in grades.json for a model that sets its
+        headline (one whose set_by has ``reason``, when given), else for
+        any graded model; {} without grades."""
+        models = (self.inp.grades or {}).get("models") or {}
+        sb = self.inp.headline(c).get("set_by") or {}
+        order = [m for m, rs in sb.items() if reason is None or reason in rs] + list(models)
+        for m in order:
+            entry = ((models.get(m) or {}).get("channels") or {}).get(c)
+            if entry:
+                return entry
+        return {}
+
+    def reason_words(self, c, r: str) -> str:
+        """The client sentence for a grade reason. Identifiability is worded
+        by the part that set it: the spend, or a prior part that is weak or
+        wasn't assessed (v0.12 audit, item 37)."""
+        if r == "identifiability":
+            comp = (self.channel_grades(c, r).get("components") or {}).get("identifiability")
+            r = identifiability_reason(comp)
+        return client_words(r)
+
     def why(self, c) -> str:
         """One plain sentence on what holds the channel's grade down."""
         for r in self.reasons(c):
+            if r == "identifiability":
+                return self.reason_words(c, r)
             if r == "kb":
                 for m in (self.inp.grades or {}).get("models", {}).values():
                     kb = ((m.get("channels") or {}).get(c, {}).get("components") or {}).get("kb")
@@ -204,11 +258,14 @@ class Facts:
         return used
 
     def test_record(self):
-        """The registered test the grades use as evidence, else the latest one."""
+        """The registered test the grades use as evidence, else the latest
+        one. Only one-channel tests: a factorial (``channels``, no
+        ``channel``) has no single channel for the slide to name."""
+        one = [r for r in self.inp.experiments if r.get("channel")]
         used = self.grade_test_ids()
-        recs = [r for r in self.inp.experiments if r["id"] in used]
+        recs = [r for r in one if r["id"] in used]
         if not recs:
-            recs = sorted(self.inp.experiments, key=lambda r: r.get("end_date", ""))[-1:]
+            recs = sorted(one, key=lambda r: r.get("end_date", ""))[-1:]
         return recs[0] if recs else None
 
     def set_aside(self):
@@ -294,9 +351,9 @@ def _finding_strongest(f: Facts):
     rec = f.test_record()
     sub = f.why(c)
     if rec and rec["channel"] == c:
-        p = rec["lift"].get("pct") or {}
-        if p and (p["ci"][1] < 0 or p["ci"][0] > 0):
-            sub = (f"A test showed it drives sales ({fmt.signed_pct_points(p['estimate'])} revenue when it "
+        p = shown_lift(rec, f.inp.currency)
+        if p and p["excludes_zero"]:
+            sub = (f"A test showed it drives sales ({p['text']} revenue when it "
                    f"went dark in {f.inp.region_label(rec['geos']['treatment'][0])}), but not yet how much.") \
                 if rec["design_type"] == "go_dark" else f"A test showed it drives sales, but not yet how much."
     return c, head, sub
@@ -1133,21 +1190,20 @@ def experiments(f: Facts) -> Slide | None:
     rec = f.test_record()
     if not rec:
         return None
-    p = rec["lift"].get("pct") or {}
+    p = shown_lift(rec, inp.currency)
     ch = f.lab(rec["channel"])
     treat = rec["geos"]["treatment"]
     region = rules.join([inp.region_label(g) for g in treat])
     go_dark = rec["design_type"] == "go_dark"
     flag = f.test_flag(rec)
-    if p:
+    if p and p["ci"]:
         lo, hi = p["ci"]
         side = ("entirely below zero" if hi < 0 else "entirely above zero" if lo > 0 else "includes zero")
         if hi < 0 or lo > 0:
             move = "fell" if p["estimate"] < 0 else "rose"
             act = "went dark" if go_dark else "was raised"
             low = f.low(rec["channel"])
-            head = (f"A test showed {low} drives sales: revenue {move} "
-                    f"{fmt.index(abs(p['estimate']), 1)}% when {low} {act} in {region}.")
+            head = f"A test showed {low} drives sales: revenue {move} {p['size']} when {low} {act} in {region}."
         else:
             head = f"The {f.low(rec['channel'])} test in {region} can't tell its effect from zero yet."
     else:
@@ -1161,7 +1217,7 @@ def experiments(f: Facts) -> Slide | None:
     if side in ("entirely below zero", "entirely above zero"):
         caveat.append("The range is wide, so it confirms the direction but can't yet pin the return; a larger "
                       "test would.")
-    elif p:     # the range includes zero: the direction isn't confirmed either (v0.12)
+    elif p and p["ci"]:     # the range includes zero: the direction isn't confirmed either (v0.12)
         caveat.append("The range includes zero, so the test doesn't confirm the direction yet; a larger or "
                       "longer test would.")
     extra = (rec.get("measured_weeks") or rec["weeks"]) - rec["weeks"]
@@ -1195,14 +1251,14 @@ def experiments(f: Facts) -> Slide | None:
                                            [[inp.region_label(g_), "control"] for g_ in rec["geos"]["control"]],
                                 "start": d(rec["start_date"]),
                                 "end": d(rec["end_date"]) + (f" + {extra} wks" if extra else ""),
-                                "lift": fmt.signed_pct_points(p["estimate"]) if p else "",
+                                "lift": p["text"] if p else "",
                                 "lift_text": f"revenue in {region} vs. the control regions",
-                                "range": (f"90% range {fmt.signed_pct_points(p['ci'][0])} to "
-                                          f"{fmt.signed_pct_points(p['ci'][1])}" if p else ""),
+                                "range": p["range"] if p else "",
                                 "range_text": side,
                                 "note": " ".join(caveat)},
                        "next": card2},
-                 footnotes=[f"Readout: {m}." for m in [(rec["lift"].get("method") or "").split(" (")[0]] if m])
+                 footnotes=[f"Readout: {m}." for m in [((rec.get("lift") or {}).get("method") or "").split(" (")[0]]
+                            if m])
 
 
 def roadmap(f: Facts) -> Slide:

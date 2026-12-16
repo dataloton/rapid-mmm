@@ -307,3 +307,92 @@ Test changes:
 
 Fail-once: on the earlier code the new test finds None grades in all
 five runs. With only the old `draw.py`, sample A's note isn't drawn.
+
+## Say what set the grade, not the component's name
+
+v0.12 audit, items 37 and 38. Grades name the component that set a
+level ("identifiability"), and the report had one client sentence per
+component: "This channel's spend didn't change enough on its own, or
+moved too closely with other channels". Identifiability is the lower of
+a data part and a prior part. On business C the data part was A for
+every channel; Meridian's identifiability was C because it has no prior
+ROI draws, so the prior part couldn't be assessed. The deep dives for
+search and social blamed the spend, and their DATA line, which said
+"varies on its own" whenever no pair was recorded, contradicted it.
+
+The report now words identifiability by the part that set it
+(`grades.identifiability_reason`): the spend sentence when the data part
+did, otherwise one of two drafts for approval:
+- prior part not assessed: "We couldn't check how much of this estimate
+  comes from the data rather than from the model's starting
+  assumptions.";
+- prior part weak: "The data moved this estimate only a little from the
+  model's starting assumptions.".
+
+grades.json keeps the reason "identifiability"; only the report's
+wording changes. The DATA line reads the grades entry (drafts too): a
+pair, too little variation, variation that couldn't be measured, or
+"varies on its own"; then "It ran at too few spend levels to trace the
+shape of its curve." when `curve_identifiable` is false. Without grades
+it says the data checks weren't part of the report.
+
+A16 said "None of the three channels moves with another, so the data
+doesn't hold the grades back" on business C, whose TV and search curves
+are capped for too few spend levels. Its heading now counts every data
+limit (pairs, little variation, few spend levels) and names blocked data
+first. Business D's heading now names six of seven channels, not four.
+
+The rule: when a grade has parts, word the part that set it; and a
+sentence that claims the good case must read the check that supports
+it, never be the default when no problem was recorded.
+
+Tests: `tests/test_report_grade_reasons.py`. All seven fail on the
+earlier code, run with only the new constants added: the deep-dive
+tests on the contradiction itself, the no-grades test on "varies on its
+own", and the three A16 tests on the old heading. The five report snapshots were regenerated: the
+changes are the deep dives' grade text and DATA lines, the top 10's
+reason lines that used the spend sentence, and A16's heading.
+
+## A footnote about every test counts the records
+
+v0.12 audit, item 42. A15's footnote said "Every test is read with two
+methods and checked for regions drifting apart before it started."
+Business E's four records were written from the dataset's own readouts,
+and each names one method (`lift.method`); a record the analysis tool
+writes holds every method it ran (`analysis.methods`). The footnote now
+counts both from the records (`appendix.methods_read`), and counts the
+tests the drift check reached in the readout checks. Business E's now
+reads "Each test is read with the one method its record names. Every
+test is checked for regions drifting apart before it started." The
+sentences are drafts for approval.
+
+Tests: `tests/test_report_register.py`. Both fail on the earlier
+footnote. Business E's snapshot changes in that footnote only.
+
+## Test the report on every writer's records
+
+v0.12 audit, item 39. The report's tests run on the committed registry
+records, which carry a percentage lift (`lift.pct`) from each dataset's
+own readout. A record written by the analysis tool
+(`analysis.build_record`) has the lift in money and no percentage. The
+test slide, the top 10's test line and A15 read only `lift.pct`, so
+they showed no lift or range; the tested region's page read
+`rec["lift"]["pct"]["estimate"]` and stopped with a KeyError. A
+factorial record has `channels` and `interaction` instead of `channel`
+and `lift`, and stopped the same pages.
+
+One helper, `business.shown_lift`, now gives a record's lift as every
+slide shows it: the percentage when there is one, else the lift in the
+run's currency, with its range at the record's own interval level. The
+test slide's record is a one-channel test (`Facts.test_record`); A15 and
+the region page name a factorial's channels.
+
+Writing `lift.pct` is the analysis tool's side (items 39, M7 and M14
+share that cause), so the money fallback stays useful for any record
+without one. The dashboard's call to `register_entries` passes no
+currency yet, so there an amount shows without its currency.
+
+Tests: `tests/test_report_register.py` strips `lift.pct` from business
+E's records and adds a factorial. On the earlier code the three tests
+fail: with KeyError: 'pct' on the region page and KeyError: 'lift' on
+the factorial.

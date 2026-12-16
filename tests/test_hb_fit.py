@@ -219,6 +219,10 @@ def test_no_holdout_leakage(tmp_path):
     assert all(rb["actual"] > ra["actual"] for ra, rb in zip(a, b))   # the perturbation took
     for ra, rb in zip(a, b):
         assert rb["predicted"] == pytest.approx(ra["predicted"], rel=1e-6), ra["date"]
+        # v0.12: the 90% predictive interval stays out of the holdout's reach too.
+        for k in ("lower_90", "upper_90"):
+            assert rb[k] == pytest.approx(ra[k], rel=1e-6), (ra["date"], k)
+        assert ra["lower_90"] < ra["predicted"] < ra["upper_90"], ra
 
 
 def test_curve_shape_is_identified_where_spend_varies(with_synergy):

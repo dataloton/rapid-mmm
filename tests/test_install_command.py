@@ -151,4 +151,27 @@ def test_the_hb_fit_command_names_the_hb_extra_before_any_fitting(tmp_path, monk
 def test_no_marker_gives_the_full_path_pip_form(prefix):
     if errors.install_mode() == "uv":
         pytest.skip("this test environment's rapid-mmm was installed by uv pip")
-    assert errors.install_command("report") == f'"{sys.executable}" -m pip install "rapid-mmm[report]"'
+    call = "& " if sys.platform == "win32" else ""
+    assert errors.install_command("report") == f'{call}"{sys.executable}" -m pip install "rapid-mmm[report]"'
+
+
+@pytest.mark.parametrize("platform, start", [("win32", '& "'), ("darwin", '"'), ("linux", '"')])
+def test_a_quoted_program_starts_with_powershells_call_operator(prefix, monkeypatch, platform, start):
+    """v0.12 audit, 47: `"C:\\...\\python.exe" -m pip install ...` is a string
+    to PowerShell, which answers "Unexpected token '-m'"."""
+    from rapid_mmm.cli import doctor
+    monkeypatch.setattr(errors, "platform_name", lambda: platform)
+    monkeypatch.setattr(errors, "install_mode", lambda: "pip")
+    for command in (errors.install_command("report"), doctor._upgrade_command("pip")):
+        assert command.startswith(f"{start}{sys.executable}\" -m pip install "), command
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows PowerShell only")
+def test_powershell_can_run_the_command_as_printed(prefix, monkeypatch):
+    """The real shell parses it; pip is asked for its help, so nothing is installed."""
+    import subprocess
+    monkeypatch.setattr(errors, "install_mode", lambda: "pip")
+    command = errors.install_command("report") + " --help"
+    done = subprocess.run(["powershell", "-NoProfile", "-Command", command],
+                          capture_output=True, text=True, timeout=120)
+    assert done.returncode == 0 and "pip install" in done.stdout, done.stderr

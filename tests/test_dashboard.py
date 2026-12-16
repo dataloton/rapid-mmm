@@ -102,6 +102,8 @@ def test_embedded_numbers_match_the_tools(site, server):
                 tool = untag(server.optimize_budget(max_change_pct=dashboard.limit_value(key),
                                                     objective=obj,
                                                     model=m))
+                # The page shows one model's plan; the tool adds what the others say of it.
+                assert len(tool.pop("every_model")["models"]) == 3
                 assert same(plan, tool)
                 assert plan["optimizer"]["objective"] == obj
     assert same(data["compare"], server.compare_models())

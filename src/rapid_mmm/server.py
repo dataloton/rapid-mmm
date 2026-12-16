@@ -57,13 +57,25 @@ def get_results(model: str | None = None, geo: str | None = None) -> MMMResults:
 
 def _tag(result: dict, model: str | None, geo: str | None = None) -> dict:
     """Name the model in answers when more than one is loaded, and the geo
-    when the answer is for one."""
+    when the answer is for one. An answer from the bundled sample starts
+    by saying so: any of these can be the first thing asked."""
     models = get_models()
     if geo:
         result = {"geo": geo, **result}
     if len(models.names) > 1:
-        return {"model": model or models.default, **result}
-    return result
+        result = {"model": model or models.default, **result}
+    return _with_default_sample_note(result, SHORT_SAMPLE_NOTE)
+
+
+def _with_every_model(result: dict, budget: dict[str, float], geo: str | None) -> dict:
+    """The same budget put to every loaded model, before the one model's
+    numbers: whether the models agree decides how far to trust them."""
+    models = get_models()
+    if len(models.names) < 2:
+        return result
+    from .every_model import every_model_answer
+    verdicts = {n: models.model_health(n)["verdict"] for n in models.names}
+    return {"every_model": every_model_answer(models.models, budget, geo=geo, verdicts=verdicts), **result}
 
 
 @tool()
@@ -126,7 +138,7 @@ def get_model_health(model: str | None = None) -> dict:
     the same controls but no media, with a plain verdict; a model that
     doesn't beat it is warned about and can't be "Healthy".
     Check this before relying on ROI or budget answers."""
-    return _with_default_sample_note(_tag(get_models().model_health(model), model))
+    return _with_default_sample_note(_tag(get_models().model_health(model), model), DEFAULT_SAMPLE_NOTE)
 
 
 @tool()
@@ -169,8 +181,20 @@ def run_budget_scenario(budget: dict[str, float], model: str | None = None,
     are the range across its models and "k of N models" with a gain. An
     estimated synergy's own uncertainty is carried draw by draw. `geo`:
     budget and answer for that geo alone, for a geo-level model.
+
+    When the budget changes total spend, `total_change` is before that
+    spend. `net_change` takes it off (or adds a saving back), with its own
+    interval and probability_net_positive: report those, since revenue can
+    rise by less than the extra spend. `net_note` says so in words.
+
+    With several models loaded, `every_model` gives each one's answer to
+    the same budget and a `verdict`: "agree", "same direction, not
+    certain", "same direction, different size", "not clear" (they point
+    different ways, with ranges that overlap), "disagree" or "not
+    comparable". Tell the user that verdict and the models' figures, not
+    only the one model's: when they disagree, no single answer is settled.
     """
-    return _tag(get_results(model, geo).run_scenario(budget), model, geo)
+    return _tag(_with_every_model(get_results(model, geo).run_scenario(budget), budget, geo), model, geo)
 
 
 @tool()
@@ -199,22 +223,32 @@ def optimize_budget(
     a cautious plan that gives up some expected gain to protect the downside.
     `min_prob_gain` (e.g. 0.8) keeps only plans that beat the current one in
     at least that share of draws (for Robyn: of models), then applies the
-    objective among them; a warning says so if no plan meets it. Both need
+    objective among them; a warning says so if no plan meets it. That floor
+    is on the outcome before any change in spend: when `total_budget` isn't
+    today's, `scores.share_with_net_gain` counts the spend too, and
+    `net_warning` says when the plan misses the floor on that. Both need
     exported draws.
 
     Returns the plan in the same shape as run_budget_scenario, plus an
     `optimizer` block naming the objective used, its value, the plan's mean
     gain, p10 and P(gain), and the bounds. `geo`: optimise that geo's
-    budget alone, for a geo-level model.
+    budget alone, for a geo-level model. The plan never spends more than
+    `total_budget`; what it leaves out is in `optimizer.unallocated`.
+
+    The plan is the best one for the model asked. With several models
+    loaded, `every_model` says what each of them predicts for that same
+    plan and whether they agree: tell the user, as for run_budget_scenario.
     """
-    return _tag(get_results(model, geo).optimize_budget(
+    result = get_results(model, geo).optimize_budget(
         total_budget=total_budget,
         min_spend=min_spend,
         max_spend=max_spend,
         max_change_pct=max_change_pct,
         objective=objective,
         min_prob_gain=min_prob_gain,
-    ), model, geo)
+    )
+    plan = {r["channel"]: r["scenario_spend"] for r in result["channels"]}
+    return _tag(_with_every_model(result, plan, geo), model, geo)
 
 
 @tool()
@@ -255,7 +289,8 @@ def compare_models(models: list[str] | None = None,
     names = models or ms.names
     return _with_default_sample_note(_compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct,
                                               objective=objective, min_prob_gain=min_prob_gain,
-                                              evidence=ms.evidence, curves_only=curves_only))
+                                              evidence=ms.evidence, curves_only=curves_only),
+                                     DEFAULT_SAMPLE_NOTE)
 
 
 @tool()
@@ -347,6 +382,13 @@ DEFAULT_SAMPLE_NOTE = (
     "use your own models, set MMM_DATA_DIR to their folder.")
 
 
+# On every other answer, where the full note would bury the numbers.
+SHORT_SAMPLE_NOTE = (
+    "Sample data: this is about business C, the made-up business bundled with rapid-mmm, not about "
+    "yours, so don't act on these numbers. get_model_health says how far to trust its models. To use "
+    "your own models, set MMM_DATA_DIR to their folder.")
+
+
 def _default_sample_note() -> str | None:
     """The note for the bundled default sample (business C), else None:
     only when no MMM_MODELS is set and the models come from the default folder."""
@@ -356,23 +398,26 @@ def _default_sample_note() -> str | None:
     return DEFAULT_SAMPLE_NOTE if Path(_workspace()).resolve() == Path(DEFAULT_DATA_DIR).resolve() else None
 
 
-def _with_default_sample_note(out: dict) -> dict:
-    note = _default_sample_note()
-    return {"sample_note": note, **out} if note else out
+def _with_default_sample_note(out: dict, note: str) -> dict:
+    """`out` with the sample's note first, when the bundled sample answers."""
+    if not _default_sample_note():
+        return out
+    return {"sample_note": note, **{k: v for k, v in out.items() if k != "sample_note"}}
 
 
 def _with_sample_note(out: dict) -> dict:
     """Launch gate 10 (no silent wrong answers): a design that pairs sample
     A's models with business C's geo data says so first, in one plain line.
-    Only for sample A with its own workspace.json; never on business C
-    (its geo data matches its models) or on a user's own data."""
+    Only for sample A with its own workspace.json. On business C, whose geo
+    data matches its models, it is the note every answer from the default
+    sample carries; a user's own data gets neither."""
     from .geo_data import geo_data_spec
     from .models import SAMPLE_A_DIR
     ws = Path(_workspace()).resolve()
     found = geo_data_spec(ws)
     if found and Path(found[1]).resolve() == ws and ws == Path(SAMPLE_A_DIR).resolve():
         return {"sample_data_note": SAMPLE_GEO_NOTE, **out}
-    return out
+    return _with_default_sample_note(out, SHORT_SAMPLE_NOTE)
 
 
 def _check_fold_strategy(fold_strategy: str) -> None:
@@ -587,6 +632,8 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
                                     notes=rec.get("notes", ""))
         saved = registry.register(folder, new)
         out["registered"] = {"id": saved["id"], "revision": saved["revision"]}
+    if Path(base).resolve() == Path(DEFAULT_DATA_DIR).resolve():      # read on the sample's weekly data
+        return {"sample_note": SHORT_SAMPLE_NOTE, **out}
     return out
 
 
@@ -795,8 +842,11 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
             target, "the grades (grades.json and grades_summary.md)",
             f"give out_dir a folder inside one of those two, for example {user_data_dir() / 'grades'}. "
             "The models can be read from anywhere; only the folder the grades are written to is limited.")
-    return _grade(dataset=dataset, exports=exports, configs=configs, diagnosis_config=diagnosis_config,
-                  uncalibrated=uncalibrated, out_dir=out_dir)
+    graded = _grade(dataset=dataset, exports=exports, configs=configs, diagnosis_config=diagnosis_config,
+                    uncalibrated=uncalibrated, out_dir=out_dir)
+    if dataset and Path(dataset).resolve() == Path(DEFAULT_DATA_DIR).resolve():
+        return {"sample_note": SHORT_SAMPLE_NOTE, **graded}
+    return graded
 
 
 def main() -> None:

@@ -201,7 +201,8 @@ def test_an_entry_under_any_name_that_runs_the_server_is_updated_not_duplicated(
     out = call("connect", "claude-desktop", "--config", config, "--yes")[1]
     now = read(config)["mcpServers"]
     assert list(now) == ["filesystem", "mmm", "linear"]                # no second entry; its place kept
-    assert now["mmm"] == {"command": SERVER}
+    # The command is the new one; the settings it had stay (v0.12 audit, 3: they were dropped).
+    assert now["mmm"] == {"command": SERVER, **({"env": old_entry["env"]} if "env" in old_entry else {})}
     assert now["filesystem"] == data["mcpServers"]["filesystem"] and now["linear"] == data["mcpServers"]["linear"]
     assert 'the server "mmm"' in out
 
@@ -329,6 +330,147 @@ def test_claude_code_print_only_gives_the_command_and_starts_nothing(tmp_path, m
     code, out = call("connect", "claude-code", "--print-only")
     assert code == 0 and f"claude mcp add --scope user --transport stdio rapid-mmm -- {SERVER}" in out
     assert list(tmp_path.iterdir()) == []
+
+
+def printed(out: str) -> list[str]:
+    return [line.strip() for line in out.splitlines() if line.strip().startswith("claude mcp ")]
+
+
+@pytest.mark.parametrize("platform", ["win32", "linux", "darwin"])
+def test_the_printed_claude_command_quotes_a_path_with_a_space(tmp_path, monkeypatch, platform):
+    """v0.12 audit, 48: printed without quotes, a home folder with a space
+    in its name split the server's path and the models' in two. PowerShell
+    gets double quotes, a POSIX shell single ones; each system's quoting is
+    checked on every system, and read back as its shell reads it."""
+    import shlex
+    server = "C:/Program Files/py/rapid-mmm-server.exe"
+    monkeypatch.setattr(connect, "this_platform", lambda: platform)
+    monkeypatch.setattr(connect, "server_command", lambda: server)
+    monkeypatch.setattr(connect, "home", lambda: tmp_path)
+    monkeypatch.setattr(connect, "claude_program", lambda: None)
+    models = tmp_path / "my results"
+    models.mkdir()
+    (line,) = printed(call("connect", "claude-code", "--print-only", "--models", models)[1])
+    setting = f"MMM_DATA_DIR={models.resolve()}"
+    if platform == "win32":
+        # The tests below have the real PowerShell read it.
+        assert f'"{setting}"' in line and line.endswith(f'-- "{server}"')
+    else:
+        assert f"'{setting}'" in line and line.endswith(f"-- '{server}'")
+        assert shlex.split(line) == ["claude", "mcp", "add", "--scope", "user", "--env", setting,
+                                     "--transport", "stdio", "rapid-mmm", "--", server]
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows PowerShell only")
+@pytest.mark.parametrize("folder", ["my results", "R$D results", "it's `here`", "plain"])
+def test_powershell_passes_the_printed_command_on_whole(tmp_path, monkeypatch, folder):
+    """The real shell reads the printed line; a stand-in for claude prints
+    the arguments it was given."""
+    import subprocess
+    import sys
+    server = str(tmp_path / "Program Files" / "rapid-mmm-server.exe")
+    monkeypatch.setattr(connect, "server_command", lambda: server)
+    monkeypatch.setattr(connect, "home", lambda: tmp_path)
+    monkeypatch.setattr(connect, "claude_program", lambda: None)
+    models = tmp_path / folder
+    models.mkdir()
+    (line,) = printed(call("connect", "claude-code", "--print-only", "--models", models)[1])
+    show = tmp_path / "show.py"
+    show.write_text("import json, sys\nprint(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
+    done = subprocess.run(["powershell", "-NoProfile", "-Command",
+                           f"& '{sys.executable}' '{show}' " + line.removeprefix("claude ")],
+                          capture_output=True, text=True, timeout=120)
+    assert json.loads(done.stdout) == [
+        "mcp", "add", "--scope", "user", "--env", f"MMM_DATA_DIR={models.resolve()}",
+        "--transport", "stdio", "rapid-mmm", "--", server], done.stderr
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows PowerShell only")
+def test_powershell_passes_every_kept_setting_on_whole(tmp_path):
+    """A kept setting can hold anything, not only a path."""
+    import subprocess
+    import sys
+    words = ["K=C:\\my results\\", "K=C:\\R$D x\\", "K=C:\\a;b\\", 'K={"a": 1}', 'K={"a":1}', 'K=a"b',
+             "K=" + chr(0x201C) + "x" + chr(0x201D) + " y", "K=it" + chr(0x2019) + "s", "K=plain"]
+    show = tmp_path / "show.py"
+    show.write_text("import json, sys\nprint(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
+    script = tmp_path / "line.ps1"
+    script.write_text(f"& '{sys.executable}' '{show}' " + " ".join(map(connect.shell_word, words)),
+                      encoding="utf-8-sig")
+    done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(script)],
+                          capture_output=True, text=True, timeout=120)
+    assert json.loads(done.stdout) == words, done.stderr
+
+
+# ---------------------------------------------------------------- updating keeps the user's settings
+
+def with_entry(path: Path, entry: dict) -> Path:
+    path.write_text(json.dumps({"mcpServers": {"rapid-mmm": entry}}), encoding="utf-8")
+    return path
+
+
+def test_updating_without_models_keeps_the_models_and_every_other_setting(config, tmp_path):
+    """v0.12 audit, 3: an update after an upgrade dropped MMM_DATA_DIR, and the app
+    went back to the bundled sample without a word."""
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    env = {"MMM_DATA_DIR": str(mine), "MMM_EXPERIMENTS": "C:/tests", "OMP_NUM_THREADS": "1"}
+    with_entry(config, {"command": "C:/old/rapid-mmm-server.exe", "args": ["--old"], "env": env, "disabled": False})
+    code, out = call("connect", "claude-desktop", "--config", config, "--yes")
+    assert code == 0
+    assert read(config)["mcpServers"]["rapid-mmm"] == {"command": SERVER, "env": env, "disabled": False}
+    assert "MMM_DATA_DIR" in out and "kept" in out and "--models" in out
+    # A second run finds nothing to change.
+    assert "already there, exactly" in call("connect", "claude-desktop", "--config", config, "--yes")[1]
+
+
+def test_new_models_replace_the_old_ones_whichever_way_they_were_named(config, tmp_path):
+    """The server reads MMM_MODELS before MMM_DATA_DIR, so the old one can't stay beside the new."""
+    new = tmp_path / "new"
+    new.mkdir()
+    with_entry(config, {"command": SERVER, "env": {"MMM_MODELS": "C:/old/models.json", "MMM_EXPERIMENTS": "C:/tests"}})
+    out = call("connect", "claude-desktop", "--config", config, "--yes", "--models", new)[1]
+    assert read(config)["mcpServers"]["rapid-mmm"]["env"] == {
+        "MMM_DATA_DIR": str(new.resolve()), "MMM_EXPERIMENTS": "C:/tests"}
+    assert "Check MMM_EXPERIMENTS" in out            # the old models' tests, read with the new ones
+
+
+def test_models_kept_that_are_no_longer_there_are_named(config, tmp_path):
+    gone = tmp_path / "gone"
+    with_entry(config, {"command": "C:/old/rapid-mmm-server.exe", "env": {"MMM_DATA_DIR": str(gone)}})
+    out = call("connect", "claude-desktop", "--config", config, "--yes")[1]
+    assert str(gone) in out and "nothing is at that path" in out
+
+
+@pytest.mark.parametrize("old", [
+    {"type": "http", "url": "http://127.0.0.1:8000/mcp", "headers": {"Authorization": "x"}},
+    {"command": "npx", "args": ["other"], "env": {"API_KEY": "k"}},
+], ids=["by address", "another program"])
+def test_an_entry_that_isnt_this_server_is_replaced_whole(old):
+    new = {"type": "stdio", "command": SERVER}
+    assert connect.keep_settings(old, new) == (new, [])
+
+
+def test_an_address_never_stays_beside_the_command():
+    out, _ = connect.keep_settings({"url": "http://127.0.0.1:8000/mcp", "headers": {}, "command": SERVER,
+                                    "env": {"MMM_DATA_DIR": "m"}}, {"command": SERVER})
+    assert "url" not in out and "headers" not in out and out["env"] == {"MMM_DATA_DIR": "m"}
+
+
+def test_claude_code_keeps_the_models_when_it_removes_and_adds_the_entry(tmp_path, monkeypatch):
+    home = tmp_path / "home"
+    home.mkdir()
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    with_entry(home / ".claude.json", {"type": "stdio", "command": "C:/old/rapid-mmm-server.exe",
+                                       "env": {"MMM_DATA_DIR": str(mine)}, "timeout": 60})
+    ran = []
+    monkeypatch.setattr(connect, "home", lambda: home)
+    monkeypatch.setattr(connect, "claude_program", lambda: "claude")
+    monkeypatch.setattr(connect, "run", lambda cmd: (ran.append(cmd), (0, "ok"))[1])
+    out = call("connect", "claude-code", "--yes")[1]
+    assert f"MMM_DATA_DIR={mine}" in ran[1] and "kept" in out
+    assert "can't carry timeout" in out              # claude mcp add has no flag for it
 
 
 def test_claude_code_without_the_claude_command_says_so(tmp_path, monkeypatch):

@@ -17,7 +17,7 @@ were fitted. Back to the [README](../README.md).
 | `get_model_summary(geo?)` | Totals, synergy (with its interval and P(synergy > 0) when estimated), the health verdict and per-channel spend, incremental outcome, ROI and mROI, with intervals |
 | `get_channel_roi(channel, geo?)` | ROI and marginal ROI for one channel, with intervals, P(ROI > 1), whether a lift test calibrated it, any model warnings, a flag if its curve isn't concave and the channel's synergies |
 | `get_channel_contribution(channel?, geo?)` | Share of total outcome from each channel, each synergy and baseline |
-| `run_budget_scenario(budget, geo?)` | Predicted change for a new spend per channel, with interval and P(gain) |
+| `run_budget_scenario(budget, geo?)` | Predicted change for a new spend per channel, with interval and P(gain); what is left after the extra spend; and, with several models loaded, every model's answer and whether they agree |
 | `optimize_budget(total_budget?, min_spend?, max_spend?, max_change_pct?, objective?, min_prob_gain?, geo?)` | The spend split that maximises predicted outcome (`"mean"`) or the 10th percentile of outcome (`"p10"`), optionally only among plans with P(gain) ≥ `min_prob_gain` |
 | `get_creative_effectiveness(channel?)` | hb only: each creative's effect per unit of spend against its channel's average, with interval, P(above average) and a plain reading; flagged creatives; attribute effects (such as 15s vs 30s) |
 | `diagnose_data(config, experiments?, currency?, strict?, readiness?)` | Before any fit: is the data ready? Six groups of checks plus the readiness questionnaire, each with a status, a plain finding and knowledge-base entries; a verdict (ready, ready with caution, not ready) and a short summary |
@@ -40,6 +40,10 @@ answer uses that geo's own curves, spend and synergy, and starts with a
 scenario or optimiser tool called with one says so and points to the tool
 that uses it. When more
 than one model is loaded, answers start with a `"model"` field naming it.
+A model's answer from the bundled default sample starts with a
+`"sample_note"` saying it is about a made-up business. `list_channels`, a
+plain list, can't carry it, and the experiment registry and run history
+hold your own records, so they don't.
 
 When the export has posterior draws, results carry `*_ci` fields: the 90%
 credible interval by default (`ci_level` in `model_info.json`). For a Robyn
@@ -283,6 +287,55 @@ At the same total budget the shift adds about \$42k, and it does so in 97% of
 posterior draws. The synergy barely moves, because TV's lower response and
 search's higher response roughly cancel out.
 
+**When total spend changes.** `total_change` is before the extra spend, so
+it can rise while the budget loses money: on the bundled sample, \$50,000
+more on TV brings in \$40,442 with probability 1.0. The answer therefore
+also gives `spend_change`, `net_change` (the change in revenue less the
+extra spend, or plus a saving), `net_change_ci`, and
+`probability_net_positive` (for Robyn, `models_with_net_gain`), and a
+`net_note` that says it in words. Judge the budget by those. They don't
+take off what the products sold cost you. They are given only when the
+outcome is revenue; for orders or another KPI, `net_note` says the spend
+can't be taken off it.
+
+**Every model's answer.** With several models loaded, `every_model` puts
+the same budget to each of them, whichever `model` you named, and starts
+with a verdict:
+
+| `verdict` | What it means |
+| --- | --- |
+| `agree` | Every model says the same direction, and no range includes zero |
+| `same direction, not certain` | The same direction, but at least one model's range includes zero, or a model gives no range |
+| `same direction, different size` | The same direction, with ranges that don't all overlap |
+| `not clear` | Some say it gains and some that it loses, but their ranges overlap (or a model gives none), so they don't contradict each other |
+| `disagree` | Some say it gains and some that it loses, and the ranges of at least two on different sides don't overlap |
+| `not comparable` | The models were fitted on different data, cover different periods, currencies or outcomes, or start from different spend |
+| `one model only`, `no model to rely on` | Too few models can be used |
+| `no change` | The budget is today's |
+
+The figure judged is the net one when total spend changes, else the change
+in the outcome. A model that fails its health checks, has no diagnostics,
+lacks a channel or its response curve, or was fitted on a prepared version
+of the others' data is named in `not_counted` with the reason. Each row's
+`range_is` says what its range means: a credible interval, or for Robyn the
+smallest to largest of its models, which isn't statistical uncertainty. A
+range from one model or draw is a single estimate and counts as none. Two models
+start from different spend when their current spend on these channels
+differs by more than 5% of the move itself. For the bundled sample's
+\$50,000 from TV to search:
+
+```jsonc
+{
+  "every_model": {
+    "verdict": "disagree",
+    "text": "The models disagree on this budget: meridian (+163,173), pymc (+48,623) and hb (+24,461) say it gains revenue; robyn (−11,942) says it loses revenue. …",
+    "models": [ { "model": "meridian", "health_verdict": "Usable with caution", "total_change": 163173, … }, … ],
+    "not_counted": {}
+  },
+  "total_change": 163173, …
+}
+```
+
 **Outside the data.** Exports from v0.9 record each channel's weekly spend
 over the training weeks (`spend_range`, and `spend_range_geo` per geo). A
 scenario scales every week of a channel by scenario / current, so its
@@ -297,7 +350,13 @@ few spend levels), on any move ("don't trust predictions at other spend
 levels; a scale-up test would help"); for one only weakly identified, on
 moves over 20% ("returns near current spend are reliable; large moves rely
 partly on assumptions"). `optimize_budget` builds its answer the same way,
-so plans carry the same flags.
+so plans carry the same flags, the same net figures when `total_budget`
+isn't today's, and every model's answer to the plan: it is the best split
+for the model asked, and another model may say it loses money.
+`min_prob_gain` is a floor on a gain in the outcome, before any change in
+total spend. When `total_budget` isn't today's, `scores.share_with_net_gain`
+counts the spend, and `net_warning` says when the plan misses the floor
+on that.
 
 ## `optimize_budget`
 

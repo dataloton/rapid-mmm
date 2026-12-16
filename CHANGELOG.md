@@ -445,6 +445,42 @@ have the details. All data in the repo is synthetic.
   config that asks for calibration and is left with no usable test
   stops, as before. A record entered by hand, with no analysis, is
   still a manual decision and is used.
+- **A budget question got one model's answer, even when the models
+  contradict each other.** `run_budget_scenario` and `optimize_budget`
+  now put the budget to every loaded model and say whether they agree
+  (`every_model`). On the bundled sample, \$50,000 from TV to search gains
+  revenue for three models and loses it for Robyn.
+- **A budget that loses money could read as a sure gain.** When total
+  spend changes, the answer now gives what is left after the extra spend
+  (`net_change`), with its interval and probability, beside the change in
+  revenue. The dashboard's planner shows it too. \$50,000 more on TV
+  brought in \$40,442 at "probability 1.0" on the sample.
+- **The cautious optimiser could spend more than the budget.** With
+  `objective="p10"` or `min_prob_gain` and a `total_budget` below today's
+  spend, the plan could stay at today's spend and report nothing
+  unallocated. It now never exceeds the budget, by rounding either. With
+  `min_prob_gain` and a changed budget, a warning says when the plan
+  misses that floor once the spend is counted.
+- **The default optimiser could return a plan worse than today's split.**
+  On a smaller budget, Robyn's plan on the sample put everything on one
+  channel for less than half of what today's split scaled down makes. It
+  now starts from that split when it is better. Spend kept in millions
+  was planned in steps of the whole budget; the step is now a share of it.
+- **Answers from the bundled sample didn't say so.** Only `list_models`,
+  `get_model_health` and `compare_models` did. Every model answer, test
+  design and grade from the sample now starts by saying it is about a
+  made-up business.
+- **`rapid-mmm connect` dropped the models when it updated an entry.**
+  Run again without `--models`, it removed `MMM_DATA_DIR`, and the app
+  went back to the sample. It now keeps the entry's settings and names
+  them. The `claude mcp add` line it prints is quoted, so a folder with a
+  space in its name works.
+- **Printed install commands failed in PowerShell.** A command that
+  starts with a quoted path now starts with `&` on Windows.
+- **A test record could leave out a treated region's spend.** The return
+  then came out too high (1.0 read 2.0 with half the spend missing). Such
+  a record is refused, naming the region, and one registered earlier is
+  no longer used for calibration.
 
 ## [0.11.3] - 2026-12-13
 

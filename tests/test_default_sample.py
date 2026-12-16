@@ -170,6 +170,7 @@ def test_grading_the_default_sample_writes_nothing_inside_the_package(tmp_path, 
     monkeypatch.setenv("RAPID_MMM_HOME", str(home))
     before = sorted(p for p in DEFAULT_DATA_DIR.rglob("*"))
     out = server.grade_models()
+    assert "business C" in out["sample_note"]
     assert "tv" in out["summary"]
     assert (home / "business_c" / "grades_output" / "grades.json").is_file()
     assert sorted(p for p in DEFAULT_DATA_DIR.rglob("*")) == before

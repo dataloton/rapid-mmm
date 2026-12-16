@@ -157,6 +157,7 @@ def scenario_inputs(r: MMMResults) -> dict:
     return {
         "ci_level": r.ci_level,
         "currency": r.currency,
+        "money_outcome": r.money_outcome,        # whether spend can be taken off the outcome
         "interpolation": r.interpolation,
         "uncertainty_kind": r.uncertainty_kind,
         "channels": {

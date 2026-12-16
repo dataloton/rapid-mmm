@@ -36,6 +36,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -222,6 +224,68 @@ def entry(app: str, models: Path | None) -> dict:
     if env:
         out["env"] = env
     return out
+
+
+MODEL_KEYS = ("MMM_DATA_DIR", "MMM_MODELS")      # where the server looks for models; MMM_MODELS wins
+
+
+def keep_settings(old, new: dict) -> tuple[dict, list[str]]:
+    """`new` with what the entry it replaces was set up with, and what to
+    say about it. connect changes how the server is started (its command
+    and arguments); the models it was pointed at, and any other setting,
+    stay unless --models names new ones."""
+    if not isinstance(old, dict):
+        return new, []
+    env = old.get("env") if isinstance(old.get("env"), dict) else {}
+    # Another program's entry, or one reached by address, is replaced whole:
+    # its settings aren't this server's.
+    if not (is_server(old) or any(k.startswith(("MMM_", "RAPID_MMM_")) for k in env)):
+        return new, []
+    given = new.get("env") or {}
+    if any(k in given for k in MODEL_KEYS):      # one or the other, never the old beside the new
+        env = {k: v for k, v in env.items() if k not in MODEL_KEYS}
+    kept = [k for k in env if k not in given]
+    rest = {k: v for k, v in old.items() if k not in ("type", "command", "args", "env", "url", "headers")}
+    out = {**new, **rest}
+    if env or given:
+        out["env"] = {**env, **given}
+    said = []
+    if kept:
+        said.append(f"Settings this entry already had are kept: {', '.join(kept)}.")
+    beside = [k for k in ("MMM_EXPERIMENTS", "MMM_GEO_DATA") if k in kept]
+    if beside and any(k in given for k in MODEL_KEYS):
+        said.append(f"Check {' and '.join(beside)}: set for the models this entry had, and read with the new "
+                    "ones too. Remove what doesn't belong to them from the entry.")
+    models = next((k for k in ("MMM_MODELS", "MMM_DATA_DIR") if k in kept and env[k]), None)
+    if models:
+        said.append(f"So the server still loads the models {models} names, {env[models]}. Name others with "
+                    f"--models; to go back to the bundled sample, remove {models} from the entry.")
+        # MMM_MODELS may also be a list of name=folder pairs, which is no path.
+        if not (models == "MMM_MODELS" and "=" in str(env[models])) and not Path(str(env[models])).exists():
+            said.append(f"Note: nothing is at that path now ({env[models]}), so the server won't find the "
+                        "models until it is back, or --models names where they are.")
+    return out, said
+
+
+def shell_word(text: str) -> str:
+    """One argument as a printed command needs it: quoted when the shell
+    would split it or read something into it. PowerShell on Windows, a
+    POSIX shell elsewhere."""
+    if this_platform() != "win32":
+        return shlex.quote(text)
+    # PowerShell reads curly quotes as it reads straight ones.
+    single = "".join(map(chr, range(0x2018, 0x201C)))
+    curly = single + "".join(map(chr, range(0x201C, 0x201F)))
+    if text and not re.search(rf"[\s'`$\"(){{}};,&|<>@#{curly}]", text):
+        return text
+    # Windows PowerShell hands a program its arguments without escaping the
+    # quotes inside one, or a backslash before the closing quote it adds.
+    sent = re.sub(r'(\\*)"', r'\1\1\\"', text)
+    if re.search(r"\s", text):
+        sent = re.sub(r"(\\+)$", r"\1\1", sent)
+    if re.search(rf"[$`\"{curly}]", text):       # only single quotes stop PowerShell reading these
+        return "'" + re.sub(f"(['{single}])", r"\1\1", sent) + "'"
+    return f'"{sent}"'
 
 
 def read_config(path: Path) -> dict:
@@ -489,6 +553,7 @@ def connect_json(app: str, path: Path, asked: str | None, new: dict, *, print_on
     old = servers.get(name)
     others = [k for k in servers if k != name]
     plan = store_folder(place, old) if place and place["kind"] == "store" else None
+    new, kept = keep_settings(old, new)
     if plan:
         new = {**new, "env": {**(new.get("env") or {}), "RAPID_MMM_HOME": str(plan["folder"])}}
     restart = (f"quit {label} completely and start it again, then ask it: {FIRST_QUESTION}"
@@ -512,6 +577,8 @@ def connect_json(app: str, path: Path, asked: str | None, new: dict, *, print_on
     print(_indent(_json(old) if old is not None else "(not there)"))
     print(f"Server \"{name}\", after:")
     print(_indent(_json(new)))
+    for line in kept:
+        print(line)
     print("Other servers, kept as they are: " + (", ".join(others) if others else "none"))
     print("Everything else in the file is kept as it is.")
     twins = same_server(servers, name)
@@ -585,6 +652,7 @@ def connect_claude_code(asked: str | None, new: dict, *, print_only: bool, yes: 
     servers = user_servers(state)
     name, existing = choose_name(servers, asked, f"Claude Code's file {state}")
     there = name in servers
+    new, kept = keep_settings(servers.get(name), new)
 
     def steps(prog: str) -> list[list[str]]:
         remove = [[prog, "mcp", "remove", "--scope", "user", name]] if there else []
@@ -601,13 +669,19 @@ def connect_claude_code(asked: str | None, new: dict, *, print_only: bool, yes: 
         print(_indent(_json(servers[name])))
         print("Claude Code has no command to change an entry, so it is removed and added again. "
               "No other server is touched.")
+        for line in kept:
+            print(line)
+        lost = [k for k in new if k not in ("type", "command", "args", "env")]
+        if lost:
+            print(f"The command can't carry {', '.join(lost)}, so set that again afterwards: the entry "
+                  "above shows it as it is now.")
     twins = same_server(servers, name)
     if twins:
         quoted = ", ".join(f'"{t}"' for t in twins)
         print(f"Note: that file also runs the rapid-mmm server as {quoted}; that entry is kept.")
     print("The command:" if not there else "The commands:")
     for cmd in steps("claude"):
-        print(f"    {' '.join(cmd)}")
+        print(f"    {' '.join(shell_word(c) for c in cmd)}")
     print()
     if print_only:
         print(end_block([], "run that yourself, then check with: claude mcp list",

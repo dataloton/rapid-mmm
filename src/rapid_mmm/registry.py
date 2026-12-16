@@ -292,6 +292,15 @@ def _check_spend(s: dict, geos: set[str], what: str) -> None:
             what=f"{what}.x must be >= 0.",
             why="x is the weekly spend before the test, which can't be negative.",
             next_step=f"check {what}.x: put the change in delta_x and the spend before the test in x.")
+    for key in ("x", "delta_x"):
+        missing = sorted(geos - set(s[key]))
+        if missing:
+            raise UserValueError(
+                what=f"{what}.{key} leaves out treated geos: {', '.join(missing)}.",
+                why="the lift covers every treated geo, so a geo missing from the spend makes the "
+                    "spend change too small and the return too high.",
+                next_step=f"add {', '.join(missing)} to {what}.{key}, with 0 for a geo whose "
+                          + ("weekly spend before the test was zero." if key == "x" else "spend didn't change."))
 
 
 def validate(rec: dict) -> dict:
@@ -646,6 +655,20 @@ def spread_note(r: dict) -> str | None:
             "reliability check carries it; for another, add structural_sd to the record.")
 
 
+def _spend_left_out(r: dict) -> list[str]:
+    """Treated geos a record gives no spend for. ``validate`` refuses such
+    a record; one registered before v0.12 is read as it is, so matching
+    checks again."""
+    if r["design_type"] == "factorial":
+        a, b = r["channels"]
+        need = {a: ("a_on_b_on", "a_on_b_off"), b: ("a_on_b_on", "a_off_b_on")}
+        pairs = [(r["spend"].get(c) or {}, {g for grp in groups for g in r["geos"][grp]})
+                 for c, groups in need.items()]
+    else:
+        pairs = [(r.get("spend") or {}, set(r["geos"]["treatment"]))]
+    return sorted({g for s, geos in pairs for key in ("x", "delta_x") for g in geos - set(s.get(key) or {})})
+
+
 def _overlaps(start: str, end: str, period: tuple[str, str] | None) -> bool:
     if not period:
         return True
@@ -682,6 +705,12 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
             continue
         if r.get("exclude_from_calibration"):
             notes.append(f"{tag} is excluded from calibration: {r['exclude_from_calibration']}")
+            continue
+        left_out = _spend_left_out(r)
+        if left_out:
+            notes.append(f"{tag} gives no spend for {', '.join(left_out)}, which it treated, so its return "
+                         "can't be worked out; not used. Register it again with every treated geo "
+                         "in spend.x and spend.delta_x.")
             continue
         if r.get("analysis", {}).get("verdict") == "disagree":
             notes.append(f"{tag}: its two analysis methods disagree, so it isn't used for "

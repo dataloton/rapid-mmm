@@ -1127,3 +1127,16 @@ calibration column, then the history.
 
 When a field has two forms, grep for every reader of it, not only those
 in the change at hand.
+
+## A treated region left out of the spend
+
+*2026-12-15, v0.12.* `registry._check_spend` refused a region in
+`spend.x` or `spend.delta_x` that wasn't in the test, and never looked
+for one that was in the test and missing from the spend. The lift is the
+total over every treated region, so the return (lift ÷ spend change)
+came out too high: 2.0 for a true 1.0 with half the spend left out. Both
+maps must now name every treated region, with 0 where nothing changed.
+Records written by 0.11 aren't validated when they are read, so
+`matching` checks them again and skips one with the reason (the rule of
+[A check at registration](#a-check-at-registration-doesnt-cover-records-already-registered)).
+The four committed records name every region.

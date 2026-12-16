@@ -1140,3 +1140,68 @@ Records written by 0.11 aren't validated when they are read, so
 `matching` checks them again and skips one with the reason (the rule of
 [A check at registration](#a-check-at-registration-doesnt-cover-records-already-registered)).
 The four committed records name every region.
+
+## A test must measure what the model explains
+
+Calibration matched a test to a fit by channel, weeks and geos only. An
+orders test in euros therefore calibrated a revenue model in dollars, with
+no note. `registry.measured_for` now compares the outcome, the currency
+and the source. Two things made this hard to see:
+
+- Results registered from the geo data always said `"revenue"`, whatever
+  the outcome column held. They now carry the column's name.
+- Most configs give no currency. A missing value can't be compared, so
+  the test is used and the note says what wasn't checked.
+
+## CausalPy's score can't fail
+
+`sc.score` is a Bayesian R² (a ratio of variances), which is above 0 even
+for weights that follow nothing. A check on it could never fire. The
+check uses the ordinary R² of the posterior mean on the weeks before the
+test, which falls below 0 when the treated geos' own average would have
+done better. On a made-up panel where the geos share a season, CausalPy
+0.9 gives 0.92 on this measure and 0.90 on its own.
+
+## One rule, every caller
+
+Two rules existed and were applied in one place each: budget answers left
+out unreliable models, and `analyze_experiment` kept placebo windows clear
+of other tests. Test designs, the ranking and the analysis command did
+neither. A rule about which models or weeks count belongs to everything
+that pools models or picks placebo windows, so search for those when
+adding one.
+
+## Take each design type through to the registry
+
+`design_experiment` and the readout both handle a creative swap, but
+`registry.validate` refused its record: the spend check wants a change in
+spend, and a swap has none. Each step had tests, and none took one design
+through all of them. The registry now accepts the record and marks it
+excluded from calibration, since every engine reads a test as outcome per
+change in spend. `matching` leaves it out as well, for a record edited
+later.
+
+## A zero the data never measured
+
+Four results read as "nothing there" when nothing had been looked at:
+
+- Spend on a channel with no touchpoint in any journey gave a multi-touch
+  return of 0. It now gets no figure and a warning. A channel seen only in
+  journeys that didn't convert keeps its 0.
+- `get_run_history` with a channel no run holds returned no flags, which
+  reads as "no estimate moved".
+- The ARIMA benchmark silences statsmodels' warnings, so a fit that didn't
+  converge looked like any other. The fit's own record
+  (`mle_retvals["converged"]`) is now exported.
+- The dashboard matched one wording of the notes on tests left out, so a
+  test refused for any other reason disappeared and its channel read "not
+  calibrated".
+
+Reading those notes had its own traps, found in review. One test can have
+two: a caution ("is used, but…") and then the refusal, so the first note
+isn't always the reason. A planned test was noted as outside the data
+period, which hid that it hasn't run; `matching` now checks for a result
+first. And a test the config supplies itself can be refused by the
+registry and still have calibrated the fit.
+
+Tests: `tests/test_silent_results.py`.

@@ -137,7 +137,7 @@ generator only: it fits nothing, and nothing is translated at fit time.
 | `--geo` | the region column, for data by region (leave out for national data) |
 | `--controls` | control columns (promotions, price, holidays) |
 | `--population` | each region's population, for Meridian |
-| `--kpi-type` | Meridian's `kpi_type`: `revenue` (default) or `non-revenue` |
+| `--kpi-type` | whether the outcome is money (`revenue`) or a count such as orders (`non-revenue`). Without it, `init` reads it from the column's name and says how; a name that doesn't tell (`sales`) is read as money. For a count, the printed fit commands add `--outcome kpi`, the name Meridian gives it, so the four models can be compared |
 | `--out` | the folder to write to (default: `rapid-mmm-models` in this folder) |
 | `--force` | replace or remove every file an earlier `init` wrote there |
 

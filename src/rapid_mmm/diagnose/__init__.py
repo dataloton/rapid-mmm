@@ -94,10 +94,12 @@ def anomaly_events(config: str | Path) -> list[dict]:
     if not rep["ran"]:
         raise UserValueError(
             what=f"the anomaly check couldn't run on {Path(config).name}: {rep['reason']}.",
-            why="its rule compares each week with what the outcome's known drivers predict, so it "
-                "needs the outcome and every driver in every row.",
-            next_step="fill the values in (or take the column out of the declared drivers) and run "
-                      "it again; diagnose_data on the same config lists every bad value.")
+            why="its rule compares each region-week with the other regions and with what the outcome's "
+                "known drivers predict, so it needs two or more regions, and the outcome and every "
+                "driver in every row.",
+            next_step="fill any empty values in (or take the column out of the declared drivers) and run "
+                      "it again; diagnose_data on the same config lists every bad value. With one region, "
+                      "look at the outcome by week instead.")
     return rep["events"]
 
 

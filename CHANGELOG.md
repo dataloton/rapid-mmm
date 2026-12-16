@@ -458,9 +458,15 @@ have the details. All data in the repo is synthetic.
 - **The cautious optimiser could spend more than the budget.** With
   `objective="p10"` or `min_prob_gain` and a `total_budget` below today's
   spend, the plan could stay at today's spend and report nothing
-  unallocated. It now never exceeds the budget, by rounding either. With
-  `min_prob_gain` and a changed budget, a warning says when the plan
-  misses that floor once the spend is counted.
+  unallocated. It now never exceeds the budget, by rounding either.
+- **`min_prob_gain` could pass a plan that loses money.** It was judged
+  on the rise in revenue, before the extra spend. It is now judged on what
+  is left after it, the figure the answer shows, so plans made with a
+  floor and a bigger or smaller budget change, and part of a bigger budget
+  can stay unspent to keep the floor. A warning says when a plan is under
+  the floor or within 5 points of it. When no plan found reaches the
+  floor, the answer is now the plan with the best average gain, and the
+  warning says so, with the highest probability any plan found reaches.
 - **The default optimiser could return a plan worse than today's split.**
   On a smaller budget, Robyn's plan on the sample put everything on one
   channel for less than half of what today's split scaled down makes. It
@@ -481,6 +487,57 @@ have the details. All data in the repo is synthetic.
   then came out too high (1.0 read 2.0 with half the spend missing). Such
   a record is refused, naming the region, and one registered earlier is
   no longer used for calibration.
+- **A test could calibrate a model of something else.** An orders test in
+  euros calibrated a revenue model in dollars. Calibration now compares
+  the test's outcome, currency and source with the fit config's, leaves
+  out a test that differs, and says what it couldn't compare. New optional
+  config keys: `currency` and `data_source` (`real` or `simulated`).
+  Results registered from the geo data carry its outcome column; they
+  always said "revenue".
+- **`rapid-mmm init` wrote an orders column as revenue.** Without
+  `--kpi-type` it now reads the column's name and prints what it took it
+  for.
+- **A test was planned on models that can't be relied on.** Test designs
+  and the ranking counted every loaded model equally. They now leave out
+  one that fails its health check, whose health is unknown or that has no
+  draws, while others remain, and name it.
+- **A test's design didn't look at other tests.** Placebo weeks that
+  overlap a registered test in the same geos are now left out. The
+  `rapid-mmm-analyze` command leaves them out too, as the tool did.
+- **A large change wasn't checked against the data.** Search at +300% on
+  the sample means 15,319 a week against a highest week of 4,884, and
+  nothing said so. A design now flags it.
+- **Factorial and creative-swap designs didn't say carryover is left
+  out.** They do now.
+- **A synthetic control that failed its sampler still counted as a second
+  opinion.** CausalPy's R-hat, divergences, effective sample size and fit
+  before the test are now recorded and checked; a result that fails isn't
+  registered, and one in the registry isn't used. One stored before 0.12
+  has no such figures: it stays in use, and the fit's notes say so.
+- **A test design was silent when anomalies weren't checked.** Without
+  `diagnosis_config` it now says so.
+- **The data check passed over what it couldn't check.** A column the
+  config names but the file lacks, media with no spend column, an anomaly
+  check on one region, a readout with no other region to compare with and
+  an event without dates are now reported, and count in the verdict.
+- **A channel the journeys can't see got a return of 0.** Spend with no
+  touchpoint in any journey now gets no multi-touch return, with a
+  warning that this isn't evidence of zero effect.
+- **A no-media benchmark that didn't converge was used without a word.**
+  The benchmark now records it, and the comparison with each model says
+  so. The forecasts don't change.
+- **The dashboard hid tests that calibration refused.** Only tests set
+  aside by hand were listed; the channel read "not calibrated". Every
+  refused test is now named with its reason, also beside one that was
+  used.
+- **`get_run_history` answered for names it doesn't hold.** An unknown
+  channel read as "no estimate moved". An unknown channel or model is now
+  refused, with the names that are recorded.
+- **A creative-swap test couldn't be registered.** The record was refused
+  because its spend doesn't change. It is now accepted and never used for
+  calibration, since it says nothing about the return on spend. It needs a
+  JSON record: `experiments.csv` has no columns for the creatives, and now
+  says so.
 
 ## [0.11.3] - 2026-12-13
 

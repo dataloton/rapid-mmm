@@ -223,11 +223,14 @@ def optimize_budget(
     a cautious plan that gives up some expected gain to protect the downside.
     `min_prob_gain` (e.g. 0.8) keeps only plans that beat the current one in
     at least that share of draws (for Robyn: of models), then applies the
-    objective among them; a warning says so if no plan meets it. That floor
-    is on the outcome before any change in spend: when `total_budget` isn't
-    today's, `scores.share_with_net_gain` counts the spend too, and
-    `net_warning` says when the plan misses the floor on that. Both need
-    exported draws.
+    objective among them. If no plan found reaches it, the answer is the plan
+    with the best average gain, whatever the objective, and `warning` says so
+    with the highest share any plan found reaches: say that first. When
+    `total_budget` isn't today's, the floor is judged after the change in
+    spend (`scores.share_with_net_gain`), part of the extra money is left
+    unspent if spending it all would miss the floor, and `net_warning` says
+    when the plan is under the floor or close to it. Both need exported
+    draws.
 
     Returns the plan in the same shape as run_budget_scenario, plus an
     `optimizer` block naming the objective used, its value, the plan's mean
@@ -450,8 +453,14 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     events are checked against the design, with a warning for each that
     falls in the matching pre-period or a placebo window of the test's geos.
     `anomaly_check` in the result says whether that check ran; when it
-    couldn't (empty values in the outcome or a driver), a warning and the
-    summary say so and why: no anomaly warnings then doesn't mean none found.
+    wasn't asked for, or couldn't run (empty values in the outcome or a
+    driver), a warning and the summary say so: no anomaly warnings then
+    doesn't mean none found.
+
+    Models that fail their health check, whose health is unknown, or that
+    have no draws are left out of the expected effect (`models_left_out`,
+    with the reason) while others remain. Past weeks in which a registered
+    test ran in these geos are left out of the placebo check.
 
     design: go_dark (switch `channel` off in treated geos), scale_up (raise
     it by `spend_change_pct`, default +50%; 50 or 0.5 both mean +50%: below
@@ -491,6 +500,7 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
     reading = _spend_change(spend_change_pct)
     spend_change_pct = reading["share"] if reading else None
     from . import design as _design
+    from . import registry
     checked = _anomaly_report(diagnosis_config)
     out = _design.design_experiment(get_models().models, _panel(), design=design,
                                     channel=channel, channels=channels, creatives=creatives,
@@ -498,13 +508,18 @@ def design_experiment(design: str = "go_dark", channel: str | None = None,
                                     rope=rope, seed=seed, planned_on_air=planned_on_air,
                                     planned_weekly_spend=planned_weekly_spend,
                                     cooldown_weeks=cooldown_weeks,
-                                    anomalies=checked["events"] if checked else None,
+                                    anomalies=checked["events"],
+                                    other_tests=_other_tests(registry, register_as),
                                     fold_strategy=fold_strategy)
     _note_anomaly_check(out, checked)
     if register_as:
-        from . import analysis, registry
+        from . import analysis
+        from .geo_data import geo_data_spec
+        geo_spec = (geo_data_spec(_workspace()) or ({}, None))[0]
         rec = registry.register(registry.registry_dir(workspace=_workspace()),
-                                analysis.plan_record(out, exp_id=register_as))
+                                analysis.plan_record(out, exp_id=register_as,
+                                                     outcome=analysis.measured_outcome(geo_spec),
+                                                     currency=geo_spec.get("currency")))
         folder = registry.registry_dir(workspace=_workspace())
         out["registered"] = {"id": rec["id"], "revision": rec["revision"],
                              "start_date": rec["start_date"], "end_date": rec["end_date"],
@@ -570,9 +585,13 @@ def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
     the user it, so a sample ranking isn't taken as advice.
     """
     _check_fold_strategy(fold_strategy)
+    from . import registry
     from .recommend import recommend_next_measurement as _rec
-    return _with_sample_note(_rec(get_models().models, _panel(), weeks=weeks, objective=objective,
-                                  channels=channels, fixed_cost=fixed_cost, fold_strategy=fold_strategy))
+    out = _rec(get_models().models, _panel(), weeks=weeks, objective=objective, channels=channels,
+               fixed_cost=fixed_cost, fold_strategy=fold_strategy, other_tests=_other_tests(registry))
+    out["notes"].append("Anomaly check not run for these candidates: design the one you choose with "
+                        "design_experiment and a diagnosis_config to check its weeks.")
+    return _with_sample_note(out)
 
 
 @tool()
@@ -627,8 +646,8 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
         # end) unless dates were passed: engines read spend up to it.
         new = analysis.build_record(rec, res, exp_id=experiment_id, start_date=start,
                                     end_date=end_date or rec["end_date"],
-                                    outcome=rec.get("outcome", "revenue"),
-                                    currency=rec.get("currency"), source=source,
+                                    outcome=analysis.measured_outcome(spec),
+                                    currency=rec.get("currency") or spec.get("currency"), source=source,
                                     notes=rec.get("notes", ""))
         saved = registry.register(folder, new)
         out["registered"] = {"id": saved["id"], "revision": saved["revision"]}
@@ -657,29 +676,41 @@ def get_run_history(channel: str | None = None, model: str | None = None) -> dic
     return run_history(runs, channel=channel, model=model)
 
 
-def _anomaly_report(config: str | None) -> dict | None:
-    """The anomaly check on a diagnosis config's data, or None when no
-    config was given (then the design says nothing about anomalies)."""
+def _other_tests(registry, skip: str | None = None) -> list[dict]:
+    """The registry's tests, for a design to keep its placebo weeks clear
+    of, without the one being designed."""
+    return [r for r in registry.load_all(registry.registry_dir(workspace=_workspace()))
+            if r.get("id") != skip]
+
+
+NO_ANOMALY_CHECK = ("Anomaly check not run: no diagnosis_config was given. Unusual weeks in the data "
+                    "would move the groups' matching and the placebo error; give the fit config as "
+                    "diagnosis_config to check for them.")
+
+
+def _anomaly_report(config: str | None) -> dict:
+    """The anomaly check on a diagnosis config's data. Without a config it
+    wasn't run, and the design says so (v0.12; before, it said nothing)."""
     if not config:
-        return None
+        return {"ran": False, "events": [], "reason": "no diagnosis_config was given",
+                "note": NO_ANOMALY_CHECK}
     from .diagnose import anomaly_report
     return anomaly_report(config)
 
 
-def _note_anomaly_check(out: dict, report: dict | None) -> None:
+def _note_anomaly_check(out: dict, report: dict) -> None:
     """Say in the design whether the anomaly check behind it ran. Without
-    this a check that couldn't run looked the same as one that found
-    nothing: no warnings (v0.12)."""
-    if report is None:
-        return
+    this a check that couldn't run, or wasn't asked for, looked the same as
+    one that found nothing: no warnings (v0.12)."""
     out["anomaly_check"] = {"ran": report["ran"], "events": len(report["events"]),
                             "reason": report["reason"]}
     if report["ran"]:
         return
     del out["anomaly_check"]["events"]
-    note = (f"Anomaly check not run: {report['reason']}. No anomaly warning is shown for this "
-            "design because the check couldn't run, not because none was found; fix the values "
-            "(diagnose_data on the same config lists them) and design again.")
+    note = report.get("note") or (
+        f"Anomaly check not run: {report['reason']}. No anomaly warning is shown for this "
+        "design because the check couldn't run, not because none was found; fix the values "
+        "(diagnose_data on the same config lists them) and design again.")
     out["warnings"].append(note)
     out["summary"] = f"{out['summary']} {note}"
 

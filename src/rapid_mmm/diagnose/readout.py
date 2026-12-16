@@ -46,13 +46,33 @@ def check(w: pd.DataFrame, *, region: str, start: int, pre: list[int], post: lis
         x = w.pivot(index="t", columns="geo", values=col)
         return x[region] - x.drop(columns=region).mean(axis=1)
 
+    # v0.12: a driver level with the controls every week before the test has no
+    # weekly spread to measure a change against. Its z stays None, and when it
+    # did change it goes in ``changed_from_flat`` (in its own units): a channel
+    # switched on only during the test used to pass unseen. A driver with no
+    # values in either window goes in ``not_checked``.
+    from_flat, unread = {}, []
+
     def z(col):
         s = series(col)
-        sd = float(s.loc[:start - 1].std())
-        return round(float(s.loc[post].mean() - s.loc[pre].mean()) / sd, 2) if sd > 0 else None
+        change = float(s.loc[post].mean() - s.loc[pre].mean())
+        if not np.isfinite(change):
+            unread.append(col)
+            return None
+        before = s.loc[:start - 1]
+        sd = float(before.std())
+        # Equal amounts can differ in the last bit, which isn't spread.
+        noise = 1e-9 * max(float(w[col].abs().max()), 1e-300)
+        if not np.isfinite(sd) or sd <= noise:
+            if abs(change) > noise:
+                from_flat[col] = round(change, 4)
+            return None
+        return round(change / sd, 2)
 
     gap = series("log_outcome")
-    return {
+    out = {
         "pre_gap_drift_pct": round(float(gap.loc[start - 8:start - 1].mean() - gap.loc[pre].mean()) * 100, 2),
         "driver_z": {c: z(c) for c in drivers},
     }
+    return {**out, **({"changed_from_flat": from_flat} if from_flat else {}),
+            **({"not_checked": unread} if unread else {})}

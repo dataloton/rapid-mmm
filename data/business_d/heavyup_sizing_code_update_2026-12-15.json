@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-15",
+  "record": "data/business_d/heavyup_sizing.json",
+  "reason": "The v0.12 audit (items 18 to 22) changed design.py: a design leaves out models that fail their health check or have no draws, leaves out placebo windows that overlap a registered test passed to it, flags the changed spend against the weekly spend seen, and says when carryover isn't modelled. The three models in this record all pass the health check with draws, and the script passes no registered tests, so none of these applies; the rerun below gives every figure unchanged. The record is historical and was not regenerated.",
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "c9bafccd55f0a617028873109b7434f941296a77a7e68dfbef22f76029fdcbce"
+  },
+  "proof": {
+    "method": "scripts/business_d_heavyup_sizing.py run() with the new code and the record's n_sims (4000), compared field by field with the record (every field except inputs_sha256); rerun on 2026-12-15 on top of commit fce5cd2",
+    "rows": 17,
+    "values_compared": 803,
+    "identical": true,
+    "max_relative_difference": 0.0
+  }
+}

@@ -58,6 +58,10 @@ from .textfiles import write_text
 SCHEMA_VERSION = 1
 DESIGN_TYPES = ("go_dark", "scale_up", "creative_swap", "factorial")
 FACTORIAL_GROUPS = ("a_on_b_on", "a_on_b_off", "a_off_b_on", "a_off_b_off")
+# Why a creative swap never calibrates: engines read a test as outcome per
+# change in spend, and a swap changes none.
+SWAP_REASON = ("it compares two creatives at the same spend, so it says nothing about the channel's "
+               "return on spend")
 _ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,79}$")
 # The calibration se adds the placebo check's structural spread to the
 # method's own standard error: a test is only as precise as its design lets
@@ -258,7 +262,8 @@ def _check_estimate(e: dict, what: str) -> None:
             next_step=f"give {what}.structural_sd as 0 or more, or leave it out.")
 
 
-def _check_spend(s: dict, geos: set[str], what: str) -> None:
+def _check_spend(s: dict, geos: set[str], what: str, unchanged_ok: bool = False) -> None:
+    """``unchanged_ok``: a creative swap moves spend without changing it."""
     if not isinstance(s, dict) or "x" not in s or "delta_x" not in s:
         raise UserValueError(
             what=f"{what} needs x and delta_x, each mapping geo to weekly spend.",
@@ -281,7 +286,7 @@ def _check_spend(s: dict, geos: set[str], what: str) -> None:
                 why="spend is recorded only for the geos whose spend the test changed.",
                 next_step=f"remove those geos from {what}.{key}, or add them to the test's geos if they "
                           "were part of it.")
-    if all(float(v) == 0 for v in s["delta_x"].values()):
+    if not unchanged_ok and all(float(v) == 0 for v in s["delta_x"].values()):
         raise UserValueError(
             what=f"{what}.delta_x is zero everywhere: the test changed no spend.",
             why="a test with no spend change has no return to measure.",
@@ -389,7 +394,10 @@ def validate(rec: dict) -> dict:
                     what="a creative_swap test needs creatives: {treatment, control}.",
                     why="a creative swap compares a new creative with the one it replaced.",
                     next_step='set creatives to {"treatment": "<new creative>", "control": "<old creative>"}.')
-        _check_spend(r.get("spend"), set(geos["treatment"]), "spend")
+            if r.get("exclude_from_calibration") is None:
+                r["exclude_from_calibration"] = SWAP_REASON
+        _check_spend(r.get("spend"), set(geos["treatment"]), "spend",
+                     unchanged_ok=r["design_type"] == "creative_swap")
     seen: set[str] = set()
     for g in groups:
         overlap = seen & set(geos[g])
@@ -520,9 +528,10 @@ CSV_COLUMNS = ("id", "design_type", "channel", "outcome", "currency", "start_dat
 
 def records_from_csv(path: str | Path) -> list[dict]:
     """Read experiments.csv (templates/data/experiments.csv: one row per
-    go_dark, scale_up or creative_swap test) into validated records ready
-    for ``register``. Lists are ``a;b``, spend maps ``geo=value;geo=value``;
-    blank optional cells are left out. Factorial tests need JSON records."""
+    go_dark or scale_up test) into validated records ready for
+    ``register``. Lists are ``a;b``, spend maps ``geo=value;geo=value``;
+    blank optional cells are left out. Factorial tests and creative swaps
+    need JSON records."""
     import csv
 
     def num(v):
@@ -557,6 +566,11 @@ def records_from_csv(path: str | Path) -> list[dict]:
                 what=f"row {i}: factorial tests need a JSON record (two channels, four groups).",
                 why="experiments.csv has room for one channel and two geo groups only.",
                 next_step="remove the row from the CSV and register the factorial test as a JSON record.")
+        if row["design_type"] == "creative_swap":
+            raise UserValueError(
+                what=f"row {i}: a creative_swap test needs a JSON record (it names two creatives).",
+                why="experiments.csv has no columns for the creatives, and a swap never calibrates a fit.",
+                next_step="remove the row from the CSV and register the swap as a JSON record.")
         rec = {"id": row["id"], "design_type": row["design_type"], "channel": row["channel"],
                "start_date": row["start_date"], "end_date": row["end_date"], "weeks": int(row["weeks"]),
                "geos": {"treatment": [g for g in row["treatment_geos"].split(";") if g],
@@ -676,21 +690,75 @@ def _overlaps(start: str, end: str, period: tuple[str, str] | None) -> bool:
     return start >= lo and end <= hi
 
 
+def measured_for(r: dict, model: Mapping) -> tuple[str | None, list[str]]:
+    """(why a test isn't about what the model explains, or None; what
+    couldn't be compared). ``model`` is ``calibrate.model_measures``:
+    ``outcome``, ``outcome_kind``, ``currency`` and ``source``, each None
+    where the fit config doesn't say. A plain difference leaves the test
+    out; something that can't be compared is said, never passed over."""
+    from . import outcomes
+    unsure = []
+    mine, theirs = r.get("outcome"), model.get("outcome")
+    same = outcomes.compare(mine, theirs, model.get("outcome_kind"))
+    if same == "different":
+        why = f"measured {mine} and this model explains {theirs}"
+        if str(mine).strip().lower() == "revenue":
+            why += (" (a result registered by a tool before 0.12 says revenue whatever the data held: if "
+                    "this one did measure the model's outcome, analyse it again)")
+        return why, []
+    if same == "same" and str(mine).strip().lower() != str(theirs).strip().lower():
+        unsure.append(f"it measured {mine} and this model explains {theirs}: both are money, so check "
+                      "that they count the same sales")
+    if same == "unknown":
+        unsure.append("can't tell whether it measured what the model explains ("
+                      + (f"the test says {mine!r}" if mine else "the test names no outcome") + ", "
+                      + (f"the model's outcome column is {theirs!r}" if theirs
+                         else "the fit config names no outcome column") + ")")
+    cur, want = (str(v or "").strip().upper() for v in (r.get("currency"), model.get("currency")))
+    if cur and want and cur != want:
+        if not all(len(c) == 3 and c.isalpha() for c in (cur, want)):     # "$" names several currencies
+            unsure.append(f"can't tell whether its currency ({cur}) is the model's ({want}); give both as "
+                          "three-letter codes such as USD")
+        else:
+            return f"is in {cur} and this model is in {want}", []
+    if bool(cur) != bool(want) and outcomes.kind(mine) != "count":
+        unsure.append(f"its currency ({cur}) wasn't compared, since the fit config names no currency "
+                      "(add \"currency\")" if cur else
+                      f"it names no currency, so it wasn't compared with the model's ({want})")
+    source, data = r.get("source", "real"), model.get("source")
+    if data and (source == "simulated") != (data == "simulated"):
+        return (f"comes from {source} data and the fit config says its own data_source is {data}"), []
+    if source == "simulated" and not data:
+        unsure.append("it is a simulated test: use it only for a model of the same simulated data "
+                      "(\"data_source\": \"real\" in the fit config leaves simulated tests out)")
+    return None, unsure
+
+
 def matching(records: list[dict], channels: list[str], period: tuple[str, str] | None = None,
-             geos: list[str] | None = None) -> tuple[list[dict], list[str]]:
+             geos: list[str] | None = None,
+             model: Mapping | None = None) -> tuple[list[dict], list[str]]:
     """The analysed tests a model can be calibrated with, and why others aren't.
 
     A test matches when its channel(s) are in the model, its weeks lie
     inside the model's data period, and (for a geo model) its geos are the
     model's. Tests without a lift estimate, whose two methods disagree,
-    that only one method read, or whose placebo readout fails its own
-    checks (``placebo_problems``) are skipped with a note.
+    that only one method read, or whose readouts fail their own checks
+    (``placebo_problems``, ``synthetic_control_problems``) are skipped with
+    a note. With ``model`` (``calibrate.model_measures``), so is a test that
+    measured another outcome, in another currency or on another kind of
+    data (``measured_for``).
     """
     out, notes = [], []
     for r in records:
         chans = r.get("channels") or [r.get("channel")]
         tag = f"experiment {r['id']} (revision {r['revision']})"
         if any(c not in channels for c in chans):
+            continue
+        # First: a planned test starts after the data ends, and what matters
+        # is that it hasn't run, not that its weeks are outside the data.
+        key = "interaction" if r["design_type"] == "factorial" else "lift"
+        if key not in r:
+            notes.append(f"{tag} has no analysed {key} yet; not used.")
             continue
         if not _overlaps(r["start_date"], r["end_date"], period):
             notes.append(f"{tag} is outside the data period {period[0]} to {period[1]}; not used.")
@@ -699,12 +767,11 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
         if geos is not None and not all_geos <= set(geos):
             notes.append(f"{tag} uses geos the model doesn't have; not used.")
             continue
-        key = "interaction" if r["design_type"] == "factorial" else "lift"
-        if key not in r:
-            notes.append(f"{tag} has no analysed {key} yet; not used.")
-            continue
         if r.get("exclude_from_calibration"):
             notes.append(f"{tag} is excluded from calibration: {r['exclude_from_calibration']}")
+            continue
+        if r["design_type"] == "creative_swap":      # recorded before v0.12, or edited since
+            notes.append(f"{tag} is excluded from calibration: {SWAP_REASON}")
             continue
         left_out = _spend_left_out(r)
         if left_out:
@@ -729,8 +796,39 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
                          "result by hand (the estimate without the analysis block), with the "
                          "reason in its notes.")
             continue
+        probs, unchecked = synthetic_control_problems(r)
+        if probs:
+            notes.append(f"{tag}: its synthetic control (causalpy) fails its own checks: "
+                         + "; and ".join(probs) + ". It isn't used for calibration. Analyse the "
+                         "test again, or make using it a manual decision: register the result by "
+                         "hand (the estimate without the analysis block), with the reason in its notes.")
+            continue
+        if model is not None:
+            why, unsure = measured_for(r, model)
+            if why:
+                notes.append(f"{tag} {why}; not used.")
+                continue
+            if unsure:
+                notes.append(f"{tag} is used, but " + "; ".join(unsure) + ".")
+        if unchecked:
+            notes.append(f"{tag}: its synthetic control (causalpy) was analysed before its sampler "
+                         "and pre-period fit were recorded, so they can't be checked; used as "
+                         "registered. Analyse the test again to check them.")
         out.append(r)
     return out, notes
+
+
+def synthetic_control_problems(r: dict) -> tuple[list[str], bool]:
+    """(what the CausalPy result stored in a record's analysis fails on,
+    whether it was stored before those checks existed). A result from
+    before 0.12 holds neither figure: it stays in use, and is named."""
+    res = ((r.get("analysis") or {}).get("methods") or {}).get("causalpy")
+    if not res:
+        return [], False
+    if "sampler" not in res and "pre_fit_r2" not in res:
+        return [], True
+    from .methods import causalpy_sc
+    return causalpy_sc.check_problems(res), False
 
 
 def placebo_problems(r: dict) -> list[str]:
@@ -887,7 +985,8 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
                     meridian_plain: bool = False, experiment_likelihood: bool = False,
                     national_x_by_test: Mapping[str, float] | None = None,
                     national_x_missing: Mapping[str, str] | None = None,
-                    x_notes: bool = True, own_rows: Sequence[str] = ()) -> dict:
+                    x_notes: bool = True, own_rows: Sequence[str] = (),
+                    model: Mapping | None = None) -> dict:
     """Everything an engine pulls from the registry, in its own form.
 
     ``engine`` is ``meridian``, ``pymc``, ``hb`` or ``robyn``. Returns
@@ -906,9 +1005,10 @@ def calibration_for(engine: str, records: list[dict], channels: list[str],
     the notes say which spend every other row sits at. ``x_notes`` False
     switches both off, for a caller that doesn't use the rows
     (PyMC-Marketing's ROAS mode); ``own_rows`` names tests whose rows the
-    config supplies itself, which are left alone too.
+    config supplies itself, which are left alone too. ``model`` is what the
+    fit explains, compared with what each test measured (``matching``).
     """
-    found, notes = matching(records, channels, period, geos)
+    found, notes = matching(records, channels, period, geos, model)
     tests, synergy, used = [], [], []
 
     def use(r):

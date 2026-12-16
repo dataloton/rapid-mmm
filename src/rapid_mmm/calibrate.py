@@ -223,6 +223,28 @@ def roas_rows(r: dict, geos: Sequence[str] | None) -> list[dict]:
     return [{**base, "geo": g, "sigma": sigma * math.sqrt(k)} for g in treated]
 
 
+def model_measures(engine: str, config: Mapping) -> dict:
+    """What a fit config says its model explains, to compare with what each
+    test measured (``registry.measured_for``): the outcome column, the kind
+    Meridian's ``kpi_type`` gives it, the currency (``currency``, or the
+    diagnosis block's) and ``data_source`` ("real" or "simulated"). None
+    where the config doesn't say."""
+    kinds = {"revenue": "money", "non-revenue": "count", "non_revenue": "count"}
+    source = config.get("data_source")
+    if source not in (None, "real", "simulated"):
+        raise UserValueError(
+            what=f"the fit config's data_source is {source!r}.",
+            why="it says whether the data is real or simulated, so a simulated test never "
+                "calibrates a model of real data.",
+            next_step='set "data_source" to "real" or "simulated", or leave it out.')
+    outcome = ((config.get("coord_to_columns") or {}).get("kpi") if engine == "meridian"
+               else config.get("target_column"))
+    return {"outcome": outcome,
+            "outcome_kind": kinds.get(str(config.get("kpi_type") or "").lower()),
+            "currency": config.get("currency") or (config.get("diagnosis") or {}).get("currency"),
+            "source": source}
+
+
 def calibration_requested(config: Mapping) -> bool:
     """A config asks for calibration when it names a ``calibration_method``
     or sets ``experiments`` itself (a folder, or ``"auto"`` written out). A
@@ -289,6 +311,7 @@ def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
         return config, record
     records = registry.load_all(folder)
     method = config.get("calibration_method")
+    model = model_measures(engine, config)
     if not records:
         # A config that asks for calibration is stopped by pull's shared
         # rule (every engine, the same opt-in), not here.
@@ -307,7 +330,7 @@ def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
     already = {t.get("experiment") for t in given if isinstance(t, dict)}
     levels, no_level = {}, {}
     if x_rows and national:
-        found, _ = registry.matching(records, list(channels), period, None)
+        found, _ = registry.matching(records, list(channels), period, None, model)
         levels, no_level = national_levels([r for r in found if r["id"] not in already],
                                            national)
     cal = registry.calibration_for(engine, records, list(channels), period,
@@ -315,12 +338,13 @@ def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
                                    meridian_plain=method == registry.PLAIN_ROUTE,
                                    experiment_likelihood=in_model,
                                    national_x_by_test=levels, national_x_missing=no_level,
-                                   x_notes=x_rows, own_rows=sorted(a for a in already if a))
+                                   x_notes=x_rows, own_rows=sorted(a for a in already if a),
+                                   model=model)
     out = dict(config)
     if in_model:
         out[key] = given + [t for t in cal["tests"] if t.get("experiment") not in already]
     elif engine == "pymc" and mode == "roas":
-        found, _ = registry.matching(records, list(channels), period, list(geos) if geos else None)
+        found, _ = registry.matching(records, list(channels), period, list(geos) if geos else None, model)
         roas = []
         for r in found:
             if r["design_type"] != "factorial" and r["id"] not in already:
@@ -360,7 +384,8 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
     r = MMMResults.load(fit)
     roi = posterior_roi_draws(fit)
     cols = config.get("coord_to_columns") or {}
-    found, notes = registry.matching(records, list(channels), period, list(geos) if geos else None)
+    found, notes = registry.matching(records, list(channels), period, list(geos) if geos else None,
+                                     model_measures("meridian", config))
     # Default: fallback (c), "lognormal_median"; "truncated_normal" stays
     # available, and "lognormal" reproduces v0.10's exports (converted_prior).
     family = config.get("converted_prior_family", converted_prior.DEFAULT_FAMILY)

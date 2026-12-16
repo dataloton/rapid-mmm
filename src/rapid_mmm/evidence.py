@@ -215,11 +215,17 @@ def media_adds(name: str, mmm, bench: Benchmark) -> dict:
         out["text"] = (f"{name} predicts held-out weeks {-gain:.0%} less accurately than "
                        f"{against} ({nums}). Its media effects are not helping it "
                        "predict: don't rely on its channel results until that's explained.")
+    if bench.primary.get("converged") is False:      # recorded from v0.12
+        out["benchmark_caveat"] = ("The benchmark's own fit didn't converge, so its forecast is rough and "
+                                   "this comparison may flatter the model.")
+        out["text"] += " " + out["benchmark_caveat"]
     if secondary_fit and secondary_fit.get("mape"):
         s = secondary_fit
         out["outcome_only"] = {"label": bench.secondary["label"], "mape": s["mape"],
                                "r_squared": s.get("r_squared"),
                                "mape_improvement": 1 - test["mape"] / s["mape"]}
+        if bench.secondary.get("converged") is False:
+            out["outcome_only"]["caveat"] = "This forecast's own fit didn't converge, so it is rough."
     out["note"] = ("The MMM saw the held-out weeks' actual spend and controls; the "
                    "benchmark saw the same controls but no media. Beating it is "
                    "necessary, not sufficient, evidence that the media effects are right.")

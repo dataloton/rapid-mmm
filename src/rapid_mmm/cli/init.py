@@ -52,7 +52,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from .. import derived_data, errors, number_columns
+from .. import derived_data, errors, number_columns, outcomes
 from ..errors import UserFileNotFoundError, UserValueError
 from ..textfiles import write_text
 from .common import end_block, full_path, parser
@@ -377,10 +377,36 @@ def _q(path: Path) -> str:
     return f'"{path}"'
 
 
-def fit_lines(out: Path) -> list[str]:
-    """The fit command for each engine, with the engines this computer can't run marked."""
+def outcome_type(column: str, given: str | None) -> tuple[str, str]:
+    """(Meridian's kpi_type, the line init prints about it). An outcome of
+    orders used to be written as revenue without a word, so every return
+    and net figure read a count as money."""
+    if given:
+        what = "money" if given == "revenue" else "a count, not money"
+        return given, f"The outcome {column} is read as {what}, as --kpi-type {given} says."
+    kind = outcomes.kind(column)
+    if kind == "count":
+        return "non-revenue", (
+            f"The outcome {column} is read as a count, not money, from its name, so Meridian's "
+            "kpi_type is non-revenue and spend is never taken off it. If it is money, run this "
+            "again with --kpi-type revenue.")
+    if kind == "money":
+        return "revenue", (f"The outcome {column} is read as money, from its name. If it is a count, "
+                           "run this again with --kpi-type non-revenue.")
+    return "revenue", (
+        f"The name {column} doesn't say whether it is money or a count; it is read as money "
+        "(revenue). If it counts things (orders, units, sign-ups), run this again with "
+        "--kpi-type non-revenue, or every return and net figure will be wrong.")
+
+
+def fit_lines(out: Path, kpi_type: str = "revenue") -> list[str]:
+    """The fit command for each engine, with the engines this computer can't
+    run marked. For a count, the three engines that name their own outcome
+    are told the name Meridian's export gives it ("kpi"): with two names,
+    the four models' answers couldn't be compared."""
     cant = errors.engines_this_python_cant_run()
     cfg = out / "configs"
+    named = "" if kpi_type == "revenue" else " --outcome kpi"
     commands = {
         "meridian": f"rapid-mmm-fit --config {_q(cfg / 'meridian.json')} --out {_q(out / 'meridian')}",
         "pymc": f"rapid-mmm-fit-pymc --config {_q(cfg / 'pymc.json')} --out {_q(out / 'pymc')}",
@@ -390,7 +416,7 @@ def fit_lines(out: Path) -> list[str]:
     lines = []
     for engine, command in commands.items():
         note = "  (can't run on this computer: rapid-mmm doctor says why)" if engine in cant else ""
-        lines.append(f"  {engine}: {command}{note}")
+        lines.append(f"  {engine}: {command}{'' if engine == 'meridian' else named}{note}")
     return lines
 
 
@@ -408,8 +434,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--controls", nargs="*", metavar="COLUMN", help="control columns (promotions, price, holidays)")
     p.add_argument("--population", metavar="COLUMN",
                    help="each region's population, for Meridian (default: 1 for every region)")
-    p.add_argument("--kpi-type", choices=("revenue", "non-revenue"), default="revenue",
-                   help="Meridian's kpi_type: revenue (default), or non-revenue for counts such as orders")
+    p.add_argument("--kpi-type", choices=("revenue", "non-revenue"),
+                   help="whether the outcome is money (revenue) or a count such as orders (non-revenue); "
+                        "without it, read from the column's name and said")
     p.add_argument("--out", default=DEFAULT_OUT, help=f"the folder to write to (default: {DEFAULT_OUT})")
     p.add_argument("--force", action="store_true", help="replace configs that are already there")
     a = p.parse_args(argv)
@@ -435,7 +462,8 @@ def main(argv: list[str] | None = None) -> int:
 
     out = Path(a.out).resolve()
     today = date.today().isoformat()
-    files, derived = plan(csv_path, columns, roles, out, a.kpi_type, today)
+    kpi_type, kpi_note = outcome_type(roles["outcome"], a.kpi_type)
+    files, derived = plan(csv_path, columns, roles, out, kpi_type, today)
     models_path = out / "models.json"
     files[models_path] = models_json(models_path)
     earlier = managed(out)
@@ -463,6 +491,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Read {csv_path.name}: {len(columns)} columns; {n} channel{'s' if n != 1 else ''} "
           f"({', '.join(roles['channels'].values())}), "
           + (f"by region ({roles['geo']})" if roles["geo"] else "national") + ".")
+    print(kpi_note)
     data = derived["data"]
     if derived["unmarked"]:
         print(f"{csv_path.name} starts with a byte-order mark (Excel's \"CSV UTF-8\" writes one), "
@@ -481,7 +510,7 @@ def main(argv: list[str] | None = None) -> int:
     print()
     print("To fit, once the data check passes (each engine needs its extra; "
           f"{ENGINES_DOC} has the environments and the export steps):")
-    print("\n".join(fit_lines(out)))
+    print("\n".join(fit_lines(out, kpi_type)))
     print()
     labels = {**{out / "configs" / f"{e}.json": f"{e} config" for e in ENGINES},
               models_path: "Model list"}

@@ -73,6 +73,7 @@ class Readiness:
     records: list[dict] = field(default_factory=list)
     not_controls: dict = field(default_factory=dict)        # question -> columns that aren't controls
     quirks: list[dict] = field(default_factory=list)
+    undated: list[dict] = field(default_factory=list)       # {what, source}: no first_week, so never matched
 
 
 def template() -> dict:
@@ -128,6 +129,7 @@ def _dated(r: Readiness, qid: str, items, weeks: set[str], geos: set[str], sourc
             r.problems.append(f"{qid}[{i}] ({e['what']}): geo(s) {', '.join(sorted(set(g) - geos))} not in the data")
         first, last = e.get("first_week"), e.get("last_week") or e.get("first_week")
         if first is None:
+            r.undated.append({"what": e["what"], "source": source})
             out.append({"what": e["what"], "dated": False, **{k: e[k] for k in ("kind", "columns") if k in e}})
             continue
         if first not in weeks or last not in weeks or last < first:

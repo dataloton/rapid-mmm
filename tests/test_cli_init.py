@@ -541,3 +541,49 @@ def test_the_real_check_runs_on_national_data_and_an_awkward_column_name(real_ch
                       "--geo", "geo", "--channels", "<b>tv</b>", "search_spend", "social_spend",
                       "--out", tmp_path / "h")
     assert code == 0 and "Data check: The data can be modelled with caution" in text
+
+
+# ------------------------------------------------- the outcome's kind (v0.12 audit)
+
+def outcome_file(tmp_path, name) -> Path:
+    path = tmp_path / f"{name}.csv"
+    head, rest = WEEKLY.split(b"\n", 1)
+    path.write_bytes(head.replace(b"revenue", name.encode()) + b"\n" + rest)
+    return path
+
+
+def init_on(tmp_path, name, *extra) -> tuple[str, str]:
+    """(Meridian's kpi_type, what init printed) for an outcome column of that name."""
+    out = tmp_path / f"models_{name}"
+    roles = [name if r == "revenue" else r for r in ROLES]
+    code, text = call("init", outcome_file(tmp_path, name), *roles, "--out", out, *extra)
+    assert code == 0, text
+    cfg = json.loads((out / "configs" / "meridian.json").read_text(encoding="utf-8"))
+    return cfg["kpi_type"], text
+
+
+@pytest.mark.parametrize("name", ["orders", "conversions"])
+def test_an_outcome_that_counts_things_isnt_read_as_revenue(tmp_path, name):
+    kpi, text = init_on(tmp_path, name)
+    assert kpi == "non-revenue"
+    assert f"{name} is read as a count" in text and "--kpi-type revenue" in text
+    fits = [ln for ln in text.splitlines() if "rapid-mmm-fit" in ln]
+    # One name for all four, or their answers can't be compared: Meridian's export says kpi.
+    assert [("--outcome kpi" in ln) for ln in fits] == [False, True, True, True]
+
+
+def test_a_revenue_outcome_says_so_and_fits_as_before(tmp_path):
+    kpi, text = init_on(tmp_path, "revenue")
+    assert kpi == "revenue" and "revenue is read as money" in text and "--outcome kpi" not in text
+
+
+def test_a_name_that_could_be_either_is_said(tmp_path):
+    kpi, text = init_on(tmp_path, "sales")
+    assert kpi == "revenue"
+    assert "sales doesn't say whether it is money or a count" in text and "--kpi-type non-revenue" in text
+
+
+def test_the_kpi_type_given_wins(tmp_path):
+    assert init_on(tmp_path, "orders", "--kpi-type", "revenue")[0] == "revenue"
+    kpi, text = init_on(tmp_path, "sales", "--kpi-type", "non-revenue")
+    assert kpi == "non-revenue" and "doesn't say" not in text

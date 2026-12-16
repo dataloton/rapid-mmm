@@ -134,14 +134,15 @@ app installs, site visits.
 
 ### `experiments.csv`: geo tests already run
 
-One row per go-dark, scale-up or creative-swap test.
+One row per go-dark or scale-up test.
 `registry.records_from_csv` turns rows into registry records, and checks
-each one. A factorial (2×2) test needs a JSON record instead.
+each one. A factorial (2×2) test or a creative swap needs a JSON record
+instead.
 
 | Column | Meaning |
 |---|---|
 | `id` | Lower-case letters, digits, `-` or `_`. |
-| `design_type` | `go_dark`, `scale_up` or `creative_swap`. |
+| `design_type` | `go_dark` or `scale_up`. |
 | `channel` | The channel tested, as named in the config. |
 | `outcome`, `currency` | What the lift is measured in. |
 | `start_date`, `end_date` | The first and the last test week (their `date`). |

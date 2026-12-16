@@ -353,10 +353,12 @@ partly on assumptions"). `optimize_budget` builds its answer the same way,
 so plans carry the same flags, the same net figures when `total_budget`
 isn't today's, and every model's answer to the plan: it is the best split
 for the model asked, and another model may say it loses money.
-`min_prob_gain` is a floor on a gain in the outcome, before any change in
-total spend. When `total_budget` isn't today's, `scores.share_with_net_gain`
-counts the spend, and `net_warning` says when the plan misses the floor
-on that.
+`min_prob_gain` is judged after the extra spend, on the same figure the
+answer shows (`scores.share_with_net_gain`), when the outcome is money and
+`total_budget` isn't today's. `net_warning` says when a plan's chance of
+leaving more money is under the floor or within 5 points of it. An outcome
+that isn't money has no net figure, so its floor is on the gain itself, and
+`net_warning` says the spend isn't counted.
 
 ## `optimize_budget`
 
@@ -401,8 +403,15 @@ rather than the point curve:
 - `"min_prob_gain": 0.9` keeps only plans that beat current spend in at least
   90% of draws, then maximises the mean among them. (Maximising P(gain) on
   its own would reward tiny moves that are almost sure to gain almost
-  nothing, so it's a floor rather than an objective.) If no plan reaches the
-  floor, the result has a `warning` and the closest plan.
+  nothing, so it's a floor rather than an objective.) With another
+  `total_budget`, "beat" counts the change in spend: the plan has to leave
+  more money than today's does. Part of a bigger budget can then stay
+  unspent (`unallocated`), because spending it would take the plan under
+  the floor. If no plan found reaches the floor, it is dropped: you get the
+  plan with the best average gain after the extra spend, with `"p10"` too.
+  `min_prob_gain_reached` is then false, and
+  the `warning` gives the highest share any plan found reaches
+  (`highest_probability_found`).
 
 The draw-based searches start from the better of the mean plan and current
 spend and move budget between pairs of channels in steps from 1/50 to 1/1000
@@ -772,7 +781,8 @@ and revision, the design (`go_dark`, `scale_up`, `creative_swap` or
 and interval (for a factorial test, the interaction). When the test was
 analysed here, `methods_verdict` says whether the two methods agreed, and
 a designed test carries its `reliability` (false positive rate and
-assurance).
+assurance). A creative swap is kept as a record and never calibrates a
+fit: both creatives run at the same spend.
 
 Real output on business E's registry, with `channel: "tv"`:
 
@@ -822,6 +832,31 @@ same test (notes and history abridged):
 
 An unknown id is an error that lists the registered ids.
 
+### What `design_experiment` and `recommend_next_measurement` count
+
+- **Models.** A model that fails its health check ("Not reliable"), whose
+  health is unknown, or that has no draws is left out of the expected
+  effect while other models remain. `models_left_out` gives each one's
+  reason, and the summary names it. When no model passes, all are used and
+  the summary says the result rests on models that can't be relied on.
+  With no draws in any model, `design_experiment` gives single numbers
+  with no range (`point_estimate_only`), and the ranking refuses. With one
+  model left, it can't rank by disagreement; use `"uncertainty"`.
+- **Other tests.** Past weeks in which a registered test ran in the
+  design's geos are left out of the placebo windows, and a test inside the
+  matching weeks is named in a warning (`other_tests`). Windows just after
+  a test stay in, although the weeks they are compared with include it; a
+  warning gives their number.
+- **The changed spend.** `spend.extrapolation_after_change` flags each
+  model whose curve is read outside the weekly spend it was fitted on once
+  the change is made, with a warning. Switching off a channel that was
+  never off is flagged too.
+- **Carryover.** Factorial and creative-swap designs read each curve as a
+  sustained level, and a warning says that overstates a short test on a
+  channel with carryover.
+- **Anomalies.** Without `diagnosis_config`, `anomaly_check` is
+  `{"ran": false}` and the summary says the check wasn't run.
+
 ### `analyze_experiment`
 
 *"Our TV test has finished. What did it show?"*
@@ -862,11 +897,17 @@ Arguments:
   whose placebo readout fails its own checks (its false-positive check,
   or fewer than 20 effective placebos) isn't registered either: it
   comes back with `readout_complete: false` and the reason in the
-  summary and in `calibration`. When the record already holds a result
+  summary and in `calibration`. Neither is a result whose synthetic
+  control fails its own checks (v0.12): its sampler, on the standard
+  every engine is held to (R-hat 1.05, 1% divergences, effective sample
+  size 100), or its fit before the test, where R² must be above 0
+  (`sampler`, `pre_fit_r2`). When the record already holds a result
   from an earlier revision, the note says whether calibration still
   uses that revision. Calibration also skips any single-method revision
   already in a registry, and any revision whose stored placebo readout
-  fails the same checks (one registered before v0.12 can).
+  fails the same checks (one registered before v0.12 can). A synthetic
+  control stored before v0.12 has no such figures: it stays in use, and
+  the fit's notes say it couldn't be checked.
 - `source`: the new revision's `source` (`real` by default; the example
   below is `simulated`).
 
@@ -981,8 +1022,9 @@ get_run_history(channel?, model?)
 Every fit and export records a run in `runs/`: the engine and its
 version, hashes of the config and the data, the health verdict, and each
 channel's spend, ROI and mROI with intervals. The tool lists the runs per
-model (`model` is the export's `model_name`), oldest first, and compares
-each run with the one before:
+model (`model` is the export's `model_name`), oldest first. A channel or
+model that no run holds is refused, with the names that are recorded. The
+tool compares each run with the one before:
 
 - **`flags`**: a point estimate that moved outside the other run's
   interval;

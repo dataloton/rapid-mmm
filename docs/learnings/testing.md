@@ -421,3 +421,21 @@ unknown. The test is unchanged and was the fail-first.
 The rule: after changing a module other code shares (`export_common`,
 `results`, `grading`, an exporter), grep `tests/` for every file that
 imports it and run them all, with the inventory and the guards.
+
+## A test that passes on Windows can fail on Linux
+
+*2026-12-15, v0.12.* The first audit batch passed here and failed all
+four Ubuntu jobs, for two reasons:
+
+- Six tests start the real Windows PowerShell and skip elsewhere.
+  `REQUIRE_CORE=1` fails any skip whose reason it doesn't know. The
+  reason is now in `ALLOWED_SKIPS`, off Windows only, so a Windows job
+  that skipped them would still fail.
+- A test of the printed `claude mcp add` line looked for PowerShell's
+  double quotes. On Linux `shlex.quote` prints single ones, which is
+  right. The test now sets the platform, checks each one's quoting on
+  every system, and reads the POSIX line back with `shlex.split`.
+
+Before pushing a new test, look for shell quoting, path separators,
+`os.name` skips and text encodings, and run it on Linux. Ubuntu under WSL
+with `.[dev,report]` reproduced the CI failure exactly.

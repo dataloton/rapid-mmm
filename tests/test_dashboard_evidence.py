@@ -167,6 +167,23 @@ def test_a_set_aside_test_reads_refused_and_no_test_reads_not_calibrated(page_ca
     assert not [v for v in vis if v.startswith("CRM in ")]
 
 
+def test_a_refused_test_is_on_screen_beside_the_one_that_was_used(node, run_e, tmp_path):
+    """v0.12: the page listed refused tests only for channels with none used."""
+    r = MMMResults.load(E / "pymc_likelihood")
+    ce = r.calibration_experiments
+    object.__setattr__(r, "calibration_experiments", {**ce, "notes": [*ce["notes"],
+        "experiment tv-second (revision 1): its two analysis methods disagree, so it isn't used for "
+        "calibration until that's resolved."]})
+    payload = build_payload(ModelSet({"pymc_likelihood": r}), {"pymc_likelihood": "PyMC-Marketing"}, run_e)
+    cal = payload["calibration"]["pymc_likelihood"]
+    tv = cal["channels"]["tv"]
+    assert tv["status"] == "calibrated" and "refused" not in tv      # not in the run's registry: no channel known
+    tv["refused"] = [x for x in cal["set_aside"] if x["test"] == "tv-second"]
+    assert tv["refused"]
+    vis = read_page(node, write_page(payload, tmp_path))["tabs"]["channels"]["visible"]
+    assert any("PyMC-Marketing: tv-second was set aside. Its two analysis methods disagree." in v for v in vis)
+
+
 def test_a_fit_with_calibration_off_says_so_on_every_channel(page_e, run_e):
     """Fits with registry calibration switched off (E's hb_fit, meridian_fit
     and the replaced pymc_fit): every channel, OLV (a test set aside

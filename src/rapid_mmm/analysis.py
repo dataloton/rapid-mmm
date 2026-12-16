@@ -159,6 +159,24 @@ def placebo_check_note(analysis: Mapping) -> str | None:
             "reason in its notes.")
 
 
+def synthetic_control_note(analysis: Mapping) -> str | None:
+    """Why an analysis isn't registered because of CausalPy's own checks, or
+    None: a sampler that fails the shared convergence standard, or weights
+    that don't follow the treated geos before the test. "Agree" with such a
+    result is no second opinion (v0.12)."""
+    res = (analysis.get("methods") or {}).get("causalpy")
+    if not res:
+        return None
+    from .methods import causalpy_sc
+    probs = causalpy_sc.check_problems(res)
+    if not probs:
+        return None
+    return ("Not registered for calibration: the synthetic control (causalpy) fails its own checks: "
+            + "; and ".join(probs) + ". Read this as a readout. Other control geos or more weeks "
+            "before the test can help it; to calibrate on it anyway, make that a manual decision: "
+            "register the result by hand, with the reason in its notes.")
+
+
 def earlier_result_note(record: Mapping) -> str | None:
     """What stays in force when a new analysis isn't registered: a record
     that already holds a result keeps it, and calibration keeps using it.
@@ -173,6 +191,9 @@ def earlier_result_note(record: Mapping) -> str | None:
         return (f"The registry is unchanged: {which} of this test already holds a {kind}, but "
                 "its own placebo readout fails the same checks, so calibration doesn't use it "
                 "either.")
+    if registry.synthetic_control_problems(dict(record))[0]:
+        return (f"The registry is unchanged: {which} of this test already holds a {kind}, but "
+                "its own synthetic control fails its checks, so calibration doesn't use it either.")
     return (f"The registry is unchanged: {which} of this test already holds a {kind}, and "
             "calibration still uses it unless the record says otherwise. To keep it out, add "
             "exclude_from_calibration (with the reason) to the record.")
@@ -180,13 +201,13 @@ def earlier_result_note(record: Mapping) -> str | None:
 
 def not_registered_note(record: Mapping, analysis: Mapping) -> str | None:
     """Why an analysis is a readout and not a record, or None: one method
-    alone, a window other than the record's, or a placebo readout that
-    failed its own checks (the first that applies). When the record
+    alone, a window other than the record's, or a placebo readout or
+    synthetic control that failed its own checks (the first that applies). When the record
     already holds a result, the note also says that result is still in
     force. The tool and the command both ask here, so they can't decide
     differently."""
     note = (single_method_note(analysis) or window_note(record, analysis)
-            or placebo_check_note(analysis))
+            or placebo_check_note(analysis) or synthetic_control_note(analysis))
     if not note:
         return None
     still = earlier_result_note(record)
@@ -376,6 +397,16 @@ def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end
         # the registry's to say (earlier_result_note).
         out["summary"] += (" The placebo readout (placebo_did) isn't complete: "
                            + "; and ".join(probs) + ". This result isn't registered.")
+    if "causalpy" in results:
+        from .methods import causalpy_sc
+        bad = causalpy_sc.check_problems(results["causalpy"])
+        care = causalpy_sc.cautions(results["causalpy"])
+        out["synthetic_control_sound"] = not bad
+        if bad:
+            out["summary"] += (" The synthetic control (causalpy) fails its own checks: "
+                               + "; and ".join(bad) + ". This result isn't registered.")
+        elif care:
+            out["summary"] += (" The synthetic control (causalpy) needs care: " + "; and ".join(care) + ".")
     return out
 
 
@@ -396,6 +427,12 @@ def other_tests_weeks(records: Sequence[Mapping], skip_id: str) -> list[tuple[st
             end = max(end, last)
         out.append((r["start_date"], end))
     return out
+
+
+def measured_outcome(geo_spec: Mapping) -> str:
+    """The outcome a test read on this geo data measures: its outcome
+    column. Records used to say "revenue" whatever the column held."""
+    return geo_spec.get("outcome_column", "revenue")
 
 
 def measured_dates(record: Mapping) -> tuple[str, str]:
@@ -566,7 +603,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                       "or pass the folder that has one with --workspace."))
     spec, base = found
     design = json.loads(Path(a.design).read_text(encoding="utf-8"))
-    res = analyze(spec, base, design, a.start, a.end, a.methods.split(","), seed=a.seed)
+    folder = registry.registry_dir(workspace=ws)
+    # As the server's tool: the placebo windows keep clear of every other
+    # registered test. This test's own record, if it has one, isn't another.
+    others = other_tests_weeks(registry.load_all(folder), a.register or design.get("id") or "")
+    res = analyze(spec, base, design, a.start, a.end, a.methods.split(","), seed=a.seed,
+                  exclude_dates=others)
     print(res["summary"])
     if a.output:
         write_text(a.output, json.dumps(res, indent=2) + "\n")
@@ -575,8 +617,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(note)
     elif a.register:
         rec = build_record(design, res, exp_id=a.register, start_date=a.start, end_date=a.end,
-                           source=a.source, currency=a.currency)
-        folder = registry.registry_dir(workspace=ws)
+                           outcome=measured_outcome(spec), source=a.source,
+                           currency=a.currency or spec.get("currency") or design.get("currency"))
         out = registry.register(folder, rec)
         print(f"registered {out['id']} (revision {out['revision']}) in the registry at {folder}")
     return 0

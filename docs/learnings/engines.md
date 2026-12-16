@@ -138,6 +138,38 @@ and read as "changes nothing"; and a Robyn export with one model has a
 range of zero width, which read as certain. The first is now left out
 with the reason, the second counts as no range.
 
+## A floor on a share of draws has no slope
+
+`min_prob_gain` asks for a share of draws, which moves in steps: most
+small changes to a plan leave it where it was. When I moved the floor to
+the gain after the extra spend, the search first stopped at plans the old
+one had beaten (81% of draws fell to 77% on the hb sample at 0.9 times the
+budget). When no plan meets the floor, the search now also climbs on the
+gain in the one draw that decides the floor, which changes smoothly
+(83% on that case). I compared 954 plans across 24 exports before and
+after: none that met the floor now misses it.
+
+## A constraint out of reach is dropped, not approached
+
+When no plan reached `min_prob_gain`, the search returned the plan nearest
+to it. Near the top, probability is bought with almost all of the gain: on
+one business C fit, going from 85% to 87% of draws cut the average gain
+from 17,254 to 2,119. The optimiser now drops the floor, returns the plan
+with the best average gain after the extra spend, and says which share
+was the highest found.
+
+My first version kept the objective, so `"p10"` returned its best 10th
+percentile plan. Comparing all 954 plans showed that plan ahead in 29% of
+draws instead of 82%, and losing money on average, on an hb sample at 0.8
+times the budget. A fallback needs checking on the figures the constraint
+was there to protect.
+
+The highest share needs a search of its own. Aimed at a floor of 95%, the
+search stopped at 85.0%, while a floor of 85.5% was met: it climbs towards
+the draw that decides the floor asked for, not towards the share. It now
+aims one draw higher than the best share found until that fails, so a
+reader who asks for a floor just above the figure misses that one too.
+
 ## Every start of a search must fit the budget
 
 *2026-12-15, v0.12.* The draw-based optimiser (objective "p10", or a

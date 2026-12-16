@@ -156,7 +156,9 @@ def readout_confounded(check: Mapping, *, max_drift_share: float = 0.5,
     test; ``driver_z``: {driver: difference in differences over its usual
     weekly spread} for drivers the test didn't change. Fires (kinds in this
     order) on a window mismatch; on a drift of at least ``max_drift_share``
-    of the lift; on any driver at ``max_driver_z`` or more."""
+    of the lift; on any driver at ``max_driver_z`` or more, or in
+    ``changed_from_flat`` ({driver: change}: no spread before the test to
+    measure it against, and it changed)."""
     win = check.get("window") or {}
     if "lift_pct" not in check:
         return _na("no readout")
@@ -170,14 +172,17 @@ def readout_confounded(check: Mapping, *, max_drift_share: float = 0.5,
         values["pre_gap_drift_pct"] = drift
     moved = {k: z for k, z in (check.get("driver_z") or {}).items()
              if z is not None and abs(z) >= max_driver_z}
-    if moved:
+    flat = dict(check.get("changed_from_flat") or {})
+    if moved or flat:
         found.append("driver_moved")
         values["drivers_moved"] = moved
+    if flat:
+        values["changed_from_flat"] = flat
     values["found"] = found
     detail = {"window_mismatch": "the record's measured weeks aren't the readout's",
               "pre_trend": "the test region's gap to the controls moved before the test",
               "driver_moved": "a driver the test didn't change moved in the test region: "
-                              + ", ".join(moved)}
+                              + ", ".join([*moved, *flat])}
     return _result(bool(found), kind=found[0] if found else None, values=values,
                    detail="; ".join(detail[f] for f in found)
                    + (" (a screen: check the readout before calibrating with it)" if found else ""))

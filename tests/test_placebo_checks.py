@@ -207,7 +207,9 @@ def fake(monkeypatch, placebo_result):
         if method == "placebo_did":
             return placebo_result
         return {"method": "causalpy", "estimate": -170000.0, "se": 97000.0,
-                "ci": [-330000.0, -10000.0], "ci_level": 0.9, "weeks": 8, "measures": "lift"}
+                "ci": [-330000.0, -10000.0], "ci_level": 0.9, "weeks": 8, "measures": "lift",
+                "sampler": {"mcmc": True, "max_r_hat": 1.0, "divergences": 0, "draws": 4000,
+                            "min_ess_bulk": 1000.0}, "pre_fit_r2": {"treated": 0.8}}
     monkeypatch.setattr(analysis, "run_method", run)
 
 

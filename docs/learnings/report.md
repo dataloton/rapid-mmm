@@ -396,3 +396,21 @@ Tests: `tests/test_report_register.py` strips `lift.pct` from business
 E's records and adds a factorial. On the earlier code the three tests
 fail: with KeyError: 'pct' on the region page and KeyError: 'lift' on
 the factorial.
+
+## "Used as evidence" comes from the grades
+
+*2026-12-15, v0.12.* A15 and the dashboard's register called every record
+that wasn't set aside "Used as evidence in the grades". On `main`, a
+planned test (no `lift`) or a factorial without one crashed the register
+(KeyError: 'lift'); `shown_lift` (above) already fixes that on this
+branch. The claim was still wrong: grading gives an experiment level only
+to a single-channel test it can compare with a model's prediction. Now a
+record is "used" only when some model's experiment part gave it a level.
+A planned test says it hasn't been analysed, a factorial says the grades
+read one channel at a time, and any other unused test says the grades
+couldn't compare it with the models. The headline counts them as "not
+used". Business E's register is unchanged (its one test in use has a
+level).
+
+Tests: `test_a_test_the_grades_didnt_use_isnt_called_evidence` in
+`tests/test_report_register.py` fails on the earlier code.

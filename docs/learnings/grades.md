@@ -695,3 +695,25 @@ included, and no other cap applies.
 Tests: `tests/test_predictive_check.py` (all 12 fail on the earlier
 code). The leakage tests in `test_hb_fit.py` and `test_pymc_fit.py` also
 require the interval not to move when the held-out outcomes change.
+
+## Two amendments, and a safeguard read before applying them
+
+*2026-12-15, v0.12.* Amendment A lets holdout WMAPE pass at 5% as well
+as at 1.5× in-sample; Amendment B keeps "disagree" for ranges that don't
+overlap at all or medians of opposite sign, and calls a partial overlap
+under 50% "inconclusive". Both were written into the plan before any
+regrade. Before applying them, the rule was: if any grade rises where the
+truth lies outside the model's range, stop.
+
+To see the amendments' own effect, I graded the same exports with the
+code before and after. The committed grade files weren't a fair baseline:
+D's and E's were already out of date with the code (they're regenerated
+in their own commit). C's search and social fell to D. E's TV agreement
+part rose from C to B, with the truth outside all three ranges, but the
+grade stayed C, set by identifiability and the knowledge base: a part can
+rise without the grade rising, and the safeguard reads the grade.
+
+The sign rule has to come before the "too uncertain" rule: an ROI below
+zero always counts as too uncertain, so the other order makes opposite
+signs unreachable. That order also turns non-overlapping vague ranges into
+"disagree" (business C).

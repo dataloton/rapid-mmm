@@ -28,7 +28,7 @@ from .common import end_block, parser
 
 SAMPLE = "business_c"
 VERDICTS = {"agree": "the models agree", "disagree": "the models disagree",
-            "inconclusive": "too uncertain to compare"}
+            "inconclusive": "the comparison is inconclusive"}
 INTRO = ("The sample is business C, a made-up business. Meridian, PyMC-Marketing, Robyn and hb "
          "(Rapid MMM's own engine) were each fitted on the same weekly data. Nothing is fitted "
          "now: these are their saved results, read from the package.")

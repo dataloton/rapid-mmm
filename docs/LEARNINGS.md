@@ -233,6 +233,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-15 · v0.12 · Word a grade by the part that set it, and never default a claim to the good case: business C's deep dives blamed the spend (data part A; the prior part wasn't assessed) beside "varies on its own", and A16 said the data held nothing back while two curves were capped for spend levels. [→](learnings/report.md#say-what-set-the-grade-not-the-components-name)
 - 2026-12-15 · v0.12 · A footnote about how every test was read is a claim about the records: count it from them (A15 said two methods; business E's records name one). [→](learnings/report.md#a-footnote-about-every-test-counts-the-records)
 - 2026-12-15 · v0.12 · Test the report on records each writer produces, not only the committed ones: the analysis tool writes no `lift.pct`, so its tests showed no lift and the region page raised KeyError; one helper (`business.shown_lift`) shows a percentage or the lift in money. [→](learnings/report.md#test-the-report-on-every-writers-records)
+- 2026-12-15 · v0.12 · "Used as evidence" is read from the grades (a test whose experiment part got a level), never assumed for every record not set aside; planned, factorial and unreadable tests are "not used", with the reason. [→](learnings/report.md#used-as-evidence-comes-from-the-grades)
 
 ## Tooling
 
@@ -379,6 +380,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-15 · v0.12 · A blocked grade's action is "fix the data and refit the models", never a test; it wins when a channel's actions merge (it read "run a test; not mapped: …"). [→](learnings/grades.md#a-blocking-data-finding-caps-every-grade)
 - ~~2026-12-14 · v0.12 · A check that can't run is listed, never skipped in silence: a converted export graded without its uncalibrated fit now lists the prior-overridden check as not assessed (no cap; whether it should cap is open).~~ *Superseded 2026-12-15 by* the next line: it caps. [→](learnings/grades.md#a-check-that-cant-run-is-listed)
 - 2026-12-15 · v0.12 · A check that can't run is listed and caps under the not-assessed rule: the prior-overridden check on an unpaired calibrated export caps at C ("prior check not assessed: …"), where an unassessable prior part does, not at the D it gives when it fires. [→](learnings/grades.md#a-check-that-cant-run-is-listed)
+- 2026-12-15 · v0.12 · Measure a rule change by grading the same exports with the code before and after, never against committed grades (D's and E's were stale); check the sign rule before "too uncertain" (a negative ROI is always too uncertain); a part rising (E's TV agreement C→B, truth outside) isn't a grade rising. [→](learnings/grades.md#two-amendments-and-a-safeguard-read-before-applying-them)
 
 ## Datasets
 
@@ -396,3 +398,4 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-13 · v0.12 · Sample A's three models are generated (no fingerprints), not fitted; 0.11 compared them without saying so; business C is now the default. [→](learnings/datasets.md#sample-as-models-are-generated-not-fitted)
 - 2026-12-14 · v0.12 · Awkward test files come from a generator with one problem per file (`scripts/make_messy_data.py`, six copies of business C's weekly data), so a wrong result has one cause; run the unchanged file through the same harness first; a changed file beside finished fits stops `compare_models` and `grade_models` at the same-data check, so grade the models with no derivation note to reach the grading path. [→](learnings/datasets.md#awkward-files-one-problem-each-from-a-generator)
 - 2026-12-09 · v0.10 · Business D's video switch-off equals TV's and OLV's summed (brand is linear in media); business E's doesn't. [→](learnings/datasets.md#business-ds-video-view-switch-off-adds-because-brand-is-linear-in-media)
+- 2026-12-15 · v0.12 · Business F (clean data) grades B everywhere once the amendments apply; before them the 1.5× WMAPE ratio failed holdout errors of 1.3–1.4% after an in-sample fit under 1%. Check a config's holdout against the data's last date (F's ran a week past it). [→](learnings/datasets.md#business-f-clean-data-and-the-wmape-ratio)

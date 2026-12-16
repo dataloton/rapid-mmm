@@ -99,3 +99,41 @@ def test_the_footnote_counts_methods_and_drift_checks():
     none = appendix._register_footnote([one], None)
     assert none.startswith("The test is read with the one method its record names. "
                            "No test could be checked for regions drifting apart"), none
+
+
+def _planned_and_factorial(geos):
+    planned = {"id": "p-1", "revision": 1, "design_type": "go_dark", "channel": "tv",
+               "start_date": "2030-01-06", "end_date": "2030-03-02", "weeks": 8,
+               "geos": {"treatment": [geos[0]], "control": [geos[1]]}}
+    factorial = {"id": "f-2", "revision": 1, "design_type": "factorial", "channels": ["tv", "olv"],
+                 "start_date": "2030-01-06", "end_date": "2030-03-02", "weeks": 8,
+                 "geos": {"a_on_b_on": [geos[0]], "a_off_b_on": [geos[1]],
+                          "a_on_b_off": [geos[2]], "a_off_b_off": [geos[3]]},
+                 "interaction": {"estimate": 1000.0, "se": 400.0, "ci": [300.0, 1700.0], "ci_level": 0.9}}
+    return planned, factorial
+
+
+def test_a_test_the_grades_didnt_use_isnt_called_evidence():
+    """Only a test the grades gave an experiment level to is "used as
+    evidence"; a planned test, a factorial (single-channel grades) and a test
+    the grades couldn't read are not used, and say why (it said "Used as
+    evidence in the grades" for every record not set aside)."""
+    inp = copy.copy(load(E_RUN))
+    base = copy.deepcopy(inp.experiments)
+    geos = sorted({g for r in base for grp in r["geos"].values() for g in grp})
+    planned, factorial = _planned_and_factorial(geos)
+    entries = {e["record"]["id"]: e for e in
+               appendix.register_entries(base + [planned, factorial], inp.readout_checks, inp.grades)}
+    used_by_grades = {row["id"] for m in inp.grades["models"].values() for ch in m["channels"].values()
+                      for row in ((ch["components"].get("experiment") or {}).get("value") or {}).get("records") or []
+                      if row.get("level")}
+    for i, e in entries.items():
+        assert (e["status"] == "used") == (i in used_by_grades), (i, e["status"])
+        assert (e["why"].startswith("Used as evidence")) == (i in used_by_grades), (i, e["why"])
+    assert entries["p-1"]["status"] == entries["f-2"]["status"] == "not used"
+    assert "hasn't been analysed" in entries["p-1"]["why"], entries["p-1"]["why"]
+    assert "one channel at a time" in entries["f-2"]["why"], entries["f-2"]["why"]
+    inp.experiments = base + [planned, factorial]
+    s = appendix.register(Facts(inp))
+    assert "two not used" in s.headline, s.headline
+    assert {row["cells"][4]["t"] for row in s.data["rows"]} >= {"NOT USED"}

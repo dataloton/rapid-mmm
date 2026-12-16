@@ -21,13 +21,13 @@
    "coverage_cd": 0.7058823529411765,
    "median_rel_error_ab": null,
    "median_rel_error_cd": 0.39640233868259844,
-   "coverage_cd_switch_off": 0.45098039215686275,
+   "coverage_cd_switch_off": 0.43137254901960786,
    "coverage_ab_switch_off": null,
    "coverage_cd_against": "true direct ROI (coverage_cd) and true switch-off ROI (coverage_cd_switch_off); the intervals are switch-off ROI"
   },
   "3_e_tv_and_d_search_at_most_c": {
    "passed": true,
-   "business_e_tv": "D",
+   "business_e_tv": "C",
    "business_d_search": "C"
   },
   "4_planted_cases": {
@@ -118,22 +118,28 @@
  "table": [
   {
    "channel": "tv",
-   "headline": "D",
-   "curve": "D",
+   "headline": "C",
+   "curve": "C",
    "binding": {
     "hb_fit": [
-     "agreement"
+     "identifiability",
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
-    "pymc_fit": [
-     "agreement"
+    "pymc_likelihood": [
+     "identifiability",
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
-     "agreement"
+     "identifiability",
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
     "hb_fit": 6.165,
-    "pymc_fit": 6.138,
+    "pymc_likelihood": 5.704,
     "meridian_fit": 8.121
    },
    "true_direct": 1.364,
@@ -147,22 +153,25 @@
     "hb_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
     "hb_fit": 1.743,
-    "pymc_fit": 0.982,
+    "pymc_likelihood": 1.045,
     "meridian_fit": 1.925
    },
    "true_direct": 1.456,
@@ -176,22 +185,25 @@
     "hb_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
     "hb_fit": 1.136,
-    "pymc_fit": 0.709,
+    "pymc_likelihood": 0.739,
     "meridian_fit": 0.86
    },
    "true_direct": 1.174,
@@ -208,7 +220,7 @@
    },
    "estimates": {
     "hb_fit": 1.627,
-    "pymc_fit": 1.449,
+    "pymc_likelihood": 1.453,
     "meridian_fit": 2.38
    },
    "true_direct": 1.66,
@@ -219,13 +231,16 @@
    "headline": "D",
    "curve": "D",
    "binding": {
+    "pymc_likelihood": [
+     "identifiability"
+    ],
     "meridian_fit": [
      "identifiability"
     ]
    },
    "estimates": {
     "hb_fit": 2.323,
-    "pymc_fit": 1.867,
+    "pymc_likelihood": 1.885,
     "meridian_fit": 2.736
    },
    "true_direct": 2.392,
@@ -242,7 +257,7 @@
    },
    "estimates": {
     "hb_fit": 1.461,
-    "pymc_fit": 1.273,
+    "pymc_likelihood": 1.311,
     "meridian_fit": 2.431
    },
    "true_direct": 2.105,
@@ -256,22 +271,25 @@
     "hb_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
     "hb_fit": 0.747,
-    "pymc_fit": 0.665,
+    "pymc_likelihood": 0.684,
     "meridian_fit": 0.728
    },
    "true_direct": 0.701,
@@ -283,18 +301,21 @@
    "curve": "C",
    "binding": {
     "hb_fit": [
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
-    "pymc_fit": [
-     "kb"
+    "pymc_likelihood": [
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
     "hb_fit": 3.457,
-    "pymc_fit": 2.718,
+    "pymc_likelihood": 2.755,
     "meridian_fit": 3.524
    },
    "true_direct": 1.161,
@@ -307,20 +328,23 @@
    "binding": {
     "hb_fit": [
      "identifiability",
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ],
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability",
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
     "hb_fit": 0.526,
-    "pymc_fit": 1.467,
+    "pymc_likelihood": 1.506,
     "meridian_fit": 0.489
    },
    "true_direct": 0.759,
@@ -331,7 +355,7 @@
    "headline": "D",
    "curve": "D",
    "binding": {
-    "pymc_fit": [
+    "pymc_likelihood": [
      "identifiability"
     ],
     "meridian_fit": [
@@ -340,7 +364,7 @@
    },
    "estimates": {
     "hb_fit": 30.637,
-    "pymc_fit": 2.582,
+    "pymc_likelihood": 2.524,
     "meridian_fit": 8.333
    },
    "true_direct": 24.28,

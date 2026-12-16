@@ -17,7 +17,8 @@
    "pymc_plan"
   ],
   "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
-  "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)"
+  "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)",
+  "experiments": "no experiments folder found (looked in data/business_d/experiments)"
  },
  "models": {
   "hb_plan": {
@@ -27,6 +28,7 @@
     "status": "REVIEW",
     "verdict": "Usable with caution",
     "failed": false,
+    "unknown": false,
     "max_r_hat": 1.0155571128897147,
     "divergences": 0,
     "draws": 2000,
@@ -50,7 +52,11 @@
      "set_by": [
       "identifiability",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": true,
@@ -101,19 +107,17 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 51% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 91% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 0.7767,
-         "pymc_plan": 0.754,
-         "meridian_plan_11c": 0.5162
+         "pymc_plan": 0.754
         }
        }
       },
@@ -163,7 +167,11 @@
      "curve_grade": "D",
      "set_by": [
       "identifiability",
-      "agreement"
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -214,19 +222,17 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 2.0313,
-         "pymc_plan": 3.6555,
-         "meridian_plan_11c": 2.328
+         "pymc_plan": 3.6555
         }
        }
       },
@@ -260,7 +266,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -309,19 +319,17 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 1.5571,
-         "pymc_plan": 1.7282,
-         "meridian_plan_11c": 1.6558
+         "pymc_plan": 1.7282
         }
        }
       },
@@ -361,7 +369,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -414,19 +426,17 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 1.5679,
-         "pymc_plan": 1.5271,
-         "meridian_plan_11c": 1.2272
+         "pymc_plan": 1.5271
         }
        }
       },
@@ -477,7 +487,11 @@
      "set_by": [
       "identifiability",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -536,13 +550,11 @@
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 0.3069,
-         "pymc_plan": 0.3462,
-         "meridian_plan_11c": 0.4431
+         "pymc_plan": 0.3462
         }
        }
       },
@@ -601,7 +613,11 @@
      "roi_grade": "C",
      "curve_grade": "C",
      "set_by": [
-      "agreement"
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -650,19 +666,17 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 1.7897,
-         "pymc_plan": 1.7074,
-         "meridian_plan_11c": 1.8263
+         "pymc_plan": 1.7074
         }
        }
       },
@@ -695,8 +709,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -746,20 +763,18 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "level": "A",
+       "reason": "ROI intervals overlap by 90% of the narrower one (at least 50%).",
        "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_plan_11c",
+        "verdict": "agree",
+        "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 0.7204,
-         "pymc_plan": 0.7502,
-         "meridian_plan_11c": 0.8333
+         "pymc_plan": 0.7502
         }
        }
       },
@@ -808,6 +823,7 @@
     "status": "REVIEW",
     "verdict": "Usable with caution",
     "failed": false,
+    "unknown": false,
     "max_r_hat": 1.0196337093431638,
     "divergences": 0,
     "draws": 2000,
@@ -815,7 +831,8 @@
     "identified_r_hat": null,
     "checks": {
      "Convergence": "REVIEW",
-     "Divergences": "PASS"
+     "Divergences": "PASS",
+     "Effective sample size": "REVIEW"
     },
     "summary": "Passed with reviews: look at the flagged checks."
    },
@@ -829,8 +846,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -880,20 +900,18 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "level": "A",
+       "reason": "ROI intervals overlap by 90% of the narrower one (at least 50%).",
        "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_plan_11c",
+        "verdict": "agree",
+        "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 0.7204,
-         "pymc_plan": 0.7502,
-         "meridian_plan_11c": 0.8333
+         "pymc_plan": 0.7502
         }
        }
       },
@@ -939,7 +957,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -992,19 +1014,17 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 1.5679,
-         "pymc_plan": 1.5271,
-         "meridian_plan_11c": 1.2272
+         "pymc_plan": 1.5271
         }
        }
       },
@@ -1055,7 +1075,11 @@
      "set_by": [
       "identifiability",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1114,13 +1138,11 @@
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 0.3069,
-         "pymc_plan": 0.3462,
-         "meridian_plan_11c": 0.4431
+         "pymc_plan": 0.3462
         }
        }
       },
@@ -1179,7 +1201,11 @@
      "roi_grade": "C",
      "curve_grade": "C",
      "set_by": [
-      "agreement"
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -1228,19 +1254,17 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 1.7897,
-         "pymc_plan": 1.7074,
-         "meridian_plan_11c": 1.8263
+         "pymc_plan": 1.7074
         }
        }
       },
@@ -1273,6 +1297,10 @@
      "curve_grade": "D",
      "set_by": [
       "identifiability"
+     ],
+     "also_limited_by": [
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -1322,19 +1350,17 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 2.0313,
-         "pymc_plan": 3.6555,
-         "meridian_plan_11c": 2.328
+         "pymc_plan": 3.6555
         }
        }
       },
@@ -1368,7 +1394,11 @@
      "set_by": [
       "identifiability",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": true,
@@ -1419,19 +1449,17 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 51% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 91% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 0.7767,
-         "pymc_plan": 0.754,
-         "meridian_plan_11c": 0.5162
+         "pymc_plan": 0.754
         }
        }
       },
@@ -1482,7 +1510,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -1531,19 +1563,17 @@
       },
       "agreement": {
        "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "reason": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
+         "pymc_plan"
         ],
         "relative_widths": {
          "hb_plan": 1.5571,
-         "pymc_plan": 1.7282,
-         "meridian_plan_11c": 1.6558
+         "pymc_plan": 1.7282
         }
        }
       },
@@ -1586,6 +1616,7 @@
     "status": "REVIEW",
     "verdict": "Usable with caution",
     "failed": false,
+    "unknown": false,
     "max_r_hat": 1.025454282101408,
     "divergences": 16,
     "draws": 4000,
@@ -1599,7 +1630,8 @@
     },
     "checks": {
      "Convergence": "REVIEW",
-     "Divergences": "REVIEW"
+     "Divergences": "REVIEW",
+     "Effective sample size": "REVIEW"
     },
     "summary": "REVIEW on the shared convergence standard (Max R-hat is 1.025 (knot_values): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals; 16 divergent transitions (0.4% of draws): the sampler struggled in part of the posterior, so treat intervals with care). The engine's own summary: Passed with reviews: Review is needed."
    },
@@ -1613,8 +1645,12 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
-      "kb"
+      "kb",
+      "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -1670,22 +1706,8 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
-       "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_plan_11c",
-        "models": [
-         "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
-        ],
-        "relative_widths": {
-         "hb_plan": 0.7204,
-         "pymc_plan": 0.7502,
-         "meridian_plan_11c": 0.8333
-        }
-       }
+       "level": null,
+       "reason": "meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
       },
       "experiment": {
        "level": null,
@@ -1728,8 +1750,12 @@
      "curve_grade": "D",
      "set_by": [
       "identifiability",
-      "agreement",
-      "kb"
+      "kb",
+      "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -1787,22 +1813,8 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
-       "value": {
-        "verdict": "inconclusive",
-        "outlier": null,
-        "models": [
-         "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
-        ],
-        "relative_widths": {
-         "hb_plan": 1.5679,
-         "pymc_plan": 1.5271,
-         "meridian_plan_11c": 1.2272
-        }
-       }
+       "level": null,
+       "reason": "meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
       },
       "experiment": {
        "level": null,
@@ -1851,7 +1863,12 @@
      "set_by": [
       "identifiability",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1909,22 +1926,8 @@
        }
       },
       "agreement": {
-       "level": "A",
-       "reason": "ROI intervals overlap by 65% of the narrower one (at least 50%).",
-       "value": {
-        "verdict": "agree",
-        "outlier": null,
-        "models": [
-         "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
-        ],
-        "relative_widths": {
-         "hb_plan": 0.3069,
-         "pymc_plan": 0.3462,
-         "meridian_plan_11c": 0.4431
-        }
-       }
+       "level": null,
+       "reason": "meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
       },
       "experiment": {
        "level": null,
@@ -1981,7 +1984,11 @@
      "roi_grade": "C",
      "curve_grade": "C",
      "set_by": [
-      "agreement"
+      "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -2036,22 +2043,8 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
-       "value": {
-        "verdict": "inconclusive",
-        "outlier": null,
-        "models": [
-         "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
-        ],
-        "relative_widths": {
-         "hb_plan": 1.7897,
-         "pymc_plan": 1.7074,
-         "meridian_plan_11c": 1.8263
-        }
-       }
+       "level": null,
+       "reason": "meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
       },
       "experiment": {
        "level": null,
@@ -2082,7 +2075,11 @@
      "curve_grade": "D",
      "set_by": [
       "identifiability",
-      "agreement"
+      "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -2137,22 +2134,8 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
-       "value": {
-        "verdict": "inconclusive",
-        "outlier": null,
-        "models": [
-         "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
-        ],
-        "relative_widths": {
-         "hb_plan": 2.0313,
-         "pymc_plan": 3.6555,
-         "meridian_plan_11c": 2.328
-        }
-       }
+       "level": null,
+       "reason": "meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
       },
       "experiment": {
        "level": null,
@@ -2184,7 +2167,12 @@
      "set_by": [
       "identifiability",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": true,
@@ -2240,22 +2228,8 @@
        }
       },
       "agreement": {
-       "level": "A",
-       "reason": "ROI intervals overlap by 51% of the narrower one (at least 50%).",
-       "value": {
-        "verdict": "agree",
-        "outlier": null,
-        "models": [
-         "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
-        ],
-        "relative_widths": {
-         "hb_plan": 0.7767,
-         "pymc_plan": 0.754,
-         "meridian_plan_11c": 0.5162
-        }
-       }
+       "level": null,
+       "reason": "meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
       },
       "experiment": {
        "level": null,
@@ -2303,8 +2277,12 @@
      "curve_grade": "D",
      "set_by": [
       "identifiability",
-      "agreement",
-      "kb"
+      "kb",
+      "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -2358,22 +2336,8 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in hb_plan, pymc_plan and meridian_plan_11c to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
-       "value": {
-        "verdict": "inconclusive",
-        "outlier": null,
-        "models": [
-         "hb_plan",
-         "pymc_plan",
-         "meridian_plan_11c"
-        ],
-        "relative_widths": {
-         "hb_plan": 1.5571,
-         "pymc_plan": 1.7282,
-         "meridian_plan_11c": 1.6558
-        }
-       }
+       "level": null,
+       "reason": "meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
       },
       "experiment": {
        "level": null,
@@ -2420,18 +2384,30 @@
    "set_by": {
     "hb_plan": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_plan": [
+     "no experiment backing"
+    ],
+    "pymc_plan": [
+     "no experiment backing"
+    ],
+    "meridian_plan_11c": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -2445,9 +2421,11 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
+    "action": "run flights in off-peak weeks, or run a test",
     "unmapped": [
-     "identifiability's data part"
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
     ],
     "binding": [
      {
@@ -2457,13 +2435,13 @@
      },
      {
       "model": "hb_plan",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "hb_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      },
      {
       "model": "pymc_plan",
@@ -2472,13 +2450,13 @@
      },
      {
       "model": "pymc_plan",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "pymc_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      },
      {
       "model": "meridian_plan_11c",
@@ -2487,13 +2465,18 @@
      },
      {
       "model": "meridian_plan_11c",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "meridian_plan_11c",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
+      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -2510,17 +2493,31 @@
     "hb_plan": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_plan": [
+     "no experiment backing"
+    ],
+    "pymc_plan": [
+     "no experiment backing"
+    ],
+    "meridian_plan_11c": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -2536,7 +2533,9 @@
    "raise_grade": {
     "action": "run a test",
     "unmapped": [
-     "identifiability's data part"
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
     ],
     "binding": [
      {
@@ -2555,6 +2554,11 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "hb_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_plan",
       "reason": "identifiability's data part",
       "action": null
@@ -2570,19 +2574,29 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "pymc_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_plan_11c",
       "reason": "identifiability's data part",
       "action": null
      },
      {
       "model": "meridian_plan_11c",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "meridian_plan_11c",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
+      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -2599,17 +2613,32 @@
     "hb_plan": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_plan": [
+     "no experiment backing"
+    ],
+    "pymc_plan": [
+     "no experiment backing"
+    ],
+    "meridian_plan_11c": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -2626,7 +2655,9 @@
     "action": "add a demand proxy, or run a test",
     "unmapped": [
      "identifiability's data part",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
     ],
     "binding": [
      {
@@ -2645,6 +2676,11 @@
       "action": "add a demand proxy, or run a test"
      },
      {
+      "model": "hb_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_plan",
       "reason": "identifiability's data part",
       "action": null
@@ -2660,6 +2696,11 @@
       "action": "add a demand proxy, or run a test"
      },
      {
+      "model": "pymc_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_plan_11c",
       "reason": "identifiability's data part",
       "action": null
@@ -2673,6 +2714,16 @@
       "model": "meridian_plan_11c",
       "reason": "a shared blind spot",
       "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -2687,13 +2738,27 @@
    ],
    "set_by": {
     "hb_plan": [
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
-     "agreement"
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_plan": [
+     "no experiment backing"
+    ],
+    "pymc_plan": [
+     "no experiment backing"
+    ],
+    "meridian_plan_11c": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -2708,7 +2773,10 @@
    },
    "raise_grade": {
     "action": "run a test",
-    "unmapped": [],
+    "unmapped": [
+     "predictive check not assessed: the export has no holdout",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
+    ],
     "binding": [
      {
       "model": "hb_plan",
@@ -2716,14 +2784,29 @@
       "action": "run a test"
      },
      {
+      "model": "hb_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_plan",
       "reason": "disagreement",
       "action": "run a test"
      },
      {
+      "model": "pymc_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_plan_11c",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -2739,6 +2822,12 @@
    "set_by": {
     "pymc_plan": [
      "identifiability"
+    ]
+   },
+   "also_limited_by": {
+    "pymc_plan": [
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "stability": {
@@ -2775,17 +2864,32 @@
     "hb_plan": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_plan": [
+     "no experiment backing"
+    ],
+    "pymc_plan": [
+     "no experiment backing"
+    ],
+    "meridian_plan_11c": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -2801,7 +2905,9 @@
    "raise_grade": {
     "action": "run a test",
     "unmapped": [
-     "identifiability's data part"
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
     ],
     "binding": [
      {
@@ -2820,6 +2926,11 @@
       "action": "add a demand proxy, or run a test"
      },
      {
+      "model": "hb_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_plan",
       "reason": "identifiability's data part",
       "action": null
@@ -2835,6 +2946,11 @@
       "action": "add a demand proxy, or run a test"
      },
      {
+      "model": "pymc_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_plan_11c",
       "reason": "identifiability's data part",
       "action": null
@@ -2848,6 +2964,16 @@
       "model": "meridian_plan_11c",
       "reason": "a shared blind spot",
       "action": "add a demand proxy, or run a test"
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -2864,17 +2990,31 @@
     "hb_plan": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_plan": [
+     "no experiment backing"
+    ],
+    "pymc_plan": [
+     "no experiment backing"
+    ],
+    "meridian_plan_11c": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -2890,7 +3030,9 @@
    "raise_grade": {
     "action": "run a test",
     "unmapped": [
-     "identifiability's data part"
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
     ],
     "binding": [
      {
@@ -2909,6 +3051,11 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "hb_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_plan",
       "reason": "identifiability's data part",
       "action": null
@@ -2924,19 +3071,29 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "pymc_plan",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_plan_11c",
       "reason": "identifiability's data part",
       "action": null
      },
      {
       "model": "meridian_plan_11c",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "meridian_plan_11c",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
+      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+      "action": null
+     },
+     {
+      "model": "meridian_plan_11c",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -2947,9 +3104,11 @@
    "channel": "tv",
    "spend_share": 0.3556,
    "roi_grade": "C",
-   "action": "run a test",
+   "action": "run flights in off-peak weeks, or run a test",
    "unmapped": [
-    "identifiability's data part"
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout",
+    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
    ]
   },
   {
@@ -2958,7 +3117,9 @@
    "roi_grade": "C",
    "action": "run a test",
    "unmapped": [
-    "identifiability's data part"
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout",
+    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
    ]
   },
   {
@@ -2966,7 +3127,10 @@
    "spend_share": 0.1556,
    "roi_grade": "C",
    "action": "run a test",
-   "unmapped": []
+   "unmapped": [
+    "predictive check not assessed: the export has no holdout",
+    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
+   ]
   },
   {
    "channel": "search",
@@ -2975,7 +3139,9 @@
    "action": "add a demand proxy, or run a test",
    "unmapped": [
     "identifiability's data part",
-    "kb"
+    "kb",
+    "predictive check not assessed: the export has no holdout",
+    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
    ]
   },
   {
@@ -2984,7 +3150,9 @@
    "roi_grade": "C",
    "action": "run a test",
    "unmapped": [
-    "identifiability's data part"
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout",
+    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
    ]
   },
   {
@@ -3000,7 +3168,9 @@
    "roi_grade": "C",
    "action": "run a test",
    "unmapped": [
-    "identifiability's data part"
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout",
+    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
    ]
   }
  ],

@@ -236,14 +236,15 @@ def _diverge(rep):
     return next(s for s in rep.slides if s.kind == "diverge")
 
 
-def test_the_cross_check_names_an_outlier_engine_as_its_grade_does(reports):
-    """Business E's TV grade says Meridian is the outlier (HB and
-    PyMC-Marketing agree); the cross-check slide says the same, in the
-    headline and on TV's row, instead of calling TV too wide to compare."""
+def test_the_cross_check_reads_each_channel_as_its_grade_does(reports):
+    """Business E's TV ranges overlap by less than half, so since Amendment B
+    (2026-12-15) its grade calls the comparison inconclusive, not Meridian
+    apart; the cross-check slide says the same, in the headline and on TV's
+    row. An outlier is named in the regraded copies below."""
     s = _diverge(reports["business_e"])
-    assert s.headline == "Meridian sits apart from the other models on TV; the models agree on radio & print."
+    assert s.headline == "The models agree on radio & print; on the rest the comparison is inconclusive."
     tags = {r["channel"]: r["tag"][0] for r in s.data["rows"]}
-    assert tags["TV"] == "Meridian apart" and tags["Radio & print"] == "agree"
+    assert tags["TV"] == "inconclusive" and tags["Radio & print"] == "agree"
     assert "not compared" not in tags.values()
 
 
@@ -261,8 +262,8 @@ def _e_regraded(tmp, unknown_search_outlier):
             v = (c.get("components") or {}).get("agreement", {}).get("value")
             if not v:
                 continue
-            if ch == "tv":
-                v["outlier"] = "pymc_likelihood"
+            if ch == "tv":      # since Amendment B, E's own TV verdict is inconclusive
+                v.update(verdict="outlier", outlier="pymc_likelihood")
             elif ch == "search" and unknown_search_outlier:
                 v.update(verdict="outlier", outlier="robyn_fit")
             elif v.get("verdict") == "agree":

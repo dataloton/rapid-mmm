@@ -1,0 +1,13 @@
+{
+  "diagnosis_config": "diagnosis/config.json",
+  "models": {
+    "hb_fit": {
+      "export": "hb_fit",
+      "config": "configs/hb.json"
+    },
+    "pymc_fit": {
+      "export": "pymc_fit",
+      "config": "configs/pymc.json"
+    }
+  }
+}

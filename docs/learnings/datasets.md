@@ -225,3 +225,21 @@ Two things about running paths on them:
   (Meridian's derivation note no longer rebuilds), which is right, and
   which hides what grading does with the file. To reach that path, grade
   the three models that carry no derivation note.
+
+## Business F: clean data and the WMAPE ratio
+
+*2026-12-15, v0.12.* Business F (`scripts/generate_business_f.py`, seed
+20261215) passes all 18 data checks. hb and PyMC-Marketing both pass
+health. First graded under the approved rules, every channel was C: the
+predictive check's coverage passed (10 of 12 weeks), but holdout WMAPE
+was 1.54× and 1.64× an in-sample WMAPE under 1% (the national sum averages
+away most of the regional noise), over the 1.5× limit. Social was D on
+agreement (47% overlap). Amendments A and B (2026-12-15, in
+[DECISIONS.md](../DECISIONS.md)) answer both, and F now grades B
+everywhere: no experiment backing, plus social's inconclusive agreement.
+
+The configs' holdout ended on 2025-12-29, a week past the data's last
+date. Both engines accepted it and held out 12 weeks. Check a holdout's
+end against the data's last date before fitting.
+
+Details: [datasets/business_f.md](../datasets/business_f.md).

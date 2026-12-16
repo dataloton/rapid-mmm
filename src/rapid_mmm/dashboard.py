@@ -510,8 +510,7 @@ def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
                      "start": rec.get("start_date"), "weeks": rec.get("weeks"),
                      "lift": lift.get("estimate"), "lift_ci": lift.get("ci"), "currency": rec.get("currency"),
                      "lift_pct": e["lift_pct"], "lift_pct_range": e["lift_pct_range"],
-                     "status": ("used" if e["used"] else "not graded" if e["used"] is None
-                                else "set aside"), "why": e["why"],
+                     "status": e["status"], "why": e["why"],
                      "calibrated": [labels["models"].get(m, m) for m in by]})
     from .report.fmt import count_word
     used = sum(r["status"] == "used" for r in rows)
@@ -521,8 +520,11 @@ def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
         head = (f"{count_word(n).capitalize()} test{'s' if n != 1 else ''} registered: {count_word(aside)} "
                 "set aside, and none used as evidence yet because the channels aren't graded.")
     else:
+        unused = sum(r["status"] == "not used" for r in rows)
         head = (f"{count_word(n).capitalize()} test{'s' if n != 1 else ''} registered: "
-                f"{count_word(used)} used as evidence and {count_word(aside)} set aside.")
+                f"{count_word(used)} used as evidence"
+                + (f", {count_word(aside)} set aside and {count_word(unused)} not used." if unused
+                   else f" and {count_word(aside)} set aside."))
     return {"rows": rows, "headline": head}
 
 

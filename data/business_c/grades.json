@@ -27,7 +27,8 @@
    "robyn"
   ],
   "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
-  "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)"
+  "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)",
+  "experiments": "no experiments folder found (looked in data/business_c/experiments)"
  },
  "models": {
   "meridian": {
@@ -97,7 +98,7 @@
       },
       "agreement": {
        "level": "D",
-       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
         "verdict": "disagree",
         "outlier": null,
@@ -130,15 +131,14 @@
      }
     },
     "search": {
-     "roi_grade": "C",
+     "roi_grade": "D",
      "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "predictive check not assessed: the export has no holdout"
+      "agreement"
      ],
      "also_limited_by": [
-      "no experiment backing"
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -171,10 +171,10 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "level": "D",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "inconclusive",
+        "verdict": "disagree",
         "outlier": null,
         "models": [
          "meridian",
@@ -205,15 +205,14 @@
      }
     },
     "social": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "predictive check not assessed: the export has no holdout"
+      "agreement"
      ],
      "also_limited_by": [
-      "no experiment backing"
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -246,10 +245,10 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in meridian, pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "level": "D",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "inconclusive",
+        "verdict": "disagree",
         "outlier": null,
         "models": [
          "meridian",
@@ -348,7 +347,7 @@
       },
       "agreement": {
        "level": "D",
-       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
         "verdict": "disagree",
         "outlier": null,
@@ -381,15 +380,14 @@
      }
     },
     "search": {
-     "roi_grade": "C",
+     "roi_grade": "D",
      "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "predictive check not assessed: the export has no holdout"
+      "agreement"
      ],
      "also_limited_by": [
-      "no experiment backing"
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -422,10 +420,10 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "level": "D",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "inconclusive",
+        "verdict": "disagree",
         "outlier": null,
         "models": [
          "meridian",
@@ -456,15 +454,14 @@
      }
     },
     "social": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "predictive check not assessed: the export has no holdout"
+      "agreement"
      ],
      "also_limited_by": [
-      "no experiment backing"
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -497,10 +494,10 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in meridian, pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "level": "D",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "inconclusive",
+        "verdict": "disagree",
         "outlier": null,
         "models": [
          "meridian",
@@ -593,7 +590,7 @@
       },
       "agreement": {
        "level": "D",
-       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
         "verdict": "disagree",
         "outlier": null,
@@ -626,16 +623,15 @@
      }
     },
     "search": {
-     "roi_grade": "C",
+     "roi_grade": "D",
      "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "predictive check not assessed: the export has no holdout",
-      "Robyn"
+      "agreement"
      ],
      "also_limited_by": [
-      "no experiment backing"
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout",
+      "Robyn"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -665,10 +661,10 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "level": "D",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "inconclusive",
+        "verdict": "disagree",
         "outlier": null,
         "models": [
          "meridian",
@@ -699,16 +695,15 @@
      }
     },
     "social": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "identifiability",
-      "agreement",
-      "predictive check not assessed: the export has no holdout",
-      "Robyn"
+      "agreement"
      ],
      "also_limited_by": [
-      "no experiment backing"
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout",
+      "Robyn"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -738,10 +733,10 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in meridian, pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "level": "D",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "inconclusive",
+        "verdict": "disagree",
         "outlier": null,
         "models": [
          "meridian",
@@ -799,14 +794,14 @@
    },
    "channels": {
     "search": {
-     "roi_grade": "C",
+     "roi_grade": "D",
      "curve_grade": "D",
      "set_by": [
-      "agreement",
-      "predictive check not assessed: the export has no holdout"
+      "agreement"
      ],
      "also_limited_by": [
-      "no experiment backing"
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": false,
      "shared_blind_spot": false,
@@ -855,10 +850,10 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "level": "D",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "inconclusive",
+        "verdict": "disagree",
         "outlier": null,
         "models": [
          "meridian",
@@ -899,14 +894,14 @@
      }
     },
     "social": {
-     "roi_grade": "C",
-     "curve_grade": "C",
+     "roi_grade": "D",
+     "curve_grade": "D",
      "set_by": [
-      "agreement",
-      "predictive check not assessed: the export has no holdout"
+      "agreement"
      ],
      "also_limited_by": [
-      "no experiment backing"
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -955,10 +950,10 @@
        }
       },
       "agreement": {
-       "level": "C",
-       "reason": "ROI is too uncertain in meridian, pymc and hb to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2).",
+       "level": "D",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "inconclusive",
+        "verdict": "disagree",
         "outlier": null,
         "models": [
          "meridian",
@@ -1055,7 +1050,7 @@
       },
       "agreement": {
        "level": "D",
-       "reason": "ROI intervals overlap by 0% of the narrower one (less than 50%).",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
         "verdict": "disagree",
         "outlier": null,
@@ -1181,7 +1176,7 @@
    }
   },
   "search": {
-   "roi_grade": "C",
+   "roi_grade": "D",
    "curve_grade": "D",
    "models": [
     "meridian",
@@ -1191,38 +1186,35 @@
    ],
    "set_by": {
     "meridian": [
-     "identifiability",
-     "agreement",
-     "predictive check not assessed: the export has no holdout"
+     "agreement"
     ],
     "pymc": [
-     "identifiability",
-     "agreement",
-     "predictive check not assessed: the export has no holdout"
+     "agreement"
     ],
     "robyn": [
-     "identifiability",
-     "agreement",
-     "predictive check not assessed: the export has no holdout",
-     "Robyn"
+     "agreement"
     ],
     "hb": [
-     "agreement",
-     "predictive check not assessed: the export has no holdout"
+     "agreement"
     ]
    },
    "also_limited_by": {
     "meridian": [
-     "no experiment backing"
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc": [
-     "no experiment backing"
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ],
     "robyn": [
-     "no experiment backing"
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout",
+     "Robyn"
     ],
     "hb": [
-     "no experiment backing"
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "stability": {
@@ -1237,31 +1229,12 @@
    },
    "raise_grade": {
     "action": "run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout",
-     "Robyn"
-    ],
+    "unmapped": [],
     "binding": [
      {
       "model": "meridian",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian",
       "reason": "disagreement",
       "action": "run a test"
-     },
-     {
-      "model": "meridian",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc",
-      "reason": "identifiability's data part",
-      "action": null
      },
      {
       "model": "pymc",
@@ -1269,46 +1242,21 @@
       "action": "run a test"
      },
      {
-      "model": "pymc",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "robyn",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
       "model": "robyn",
       "reason": "disagreement",
       "action": "run a test"
-     },
-     {
-      "model": "robyn",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "robyn",
-      "reason": "Robyn",
-      "action": null
      },
      {
       "model": "hb",
       "reason": "disagreement",
       "action": "run a test"
-     },
-     {
-      "model": "hb",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
      }
     ]
    }
   },
   "social": {
-   "roi_grade": "C",
-   "curve_grade": "C",
+   "roi_grade": "D",
+   "curve_grade": "D",
    "models": [
     "meridian",
     "pymc",
@@ -1317,38 +1265,35 @@
    ],
    "set_by": {
     "meridian": [
-     "identifiability",
-     "agreement",
-     "predictive check not assessed: the export has no holdout"
+     "agreement"
     ],
     "pymc": [
-     "identifiability",
-     "agreement",
-     "predictive check not assessed: the export has no holdout"
+     "agreement"
     ],
     "robyn": [
-     "identifiability",
-     "agreement",
-     "predictive check not assessed: the export has no holdout",
-     "Robyn"
+     "agreement"
     ],
     "hb": [
-     "agreement",
-     "predictive check not assessed: the export has no holdout"
+     "agreement"
     ]
    },
    "also_limited_by": {
     "meridian": [
-     "no experiment backing"
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc": [
-     "no experiment backing"
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ],
     "robyn": [
-     "no experiment backing"
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout",
+     "Robyn"
     ],
     "hb": [
-     "no experiment backing"
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "stability": {
@@ -1363,31 +1308,12 @@
    },
    "raise_grade": {
     "action": "run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout",
-     "Robyn"
-    ],
+    "unmapped": [],
     "binding": [
      {
       "model": "meridian",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian",
       "reason": "disagreement",
       "action": "run a test"
-     },
-     {
-      "model": "meridian",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc",
-      "reason": "identifiability's data part",
-      "action": null
      },
      {
       "model": "pymc",
@@ -1395,39 +1321,14 @@
       "action": "run a test"
      },
      {
-      "model": "pymc",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "robyn",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
       "model": "robyn",
       "reason": "disagreement",
       "action": "run a test"
-     },
-     {
-      "model": "robyn",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "robyn",
-      "reason": "Robyn",
-      "action": null
      },
      {
       "model": "hb",
       "reason": "disagreement",
       "action": "run a test"
-     },
-     {
-      "model": "hb",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
      }
     ]
    }
@@ -1444,24 +1345,16 @@
   {
    "channel": "search",
    "spend_share": 0.3484,
-   "roi_grade": "C",
+   "roi_grade": "D",
    "action": "run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout",
-    "Robyn"
-   ]
+   "unmapped": []
   },
   {
    "channel": "social",
    "spend_share": 0.2852,
-   "roi_grade": "C",
+   "roi_grade": "D",
    "action": "run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout",
-    "Robyn"
-   ]
+   "unmapped": []
   }
  ],
  "flagged_pairs": []

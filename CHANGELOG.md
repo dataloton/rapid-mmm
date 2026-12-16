@@ -24,6 +24,17 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **Sample business F.** Twelve regions, 156 weeks, four channels planned
+  so the data can tell them apart (`scripts/generate_business_f.py`, seed
+  20261215). Every data check passes. hb and PyMC-Marketing, fitted with a
+  12-week holdout, both pass health and the predictive check, and every
+  channel grades B (no experiment backing; social's ranges overlap by
+  less than half). Against the truth, TV, search and social are inside
+  both models' 90% ranges; online video comes in 12% (hb) and 15%
+  (PyMC-Marketing) low, the truth just above both ranges, because both
+  use the same short-carryover prior. The grades can't detect a bias
+  every engine shares; a geo test on online video would catch it. See
+  `docs/datasets/business_f.md`.
 - **The holdout's 90% predictive interval, and the predictive check that
   reads it.** The hb, PyMC-Marketing and Meridian exporters write each
   held-out week's 90% posterior predictive interval (`lower_90`,
@@ -151,6 +162,16 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **Two grading rules amended (2026-12-15).** The predictive check's
+  WMAPE part now also passes when holdout WMAPE is at most 5%: a ratio
+  alone failed excellent forecasts after a very close in-sample fit. The
+  models "disagree" (D) only when their 90% ranges don't overlap at all,
+  or their medians have opposite signs; ranges overlapping by less than
+  half are "inconclusive" (B). Business C's search and social fall from C
+  to D (ranges that don't overlap); business E's TV now reads
+  "inconclusive" rather than "Meridian apart", its grade unchanged. The
+  report and dashboard say "inconclusive" where they said "too wide to
+  compare".
 - **Numbers written as text are refused, not guessed.** A data file with
   `"1,234.50"`, `£1234` or `12%` in the outcome or a spend column is
   refused by `rapid-mmm init`, the data check (`rapid-mmm check`,
@@ -254,6 +275,11 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **The experiments register called unused tests evidence.** A15 and the
+  dashboard said "Used as evidence in the grades" for every test not set
+  aside, including planned tests and factorials the grades never read.
+  A test is now "used" only when the grades gave it a level; the others
+  are "not used", with the reason.
 - **A re-export could keep another fit's data.** Re-exporting a saved
   model into a folder kept the previous export's calibration record, data
   fingerprint and spend range whatever fit it came from, and any curve

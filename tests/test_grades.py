@@ -51,8 +51,9 @@ def test_a_calibrated_interval_rarely_fails(n):
 
 
 def test_wmape_limit_is_one_and_a_half_times_in_sample():
-    assert ev.wmape_check(0.03, 0.02)["status"] == "pass"
-    assert ev.wmape_check(0.031, 0.02)["status"] == "fail"
+    # above 5%, so only the ratio can pass it (Amendment A, 2026-12-15)
+    assert ev.wmape_check(0.09, 0.06)["status"] == "pass"
+    assert ev.wmape_check(0.091, 0.06)["status"] == "fail"
 
 
 # --- contradiction (decision 14) ----------------------------------------

@@ -151,7 +151,7 @@
      {
       "grade": "C",
       "head": "TV, your biggest budget (36%), likely returns 0.42–1.21 per $1, below profit breakeven in every model.",
-      "sub": "First in line for a test before it is trimmed."
+      "sub": "This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect."
      },
      {
       "grade": "D",
@@ -163,7 +163,7 @@
      "value": "Hold the channel split this quarter.",
      "note": "Moving budget now would rest on numbers no model can yet stand behind.",
      "steps": [
-      "Test TV in matched regions.",
+      "Test online video in matched regions.",
       "Vary display budgets in planned bursts.",
       "Re-run the models once the test reads out."
      ]
@@ -204,7 +204,7 @@
       "q": "Which channels deserve more budget?",
       "a": "Not yet",
       "text": "Paid search looks strongest, but no channel is graded A or B.",
-      "path": "Next steps to a B: a TV test and planned spend variation on display."
+      "path": "Next steps to a B: a online video test and planned spend variation on display."
      },
      {
       "q": "Which channels should get less?",
@@ -215,7 +215,7 @@
      {
       "q": "What should we test next?",
       "a": "Yes",
-      "text": "TV: 36% of spend, graded C, and a test is the only way to raise its grade.",
+      "text": "Online video: 16% of spend, graded C, and a test is the only way to raise its grade.",
       "path": null
      }
     ],
@@ -1558,7 +1558,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "Meridian sits apart from the other models on TV; the models agree on paid search and audio.",
+   "headline": "The models agree on TV, paid search and audio; on the rest the comparison is inconclusive.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -1566,8 +1566,8 @@
      {
       "channel": "TV",
       "tag": [
-       "Meridian apart",
-       "#B45309"
+       "agree",
+       "#15803D"
       ],
       "points": [
        {
@@ -1590,7 +1590,7 @@
      {
       "channel": "Paid social",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -1614,7 +1614,7 @@
      {
       "channel": "Online video",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -1686,7 +1686,7 @@
      {
       "channel": "Display",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -1710,7 +1710,7 @@
      {
       "channel": "Influencer",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -1792,7 +1792,7 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / one model apart / too wide to compare: fixed rules in the grades that check the models' 90% ranges against each other.",
+    "Diverge / agree / inconclusive: fixed rules in the grades that check the models' 90% ranges against each other.",
     "Data note: Meridian's input was prepared from the same data with these changes: one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it)."
    ],
    "banner": null,
@@ -3215,18 +3215,19 @@
       "n": "1",
       "when": "Next 90 days",
       "items": [
-       "TV test in matched regions",
+       "Online video test in matched regions",
        "Planned spend bursts in display",
        "Confirm the product margin"
       ],
-      "aim": "Aim: TV C → B; one channel D → C"
+      "aim": "Aim: online video C → B; one channel D → C"
      },
      {
       "n": "2",
       "when": "3–6 months",
       "items": [
        "Re-fit all three models with the test",
-       "Design the online video test"
+       "TV in off-peak weeks",
+       "Design the paid social test"
       ],
       "aim": "Aim: budget decisions on the tested channels"
      },
@@ -3234,7 +3235,7 @@
       "n": "3",
       "when": "6–12 months",
       "items": [
-       "Run the online video test",
+       "Run the paid social test",
        "Scenario planning on channels graded B or better",
        "Quarterly re-fit"
       ],
@@ -15105,7 +15106,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. Known patterns for this kind of channel suggest part of its credit may belong to other media.",
+    "grade_text": "To raise the grade: run flights in off-peak weeks, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -15659,7 +15660,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is.",
+    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -16213,7 +16214,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. Known patterns for this kind of channel suggest part of its credit may belong to other media.",
+    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. Known patterns for this kind of channel suggest part of its credit may belong to other media. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -16767,7 +16768,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: add a demand proxy, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. All the models rely on the same assumption here, so their agreement doesn't confirm the result.",
+    "grade_text": "To raise the grade: add a demand proxy, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. All the models rely on the same assumption here, so their agreement doesn't confirm the result. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -17317,7 +17318,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. All the models rely on the same assumption here, so their agreement doesn't confirm the result.",
+    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. All the models rely on the same assumption here, so their agreement doesn't confirm the result. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [
@@ -17867,7 +17868,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: The data moved this estimate only a little from the model's starting assumptions.",
+    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: The data moved this estimate only a little from the model's starting assumptions. Also holding it back: No test has confirmed it yet. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
     "regions": [],
     "weekly": {
      "series": [
@@ -18417,7 +18418,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. Known patterns for this kind of channel suggest part of its credit may belong to other media.",
+    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. Known patterns for this kind of channel suggest part of its credit may belong to other media. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
     "regions": [],
     "weekly": {
      "series": [

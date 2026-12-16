@@ -28,6 +28,7 @@
     "status": "REVIEW",
     "verdict": "Usable with caution",
     "failed": false,
+    "unknown": false,
     "max_r_hat": 1.014518222000371,
     "divergences": 0,
     "draws": 2000,
@@ -51,7 +52,11 @@
      "set_by": [
       "agreement",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -160,7 +165,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -311,7 +320,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -455,7 +468,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement"
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -577,7 +594,11 @@
       "identifiability",
       "agreement",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -712,7 +733,11 @@
      "roi_grade": "C",
      "curve_grade": "C",
      "set_by": [
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -813,7 +838,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -939,7 +968,11 @@
       "identifiability",
       "agreement",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -1090,7 +1123,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -1222,9 +1259,10 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
      ],
+     "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 6.1646,
@@ -1278,11 +1316,11 @@
        }
       },
       "agreement": {
-       "level": "C",
+       "level": "B",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_fit",
+        "verdict": "inconclusive",
+        "outlier": null,
         "models": [
          "hb_fit",
          "pymc_likelihood",
@@ -1392,6 +1430,7 @@
     "status": "REVIEW",
     "verdict": "Usable with caution",
     "failed": false,
+    "unknown": false,
     "max_r_hat": 1.0103014597842808,
     "divergences": 0,
     "draws": 2000,
@@ -1399,7 +1438,8 @@
     "identified_r_hat": null,
     "checks": {
      "Convergence": "REVIEW",
-     "Divergences": "PASS"
+     "Divergences": "PASS",
+     "Effective sample size": "REVIEW"
     },
     "summary": "Passed with reviews: look at the flagged checks."
    },
@@ -1413,9 +1453,10 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
      ],
+     "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 5.7039,
@@ -1469,11 +1510,11 @@
        }
       },
       "agreement": {
-       "level": "C",
+       "level": "B",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_fit",
+        "verdict": "inconclusive",
+        "outlier": null,
         "models": [
          "hb_fit",
          "pymc_likelihood",
@@ -1580,7 +1621,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -1724,7 +1769,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -1857,7 +1906,11 @@
       "identifiability",
       "agreement",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -2008,6 +2061,10 @@
      "set_by": [
       "identifiability"
      ],
+     "also_limited_by": [
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 1.8852,
@@ -2132,7 +2189,11 @@
       "identifiability",
       "agreement",
       "kb",
-      "a shared blind spot"
+      "a shared blind spot",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -2273,7 +2334,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -2422,7 +2487,11 @@
      "roi_grade": "C",
      "curve_grade": "C",
      "set_by": [
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -2522,7 +2591,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement"
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -2644,6 +2717,11 @@
      "set_by": [
       "identifiability"
      ],
+     "also_limited_by": [
+      "a shared blind spot",
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
      "roi": 2.5237,
@@ -2752,6 +2830,7 @@
     "status": "REVIEW",
     "verdict": "Usable with caution",
     "failed": false,
+    "unknown": false,
     "max_r_hat": 1.0384434615685896,
     "divergences": 10,
     "draws": 4000,
@@ -2765,7 +2844,8 @@
     },
     "checks": {
      "Convergence": "REVIEW",
-     "Divergences": "REVIEW"
+     "Divergences": "REVIEW",
+     "Effective sample size": "REVIEW"
     },
     "summary": "REVIEW on the shared convergence standard (Max R-hat is 1.038 (xi_c): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals; 10 divergent transitions (0.2% of draws): the sampler struggled in part of the posterior, so treat intervals with care). The engine's own summary: Passed: No major quality issues were identified."
    },
@@ -2779,9 +2859,10 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
      ],
+     "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 8.1208,
@@ -2841,11 +2922,11 @@
        }
       },
       "agreement": {
-       "level": "C",
+       "level": "B",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_fit",
+        "verdict": "inconclusive",
+        "outlier": null,
         "models": [
          "hb_fit",
          "pymc_likelihood",
@@ -2952,7 +3033,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -3102,7 +3187,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -3239,6 +3328,11 @@
      "curve_grade": "D",
      "set_by": [
       "identifiability"
+     ],
+     "also_limited_by": [
+      "a shared blind spot",
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -3394,6 +3488,10 @@
      "set_by": [
       "identifiability"
      ],
+     "also_limited_by": [
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 2.7356,
@@ -3518,6 +3616,11 @@
      "curve_grade": "D",
      "set_by": [
       "identifiability"
+     ],
+     "also_limited_by": [
+      "a shared blind spot",
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -3659,7 +3762,11 @@
      "set_by": [
       "identifiability",
       "agreement",
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -3813,7 +3920,11 @@
      "roi_grade": "C",
      "curve_grade": "C",
      "set_by": [
-      "kb"
+      "kb",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -3919,7 +4030,11 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement"
+      "agreement",
+      "predictive check not assessed: the export has no holdout"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -4046,6 +4161,11 @@
      "set_by": [
       "identifiability"
      ],
+     "also_limited_by": [
+      "a shared blind spot",
+      "no experiment backing",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
      "roi": 8.3328,
@@ -4168,6 +4288,7 @@
     "status": "FAIL",
     "verdict": "Not reliable",
     "failed": true,
+    "unknown": false,
     "max_r_hat": 1.0567422000458202,
     "divergences": 23,
     "draws": 4000,
@@ -4181,7 +4302,8 @@
     },
     "checks": {
      "Convergence": "FAIL",
-     "Divergences": "REVIEW"
+     "Divergences": "REVIEW",
+     "Effective sample size": "REVIEW"
     },
     "summary": "FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified."
    },
@@ -4197,6 +4319,10 @@
       "convergence",
       "kb",
       "the model failed health"
+     ],
+     "also_limited_by": [
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -4365,6 +4491,11 @@
       "kb",
       "the model failed health"
      ],
+     "also_limited_by": [
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 1.8641,
@@ -4506,6 +4637,11 @@
       "kb",
       "the model failed health"
      ],
+     "also_limited_by": [
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 0.8654,
@@ -4636,6 +4772,12 @@
       "identifiability",
       "kb",
       "the model failed health"
+     ],
+     "also_limited_by": [
+      "a shared blind spot",
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -4785,6 +4927,11 @@
       "kb",
       "the model failed health"
      ],
+     "also_limited_by": [
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 2.636,
@@ -4903,6 +5050,12 @@
       "identifiability",
       "kb",
       "the model failed health"
+     ],
+     "also_limited_by": [
+      "a shared blind spot",
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
@@ -5036,6 +5189,11 @@
       "convergence",
       "kb",
       "the model failed health"
+     ],
+     "also_limited_by": [
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -5184,6 +5342,11 @@
       "kb",
       "the model failed health"
      ],
+     "also_limited_by": [
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 3.4863,
@@ -5281,6 +5444,11 @@
       "convergence",
       "kb",
       "the model failed health"
+     ],
+     "also_limited_by": [
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
      ],
      "curve_identifiable": true,
      "shared_blind_spot": false,
@@ -5401,6 +5569,12 @@
       "kb",
       "the model failed health"
      ],
+     "also_limited_by": [
+      "a shared blind spot",
+      "no experiment backing",
+      "agreement not assessed: the model failed health",
+      "predictive check not assessed: the export has no holdout"
+     ],
      "curve_identifiable": true,
      "shared_blind_spot": true,
      "roi": 8.2488,
@@ -5520,19 +5694,24 @@
    "set_by": {
     "hb_fit": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_likelihood": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ]
+   },
+   "also_limited_by": {
+    "hb_fit": [],
+    "pymc_likelihood": [],
+    "meridian_fit": []
    },
    "stability": {
     "roi_grade": {
@@ -5545,9 +5724,10 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
+    "action": "run flights in off-peak weeks, or run a test",
     "unmapped": [
-     "identifiability's data part"
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout"
     ],
     "binding": [
      {
@@ -5557,13 +5737,13 @@
      },
      {
       "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "hb_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      },
      {
       "model": "pymc_likelihood",
@@ -5572,13 +5752,13 @@
      },
      {
       "model": "pymc_likelihood",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "pymc_likelihood",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      },
      {
       "model": "meridian_fit",
@@ -5587,13 +5767,13 @@
      },
      {
       "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
+      "reason": "flights in high-sales weeks",
+      "action": "run flights in off-peak weeks, or run a test"
      },
      {
       "model": "meridian_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -5610,17 +5790,31 @@
     "hb_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_likelihood": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [
+     "no experiment backing"
+    ],
+    "pymc_likelihood": [
+     "no experiment backing"
+    ],
+    "meridian_fit": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -5636,6 +5830,7 @@
    "raise_grade": {
     "action": "run a test",
     "unmapped": [
+     "predictive check not assessed: the export has no holdout",
      "identifiability's data part"
     ],
     "binding": [
@@ -5655,6 +5850,11 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "hb_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_likelihood",
       "reason": "identifiability's data part",
       "action": null
@@ -5670,6 +5870,11 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "pymc_likelihood",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_fit",
       "reason": "low contraction",
       "action": "more spend variation, or run a test"
@@ -5683,6 +5888,11 @@
       "model": "meridian_fit",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -5699,17 +5909,31 @@
     "hb_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_likelihood": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [
+     "no experiment backing"
+    ],
+    "pymc_likelihood": [
+     "no experiment backing"
+    ],
+    "meridian_fit": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -5725,7 +5949,8 @@
    "raise_grade": {
     "action": "run a test",
     "unmapped": [
-     "identifiability's data part"
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout"
     ],
     "binding": [
      {
@@ -5744,6 +5969,11 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "hb_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_likelihood",
       "reason": "identifiability's data part",
       "action": null
@@ -5759,6 +5989,11 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "pymc_likelihood",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_fit",
       "reason": "identifiability's data part",
       "action": null
@@ -5772,6 +6007,11 @@
       "model": "meridian_fit",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -5787,6 +6027,13 @@
    "set_by": {
     "meridian_fit": [
      "identifiability"
+    ]
+   },
+   "also_limited_by": {
+    "meridian_fit": [
+     "a shared blind spot",
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "stability": {
@@ -5825,6 +6072,16 @@
     ],
     "meridian_fit": [
      "identifiability"
+    ]
+   },
+   "also_limited_by": {
+    "pymc_likelihood": [
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
+    ],
+    "meridian_fit": [
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "stability": {
@@ -5867,6 +6124,13 @@
      "identifiability"
     ]
    },
+   "also_limited_by": {
+    "meridian_fit": [
+     "a shared blind spot",
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
    "stability": {
     "roi_grade": {
      "holds": 0.977,
@@ -5901,17 +6165,31 @@
     "hb_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_likelihood": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [
+     "no experiment backing"
+    ],
+    "pymc_likelihood": [
+     "no experiment backing"
+    ],
+    "meridian_fit": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -5927,7 +6205,8 @@
    "raise_grade": {
     "action": "run a test",
     "unmapped": [
-     "identifiability's data part"
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout"
     ],
     "binding": [
      {
@@ -5946,6 +6225,11 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "hb_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_likelihood",
       "reason": "identifiability's data part",
       "action": null
@@ -5961,6 +6245,11 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "pymc_likelihood",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_fit",
       "reason": "identifiability's data part",
       "action": null
@@ -5974,6 +6263,11 @@
       "model": "meridian_fit",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -5988,13 +6282,27 @@
    ],
    "set_by": {
     "hb_fit": [
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_likelihood": [
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [
+     "no experiment backing"
+    ],
+    "pymc_likelihood": [
+     "no experiment backing"
+    ],
+    "meridian_fit": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -6009,7 +6317,9 @@
    },
    "raise_grade": {
     "action": "run flights in off-peak weeks, or run a test",
-    "unmapped": [],
+    "unmapped": [
+     "predictive check not assessed: the export has no holdout"
+    ],
     "binding": [
      {
       "model": "hb_fit",
@@ -6017,14 +6327,29 @@
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "hb_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_likelihood",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
      },
      {
+      "model": "pymc_likelihood",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_fit",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -6040,15 +6365,29 @@
    "set_by": {
     "hb_fit": [
      "identifiability",
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_likelihood": [
      "identifiability",
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [
+     "no experiment backing"
+    ],
+    "pymc_likelihood": [
+     "no experiment backing"
+    ],
+    "meridian_fit": [
+     "no experiment backing"
     ]
    },
    "stability": {
@@ -6064,7 +6403,8 @@
    "raise_grade": {
     "action": "run a test",
     "unmapped": [
-     "identifiability's data part"
+     "identifiability's data part",
+     "predictive check not assessed: the export has no holdout"
     ],
     "binding": [
      {
@@ -6078,6 +6418,11 @@
       "action": "run a test"
      },
      {
+      "model": "hb_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "pymc_likelihood",
       "reason": "identifiability's data part",
       "action": null
@@ -6088,6 +6433,11 @@
       "action": "run a test"
      },
      {
+      "model": "pymc_likelihood",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
+     },
+     {
       "model": "meridian_fit",
       "reason": "identifiability's data part",
       "action": null
@@ -6096,6 +6446,11 @@
       "model": "meridian_fit",
       "reason": "disagreement",
       "action": "run a test"
+     },
+     {
+      "model": "meridian_fit",
+      "reason": "predictive check not assessed: the export has no holdout",
+      "action": null
      }
     ]
    }
@@ -6114,6 +6469,18 @@
     ],
     "meridian_fit": [
      "identifiability"
+    ]
+   },
+   "also_limited_by": {
+    "pymc_likelihood": [
+     "a shared blind spot",
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
+    ],
+    "meridian_fit": [
+     "a shared blind spot",
+     "no experiment backing",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "stability": {
@@ -6151,16 +6518,18 @@
    "roi_grade": "C",
    "action": "run a test",
    "unmapped": [
-    "identifiability's data part"
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout"
    ]
   },
   {
    "channel": "tv",
    "spend_share": 0.1424,
    "roi_grade": "C",
-   "action": "run a test",
+   "action": "run flights in off-peak weeks, or run a test",
    "unmapped": [
-    "identifiability's data part"
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout"
    ]
   },
   {
@@ -6176,7 +6545,8 @@
    "roi_grade": "C",
    "action": "run a test",
    "unmapped": [
-    "identifiability's data part"
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout"
    ]
   },
   {
@@ -6199,7 +6569,8 @@
    "roi_grade": "C",
    "action": "run a test",
    "unmapped": [
-    "identifiability's data part"
+    "identifiability's data part",
+    "predictive check not assessed: the export has no holdout"
    ]
   },
   {
@@ -6208,6 +6579,7 @@
    "roi_grade": "C",
    "action": "run a test",
    "unmapped": [
+    "predictive check not assessed: the export has no holdout",
     "identifiability's data part"
    ]
   },
@@ -6216,7 +6588,9 @@
    "spend_share": 0.0419,
    "roi_grade": "C",
    "action": "run flights in off-peak weeks, or run a test",
-   "unmapped": []
+   "unmapped": [
+    "predictive check not assessed: the export has no holdout"
+   ]
   },
   {
    "channel": "crm",

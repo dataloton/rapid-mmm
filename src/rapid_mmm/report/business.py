@@ -1097,11 +1097,11 @@ def diverge(f: Facts) -> Slide:
                 "The models' ranges weren't compared on any channel.")
     elif agree:
         not_run = [c for c in f.channels if verdicts[c] is None]
-        head = clause("agree", agree) + ("; on the rest their ranges are too wide to compare." if not not_run
+        head = clause("agree", agree) + ("; on the rest the comparison is inconclusive." if not not_run
                                          else f"; {f.lows(not_run)} {'wasn' if len(not_run) == 1 else 'weren'}'t "
                                               "compared.")
     else:
-        head = "The models' ranges are too wide to compare on any channel; tests have to decide."
+        head = "The comparison is inconclusive on every channel; tests have to decide."
     blind = [c for c in f.channels if any(
         (((m.get("channels") or {}).get(c) or {}).get("shared_blind_spot"))
         for m in ((f.inp.grades or {}).get("models") or {}).values())]
@@ -1136,8 +1136,8 @@ def diverge(f: Facts) -> Slide:
                        "legend": [[ENGINE_LABEL.get(m.engine, m.engine), ENGINE_COLOUR.get(m.engine, "#64748B")]
                                   for m in f.models],
                        "side": side},
-                 footnotes=[(("Diverge / agree / one model apart / too wide to compare" if apart else
-                              "Diverge / agree / too wide to compare")
+                 footnotes=[(("Diverge / agree / one model apart / inconclusive" if apart else
+                              "Diverge / agree / inconclusive")
                              + ": fixed rules in the grades that check the models' 90% ranges against "
                                "each other.") if f.graded else
                             "Not compared: this report has no grades yet, so the models' ranges weren't checked "

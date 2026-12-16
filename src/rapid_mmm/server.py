@@ -263,9 +263,10 @@ def compare_models(models: list[str] | None = None,
     """Compare two or more models channel by channel.
 
     For each channel: ROI, mROI and share of outcome with intervals from every
-    model, and a verdict: "agree" (ROI intervals overlap substantially),
-    "disagree", or "inconclusive" (a model's ROI interval is wider than the
-    ROI). Also whether the models rank channels the same way, whether their
+    model, and a verdict: "agree" (ROI intervals overlap by at least half of
+    the narrower one), "disagree" (two intervals don't overlap, or two
+    medians have opposite signs), or "inconclusive" (they overlap by less
+    than half, or a model's ROI interval is wider than the ROI). Also whether the models rank channels the same way, whether their
     optimised budgets move each channel the same direction, holdout fit when
     the models held out the same window, warnings (different periods,
     currencies, spend) and a plain-English summary that names the channels to

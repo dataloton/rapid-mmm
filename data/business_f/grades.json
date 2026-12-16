@@ -1,0 +1,1069 @@
+{
+ "dataset": "data/business_f",
+ "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)",
+ "reads_truth": false,
+ "healthy_models": [
+  "hb_fit",
+  "pymc_fit"
+ ],
+ "not_assessed": {
+  "prior_contraction": [],
+  "prior_contraction_reason": {},
+  "prior_sensitivity": "not run",
+  "predictive_check": [],
+  "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
+  "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)",
+  "experiments": "no experiments folder found (looked in data/business_f/experiments)"
+ },
+ "models": {
+  "hb_fit": {
+   "export": "data/business_f/hb_fit",
+   "engine": "rapid-mmm hb (PyMC 6.4.0)",
+   "health": {
+    "status": "PASS",
+    "verdict": "Healthy",
+    "failed": false,
+    "unknown": false,
+    "max_r_hat": 1.0088382366767876,
+    "divergences": 0,
+    "draws": 2000,
+    "min_ess_bulk": 598.561227673364,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "PASS",
+     "Divergences": "PASS",
+     "Effective sample size": "PASS"
+    },
+    "summary": "All checks passed."
+   },
+   "predictive_check": {
+    "level": "pass",
+    "reason": "10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%)",
+    "coverage": {
+     "weeks": 12,
+     "covered": 10,
+     "status": "pass",
+     "p_low": 0.34099774821099993,
+     "p_high": 0.889130022255
+    },
+    "wmape": {
+     "holdout": 0.013237065500307899,
+     "in_sample": 0.008608617560981554,
+     "status": "pass"
+    }
+   },
+   "channels": {
+    "olv": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.6804,
+     "roi_ci": [
+      1.5260634209740898,
+      1.874622655940096
+     ],
+     "components": {
+      "convergence": {
+       "level": "A",
+       "reason": "health PASS on the repo's standard (raw R-hat 1.0088382366767876)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.626,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9359,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20825635441371534,
+          5.1420856049415935
+         ],
+         "posterior_median": 1.6804256577151018,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:olv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 83% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2074,
+         "pymc_fit": 0.2177
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 3.4862,
+     "roi_ci": [
+      3.001666400901171,
+      4.0434145765750324
+     ],
+     "components": {
+      "convergence": {
+       "level": "A",
+       "reason": "health PASS on the repo's standard (raw R-hat 1.0088382366767876)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.731,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8997,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.23851714458630324,
+          4.657378251263545
+         ],
+         "posterior_median": 3.47741062871817,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:search",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2988,
+         "pymc_fit": 0.2666
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "agreement",
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.4768,
+     "roi_ci": [
+      1.2760719596505108,
+      1.6397056713455014
+     ],
+     "components": {
+      "convergence": {
+       "level": "A",
+       "reason": "health PASS on the repo's standard (raw R-hat 1.0088382366767876)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.615,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9193,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.2500395446093432,
+          5.240811914122595
+         ],
+         "posterior_median": 1.4833537473617127,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:social",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "B",
+       "reason": "ROI intervals overlap by 43% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2462,
+         "pymc_fit": 0.2302
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "tv": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 2.6565,
+     "roi_ci": [
+      2.5661868652252515,
+      2.7414889437110386
+     ],
+     "components": {
+      "convergence": {
+       "level": "A",
+       "reason": "health PASS on the repo's standard (raw R-hat 1.0088382366767876)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.592,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9788,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.26322492242322565,
+          5.564197488291506
+         ],
+         "posterior_median": 2.6570099874657296,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:hb_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 87% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.066,
+         "pymc_fit": 0.0674
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  },
+  "pymc_fit": {
+   "export": "data/business_f/pymc_fit",
+   "engine": "PyMC-Marketing 1.5.0",
+   "health": {
+    "status": "PASS",
+    "verdict": "Healthy",
+    "failed": false,
+    "unknown": false,
+    "max_r_hat": 1.0068868256004906,
+    "divergences": 0,
+    "draws": 4000,
+    "min_ess_bulk": 1097.9498336596762,
+    "identified_r_hat": null,
+    "checks": {
+     "Convergence": "PASS",
+     "Divergences": "PASS",
+     "Effective sample size": "PASS"
+    },
+    "summary": "All checks passed."
+   },
+   "predictive_check": {
+    "level": "pass",
+    "reason": "10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%)",
+    "coverage": {
+     "weeks": 12,
+     "covered": 10,
+     "status": "pass",
+     "p_low": 0.34099774821099993,
+     "p_high": 0.889130022255
+    },
+    "wmape": {
+     "holdout": 0.013889390939130797,
+     "in_sample": 0.008462584063241312,
+     "status": "pass"
+    }
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 2.6743,
+     "roi_ci": [
+      2.5897631625963213,
+      2.7700525008693657
+     ],
+     "components": {
+      "convergence": {
+       "level": "A",
+       "reason": "health PASS on the repo's standard (raw R-hat 1.0068868256004906)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.592,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.979,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20651749774963743,
+          5.499075100737207
+         ],
+         "posterior_median": 2.6751359373744794,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 87% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.066,
+         "pymc_fit": 0.0674
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.6132,
+     "roi_ci": [
+      1.4632646864151673,
+      1.8144329146899778
+     ],
+     "components": {
+      "convergence": {
+       "level": "A",
+       "reason": "health PASS on the repo's standard (raw R-hat 1.0068868256004906)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.626,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9381,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.17686191271676502,
+          4.572264398832882
+         ],
+         "posterior_median": 1.619855571282418,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:olv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 83% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2074,
+         "pymc_fit": 0.2177
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 3.202,
+     "roi_ci": [
+      2.7619853590581642,
+      3.6157227366791034
+     ],
+     "components": {
+      "convergence": {
+       "level": "A",
+       "reason": "health PASS on the repo's standard (raw R-hat 1.0068868256004906)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.731,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9106,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.20379367270186322,
+          5.707705798011798
+         ],
+         "posterior_median": 3.1656667234389944,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:search",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2988,
+         "pymc_fit": 0.2666
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "agreement",
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.6451,
+     "roi_ci": [
+      1.4819698541190875,
+      1.8606004885762746
+     ],
+     "components": {
+      "convergence": {
+       "level": "A",
+       "reason": "health PASS on the repo's standard (raw R-hat 1.0068868256004906)",
+       "value": {
+        "identified_r_hat": null
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.615,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9324,
+         "prior_width_from": "1000 prior draws",
+         "prior_90": [
+          0.18636605243211118,
+          5.350170764673428
+         ],
+         "posterior_median": 1.6392826142368977,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:pymc_fit:social",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "B",
+       "reason": "ROI intervals overlap by 43% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2462,
+         "pymc_fit": 0.2302
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  }
+ },
+ "headline": {
+  "tv": {
+   "roi_grade": "B",
+   "curve_grade": "B",
+   "models": [
+    "hb_fit",
+    "pymc_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "no experiment backing"
+    ],
+    "pymc_fit": [
+     "no experiment backing"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [],
+    "pymc_fit": []
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "no experiment backing",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "no experiment backing",
+      "action": "run a test"
+     }
+    ]
+   }
+  },
+  "olv": {
+   "roi_grade": "B",
+   "curve_grade": "B",
+   "models": [
+    "hb_fit",
+    "pymc_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "no experiment backing"
+    ],
+    "pymc_fit": [
+     "no experiment backing"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [],
+    "pymc_fit": []
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "no experiment backing",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "no experiment backing",
+      "action": "run a test"
+     }
+    ]
+   }
+  },
+  "search": {
+   "roi_grade": "B",
+   "curve_grade": "B",
+   "models": [
+    "hb_fit",
+    "pymc_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "no experiment backing"
+    ],
+    "pymc_fit": [
+     "no experiment backing"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [],
+    "pymc_fit": []
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "no experiment backing",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "no experiment backing",
+      "action": "run a test"
+     }
+    ]
+   }
+  },
+  "social": {
+   "roi_grade": "B",
+   "curve_grade": "B",
+   "models": [
+    "hb_fit",
+    "pymc_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "agreement",
+     "no experiment backing"
+    ],
+    "pymc_fit": [
+     "agreement",
+     "no experiment backing"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [],
+    "pymc_fit": []
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "run a test",
+    "unmapped": [
+     "agreement"
+    ],
+    "binding": [
+     {
+      "model": "hb_fit",
+      "reason": "agreement",
+      "action": null
+     },
+     {
+      "model": "hb_fit",
+      "reason": "no experiment backing",
+      "action": "run a test"
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "agreement",
+      "action": null
+     },
+     {
+      "model": "pymc_fit",
+      "reason": "no experiment backing",
+      "action": "run a test"
+     }
+    ]
+   }
+  }
+ },
+ "raise_ranking": [
+  {
+   "channel": "tv",
+   "spend_share": 0.4506,
+   "roi_grade": "B",
+   "action": "run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "search",
+   "spend_share": 0.1978,
+   "roi_grade": "B",
+   "action": "run a test",
+   "unmapped": []
+  },
+  {
+   "channel": "social",
+   "spend_share": 0.182,
+   "roi_grade": "B",
+   "action": "run a test",
+   "unmapped": [
+    "agreement"
+   ]
+  },
+  {
+   "channel": "olv",
+   "spend_share": 0.1697,
+   "roi_grade": "B",
+   "action": "run a test",
+   "unmapped": []
+  }
+ ],
+ "flagged_pairs": []
+}

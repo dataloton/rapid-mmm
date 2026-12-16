@@ -1558,7 +1558,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "The models agree on TV, paid search and audio; on the rest their ranges are too wide to compare.",
+   "headline": "The models agree on TV, paid search and audio; on the rest the comparison is inconclusive.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -1590,7 +1590,7 @@
      {
       "channel": "Paid social",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -1614,7 +1614,7 @@
      {
       "channel": "Online video",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -1686,7 +1686,7 @@
      {
       "channel": "Display",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -1710,7 +1710,7 @@
      {
       "channel": "Influencer",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -1792,7 +1792,7 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / too wide to compare: fixed rules in the grades that check the models' 90% ranges against each other.",
+    "Diverge / agree / inconclusive: fixed rules in the grades that check the models' 90% ranges against each other.",
     "Data note: Meridian's input was prepared from the same data with these changes: one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it)."
    ],
    "banner": null,

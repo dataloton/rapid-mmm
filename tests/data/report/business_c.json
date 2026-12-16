@@ -145,9 +145,9 @@
     ],
     "findings": [
      {
-      "grade": "C",
-      "head": "Paid search is likely the strongest channel: 0.6–9.2 per $1 in every model.",
-      "sub": "We couldn't check how much of this estimate comes from the data rather than from the model's starting assumptions."
+      "grade": "D",
+      "head": "Paid search looks strongest: 0.6–9.2 per $1 in every model, but it is not decision-grade.",
+      "sub": "The models disagree on how large its effect is."
      },
      {
       "grade": "D",
@@ -242,9 +242,9 @@
       "n": "01"
      },
      {
-      "grade": "C",
-      "head": "Paid search is likely the strongest channel: 0.6–9.2 per $1 in every model.",
-      "sub": "We couldn't check how much of this estimate comes from the data rather than from the model's starting assumptions.",
+      "grade": "D",
+      "head": "Paid search looks strongest: 0.6–9.2 per $1 in every model, but it is not decision-grade.",
+      "sub": "The models disagree on how large its effect is.",
       "n": "02"
      },
      {
@@ -254,7 +254,7 @@
       "n": "03"
      },
      {
-      "grade": "C",
+      "grade": "D",
       "head": "Paid search ranges from 0.6 to 9.2 per $1 depending on the model.",
       "sub": "Don't act on any single number for it.",
       "n": "04"
@@ -622,7 +622,7 @@
       "channel": "Paid search",
       "share": "35%",
       "share_value": 0.3483606398577239,
-      "grade": "C",
+      "grade": "D",
       "models": [
        {
         "engine": "hb",
@@ -658,7 +658,7 @@
       "channel": "Paid social",
       "share": "29%",
       "share_value": 0.28523968118912024,
-      "grade": "C",
+      "grade": "D",
       "models": [
        {
         "engine": "hb",
@@ -799,20 +799,20 @@
       "spend": 398284.13,
       "roi": 4.078165006913531,
       "revenue": 1624268.401775,
-      "grade": "C",
+      "grade": "D",
       "label": "Paid search 4.1",
       "faded": true,
-      "dashed": false
+      "dashed": true
      },
      {
       "channel": "Paid social",
       "spend": 326117.32,
       "roi": 1.536658806867418,
       "revenue": 501131.05185,
-      "grade": "C",
+      "grade": "D",
       "label": "Paid social 1.5",
       "faded": true,
-      "dashed": false
+      "dashed": true
      }
     ],
     "be": 2.5,
@@ -895,7 +895,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "The models diverge on TV: the channel where a test, not a model, has to decide.",
+   "headline": "The models diverge on TV, paid search and paid social: the channels where a test, not a model, has to decide.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -932,8 +932,8 @@
      {
       "channel": "Paid search",
       "tag": [
-       "too wide to compare",
-       "#64748B"
+       "diverge",
+       "#DC2626"
       ],
       "points": [
        {
@@ -961,8 +961,8 @@
      {
       "channel": "Paid social",
       "tag": [
-       "too wide to compare",
-       "#64748B"
+       "diverge",
+       "#DC2626"
       ],
       "points": [
        {
@@ -1052,7 +1052,7 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / too wide to compare: fixed rules in the grades that check the models' 90% ranges against each other.",
+    "Diverge / agree / inconclusive: fixed rules in the grades that check the models' 90% ranges against each other.",
     "For Robyn, the range shows how much its candidate models differ, not statistical uncertainty.",
     "Data note: Meridian's input was rebuilt from the same data and checked."
    ],
@@ -1063,14 +1063,14 @@
    "kind": "curves",
    "section": "business",
    "kicker": "DIMINISHING RETURNS",
-   "headline": "The next dollar of paid search still returns about $1; the next dollar of TV returns about 73 cents.",
+   "headline": "The next dollar of paid search still returns about $1 (not decision-grade); the next dollar of TV returns about 73 cents.",
    "headline_rule": "curves.next_dollar",
    "data": {
     "panels": [
      {
       "chart": "line_xy",
       "channel": "Paid search",
-      "grade": "C",
+      "grade": "D",
       "lines": [
        {
         "engine": "hb",
@@ -1896,7 +1896,7 @@
      {
       "chart": "line_xy",
       "channel": "Paid social",
-      "grade": "C",
+      "grade": "D",
       "lines": [
        {
         "engine": "hb",
@@ -2405,7 +2405,7 @@
         "Paid social",
         "−10%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -2467,7 +2467,7 @@
         "Paid search",
         "+30%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "TV",
@@ -2479,7 +2479,7 @@
         "Paid social",
         "−2%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -2542,13 +2542,13 @@
         "Paid search",
         "+50%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "Paid social",
         "+9%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -5491,7 +5491,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G01",
-   "headline": "G01: media drives 16% of revenue at 1.50 per $1; paid search likely leads and TV trails.",
+   "headline": "G01: media drives 16% of revenue at 1.50 per $1; paid search leads (not decision-grade) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -5772,7 +5772,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "C",
+       "chip": "D",
        "value": 1.8839288971457522,
        "marker": 1.7685387632693272,
        "text": "1.88",
@@ -5780,7 +5780,7 @@
       },
       {
        "label": "Paid social",
-       "chip": "C",
+       "chip": "D",
        "value": 1.4712,
        "marker": 1.4132,
        "text": "1.47",
@@ -5898,7 +5898,7 @@
         "Paid social",
         "−14%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -5938,7 +5938,7 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        "D: test first"
        ],
        [
         "TV",
@@ -5950,7 +5950,7 @@
         "Paid social",
         "+5%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -5991,13 +5991,13 @@
         "Paid search",
         "+50%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "Paid social",
         "+15%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -6103,7 +6103,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G03",
-   "headline": "G03: media drives 16% of revenue at 1.58 per $1; paid search likely leads and TV trails.",
+   "headline": "G03: media drives 16% of revenue at 1.58 per $1; paid search leads (not decision-grade) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -6380,7 +6380,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "C",
+       "chip": "D",
        "value": 1.918874347048589,
        "marker": 1.7685387632693272,
        "text": "1.92",
@@ -6388,7 +6388,7 @@
       },
       {
        "label": "Paid social",
-       "chip": "C",
+       "chip": "D",
        "value": 1.3299,
        "marker": 1.4132,
        "text": "1.33",
@@ -6506,7 +6506,7 @@
         "Paid social",
         "−30%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -6546,7 +6546,7 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        "D: test first"
        ],
        [
         "TV",
@@ -6558,7 +6558,7 @@
         "Paid social",
         "−12%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -6599,13 +6599,13 @@
         "Paid search",
         "+50%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "Paid social",
         "+10%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -6711,7 +6711,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G04",
-   "headline": "G04: media drives 16% of revenue at 1.50 per $1; paid search likely leads and TV trails.",
+   "headline": "G04: media drives 16% of revenue at 1.50 per $1; paid search leads (not decision-grade) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -6992,7 +6992,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "C",
+       "chip": "D",
        "value": 1.830611175910444,
        "marker": 1.7685387632693272,
        "text": "1.83",
@@ -7000,7 +7000,7 @@
       },
       {
        "label": "Paid social",
-       "chip": "C",
+       "chip": "D",
        "value": 1.5135,
        "marker": 1.4132,
        "text": "1.51",
@@ -7118,7 +7118,7 @@
         "Paid social",
         "−13%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -7158,7 +7158,7 @@
         "Paid search",
         "+30%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "TV",
@@ -7170,7 +7170,7 @@
         "Paid social",
         "+5%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -7211,13 +7211,13 @@
         "Paid search",
         "+50%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "Paid social",
         "+13%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -7323,7 +7323,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G06",
-   "headline": "G06: media drives 17% of revenue at 1.56 per $1; paid search likely leads and TV trails.",
+   "headline": "G06: media drives 17% of revenue at 1.56 per $1; paid search leads (not decision-grade) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -7604,7 +7604,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "C",
+       "chip": "D",
        "value": 1.8930206289898541,
        "marker": 1.7685387632693272,
        "text": "1.89",
@@ -7612,7 +7612,7 @@
       },
       {
        "label": "Paid social",
-       "chip": "C",
+       "chip": "D",
        "value": 1.3437,
        "marker": 1.4132,
        "text": "1.34",
@@ -7730,7 +7730,7 @@
         "Paid social",
         "−28%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -7770,7 +7770,7 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        "D: test first"
        ],
        [
         "TV",
@@ -7782,7 +7782,7 @@
         "Paid social",
         "−11%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -7823,13 +7823,13 @@
         "Paid search",
         "+50%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "Paid social",
         "+7%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -7935,7 +7935,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G10",
-   "headline": "G10: media drives 17% of revenue at 1.50 per $1; paid search likely leads and paid social trails.",
+   "headline": "G10: media drives 17% of revenue at 1.50 per $1; paid search leads (not decision-grade) and paid social trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -8216,7 +8216,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "C",
+       "chip": "D",
        "value": 1.6383096557440593,
        "marker": 1.7685387632693272,
        "text": "1.64",
@@ -8232,7 +8232,7 @@
       },
       {
        "label": "Paid social",
-       "chip": "C",
+       "chip": "D",
        "value": 1.2354,
        "marker": 1.4132,
        "text": "1.24",
@@ -8336,7 +8336,7 @@
         "Paid social",
         "−38%",
         "down",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "TV",
@@ -8382,13 +8382,13 @@
         "Paid search",
         "+29%",
         "up",
-        null
+        "D: test first"
        ],
        [
         "Paid social",
         "−23%",
         "down",
-        null
+        "D: test first"
        ],
        [
         "TV",
@@ -8435,7 +8435,7 @@
         "Paid search",
         "+50%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "TV",
@@ -8547,7 +8547,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G14",
-   "headline": "G14: media drives 16% of revenue at 1.38 per $1; paid search likely leads and TV trails.",
+   "headline": "G14: media drives 16% of revenue at 1.38 per $1; paid search leads (not decision-grade) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -8828,7 +8828,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "C",
+       "chip": "D",
        "value": 1.747852730803715,
        "marker": 1.7685387632693272,
        "text": "1.75",
@@ -8836,7 +8836,7 @@
       },
       {
        "label": "Paid social",
-       "chip": "C",
+       "chip": "D",
        "value": 1.3899,
        "marker": 1.4132,
        "text": "1.39",
@@ -8954,7 +8954,7 @@
         "Paid social",
         "−11%",
         "down",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -8994,7 +8994,7 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        "D: test first"
        ],
        [
         "TV",
@@ -9006,7 +9006,7 @@
         "Paid social",
         "+8%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -9047,13 +9047,13 @@
         "Paid search",
         "+50%",
         "up",
-        "beyond observed spend"
+        "D: test first"
        ],
        [
         "Paid social",
         "+16%",
         "up",
-        null
+        "D: test first"
        ]
       ],
       "move_keys": [
@@ -9558,7 +9558,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL",
-   "headline": "The flat plan moves money from TV, which no scenario raises, to paid search.",
+   "headline": "The flat plan moves money from TV, which no scenario raises, to paid search; paid search is not decision-grade: test before moving it.",
    "headline_rule": "a7.where_money_moves",
    "data": {
     "columns": [
@@ -9639,7 +9639,7 @@
       "cells": [
        {
         "t": "Paid search",
-        "chip": "C",
+        "chip": "D",
         "bold": true
        },
        {
@@ -9681,7 +9681,7 @@
       "cells": [
        {
         "t": "Paid social",
-        "chip": "C",
+        "chip": "D",
         "bold": true
        },
        {
@@ -9844,7 +9844,7 @@
       "cells": [
        {
         "t": "Paid search",
-        "chip": "C",
+        "chip": "D",
         "bold": true
        },
        {
@@ -9881,7 +9881,7 @@
       "cells": [
        {
         "t": "Paid social",
-        "chip": "C",
+        "chip": "D",
         "bold": true
        },
        {
@@ -9955,7 +9955,7 @@
    "kind": "hbars",
    "section": "appendix",
    "kicker": "A8 · REVENUE DRIVEN BY CHANNEL",
-   "headline": "Paid search likely drove the most revenue of any channel; TV, your largest budget, drove 463k against 1.62M.",
+   "headline": "Paid search drove the most revenue of any channel (not decision-grade); TV, your largest budget, drove 463k against 1.62M.",
    "headline_rule": "a8.top_vs_largest",
    "data": {
     "chart": "range_rows",
@@ -9964,7 +9964,7 @@
       "rows": [
        {
         "label": "Paid search",
-        "chip": "C",
+        "chip": "D",
         "value": 1624268.4017750002,
         "lo": 226012.1901,
         "hi": 3675901.0936000003,
@@ -9973,7 +9973,7 @@
        },
        {
         "label": "Paid social",
-        "chip": "C",
+        "chip": "D",
         "value": 501131.05185,
         "lo": 179071.9121,
         "hi": 1019132.3260999998,
@@ -10513,7 +10513,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 2 OF 3",
-   "headline": "Paid search returns 0.57–9.23 per $1, around profit breakeven; directional (C).",
+   "headline": "Paid search returns 0.57–9.23 per $1, around profit breakeven; not decision-grade (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -10561,8 +10561,8 @@
       "#DB2777"
      ]
     ],
-    "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: We couldn't check how much of this estimate comes from the data rather than from the model's starting assumptions. The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. Also holding it back: No test has confirmed it yet.",
+    "grade": "D",
+    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is. Also holding it back: Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. No test has confirmed it yet. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
     "regions": [],
     "weekly": {
      "series": [
@@ -10970,7 +10970,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 1.48, under half the average 4.08: spend is well into diminishing returns, likely."
+      "The next dollar returns 1.48, under half the average 4.08: spend is well into diminishing returns, but not decision-grade."
      ],
      [
       "DATA",
@@ -10978,7 +10978,7 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests, not to move budget."
+      "Test before acting on it."
      ]
     ],
     "footer": [
@@ -10997,7 +10997,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 3 OF 3",
-   "headline": "Paid social returns 0.55–3.13 per $1, around profit breakeven; directional (C).",
+   "headline": "Paid social returns 0.55–3.13 per $1, around profit breakeven; not decision-grade (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -11045,8 +11045,8 @@
       "#DB2777"
      ]
     ],
-    "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: We couldn't check how much of this estimate comes from the data rather than from the model's starting assumptions. The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. Also holding it back: No test has confirmed it yet.",
+    "grade": "D",
+    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is. Also holding it back: Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. No test has confirmed it yet. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
     "regions": [],
     "weekly": {
      "series": [
@@ -11450,7 +11450,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.76, under half the average 1.54: spend is well into diminishing returns, likely."
+      "The next dollar returns 0.76, under half the average 1.54: spend is well into diminishing returns, but not decision-grade."
      ],
      [
       "DATA",
@@ -11458,7 +11458,7 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests, not to move budget."
+      "Test before acting on it."
      ]
     ],
     "footer": [
@@ -11818,7 +11818,7 @@
        },
        {
         "t": "",
-        "chip": "C"
+        "chip": "D"
        }
       ]
      },
@@ -11846,7 +11846,7 @@
        },
        {
         "t": "",
-        "chip": "C"
+        "chip": "D"
        }
       ]
      }

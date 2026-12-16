@@ -2012,7 +2012,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "Meridian sits apart from the other models on TV; the models agree on radio & print.",
+   "headline": "The models agree on radio & print; on the rest the comparison is inconclusive.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -2020,7 +2020,7 @@
      {
       "channel": "Streaming video",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -2044,8 +2044,8 @@
      {
       "channel": "TV",
       "tag": [
-       "Meridian apart",
-       "#B45309"
+       "inconclusive",
+       "#64748B"
       ],
       "points": [
        {
@@ -2068,7 +2068,7 @@
      {
       "channel": "Performance Max",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -2092,7 +2092,7 @@
      {
       "channel": "Display",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -2116,7 +2116,7 @@
      {
       "channel": "Paid search",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -2140,7 +2140,7 @@
      {
       "channel": "Paid social",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -2164,7 +2164,7 @@
      {
       "channel": "Out of home",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -2188,7 +2188,7 @@
      {
       "channel": "Online video",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -2236,7 +2236,7 @@
      {
       "channel": "CRM",
       "tag": [
-       "too wide to compare",
+       "inconclusive",
        "#64748B"
       ],
       "points": [
@@ -2318,7 +2318,7 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / one model apart / too wide to compare: fixed rules in the grades that check the models' 90% ranges against each other."
+    "Diverge / agree / inconclusive: fixed rules in the grades that check the models' 90% ranges against each other."
    ],
    "banner": null,
    "dark": false
@@ -3825,8 +3825,8 @@
       "when": "3–6 months",
       "items": [
        "Re-fit all three models with the test",
-       "Radio & print in off-peak weeks",
-       "Design the TV test"
+       "TV and radio & print in off-peak weeks",
+       "Design the display test"
       ],
       "aim": "Aim: budget decisions on the tested channels"
      },
@@ -3834,7 +3834,7 @@
       "n": "3",
       "when": "6–12 months",
       "items": [
-       "Run the TV test",
+       "Run the display test",
        "Scenario planning on channels graded B or better",
        "Quarterly re-fit"
       ],
@@ -16001,7 +16001,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. Known patterns for this kind of channel suggest part of its credit may belong to other media. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
+    "grade_text": "To raise the grade: run flights in off-peak weeks, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
     "regions": [
      [
       "Atlantic",

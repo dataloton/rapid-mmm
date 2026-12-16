@@ -1259,7 +1259,6 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
       "kb",
       "predictive check not assessed: the export has no holdout"
      ],
@@ -1317,11 +1316,11 @@
        }
       },
       "agreement": {
-       "level": "C",
+       "level": "B",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_fit",
+        "verdict": "inconclusive",
+        "outlier": null,
         "models": [
          "hb_fit",
          "pymc_likelihood",
@@ -1454,7 +1453,6 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
       "kb",
       "predictive check not assessed: the export has no holdout"
      ],
@@ -1512,11 +1510,11 @@
        }
       },
       "agreement": {
-       "level": "C",
+       "level": "B",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_fit",
+        "verdict": "inconclusive",
+        "outlier": null,
         "models": [
          "hb_fit",
          "pymc_likelihood",
@@ -2861,7 +2859,6 @@
      "curve_grade": "C",
      "set_by": [
       "identifiability",
-      "agreement",
       "kb",
       "predictive check not assessed: the export has no holdout"
      ],
@@ -2925,11 +2922,11 @@
        }
       },
       "agreement": {
-       "level": "C",
+       "level": "B",
        "reason": "ROI intervals overlap by 20% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "outlier",
-        "outlier": "meridian_fit",
+        "verdict": "inconclusive",
+        "outlier": null,
         "models": [
          "hb_fit",
          "pymc_likelihood",
@@ -5697,19 +5694,16 @@
    "set_by": {
     "hb_fit": [
      "identifiability",
-     "agreement",
      "kb",
      "predictive check not assessed: the export has no holdout"
     ],
     "pymc_likelihood": [
      "identifiability",
-     "agreement",
      "kb",
      "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
-     "agreement",
      "kb",
      "predictive check not assessed: the export has no holdout"
     ]
@@ -5730,7 +5724,7 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
+    "action": "run flights in off-peak weeks, or run a test",
     "unmapped": [
      "identifiability's data part",
      "predictive check not assessed: the export has no holdout"
@@ -5743,11 +5737,6 @@
      },
      {
       "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_fit",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
      },
@@ -5763,11 +5752,6 @@
      },
      {
       "model": "pymc_likelihood",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_likelihood",
       "reason": "flights in high-sales weeks",
       "action": "run flights in off-peak weeks, or run a test"
      },
@@ -5780,11 +5764,6 @@
       "model": "meridian_fit",
       "reason": "identifiability's data part",
       "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
      },
      {
       "model": "meridian_fit",
@@ -6547,7 +6526,7 @@
    "channel": "tv",
    "spend_share": 0.1424,
    "roi_grade": "C",
-   "action": "run a test",
+   "action": "run flights in off-peak weeks, or run a test",
    "unmapped": [
     "identifiability's data part",
     "predictive check not assessed: the export has no holdout"

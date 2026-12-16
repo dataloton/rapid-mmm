@@ -339,16 +339,17 @@ def test_a_run_with_fits_on_different_data_builds_without_a_comparison(node, tmp
 
 # ---------- one agreement wording for the report and the page
 
-def test_channels_tab_names_the_outlier_as_the_cross_check_slide_does(page_e, run_e):
-    """Business E's TV: HB and PyMC-Marketing agree, Meridian is apart. The
-    Channels tab says so in slide 11's words, not "they disagree on TV"."""
+def test_channels_tab_reads_tv_as_the_cross_check_slide_does(page_e, run_e):
+    """Business E's TV ranges overlap by less than half: since Amendment B
+    (2026-12-15) that is inconclusive, not Meridian apart. Neither the
+    Channels tab nor slide 11 names an outlier on TV or says they disagree."""
     from rapid_mmm.report import build_report
     for tab in ("channels", "compare"):
         vis = " ".join(page_e["tabs"][tab]["visible"])
-        assert "; Meridian sits apart from the other models on TV;" in vis, tab
+        assert "sits apart from the other models on TV" not in vis, tab
         assert "disagree on TV" not in vis and "diverge on TV" not in vis, tab
     slide = next(s for s in build_report(E / "report.json").slides if s.kind == "diverge")
-    assert slide.headline.startswith("Meridian sits apart from the other models on TV")
+    assert slide.headline == "The models agree on radio & print; on the rest the comparison is inconclusive."
 
 
 def test_every_agreement_verdict_has_wording():
@@ -359,7 +360,7 @@ def test_every_agreement_verdict_has_wording():
     assert named_verdict("outlier", "robyn_fit", name) == ("disagree", None)
     assert named_verdict(None, None, name) == (None, None)
     assert agreement_tag("outlier", "Meridian") == "Meridian apart" and agreement_tag(None) == "not compared"
-    assert agreement_clause("inconclusive", "CRM", 1) == "CRM is too wide to compare"
+    assert agreement_clause("inconclusive", "CRM", 1) == "the comparison is inconclusive on CRM"
     for f in (lambda: named_verdict("split", None, name), lambda: agreement_tag("split"),
               lambda: agreement_clause("split", "TV", 1)):
         with pytest.raises(ValueError, match="no wording"):
@@ -403,11 +404,14 @@ def test_a_grade_with_two_caps_shows_what_sets_it_and_what_also_limits_it(node, 
     payload = build_payload(run.models, run.labels, run)
     want = f"set by: {TWO_CAPS_MAIN}; also limited by: {TWO_CAPS_ALSO}"
     assert payload["grades"]["channels"]["tv"]["also_text"] == f"also limited by: {TWO_CAPS_ALSO}"
+    # E's own TV action (since Amendment B, its shared blind spot's, not "run a test").
+    raise_text = payload["grades"]["channels"]["tv"]["raise_text"]
+    assert raise_text.startswith("to raise it: ") and raise_text.endswith("run a test"), raise_text
     page = write_page(payload, tmp_path)
     for got in (read_page(node, page), read_page(node, page, narrow=True)):
         # The Channels table is folded under its chart; the curve card's note is on show.
         table = " ".join(got["tabs"]["channels"]["collapsed"])
-        assert f"ROI grade C; curve grade C; {want}; to raise it: run a test" in table
+        assert f"ROI grade C; curve grade C; {want}; {raise_text}" in table
         assert f"Curve grade C, {want}." in got["tabs"]["curves"]["visible"]
     # Without a secondary cap the line doesn't appear. E's regenerated record
     # (2026-12-15) has secondary caps on some channels, not on TV.

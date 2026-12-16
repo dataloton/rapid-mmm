@@ -123,19 +123,16 @@
    "binding": {
     "hb_fit": [
      "identifiability",
-     "agreement",
      "kb",
      "predictive check not assessed: the export has no holdout"
     ],
     "pymc_likelihood": [
      "identifiability",
-     "agreement",
      "kb",
      "predictive check not assessed: the export has no holdout"
     ],
     "meridian_fit": [
      "identifiability",
-     "agreement",
      "kb",
      "predictive check not assessed: the export has no holdout"
     ]

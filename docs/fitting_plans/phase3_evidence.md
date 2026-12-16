@@ -187,6 +187,11 @@ exporter writes the prior draws (decision 4); Robyn is *not assessed*.
 - D: they disagree;
 - *not assessed* with one healthy engine.
 
+*Amended 2026-12-15 (Amendment B, below):* "disagree" (D) only when two
+healthy engines' 90% ranges don't overlap at all, or their medians have
+opposite signs; ranges that overlap by less than 50% of the narrower one
+are "inconclusive" (B). The 50% rule for "agree" is unchanged.
+
 **Robyn** counts here (decision 7).
 
 **The warning.** When a shared blind spot fires and the verdict is
@@ -280,7 +285,9 @@ weeks and k the weeks the 90% prediction interval covers.
   - **For v0.11:** test over-coverage on the 50% interval instead. For
     example, 23 or more of 26 weeks covered has probability 0.00004 if the
     model is calibrated; the 2.5% tail falls at 19 of 26 (0.014).
-- **WMAPE:** holdout WMAPE above 1.5× in-sample fails.
+- **WMAPE:** holdout WMAPE above 1.5× in-sample fails. *Amended
+  2026-12-15 (Amendment A, below): it passes when holdout WMAPE is at most
+  1.5× in-sample WMAPE or at most 5%.*
 - **The benchmark** comparison is reported as a note. It is not a pass
   condition.
 - **A fail** caps every channel of the model at C.
@@ -834,4 +841,27 @@ every graded model. Meridian's prior width comes from its LogNormal σ.
   against a nominal 90% (56–83%), so the intervals run narrow. The misses
   are mostly biases all engines share. See
   [validation.md](../validation.md#evidence-grades-cd-intervals-cover-the-truth-71-of-the-time).
+
+## Amendments (2026-12-15)
+
+Approved 2026-12-15, written here before any regrading.
+
+### Amendment A: the predictive check's WMAPE part
+
+The WMAPE part passes when holdout WMAPE is at most 1.5× in-sample WMAPE
+**or** holdout WMAPE is at most 5%. The coverage part is unchanged.
+
+**Reason:** with a close in-sample fit (business F: under 1%), the ratio
+alone fails forecasts that are excellent in absolute terms.
+
+### Amendment B: agreement
+
+"Disagree" (D) only when two healthy engines' 90% ranges don't overlap at
+all, or their medians have opposite signs. Ranges that overlap, but by
+less than 50% of the narrower one, are "inconclusive" (B). The 50% rule
+for "agree" is unchanged. The same definition applies wherever grading or
+the report says "disagree".
+
+**Reason:** business F's social ranges overlap 47% and both contain the
+true value, yet read as D.
 

@@ -59,7 +59,9 @@ def test_agree_and_disagree():
     apart = {"a": {"roi": 2.0, "roi_ci": [1.6, 2.4]}, "b": {"roi": 2.6, "roi_ci": [2.3, 3.0]}}
     v = channel_verdict(apart)
     assert v["roi_overlap"] == pytest.approx(0.1 / 0.7, abs=1e-3)
-    assert v["verdict"] == "disagree"
+    assert v["verdict"] == "inconclusive"      # overlap under half (Amendment B, 2026-12-15)
+    none = {"a": {"roi": 2.0, "roi_ci": [1.6, 2.2]}, "b": {"roi": 2.6, "roi_ci": [2.3, 3.0]}}
+    assert channel_verdict(none)["verdict"] == "disagree"
 
 
 def test_three_models_need_every_pair_to_agree():

@@ -151,6 +151,16 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **Two grading rules amended (2026-12-15).** The predictive check's
+  WMAPE part now also passes when holdout WMAPE is at most 5%: a ratio
+  alone failed excellent forecasts after a very close in-sample fit. The
+  models "disagree" (D) only when their 90% ranges don't overlap at all,
+  or their medians have opposite signs; ranges overlapping by less than
+  half are "inconclusive" (B). Business C's search and social fall from C
+  to D (ranges that don't overlap); business E's TV now reads
+  "inconclusive" rather than "Meridian apart", its grade unchanged. The
+  report and dashboard say "inconclusive" where they said "too wide to
+  compare".
 - **Numbers written as text are refused, not guessed.** A data file with
   `"1,234.50"`, `£1234` or `12%` in the outcome or a spend column is
   refused by `rapid-mmm init`, the data check (`rapid-mmm check`,

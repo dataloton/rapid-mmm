@@ -379,6 +379,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-15 · v0.12 · A blocked grade's action is "fix the data and refit the models", never a test; it wins when a channel's actions merge (it read "run a test; not mapped: …"). [→](learnings/grades.md#a-blocking-data-finding-caps-every-grade)
 - ~~2026-12-14 · v0.12 · A check that can't run is listed, never skipped in silence: a converted export graded without its uncalibrated fit now lists the prior-overridden check as not assessed (no cap; whether it should cap is open).~~ *Superseded 2026-12-15 by* the next line: it caps. [→](learnings/grades.md#a-check-that-cant-run-is-listed)
 - 2026-12-15 · v0.12 · A check that can't run is listed and caps under the not-assessed rule: the prior-overridden check on an unpaired calibrated export caps at C ("prior check not assessed: …"), where an unassessable prior part does, not at the D it gives when it fires. [→](learnings/grades.md#a-check-that-cant-run-is-listed)
+- 2026-12-15 · v0.12 · Measure a rule change by grading the same exports with the code before and after, never against committed grades (D's and E's were stale); check the sign rule before "too uncertain" (a negative ROI is always too uncertain); a part rising (E's TV agreement C→B, truth outside) isn't a grade rising. [→](learnings/grades.md#two-amendments-and-a-safeguard-read-before-applying-them)
 
 ## Datasets
 

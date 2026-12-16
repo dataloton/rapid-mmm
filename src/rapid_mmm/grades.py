@@ -27,6 +27,7 @@ COVERAGE_TAIL = 0.025             # binomial tail that fails
 COVERAGE_MIN_WEEKS = 8            # below: not assessed
 OVER_COVERAGE_FROM = 26           # over-coverage tested only from here
 WMAPE_RATIO = 1.5                 # holdout WMAPE / in-sample WMAPE
+WMAPE_ABSOLUTE = 0.05             # or a holdout WMAPE this low passes (Amendment A, 2026-12-15)
 CONTRADICTION_DRAWS = 4000
 CONTRADICTION_SEED = 0
 CONTRADICTION_LEVEL = 0.90
@@ -195,9 +196,10 @@ def agreement_level(verdict: str | None, n_healthy: int, *,
     """compare_models' per-channel verdict among healthy engines. An
     inconclusive verdict supports B only while no compared engine's 90%
     interval is wider than its estimate; otherwise it doesn't support and
-    is C (round 2, R2). compare_models calls a verdict inconclusive exactly
-    when an interval is wider than its ROI, so in practice every
-    inconclusive verdict whose widths are given is C."""
+    is C (round 2, R2). compare_models calls a verdict inconclusive when an
+    interval is wider than its ROI, or (Amendment B, 2026-12-15) when the
+    ranges overlap by less than half of the narrower one. R2 reads the
+    widths, so it applies to both kinds."""
     if n_healthy < 2 or verdict is None:
         return None
     if verdict == "inconclusive" and max_relative_width is not None \
@@ -329,9 +331,12 @@ def coverage_check(n: int, covered: int, *, p: float = COVERAGE_P) -> dict:
 
 
 def wmape_check(holdout: float, in_sample: float) -> dict:
-    ok = holdout <= WMAPE_RATIO * in_sample
+    """Passes at most WMAPE_RATIO x the in-sample WMAPE, or at most
+    WMAPE_ABSOLUTE (Amendment A, 2026-12-15)."""
+    ok = holdout <= WMAPE_RATIO * in_sample or holdout <= WMAPE_ABSOLUTE
     return {"status": "pass" if ok else "fail",
-            "reason": f"holdout WMAPE {holdout:.3f} against in-sample {in_sample:.3f} (limit {WMAPE_RATIO}x)"}
+            "reason": (f"holdout WMAPE {holdout:.3f} against in-sample {in_sample:.3f} "
+                       f"(limit {WMAPE_RATIO}x, or {WMAPE_ABSOLUTE:.0%})")}
 
 
 # --- Combining ----------------------------------------------------------

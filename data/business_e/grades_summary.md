@@ -8,7 +8,7 @@ The lowest grade over the models that pass health (hb_fit, pymc_likelihood, meri
 
 | Channel | ROI grade | Curve grade | Set by | What would raise it |
 |---|---|---|---|---|
-| tv | C | C | agreement; identifiability; kb; predictive check not assessed: the export has no holdout | run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout |
+| tv | C | C | identifiability; kb; predictive check not assessed: the export has no holdout | run flights in off-peak weeks, or run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout |
 | olv | C | C | agreement; identifiability; kb; predictive check not assessed: the export has no holdout (also limited by: no experiment backing) | run a test; not mapped: predictive check not assessed: the export has no holdout, identifiability's data part |
 | streaming_video | C | C | agreement; identifiability; kb; predictive check not assessed: the export has no holdout (also limited by: no experiment backing) | run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout |
 | social | D | D | identifiability (also limited by: a shared blind spot; no experiment backing; predictive check not assessed: the export has no holdout) | more spend variation, or run a test |
@@ -26,7 +26,7 @@ The lowest grade over the models that pass health (hb_fit, pymc_likelihood, meri
 Channels by share of media spend, largest first.
 
 1. **streaming_video** (20% of spend, grade C): run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout
-2. **tv** (14% of spend, grade C): run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout
+2. **tv** (14% of spend, grade C): run flights in off-peak weeks, or run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout
 3. **pmax** (13% of spend, grade D): more spend variation, or run a test
 4. **display_programmatic** (11% of spend, grade C): run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout
 5. **search** (10% of spend, grade D): more spend variation, or run a test

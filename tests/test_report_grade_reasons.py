@@ -44,10 +44,26 @@ def c_inputs():
     return load(C_RUN)
 
 
+def identifiability_sets(c_inputs, channels=("search", "social")):
+    """A copy of business C whose headline for each channel is C, set by
+    identifiability on the models where it is C. Before Amendment B
+    (2026-12-15) C's search and social were so; since then agreement sets
+    them at D, and the report names only what sets a grade."""
+    inp = copy.copy(c_inputs)
+    inp.grades = copy.deepcopy(c_inputs.grades)
+    for ch in channels:
+        h = inp.grades["headline"][ch]
+        h["roi_grade"] = h["curve_grade"] = "C"
+        h["set_by"] = {m: ["identifiability"] for m, v in inp.grades["models"].items()
+                       if v["channels"][ch]["components"]["identifiability"]["level"] == "C"}
+        assert h["set_by"], ch
+    return inp
+
+
 def test_a_prior_part_that_set_identifiability_is_not_blamed_on_the_spend(c_inputs):
     for c, d in dives(c_inputs).items():
         assert not (SPEND_SENTENCE in d["grade_text"] and data_line(d).startswith(VARIES)), (c, d["grade_text"])
-    got = dives(c_inputs)
+    got = dives(identifiability_sets(c_inputs))
     for c in ("search", "social"):
         assert SPEND_SENTENCE not in got[c]["grade_text"], c
         assert grades.CLIENT_WORDS[grades.IDENT_PRIOR_NOT_ASSESSED] in got[c]["grade_text"], c
@@ -63,8 +79,7 @@ def test_a_curve_the_spend_levels_cant_trace_is_said_in_the_data_line(c_inputs):
 
 
 def test_a_data_part_that_set_identifiability_keeps_the_spend_sentence(c_inputs):
-    inp = copy.copy(c_inputs)
-    inp.grades = copy.deepcopy(c_inputs.grades)
+    inp = identifiability_sets(c_inputs, ("social",))
     for m in inp.grades["models"].values():
         ident = m["channels"]["social"]["components"]["identifiability"]
         ident["value"]["within_geo_cv"] = 0.05          # below the 0.10 threshold

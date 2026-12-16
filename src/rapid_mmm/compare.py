@@ -8,6 +8,7 @@ different (or alike) for reasons the models themselves don't support.
 
 from __future__ import annotations
 
+import statistics
 from itertools import combinations
 
 from .errors import InternalError, UserValueError
@@ -93,14 +94,21 @@ def channel_verdict(rows: dict[str, dict]) -> dict:
         out["roi_relative_gap"] = round(gap, 4)
         method = "point estimates"
 
-    if vague:
+    # Amendment B (2026-12-15): "disagree" only when two ranges don't overlap
+    # at all, or two medians have opposite signs; these come before the
+    # too-uncertain check, since an ROI below zero is always "too uncertain".
+    apart = _apart(rows) if method == "intervals" else None
+    if apart:
+        out["verdict"] = "disagree"
+        out["reason"] = apart
+    elif vague:
         out["verdict"] = "inconclusive"
         out["reason"] = (f"ROI is too uncertain in {_join(vague)} to compare: its "
                          f"{'interval is' if len(vague) == 1 else 'intervals are'} "
                          "wider than the ROI itself.")
     elif method == "intervals":
         agree = out["roi_overlap"] >= OVERLAP_AGREE
-        out["verdict"] = "agree" if agree else "disagree"
+        out["verdict"] = "agree" if agree else "inconclusive"
         out["reason"] = (f"ROI intervals overlap by {out['roi_overlap']:.0%} of the "
                          f"narrower one ({'at least' if agree else 'less than'} "
                          f"{OVERLAP_AGREE:.0%}).")
@@ -123,6 +131,22 @@ def channel_verdict(rows: dict[str, dict]) -> dict:
     return out
 
 
+def _median(r: dict) -> float:
+    return r.get("roi_median", r["roi"])
+
+
+def _apart(rows: dict[str, dict]) -> str | None:
+    """Why two models' ROIs disagree (Amendment B), or None: a pair whose
+    90% ranges don't overlap at all, or whose medians have opposite signs."""
+    for a, b in combinations(rows, 2):
+        if overlap_share(rows[a]["roi_ci"], rows[b]["roi_ci"]) == 0:
+            return "Two models' ROI intervals don't overlap."
+        if _median(rows[a]) * _median(rows[b]) < 0:
+            return (f"Two models' ROI medians have opposite signs ({_median(rows[a]):.2f} "
+                    f"and {_median(rows[b]):.2f}).")
+    return None
+
+
 def _outlier(names: list[str], pairs: dict[str, str]) -> str | None:
     """The one model that disagrees with every other, while the others all
     agree with each other; None if there isn't exactly one."""
@@ -141,7 +165,9 @@ def _outlier(names: list[str], pairs: dict[str, str]) -> str | None:
 # slide and the dashboard's Channels tab. Grading stores "outlier" where
 # channel_verdict says "disagree" with an outlier; both mean one model apart
 # from the others, who agree.
-AGREEMENT_TAGS = {"disagree": "diverge", "agree": "agree", "inconclusive": "too wide to compare"}
+# "inconclusive" covers ranges too wide to compare and, from Amendment B
+# (2026-12-15), ranges that overlap by less than half.
+AGREEMENT_TAGS = {"disagree": "diverge", "agree": "agree", "inconclusive": "inconclusive"}
 
 
 def named_verdict(verdict: str | None, outlier: str | None, name) -> tuple[str | None, str | None]:
@@ -182,7 +208,7 @@ def agreement_clause(verdict: str, channels: str, n: int, apart: str | None = No
     if verdict == "agree":
         return f"the models agree on {channels}"
     if verdict == "inconclusive":
-        return f"{channels} {'is' if n == 1 else 'are'} too wide to compare"
+        return f"the comparison is inconclusive on {channels}"
     raise InternalError(f"no wording for the agreement verdict {verdict!r}")
 
 
@@ -275,6 +301,9 @@ def _channel_row(r: MMMResults, ch: str) -> dict:
     for key in ("roi_ci", "mroi_ci"):
         if key in roi:
             row[key] = roi[key]
+    draws = r.roi_draws(ch) if "roi_ci" in row else []
+    if draws:                  # the median, for Amendment B's opposite-sign rule
+        row["roi_median"] = statistics.median(draws)
     if "share_of_total_ci" in share:
         row["share_of_total_ci"] = share["share_of_total_ci"]
     cal = roi.get("calibration")
@@ -618,8 +647,8 @@ def _summary(models, channels, rank, opt) -> str:
                 parts.append(f"They disagree on {c['channel']}'s ROI ({rois}).")
     if by["inconclusive"]:
         parts.append(f"{_join(by['inconclusive'])} "
-                     f"{'is' if len(by['inconclusive']) == 1 else 'are'} too uncertain "
-                     "in at least one model to call.")
+                     f"{'is' if len(by['inconclusive']) == 1 else 'are'} inconclusive: the "
+                     "ranges overlap by less than half, or one is wider than its ROI.")
     unsettled = set(by["disagree"]) | set(by["inconclusive"])
     knock_on = []
     for r in opt["channels"]:

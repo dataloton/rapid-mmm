@@ -1132,7 +1132,7 @@
         h("ul", { class: "plain" }, (DATA.compare_warnings || c.warnings).map(function (w) { return h("li", { text: w }); }))) : null,
       card("In plain English", takeaway(TK.compare), h("p", { class: "summary-text", text: DATA.compare_summary || c.summary })),
       card("Do the models agree on each channel?",
-        h("p", { class: "note", text: "✓ agree: ROI intervals overlap by at least half of the narrower one. ✕ disagree: they don't. ? inconclusive: a model's interval is wider than its ROI, so it can't support either call." }),
+        h("p", { class: "note", text: "✓ agree: ROI intervals overlap by at least half of the narrower one. ✕ disagree: they don't overlap at all, or two models' medians have opposite signs. ? inconclusive: they overlap by less than half, or a model's interval is wider than its ROI, so it can't support either call." }),
         table(["Channel", "Verdict"].concat(MODELS.map(function (m) {
           return ML(m) + " ROI" + (holdoutBad(m) ? " (" + HOLDOUT_FLAG + ")" : ""); })).concat(["Overlap", "Why"]), chanRows,
           MODELS.map(function (_, i) { return i + 2; }).concat([MODELS.length + 2]))),

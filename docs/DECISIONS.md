@@ -1101,6 +1101,22 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Not changed:** no threshold. No graded fit on C, D or E has a holdout, so no grade changes until their backtest refits are run and named.
 - **Where:** `export_common.predictive_band`, `hb_export.holdout_band`, `pymc_export.national_band`, `meridian_export.predictive_draws`/`holdout_band`, `grading.predictive_check`/`backtest_of`; tests in `tests/test_predictive_check.py`, and the leakage tests in `test_hb_fit.py` and `test_pymc_fit.py`.
 
+### Amendment A: the predictive check's WMAPE part passes at 5% too (2026-12-15)
+
+- **Decision:** the WMAPE part passes when holdout WMAPE is at most 1.5× in-sample WMAPE OR holdout WMAPE is at most 5%. The coverage part is unchanged.
+- **Why:** with a close in-sample fit (business F: under 1%), the ratio alone fails forecasts that are excellent in absolute terms.
+- **Where:** [phase3_evidence.md, Amendments](fitting_plans/phase3_evidence.md#amendments-2026-12-15); `grades.wmape_check`.
+
+### Amendment B: "disagree" needs ranges that don't overlap, or medians of opposite sign (2026-12-15)
+
+- **Decision:** "disagree" (D) only when two healthy engines' 90% ranges don't overlap at all, or their medians have opposite signs. Ranges that overlap but by less than 50% of the narrower one are "inconclusive" (B). The 50% rule for "agree" is unchanged. The same definition is used wherever grading or the report says "disagree".
+- **Why:** business F's social ranges overlap 47% and both contain the true value, yet read as D.
+- **Order:** "no overlap" and "medians of opposite sign" are checked before "too uncertain to compare" (an ROI below zero always counts as too uncertain, so the sign rule could otherwise never fire). Approved 2026-12-15.
+- **Regrade (pre-amendment code against amended, same exports):** business C's search and social fall from C to D in every model and in the headline (their ranges don't overlap; they read "too uncertain", C under R2). Business D: no change. Business E's TV: the agreement part rises from C to B in all three models (20% overlap: "disagree" with Meridian apart, now "inconclusive"), with the true return outside all three models' ranges; TV's grade stays C/C, set by identifiability and the knowledge base, so no grade rises. No threshold was adjusted after seeing this.
+- **Edges (my reading, from the review):** ranges that only share an end point don't overlap (no width in common), so they disagree, as before. The median is the median of the same switch-off draws as the 90% range, not the export's point ROI (a mean for Meridian). Without draws the comparison falls back to point estimates as before (a relative gap above 25% disagrees): with no ranges, the amendment has nothing to read.
+- **Wording:** the "inconclusive" tag and clauses no longer say "too wide to compare", and the dashboard's legend gives both definitions; approved 2026-12-15.
+- **Where:** [phase3_evidence.md, Amendments](fitting_plans/phase3_evidence.md#amendments-2026-12-15); `compare.channel_verdict`, which grading, the report and the dashboard share.
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.

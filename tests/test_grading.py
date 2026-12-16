@@ -250,18 +250,23 @@ def test_committed_grades_match_a_fresh_grading(graded, name):
 # --- Round 2 wiring (phase3_evidence.md, "Round 2") -----------------------
 
 def test_every_inconclusive_agreement_is_c(graded):
-    """R2: compare_models' inconclusive always has an interval wider than
-    its ROI, so every inconclusive agreement is C, with the widths shown."""
-    seen = 0
+    """R2: an inconclusive agreement with an interval wider than its ROI is
+    C, with the widths shown. Since Amendment B (2026-12-15) a partial
+    overlap is inconclusive too, and with every width at most 1 it is B."""
+    wide = narrow = 0
     for res in graded.values():
         for v in res["models"].values():
             for c in v["channels"].values():
                 a = c["components"]["agreement"]
                 if (a.get("value") or {}).get("verdict") == "inconclusive":
-                    seen += 1
                     widths = [w for w in a["value"]["relative_widths"].values() if w is not None]
-                    assert a["level"] == "C" and any(w == "inf" or w > 1 for w in widths)
-    assert seen > 0
+                    if any(w == "inf" or w > 1 for w in widths):
+                        wide += 1
+                        assert a["level"] == "C"
+                    else:
+                        narrow += 1
+                        assert a["level"] == "B", a
+    assert wide > 0
 
 
 def test_a_pair_is_flagged_by_correlation_and_regions_or_by_a_swap():

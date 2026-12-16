@@ -1394,7 +1394,7 @@ def creative_returns(f: Facts) -> Slide:
                  banner=ILLUSTRATIVE_CREATIVE)
 
 
-USED_AS_CHECK = ("Used in the grades as a check on the models only: calibration refused it, "
+USED_AS_CHECK = ("Used in the grades only as a check on the models. Calibration refused it, "
                  "so no model was calibrated on it.")
 
 

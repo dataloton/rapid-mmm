@@ -445,6 +445,26 @@ def apply_mapping(by_method: dict, spend: dict[str, float] | None, mapping: dict
                     agg[target[c]]["spend"] += s
         out[method] = dict(agg)
     if spend is not None:
+        # Spend with no touchpoint in any journey (v0.12): the journeys can't
+        # see the channel, so it gets no row, not revenue 0 and ROAS 0. One
+        # seen only in journeys that didn't convert is in by_method, and its
+        # zero is real.
+        seen = {c for m in by_method.values() for c in m}
+        unseen = sorted(c for c, s in spend.items() if s and target.get(c) and c not in seen)
+        tracked = {target[c] for c in seen if target.get(c)}
+        alone = [c for c in unseen if target[c] not in tracked]
+        inside = [c for c in unseen if target[c] in tracked]
+        for rows in out.values():
+            for c in alone:
+                rows.pop(target[c], None)
+        if alone:
+            warnings.append(f"Spend but no touchpoints in the journeys for {', '.join(alone)}: no ROAS is given, "
+                            "since attribution can't see the channel. This isn't evidence of zero effect; if it "
+                            "should be tracked, check that its name is spelled the same in both files.")
+        if inside:
+            warnings.append(f"Spend but no touchpoints in the journeys for {', '.join(inside)}: that spend is "
+                            f"still counted in {', '.join(sorted({target[c] for c in inside}))}, whose ROAS "
+                            "may be too low.")
         no_spend = sorted({c for m in by_method.values() for c in m
                            if target.get(c) and spend.get(c) is None})
         if no_spend:

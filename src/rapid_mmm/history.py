@@ -27,6 +27,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from . import __version__
+from .errors import UserKeyError
 from .textfiles import write_text
 
 SCHEMA_VERSION = 1
@@ -194,8 +195,23 @@ def run_history(runs_dir: str | Path, channel: str | None = None,
     but marked, since a data change is a reason for estimates to move.
     """
     runs = load_runs(runs_dir)
-    if model:
+    # A name no run holds is refused (v0.12): it used to come back as "no
+    # estimate moved" (a channel) or "no runs recorded yet" (a model).
+    if model and runs:
+        known = sorted({str(r.get("model_name")) for r in runs if r.get("model_name")})
+        if model not in known:
+            raise UserKeyError(
+                what=f"no recorded run is of a model called {model!r}.",
+                why="runs are filed under the model_name in each export.",
+                next_step=f"use one of: {', '.join(known) or 'none recorded'}; or leave model out for every run.")
         runs = [r for r in runs if r.get("model_name") == model]
+    if channel and runs:
+        known = sorted({c for r in runs for c in r.get("channels") or {}})
+        if channel not in known:
+            raise UserKeyError(
+                what=f"no recorded run{f' of {model}' if model else ''} has a channel called {channel!r}.",
+                why="nothing can be said about how its estimate moved.",
+                next_step=f"use one of: {', '.join(known) or 'none recorded'}; or leave channel out for all of them.")
     by_model: dict[str, list[dict]] = {}
     for r in runs:
         by_model.setdefault(r.get("model_name", "?"), []).append(r)

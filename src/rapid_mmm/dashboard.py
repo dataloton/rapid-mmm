@@ -347,6 +347,37 @@ def _cal_kind(r: MMMResults, t: dict) -> str:
 
 
 SET_ASIDE = "Set aside in the registry before calibration."
+# Every other reason a fit left a test out, from the notes its export keeps
+# (registry.matching and calibration_for), in the page's words: the notes are
+# the analyst's. The first match wins.
+NOTE_OF = re.compile(r"^experiment ([a-z0-9][a-z0-9_-]*)(?: \(revision \d+\))?(?=[ :])(.*)$", re.S)
+# Notes that refuse nothing: a test not yet run, or a caution about one that
+# is used. A later note may still refuse the same test.
+NOT_A_REFUSAL = re.compile(r"has no analysed (?:lift|interaction) yet|is used, but|used as registered|"
+                           r"its lift row sits at|calibration as conservative|may look more precise")
+REFUSALS = (
+    ("two analysis methods disagree", "Its two analysis methods disagree."),
+    ("only one analysis method ran", "Only one analysis method ran, and calibration needs two that agree."),
+    ("placebo readout", "Its placebo check failed or wasn't complete."),
+    ("synthetic control", "Its synthetic control failed its own checks."),
+    ("gives no spend for", "Its record leaves out part of the spend it changed."),
+    # True of a planned test too: exports from before 0.12 word one this way.
+    ("outside the data period", "Its weeks aren't all in the period the model was fitted on."),
+    ("geos the model doesn't have", "Its regions aren't all in the model."),
+    ("interaction", "It tested two channels together, which this model can't use."),
+    ("and this model is in", "It is measured in another currency than the model."),
+    ("and this model explains", "It measured something other than what the model explains."),
+    ("own data_source", "It comes from another kind of data than the model."),
+    ("is a go-dark, so it isn't read", "It switched the channel off, which this model can only use through "
+                                       "another calibration method."),
+    ("national weekly spend before the test", "The channel's national spend before the test isn't known."),
+    ("measured / predicted is positive", "Its result and the model's own prediction of it don't agree on "
+                                         "direction often enough."),
+)
+
+
+def _refusal(rest: str) -> str:
+    return next((say for key, say in REFUSALS if key in rest), "This model couldn't use it for calibration.")
 
 
 def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
@@ -356,8 +387,10 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
     "calibrated by <test id>, in-model" (simulated inside the model, or an
     extra observation), "…, as a prior" (Meridian's ROI prior),
     "…, in model selection" (Robyn's objective); "refused: no usable test"
-    when the fit searched the registry and every test for the channel was set
-    aside; "not calibrated"; or "not recorded" for an export that doesn't say.
+    when the fit searched the registry and every test for the channel was left
+    out, set aside by a person or refused by the registry's own rules
+    (``REFUSALS``); "not calibrated"; or "not recorded" for an export that
+    doesn't say. A calibrated channel lists any other test of its that was.
     Set-aside tests whose channel isn't known (no registry from a run file)
     are listed under ``set_aside``.
 
@@ -373,12 +406,28 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
     searched = bool(ce.get("registry") or ce.get("used"))
     refused: dict[str, list[dict]] = {}
     set_aside = []
+    used_ids = {u.get("id") for u in ce.get("used") or [] if isinstance(u, dict)}
+    # A config can supply a test's rows itself, whatever the registry says of
+    # it: it calibrated the model, so it is never also listed as set aside.
+    for ts in r.calibration.values():
+        used_ids |= {t.get("experiment") for t in (ts if isinstance(ts, list) else [ts]) if isinstance(t, dict)}
+    told = set()
     for note in ce.get("notes") or []:
         m = EXCLUDED.match(note)
-        if not m:
+        if m:
+            test = m.group(1)
+            reason = (why or {}).get(test) or SET_ASIDE
+        else:
+            # v0.12: a test left out for any other reason was dropped here,
+            # and its channel read "not calibrated". ``why`` isn't used: the
+            # register only knows the tests a person set aside.
+            m = NOTE_OF.match(note)
+            if not m or NOT_A_REFUSAL.search(m.group(2)):
+                continue
+            test, reason = m.group(1), _refusal(m.group(2))
+        if test in told or test in used_ids:
             continue
-        test = m.group(1)
-        reason = (why or {}).get(test) or SET_ASIDE
+        told.add(test)
         ch = exp_channel.get(test)
         (refused.setdefault(ch, []) if ch else set_aside).append({"test": test, "reason": reason})
     # Calibration off: the fit's registry search was switched off and it
@@ -410,6 +459,8 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
             out[c] = {"status": "not calibrated", "text": "not calibrated"}
         else:
             out[c] = {"status": "not recorded", "text": "not recorded"}
+        if c in refused and "refused" not in out[c]:
+            out[c]["refused"] = refused[c]
     return {"channels": out, "set_aside": set_aside,
             "registry": "searched" if searched else "off" if ce else None}
 

@@ -516,6 +516,28 @@ have the details. All data in the repo is synthetic.
   has no such figures: it stays in use, and the fit's notes say so.
 - **A test design was silent when anomalies weren't checked.** Without
   `diagnosis_config` it now says so.
+- **The data check passed over what it couldn't check.** A column the
+  config names but the file lacks, media with no spend column, an anomaly
+  check on one region, a readout with no other region to compare with and
+  an event without dates are now reported, and count in the verdict.
+- **A channel the journeys can't see got a return of 0.** Spend with no
+  touchpoint in any journey now gets no multi-touch return, with a
+  warning that this isn't evidence of zero effect.
+- **A no-media benchmark that didn't converge was used without a word.**
+  The benchmark now records it, and the comparison with each model says
+  so. The forecasts don't change.
+- **The dashboard hid tests that calibration refused.** Only tests set
+  aside by hand were listed; the channel read "not calibrated". Every
+  refused test is now named with its reason, also beside one that was
+  used.
+- **`get_run_history` answered for names it doesn't hold.** An unknown
+  channel read as "no estimate moved". An unknown channel or model is now
+  refused, with the names that are recorded.
+- **A creative-swap test couldn't be registered.** The record was refused
+  because its spend doesn't change. It is now accepted and never used for
+  calibration, since it says nothing about the return on spend. It needs a
+  JSON record: `experiments.csv` has no columns for the creatives, and now
+  says so.
 
 ## [0.11.3] - 2026-12-13
 

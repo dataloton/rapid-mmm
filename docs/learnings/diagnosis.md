@@ -271,3 +271,14 @@ way; a fit run with strict data mode is stopped by this check first.
 
 Tests: `tests/test_diagnose_missing.py` (four of the five for this item
 failed before).
+
+## A check needs something to check
+
+The data check dropped what it couldn't find and judged the rest: a
+column named in the config but missing from the file, a channel with no
+spend, a readout with no other region to compare with, an event without
+dates. With one region the anomaly check has nothing to compare it with
+and found nothing. Each is now a finding that counts in the verdict, and
+the anomaly check says it didn't run.
+
+Tests: `tests/test_diagnose_silent.py` (19 of 24 failed before).

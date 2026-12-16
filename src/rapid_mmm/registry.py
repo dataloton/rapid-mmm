@@ -58,6 +58,10 @@ from .textfiles import write_text
 SCHEMA_VERSION = 1
 DESIGN_TYPES = ("go_dark", "scale_up", "creative_swap", "factorial")
 FACTORIAL_GROUPS = ("a_on_b_on", "a_on_b_off", "a_off_b_on", "a_off_b_off")
+# Why a creative swap never calibrates: engines read a test as outcome per
+# change in spend, and a swap changes none.
+SWAP_REASON = ("it compares two creatives at the same spend, so it says nothing about the channel's "
+               "return on spend")
 _ID = re.compile(r"^[a-z0-9][a-z0-9_-]{0,79}$")
 # The calibration se adds the placebo check's structural spread to the
 # method's own standard error: a test is only as precise as its design lets
@@ -258,7 +262,8 @@ def _check_estimate(e: dict, what: str) -> None:
             next_step=f"give {what}.structural_sd as 0 or more, or leave it out.")
 
 
-def _check_spend(s: dict, geos: set[str], what: str) -> None:
+def _check_spend(s: dict, geos: set[str], what: str, unchanged_ok: bool = False) -> None:
+    """``unchanged_ok``: a creative swap moves spend without changing it."""
     if not isinstance(s, dict) or "x" not in s or "delta_x" not in s:
         raise UserValueError(
             what=f"{what} needs x and delta_x, each mapping geo to weekly spend.",
@@ -281,7 +286,7 @@ def _check_spend(s: dict, geos: set[str], what: str) -> None:
                 why="spend is recorded only for the geos whose spend the test changed.",
                 next_step=f"remove those geos from {what}.{key}, or add them to the test's geos if they "
                           "were part of it.")
-    if all(float(v) == 0 for v in s["delta_x"].values()):
+    if not unchanged_ok and all(float(v) == 0 for v in s["delta_x"].values()):
         raise UserValueError(
             what=f"{what}.delta_x is zero everywhere: the test changed no spend.",
             why="a test with no spend change has no return to measure.",
@@ -389,7 +394,10 @@ def validate(rec: dict) -> dict:
                     what="a creative_swap test needs creatives: {treatment, control}.",
                     why="a creative swap compares a new creative with the one it replaced.",
                     next_step='set creatives to {"treatment": "<new creative>", "control": "<old creative>"}.')
-        _check_spend(r.get("spend"), set(geos["treatment"]), "spend")
+            if r.get("exclude_from_calibration") is None:
+                r["exclude_from_calibration"] = SWAP_REASON
+        _check_spend(r.get("spend"), set(geos["treatment"]), "spend",
+                     unchanged_ok=r["design_type"] == "creative_swap")
     seen: set[str] = set()
     for g in groups:
         overlap = seen & set(geos[g])
@@ -520,9 +528,10 @@ CSV_COLUMNS = ("id", "design_type", "channel", "outcome", "currency", "start_dat
 
 def records_from_csv(path: str | Path) -> list[dict]:
     """Read experiments.csv (templates/data/experiments.csv: one row per
-    go_dark, scale_up or creative_swap test) into validated records ready
-    for ``register``. Lists are ``a;b``, spend maps ``geo=value;geo=value``;
-    blank optional cells are left out. Factorial tests need JSON records."""
+    go_dark or scale_up test) into validated records ready for
+    ``register``. Lists are ``a;b``, spend maps ``geo=value;geo=value``;
+    blank optional cells are left out. Factorial tests and creative swaps
+    need JSON records."""
     import csv
 
     def num(v):
@@ -557,6 +566,11 @@ def records_from_csv(path: str | Path) -> list[dict]:
                 what=f"row {i}: factorial tests need a JSON record (two channels, four groups).",
                 why="experiments.csv has room for one channel and two geo groups only.",
                 next_step="remove the row from the CSV and register the factorial test as a JSON record.")
+        if row["design_type"] == "creative_swap":
+            raise UserValueError(
+                what=f"row {i}: a creative_swap test needs a JSON record (it names two creatives).",
+                why="experiments.csv has no columns for the creatives, and a swap never calibrates a fit.",
+                next_step="remove the row from the CSV and register the swap as a JSON record.")
         rec = {"id": row["id"], "design_type": row["design_type"], "channel": row["channel"],
                "start_date": row["start_date"], "end_date": row["end_date"], "weeks": int(row["weeks"]),
                "geos": {"treatment": [g for g in row["treatment_geos"].split(";") if g],
@@ -740,6 +754,12 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
         tag = f"experiment {r['id']} (revision {r['revision']})"
         if any(c not in channels for c in chans):
             continue
+        # First: a planned test starts after the data ends, and what matters
+        # is that it hasn't run, not that its weeks are outside the data.
+        key = "interaction" if r["design_type"] == "factorial" else "lift"
+        if key not in r:
+            notes.append(f"{tag} has no analysed {key} yet; not used.")
+            continue
         if not _overlaps(r["start_date"], r["end_date"], period):
             notes.append(f"{tag} is outside the data period {period[0]} to {period[1]}; not used.")
             continue
@@ -747,12 +767,11 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
         if geos is not None and not all_geos <= set(geos):
             notes.append(f"{tag} uses geos the model doesn't have; not used.")
             continue
-        key = "interaction" if r["design_type"] == "factorial" else "lift"
-        if key not in r:
-            notes.append(f"{tag} has no analysed {key} yet; not used.")
-            continue
         if r.get("exclude_from_calibration"):
             notes.append(f"{tag} is excluded from calibration: {r['exclude_from_calibration']}")
+            continue
+        if r["design_type"] == "creative_swap":      # recorded before v0.12, or edited since
+            notes.append(f"{tag} is excluded from calibration: {SWAP_REASON}")
             continue
         left_out = _spend_left_out(r)
         if left_out:

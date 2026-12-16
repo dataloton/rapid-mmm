@@ -781,7 +781,8 @@ and revision, the design (`go_dark`, `scale_up`, `creative_swap` or
 and interval (for a factorial test, the interaction). When the test was
 analysed here, `methods_verdict` says whether the two methods agreed, and
 a designed test carries its `reliability` (false positive rate and
-assurance).
+assurance). A creative swap is kept as a record and never calibrates a
+fit: both creatives run at the same spend.
 
 Real output on business E's registry, with `channel: "tv"`:
 
@@ -1021,8 +1022,9 @@ get_run_history(channel?, model?)
 Every fit and export records a run in `runs/`: the engine and its
 version, hashes of the config and the data, the health verdict, and each
 channel's spend, ROI and mROI with intervals. The tool lists the runs per
-model (`model` is the export's `model_name`), oldest first, and compares
-each run with the one before:
+model (`model` is the export's `model_name`), oldest first. A channel or
+model that no run holds is refused, with the names that are recorded. The
+tool compares each run with the one before:
 
 - **`flags`**: a point estimate that moved outside the other run's
   interval;

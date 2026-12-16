@@ -126,6 +126,9 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-15 · v0.12 · Before a test calibrates a fit, compare what each measured (outcome, currency, real or simulated): an orders test in euros calibrated a revenue model in dollars, and results registered from geo data always said "revenue". [→](learnings/experiments.md#a-test-must-measure-what-the-model-explains)
 - 2026-12-15 · v0.12 · CausalPy's `score` is a Bayesian R², never below 0, so it can't say a fit is worse than the average: compute 1 − squared misses ÷ squared distances from the mean on the weeks before the test, and record the sampler's numbers beside it. [→](learnings/experiments.md#causalpys-score-cant-fail)
 - 2026-12-15 · v0.12 · A rule written for one answer applies to its siblings: budget answers skipped unreliable models while test designs counted them, and the analysis tool skipped other tests' weeks while the design and the command didn't; when adding a rule, grep for every caller that pools models or picks placebo windows. [→](learnings/experiments.md#one-rule-every-caller)
+- 2026-12-15 · v0.12 · Run every design type from design to registration to calibration: a creative swap could be designed and analysed but its record was refused ("spend.delta_x is zero everywhere"), a rule written for spend tests. [→](learnings/experiments.md#take-each-design-type-through-to-the-registry)
+- 2026-12-15 · v0.12 · A zero can mean "measured as none" or "never seen": spend with no touchpoint in any journey read as a multi-touch return of 0; give no figure for what the data can't see. [→](learnings/experiments.md#a-zero-the-data-never-measured)
+- 2026-12-15 · v0.12 · A filter that matches nothing must say whether the name exists: `get_run_history` answered "no estimate moved" for a misspelled channel. Silencing a library's warnings means recording what they said (the ARIMA benchmark hid "didn't converge"). [→](learnings/experiments.md#a-zero-the-data-never-measured)
 
 ## Holdout & leakage
 
@@ -332,6 +335,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-14 · v0.12 · "Not applicable" is only for a check that sits behind another check's block; a check that can't run for a reason nothing else reports is a warning the verdict counts: an empty value in a declared driver that isn't a control stopped the anomaly check and the data still read "ready". [→](learnings/diagnosis.md#not-applicable-is-only-for-a-check-behind-a-block)
 - 2026-12-14 · v0.12 · An empty list must mean "looked and found nothing": `anomaly_events` returned `details.get("events") or []`, so a check that couldn't run gave `design_experiment` the same empty list as a clean one and the design showed no anomaly warnings; return whether it ran beside the list (`anomaly_report`), and have the caller say so. [→](learnings/diagnosis.md#an-empty-list-must-mean-looked-and-found-nothing)
 - 2026-12-14 · v0.12 · Add columns with `skipna=False` before a missing-values check: `sum(axis=1, min_count=1)` is empty only when every column is, so an empty value in one of a channel's columns was added as 0 and the check passed; name the column in the finding, since the summed channel isn't one the reader has. [→](learnings/diagnosis.md#a-sum-hides-an-empty-value)
+- 2026-12-15 · v0.12 · List what the config declares and the data lacks before checking the rest: a missing column, a channel with no spend, one region or an undated event made checks pass on nothing. [→](learnings/diagnosis.md#a-check-needs-something-to-check)
 
 ## Evidence grades
 

@@ -1078,6 +1078,13 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Other tests in the history:** placebo windows that overlap a registered test in the design's geos are left out, as the readout already did. Windows just after a test stay, although their 26 comparison weeks include it (a planted 10% drop moved such windows by about 9,900 on business C, against a placebo spread near 7,000); leaving those out too would use up most of a two-year history, so the design counts them in a warning. A test inside the matching weeks is only named: leaving its weeks out would change the matching, and the person can wait or drop the geos.
 - **Where:** `design.models_for_design`, `tests_in_history`, `changed_spend_extrapolation`; `registry.measured_for`, `synthetic_control_problems`; `calibrate.model_measures`; `outcomes`; `methods/causalpy_sc.check_problems`; tests `test_design_inputs.py`, `test_calibration_outcome.py`, `test_synthetic_control_checks.py`.
 
+### What couldn't be checked is said, not passed over (2026-12-15)
+- **A channel with spend and no touchpoints has no multi-touch return.** **Rejected:** a return of 0, which reads as evidence of no effect. A channel seen only in journeys that didn't convert keeps its 0: there the journeys did see it.
+- **A benchmark that didn't converge is still used, and named.** The choice between orders stays on AIC, so no forecast changes. **Rejected:** leaving unconverged fits out of the choice, which would change published benchmarks and could leave none.
+- **A creative swap is recorded and never calibrates:** both creatives run at the same spend, and every engine reads a test as outcome per change in spend. A person's own reason for leaving a test out is kept.
+- **The dashboard words each refusal itself:** an export's notes are the analyst's record, not client text.
+- **Where:** `mta.apply_mapping`, `arima_benchmark.fit_forecast`, `evidence.media_adds`, `registry.SWAP_REASON`, `dashboard.REFUSALS`, `diagnose/checks.py`; tests `test_diagnose_silent.py`, `test_silent_results.py`.
+
 ## Open (no decision yet)
 
 - **For v0.12.1, a data check for national data:** not built. Every check in `rapid_mmm.diagnose` compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data`, and `rapid-mmm init` says the check wasn't run on a national file. To decide: which checks carry over to one row per week (weekly spacing, history length, repeated weeks, dark runs) and what replaces the ones that need regions.

@@ -1170,3 +1170,38 @@ of other tests. Test designs, the ranking and the analysis command did
 neither. A rule about which models or weeks count belongs to everything
 that pools models or picks placebo windows, so search for those when
 adding one.
+
+## Take each design type through to the registry
+
+`design_experiment` and the readout both handle a creative swap, but
+`registry.validate` refused its record: the spend check wants a change in
+spend, and a swap has none. Each step had tests, and none took one design
+through all of them. The registry now accepts the record and marks it
+excluded from calibration, since every engine reads a test as outcome per
+change in spend. `matching` leaves it out as well, for a record edited
+later.
+
+## A zero the data never measured
+
+Four results read as "nothing there" when nothing had been looked at:
+
+- Spend on a channel with no touchpoint in any journey gave a multi-touch
+  return of 0. It now gets no figure and a warning. A channel seen only in
+  journeys that didn't convert keeps its 0.
+- `get_run_history` with a channel no run holds returned no flags, which
+  reads as "no estimate moved".
+- The ARIMA benchmark silences statsmodels' warnings, so a fit that didn't
+  converge looked like any other. The fit's own record
+  (`mle_retvals["converged"]`) is now exported.
+- The dashboard matched one wording of the notes on tests left out, so a
+  test refused for any other reason disappeared and its channel read "not
+  calibrated".
+
+Reading those notes had its own traps, found in review. One test can have
+two: a caution ("is used, but…") and then the refusal, so the first note
+isn't always the reason. A planned test was noted as outside the data
+period, which hid that it hasn't run; `matching` now checks for a result
+first. And a test the config supplies itself can be refused by the
+registry and still have calibrated the fit.
+
+Tests: `tests/test_silent_results.py`.

@@ -81,6 +81,10 @@ class Panel:
     readiness: questionnaire.Readiness = field(default_factory=questionnaire.Readiness)
     # channel -> the data's columns added into it (one or several)
     members: dict[str, list[str]] = field(default_factory=dict)
+    # config key -> names it declares that aren't columns in the data
+    not_columns: dict[str, list[str]] = field(default_factory=dict)
+    # a Meridian config's media and treatments with no spend column
+    no_spend: list[str] = field(default_factory=list)
 
     @property
     def dates(self) -> list:
@@ -97,11 +101,18 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     is the readiness questionnaire; its answers are merged in."""
     cfg_path = Path(config)
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
+    no_spend: list[str] = []
     if "coord_to_columns" in cfg:                       # a Meridian config
         cc = cfg["coord_to_columns"]
-        cfg = {**cfg, "date_column": cc["time"], "geo_column": cc["geo"], "target_column": cc["kpi"],
-               "channel_columns": cfg.get("media_spend_to_channel") or cc.get("media_spend") or [],
-               "control_columns": cc.get("controls") or []}
+        # Reach-and-frequency channels have their own spend keys; before
+        # v0.12 they were left out of every check, unnamed.
+        spend: dict[str, str] = {}
+        for key, names in (("media_spend_to_channel", "media_spend"), ("rf_spend_to_channel", "rf_spend")):
+            given = dict(cfg.get(key) or {})
+            spend.update({**given, **{c: c for c in cc.get(names) or [] if c not in given}})
+        no_spend = [c for k in ("organic_media", "organic_reach", "non_media_treatments") for c in cc.get(k) or []]
+        cfg = {**cfg, "date_column": cc["time"], "geo_column": cc.get("geo"), "target_column": cc["kpi"],
+               "channel_columns": spend, "control_columns": cc.get("controls") or []}
     if not cfg.get("geo_column"):                       # a national config: this was a KeyError
         raise UserValueError(
             what=f"the data check can't read {cfg_path.name}: the config names no geo column.",
@@ -150,7 +161,11 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
         rd.problems.append(f"kpi: the questionnaire's currency is {rd.currency}, but the config's is {cfg_currency}")
     merge = lambda a, b: list(dict.fromkeys(list(a) + list(b)))  # noqa: E731
     base_drivers = list(diag.get("drivers") or controls)
-    return Panel(df=df, date=cfg["date_column"], geo=cfg["geo_column"], outcome=cfg["target_column"],
+    declared = {"control_columns": controls, **{f"diagnosis.{k}": list(diag.get(k) or [])
+                                                for k in ("drivers", "mediators", "monthly")}}
+    absent = {k: [c for c in v if c not in df.columns] for k, v in declared.items()}
+    return Panel(not_columns={k: v for k, v in absent.items() if v}, no_spend=no_spend,
+                 df=df, date=cfg["date_column"], geo=cfg["geo_column"], outcome=cfg["target_column"],
                  channels=list(groups), controls=controls, members={k: list(v) for k, v in groups.items()},
                  currency=cfg_currency or rd.currency,
                  drivers=merge(base_drivers, rd.drivers),
@@ -174,6 +189,20 @@ def structure(p: Panel) -> list[dict]:
         out.append(_c("structure.cadence", "block",
                       f"Dates are not weekly: steps between dates of {steps[:5]} days. Every engine "
                       "needs one row per geo per week.", steps=steps[:10]))
+    # Names the config declares that aren't columns (v0.12): a misspelled
+    # driver was dropped and the checks that use it passed without it.
+    if p.not_columns:
+        stops = "control_columns" in p.not_columns
+        out.append(_c("structure.declared_columns", "block" if stops else "warn",
+                      "Not in the data: " + "; ".join(f"{', '.join(v)} ({k})" for k, v in p.not_columns.items())
+                      + ". The checks ran without them" + (", and a fit can't" if stops else "")
+                      + ": correct the spelling in the config, or take the name out.",
+                      not_columns=p.not_columns))
+    if p.no_spend:
+        out.append(_c("structure.not_checked", "warn",
+                      f"Not looked at by any check here: {', '.join(p.no_spend)}. The channel checks read "
+                      "spend, and these media or treatments have none. Check them by hand.",
+                      columns=p.no_spend))
     month = d.dt.to_period("M")
     looks, bad_monthly = [], []
     for c in [p.outcome] + p.channels + p.controls + [m for m in p.monthly if m in df.columns]:
@@ -292,6 +321,15 @@ def structure(p: Panel) -> list[dict]:
 def anomaly_check(p: Panel) -> list[dict]:
     df = p.df
     drivers = [c for c in p.drivers if c in df.columns]
+    absent = [c for c in p.drivers if c not in df.columns]
+    # The rule takes out what every region did in the same week, so with one
+    # region nothing is left to look at: a tenfold week used to pass (v0.12).
+    if df[p.geo].nunique() < 2:
+        reason = "the data have one region, and the rule compares each region with the others in the same week"
+        return [_c("anomalies", "warn",
+                   f"The anomaly check couldn't run: {reason}. No anomalous week has been looked for: plot "
+                   f"{_label(p.outcome)} by week and check any jump against the business's records.",
+                   ran=False, reason=reason, empty={}, outcome_not_positive=0)]
     # The rule regresses the outcome on the drivers, so it can't run with an
     # empty value in any of them. Which of the two answers it gives depends
     # on whether structure.values has already said so:
@@ -343,11 +381,15 @@ def anomaly_check(p: Panel) -> list[dict]:
             e["expected"] = why
     entries = ["low-osa-weeks-flagged-as-anomalies"] if explained else []
     details = dict(ran=True, rule=run["rule"], drivers=drivers, events=flagged, explained=explained,
-                   largest_unflagged_abs_z=run["largest_unflagged_abs_z"])
+                   largest_unflagged_abs_z=run["largest_unflagged_abs_z"],
+                   **({"drivers_not_in_data": absent} if absent else {}))
+    without = (f" It ran without {', '.join(absent)}, which the config declares as a driver and the data "
+               "don't have: correct the name and run it again." if absent else "")
     if not flagged:
         note = (f" {len(explained)} event(s) fall in weeks where a known driver is at its lowest "
                 "and are explained by it." if explained else "")
-        return [_c("anomalies", "pass", "No unexplained anomalous geo-weeks." + note, entries, **details)]
+        return [_c("anomalies", "warn" if absent else "pass",
+                   "No unexplained anomalous geo-weeks." + note + without, entries, **details)]
     words = "; ".join(f"{e['geo']} {e['first_week']}"
                       + (f" to {e['last_week']}" if e["weeks"] > 1 else "")
                       + f" ({e['direction']}, {e['largest_residual_pct']:+.0f}%"
@@ -359,7 +401,7 @@ def anomaly_check(p: Panel) -> list[dict]:
               "The readiness questionnaire expected every one: mask those geo-weeks")
     return [_c("anomalies", "warn",
                f"{len(flagged)} anomalous event(s) the known drivers don't explain: {words}. {advice} "
-               "(exclude_geo_weeks) rather than let the model explain them with media.",
+               "(exclude_geo_weeks) rather than let the model explain them with media." + without,
                entries, expected=n_exp, **details)]
 
 
@@ -658,6 +700,10 @@ def experiments(p: Panel) -> list[dict]:
             out.append(_c(cid, "not applicable", "A readout check needs one treated region found in the data.",
                           treatment=treat))
             continue
+        if p.df[p.geo].nunique() < 2:
+            out.append(_c(cid, "warn", f"The readout of the test in {treat[0]} couldn't be checked: the data "
+                          "have no other region to compare it with.", treatment=treat))
+            continue
         if r.get("start_date") not in pos:
             out.append(_c(cid, "warn", f"The test starts {r.get('start_date')}, outside the data's weeks.",
                           start=r.get("start_date")))
@@ -690,17 +736,24 @@ def experiments(p: Panel) -> list[dict]:
                "lift_pct": lift, **rc}
         sig = signals.readout_confounded(chk)
         found = sig["values"].get("found") or []
+        moved = [f"{_label(k)} (z {v:+.2f})" for k, v in (sig["values"].get("drivers_moved") or {}).items()]
+        moved += [f"{_label(k)} was the same as in the other regions every week before the test and changed "
+                  f"in it (by {v:+,.4g} a week)" for k, v in (rc.get("changed_from_flat") or {}).items()]
+        unread = rc.get("not_checked") or []
         words = {"window_mismatch": (f"its measured window was revised from {chk['window']['record']} to "
                                      f"{measured} weeks: check the readout uses the current one"),
                  "pre_trend": (f"the test region's gap to the controls moved {rc['pre_gap_drift_pct']:+.2f}% "
                                f"before the test began, against a lift of {lift:+.2f}%"),
-                 "driver_moved": "other drivers moved in the test region: " + ", ".join(
-                     f"{_label(k)} (z {v:+.2f})" for k, v in (sig["values"].get("drivers_moved") or {}).items())}
+                 "driver_moved": "other drivers moved in the test region: " + ", ".join(moved)}
         name = f"The {_label(own or 'channel')} test in {treat[0]}"
-        out.append(_c(cid, "warn" if found else "pass",
-                      (f"{name} may measure more than the test: " + "; ".join(words[f] for f in found)
-                       + ". Check the readout before calibrating with it.") if found
-                      else f"{name}: no sign that the readout measures more than the test.",
+        text = (f"{name} may measure more than the test: " + "; ".join(words[f] for f in found)
+                + ". Check the readout before calibrating with it." if found
+                else f"{name}: no sign that the readout measures more than the test"
+                     + (" in what could be checked." if unread else "."))
+        if unread:
+            text += (f" {', '.join(map(_label, unread))} couldn't be checked: no values in the weeks before "
+                     "or during the test.")
+        out.append(_c(cid, "warn" if found or unread else "pass", text,
                       ["experiment-readout-confounded"] if found else [],
                       readout_weeks={"pre": pre, "post": post}, pre_period_source=pre_source,
                       **chk, found=found))
@@ -732,6 +785,10 @@ def readiness_check(p: Panel) -> list[dict]:
         parts.append(f"{', '.join(map(_label, cols))} ({q.replace('_', ' ')}) "
                      f"{'is' if len(cols) == 1 else 'are'} not among the model's controls: add "
                      f"{'it' if len(cols) == 1 else 'them'}, or say why not")
+    if rd.undated:
+        parts.append("With no date, so not matched with any anomaly: " + "; ".join(
+            f"{e['what']} ({e['source']})" for e in rd.undated)
+            + ". Add first_week (and last_week) to use " + ("it" if len(rd.undated) == 1 else "them"))
     defs = [q for q in rd.quirks if q.get("kind") == "definition_change"]
     if defs:
         parts.append("Definition changes to handle before fitting: " + "; ".join(
@@ -754,4 +811,5 @@ def readiness_check(p: Panel) -> list[dict]:
                file=rd.path and Path(rd.path).name, unanswered=rd.unanswered, problems=rd.problems,
                mediators=rd.mediators, drivers=rd.drivers, expected=rd.expected,
                experiments=[r["id"] for r in rd.records], not_controls=rd.not_controls,
-               decision=rd.answers.get("decision"), quirks=rd.quirks)]
+               decision=rd.answers.get("decision"), quirks=rd.quirks,
+               **({"undated": rd.undated} if rd.undated else {}))]

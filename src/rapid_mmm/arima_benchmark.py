@@ -159,8 +159,8 @@ def build_export(series: dict, primary: dict, secondary: dict | None, engine: st
                  model_name: str = "arima-benchmark", outcome: str = "revenue",
                  currency: str = "") -> dict:
     """The export from fitted forecasts. ``primary``/``secondary``:
-    {label, exog, order, seasonal_order, aic, n_fits, n_failed, train_fitted,
-    forecast, lower, upper}; train_fitted covers the training weeks after
+    {label, exog, order, seasonal_order, aic, n_fits, n_failed, converged,
+    n_not_converged, train_fitted, forecast, lower, upper}; train_fitted covers the training weeks after
     the first ones a differenced model can't predict."""
     n = series["n_train"]
     dates, y = series["dates"], series["y"]
@@ -169,10 +169,12 @@ def build_export(series: dict, primary: dict, secondary: dict | None, engine: st
         tr = f["train_fitted"]
         out = {k: f[k] for k in ("label", "exog", "order", "seasonal_order", "aic",
                                  "n_fits", "n_failed")}
+        out.update({k: f[k] for k in ("converged", "n_not_converged") if k in f})
         out["fit"] = {"train": fit_stats(y[n - len(tr):n], tr),
                       "test": fit_stats(y[n:], f["forecast"])}
         return out
 
+    loose = [f["label"] for f in (primary, secondary) if f and f.get("converged") is False]
     info = {
         "kind": "benchmark",
         "model_name": model_name,
@@ -193,6 +195,8 @@ def build_export(series: dict, primary: dict, secondary: dict | None, engine: st
             "exog": "The ARIMAX sees the held-out weeks' actual control values, as the "
                     "MMMs do; it never sees media spend.",
             **({"data": " ".join(series["notes"])} if series["notes"] else {}),
+            **({"convergence": f"The fit of {' and of '.join(loose)} didn't converge, so its forecast is "
+                               "rough: treat what it says about the models with caution."} if loose else {}),
         },
     }
     rows = forecast_rows(dates[n:], y[n:], primary, secondary)
@@ -247,6 +251,11 @@ def _fit(SARIMAX, y, exog, order, sorder):
         return model.fit(disp=False, maxiter=200)
 
 
+def _converged(res) -> bool:
+    """Whether a fit's optimiser says it finished; False when it doesn't say."""
+    return bool((getattr(res, "mle_retvals", None) or {}).get("converged"))
+
+
 def fit_forecast(series: dict, use_exog: bool) -> dict:
     """Search orders by AIC on the training weeks and forecast the holdout."""
     np, SARIMAX, _, _ = _sm()
@@ -256,11 +265,11 @@ def fit_forecast(series: dict, use_exog: bool) -> dict:
     y_tr, X_tr = y[:n], (X[:n] if X is not None else None)
     X_te = X[n:] if X is not None else None
     d = choose_d(y_tr)
-    tried = failed = 0
+    tried = failed = unconverged = 0
     best = None
 
     def attempt(order, sorder):
-        nonlocal tried, failed, best
+        nonlocal tried, failed, unconverged, best
         tried += 1
         try:
             res = _fit(SARIMAX, y_tr, X_tr, order, sorder)
@@ -270,6 +279,9 @@ def fit_forecast(series: dict, use_exog: bool) -> dict:
         except Exception:
             failed += 1
             return
+        # statsmodels says so only in a warning, which _fit silences. The
+        # choice stays by AIC; what it rests on is recorded (v0.12).
+        unconverged += not _converged(res)
         if best is None or aic < best[0]:
             best = (aic, order, sorder, res)
 
@@ -297,6 +309,7 @@ def fit_forecast(series: dict, use_exog: bool) -> dict:
     return {"label": label, "exog": series["controls"] if X is not None else [],
             "order": list(order), "seasonal_order": list(sorder), "aic": round(aic, 3),
             "n_fits": tried, "n_failed": failed,
+            "converged": _converged(res), "n_not_converged": unconverged,
             "train_fitted": [float(v) for v in fitted],
             "forecast": [float(v) for v in np.asarray(fc.predicted_mean)],
             "lower": [float(v) for v in ci[:, 0]], "upper": [float(v) for v in ci[:, 1]]}
@@ -338,6 +351,8 @@ def main(argv: list[str] | None = None) -> None:
             t = info[k]["fit"]["test"]
             print(f"{k}: {info[k]['label']} (AIC {info[k]['aic']:.1f}); holdout MAPE "
                   f"{t['mape']:.1%}, R² {t['r_squared']:.2f}")
+    if info["notes"].get("convergence"):
+        print(info["notes"]["convergence"])
     print(f"Wrote benchmark to {out}")
 
 

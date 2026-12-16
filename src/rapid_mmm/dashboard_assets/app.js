@@ -722,10 +722,11 @@
         if (st.status === "calibrated") row.push(h("span", { title: st.note }, badge("good", "✓", "calibrated"), " " + st.text));
         else if (st.status === "refused") {
           row.push(h("span", null, badge("warn", "!", "refused"), " " + st.text));
-          st.refused.forEach(function (x) {
-            refusals.push(CL(c) + " in " + ML(m) + ": " + x.test + " was set aside. " + x.reason);
-          });
         } else row.push(h("span", null, badge("neutral", "–", st.text)));
+        // A channel calibrated on one test can have had another refused.
+        (st.refused || []).forEach(function (x) {
+          refusals.push(CL(c) + " in " + ML(m) + ": " + x.test + " was set aside. " + x.reason);
+        });
       });
       rows.push(row);
     });
@@ -1223,7 +1224,8 @@
         (b.secondary ? " (the dotted line is the outcome's own history alone)" : "") +
         ". Beating it is necessary, not sufficient, evidence that the media effects are right. Benchmark: " +
         b.name + " (" + b.engine + ")." +
-        (b.notes && b.notes.data ? " " + b.notes.data : "") }));
+        (b.notes && b.notes.data ? " " + b.notes.data : "") +
+        (b.notes && b.notes.convergence ? " " + b.notes.convergence : "") }));
   }
   function benchConfig(b) {
     var cur = b.currency, labels = b.forecast.map(function (r) { return r.date; });

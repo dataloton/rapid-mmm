@@ -46,6 +46,13 @@ def test_drift_is_flagged_only_when_a_move_leaves_the_interval(tmp_path):
     assert rows[2]["data_changed"] is True and "config_changed" not in rows[2]
     assert [f["timestamp"] for f in h["flags"]] == ["2026-03-01T00:00:00Z"]
     assert "1 estimate(s) moved" in h["summary"]
+    # v0.12: a channel no run holds is refused (it read as "no estimate moved"),
+    # so the filter is checked on one that is recorded and held still.
+    for i, r in enumerate([run("2026-01-01T00:00:00Z", 1.2, [0.9, 1.5]),
+                           run("2026-02-01T00:00:00Z", 1.4, [1.1, 1.7]),
+                           run("2026-03-01T00:00:00Z", 2.6, [2.3, 2.9], data="bbb")]):
+        r["channels"]["search"] = {"roi": 2.0, "roi_ci": [1.5, 2.5], "mroi": 1.0, "mroi_ci": [0.8, 1.2]}
+        (tmp_path / f"{i}.json").write_text(json.dumps(r), encoding="utf-8")
     assert history.run_history(tmp_path, channel="search")["flags"] == []
 
 

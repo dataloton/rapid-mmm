@@ -1400,12 +1400,14 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
     used as evidence or set aside, and why. Shared by A15 and the
     dashboard's Experiments tab, so both say the same."""
     rc = (readout_checks or {}).get("tests") or {}
-    flag = {}
+    flag, graded = {}, set()
     for m in ((grades or {}).get("models") or {}).values():
         for ch in (m.get("channels") or {}).values():
             e = (ch.get("components") or {}).get("experiment") or {}
             for r in ((e.get("value") or {}).get("records") or []):
                 flag[r["id"]] = r.get("readout_check")
+                if r.get("level"):          # the grades gave it an experiment level
+                    graded.add(r["id"])
     out = []
     for r in sorted(experiments, key=lambda r: r.get("start_date", "")):
         lp = shown_lift(r, currency)
@@ -1424,12 +1426,25 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
             # evidence in the grades"); the test isn't set aside either.
             used = None
             why = "Not graded: this report has no evidence grades yet, so the test isn't used as evidence."
-        else:
+        elif r["id"] in graded:
             used = True
             why = "Used as evidence in the grades."
             if flag.get(r["id"]) in ("warn", "fail"):
                 why += " Its readout is flagged for review, so it holds the channel's grade down."
-        out.append({"record": r, "used": used, "why": why,
+        else:
+            # v0.12: only a test the grades gave a level to is evidence; it said
+            # "Used as evidence in the grades" for every record not set aside.
+            used = False
+            if not (r.get("lift") or r.get("interaction")):
+                why = "Not used as evidence: the test hasn't been analysed yet."
+            elif r.get("design_type") == "factorial":
+                why = ("Not used as evidence: the grades read tests of one channel at a time, and this "
+                       "test measures two together.")
+            else:
+                why = "Not used as evidence: the grades couldn't compare this test with the models."
+        status = ("used" if used else "not graded" if used is None
+                  else "set aside" if r.get("exclude_from_calibration") else "not used")
+        out.append({"record": r, "used": used, "status": status, "why": why,
                     # v0.12: a missing estimate read "0.0%"; a record with no
                     # percentage shows its lift in money (audit item 39).
                     "lift_pct": lp["text"] if lp else "–",
@@ -1447,16 +1462,17 @@ def register(f: Facts) -> Slide | None:
     for e in entries:
         r = e["record"]
         geos = (r.get("geos") or {}).get("treatment", [])
-        status, tone = (("USED", "up") if e["used"] else ("NOT GRADED", None) if e["used"] is None
-                        else ("SET ASIDE", "down"))
+        status, tone = {"used": ("USED", "up"), "not graded": ("NOT GRADED", None),
+                        "set aside": ("SET ASIDE", "down"), "not used": ("NOT USED", None)}[e["status"]]
         names = rules.join(f.labs([r["channel"]] if r.get("channel") else r.get("channels") or []))
         rows.append({"cells": [{"t": f"{names} {r['design_type'].replace('_', ' ')}", "bold": True},
                                {"t": ", ".join(f.inp.region_label(g) for g in geos)},
                                {"t": r["start_date"], "sub": f"{r.get('weeks')} weeks"},
                                {"t": e["lift_pct"], "sub": e["lift_pct_range"]},
                                {"t": status, "tone": tone, "bold": True}, {"t": e["why"], "wrap": True}]})
-    used = sum(e["used"] is True for e in entries)
-    aside = sum(e["used"] is False for e in entries)
+    used = sum(e["status"] == "used" for e in entries)
+    aside = sum(e["status"] == "set aside" for e in entries)
+    unused = sum(e["status"] == "not used" for e in entries)
     recs = entries
     if f.inp.grades is None:
         head = (f"{fmt.count_word(len(recs)).capitalize()} test{'s' if len(recs) != 1 else ''} registered: "
@@ -1464,7 +1480,9 @@ def register(f: Facts) -> Slide | None:
                 "aren't graded.")
     else:
         head = (f"{fmt.count_word(len(recs)).capitalize()} test{'s' if len(recs) != 1 else ''} registered: "
-                f"{fmt.count_word(used)} used as evidence and {fmt.count_word(aside)} set aside.")
+                f"{fmt.count_word(used)} used as evidence"
+                + (f", {fmt.count_word(aside)} set aside and {fmt.count_word(unused)} not used." if unused
+                   else f" and {fmt.count_word(aside)} set aside."))
     return Slide("table", "appendix", "A15 · EXPERIMENTS REGISTER", head, "a15.used_and_set_aside",
                  data={"columns": cols, "rows": rows, "size": 15},
                  footnotes=[_register_footnote([e["record"] for e in entries], f.inp.readout_checks)])

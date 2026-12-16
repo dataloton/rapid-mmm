@@ -264,6 +264,11 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **The experiments register called unused tests evidence.** A15 and the
+  dashboard said "Used as evidence in the grades" for every test not set
+  aside, including planned tests and factorials the grades never read.
+  A test is now "used" only when the grades gave it a level; the others
+  are "not used", with the reason.
 - **A re-export could keep another fit's data.** Re-exporting a saved
   model into a folder kept the previous export's calibration record, data
   fingerprint and spend range whatever fit it came from, and any curve

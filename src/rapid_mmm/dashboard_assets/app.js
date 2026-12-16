@@ -760,7 +760,8 @@
             r.lift === null || r.lift === undefined ? "n/a" : money(r.lift, r.currency) +
               (r.lift_ci ? " (" + range(r.lift_ci, function (v) { return money(v, r.currency); }) + ")" : ""),
             r.status === "used" ? badge("good", "✓", "used") :
-              r.status === "not graded" ? badge("neutral", "–", "not graded") : badge("warn", "!", "set aside"),
+              r.status === "not graded" ? badge("neutral", "–", "not graded") :
+              r.status === "not used" ? badge("neutral", "–", "not used") : badge("warn", "!", "set aside"),
             r.why, r.calibrated.length ? r.calibrated.join(", ") : "no model on this page"];
         }), [3, 4], true))
     ]);

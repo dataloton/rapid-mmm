@@ -242,14 +242,17 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
             verdict = "conflict"
         rows.append({"channel": ch, "directions": dirs, "spend_change_pct": changes,
                      "verdict": verdict})
-    floor_missed = [m for m, p in plans.items() if p["optimizer"].get("warning")]
+    floor_missed = [m for m, p in plans.items() if p["optimizer"].get("min_prob_gain_reached") is False]
     out_note = (f"Each model's optimize_budget (objective {objective!r}"
                 + (f", P(gain) floor {min_prob_gain:.0%}" if min_prob_gain is not None else "")
                 + f") at its own current total spend, on channel curves only. A change "
                 f"within ±{HOLD_BAND:.0%} counts as hold.")
     if floor_missed:
-        out_note += (f" No plan met the P(gain) floor for {_join(floor_missed)}; "
-                     "see each model's optimize_budget warning.")
+        out_note += (f" No plan found met the P(gain) floor for {_join(floor_missed)}, so "
+                     f"{'its plan has' if len(floor_missed) == 1 else 'their plans have'} the best average "
+                     "gain instead, without the floor"
+                     + (" or the cautious objective" if objective == "p10" else "")
+                     + "; see each model's optimize_budget warning.")
     return {
         "max_change_pct": max_change_pct,
         # The limit each model's optimiser actually used (the same reading for all).

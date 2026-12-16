@@ -464,8 +464,9 @@ have the details. All data in the repo is synthetic.
   is left after it, the figure the answer shows, so plans made with a
   floor and a bigger or smaller budget change, and part of a bigger budget
   can stay unspent to keep the floor. A warning says when a plan is under
-  the floor or within 5 points of it. When no plan meets the floor, the
-  search now looks for the closest one, also at today's budget.
+  the floor or within 5 points of it. When no plan found reaches the
+  floor, the answer is now the plan with the best average gain, and the
+  warning says so, with the highest probability any plan found reaches.
 - **The default optimiser could return a plan worse than today's split.**
   On a smaller budget, Robyn's plan on the sample put everything on one
   channel for less than half of what today's split scaled down makes. It

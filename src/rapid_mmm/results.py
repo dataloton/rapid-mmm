@@ -37,7 +37,7 @@ import math
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from dataclasses import dataclass, field, replace
-from functools import lru_cache
+from functools import lru_cache, partial
 from pathlib import Path
 
 from .errors import InternalError, UserFileNotFoundError, UserKeyError, UserValueError
@@ -1343,7 +1343,10 @@ class MMMResults:
           least this share of draws (e.g. 0.8), and maximise the objective
           among those. When total spend changes, the gain is what is left
           after it (``net_change``), and part of a bigger budget stays
-          unspent when spending it all would miss the floor.
+          unspent when spending it all would miss the floor. When no plan
+          found reaches the floor, it is dropped: the answer is the plan with
+          the best average gain after the extra spend, with
+          ``min_prob_gain_reached`` false and ``highest_probability_found``.
           ``net_warning`` says when the plan is under the floor or within
           5 points of it. For an outcome that isn't revenue the gain is in
           the outcome alone.
@@ -1482,13 +1485,27 @@ class MMMResults:
             # After the change in spend, as net_change is.
             share = scores["share_with_gain"] if net_share is None else net_share
             missed = share < min_prob_gain - 1e-12
-            # More decimals when rounding would show two different shares as equal.
-            p = next((p for p in range(4) if share == min_prob_gain
-                      or f"{share:.{p}%}" != f"{min_prob_gain:.{p}%}"), 4)
-            if missed:
+            highest = search.get("highest_probability_found", share)
+            # Enough decimals to show the floor as it was given, and so that
+            # neither share reads as the floor when it isn't.
+            p = next((p for p in range(6) if abs(round(min_prob_gain * 100, p) - min_prob_gain * 100) < 1e-9
+                      and all(abs(s - min_prob_gain) < 1e-12 or f"{s:.{p}%}" != f"{min_prob_gain:.{p}%}"
+                              for s in (share, highest))), 6)
+            if not search["min_prob_gain_reached"]:
                 does = self._floor_text(total).replace("beat ", "beats ").replace("leave ", "leaves ")
-                warnings.append(f"No plan found that {does} in at least {min_prob_gain:.{p}%} "
-                                f"of {self._draw_noun()}; this is the closest ({share:.{p}%}).")
+                q = max(p, 1)
+                after = self.money_outcome and abs(total - sum(current.values())) > 1e-6 * sum(current.values())
+                gain = scores["mean_gain"] - (extra if self.money_outcome else 0.0)
+                best = "best average gain" if gain >= 0 else "smallest average loss"
+                warnings.append(
+                    f"No plan found that {does} in at least {min_prob_gain:.{p}%} of {self._draw_noun()}: the "
+                    f"highest is {highest:.{q}%}. This is the plan with the {best}"
+                    f"{' after the change in spend' if after else ''} instead"
+                    f"{', not the best 10th percentile' if objective == 'p10' else ''}; it comes out ahead in "
+                    f"{share:.{q}%}.")
+            elif missed:          # reached, then lost in rounding the plan to the cent
+                warnings.append(f"Rounded to the cent, this plan is ahead in {share:.{max(p, 1)}%} of "
+                                f"{self._draw_noun()}, just under the {min_prob_gain:.{p}%} asked for.")
             if net_share is not None and share < min(min_prob_gain + NEAR_FLOOR, 1.0):
                 result["optimizer"]["net_warning"] = (
                     f"Once the change in spend is counted, this plan comes out ahead in {share:.{p}%} of "
@@ -1502,11 +1519,21 @@ class MMMResults:
         # What no channel may take is the limits' doing, not the floor's.
         unspent = min(unspent, sum(max(hi[n] - plan[n], 0.0) for n in names))
         if unspent > step:
-            warnings.append(f"{unspent:,.0f} {self.currency} of the extra budget is left unspent: spending "
-                            "more would take the plan under min_prob_gain, or add nothing.")
+            why = ("more would take the plan under min_prob_gain, or add nothing."
+                   if search.get("min_prob_gain_reached", True) else
+                   "more brings in less than it costs on average.")
+            warnings.append(f"{unspent:,.0f} {self.currency} of the extra budget is left unspent: spending {why}")
+        room = sum(max(hi[n] - plan[n], 0.0) for n in names)
         if unallocated - unspent > step:
-            warnings.append("Part of the budget was left unallocated: every channel reached "
-                            "its upper bound or the end of its response curve.")
+            if room <= step:
+                warnings.append("Part of the budget was left unallocated: every channel reached "
+                                "its upper bound or the end of its response curve.")
+            elif unspent > step:
+                warnings.append(f"Another {unallocated - unspent:,.0f} {self.currency} is more than the channels "
+                                "can take inside their upper bounds and response curves.")
+            else:
+                warnings.append("Part of the budget was left unallocated: spending more in any channel "
+                                "that has room would add nothing.")
         if warnings:
             result["optimizer"]["warning"] = " ".join(warnings)
         return result
@@ -1658,29 +1685,29 @@ class MMMResults:
             goal = quantile(totals, 0.1) if objective == "p10" else self._total(spend)
             return [t - b - extra for t, b in zip(totals, base)], goal
 
-        def key(plan) -> tuple:
+        def share_ahead(plan) -> float:
+            return sum(g > 0 for g in gains_and_goal(plan)[0]) / len(base)
+
+        def key(plan, aim=floor) -> tuple:
             gains, goal = gains_and_goal(plan)
             share = sum(g > 0 for g in gains) / len(gains)
             # Reach the floor first, then maximise the objective.
-            return (min(share, floor) if floor is not None else 0.0, goal)
+            return (min(share, aim) if aim is not None else 0.0, goal)
 
-        def shortfall_key(plan) -> tuple:
+        def shortfall_key(plan, aim=floor) -> tuple:
             # The share moves in steps, so a climb on it can stop short of a
             # plan that meets the floor. The gain in the draw that decides
             # the floor is smooth, and above 0 exactly when the floor is met.
             gains, goal = gains_and_goal(plan)
-            needed = min(len(gains), max(1, math.ceil(floor * len(gains) - 1e-9)))
+            needed = min(len(gains), max(1, math.ceil(aim * len(gains) - 1e-9)))
             return (min(sorted(gains, reverse=True)[needed - 1], 0.0), goal)
 
         # The moves below keep a start's total, so both must fit the budget.
-        starts = []
+        both = []
         for cand in (start, self._todays_split(names, lo, hi, total)):
             cand = {n: min(max(cand[n], lo[n]), hi[n]) for n in names}
             cand[_UNSPENT] = min(max(total - sum(cand.values()), 0.0), spare)
-            starts.append((key(cand), cand))
-        both = [cand for _, cand in starts]
-        if len(places) == len(names):            # one climb, from the better start
-            starts = [max(starts, key=lambda s: s[0])]
+            both.append(cand)
         fractions = (50, 100, 200, 500, 1000)
         evaluations = 0
 
@@ -1709,19 +1736,57 @@ class MMMResults:
                     at, current_key = best_move, best_move_key
             return at
 
-        found = [climb(at, key) for _, at in starts]
-        if floor is not None and max(key(p)[0] for p in found) < floor - 1e-12:
-            # Before saying no plan meets the floor, look for one the smooth way.
-            found += [climb(at, shortfall_key) for at in (*found, *both)]
+        def search(aim) -> list[dict]:
+            at_aim = partial(key, aim=aim)
+            # One climb, from the better start; with money that may stay
+            # unspent, one from each.
+            froms = both if spare > 1e-9 else [max(both, key=at_aim)]
+            plans = [climb(at, at_aim) for at in froms]
+            if aim is not None and max(map(share_ahead, plans)) < aim - 1e-12:
+                # Before saying no plan meets the floor, look for one the smooth way.
+                plans += [climb(at, partial(shortfall_key, aim=aim)) for at in (*plans, *both)]
+            return plans
+
+        def free_key(plan) -> tuple:
+            spend = {n: plan[n] for n in names}
+            return (0.0, self._total(spend) - (_spend_change(current, spend) if net else 0.0))
+
+        found, fallback = search(floor), []
+        if floor is not None and max(map(share_ahead, found)) < floor - 1e-12:
+            # The best plan on average, after the extra spend, as the floor is
+            # judged: the answer if no plan reaches the floor.
+            froms = both if spare > 1e-9 else [max(both, key=free_key)]
+            fallback = [climb(at, free_key) for at in froms]
+            found += fallback
+            # The highest share is an answer of its own, and a search aimed
+            # far above it stops short of it. Aim one draw higher until that
+            # fails, so a floor just above the share given fails too.
+            while (top := max(map(share_ahead, found))) < floor - 1e-12:
+                found += search(min(floor, top + 1 / len(base)))
+                if max(map(share_ahead, found)) <= top + 1e-12:
+                    break
         plan = max(found, key=key)
-        unspent = plan[_UNSPENT]
-        plan = {n: plan[n] for n in names}
         what = ("10th percentile of total outcome" if objective == "p10"
                 else "outcome on the point-estimate curves")
         floor_text = ("" if floor is None else
                       f", among plans that {self._floor_text(total)} in at least {floor:.0%} "
                       f"of {self._draw_noun()}")
+        reached = {}
+        if floor is not None:
+            reached = {"min_prob_gain_reached": key(plan)[0] >= floor - 1e-12}
+            if not reached["min_prob_gain_reached"]:
+                # The floor is dropped, not traded for. For "p10" too: its
+                # best plan can lose on average as well as miss the floor by
+                # more.
+                plan = max(fallback, key=free_key)
+                reached["highest_probability_found"] = max(map(share_ahead, found))
+                what = "outcome on the point-estimate curves"
+                floor_text = (f"{' after the extra spend' if spare > 1e-9 else ''}; no plan found reached "
+                              "min_prob_gain, so it was left out")
+        unspent = plan[_UNSPENT]
+        plan = {n: plan[n] for n in names}
         return plan, unspent, {
+            **reached,
             "method": f"pairwise moves maximising the {what}{floor_text}; scored on "
                       f"{self._draw_noun()}; step from 1/{fractions[0]} to "
                       f"1/{fractions[-1]} of the budget",

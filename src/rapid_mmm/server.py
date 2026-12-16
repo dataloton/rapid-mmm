@@ -223,7 +223,9 @@ def optimize_budget(
     a cautious plan that gives up some expected gain to protect the downside.
     `min_prob_gain` (e.g. 0.8) keeps only plans that beat the current one in
     at least that share of draws (for Robyn: of models), then applies the
-    objective among them; a warning says so if no plan meets it. When
+    objective among them. If no plan found reaches it, the answer is the plan
+    with the best average gain, whatever the objective, and `warning` says so
+    with the highest share any plan found reaches: say that first. When
     `total_budget` isn't today's, the floor is judged after the change in
     spend (`scores.share_with_net_gain`), part of the extra money is left
     unspent if spending it all would miss the floor, and `net_warning` says

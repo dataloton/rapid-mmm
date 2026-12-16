@@ -407,9 +407,11 @@ rather than the point curve:
   `total_budget`, "beat" counts the change in spend: the plan has to leave
   more money than today's does. Part of a bigger budget can then stay
   unspent (`unallocated`), because spending it would take the plan under
-  the floor. If no plan reaches the floor, the result has a `warning` and
-  the closest plan found, which can have a lower average gain than a plan
-  further from the floor.
+  the floor. If no plan found reaches the floor, it is dropped: you get the
+  plan with the best average gain after the extra spend, with `"p10"` too.
+  `min_prob_gain_reached` is then false, and
+  the `warning` gives the highest share any plan found reaches
+  (`highest_probability_found`).
 
 The draw-based searches start from the better of the mean plan and current
 spend and move budget between pairs of channels in steps from 1/50 to 1/1000

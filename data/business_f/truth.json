@@ -1,0 +1,24 @@
+{
+  "note": "Business F: planted switch-off ROI (revenue lost if the channel is off for all 156 weeks, over its spend). The noise multiplies base and media together, so the measured contribution in the data matches these in expectation.",
+  "seed": 20261215,
+  "roi_switch_off": {
+    "tv": 2.6,
+    "olv": 1.9,
+    "search": 3.4,
+    "social": 1.6
+  },
+  "spend": {
+    "tv": 20369168.7,
+    "olv": 7534624.94,
+    "search": 8744880.38,
+    "social": 8261197.3
+  },
+  "media_share_of_revenue": 0.1616,
+  "adstock_decay": {
+    "tv": 0.55,
+    "olv": 0.35,
+    "search": 0.1,
+    "social": 0.25
+  },
+  "design": "independent flights per region and channel; search always on with varying level; no mediator; flights not timed to the season"
+}

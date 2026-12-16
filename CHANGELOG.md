@@ -24,6 +24,17 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **Sample business F.** Twelve regions, 156 weeks, four channels planned
+  so the data can tell them apart (`scripts/generate_business_f.py`, seed
+  20261215). Every data check passes. hb and PyMC-Marketing, fitted with a
+  12-week holdout, both pass health and the predictive check, and every
+  channel grades B (no experiment backing; social's ranges overlap by
+  less than half). Against the truth, TV, search and social are inside
+  both models' 90% ranges; online video comes in 12% (hb) and 15%
+  (PyMC-Marketing) low, the truth just above both ranges, because both
+  use the same short-carryover prior. The grades can't detect a bias
+  every engine shares; a geo test on online video would catch it. See
+  `docs/datasets/business_f.md`.
 - **The holdout's 90% predictive interval, and the predictive check that
   reads it.** The hb, PyMC-Marketing and Meridian exporters write each
   held-out week's 90% posterior predictive interval (`lower_90`,

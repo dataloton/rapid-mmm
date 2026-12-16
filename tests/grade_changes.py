@@ -1,8 +1,10 @@
-"""Businesses D's and E's committed grades (v0.10) against a fresh grading.
+"""Businesses D's and E's committed grades against a fresh grading.
 
-grades.json and grades_summary.md are historical records and aren't
-regenerated. Two v0.12 changes (both 2026-12-13) move what a fresh grading
-writes, and a fresh grading may differ from the records only as they say:
+Until 2026-12-15 grades.json and grades_summary.md were the v0.10 records,
+and a fresh grading could differ from them only as the v0.12 changes below
+said. On 2026-12-15 I regenerated them to the current code (the commit
+lists every difference), so a fresh grading must now equal them exactly.
+The changes' own properties are still checked on the fresh grading:
 
 1. A check that can't be done caps a grade where weak measured evidence
    would, and "set by" names it. On D and E the one such check that shows
@@ -26,7 +28,7 @@ writes, and a fresh grading may differ from the records only as they say:
    gains not_assessed["experiments"], saying where grading looked: D has
    none, E has one. Each channel's experiment reason stays as recorded.
 
-No grade may change, and any other difference, text included, fails.
+Any difference from the record, text included, fails.
 """
 
 from __future__ import annotations
@@ -40,8 +42,6 @@ PPC = "predictive check not assessed: the export has no holdout"
 GRADES = ("roi_grade", "curve_grade")
 
 D_LEFT_OUT = "meridian_plan_11c"
-D_POOL_ROWS = {("hb_plan", "tv"), ("pymc_plan", "tv")}      # plus every Meridian row
-D_TV_ACTION = ("run a test", "run flights in off-peak weeks, or run a test")
 
 
 def d_agreement_not_assessed() -> str:
@@ -95,40 +95,7 @@ def diff_paths(fresh, committed, path="$") -> dict[str, tuple]:
     return out
 
 
-def _strip(x, texts: set[str]):
-    """x without the documented new reasons: as list items, and as binding
-    entries whose reason is one of them."""
-    if isinstance(x, list):
-        return [_strip(i, texts) for i in x
-                if not (isinstance(i, str) and i in texts)
-                and not (isinstance(i, dict) and i.get("reason") in texts)]
-    if isinstance(x, dict):
-        return {k: _strip(v, texts) for k, v in x.items()}
-    return x
-
-
-def _d_pool_change(committed: dict) -> dict:
-    """The record with change 2 applied by hand."""
-    c = copy.deepcopy(committed)
-    rows = D_POOL_ROWS | {(D_LEFT_OUT, ch) for ch in c["models"][D_LEFT_OUT]["channels"]}
-    for m, ch in rows:
-        row = c["models"][m]["channels"][ch]
-        row["set_by"] = [s for s in row["set_by"] if s != "agreement"]
-        head = c["headline"][ch]
-        if m in head["set_by"]:                    # only models at the headline grade are listed
-            head["set_by"][m] = [s for s in head["set_by"][m] if s != "agreement"]
-        head["raise_grade"]["binding"] = [b for b in head["raise_grade"]["binding"]
-                                          if not (b["model"] == m and b["reason"] == "disagreement")]
-        row["components"].pop("agreement")
-    for m, mv in c["models"].items():              # two models compared instead of three
-        for row in mv["channels"].values():
-            row["components"].pop("agreement", None)
-    assert c["headline"]["tv"]["raise_grade"]["action"] == D_TV_ACTION[0]
-    c["headline"]["tv"]["raise_grade"]["action"] = D_TV_ACTION[1]
-    tv = next(r for r in c["raise_ranking"] if r["channel"] == "tv")
-    assert tv["action"] == D_TV_ACTION[0]
-    tv["action"] = D_TV_ACTION[1]
-    return c
+D_NO_EXPERIMENTS = "no experiments folder found (looked in data/business_d/experiments)"
 
 
 # The caps a row can list under "also_limited_by" (new in v0.12), with the
@@ -168,39 +135,26 @@ def check(name: str, fresh: dict, committed: dict) -> None:
                 if m == D_LEFT_OUT:
                     comp = row["components"]["agreement"]
                     assert comp["level"] is None and agree_na.endswith(comp["reason"]), (m, ch, comp)
-    texts = {PPC} | ({agree_na} if agree_na else set())
     for s in (s for mv in fresh["models"].values() for r in mv["channels"].values() for s in r["set_by"]):
         assert not s.startswith("convergence not assessed"), (name, s)
-    # Everything else exactly as recorded, after the documented changes.
-    expected = _d_pool_change(committed) if agree_na else committed
-    got = copy.deepcopy(_strip(fresh, texts))
-    for ch, h in got["headline"].items():                # the headline's are its models' rows'
+    for ch, h in fresh["headline"].items():              # the headline's are its models' rows'
         if "set_by" in h:
-            rows = {m: got["models"][m]["channels"][ch]["also_limited_by"] for m in h["set_by"]}
-            assert h.pop("also_limited_by") == rows, (name, ch)
-    for mv in got["models"].values():
-        for row in mv["channels"].values():
-            row.pop("also_limited_by")                     # checked above
-            if agree_na:
-                row["components"].pop("agreement")
+            rows = {m: fresh["models"][m]["channels"][ch]["also_limited_by"] for m in h["set_by"]}
+            assert h["also_limited_by"] == rows, (name, ch)
     if agree_na:
         hb_tv = fresh["models"]["hb_plan"]["channels"]["tv"]["components"]["agreement"]
         assert (hb_tv["level"], hb_tv["value"]["models"]) == ("A", ["hb_plan", "pymc_plan"]), hb_tv
-    # Change 4 (v0.12 sweep, 2026-12-14): health gains "unknown" (False for
-    # every graded model), and an MCMC export with no bulk ESS gains an
-    # "Effective sample size" check held at REVIEW (not assessed). Nothing
-    # else in the health block may move: status and verdict stay as recorded.
-    for m, mv in got["models"].items():
-        h, rec = mv["health"], expected["models"][m]["health"]
-        assert h.pop("unknown") is False, (name, m)
-        if rec.get("min_ess_bulk") is None and "Effective sample size" not in rec["checks"]:
-            assert h["checks"].pop("Effective sample size") == "REVIEW", (name, m)
+    for m, mv in fresh["models"].items():                # change 4: no model's health is unknown
+        assert mv["health"]["unknown"] is False, (name, m)
     # Change 5 (v0.12 audit, 2026-12-15): no registry is said, not silent.
-    na = got["not_assessed"].pop("experiments", None)
+    got = copy.deepcopy(fresh)
+    na = got["not_assessed"].get("experiments")
     assert (na is None) == (name == "business_e"), (name, na)
     if na is not None:      # repository-relative, or the last two folders of a copy elsewhere
-        assert na in ("no experiments folder found (looked in data/business_d/experiments)",
-                      "no experiments folder found (looked in .../business_d/experiments)"), na
-    diffs = diff_paths(got, expected)
-    assert not diffs, (f"{name}'s grades differ from the record beyond the 2026-12-13 changes: "
-                       f"{sorted(diffs)[:5]}")
+        assert na in (D_NO_EXPERIMENTS, D_NO_EXPERIMENTS.replace("data/", ".../")), na
+        got["not_assessed"]["experiments"] = D_NO_EXPERIMENTS
+    # Since 2026-12-15 the records are regenerated to the current code (the
+    # commit that did it lists every difference), so everything else must
+    # equal them exactly.
+    diffs = diff_paths(got, committed)
+    assert not diffs, f"{name}'s grades differ from the record: {sorted(diffs)[:5]}"

@@ -409,9 +409,13 @@ def test_a_grade_with_two_caps_shows_what_sets_it_and_what_also_limits_it(node, 
         table = " ".join(got["tabs"]["channels"]["collapsed"])
         assert f"ROI grade C; curve grade C; {want}; to raise it: run a test" in table
         assert f"Curve grade C, {want}." in got["tabs"]["curves"]["visible"]
-    # Without a secondary cap, neither line appears (the page as before).
+    # Without a secondary cap the line doesn't appear. E's regenerated record
+    # (2026-12-15) has secondary caps on some channels, not on TV.
     plain = build_payload(run_e.models, run_e.labels, run_e)
-    assert all(c["also_text"] is None for c in plain["grades"]["channels"].values())
+    capped = {ch for ch, h in run_e.grades["headline"].items() if any((h.get("also_limited_by") or {}).values())}
+    assert "tv" not in capped and capped
+    for ch, c in plain["grades"]["channels"].items():
+        assert (c["also_text"] is None) == (ch not in capped), ch
 
 
 def test_the_evidence_column_keeps_a_readable_width_on_a_phone(page_e, run_e):

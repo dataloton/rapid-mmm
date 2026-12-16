@@ -8,16 +8,16 @@ The lowest grade over the models that pass health (hb_fit, pymc_likelihood, meri
 
 | Channel | ROI grade | Curve grade | Set by | What would raise it |
 |---|---|---|---|---|
-| tv | C | C | agreement; identifiability; kb | run a test; not mapped: identifiability's data part |
-| olv | C | C | agreement; identifiability; kb | run a test; not mapped: identifiability's data part |
-| streaming_video | C | C | agreement; identifiability; kb | run a test; not mapped: identifiability's data part |
-| social | D | D | identifiability | more spend variation, or run a test |
-| search | D | D | identifiability | more spend variation, or run a test |
-| pmax | D | D | identifiability | more spend variation, or run a test |
-| display_programmatic | C | C | agreement; identifiability; kb | run a test; not mapped: identifiability's data part |
-| radio_print | C | C | kb | run flights in off-peak weeks, or run a test |
-| ooh_dooh | C | C | agreement; identifiability | run a test; not mapped: identifiability's data part |
-| crm | D | D | identifiability | more spend variation, or run a test |
+| tv | C | C | agreement; identifiability; kb; predictive check not assessed: the export has no holdout | run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout |
+| olv | C | C | agreement; identifiability; kb; predictive check not assessed: the export has no holdout (also limited by: no experiment backing) | run a test; not mapped: predictive check not assessed: the export has no holdout, identifiability's data part |
+| streaming_video | C | C | agreement; identifiability; kb; predictive check not assessed: the export has no holdout (also limited by: no experiment backing) | run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout |
+| social | D | D | identifiability (also limited by: a shared blind spot; no experiment backing; predictive check not assessed: the export has no holdout) | more spend variation, or run a test |
+| search | D | D | identifiability (also limited by: no experiment backing; predictive check not assessed: the export has no holdout) | more spend variation, or run a test |
+| pmax | D | D | identifiability (also limited by: a shared blind spot; no experiment backing; predictive check not assessed: the export has no holdout) | more spend variation, or run a test |
+| display_programmatic | C | C | agreement; identifiability; kb; predictive check not assessed: the export has no holdout (also limited by: no experiment backing) | run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout |
+| radio_print | C | C | kb; predictive check not assessed: the export has no holdout (also limited by: no experiment backing) | run flights in off-peak weeks, or run a test; not mapped: predictive check not assessed: the export has no holdout |
+| ooh_dooh | C | C | agreement; identifiability; predictive check not assessed: the export has no holdout (also limited by: no experiment backing) | run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout |
+| crm | D | D | identifiability (also limited by: a shared blind spot; no experiment backing; predictive check not assessed: the export has no holdout) | more spend variation, or run a test |
 
 "borderline X/Y": the grade is X but holds in fewer than 80% of 1,000 bootstrap resamples of the contraction; Y is the most frequent alternative.
 
@@ -25,15 +25,15 @@ The lowest grade over the models that pass health (hb_fit, pymc_likelihood, meri
 
 Channels by share of media spend, largest first.
 
-1. **streaming_video** (20% of spend, grade C): run a test; not mapped: identifiability's data part
-2. **tv** (14% of spend, grade C): run a test; not mapped: identifiability's data part
+1. **streaming_video** (20% of spend, grade C): run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout
+2. **tv** (14% of spend, grade C): run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout
 3. **pmax** (13% of spend, grade D): more spend variation, or run a test
-4. **display_programmatic** (11% of spend, grade C): run a test; not mapped: identifiability's data part
+4. **display_programmatic** (11% of spend, grade C): run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout
 5. **search** (10% of spend, grade D): more spend variation, or run a test
 6. **social** (9% of spend, grade D): more spend variation, or run a test
-7. **ooh_dooh** (9% of spend, grade C): run a test; not mapped: identifiability's data part
-8. **olv** (8% of spend, grade C): run a test; not mapped: identifiability's data part
-9. **radio_print** (4% of spend, grade C): run flights in off-peak weeks, or run a test
+7. **ooh_dooh** (9% of spend, grade C): run a test; not mapped: identifiability's data part, predictive check not assessed: the export has no holdout
+8. **olv** (8% of spend, grade C): run a test; not mapped: predictive check not assessed: the export has no holdout, identifiability's data part
+9. **radio_print** (4% of spend, grade C): run flights in off-peak weeks, or run a test; not mapped: predictive check not assessed: the export has no holdout
 10. **crm** (2% of spend, grade D): more spend variation, or run a test
 
 ## Models left out of the headline (failed health)

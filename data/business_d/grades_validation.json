@@ -21,13 +21,13 @@
    "coverage_cd": 0.7058823529411765,
    "median_rel_error_ab": null,
    "median_rel_error_cd": 0.39640233868259844,
-   "coverage_cd_switch_off": 0.45098039215686275,
+   "coverage_cd_switch_off": 0.43137254901960786,
    "coverage_ab_switch_off": null,
    "coverage_cd_against": "true direct ROI (coverage_cd) and true switch-off ROI (coverage_cd_switch_off); the intervals are switch-off ROI"
   },
   "3_e_tv_and_d_search_at_most_c": {
    "passed": true,
-   "business_e_tv": "D",
+   "business_e_tv": "C",
    "business_d_search": "C"
   },
   "4_planted_cases": {
@@ -123,18 +123,19 @@
    "binding": {
     "hb_plan": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
@@ -153,17 +154,20 @@
     "hb_plan": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
@@ -182,17 +186,21 @@
     "hb_plan": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
@@ -209,13 +217,16 @@
    "curve": "C",
    "binding": {
     "hb_plan": [
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
-     "agreement"
+     "agreement",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
-     "agreement"
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
@@ -251,17 +262,21 @@
     "hb_plan": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
      "kb",
-     "a shared blind spot"
+     "a shared blind spot",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {
@@ -280,17 +295,20 @@
     "hb_plan": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "pymc_plan": [
      "identifiability",
      "agreement",
-     "kb"
+     "kb",
+     "predictive check not assessed: the export has no holdout"
     ],
     "meridian_plan_11c": [
      "identifiability",
-     "agreement",
-     "kb"
+     "kb",
+     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "predictive check not assessed: the export has no holdout"
     ]
    },
    "estimates": {

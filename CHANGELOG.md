@@ -280,6 +280,11 @@ have the details. All data in the repo is synthetic.
   aside, including planned tests and factorials the grades never read.
   A test is now "used" only when the grades gave it a level; the others
   are "not used", with the reason.
+- **The register called a test calibration refused evidence, with nothing
+  more.** A test that calibration refused, and no model was calibrated on,
+  now reads as a check on the models only. Grading marks such a test
+  (`calibration_refused` on its record row), and every Meridian refusal
+  note now names its test, as the other engines' notes already did.
 - **A re-export could keep another fit's data.** Re-exporting a saved
   model into a folder kept the previous export's calibration record, data
   fingerprint and spend range whatever fit it came from, and any curve

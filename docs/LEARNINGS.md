@@ -234,6 +234,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-15 · v0.12 · A footnote about how every test was read is a claim about the records: count it from them (A15 said two methods; business E's records name one). [→](learnings/report.md#a-footnote-about-every-test-counts-the-records)
 - 2026-12-15 · v0.12 · Test the report on records each writer produces, not only the committed ones: the analysis tool writes no `lift.pct`, so its tests showed no lift and the region page raised KeyError; one helper (`business.shown_lift`) shows a percentage or the lift in money. [→](learnings/report.md#test-the-report-on-every-writers-records)
 - 2026-12-15 · v0.12 · "Used as evidence" is read from the grades (a test whose experiment part got a level), never assumed for every record not set aside; planned, factorial and unreadable tests are "not used", with the reason. [→](learnings/report.md#used-as-evidence-comes-from-the-grades)
+- 2026-12-16 · v0.12 · Grading still compares a test calibration refused, so "used in the grades" isn't "calibrated on": a refusal note must start "experiment <id>" (Meridian's history errors didn't), grading marks `calibration_refused`, the register says "a check only". [→](learnings/report.md#a-test-calibration-refused-is-a-check-not-calibration)
 
 ## Tooling
 

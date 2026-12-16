@@ -414,3 +414,25 @@ level).
 
 Tests: `test_a_test_the_grades_didnt_use_isnt_called_evidence` in
 `tests/test_report_register.py` fails on the earlier code.
+
+## A test calibration refused is a check, not calibration
+
+*2026-12-16, v0.12.* Grading compares every registered single-channel test
+not set aside with each model, whether or not calibration used it. A test
+calibration refused (methods disagree, one method, no region history, a
+ratio positive on too few draws) therefore got a level, and the register
+said "Used as evidence in the grades", which reads as if a model was
+calibrated on it.
+
+Calibration records each refusal as a note in `calibration_experiments`.
+The notes from `registry.matching` and the converted prior start
+"experiment <id>"; Meridian's data-history errors didn't, so
+`calibrate.refusal_note` now adds the id. `grading.refused_in_calibration`
+reads the ids (never one the fit used), and a record row carries
+`calibration_refused: true` only when refused, so earlier grades files
+stay as written. When no model was calibrated on a refused test, the
+register says it was used in the grades as a check on the models only.
+No committed business has such a test (E's refused tests are set aside in
+the registry), so no committed output changes.
+
+Tests: `tests/test_calibration_refused.py` fails on the earlier code.

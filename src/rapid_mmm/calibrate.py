@@ -245,6 +245,14 @@ def model_measures(engine: str, config: Mapping) -> dict:
             "source": source}
 
 
+def refusal_note(test_id: str, e: Exception) -> str:
+    """A refusal is a one-line note: what happened and why, starting
+    "experiment <id>" so grading can tell which test was refused (v0.12:
+    the data-history errors didn't name it)."""
+    text = f"{e.what} {e.why}" if isinstance(e, UserFacingError) else str(e)
+    return text if text.startswith(f"experiment {test_id}") else f"experiment {test_id}: {text}"
+
+
 def calibration_requested(config: Mapping) -> bool:
     """A config asks for calibration when it names a ``calibration_method``
     or sets ``experiments`` itself (a folder, or ``"auto"`` written out). A
@@ -409,8 +417,7 @@ def _pull_converted(config: dict, records: list[dict], *, config_dir: Path, chan
                                         seed=int(config.get("calibration_seed", 0)),
                                         family=family)
         except ValueError as e:
-            # A refusal is a one-line note: what happened and why.
-            notes.append(f"{e.what} {e.why}" if isinstance(e, UserFacingError) else str(e))
+            notes.append(refusal_note(rec["id"], e))
             continue
         conv.append(c)
         priors.append(converted_prior.calibration_entry(c))

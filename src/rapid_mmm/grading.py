@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
 from pathlib import Path
 from typing import Mapping
 
@@ -213,6 +214,19 @@ def prior_part(results, model_info: Mapping, ch: str, *, robyn: bool = False,
     return out
 
 
+_NOTE_TEST = re.compile(r"^experiment ([^\s:(]+)")
+
+
+def refused_in_calibration(model_info: Mapping) -> set[str]:
+    """The registry tests the fit's calibration matched but didn't use: each
+    refusal note starts "experiment <id>" (calibrate.refusal_note and
+    registry.matching). Tests it used are never in the set."""
+    cal = calibration_record(model_info)
+    used = {u.get("id") for u in cal.get("used") or []}
+    found = {m.group(1) for n in cal.get("notes") or [] if (m := _NOTE_TEST.match(str(n)))}
+    return found - used
+
+
 def calibration_record(model_info: Mapping) -> dict:
     """The fit's registry calibration record. When a re-export couldn't
     carry it (``calibration_unknown``), the replaced export's record: the
@@ -246,6 +260,7 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
                                                  if excluded else "")
         return _comp(None, why), False
     used = {u.get("id") for u in calibration_record(model_info).get("used") or []}
+    refused = refused_in_calibration(model_info)
     rows, level, contradicted = [], None, False
     for rec in recs:
         chk = checks.get(rec["id"], {})
@@ -266,6 +281,8 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
                      "predicted_q05_q95": [grades._quantile(pred, 0.05), grades._quantile(pred, 0.95)],
                      "difference_90": test["interval"], "contradicts": test["contradicts"],
                      "used_in_calibration": rec["id"] in used})
+        if rec["id"] in refused:        # only when refused, so older grades files stay as written
+            rows[-1]["calibration_refused"] = True
         level = grades.worst([level, lv]) if lv else level
     if level is None:
         reasons = "; ".join(r.get("reason") or "a flagged readout outside the prediction can't contradict"

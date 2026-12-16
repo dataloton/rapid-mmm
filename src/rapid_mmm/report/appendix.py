@@ -1394,13 +1394,17 @@ def creative_returns(f: Facts) -> Slide:
                  banner=ILLUSTRATIVE_CREATIVE)
 
 
+USED_AS_CHECK = ("Used in the grades only as a check on the models. Calibration refused it, "
+                 "so no model was calibrated on it.")
+
+
 def register_entries(experiments: list[dict], readout_checks: dict | None,
                      grades: dict | None, currency: str | None = None) -> list[dict]:
     """The experiments register, one entry per registry record by start date:
     used as evidence or set aside, and why. Shared by A15 and the
     dashboard's Experiments tab, so both say the same."""
     rc = (readout_checks or {}).get("tests") or {}
-    flag, graded = {}, set()
+    flag, graded, calibrated, refused = {}, set(), set(), set()
     for m in ((grades or {}).get("models") or {}).values():
         for ch in (m.get("channels") or {}).values():
             e = (ch.get("components") or {}).get("experiment") or {}
@@ -1408,6 +1412,10 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
                 flag[r["id"]] = r.get("readout_check")
                 if r.get("level"):          # the grades gave it an experiment level
                     graded.add(r["id"])
+                if r.get("used_in_calibration"):
+                    calibrated.add(r["id"])
+                if r.get("calibration_refused"):
+                    refused.add(r["id"])
     out = []
     for r in sorted(experiments, key=lambda r: r.get("start_date", "")):
         lp = shown_lift(r, currency)
@@ -1428,7 +1436,10 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
             why = "Not graded: this report has no evidence grades yet, so the test isn't used as evidence."
         elif r["id"] in graded:
             used = True
-            why = "Used as evidence in the grades."
+            # v0.12: a test calibration refused (and no model was calibrated
+            # on) said only "Used as evidence in the grades".
+            why = (USED_AS_CHECK if r["id"] in refused - calibrated
+                   else "Used as evidence in the grades.")
             if flag.get(r["id"]) in ("warn", "fail"):
                 why += " Its readout is flagged for review, so it holds the channel's grade down."
         else:

@@ -80,6 +80,26 @@ xfail in `test_hb_fit.py` came off and passes).
   can't be re-exported, so it stays the v0.9 export, labelled in
   `docs/engines.md` and the CHANGELOG.
 
+## Every export covers the whole period, holdout included
+
+*2026-12-19, v0.12. Supersedes the section above.* The 2026-12-10 fix
+rested on "every other engine's export covers its training weeks". That
+held for none that exports a holdout fit: PyMC-Marketing exports a fit on
+every week (documented, to match Meridian's period). On business F, hb's
+export covered 144 weeks and PyMC-Marketing's 156, and the README's
+"\$50k from TV to search" came back "not comparable".
+
+`export_common.export_weeks` is now the one rule: the whole analysis
+period. hb's `export_weeks` calls it; its held-out weeks are out-of-sample
+for hb, which `docs/engines.md` says. What the earlier fix protected stays:
+every sum in `hb_export.extract` (outcome, contributions, curves, spend)
+uses the one mask, and `test_hb_fit.py` now also checks each channel's
+exported spend against the data over the exported weeks.
+
+Business F's hb fit was re-exported from its saved model (no refit): its
+ROIs moved by under 1%, every grade and the predictive check stayed the
+same, and the scenario became comparable (both models gain).
+
 ## Robyn 3.12.1 can't predict outside its window
 
 *2026-12-10, v0.10.0; moved to v0.11.* Probe of the installed package

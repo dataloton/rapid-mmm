@@ -32,6 +32,11 @@ the data's last date; I set the end to 2025-12-22, the last week. The
 holdout is the same 12 weeks either way (the backtesting design's 13 would
 start on 2025-09-29); nothing else in the configs changed.
 
+Both exports cover all 156 weeks, holdout included. Until 2026-12-19
+hb's covered its 144 training weeks, so budget questions across the two
+weren't comparable; I re-exported it from the saved model (no refit), and
+its ROIs moved by under 1% (TV 2.656 → 2.641). The grades didn't change.
+
 | | hb | PyMC-Marketing |
 |---|---|---|
 | Health | PASS (R-hat 1.0088, 0 divergences, bulk ESS 599) | PASS (R-hat 1.0069, 0 divergences, bulk ESS 1,098) |
@@ -53,8 +58,8 @@ of the narrower one: "inconclusive" (B) under Amendment B, also B.
 I checked the ranges against `truth.json` by hand; grading never reads it.
 The 90% ranges for TV, search and social contain the true switch-off ROI
 in both models. Online video's don't: the truth is 1.90, and the models
-put it at 1.68 (hb, range to 1.875) and 1.61 (PyMC-Marketing, range to
-1.814), 12% and 15% low. Both configs give online video the same
+put it at 1.68 (hb, range to 1.879) and 1.61 (PyMC-Marketing, range to
+1.814), 11% and 15% low. Both configs give online video the same
 short-carryover prior, Beta(1, 8.4) (mean 0.11), so both miss the same
 way. Grades can't detect a bias every engine shares: the two models agree
 closely, and agreement is all the grades can see. A geo test on online

@@ -30,7 +30,7 @@ have the details. All data in the repo is synthetic.
   12-week holdout, both pass health and the predictive check, and every
   channel grades B (no experiment backing; social's ranges overlap by
   less than half). Against the truth, TV, search and social are inside
-  both models' 90% ranges; online video comes in 12% (hb) and 15%
+  both models' 90% ranges; online video comes in 11% (hb) and 15%
   (PyMC-Marketing) low, the truth just above both ranges, because both
   use the same short-carryover prior. The grades can't detect a bias
   every engine shares; a geo test on online video would catch it. See
@@ -162,6 +162,15 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **With a holdout, every export covers the same weeks: the whole
+  analysis period (2026-12-19).** hb's export left the held-out weeks out
+  while PyMC-Marketing's covered every week, so business F's two models
+  covered different periods and a budget question like "\$50k from TV to
+  search" came back "not comparable". hb now follows the shared rule
+  (`export_common.export_weeks`); its held-out weeks are out-of-sample for
+  hb. Business F's hb export was re-exported from its saved model: its
+  ROIs move by under 1%, its grades stay B, and the scenario now compares
+  (both models gain revenue).
 - **Two grading rules amended (2026-12-15).** The predictive check's
   WMAPE part now also passes when holdout WMAPE is at most 5%: a ratio
   alone failed excellent forecasts after a very close in-sample fit. The

@@ -62,10 +62,10 @@
      "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 1.6804,
+     "roi": 1.6837,
      "roi_ci": [
-      1.5260634209740898,
-      1.874622655940096
+      1.527220672740613,
+      1.8794546140255521
      ],
      "components": {
       "convergence": {
@@ -85,13 +85,13 @@
         "data_part": "A",
         "prior_part": {
          "level": "A",
-         "contraction": 0.9359,
+         "contraction": 0.9357,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.20825635441371534,
-          5.1420856049415935
+          0.20885644449277654,
+          5.144765920187263
          ],
-         "posterior_median": 1.6804256577151018,
+         "posterior_median": 1.6835667661912843,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
@@ -107,7 +107,7 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 83% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 82% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
@@ -116,7 +116,7 @@
          "pymc_fit"
         ],
         "relative_widths": {
-         "hb_fit": 0.2074,
+         "hb_fit": 0.2092,
          "pymc_fit": 0.2177
         }
        }
@@ -154,10 +154,10 @@
      "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 3.4862,
+     "roi": 3.4924,
      "roi_ci": [
-      3.001666400901171,
-      4.0434145765750324
+      3.0057456684318873,
+      4.052664076345548
      ],
      "components": {
       "convergence": {
@@ -177,13 +177,13 @@
         "data_part": "A",
         "prior_part": {
          "level": "A",
-         "contraction": 0.8997,
+         "contraction": 0.8991,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.23851714458630324,
-          4.657378251263545
+          0.23991320856752532,
+          4.687155124471235
          ],
-         "posterior_median": 3.47741062871817,
+         "posterior_median": 3.4833688643377414,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
@@ -199,7 +199,7 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 71% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
@@ -208,7 +208,7 @@
          "pymc_fit"
         ],
         "relative_widths": {
-         "hb_fit": 0.2988,
+         "hb_fit": 0.2998,
          "pymc_fit": 0.2666
         }
        }
@@ -247,10 +247,10 @@
      "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 1.4768,
+     "roi": 1.4714,
      "roi_ci": [
-      1.2760719596505108,
-      1.6397056713455014
+      1.272061943685209,
+      1.634218364479081
      ],
      "components": {
       "convergence": {
@@ -270,13 +270,13 @@
         "data_part": "A",
         "prior_part": {
          "level": "A",
-         "contraction": 0.9193,
+         "contraction": 0.9194,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.2500395446093432,
-          5.240811914122595
+          0.24912049061944086,
+          5.231062415497567
          ],
-         "posterior_median": 1.4833537473617127,
+         "posterior_median": 1.4788643232682508,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
@@ -292,7 +292,7 @@
       },
       "agreement": {
        "level": "B",
-       "reason": "ROI intervals overlap by 43% of the narrower one (less than 50%).",
+       "reason": "ROI intervals overlap by 42% of the narrower one (less than 50%).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -301,7 +301,7 @@
          "pymc_fit"
         ],
         "relative_widths": {
-         "hb_fit": 0.2462,
+         "hb_fit": 0.2461,
          "pymc_fit": 0.2302
         }
        }
@@ -339,10 +339,10 @@
      "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
-     "roi": 2.6565,
+     "roi": 2.6409,
      "roi_ci": [
-      2.5661868652252515,
-      2.7414889437110386
+      2.551767695447974,
+      2.72578111820857
      ],
      "components": {
       "convergence": {
@@ -365,10 +365,10 @@
          "contraction": 0.9788,
          "prior_width_from": "1000 prior draws",
          "prior_90": [
-          0.26322492242322565,
-          5.564197488291506
+          0.2616836820424586,
+          5.549467159418979
          ],
-         "posterior_median": 2.6570099874657296,
+         "posterior_median": 2.641563097611833,
          "posterior_draws": 1000,
          "prior_draws": 1000,
          "bootstrap": {
@@ -384,7 +384,7 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 87% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 78% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
@@ -393,7 +393,7 @@
          "pymc_fit"
         ],
         "relative_widths": {
-         "hb_fit": 0.066,
+         "hb_fit": 0.0659,
          "pymc_fit": 0.0674
         }
        }
@@ -515,7 +515,7 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 87% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 78% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
@@ -524,7 +524,7 @@
          "pymc_fit"
         ],
         "relative_widths": {
-         "hb_fit": 0.066,
+         "hb_fit": 0.0659,
          "pymc_fit": 0.0674
         }
        }
@@ -607,7 +607,7 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 83% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 82% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
@@ -616,7 +616,7 @@
          "pymc_fit"
         ],
         "relative_widths": {
-         "hb_fit": 0.2074,
+         "hb_fit": 0.2092,
          "pymc_fit": 0.2177
         }
        }
@@ -699,7 +699,7 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 72% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 71% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
@@ -708,7 +708,7 @@
          "pymc_fit"
         ],
         "relative_widths": {
-         "hb_fit": 0.2988,
+         "hb_fit": 0.2998,
          "pymc_fit": 0.2666
         }
        }
@@ -792,7 +792,7 @@
       },
       "agreement": {
        "level": "B",
-       "reason": "ROI intervals overlap by 43% of the narrower one (less than 50%).",
+       "reason": "ROI intervals overlap by 42% of the narrower one (less than 50%).",
        "value": {
         "verdict": "inconclusive",
         "outlier": null,
@@ -801,7 +801,7 @@
          "pymc_fit"
         ],
         "relative_widths": {
-         "hb_fit": 0.2462,
+         "hb_fit": 0.2461,
          "pymc_fit": 0.2302
         }
        }
@@ -1036,21 +1036,21 @@
  "raise_ranking": [
   {
    "channel": "tv",
-   "spend_share": 0.4506,
+   "spend_share": 0.4536,
    "roi_grade": "B",
    "action": "run a test",
    "unmapped": []
   },
   {
    "channel": "search",
-   "spend_share": 0.1978,
+   "spend_share": 0.1947,
    "roi_grade": "B",
    "action": "run a test",
    "unmapped": []
   },
   {
    "channel": "social",
-   "spend_share": 0.182,
+   "spend_share": 0.184,
    "roi_grade": "B",
    "action": "run a test",
    "unmapped": [
@@ -1059,7 +1059,7 @@
   },
   {
    "channel": "olv",
-   "spend_share": 0.1697,
+   "spend_share": 0.1678,
    "roi_grade": "B",
    "action": "run a test",
    "unmapped": []

@@ -80,6 +80,21 @@ def parse_holdout(cfg: dict | None) -> dict | None:
                    "or remove the holdout block."))
 
 
+def export_weeks(period):
+    """The weeks an export's totals, ROI, contributions and curves cover,
+    for every engine: the whole analysis period (a boolean mask over the
+    data's weeks), held-out weeks included (2026-12-19), so two engines
+    with the same holdout cover the same weeks and their budgets compare.
+    Return and spend are summed over this one mask, so ROI keeps them on
+    the same weeks.
+
+    PyMC-Marketing already exports a fit on every week; hb fits without the
+    held-out weeks, so in its export they are out-of-sample for hb."""
+    import numpy as np
+
+    return np.asarray(period, bool).copy()
+
+
 def fit_stats(y, yhat) -> dict:
     """R², MAPE and wMAPE of ``yhat`` against ``y``, in plain Python: the
     same definitions every exporter and the benchmark use, so holdout

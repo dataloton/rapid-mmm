@@ -276,5 +276,5 @@ def test_needs_two_models(samples):
 def test_compare_tool():
     from rapid_mmm import server
 
-    out = server.compare_models(models=["pymc", "meridian"])
-    assert [m["model"] for m in out["models"]] == ["pymc", "meridian"]
+    out = server.compare_models(models=["pymc_fit", "hb_fit"])        # the default sample, business F
+    assert [m["model"] for m in out["models"]] == ["pymc_fit", "hb_fit"]

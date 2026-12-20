@@ -109,9 +109,9 @@ def test_design_spend_change_refuses_what_it_cant_read(value, needle):
 
 
 def test_the_mcp_tools_read_it_the_same_way():
-    plan = server.optimize_budget(max_change_pct=30, model="meridian")
+    plan = server.optimize_budget(max_change_pct=30, model="hb_fit")      # the default sample, business F
     assert plan["optimizer"]["max_change"]["share"] == 0.3
     with pytest.raises(UserFacingError, match="1% or 100%"):
-        server.optimize_budget(max_change_pct=1, model="meridian")
+        server.optimize_budget(max_change_pct=1, model="hb_fit")
     cmp = server.compare_models(max_change_pct=30)
     assert cmp["optimizer"]["max_change"]["share"] == 0.3

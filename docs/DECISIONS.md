@@ -900,6 +900,14 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Why:** sample A's three models were generated to illustrate one story, not fitted on data, and 0.11's comparison didn't say so. Business C's were fitted on one data file, checked by fingerprint.
 - **Rejected:** shipping C with the v0.8 hb fit (fails health); truth.json, saved models and run records in the package.
 - **Where:** `models.DEFAULT_DATA_DIR`, `models.SAMPLE_A_DIR`, `server.DEFAULT_SAMPLE_NOTE`, `server.grade_models`, `registry.registry_dir`, pyproject force-include; `tests/test_default_sample.py`; the CHANGELOG correction.
+- **Changed 2026-12-19:** the default is business F; see the next entry. Business C stays packaged, as the messy-data example.
+
+### Business F is the default sample; business C is the messy-data example (2026-12-19)
+- **Decision:** with no configuration, the server, `rapid-mmm sample` and `rapid-mmm start` load business F's hb and PyMC-Marketing fits (the same 156 weeks since the same-weeks change), packaged with their configs, diagnosis config, grading.json, grades and a report run. Its note says plainly what F is (made up, Canadian, 4 channels, 12 regions, 156 weeks), that both models are healthy, that every channel is graded B, and that online video is likely understated in both. Business C stays packaged and loads through `MMM_DATA_DIR` (`models.BUSINESS_C_DIR`); sample A too.
+- **Why:** C's four models are each "Usable with caution", so the first look was a lesson in caution. F's two pass health and agree, and the README's own question (\$50k from TV to search) gets an answer both models back: +22,282 to +28,171, every range above zero.
+- **The price:** the default shows two engines, not four, and agreement between them. Online video's shared short-carryover prior is the bias two agreeing models can't show, so the note names it.
+- **Rejected:** dropping C from the package (sample A's test designs read C's weekly data, and C is the example with four engines that disagree); switching before the exports covered the same weeks (budget answers read "not comparable").
+- **Where:** `models.DEFAULT_DATA_DIR`, `models.BUSINESS_C_DIR`, `cli/sample.py`, `server.DEFAULT_SAMPLE_NOTE` and `SHORT_SAMPLE_NOTE`, pyproject force-include and sdist list, `data/business_f/workspace.json` and `report_2026-12-19.json`; `tests/test_default_sample.py`.
 
 ### The hb fit command checks its extra at the start of the fit (2026-12-13)
 - **Decision:** `rapid-mmm-fit-hb` runs the checkout guard and the data-readiness gate (which checks its own extra) before checking the hb extra, and checks it at the start of `fit()`, before the config is parsed or PyMC loads.

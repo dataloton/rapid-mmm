@@ -1,6 +1,6 @@
 """`rapid-mmm sample` and `rapid-mmm start`.
 
-sample shows the bundled sample (business C): its four engines compared
+sample shows the bundled sample (business F): its two engines compared
 channel by channel, and its evidence grades. Nothing is fitted: no engine
 is imported. start runs doctor, then sample, then says what to do next:
 connect an AI app, or set up your own data.
@@ -61,24 +61,26 @@ def no_grading(monkeypatch):
         {"headline": {"tv": {"roi_grade": "D", "curve_grade": "D"}},
          "where_to_start": [{"channel": "tv", "spend_share": 0.37, "roi_grade": "D",
                              "action": "run a test"}],
-         "healthy_models": ["meridian"]}, Path(errors.user_data_dir()) / "business_c" / "grades_output"))
+         "healthy_models": ["hb_fit"]}, Path(errors.user_data_dir()) / "business_f" / "grades_output"))
 
 
 def test_sample_shows_each_models_roi_as_the_comparison_tool_gives_it(shown):
     assert shown["code"] == 0
     models = ModelSet.load(read_models_json(DEFAULT_DATA_DIR / "models.json"))
     want = compare_models({n: models.get(n) for n in models.names})
-    assert [m["model"] for m in want["models"]] == ["meridian", "pymc", "robyn", "hb"]
+    assert [m["model"] for m in want["models"]] == ["hb_fit", "pymc_fit"]
     for row in want["channels"]:
         for name, m in row["models"].items():
             line = f"{name:<9} {m['roi']:.2f}  ({m['roi_ci'][0]:.2f} to {m['roi_ci'][1]:.2f})"
             assert line in shown["out"], line
     assert want["summary"] in shown["out"]
-    assert "Usable with caution" in shown["out"]
+    assert "Healthy" in shown["out"] and "Usable with caution" not in shown["out"]
+    assert "Robyn" not in shown["out"]               # no Robyn model, so no Robyn wording
 
 
 def test_sample_says_what_it_is_and_that_nothing_is_fitted(shown):
-    assert "business C" in shown["out"] and "made-up" in shown["out"]
+    assert "business F" in shown["out"] and "made-up Canadian business" in shown["out"]
+    assert "4 channels, 12 regions, 156 weeks" in shown["out"]
     assert "Nothing is fitted" in shown["out"]
     assert not [m for m in shown["loaded"] if m.split(".")[0] in ENGINE_MODULES]
 
@@ -107,7 +109,7 @@ def test_without_the_data_extra_the_comparison_still_shows_and_the_grades_say_wh
     for command in ("sample", "start"):
         code, out = call(command)
         assert code in (0, 1), out                       # start's status is doctor's, never the grades'
-        assert "meridian" in out and "ROI by channel" in out
+        assert "hb_fit" in out and "ROI by channel" in out
         # After the comparison, the three parts, in order, with this install's own command.
         after = out[out.index("ROI by channel"):]
         what, why, do = (after.index(label) for label in ("What happened:", "Why:", "What to do:"))

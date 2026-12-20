@@ -21,11 +21,11 @@ import pytest
 
 from rapid_mmm import errors
 from rapid_mmm.geo_data import GeoPanel, load_workspace_panel
-from rapid_mmm.models import DEFAULT_DATA_DIR
+from rapid_mmm.models import BUSINESS_C_DIR
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEND = {"tv": "tv_spend", "search": "search_spend", "social": "social_spend"}
-CLEAN = DEFAULT_DATA_DIR / "weekly.csv"
+CLEAN = BUSINESS_C_DIR / "weekly.csv"
 
 
 @pytest.fixture(scope="module")

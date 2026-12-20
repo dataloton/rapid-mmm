@@ -59,7 +59,7 @@ def test_bad_mmm_models(bad):
 
 def test_unknown_model_and_missing_folder(tmp_path):
     ms = ModelSet.from_env({})
-    with pytest.raises(KeyError, match="Loaded models: meridian, pymc, robyn"):
+    with pytest.raises(KeyError, match="Loaded models: hb_fit, pymc_fit"):     # the default sample, business F
         ms.get("lightweight")
     with pytest.raises(FileNotFoundError, match="model 'gone'"):
         ModelSet.from_env({"MMM_MODELS": f"gone={tmp_path / 'nope'}"})

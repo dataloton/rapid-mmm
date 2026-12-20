@@ -83,8 +83,8 @@ def registry_dir(env: Mapping[str, str] | None = None, workspace: Path | None = 
         from .errors import user_data_dir
         from .models import PACKAGED_SAMPLES
         # One registry per packaged sample, so records never mix: sample A
-        # keeps 0.11's folder, business C (the default from v0.12) gets
-        # business_c/experiments beside it.
+        # keeps 0.11's folder, and each business inside it (F, the default
+        # from v0.12, and C) gets <its folder>/experiments beside it.
         rel = Path(workspace).resolve().relative_to(PACKAGED_SAMPLES)
         target = user_data_dir() / rel / "experiments"
         move_out_of_package(Path(workspace) / "experiments", target)

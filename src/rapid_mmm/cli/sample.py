@@ -1,11 +1,11 @@
 """rapid-mmm sample and rapid-mmm start: a first look, with no fitting.
 
-    rapid-mmm sample    the bundled sample's four engines compared channel
-                        by channel, and its evidence grades
+    rapid-mmm sample    the bundled sample's models compared channel by
+                        channel, and its evidence grades
     rapid-mmm start     doctor (in brief), then the sample, then what to do
                         next: connect an AI app, or set up your own data
 
-The sample is business C, whatever MMM_DATA_DIR or MMM_MODELS say: it is
+The sample is business F, whatever MMM_DATA_DIR or MMM_MODELS say: it is
 read from the package, and the numbers come from the same functions the
 tools use (`compare.compare_models`, `grading.grade_models`), so the
 command can't show a figure the tools wouldn't. No engine is imported.
@@ -26,12 +26,12 @@ from ..models import DEFAULT_DATA_DIR
 from . import doctor
 from .common import end_block, parser
 
-SAMPLE = "business_c"
+SAMPLE = "business_f"
 VERDICTS = {"agree": "the models agree", "disagree": "the models disagree",
             "inconclusive": "the comparison is inconclusive"}
-INTRO = ("The sample is business C, a made-up business. Meridian, PyMC-Marketing, Robyn and hb "
-         "(Rapid MMM's own engine) were each fitted on the same weekly data. Nothing is fitted "
-         "now: these are their saved results, read from the package.")
+INTRO = ("The sample is business F, a made-up Canadian business: 4 channels, 12 regions, 156 weeks. "
+         "PyMC-Marketing and hb (Rapid MMM's own engine) were each fitted on the same weekly data. "
+         "Nothing is fitted now: these are their saved results, read from the package.")
 # Each next step, by the subcommand it names: shown only once that
 # subcommand exists, so the screen never sends anyone to a command that
 # isn't there. The second text is what to say until then.
@@ -63,9 +63,13 @@ def render_comparison(c: dict) -> str:
     width = max(len(m["model"]) for m in c["models"]) + 1
     out = ["Models"]
     out += [f"  {m['model']:<{width}} {m['engine']}: {m['health_verdict']}" for m in c["models"]]
+    # Robyn's interval is a spread of models, not a posterior: said only
+    # when a Robyn model is shown.
+    robyn = any("robyn" in str(m.get("engine") or "").lower() for m in c["models"])
     out += ["",
             "ROI by channel: the outcome lost if the channel were switched off, per unit of its",
-            "spend, with each model's interval (Robyn's is the range across the models it kept)"]
+            "spend, with each model's interval"
+            + (" (Robyn's is the range across the models it kept)" if robyn else "")]
     for row in c["channels"]:
         out.append(f"  {row['channel']}: {VERDICTS.get(row['verdict'], row['verdict'])}")
         for name, m in row["models"].items():

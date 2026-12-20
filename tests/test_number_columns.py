@@ -20,7 +20,7 @@ import pytest
 
 from rapid_mmm import cli, errors, number_columns
 from rapid_mmm.geo_data import GeoPanel
-from rapid_mmm.models import DEFAULT_DATA_DIR
+from rapid_mmm.models import BUSINESS_C_DIR
 
 ROOT = Path(__file__).resolve().parents[1]
 FIRST_BAD = "6,469.44"          # business C's first revenue value, with its thousands comma
@@ -92,7 +92,7 @@ def test_the_geo_data_loader_refuses(text_numbers):
 
 
 def test_the_geo_data_loader_refuses_an_empty_cell(tmp_path):
-    lines = (DEFAULT_DATA_DIR / "weekly.csv").read_text(encoding="utf-8").splitlines()
+    lines = (BUSINESS_C_DIR / "weekly.csv").read_text(encoding="utf-8").splitlines()
     cells = lines[3].split(",")
     cells[4] = ""                                                  # tv_spend, third data row
     lines[3] = ",".join(cells)
@@ -119,7 +119,7 @@ def test_the_data_check_refuses(text_numbers, tmp_path):
 
 
 def test_the_data_check_names_a_spend_column_too(tmp_path):
-    lines = (DEFAULT_DATA_DIR / "weekly.csv").read_text(encoding="utf-8").splitlines()
+    lines = (BUSINESS_C_DIR / "weekly.csv").read_text(encoding="utf-8").splitlines()
     cells = lines[5].split(",")
     cells[5] = '"1,284.78"'                                        # search_spend, fifth data row
     lines[5] = ",".join(cells)
@@ -176,7 +176,7 @@ def test_the_report_refuses_before_it_builds(text_numbers, tmp_path, monkeypatch
 
 def test_a_file_of_plain_numbers_is_untouched_by_all_this(tmp_path):
     data = tmp_path / "weekly.csv"
-    data.write_bytes((DEFAULT_DATA_DIR / "weekly.csv").read_bytes())
+    data.write_bytes((BUSINESS_C_DIR / "weekly.csv").read_bytes())
     number_columns.check_file(data, ["revenue", *SPEND.values()])   # no refusal
     panel = GeoPanel.load(data, spend_columns=SPEND)
     assert len(panel.dates) == 104 and len(panel.geos) == 16

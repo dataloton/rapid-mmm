@@ -135,9 +135,32 @@ packages = ["src/rapid_mmm", "src/meridian_mcp"]
 "data/report.json" = "rapid_mmm/sample_data/report.json"
 "data/workspace.json" = "rapid_mmm/sample_data/workspace.json"
 "data/business_c/weekly.csv" = "rapid_mmm/sample_data/business_c/weekly.csv"
-# Business C, the default sample from v0.12: four engines fitted on one data
-# file, checked by fingerprint. hb is the tuned refit (REVIEW, like the
-# others); no truth.json, no saved models or run records.
+# Business F, the default sample from v0.12: hb and PyMC-Marketing fitted on
+# one data file over the same 156 weeks, both healthy; no truth.json, no
+# saved models or run records.
+"data/business_f/weekly.csv" = "rapid_mmm/sample_data/business_f/weekly.csv"
+"data/business_f/models.json" = "rapid_mmm/sample_data/business_f/models.json"
+"data/business_f/workspace.json" = "rapid_mmm/sample_data/business_f/workspace.json"
+"data/business_f/report_2026-12-19.json" = "rapid_mmm/sample_data/business_f/report_2026-12-19.json"
+"data/business_f/grades.json" = "rapid_mmm/sample_data/business_f/grades.json"
+"data/business_f/grading.json" = "rapid_mmm/sample_data/business_f/grading.json"
+"data/business_f/diagnosis/config.json" = "rapid_mmm/sample_data/business_f/diagnosis/config.json"
+"data/business_f/configs/hb.json" = "rapid_mmm/sample_data/business_f/configs/hb.json"
+"data/business_f/configs/pymc.json" = "rapid_mmm/sample_data/business_f/configs/pymc.json"
+"data/business_f/hb_fit/model_info.json" = "rapid_mmm/sample_data/business_f/hb_fit/model_info.json"
+"data/business_f/hb_fit/channel_summary.csv" = "rapid_mmm/sample_data/business_f/hb_fit/channel_summary.csv"
+"data/business_f/hb_fit/response_curves.csv" = "rapid_mmm/sample_data/business_f/hb_fit/response_curves.csv"
+"data/business_f/hb_fit/response_curve_draws.csv" = "rapid_mmm/sample_data/business_f/hb_fit/response_curve_draws.csv"
+"data/business_f/hb_fit/holdout_predictions.csv" = "rapid_mmm/sample_data/business_f/hb_fit/holdout_predictions.csv"
+"data/business_f/pymc_fit/model_info.json" = "rapid_mmm/sample_data/business_f/pymc_fit/model_info.json"
+"data/business_f/pymc_fit/channel_summary.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/channel_summary.csv"
+"data/business_f/pymc_fit/response_curves.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/response_curves.csv"
+"data/business_f/pymc_fit/response_curve_draws.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/response_curve_draws.csv"
+"data/business_f/pymc_fit/holdout_predictions.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/holdout_predictions.csv"
+# Business C, the default before business F and now a named example of messy
+# data: four engines fitted on one data file, checked by fingerprint, each
+# "Usable with caution". hb is the tuned refit; no truth.json, no saved
+# models or run records.
 "data/business_c/models.json" = "rapid_mmm/sample_data/business_c/models.json"
 "data/business_c/workspace.json" = "rapid_mmm/sample_data/business_c/workspace.json"
 "data/business_c/report_2026-12-14.json" = "rapid_mmm/sample_data/business_c/report_2026-12-14.json"
@@ -185,6 +208,25 @@ only-include = [
     "/data/models.json",
     "/data/report.json",
     "/data/workspace.json",
+    "/data/business_f/weekly.csv",
+    "/data/business_f/models.json",
+    "/data/business_f/workspace.json",
+    "/data/business_f/report_2026-12-19.json",
+    "/data/business_f/grades.json",
+    "/data/business_f/grading.json",
+    "/data/business_f/diagnosis/config.json",
+    "/data/business_f/configs/hb.json",
+    "/data/business_f/configs/pymc.json",
+    "/data/business_f/hb_fit/model_info.json",
+    "/data/business_f/hb_fit/channel_summary.csv",
+    "/data/business_f/hb_fit/response_curves.csv",
+    "/data/business_f/hb_fit/response_curve_draws.csv",
+    "/data/business_f/hb_fit/holdout_predictions.csv",
+    "/data/business_f/pymc_fit/model_info.json",
+    "/data/business_f/pymc_fit/channel_summary.csv",
+    "/data/business_f/pymc_fit/response_curves.csv",
+    "/data/business_f/pymc_fit/response_curve_draws.csv",
+    "/data/business_f/pymc_fit/holdout_predictions.csv",
     "/data/business_c/weekly.csv",
     "/data/business_c/models.json",
     "/data/business_c/workspace.json",

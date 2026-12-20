@@ -1,5 +1,6 @@
-"""The default sample is business C from v0.12 (sample A stays reachable
-through MMM_DATA_DIR), and its first outputs say what it is in plain words."""
+"""The default sample is business F from v0.12 (business C, the messy-data
+example, and sample A stay reachable through MMM_DATA_DIR), and its first
+outputs say what it is in plain words."""
 from __future__ import annotations
 
 import json
@@ -8,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from rapid_mmm import models, registry, server
-from rapid_mmm.models import DEFAULT_DATA_DIR, SAMPLE_A_DIR
+from rapid_mmm.models import BUSINESS_C_DIR, DEFAULT_DATA_DIR, SAMPLE_A_DIR
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -31,9 +32,11 @@ def sample_a(monkeypatch):
     server.get_models.cache_clear()
 
 
-def test_the_default_is_business_c_and_sample_a_is_one_folder_up():
-    assert DEFAULT_DATA_DIR == SAMPLE_A_DIR / "business_c"
+def test_the_default_is_business_f_and_the_others_are_beside_it():
+    assert DEFAULT_DATA_DIR == SAMPLE_A_DIR / "business_f"
+    assert BUSINESS_C_DIR == SAMPLE_A_DIR / "business_c"
     assert (SAMPLE_A_DIR / "models.json").is_file()      # what MMM_DATA_DIR names to get sample A back
+    assert (BUSINESS_C_DIR / "models.json").is_file()
 
 
 def sample_report_run(folder: Path = DEFAULT_DATA_DIR) -> tuple[Path, dict]:
@@ -55,18 +58,33 @@ def report_and_grading_models(folder: Path = DEFAULT_DATA_DIR) -> tuple[set, set
 
 def test_the_default_samples_report_and_grading_name_the_same_models():
     """The report the sample points to is built from the models the sample
-    loads and grades, hb's tuned refit among them, not the v0.8 hb_before
-    (which fails health). The earlier run file is kept as it was."""
+    loads and grades, with their grades."""
     report, grading, loaded = report_and_grading_models()
+    assert report == {("hb", "hb_fit"), ("pymc", "pymc_fit")}
+    # F names its models by folder (hb_fit), so compare the exports each names.
+    exports = {export for _, export in report}
+    assert {export for _, export in grading} == {export for _, export in loaded} == exports
+    path, run = sample_report_run()
+    assert path.name == "report_2026-12-19.json"
+    grades = json.loads((DEFAULT_DATA_DIR / run["grades"]).read_text(encoding="utf-8"))
+    # grade_models recorded F's exports as repository paths (data/business_f/hb_fit).
+    assert {Path(m["export"]).name for m in grades["models"].values()} == exports
+
+
+def test_business_cs_report_and_grading_still_name_the_same_models():
+    """Business C's report run names the models it loads and grades, hb's
+    tuned refit among them, not the v0.8 hb_before (which fails health). The
+    earlier run files are kept as they were."""
+    report, grading, loaded = report_and_grading_models(BUSINESS_C_DIR)
     assert report == grading == loaded
     assert ("hb", "hb_tuned_2026-12-13") in report
-    path, run = sample_report_run()
+    path, run = sample_report_run(BUSINESS_C_DIR)
     assert path.name == "report_2026-12-14.json"          # v0.12: the run with its grades
-    grades = json.loads((DEFAULT_DATA_DIR / run["grades"]).read_text(encoding="utf-8"))
+    grades = json.loads((BUSINESS_C_DIR / run["grades"]).read_text(encoding="utf-8"))
     assert {(e, m["export"]) for e, m in grades["models"].items()} == grading
-    old = json.loads((DEFAULT_DATA_DIR / "report.json").read_text(encoding="utf-8"))
+    old = json.loads((BUSINESS_C_DIR / "report.json").read_text(encoding="utf-8"))
     assert old["models"]["hb_before"]["export"] == "hb_before"
-    prev = json.loads((DEFAULT_DATA_DIR / "report_2026-12-13.json").read_text(encoding="utf-8"))
+    prev = json.loads((BUSINESS_C_DIR / "report_2026-12-13.json").read_text(encoding="utf-8"))
     assert "grades" not in prev and prev["models"] == run["models"]
 
 
@@ -74,7 +92,7 @@ def test_the_check_catches_a_report_on_other_models(tmp_path):
     """The comparison can fail: a sample whose pointer names the earlier run
     (hb_before) doesn't match its grading."""
     for name in ("models.json", "grading.json", "report.json"):
-        (tmp_path / name).write_bytes((DEFAULT_DATA_DIR / name).read_bytes())
+        (tmp_path / name).write_bytes((BUSINESS_C_DIR / name).read_bytes())
     (tmp_path / "workspace.json").write_text('{"report_run": "report.json"}', encoding="utf-8")
     report, grading, loaded = report_and_grading_models(tmp_path)
     assert grading == loaded and report != grading
@@ -83,23 +101,30 @@ def test_the_check_catches_a_report_on_other_models(tmp_path):
 
 def test_the_first_output_explains_the_sample(default_sample):
     listed = server.list_models()
-    assert [m["model"] for m in listed] == ["meridian", "pymc", "robyn", "hb"]
+    assert [m["model"] for m in listed] == ["hb_fit", "pymc_fit"]
     note = listed[0]["sample_note"]
-    for part in ("business C", "same weekly data", "Usable with caution", "REVIEW",
-                 "hb: the baseline level (its intercept) is the least settled part of the model",
-                 "refitted with more tuning", "MMM_DATA_DIR"):
+    for part in ("business F", "made-up Canadian business", "4 channels", "12 regions", "156 weeks",
+                 "same weekly data", "both are healthy", "Every channel is graded B",
+                 "Online video is likely understated in both models",
+                 "same assumption of short carryover", "MMM_DATA_DIR"):
         assert part in note, part
     assert all("sample_note" not in m for m in listed[1:])
-    assert all(m["health_verdict"] == "Usable with caution" for m in listed)
+    assert all(m["health_verdict"] == "Healthy" for m in listed)
 
 
-def test_compare_and_health_carry_the_note_and_compare_all_four(default_sample):
+def test_the_note_matches_the_samples_own_grades(default_sample):
+    """"Every channel is graded B" is read from the grades, not assumed."""
+    grades = json.loads((DEFAULT_DATA_DIR / "grades.json").read_text(encoding="utf-8"))
+    head = grades["headline"]
+    assert set(head) == {"tv", "olv", "search", "social"}
+    assert {(g["roi_grade"], g["curve_grade"]) for g in head.values()} == {("B", "B")}
+
+
+def test_compare_and_health_carry_the_note_and_compare_both(default_sample):
     out = server.compare_models()
     assert out["sample_note"] == server.DEFAULT_SAMPLE_NOTE
-    assert [m["model"] for m in out["models"]] == ["meridian", "pymc", "robyn", "hb"]
-    hb = next(m for m in out["models"] if m["model"] == "hb")
-    assert hb["health_verdict"] == "Usable with caution"
-    assert any("rebuilt from weekly.csv and checked" in w for w in out["warnings"])
+    assert [m["model"] for m in out["models"]] == ["hb_fit", "pymc_fit"]
+    assert all(m["health_verdict"] == "Healthy" for m in out["models"])
     assert server.get_model_health()["sample_note"] == server.DEFAULT_SAMPLE_NOTE
 
 
@@ -113,10 +138,10 @@ def test_sample_a_has_no_default_note_and_says_its_models_are_generated(sample_a
 
 def test_own_models_get_no_sample_note(tmp_path, monkeypatch):
     import shutil
-    for m in ("meridian_before", "pymc_before"):
+    for m in ("hb_fit", "pymc_fit"):
         shutil.copytree(DEFAULT_DATA_DIR / m, tmp_path / m)
     shutil.copyfile(DEFAULT_DATA_DIR / "weekly.csv", tmp_path / "weekly.csv")
-    (tmp_path / "models.json").write_text('{"a": "meridian_before", "b": "pymc_before"}', encoding="utf-8")
+    (tmp_path / "models.json").write_text('{"a": "hb_fit", "b": "pymc_fit"}', encoding="utf-8")
     monkeypatch.setenv("MMM_DATA_DIR", str(tmp_path))
     server.get_models.cache_clear()
     try:
@@ -128,27 +153,30 @@ def test_own_models_get_no_sample_note(tmp_path, monkeypatch):
 
 def test_each_packaged_sample_has_its_own_registry_in_the_user_folder(tmp_path, monkeypatch):
     pkg = tmp_path / "site" / "rapid_mmm" / "sample_data"
-    (pkg / "business_c").mkdir(parents=True)
+    for name in ("business_c", "business_f"):
+        (pkg / name).mkdir(parents=True)
     monkeypatch.setattr(models, "PACKAGED_SAMPLES", pkg)
     home = tmp_path / "home"
     monkeypatch.setenv("RAPID_MMM_HOME", str(home))
     monkeypatch.delenv("MMM_EXPERIMENTS", raising=False)
     a = registry.registry_dir({}, workspace=pkg)
     c = registry.registry_dir({}, workspace=pkg / "business_c")
+    f = registry.registry_dir({}, workspace=pkg / "business_f")
     assert a == home / "experiments"                      # 0.11's folder, unchanged
     assert c == home / "business_c" / "experiments"
-    assert not str(c).startswith(str(pkg))
+    assert f == home / "business_f" / "experiments"
+    assert not any(str(x).startswith(str(pkg)) for x in (c, f))
 
 
-def test_the_grade_tool_shows_the_deciding_cap_and_the_others(tmp_path, monkeypatch, default_sample):
-    """MCP result: business C's TV is held at D by agreement, and Robyn's
+def test_the_grade_tool_shows_the_deciding_cap_and_the_others(tmp_path, monkeypatch):
+    """MCP result on business C: TV is held at D by agreement, and Robyn's
     cap, no experiment backing and the missing holdout (all looser) apply
     too. The summary names the deciding reason first, the others after
     "also limited by", and the grade is the stricter one."""
     pytest.importorskip("numpy")
     pytest.importorskip("pandas")
     monkeypatch.setenv("RAPID_MMM_HOME", str(tmp_path))   # v0.12: out_dir must be in the user or models folder
-    out = server.grade_models(out_dir=str(tmp_path / "g"))
+    out = server.grade_models(dataset=str(BUSINESS_C_DIR), out_dir=str(tmp_path / "g"))
     lines = out["summary"].split("\n")
     assert "| Channel | ROI grade | Curve grade | Set by | What would raise it |" in lines
     tv = next(line for line in lines if line.startswith("| tv |"))
@@ -170,7 +198,7 @@ def test_grading_the_default_sample_writes_nothing_inside_the_package(tmp_path, 
     monkeypatch.setenv("RAPID_MMM_HOME", str(home))
     before = sorted(p for p in DEFAULT_DATA_DIR.rglob("*"))
     out = server.grade_models()
-    assert "business C" in out["sample_note"]
+    assert "business F" in out["sample_note"]
     assert "tv" in out["summary"]
-    assert (home / "business_c" / "grades_output" / "grades.json").is_file()
+    assert (home / "business_f" / "grades_output" / "grades.json").is_file()
     assert sorted(p for p in DEFAULT_DATA_DIR.rglob("*")) == before

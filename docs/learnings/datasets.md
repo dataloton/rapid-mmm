@@ -243,3 +243,19 @@ date. Both engines accepted it and held out 12 weeks. Check a holdout's
 end against the data's last date before fitting.
 
 Details: [datasets/business_f.md](../datasets/business_f.md).
+
+## A default sample needs its models to answer the same question
+
+*2026-12-19, v0.12.* Switching the default sample from business C to F was
+measured first on a copy with only the default folder changed. F's hb
+export then covered 144 weeks and PyMC-Marketing's 156, so the README's
+first budget question came back "not comparable": their current spend
+differed (TV 18.5M against 20.4M). The switch waited for the exporters to
+cover the whole analysis period with a holdout. Before making a sample the
+default, ask it the questions the README quotes and check the answers are
+the ones quoted.
+
+The same trial showed 170 failing tests in 14 files, most of which used
+the default folder as business C's data. They now name business C
+(`models.BUSINESS_C_DIR`), so a later change of default moves only the
+tests about the default.

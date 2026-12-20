@@ -23,9 +23,9 @@ import pytest
 
 from rapid_mmm import cli, derived_data, errors
 from rapid_mmm.cli import init
-from rapid_mmm.models import DEFAULT_DATA_DIR
+from rapid_mmm.models import BUSINESS_C_DIR
 
-WEEKLY = (DEFAULT_DATA_DIR / "weekly.csv").read_bytes()
+WEEKLY = (BUSINESS_C_DIR / "weekly.csv").read_bytes()
 ROLES = ["--date", "date", "--outcome", "revenue", "--geo", "geo",
          "--channels", "tv_spend", "search_spend=paid_search", "social_spend", "--controls", "promo"]
 

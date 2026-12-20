@@ -56,8 +56,9 @@ doctor finding doesn't stop it; the exit status is doctor's.
 rapid-mmm sample
 ```
 
-The bundled sample is business C, a made-up business with four engines
-fitted on the same weekly data. The command shows:
+The bundled sample is business F, a made-up Canadian business (4
+channels, 12 regions, 156 weeks) with PyMC-Marketing and hb fitted on
+the same weekly data. The command shows:
 
 - each model's engine and health verdict;
 - for each channel, every model's ROI with its interval, whether the

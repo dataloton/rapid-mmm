@@ -30,15 +30,17 @@ def sample_sources() -> set[str]:
     assert {m["export"] for m in run["models"].values()} <= set(listed.values())
     geo = json.loads((ROOT / "data" / "workspace.json").read_text(encoding="utf-8"))["geo_data"]["csv"]
     return ({"data/models.json", "data/report.json", "data/workspace.json", f"data/{geo}"}
-            | {f"data/{folder}" for folder in listed.values()} | business_c_sources())
+            | {f"data/{folder}" for folder in listed.values()}
+            | business_sources("business_f") | business_sources("business_c"))
 
 
-def business_c_sources() -> set[str]:
-    """Business C, the default sample from v0.12: its models.json, workspace
-    (with its weekly CSV and the report run it points to), grading.json with
-    the diagnosis config and fit configs it names, and each listed export's
-    own files, not the saved models in their subfolders."""
-    c = ROOT / "data" / "business_c"
+def business_sources(name: str) -> set[str]:
+    """A packaged business (F, the default sample from v0.12, and C, the
+    named example): its models.json, workspace (with its weekly CSV and the
+    report run it points to), grading.json with the diagnosis config and fit
+    configs it names, and each listed export's own files, not the saved
+    models in their subfolders."""
+    c = ROOT / "data" / name
     rel = lambda p: p.resolve().relative_to(ROOT).as_posix()      # noqa: E731
     listed = json.loads((c / "models.json").read_text(encoding="utf-8"))
     grading = json.loads((c / "grading.json").read_text(encoding="utf-8"))
@@ -84,9 +86,11 @@ def test_default_data_dir_prefers_the_packaged_samples(tmp_path):
 
 
 def test_a_checkout_still_loads_data():
-    # v0.12: sample A stays at data/; the default is business C inside it.
+    # v0.12: sample A stays at data/; the default is business F inside it,
+    # business C beside it.
     assert models.SAMPLE_A_DIR == ROOT / "data"
-    assert models.DEFAULT_DATA_DIR == ROOT / "data" / "business_c"
+    assert models.DEFAULT_DATA_DIR == ROOT / "data" / "business_f"
+    assert models.BUSINESS_C_DIR == ROOT / "data" / "business_c"
     assert not models.PACKAGED_SAMPLES.exists(), "src/rapid_mmm/sample_data is made by the build only"
 
 

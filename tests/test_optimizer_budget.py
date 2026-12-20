@@ -13,14 +13,14 @@ from dataclasses import replace
 
 import pytest
 
-from rapid_mmm.models import DEFAULT_DATA_DIR, ModelSet
+from rapid_mmm.models import BUSINESS_C_DIR, ModelSet
 
 MODELS = ("meridian", "pymc", "robyn", "hb")
 
 
 @pytest.fixture(scope="module")
 def sample():
-    return ModelSet.from_env({"MMM_DATA_DIR": str(DEFAULT_DATA_DIR)})
+    return ModelSet.from_env({"MMM_DATA_DIR": str(BUSINESS_C_DIR)})
 
 
 def current(r):

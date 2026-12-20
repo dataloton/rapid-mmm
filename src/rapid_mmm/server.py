@@ -374,27 +374,24 @@ SAMPLE_GEO_NOTE = ("Sample data: these are the bundled sample models, and the we
 
 
 DEFAULT_SAMPLE_NOTE = (
-    "Sample data: these are the bundled sample models for business C, a made-up business. "
-    "Meridian, PyMC-Marketing, Robyn and Rapid MMM's own engine (hb) were each fitted on the same "
-    "weekly data (checked by fingerprint). Each is \"Usable with caution\" (REVIEW): it didn't fully "
-    "converge, though not badly enough to fail. Meridian and PyMC-Marketing: R-hat just above 1.01 "
-    "and a few divergent transitions. Robyn: its search didn't settle. hb: the baseline level (its "
-    "intercept) is the least settled part of the model, with R-hat 1.018 and too few effective "
-    "draws; hb's first fit on this data failed the health standard and was refitted with more "
-    "tuning. Read their numbers as a guide, not exact figures; get_model_health says which "
-    "checks. Where the models disagree on a channel, don't move budget on it without a test. To "
-    "use your own models, set MMM_DATA_DIR to their folder.")
+    "Sample data: these are the bundled sample models for business F, a made-up Canadian business "
+    "with 4 channels (TV, online video, search and social), 12 regions and 156 weeks. PyMC-Marketing "
+    "and Rapid MMM's own engine (hb) were each fitted on the same weekly data (checked by "
+    "fingerprint), and both are healthy. Every channel is graded B: the data and the models hold "
+    "up, and no experiment backs them yet. Online video is likely understated in both models: they "
+    "share the same assumption of short carryover for it, so their agreement doesn't show it; a "
+    "geo test on online video would. To use your own models, set MMM_DATA_DIR to their folder.")
 
 
 # On every other answer, where the full note would bury the numbers.
 SHORT_SAMPLE_NOTE = (
-    "Sample data: this is about business C, the made-up business bundled with rapid-mmm, not about "
+    "Sample data: this is about business F, the made-up business bundled with rapid-mmm, not about "
     "yours, so don't act on these numbers. get_model_health says how far to trust its models. To use "
     "your own models, set MMM_DATA_DIR to their folder.")
 
 
 def _default_sample_note() -> str | None:
-    """The note for the bundled default sample (business C), else None:
+    """The note for the bundled default sample (business F), else None:
     only when no MMM_MODELS is set and the models come from the default folder."""
     from .models import DEFAULT_DATA_DIR
     if os.environ.get("MMM_MODELS"):
@@ -412,7 +409,7 @@ def _with_default_sample_note(out: dict, note: str) -> dict:
 def _with_sample_note(out: dict) -> dict:
     """Launch gate 10 (no silent wrong answers): a design that pairs sample
     A's models with business C's geo data says so first, in one plain line.
-    Only for sample A with its own workspace.json. On business C, whose geo
+    Only for sample A with its own workspace.json. On business F, whose geo
     data matches its models, it is the note every answer from the default
     sample carries; a user's own data gets neither."""
     from .geo_data import geo_data_spec

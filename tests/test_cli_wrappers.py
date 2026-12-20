@@ -165,7 +165,7 @@ def test_health_lists_every_loaded_model_with_the_tools_own_verdict(capsys):
     models = ModelSet.from_env({})
     code, out, _ = run(capsys, "health")
     assert code == 0
-    assert len(models.names) == 4
+    assert len(models.names) == 2                 # the default sample, business F
     for name in models.names:
         health = models.model_health(name)
         assert f"{name}: {health['verdict']}" in out.splitlines()
@@ -206,7 +206,7 @@ def test_health_for_an_unknown_model_names_the_loaded_ones(capsys):
     code, out, err = run(capsys, "health", "nope")
     assert code == 1
     three_parts(out + err)
-    assert "'nope'" in out + err and "meridian" in out + err
+    assert "'nope'" in out + err and "hb_fit, pymc_fit" in out + err
 
 
 # ---------------------------------------------------------------- report

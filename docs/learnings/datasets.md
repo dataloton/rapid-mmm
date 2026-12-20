@@ -243,3 +243,40 @@ date. Both engines accepted it and held out 12 weeks. Check a holdout's
 end against the data's last date before fitting.
 
 Details: [datasets/business_f.md](../datasets/business_f.md).
+
+## A default sample needs its models to answer the same question
+
+*2026-12-19, v0.12.* Switching the default sample from business C to F was
+measured first on a copy with only the default folder changed. F's hb
+export then covered 144 weeks and PyMC-Marketing's 156, so the README's
+first budget question came back "not comparable": their current spend
+differed (TV 18.5M against 20.4M). The switch waited for the exporters to
+cover the whole analysis period with a holdout. Before making a sample the
+default, ask it the questions the README quotes and check the answers are
+the ones quoted.
+
+The same trial showed 170 failing tests in 14 files, most of which used
+the default folder as business C's data. They now name business C
+(`models.BUSINESS_C_DIR`), so a later change of default moves only the
+tests about the default.
+
+## A model's name is part of its grading seed
+
+CI found four more tests that assumed business C after the switch: a
+doctor test that expected "4 models load", a design test that built its
+panel from business C while the server loaded F, a health test that asked
+for `model='hb'` (F's models are `hb_fit` and `pymc_fit`; the subprocess's
+error was `Unknown model 'hb'`, not a heavy import), and a packaging test
+whose allowed set knew only business C's folder.
+
+I kept F's names rather than renaming them to C's `hb` and `pymc`. No
+README, guide or tool example calls either name on the default sample
+(`docs/tools.md`'s `"pymc"` is sample A's output), businesses D and E use
+`hb_fit` and `pymc_fit` too, and the grading bootstrap seed contains the
+model name (`f"{BOOTSTRAP_SEED}:{m}:{ch}"`, for example `0:hb_fit:olv`).
+A rename would change the seeds behind F's contraction grades, a seed
+change, not a relabelling.
+
+A test about the default sample now reads its names and count from its
+`models.json`, and a test that uses another sample's data sets
+`MMM_DATA_DIR` to it.

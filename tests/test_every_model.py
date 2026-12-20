@@ -17,16 +17,41 @@ import pytest
 
 from rapid_mmm import server
 from rapid_mmm.every_model import every_model_answer
-from rapid_mmm.models import SAMPLE_A_DIR
+from rapid_mmm.models import BUSINESS_C_DIR, SAMPLE_A_DIR
 
 
 @pytest.fixture
 def sample(monkeypatch):
+    """Business C: four engines that disagree (the default before 0.12's
+    business F, now the messy-data example)."""
+    monkeypatch.setenv("MMM_DATA_DIR", str(BUSINESS_C_DIR))
+    monkeypatch.delenv("MMM_MODELS", raising=False)
+    server.get_models.cache_clear()
+    yield server.get_models()
+    server.get_models.cache_clear()
+
+
+@pytest.fixture
+def default_sample(monkeypatch):
     monkeypatch.delenv("MMM_DATA_DIR", raising=False)
     monkeypatch.delenv("MMM_MODELS", raising=False)
     server.get_models.cache_clear()
     yield server.get_models()
     server.get_models.cache_clear()
+
+
+def test_the_readmes_question_on_the_default_sample_gives_the_figures_it_quotes(default_sample):
+    """README: both engines say revenue rises, +22,282 to +28,171, every
+    range above zero."""
+    s = spend(default_sample, "hb_fit")
+    out = server.run_budget_scenario({"tv": s["tv"] - 50_000, "search": s["search"] + 50_000})
+    every = out["every_model"]
+    rows = {r["model"]: r for r in every["models"]}
+    assert every["verdict"] == "agree" and set(rows) == {"hb_fit", "pymc_fit"}
+    assert round(rows["pymc_fit"]["total_change"]) == 22_282 and round(rows["hb_fit"]["total_change"]) == 28_171
+    assert all(r["total_change_ci"][0] > 0 for r in rows.values())
+    assert "+22,282 (pymc_fit) to +28,171 (hb_fit)" in every["text"]
+    assert out["sample_note"].startswith("Sample data: this is about business F")
 
 
 def spend(ms, name="meridian"):
@@ -70,8 +95,7 @@ def test_an_optimised_plan_is_scored_by_every_model(sample):
 
 
 def test_one_model_gets_no_every_model_block(sample, monkeypatch):
-    from rapid_mmm.models import DEFAULT_DATA_DIR
-    monkeypatch.setenv("MMM_DATA_DIR", str(DEFAULT_DATA_DIR / "pymc_before"))
+    monkeypatch.setenv("MMM_DATA_DIR", str(BUSINESS_C_DIR / "pymc_before"))
     server.get_models.cache_clear()
     assert "every_model" not in server.run_budget_scenario({"tv": 1000.0})
 
@@ -361,9 +385,9 @@ ANSWERS = {
 
 
 @pytest.mark.parametrize("name", ANSWERS)
-def test_every_answer_from_the_bundled_sample_says_so(sample, name):
+def test_every_answer_from_the_bundled_sample_says_so(default_sample, name):
     out = ANSWERS[name]()
-    assert "business C" in out["sample_note"] and "MMM_DATA_DIR" in out["sample_note"]
+    assert "business F" in out["sample_note"] and "MMM_DATA_DIR" in out["sample_note"]
     assert next(iter(out)) == "sample_note"
 
 

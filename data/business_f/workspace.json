@@ -1,0 +1,15 @@
+{
+  "geo_data": {
+    "csv": "weekly.csv",
+    "date_column": "date",
+    "geo_column": "geo",
+    "outcome_column": "revenue",
+    "spend_columns": {
+      "olv": "olv_spend",
+      "search": "search_spend",
+      "social": "social_spend",
+      "tv": "tv_spend"
+    }
+  },
+  "report_run": "report_2026-12-19.json"
+}

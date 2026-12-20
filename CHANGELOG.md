@@ -19,8 +19,10 @@ have the details. All data in the repo is synthetic.
 - **The 0.11 sample's three models were generated, not fitted.** They
   were made to illustrate one story, not fitted on data, and 0.11's
   comparison output didn't say so. 0.12 says it, and switches the default
-  sample to business C, whose models were fitted on the same data and
-  checked by fingerprint.
+  sample to business F, whose two models (hb and PyMC-Marketing) were
+  fitted on the same data, checked by fingerprint, and both pass health.
+  Business C, with four engines that disagree, stays packaged as the
+  messy-data example.
 
 ### Added
 

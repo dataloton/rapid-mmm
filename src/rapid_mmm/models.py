@@ -47,8 +47,11 @@ def default_data_dir(package_dir: Path | None = None) -> Path:
 # Sample business A: generated exports (made to illustrate one story, not
 # fitted on data), the default until v0.11. Reached through MMM_DATA_DIR.
 SAMPLE_A_DIR = default_data_dir()
-# The default from v0.12: business C, four engines fitted on one data file.
-DEFAULT_DATA_DIR = SAMPLE_A_DIR / "business_c"
+# The default from v0.12: business F, hb and PyMC-Marketing fitted on one
+# data file, both healthy. Business C (four engines on messier data) stays
+# packaged as a named example, beside it.
+DEFAULT_DATA_DIR = SAMPLE_A_DIR / "business_f"
+BUSINESS_C_DIR = SAMPLE_A_DIR / "business_c"
 
 
 def is_packaged_samples(folder: str | Path) -> bool:

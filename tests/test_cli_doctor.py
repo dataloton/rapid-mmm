@@ -114,7 +114,9 @@ def test_doctor_reports_the_basics_and_ends_with_a_next_step(capsys):
     assert sys.executable in out
     assert str(errors.user_data_dir()) in out
     assert "Experiment registry:" in out
-    assert "the bundled sample" in out and "4 models load" in out
+    from rapid_mmm import models
+    n = len(models.read_models_json(models.DEFAULT_DATA_DIR / "models.json"))
+    assert "the bundled sample" in out and f"{n} models load" in out
     lines = out.strip().splitlines()
     assert any(line.startswith("Made:") for line in lines)
     assert lines[-1].startswith("Next:")

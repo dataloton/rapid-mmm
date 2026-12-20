@@ -11,12 +11,12 @@ import pytest
 
 from dashboard_helpers import node, read_page  # noqa: F401  (node is a fixture)
 from rapid_mmm.dashboard import build_payload, write_page
-from rapid_mmm.models import DEFAULT_DATA_DIR, ModelSet
+from rapid_mmm.models import BUSINESS_C_DIR, ModelSet
 
 
 @pytest.fixture(scope="module")
 def models():
-    ms = ModelSet.from_env({"MMM_DATA_DIR": str(DEFAULT_DATA_DIR)})
+    ms = ModelSet.from_env({"MMM_DATA_DIR": str(BUSINESS_C_DIR)})
     return {n: ms.get(n) for n in ("meridian", "robyn")}
 
 

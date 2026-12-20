@@ -213,7 +213,10 @@ def test_the_ranking_says_anomalies_weren_t_checked():
 def test_the_tools_give_the_designs_the_registry(panel, tmp_path, monkeypatch):
     """19 through the server: both tools pass the registered tests on, and
     a test being redesigned isn't its own earlier test."""
-    from rapid_mmm import registry, server
+    from rapid_mmm import models as models_mod, registry, server
+    # The panel is business C's, so the server reads business C too, not the
+    # default sample: this tests the registry hand-over, not the sample.
+    monkeypatch.setenv("MMM_DATA_DIR", str(models_mod.BUSINESS_C_DIR))
     geo = panel.geos[0]
     rec = other(panel, geo, 60, 67, source="planned",
                 spend={"x": {geo: 100.0}, "delta_x": {geo: -100.0}})

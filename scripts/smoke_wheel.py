@@ -130,9 +130,10 @@ def check_registry_outside_package(home: Path) -> str:
     from rapid_mmm import models, registry
     root = Path(rapid_mmm.__file__).resolve().parent
     # v0.12: each packaged sample has its own registry in the user folder:
-    # the default (business C) in business_c/experiments, sample A in
-    # experiments as in 0.11.
-    want = {"default sample": (models.workspace_dir({}), home / "business_c" / "experiments"),
+    # the default (business F) in business_f/experiments, business C in
+    # business_c/experiments, sample A in experiments as in 0.11.
+    want = {"default sample": (models.workspace_dir({}), home / "business_f" / "experiments"),
+            "business C": (models.BUSINESS_C_DIR, home / "business_c" / "experiments"),
             "sample A": (models.SAMPLE_A_DIR, home / "experiments")}
     for name, (workspace, expected) in want.items():
         folder = registry.registry_dir(env={}, workspace=workspace)

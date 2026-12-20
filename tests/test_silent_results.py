@@ -17,7 +17,7 @@ from rapid_mmm import history, mta, registry
 from rapid_mmm.dashboard import calibration_payload
 from rapid_mmm.errors import UserKeyError, UserValueError
 from rapid_mmm.evidence import Benchmark, MTAEvidence, media_adds, mta_crosscheck
-from rapid_mmm.models import DEFAULT_DATA_DIR, SAMPLE_A_DIR, ModelSet
+from rapid_mmm.models import BUSINESS_C_DIR, SAMPLE_A_DIR, ModelSet
 from rapid_mmm.results import MMMResults
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture(scope="module")
 def sample():
-    return ModelSet.from_env({"MMM_DATA_DIR": str(DEFAULT_DATA_DIR)})
+    return ModelSet.from_env({"MMM_DATA_DIR": str(BUSINESS_C_DIR)})
 
 
 # ----------------------------------------------- 31: spend without touchpoints
@@ -326,7 +326,7 @@ def test_a_designed_swap_can_be_registered(tmp_path):
     from rapid_mmm.geo_data import load_workspace_panel
     hb = MMMResults.load(ROOT / "data" / "hb" / "hb_sample")
     names = [c["creative"] for c in hb.creatives if c["channel"] == "tv"][:2]
-    d = design_experiment({"hb": hb}, load_workspace_panel(DEFAULT_DATA_DIR), design="creative_swap", channel="tv",
+    d = design_experiment({"hb": hb}, load_workspace_panel(BUSINESS_C_DIR), design="creative_swap", channel="tv",
                           weeks=8, creatives={"treatment": names[0], "control": names[1]}, n_sims=200,
                           suggest=False)
     rec = registry.register(tmp_path, analysis.plan_record(d, exp_id="swap1"))

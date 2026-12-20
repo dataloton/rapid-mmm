@@ -18,10 +18,11 @@ Desktop, Claude Code or any other MCP client can use it.
 
 - **It runs on your machine.** No account and no hosted service: your
   data and model files stay where they are.
-- **Four engines, one view.** The built-in sample compares Meridian,
-  PyMC-Marketing, Robyn and Rapid MMM's own engine side by side as soon
-  as Rapid MMM is installed, with no setup. All four export to one
-  format, so the same questions get the same kind of answer from each.
+- **Every engine you fit, one view.** Meridian, PyMC-Marketing, Robyn
+  and Rapid MMM's own engine all export to one format, so the same
+  questions get the same kind of answer from each, side by side. The
+  built-in sample has two of them (PyMC-Marketing and Rapid MMM's own
+  engine), ready as soon as Rapid MMM is installed, with no setup.
 - **It tells you what to trust.** Every channel gets a grade, and where
   the evidence is weak, it designs the test that would settle it.
 
@@ -270,22 +271,30 @@ py -3.12 -m venv .venv
 
 ### Try it first on the sample data
 
-With no setup, the server loads sample business C, which comes with
-the package. Its Meridian, PyMC-Marketing, Robyn and hb models were
-fitted on the same weekly data, checked by fingerprint. Each is "Usable
-with caution" (`get_model_health` says why), and every answer says it is
-about sample data. On the second question the four models disagree, and
-the answer gives all four. Ask:
+With no setup, the server loads sample business F, which comes with
+the package: a made-up Canadian business with 4 channels, 12 regions
+and 156 weeks. Its PyMC-Marketing and hb models were fitted on the same
+weekly data, checked by fingerprint. Both are healthy, every channel is
+graded B, and every answer says it is about sample data. Ask:
 
 - *"Do our models agree on TV?"*
-- *"What if we move \$50k from TV to search?"*
+- *"What if we move \$50k from TV to search?"* Both models say revenue
+  rises, from +22,282 (PyMC-Marketing) to +28,171 (hb), and every range
+  stays above zero.
 - *"Design a test for TV."*
 - *"How far can I trust these models?"* (`grade_models`)
 
-Sample A, the default before 0.12, is still packaged. Its three models
-were generated to illustrate one story, not fitted on data. To load
-it, set `MMM_DATA_DIR` to the folder this prints:
-`python -c "from rapid_mmm.models import SAMPLE_A_DIR; print(SAMPLE_A_DIR)"`.
+Agreement isn't proof. Online video is likely understated in both
+models: they share the same assumption of short carryover for it, which
+a geo test on online video would show.
+
+Two other samples are packaged. Business C, the messy-data example, has
+Meridian, PyMC-Marketing, Robyn and hb models that disagree, each "Usable
+with caution". Sample A, the default before 0.12, has three models
+generated to illustrate one story, not fitted on data. To load either,
+set `MMM_DATA_DIR` to the folder this prints (`BUSINESS_C_DIR` or
+`SAMPLE_A_DIR`):
+`python -c "from rapid_mmm.models import BUSINESS_C_DIR; print(BUSINESS_C_DIR)"`.
 
 A clone of the repo has synthetic businesses B to E as well, with their
 data and fits, so you can try every tool before using your own data:

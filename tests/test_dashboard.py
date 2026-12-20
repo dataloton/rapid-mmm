@@ -265,10 +265,11 @@ def test_no_limit_plans_and_default(site):
     data = embedded(site)
     pm = data["per_model"]
     # With ±10-30% the bounds bind and the two plans coincide for Meridian;
-    # with no limit they differ, so the tab opens there.
+    # with no limit they differ. The tab opens on the optimiser's own
+    # default, ±30% (0.12.1; until then on "No limit" when the plans differed).
     assert not dashboard.plans_differ(pm["meridian"]["optimizer"]["0.2"])
     assert dashboard.plans_differ(pm["meridian"]["optimizer"]["none"])
-    assert data["default_optimizer_limit"] == "none"
+    assert data["default_optimizer_limit"] == "0.3"
     plan = pm["meridian"]["optimizer"]["none"]["mean"]
     assert plan["optimizer"]["bounds"]["tv"][1] == pytest.approx(400_000)  # the curve's end
     assert data["takeaways"]["optimizer"]["meridian"]["none"].startswith(
@@ -276,11 +277,14 @@ def test_no_limit_plans_and_default(site):
     assert "The cautious plan gives up" in data["takeaways"]["optimizer"]["meridian"]["none"]
 
 
-def test_default_limit_falls_back_to_20_percent():
-    same = {"mean": {"total_scenario_spend": 100, "channels": [{"scenario_spend": 50}]},
-            "p10": {"total_scenario_spend": 100, "channels": [{"scenario_spend": 50.1}]}}
-    assert dashboard.default_limit({"none": same}) == "0.2"
-    assert dashboard.default_limit({"none": {"mean": same["mean"]}}) == "0.2"  # no draws
+def test_the_tab_opens_on_the_optimisers_default_limit():
+    """The same plan optimize_budget gives with no limit asked (0.12.1),
+    whether or not the cautious plan differs anywhere."""
+    differ = {"mean": {"total_scenario_spend": 100, "channels": [{"scenario_spend": 50}]},
+              "p10": {"total_scenario_spend": 100, "channels": [{"scenario_spend": 90}]}}
+    assert dashboard.default_limit({"none": differ, "0.3": differ}) == "0.3"
+    assert dashboard.default_limit({"none": differ}) == "none"        # a page without ±30% plans
+    assert dashboard.limit_value("none") == "none" and dashboard.limit_value("0.3") == 0.3
 
 
 # ------------------------------------------------------- datasets, geos, creatives

@@ -124,9 +124,12 @@ def test_a_plan_near_the_floor_is_warned_about(sample):
 
 @pytest.mark.parametrize("name", MODELS)
 def test_money_the_limits_leave_over_isnt_blamed_on_the_floor(sample, name):
-    """Every channel at its +10% cap: the floor has nothing to do with the rest."""
+    """Every channel at its +10% cap: the floor has nothing to do with the rest.
+    The caps are max_spend at today's +10%: since 0.12.1 max_change_pct is
+    measured against the requested budget, so at 1.5x it no longer caps."""
     r = sample.get(name)
-    o = r.optimize_budget(total_budget=1.5 * current(r), max_change_pct=10, min_prob_gain=0.5)["optimizer"]
+    cap = {n: 1.1 * c.spend for n, c in r.channels.items()}
+    o = r.optimize_budget(total_budget=1.5 * current(r), max_spend=cap, min_prob_gain=0.5)["optimizer"]
     if name == "meridian":
         assert "upper bound" in o["warning"] and "min_prob_gain" not in o["warning"]
     room = sum(hi for _, hi in o["bounds"].values()) - o["allocated"]
@@ -253,7 +256,10 @@ def test_a_plan_that_loses_isnt_called_a_gain(sample):
 
 def test_money_the_limits_cant_take_is_told_apart_from_money_not_worth_spending(sample):
     r = sample.get("hb")
-    o = r.optimize_budget(1.5 * current(r), min_prob_gain=0.95, max_change_pct=30)["optimizer"]
+    # Caps at today's +30% (max_spend): since 0.12.1 max_change_pct is
+    # measured against the requested budget, so at 1.5x it no longer caps.
+    cap = {n: 1.3 * c.spend for n, c in r.channels.items()}
+    o = r.optimize_budget(1.5 * current(r), min_prob_gain=0.95, max_spend=cap)["optimizer"]
     assert "costs on average" in o["warning"] and "every channel reached" not in o["warning"]
     assert "more than the channels can take" in o["warning"]
 

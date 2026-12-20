@@ -188,7 +188,8 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-06 · v0.5 · Escape every `<` in embedded JSON as `\u003c`; render the template in one pass. [→](learnings/dashboard.md#embedding-json-in-html)
 - 2026-12-06 · v0.7 · Round half up the same way in Python and JS. [→](learnings/dashboard.md#round-the-same-way-in-python-and-javascript)
 - 2026-12-06 · v0.7–v0.8 · Relabel model and channel names in every new text field. [→](learnings/dashboard.md#relabel-every-new-text-field)
-- 2026-12-06 · v0.6.1 · Tight limits make mean and cautious plans coincide; open on "No limit" when they differ. [→](learnings/dashboard.md#tight-limits-make-plans-coincide)
+- ~~2026-12-06 · v0.6.1 · Tight limits make mean and cautious plans coincide; open on "No limit" when they differ.~~ *Superseded 2026-12-20 by* the next line: the tab opens on the optimiser's ±30% default. [→](learnings/dashboard.md#tight-limits-make-plans-coincide)
+- 2026-12-20 · v0.12.1 · The optimiser's change limit has one default (±30%, Meridian's) in `results.DEFAULT_MAX_CHANGE_PCT`, measured as Meridian does against the requested budget × each channel's share of today's spend, so any budget stays reachable; "none" (not a missing value) means no limit; every answer states it (`limit_note`) and names the channels held at it. [→](learnings/dashboard.md#tight-limits-make-plans-coincide)
 - 2026-12-06 · v0.4–v0.6.1 · With a fixed budget, merge knock-on conflicts into one sentence. [→](learnings/dashboard.md#knock-on-conflicts-are-one-conflict)
 - 2026-12-06 · v0.8 · Reload with a fresh query (`?v=2`) when checking a rebuilt page.
 - 2026-12-08 · v0.9 · Flag extrapolation by the implied average weekly spend against the training weeks' weekly range, never period totals. [→](learnings/dashboard.md#extrapolation-compares-weekly-spend-with-weekly-spend)

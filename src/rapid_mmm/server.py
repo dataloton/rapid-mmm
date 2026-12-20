@@ -202,7 +202,7 @@ def optimize_budget(
     total_budget: float | None = None,
     min_spend: dict[str, float] | None = None,
     max_spend: dict[str, float] | None = None,
-    max_change_pct: float | None = None,
+    max_change_pct: float | str | None = None,
     objective: str = "mean",
     min_prob_gain: float | None = None,
     model: str | None = None,
@@ -212,11 +212,19 @@ def optimize_budget(
 
     `total_budget` defaults to current total spend. `min_spend` / `max_spend`
     map channel name to a bound. `max_change_pct` limits every channel to
-    +/- that much of its current spend: 30 or 0.3 both mean +/-30% (below 1
-    a share, a whole number of 2 or more a percentage; 1 and decimals above
-    1, such as 1.5, are refused as ambiguous: ask the user which they meant).
-    The result's `optimizer.max_change` states the limit used; tell the user
-    it. Spend is never pushed past the end of a channel's response curve.
+    +/- that much of its share of the requested budget at today's mix
+    (`total_budget` times its share of today's spend, as in Google
+    Meridian): 30 or 0.3 both mean +/-30% (below 1 a share, a whole number
+    of 2 or more a percentage; 1 and decimals above 1, such as 1.5, are
+    refused as ambiguous: ask the user which they meant). Left out, the
+    limit is +/-30% (Meridian's default); "none" removes it. Any total
+    budget stays reachable; the limit sets how far the mix shifts. Always
+    tell the user `optimizer.limit_note`: it states the limit and names the
+    channels held at it, where the model would go further. When an
+    explicit limit with `min_spend`, `max_spend` or the curves' ends can't
+    reach `total_budget`, `optimizer.budget_reachable` is false, the plan is
+    the closest one inside them, and `warning` says so: say that first.
+    Spend is never pushed past the end of a channel's response curve.
 
     `objective`: "mean" (default) maximises the expected outcome; "p10"
     maximises the 10th percentile of total outcome across the model's draws,
@@ -256,7 +264,7 @@ def optimize_budget(
 
 @tool()
 def compare_models(models: list[str] | None = None,
-                   max_change_pct: float | None = None,
+                   max_change_pct: float | str | None = None,
                    objective: str = "mean",
                    min_prob_gain: float | None = None,
                    curves_only: bool = False) -> dict:
@@ -287,7 +295,8 @@ def compare_models(models: list[str] | None = None,
     `benchmark` (each model's holdout MAPE against a no-media forecast, "what
     media adds") and `mta` (the MTA cross-check, as get_mta_crosscheck).
     `models` defaults to all loaded MMMs; `max_change_pct`, `objective` and
-    `min_prob_gain` are passed to each model's optimiser.
+    `min_prob_gain` are passed to each model's optimiser (the limit is
+    +/-30% when left out, "none" for no limit).
     """
     ms = get_models()
     names = models or ms.names

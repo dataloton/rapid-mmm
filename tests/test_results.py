@@ -176,7 +176,8 @@ def test_optimizer_beats_current_at_same_budget(results):
 
 
 def test_optimizer_is_at_least_as_good_as_simple_moves(point_only):
-    best = point_only.optimize_budget()["total_scenario_incremental_outcome"]
+    # The moves below go past +/-30%, so the comparison is with no limit.
+    best = point_only.optimize_budget(max_change_pct="none")["total_scenario_incremental_outcome"]
     for budget in ({"tv": 150000, "search": 150000},
                    {"tv": 150000, "social": 130000},
                    {"tv": 100000, "search": 150000, "social": 130000}):

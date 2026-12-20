@@ -35,6 +35,15 @@ names in the built page before calling it done.
 are often identical because the limits bind. The Optimiser tab opens on
 "No limit" when that's where they differ.
 
+*2026-12-20, v0.12.1:* superseded. `optimize_budget` now has a default
+limit, ±30% of each channel's share of the requested budget (Meridian's
+fixed-budget rule and default), so the tab opens on ±30%:
+the same plan the tool gives when no limit is asked. The plans can still
+coincide there; the tab's text says so ("The cautious plan is the same").
+The default lives in one place, `results.DEFAULT_MAX_CHANGE_PCT`, and
+"No limit" is asked for as `"none"`, since leaving the limit out now
+means the default.
+
 ## Knock-on conflicts are one conflict
 
 *2026-12-06, v0.4–v0.6.1.* With a fixed total budget, models that rate

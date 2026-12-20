@@ -1135,6 +1135,16 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Effect on business F:** hb's ROIs move by under 1% (TV 2.656 → 2.641); PyMC-Marketing's and every grade are unchanged.
 - **Where:** `export_common.export_weeks`, `hb_export.export_weeks`; `tests/test_same_weeks.py`.
 
+### The optimiser keeps each channel within ±30% of its share of the requested budget unless told otherwise (2026-12-20)
+
+- **Decision:** with no `max_change_pct`, `optimize_budget` keeps each channel within ±30% of its share of the requested budget: its bounds are (1 ± 0.3) × the requested total budget × the channel's share of today's spend. That is Google Meridian's rule and default for fixed-budget optimisation (`spend_constraint_lower` and `spend_constraint_upper` of 0.3, applied to the budget times each channel's historical share). `max_change_pct` changes it, measured the same way, and `"none"` removes it. Approved 2026-12-20.
+- **Why:** with no limit, business F's plans cut social by 96% (hb) and 58% (PyMC-Marketing). A plan that drastic shouldn't be the default answer, and the curves have no evidence that far from today's spend. Measuring against the requested budget, not today's spend, keeps any bigger or smaller budget reachable: the limit controls how far the mix shifts, not how much the total can change.
+- **One departure from Meridian:** the lower bound is 0.7 × the smaller of the channel's share of the requested budget and its spend today; the upper bound is 1.3 × the share. Meridian's fixed budget must be spent in full. Ours can hold part of a bigger budget back when `min_prob_gain` asks for it (0.12's behaviour), so the default never forces a plan that loses money after spend. With Meridian's floor, business C's hb at 1.5× the budget and a 95% floor had to spend 1.05× today on every channel and ended at −1,303 after spend, against +41,534 for today's plan.
+- **How it's stated:** every answer says the limit in plain words (`limit_note`) and names the channels held at it, where the model would go further. The "can't be reached" warning (with the closest plan and `budget_reachable` false) appears only when an explicit `max_change_pct`, with `min_spend`, `max_spend` or the curves' ends, can't reach the budget.
+- **Rejected:** no default (0.12.0's behaviour); a default that only warns; ±30% of today's spend (first draft, 2026-12-20): a budget more than 30% above or below today's couldn't be reached at all.
+- **Replaces:** the dashboard's Optimiser tab opening on "No limit" when the cautious plan differed there (2026-12-06, v0.6.1). It now opens on the default.
+- **Where:** `results.DEFAULT_MAX_CHANGE_PCT`, `results.MMMResults.optimize_budget`, used by the server tool, `compare_models` and `dashboard.default_limit`; `tests/test_optimiser_default_limit.py`.
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.

@@ -76,27 +76,38 @@ UNCERTAINTY_KINDS = ("posterior", "model_selection")
 OBJECTIVES = ("mean", "p10")
 
 
+# The optimiser's change limit when none is given (decision 2026-12-20):
+# each channel within +/-30% of today's spend, as Meridian's fixed-budget
+# optimisation does by default (spend_constraint_lower/upper = 0.3). One
+# value for the server tool, compare_models and the dashboard, which all
+# reach optimize_budget. NO_CHANGE_LIMIT turns the limit off.
+DEFAULT_MAX_CHANGE_PCT = 30
+NO_CHANGE_LIMIT = "none"
+
+
 def change_limit(value) -> dict | None:
     """Read `max_change_pct` the one way it can be read, or refuse it.
 
     Below 1 it is a share (0.3 is +/-30%); a whole number of 2 or more is a
     percentage (30 is +/-30%). Exactly 1 and decimals above 1 (1.5: 1.5% or
     150%?) could be either and are refused, as are negative numbers and
-    true/false. Returns what was given, the share used
-    and a sentence saying how it was read, for the result to state.
+    true/false. "none" (NO_CHANGE_LIMIT) is no limit, and returns None; the
+    optimiser's default (None) is applied by optimize_budget, not here.
+    Returns what was given, the share used and a sentence saying how it was
+    read, for the result to state.
     """
-    if value is None:
+    if value is None or (isinstance(value, str) and value.strip().lower() == NO_CHANGE_LIMIT):
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value:
         raise UserValueError(
-            what=f"max_change_pct must be a number, got {value!r}.",
+            what=f"max_change_pct must be a number or \"none\", got {value!r}.",
             why="it is the largest move allowed per channel, either way, from current spend.",
-            next_step="give 30 (or 0.3) for +/-30%, or leave it out for no limit.")
+            next_step="give 30 (or 0.3) for +/-30%, or \"none\" for no limit.")
     if value < 0:
         raise UserValueError(
             what=f"max_change_pct must be 0 or more, got {value}.",
             why="it is the largest move allowed either way, so it can't be negative.",
-            next_step="give 30 (or 0.3) for +/-30%, or leave it out for no limit.")
+            next_step="give 30 (or 0.3) for +/-30%, or \"none\" for no limit.")
     if value == 1 or (value > 1 and value != int(value)):
         raise UserValueError(
             what=f"max_change_pct {value:g} could mean {value:g}% or {value * 100:g}%.",
@@ -1327,7 +1338,7 @@ class MMMResults:
         total_budget: float | None = None,
         min_spend: dict[str, float] | None = None,
         max_spend: dict[str, float] | None = None,
-        max_change_pct: float | None = None,
+        max_change_pct: float | str | None = None,
         step: float | None = None,
         objective: str = "mean",
         min_prob_gain: float | None = None,
@@ -1337,10 +1348,22 @@ class MMMResults:
         - ``total_budget``: amount to allocate; defaults to current total spend.
         - ``min_spend`` / ``max_spend``: per-channel bounds.
         - ``max_change_pct``: limit each channel to +/- this much of its
-          current spend, a common guardrail: 30 or 0.3 both mean +/-30%
-          (below 1 a share, a whole number of 2 or more a percentage; 1 and
-          decimals above 1 are refused as ambiguous). ``optimizer.max_change``
-          states the limit used.
+          share of the requested budget at today's mix (the total budget
+          times its share of today's spend, Meridian's fixed-budget rule):
+          30 or 0.3 both mean +/-30% (below 1 a share, a whole number of 2 or
+          more a percentage; 1 and decimals above 1 are refused as
+          ambiguous). At today's budget that is +/-30% of current spend; any
+          total budget stays reachable, and the limit sets how far the mix
+          shifts. One departure from Meridian: the floor is 0.7 x the
+          smaller of that share and today's spend, so part of a bigger
+          budget can still be held back for min_prob_gain. Left out, it is
+          DEFAULT_MAX_CHANGE_PCT (+/-30%, Meridian's default); "none"
+          removes the limit. ``optimizer.max_change`` states
+          the limit used, whether it was the default, and the channels held
+          at it (``at_limit``); ``optimizer.limit_note`` says it in plain
+          words. When an explicit limit with min_spend, max_spend or the
+          curves' ends can't reach the budget, the answer is the closest plan
+          inside them, with ``budget_reachable`` false and a warning.
         - ``objective``: "mean" maximises the outcome on the point-estimate
           curves (the default). "p10" maximises the 10th percentile of total
           outcome across the draws: a cautious plan that protects the bad case.
@@ -1403,19 +1426,42 @@ class MMMResults:
                 what=f"total_budget must be an amount of 0 or more, got {total:,.0f}.",
                 why="a budget can't be negative.",
                 next_step="give a total budget of 0 or more, or leave it out to keep current total spend.")
-        limit = change_limit(max_change_pct)
+        by_default = max_change_pct is None
+        limit = change_limit(DEFAULT_MAX_CHANGE_PCT if by_default else max_change_pct)
         max_change_pct = limit["share"] if limit else None
 
-        lo, hi = {}, {}
+        # What the limit is measured against, as in Meridian's fixed-budget
+        # optimisation: the requested budget times the channel's share of
+        # today's spend. Any total budget stays reachable; the limit sets how
+        # far the mix can shift.
+        now_total = sum(current.values())
+        ref = {n: (total * current[n] / now_total if now_total > 0 else total / len(names)) for n in names}
+        if sum(float(min_spend.get(n, 0.0)) for n in names) > total + 1e-6:
+            # min_spend alone is over the budget: say that, before any limit's
+            # per-channel conflict it also causes.
+            raise UserValueError(
+                what=(f"minimum spend across channels ({sum(min_spend.values()):,.0f}) exceeds "
+                      f"total_budget ({total:,.0f})."),
+                why="every channel's min_spend must fit inside the budget.",
+                next_step="raise total_budget or lower some channels' min_spend.")
+        lo, hi, free_lo, free_hi = {}, {}, {}, {}      # free_*: the bounds without the change limit
         for n in names:
             c = self.channels[n]
             low = float(min_spend.get(n, 0.0))
+            free_lo[n] = low
             high = c.max_curve_spend
             if n in max_spend:
                 high = min(high, float(max_spend[n]))
+            free_hi[n] = high
             if max_change_pct is not None:
-                low = max(low, c.spend * (1 - max_change_pct))
-                high = min(high, c.spend * (1 + max_change_pct))
+                # The floor is measured against the smaller of the channel's
+                # share of the budget and today's spend: the one departure
+                # from Meridian (whose fixed budget is spent in full), so a
+                # bigger budget can still be held back for min_prob_gain and
+                # the default never forces a plan that loses money after
+                # spend. It never goes past the curve's end or max_spend.
+                low = max(low, min(min(ref[n], c.spend) * (1 - max_change_pct), high))
+                high = min(high, ref[n] * (1 + max_change_pct))
             if low > high + 1e-9:
                 raise UserValueError(
                     what=f"constraints for {n} are infeasible: min {low:,.0f} > max {high:,.0f}.",
@@ -1423,6 +1469,28 @@ class MMMResults:
                          "highest (from max_spend, max_change_pct and the end of its response curve)."),
                     next_step=f"lower {n}'s min_spend, raise its max_spend, or loosen max_change_pct.")
             lo[n], hi[n] = low, max(low, high)
+        requested = total
+        limit_text = None
+        # Measured against the requested budget, the limit alone always
+        # reaches it; with min_spend, max_spend or a curve's end it may not.
+        # Only an explicit limit is warned about here: the default's
+        # shortfalls are the bounds' doing, as the warnings below say.
+        if max_change_pct is not None and not by_default:
+            pct = f"{max_change_pct * 100:g}%"
+            if sum(lo.values()) > total + 1e-6 and sum(free_lo.values()) <= total + 1e-6:
+                # The limit's floors with min_spend overshoot the budget: the
+                # closest plan keeps every channel at its floor, and says so.
+                total = sum(lo.values())
+                limit_text = (f"A total budget of {requested:,.0f} {self.currency} can't be reached with "
+                              f"max_change_pct {limit['given']:g} (each channel within {pct} of its share of "
+                              f"the budget): the least the channels can take is {total:,.0f}. This is the "
+                              f"closest plan, at {total:,.0f}; give a larger max_change_pct, or \"none\".")
+            elif sum(hi.values()) < total - max(total / 2000, 1e-6) < sum(free_hi.values()):
+                limit_text = (f"A total budget of {requested:,.0f} {self.currency} can't be reached with "
+                              f"max_change_pct {limit['given']:g} (each channel within {pct} of its share of "
+                              f"the budget) and the channels' other bounds: the most they can take is "
+                              f"{sum(hi.values()):,.0f}, so the rest is left unallocated. This is the "
+                              "closest plan; give a larger max_change_pct, or \"none\".")
         if sum(lo.values()) > total + 1e-6:
             raise UserValueError(
                 what=(f"minimum spend across channels ({sum(lo.values()):,.0f}) exceeds "
@@ -1475,16 +1543,24 @@ class MMMResults:
             "objective_value": (scores["p10_total_outcome"] if objective == "p10"
                                 else result["total_scenario_incremental_outcome"]),
             "scores": scores,
-            "total_budget": total,
+            "total_budget": requested,
+            "budget_reachable": limit_text is None,
             "allocated": round(sum(plan.values()), digits),
             "unallocated": unallocated,
             "bounds": {n: [round(lo[n], 2), round(hi[n], 2)] for n in names},
             # The limit actually used, so a misread value can't pass unseen.
-            "max_change": limit or {"given": None, "share": None,
-                                    "read_as": "no limit: each channel may move anywhere on its curve."},
+            "max_change": {**(limit or {"given": max_change_pct, "share": None,
+                                        "read_as": "no limit: each channel may move anywhere on its curve."}),
+                           "default": by_default,
+                           "measured_against": ("the requested budget times each channel's share of "
+                                                "today's spend"),
+                           "at_limit": self._at_limit(plan, names, max_change_pct, ref, free_lo, free_hi)},
             **search,
         }
-        warnings = []
+        result["optimizer"]["limit_note"] = self._limit_note(
+            max_change_pct, result["optimizer"]["max_change"],
+            same_budget=abs(requested - now_total) <= 1e-6 * max(now_total, 1.0))
+        warnings = [limit_text] if limit_text else []
         net_share = scores.get("share_with_net_gain")
         if min_prob_gain is not None:
             # After the change in spend, as net_change is.
@@ -1529,7 +1605,7 @@ class MMMResults:
                    "more brings in less than it costs on average.")
             warnings.append(f"{unspent:,.0f} {self.currency} of the extra budget is left unspent: spending {why}")
         room = sum(max(hi[n] - plan[n], 0.0) for n in names)
-        if unallocated - unspent > step:
+        if unallocated - unspent > step and limit_text is None:
             if room <= step:
                 warnings.append("Part of the budget was left unallocated: every channel reached "
                                 "its upper bound or the end of its response curve.")
@@ -1542,6 +1618,45 @@ class MMMResults:
         if warnings:
             result["optimizer"]["warning"] = " ".join(warnings)
         return result
+
+    def _at_limit(self, plan, names, share, ref, free_lo, free_hi) -> dict[str, str]:
+        """Channels the change limit holds back, where the model would go
+        further: "cut" at the limit's floor (around the smaller of ``ref``
+        and today's spend), "raise" at its ceiling (around ``ref``, the
+        requested budget times the channel's share of today's spend). A
+        bound that min_spend, max_spend or the curve's end sets instead
+        isn't the limit's doing."""
+        if share is None:
+            return {}
+        out = {}
+        for n in names:
+            now = self.channels[n].spend
+            floor, ceiling = min(ref[n], now) * (1 - share), ref[n] * (1 + share)
+            tol = 1e-4 * ref[n] + 0.01
+            if floor > free_lo[n] + tol and plan[n] <= floor + tol:
+                out[n] = "cut"
+            elif ceiling < free_hi[n] - tol and plan[n] >= ceiling - tol:
+                out[n] = "raise"
+        return out
+
+    @staticmethod
+    def _limit_note(share, max_change: dict, same_budget: bool = True) -> str:
+        """The change limit in plain words, for every optimiser answer. At
+        today's budget the limit is around today's spend; at another budget,
+        around today's spend scaled to it (each channel's share of the
+        requested budget, as in Meridian)."""
+        if share is None:
+            return "No limit on how far a channel moves from today's spend (max_change_pct to set one)."
+        pct = f"{share * 100:g}%"
+        note = (f"Each channel moves at most {pct} from today's spend (max_change_pct to change it)."
+                if same_budget else
+                f"Each channel moves at most {pct} from its share of today's spend, applied to the requested "
+                "budget (max_change_pct to change it).")
+        at = max_change.get("at_limit") or {}
+        if at:
+            held = ", ".join(f"{n} ({'cut' if s == 'cut' else 'raised'} {share * 100:g}%)" for n, s in at.items())
+            note += f" Held at the limit, where the model would go further: {held}."
+        return note
 
     def _draw_noun(self) -> str:
         return f"{self.n_draws} models" if self.model_selection else \

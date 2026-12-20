@@ -1557,9 +1557,7 @@ class MMMResults:
                            "at_limit": self._at_limit(plan, names, max_change_pct, ref, free_lo, free_hi)},
             **search,
         }
-        result["optimizer"]["limit_note"] = self._limit_note(
-            max_change_pct, result["optimizer"]["max_change"],
-            same_budget=abs(requested - now_total) <= 1e-6 * max(now_total, 1.0))
+        result["optimizer"]["limit_note"] = self._limit_note(max_change_pct, result["optimizer"]["max_change"])
         warnings = [limit_text] if limit_text else []
         net_share = scores.get("share_with_net_gain")
         if min_prob_gain is not None:
@@ -1640,18 +1638,15 @@ class MMMResults:
         return out
 
     @staticmethod
-    def _limit_note(share, max_change: dict, same_budget: bool = True) -> str:
-        """The change limit in plain words, for every optimiser answer. At
-        today's budget the limit is around today's spend; at another budget,
-        around today's spend scaled to it (each channel's share of the
-        requested budget, as in Meridian)."""
+    def _limit_note(share, max_change: dict) -> str:
+        """The change limit in plain words, for every optimiser answer: one
+        sentence for any budget, since the limit is each channel's current
+        share of the requested budget (as in Meridian)."""
         if share is None:
             return "No limit on how far a channel moves from today's spend (max_change_pct to set one)."
         pct = f"{share * 100:g}%"
-        note = (f"Each channel moves at most {pct} from today's spend (max_change_pct to change it)."
-                if same_budget else
-                f"Each channel moves at most {pct} from its share of today's spend, applied to the requested "
-                "budget (max_change_pct to change it).")
+        note = (f"Each channel's spend stays within {pct} of its current share of the budget "
+                "(max_change_pct to change it).")
         at = max_change.get("at_limit") or {}
         if at:
             held = ", ".join(f"{n} ({'cut' if s == 'cut' else 'raised'} {share * 100:g}%)" for n, s in at.items())

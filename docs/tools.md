@@ -390,7 +390,7 @@ that isn't money has no net figure, so its floor is on the gain itself, and
     "max_change": { "given": 30, "share": 0.3, "default": true,
                     "measured_against": "the requested budget times each channel's share of today's spend",
                     "at_limit": { "search": "raise", "social": "raise" } },
-    "limit_note": "Each channel moves at most 30% from today's spend (max_change_pct to change it). Held at the limit, where the model would go further: search (raised 30%), social (raised 30%)."
+    "limit_note": "Each channel's spend stays within 30% of its current share of the budget (max_change_pct to change it). Held at the limit, where the model would go further: search (raised 30%), social (raised 30%)."
   }
 }
 ```

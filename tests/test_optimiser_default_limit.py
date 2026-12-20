@@ -15,7 +15,7 @@ import pytest
 from rapid_mmm.results import MMMResults
 
 F = Path(__file__).resolve().parent.parent / "data" / "business_f"
-SENTENCE = "Each channel moves at most 30% from today's spend (max_change_pct to change it)."
+SENTENCE = "Each channel's spend stays within 30% of its current share of the budget (max_change_pct to change it)."
 
 
 @pytest.fixture(scope="module", params=["hb_fit", "pymc_fit"])
@@ -70,7 +70,7 @@ def test_another_budget_is_reached_with_the_limit_around_each_channels_share_of_
     for r in plan["channels"]:
         ref = total * r["current_spend"] / today
         assert 0.7 * min(ref, r["current_spend"]) - 0.01 <= r["scenario_spend"] <= 1.3 * ref + 0.01, r
-    assert "applied to the requested budget" in opt["limit_note"]
+    assert opt["limit_note"].startswith(SENTENCE)               # the same sentence at any budget
 
 
 def test_an_explicit_limit_the_other_bounds_stop_from_reaching_the_budget_says_so(model):

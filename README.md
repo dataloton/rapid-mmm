@@ -119,8 +119,27 @@ More in [Engines](docs/engines.md#how-it-works).
 dashboard and report run on all four. Some engine extras need an older
 Python: Meridian's installs on 3.12 or 3.13, and PyMC-Marketing's on
 3.12 to 3.14. On a newer Python such an extra installs nothing, and its
-commands then say which version to use and how. The steps below make a
-3.12 environment, where every engine installs.
+commands then say which version to use and how.
+
+**With uv (recommended).** uv installs a suitable Python for you, so you
+don't need to install Python yourself. Install
+[uv](https://docs.astral.sh/uv/getting-started/installation/), then, in
+PowerShell or a terminal:
+
+```powershell
+uv tool install --python 3.13 "rapid-mmm[diagnose]"
+rapid-mmm doctor
+rapid-mmm start
+rapid-mmm connect claude-desktop
+```
+
+`doctor` says what is installed and what this computer can't run,
+`start` shows the bundled sample, and `connect` adds the server to
+Claude Desktop after showing you the change. Python 3.13 is the newest
+version on which every engine's extra installs.
+
+**Or with a virtual environment.** The steps below make a 3.12
+environment, where every engine installs too.
 
 On Windows (with the [Python install manager](https://www.python.org/downloads/)
 or the `py` launcher, and Python 3.12 installed), in PowerShell:
@@ -178,6 +197,16 @@ claude mcp add rapid-mmm -- C:\path\to\.venv\Scripts\rapid-mmm-server.exe
 `claude-code`, or `cursor`) shows the change, asks, backs the app's
 config up and adds the server; `--print-only` changes nothing
 ([connect](docs/commands.md#connect)).
+
+### Troubleshooting
+
+- **On Windows, `python` opens the Microsoft Store or does nothing.**
+  Windows ships shortcuts named `python.exe` and `python3.exe` that point
+  at the Store. Turn off the App execution aliases for python.exe and
+  python3.exe (Settings → Apps → Advanced app settings → App execution
+  aliases). The uv route above doesn't need `python` at all.
+- `rapid-mmm doctor` names what is missing and what to run next; each
+  app's guide below has a section for when it doesn't work.
 
 ### Which AI apps work
 

@@ -14,6 +14,25 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Changed
+
+- **The optimiser keeps each channel within ±30% of its share of the
+  requested budget unless told otherwise.** With no limit,
+  `optimize_budget` on business F cut social by 96% (hb) and 58%
+  (PyMC-Marketing): too drastic for a default answer. The default follows
+  Google Meridian's fixed-budget optimisation: each channel's bounds are
+  (1 ± 0.3) × the requested budget × its share of today's spend. At
+  today's budget that is ±30% of current spend; a bigger or smaller
+  budget is always reachable, and the limit sets how far the mix shifts.
+  `max_change_pct` changes it, and `"none"` removes it; an explicit limit
+  is now measured the same way, against the requested budget. Every
+  answer says the limit in plain words (`limit_note`) and names the
+  channels held at it, where the model would go further. When an explicit
+  limit with `min_spend`, `max_spend` or the curves' ends can't reach the
+  budget, the answer is the closest plan, with `budget_reachable` false
+  and a warning. `compare_models` and the dashboard's Optimiser tab use
+  the same default; the tab now opens on ±30%.
+
 ### Fixed
 
 - **`grade_models` named the bundled sample's grade files as `../../..`

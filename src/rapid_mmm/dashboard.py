@@ -30,7 +30,7 @@ from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
 from .grades import ALSO_LABEL, REASON_WORDS, SET_BY_LABEL, also_limited_by
 from .health_rules import RHAT_PASS, RHAT_REVIEW, apply_standard, rhat_text
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
-from .results import OBJECTIVES, MMMResults, quantile
+from .results import DEFAULT_MAX_CHANGE_PCT, NO_CHANGE_LIMIT, OBJECTIVES, MMMResults, change_limit, quantile
 from .textfiles import write_text
 
 ASSETS = Path(__file__).resolve().parent / "dashboard_assets"
@@ -49,8 +49,10 @@ def limit_key(p: float | None) -> str:
     return NO_LIMIT if p is None else f"{p:.1f}"
 
 
-def limit_value(key: str) -> float | None:
-    return None if key == NO_LIMIT else float(key)
+def limit_value(key: str) -> float | str:
+    """The max_change_pct a tab key asks for: "No limit" is NO_CHANGE_LIMIT,
+    since a missing limit is the optimiser's ±30% default (0.12.1)."""
+    return NO_CHANGE_LIMIT if key == NO_LIMIT else float(key)
 
 
 def limit_text(key: str) -> str:
@@ -199,7 +201,8 @@ def model_payload(r: MMMResults, health: dict | None = None) -> dict:
         "standard": {"rhat_line": rhat_line(r.health), "status": model_status(r)},
         # Per limit, the mean plan and (with draws) the cautious one, which
         # maximises the 10th percentile of total outcome across draws.
-        "optimizer": {limit_key(p): {obj: r.optimize_budget(max_change_pct=p, objective=obj)
+        "optimizer": {limit_key(p): {obj: r.optimize_budget(max_change_pct=limit_value(limit_key(p)),
+                                                           objective=obj)
                                    for obj in (OBJECTIVES if r.n_draws else ("mean",))}
                       for p in OPTIMIZER_LIMITS},
         "band": band_label(r),
@@ -220,10 +223,12 @@ def plans_differ(plans: dict) -> bool:
 
 
 def default_limit(optimizer: dict) -> str:
-    """The limit the Optimiser tab opens on: "No limit" when that's where the
-    cautious plan differs from the mean one (with ±10-30% limits the bounds
-    often bind and the two coincide), otherwise ±20%."""
-    return NO_LIMIT if plans_differ(optimizer[NO_LIMIT]) else "0.2"
+    """The limit the Optimiser tab opens on: the optimiser's own default
+    (±30%, decision 2026-12-20), the same plan optimize_budget gives with no
+    limit asked. Until 0.12.1 it opened on "No limit" when the cautious plan
+    differed there."""
+    key = limit_key(change_limit(DEFAULT_MAX_CHANGE_PCT)["share"])
+    return key if key in optimizer else NO_LIMIT
 
 
 def evidence_payload(ms: ModelSet, labels: dict) -> dict | None:

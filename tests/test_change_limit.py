@@ -40,7 +40,10 @@ def test_30_and_0_3_give_the_same_plan_and_say_so(results):
 
 
 def test_no_limit_is_stated_too(results):
-    assert results.optimize_budget()["optimizer"]["max_change"]["read_as"].startswith("no limit")
+    # "none" asks for no limit; left out, the limit is the +/-30% default (0.12.1).
+    assert results.optimize_budget(max_change_pct="none")["optimizer"]["max_change"]["read_as"].startswith(
+        "no limit")
+    assert results.optimize_budget()["optimizer"]["max_change"]["read_as"].startswith("30 read as a percentage")
 
 
 @pytest.mark.parametrize("value, needle", [

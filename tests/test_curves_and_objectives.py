@@ -105,7 +105,7 @@ def test_optimizer_does_not_snap_to_curve_points():
     (the slope only changes there); with PCHIP it can stop between them."""
     r = MMMResults.load(DATA / "meridian_sample").without_interactions()
     points = {n: {x for x, _ in c.response_curve} for n, c in r.channels.items()}
-    plan = r.optimize_budget(total_budget=330_000)
+    plan = r.optimize_budget(total_budget=330_000, max_change_pct="none")    # the unlimited optimum
     off = [c["channel"] for c in plan["channels"]
            if round(c["scenario_spend"]) not in points[c["channel"]]]
     assert off, plan["channels"]

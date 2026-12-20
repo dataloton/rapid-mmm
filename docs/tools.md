@@ -362,11 +362,11 @@ that isn't money has no net figure, so its floor is on the gain itself, and
 
 ## `optimize_budget`
 
-*"What's the best split if no channel moves more than 30%?"*
+*"What's the best split for today's budget?"*
 
 ```jsonc
-// call
-{ "max_change_pct": 0.3 }
+// call: no limit given, so each channel stays within ±30% of its share of the budget
+{}
 
 // result (abridged)
 {
@@ -384,11 +384,34 @@ that isn't money has no net figure, so its floor is on the gain itself, and
     "objective_value": 819114,
     "scores": { "mean_gain": 39114, "p10_gain": 16758, "share_with_gain": 0.97 },
     "total_budget": 380000,
+    "budget_reachable": true,
     "unallocated": 0,
-    "bounds": { "search": [70000, 130000], "social": [56000, 104000], "tv": [140000, 260000] }
+    "bounds": { "search": [70000, 130000], "social": [56000, 104000], "tv": [140000, 260000] },
+    "max_change": { "given": 30, "share": 0.3, "default": true,
+                    "measured_against": "the requested budget times each channel's share of today's spend",
+                    "at_limit": { "search": "raise", "social": "raise" } },
+    "limit_note": "Each channel's spend stays within 30% of its current share of the budget (max_change_pct to change it). Held at the limit, where the model would go further: search (raised 30%), social (raised 30%)."
   }
 }
 ```
+
+**The change limit.** With no `max_change_pct`, each channel stays within
+±30% of its share of the requested budget: the total budget times the
+channel's share of today's spend. That is Google Meridian's fixed-budget
+rule and default (`spend_constraint_lower` and `spend_constraint_upper` of
+0.3). At today's budget it means ±30% of current spend; at a bigger or
+smaller budget every channel is scaled first, so any total budget is
+reachable and the limit sets how far the mix shifts. One departure from
+Meridian, whose fixed budget is spent in full: a channel's floor is 30% below
+the smaller of its share and its spend today, so part of a bigger budget can be
+held back when `min_prob_gain` asks for it, and the default never forces a plan
+that loses money after spend. Give another limit
+(`20` or `0.2` for ±20%), or `"none"` to remove it. `limit_note` states the
+limit in plain words and names the channels held at it: that's where the
+model would move further. When an explicit limit together with `min_spend`,
+`max_spend` or the curves' ends can't reach `total_budget`, the answer is the
+closest plan inside them, with `budget_reachable` false and a `warning` that
+says so.
 
 Leave `total_budget` out to re-split current spend, or set it to plan a bigger
 or smaller budget. `min_spend` and `max_spend` pin individual channels, for

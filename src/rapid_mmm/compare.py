@@ -279,10 +279,16 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
                      "gain instead, without the floor"
                      + (" or the cautious objective" if objective == "p10" else "")
                      + "; see each model's optimize_budget warning.")
+    # The limit each model's optimiser actually used (the same reading for
+    # all); the channels held at it differ by model.
+    shared = ({k: v for k, v in next(iter(plans.values()))["optimizer"]["max_change"].items() if k != "at_limit"}
+              if plans else None)
+    if shared:
+        out_note = (MMMResults._limit_note(shared["share"], {}) + " " + out_note)
     return {
         "max_change_pct": max_change_pct,
-        # The limit each model's optimiser actually used (the same reading for all).
-        "max_change": next(iter(plans.values()))["optimizer"]["max_change"] if plans else None,
+        "max_change": shared,
+        "at_limit": {m: p["optimizer"]["max_change"]["at_limit"] for m, p in plans.items()},
         "objective": objective,
         "min_prob_gain": min_prob_gain,
         "objective_value": {m: p["optimizer"]["objective_value"] for m, p in plans.items()},

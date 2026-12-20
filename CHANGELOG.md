@@ -14,6 +14,8 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-20
+
 ### Correction
 
 - **The 0.11 sample's three models were generated, not fitted.** They
@@ -164,6 +166,12 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **The quick start leads with uv.** uv installs a suitable Python, so
+  nobody needs to install one first: `uv tool install --python 3.13
+  "rapid-mmm[diagnose]"`, then `rapid-mmm doctor`, `start` and `connect
+  claude-desktop`. The virtual-environment route stays as the second
+  option, and a Troubleshooting section covers Windows' App execution
+  aliases, which send `python` to the Microsoft Store.
 - **With a holdout, every export covers the same weeks: the whole
   analysis period (2026-12-19).** hb's export left the held-out weeks out
   while PyMC-Marketing's covered every week, so business F's two models

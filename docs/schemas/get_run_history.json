@@ -1,0 +1,214 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_run_history.json",
+  "title": "get_run_history response",
+  "description": "How the estimates moved across fits and exports over time.",
+  "type": "object",
+  "properties": {
+    "runs": {
+      "type": "number",
+      "description": "How many runs are recorded."
+    },
+    "models": {
+      "type": "object",
+      "description": "Per model name, its runs in time order.",
+      "propertyNames": {
+        "description": "a model_name name"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "timestamp": {
+              "type": "string",
+              "description": "When the run happened, in UTC (ISO 8601)."
+            },
+            "action": {
+              "type": "string",
+              "description": "What the run was: fit or export."
+            },
+            "engine": {
+              "type": "string",
+              "description": "The engine's short name."
+            },
+            "engine_version": {
+              "type": "string",
+              "description": "The engine and its version."
+            },
+            "config_sha256": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The start of the fit config's hash (null when there was none)."
+            },
+            "data_sha256": {
+              "type": "string",
+              "description": "The start of the data file's hash."
+            },
+            "health": {
+              "type": "string",
+              "description": "The model's health verdict at that run."
+            },
+            "channels": {
+              "type": "object",
+              "description": "Per channel, its estimates at that run.",
+              "propertyNames": {
+                "description": "a channel name"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "spend": {
+                    "type": "number",
+                    "description": "The channel's spend."
+                  },
+                  "roi": {
+                    "type": "number",
+                    "description": "Return on investment: incremental outcome per unit of spend over the period."
+                  },
+                  "mroi": {
+                    "type": "number",
+                    "description": "Marginal ROI: the outcome from one more unit of spend at the current level."
+                  },
+                  "roi_ci": {
+                    "type": "array",
+                    "description": "The interval for roi.",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "mroi_ci": {
+                    "type": "array",
+                    "description": "The interval for mroi.",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "roi_definition": {
+                    "type": "string",
+                    "description": "How the ROI was computed: switch_off (the outcome lost if the channel were off for the whole period) or curves_only (response curves alone, synergy left out)."
+                  }
+                },
+                "required": [
+                  "spend",
+                  "roi",
+                  "mroi",
+                  "roi_ci",
+                  "mroi_ci",
+                  "roi_definition"
+                ]
+              }
+            },
+            "changes_since_previous": {
+              "type": "object",
+              "description": "Per channel, how its estimates moved since the previous run.",
+              "propertyNames": {
+                "description": "a channel name"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "roi": {
+                    "type": "object",
+                    "description": "How ROI moved.",
+                    "properties": {
+                      "from": {
+                        "type": "number",
+                        "description": "The earlier run's value."
+                      },
+                      "to": {
+                        "type": "number",
+                        "description": "The later run's value."
+                      },
+                      "change": {
+                        "type": "number",
+                        "description": "The later value minus the earlier one."
+                      },
+                      "flagged": {
+                        "type": "boolean",
+                        "description": "True when the change falls outside the other run's interval."
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to",
+                      "change",
+                      "flagged"
+                    ]
+                  },
+                  "mroi": {
+                    "type": "object",
+                    "description": "How marginal ROI moved.",
+                    "properties": {
+                      "from": {
+                        "type": "number",
+                        "description": "The earlier run's value."
+                      },
+                      "to": {
+                        "type": "number",
+                        "description": "The later run's value."
+                      },
+                      "change": {
+                        "type": "number",
+                        "description": "The later value minus the earlier one."
+                      },
+                      "flagged": {
+                        "type": "boolean",
+                        "description": "True when the change falls outside the other run's interval."
+                      }
+                    },
+                    "required": [
+                      "from",
+                      "to",
+                      "change",
+                      "flagged"
+                    ]
+                  }
+                },
+                "required": [
+                  "roi",
+                  "mroi"
+                ]
+              }
+            },
+            "config_changed": {
+              "type": "boolean",
+              "description": "True when the fit config changed since the previous run."
+            }
+          },
+          "required": [
+            "timestamp",
+            "action",
+            "engine",
+            "engine_version",
+            "config_sha256",
+            "data_sha256",
+            "health",
+            "channels"
+          ]
+        }
+      }
+    },
+    "flags": {
+      "type": "array",
+      "description": "Estimates that moved further than their interval between consecutive runs."
+    },
+    "definition_changes": {
+      "type": "array",
+      "description": "Runs where an ROI's definition changed, so their values aren't comparable."
+    },
+    "summary": {
+      "type": "string",
+      "description": "The history in one sentence."
+    }
+  },
+  "required": [
+    "runs",
+    "models",
+    "flags",
+    "definition_changes",
+    "summary"
+  ]
+}

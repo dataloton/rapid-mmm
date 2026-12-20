@@ -1,0 +1,475 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_experiment.json",
+  "title": "get_experiment response",
+  "description": "One registered test in full: its design, reliability report, both analysis methods' results, the registered lift, and earlier revisions.",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "type": "number",
+      "description": "The record format's version."
+    },
+    "id": {
+      "type": "string",
+      "description": "The test's id."
+    },
+    "revision": {
+      "type": "number",
+      "description": "The record's revision number in the registry (1 is the first)."
+    },
+    "registered_at": {
+      "type": "string",
+      "description": "When this revision was saved, in UTC (ISO 8601)."
+    },
+    "design_type": {
+      "type": "string",
+      "description": "The test's design: go_dark, scale_up, creative_swap or factorial."
+    },
+    "start_date": {
+      "type": "string",
+      "description": "The first day of the test, YYYY-MM-DD."
+    },
+    "end_date": {
+      "type": "string",
+      "description": "The last day of the test, YYYY-MM-DD."
+    },
+    "weeks": {
+      "type": "number",
+      "description": "The test's length in weeks."
+    },
+    "geos": {
+      "type": "object",
+      "description": "The geos in each group.",
+      "properties": {
+        "treatment": {
+          "type": "array",
+          "description": "The treated geos.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "control": {
+          "type": "array",
+          "description": "The control geos.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "treatment",
+        "control"
+      ]
+    },
+    "spend": {
+      "type": "object",
+      "description": "The spend the test changes, per treated geo.",
+      "properties": {
+        "x": {
+          "type": "object",
+          "description": "Per geo, the spend over the test weeks before the change.",
+          "propertyNames": {
+            "description": "a geo name"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "delta_x": {
+          "type": "object",
+          "description": "Per geo, the change in spend (negative for a cut).",
+          "propertyNames": {
+            "description": "a geo name"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "x",
+        "delta_x"
+      ]
+    },
+    "outcome": {
+      "type": "string",
+      "description": "The outcome the test measures."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the record came from: planned, real or simulated."
+    },
+    "channel": {
+      "type": "string",
+      "description": "The media channel's name."
+    },
+    "reliability": {
+      "type": "object",
+      "description": "The design check behind the test.",
+      "properties": {
+        "operating_characteristics": {
+          "type": "object",
+          "description": "How the test behaves in simulation.",
+          "properties": {
+            "false_positive_rate": {
+              "type": "number",
+              "description": "How often a test with no true effect would still be called an effect (simulated)."
+            },
+            "assurance": {
+              "type": "number",
+              "description": "How often the test would detect the expected effect (simulated)."
+            },
+            "assurance_right_sign": {
+              "type": "number",
+              "description": "How often the test would detect the expected effect with the right sign (simulated)."
+            },
+            "null_indeterminacy": {
+              "type": "number",
+              "description": "How often a test with no true effect would end undecided (simulated)."
+            },
+            "alternative_indeterminacy": {
+              "type": "number",
+              "description": "How often a test with the expected effect would end undecided (simulated)."
+            },
+            "null_correctly_null": {
+              "type": "number",
+              "description": "How often a test with no true effect would be called no effect (simulated)."
+            },
+            "alternative_called_null": {
+              "type": "number",
+              "description": "How often a test with the expected effect would wrongly be called no effect (simulated)."
+            },
+            "simulations": {
+              "type": "number",
+              "description": "How many simulated tests with no true effect the rates rest on."
+            },
+            "alternative_simulations": {
+              "type": "number",
+              "description": "How many simulated tests with the expected effect the rates rest on."
+            },
+            "center_noise": {
+              "type": "boolean",
+              "description": "True when each simulated test's centre had sampling noise added."
+            }
+          },
+          "required": [
+            "false_positive_rate",
+            "assurance",
+            "assurance_right_sign",
+            "null_indeterminacy",
+            "alternative_indeterminacy",
+            "null_correctly_null",
+            "alternative_called_null",
+            "simulations",
+            "alternative_simulations",
+            "center_noise"
+          ]
+        },
+        "null_model": {
+          "type": "object",
+          "description": "The placebo model of the test's error.",
+          "properties": {
+            "mu": {
+              "type": "object",
+              "description": "The placebo estimates' centre.",
+              "properties": {
+                "mean": {
+                  "type": "number",
+                  "description": "The mean of the draws."
+                },
+                "ci90": {
+                  "type": "array",
+                  "description": "The 90% interval of the draws.",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "mean",
+                "ci90"
+              ]
+            },
+            "tau": {
+              "type": "object",
+              "description": "The placebo estimates' spread beyond their standard errors.",
+              "properties": {
+                "mean": {
+                  "type": "number",
+                  "description": "The mean of the draws."
+                },
+                "ci90": {
+                  "type": "array",
+                  "description": "The 90% interval of the draws.",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "mean",
+                "ci90"
+              ]
+            },
+            "prior_scale": {
+              "type": "number",
+              "description": "The scale of the null model's priors."
+            }
+          },
+          "required": [
+            "mu",
+            "tau",
+            "prior_scale"
+          ]
+        },
+        "estimator": {
+          "type": "string",
+          "description": "The estimator the check simulated, in words."
+        }
+      },
+      "required": [
+        "operating_characteristics",
+        "null_model",
+        "estimator"
+      ]
+    },
+    "design": {
+      "type": "object",
+      "description": "The design the test was planned with.",
+      "properties": {
+        "matching": {
+          "type": "object",
+          "description": "How treated and control geos were paired.",
+          "properties": {
+            "pairs": {
+              "type": "array",
+              "description": "The matched pairs of geos, treated first.",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "quads": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "description": "For a factorial test, the matched groups of four geos (null otherwise)."
+            },
+            "distance": {
+              "type": "string",
+              "description": "The distance the matching minimises, as a formula."
+            },
+            "rerandomisation": {
+              "type": "object",
+              "description": "How the assignment was re-drawn until the groups were balanced.",
+              "properties": {
+                "draws": {
+                  "type": "number",
+                  "description": "How many assignments were tried."
+                },
+                "seed": {
+                  "type": "number",
+                  "description": "The random seed of the assignment."
+                },
+                "rule": {
+                  "type": "string",
+                  "description": "The rule that picked the assignment, in words."
+                }
+              },
+              "required": [
+                "draws",
+                "seed",
+                "rule"
+              ]
+            }
+          },
+          "required": [
+            "pairs",
+            "quads",
+            "distance",
+            "rerandomisation"
+          ]
+        },
+        "balance": {
+          "type": "object",
+          "description": "How alike the groups were before the test.",
+          "properties": {
+            "against": {
+              "type": "string",
+              "description": "The group the others are compared with."
+            },
+            "groups": {
+              "type": "object",
+              "description": "Per group, its standardised differences from the comparison group.",
+              "properties": {
+                "treatment": {
+                  "type": "object",
+                  "description": "The treated group's differences from the control group.",
+                  "properties": {
+                    "level_smd": {
+                      "type": "number",
+                      "description": "Standardised difference in outcome level."
+                    },
+                    "trend_smd": {
+                      "type": "number",
+                      "description": "Standardised difference in outcome trend."
+                    },
+                    "series_correlation": {
+                      "type": "number",
+                      "description": "Correlation of the two groups' weekly outcome."
+                    }
+                  },
+                  "required": [
+                    "level_smd",
+                    "trend_smd",
+                    "series_correlation"
+                  ]
+                }
+              },
+              "required": [
+                "treatment"
+              ]
+            },
+            "rating": {
+              "type": "string",
+              "description": "The balance in one word: good, acceptable or poor."
+            },
+            "warnings": {
+              "type": "array",
+              "description": "Problems with the balance, in words."
+            },
+            "rule": {
+              "type": "string",
+              "description": "The thresholds behind the rating, in words."
+            }
+          },
+          "required": [
+            "against",
+            "groups",
+            "rating",
+            "warnings",
+            "rule"
+          ]
+        },
+        "expected_effect": {
+          "type": "object",
+          "description": "The outcome change each model expects from the test.",
+          "properties": {
+            "by_model": {
+              "type": "object",
+              "description": "Per model, its expected change in the treated geos over the measured weeks.",
+              "propertyNames": {
+                "description": "a model name"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "median": {
+                    "type": "number",
+                    "description": "The median of the draws."
+                  },
+                  "ci90": {
+                    "type": "array",
+                    "description": "The 90% interval of the draws.",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "mean": {
+                    "type": "number",
+                    "description": "The mean of the draws."
+                  }
+                },
+                "required": [
+                  "median",
+                  "ci90",
+                  "mean"
+                ]
+              }
+            },
+            "pooled": {
+              "type": "object",
+              "description": "The expected change with every model's draws pooled, equal weight per model.",
+              "properties": {
+                "median": {
+                  "type": "number",
+                  "description": "The median of the draws."
+                },
+                "ci90": {
+                  "type": "array",
+                  "description": "The 90% interval of the draws.",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "mean": {
+                  "type": "number",
+                  "description": "The mean of the draws."
+                }
+              },
+              "required": [
+                "median",
+                "ci90",
+                "mean"
+              ]
+            },
+            "source": {
+              "type": "string",
+              "description": "Where the expected effect came from, in words."
+            },
+            "measures": {
+              "type": "string",
+              "description": "What the expected effect measures, in words."
+            }
+          },
+          "required": [
+            "by_model",
+            "pooled",
+            "source",
+            "measures"
+          ]
+        },
+        "rope": {
+          "type": "number",
+          "description": "The smallest change that counts as an effect (the region of practical equivalence's half-width)."
+        },
+        "decision_threshold": {
+          "type": "number",
+          "description": "The posterior probability needed to call an effect."
+        },
+        "verdict": {
+          "type": "string",
+          "description": "Whether the test is likely to give a clear answer, in words."
+        }
+      },
+      "required": [
+        "matching",
+        "balance",
+        "expected_effect",
+        "rope",
+        "decision_threshold",
+        "verdict"
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "revision",
+    "registered_at",
+    "design_type",
+    "start_date",
+    "end_date",
+    "weeks",
+    "geos",
+    "spend",
+    "outcome",
+    "source",
+    "channel",
+    "reliability",
+    "design"
+  ]
+}

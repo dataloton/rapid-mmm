@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/list_channels.json",
+  "title": "list_channels response",
+  "description": "List the media channels in the MMM.",
+  "type": "array",
+  "items": {
+    "type": "string"
+  }
+}

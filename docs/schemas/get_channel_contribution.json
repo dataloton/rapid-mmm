@@ -1,0 +1,124 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_channel_contribution.json",
+  "title": "get_channel_contribution response",
+  "description": "Share of total outcome driven by each channel, and by baseline.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "model": {
+      "type": "string",
+      "description": "The model's name as loaded (its key in models.json, or the server's default name)."
+    },
+    "outcome": {
+      "type": "string",
+      "description": "What the model explains, such as revenue or conversions."
+    },
+    "period": {
+      "type": "string",
+      "description": "The first and last week the totals cover, as YYYY-MM-DD/YYYY-MM-DD."
+    },
+    "total_outcome": {
+      "type": "number",
+      "description": "The total actual outcome over the period."
+    },
+    "baseline_outcome": {
+      "type": "number",
+      "description": "The outcome the model attributes to the baseline (everything but media)."
+    },
+    "baseline_share": {
+      "type": "number",
+      "description": "The baseline's share of the total outcome."
+    },
+    "channels": {
+      "type": "array",
+      "description": "One row per channel (when no channel is named).",
+      "items": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "incremental_outcome": {
+            "type": "number",
+            "description": "The outcome the channel added over the period: what would be lost if it were switched off."
+          },
+          "share_of_total": {
+            "type": "number",
+            "description": "The channel's share of the total outcome."
+          },
+          "incremental_outcome_ci": {
+            "type": "array",
+            "description": "The interval for incremental_outcome.",
+            "items": {
+              "type": "number"
+            }
+          },
+          "share_of_total_ci": {
+            "type": "array",
+            "description": "The interval for share_of_total.",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "incremental_outcome",
+          "share_of_total",
+          "incremental_outcome_ci",
+          "share_of_total_ci"
+        ]
+      }
+    },
+    "interactions": {
+      "type": "array",
+      "description": "Synergy terms between channels, with the outcome each adds (when no channel is named)."
+    },
+    "ci_level": {
+      "type": "number",
+      "description": "The level of every interval in the answer, such as 0.9 for 90%."
+    },
+    "uncertainty": {
+      "type": "string",
+      "description": "What the intervals are, in words (credible intervals from posterior draws, or a range across models)."
+    },
+    "channel": {
+      "type": "string",
+      "description": "The media channel's name."
+    },
+    "incremental_outcome": {
+      "type": "number",
+      "description": "The outcome the channel added over the period: what would be lost if it were switched off."
+    },
+    "share_of_total": {
+      "type": "number",
+      "description": "The channel's share of the total outcome."
+    },
+    "incremental_outcome_ci": {
+      "type": "array",
+      "description": "The interval for incremental_outcome.",
+      "items": {
+        "type": "number"
+      }
+    },
+    "share_of_total_ci": {
+      "type": "array",
+      "description": "The interval for share_of_total.",
+      "items": {
+        "type": "number"
+      }
+    }
+  },
+  "required": [
+    "model",
+    "outcome",
+    "period",
+    "ci_level",
+    "uncertainty"
+  ]
+}

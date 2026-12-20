@@ -1,0 +1,304 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_model_health.json",
+  "title": "get_model_health response",
+  "description": "How far to trust the model: a plain-English verdict (\"Healthy\", \"Usable with caution\", \"Not reliable\" or \"Unknown\") with warnings, plus the diagnostics behind it: quality checks, max R-hat (chain convergence), in-sample and holdout R², MAPE and wMAPE, per-channel warnings and which channels were calibrated with experiments. When a no-media benchmark is loaded (rapid-mmm-benchmark-arima), adds what_media_adds: the model's holdout MAPE and R² against a forecast using the same controls but no media, with a plain verdict; a model that doesn't beat it is warned about and can't be \"Healthy\". Check this before relying on ROI or budget answers.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "model": {
+      "type": "string",
+      "description": "The model's name as loaded (its key in models.json, or the server's default name)."
+    },
+    "verdict": {
+      "type": "string",
+      "description": "The model's health: Healthy, Usable with caution, Not reliable or Unknown."
+    },
+    "explanation": {
+      "type": "string",
+      "description": "The verdict explained in one or two sentences."
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Problems found, in words."
+    },
+    "status": {
+      "type": "string",
+      "description": "The checks' combined status: PASS, REVIEW or FAIL."
+    },
+    "status_summary": {
+      "type": "string",
+      "description": "The status in words."
+    },
+    "health_score": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "A score from the engine, when it gives one (null otherwise)."
+    },
+    "max_r_hat": {
+      "type": "number",
+      "description": "The largest R-hat across the model's parameters (1 is perfect mixing)."
+    },
+    "max_r_hat_parameter": {
+      "type": "string",
+      "description": "The parameter with the largest R-hat."
+    },
+    "fit": {
+      "type": "object",
+      "description": "How well the model predicts, nationally and by geo, on all weeks, training weeks and held-out weeks.",
+      "properties": {
+        "national": {
+          "type": "object",
+          "description": "Fit of the national total.",
+          "properties": {
+            "all": {
+              "type": "object",
+              "description": "On every week.",
+              "properties": {
+                "r_squared": {
+                  "type": "number",
+                  "description": "R squared of the model's predictions against the actual outcome."
+                },
+                "mape": {
+                  "type": "number",
+                  "description": "Mean absolute percentage error of the predictions."
+                },
+                "wmape": {
+                  "type": "number",
+                  "description": "Weighted mean absolute percentage error: total absolute error divided by the total outcome."
+                }
+              },
+              "required": [
+                "r_squared",
+                "mape",
+                "wmape"
+              ]
+            },
+            "train": {
+              "type": "object",
+              "description": "On the training weeks.",
+              "properties": {
+                "r_squared": {
+                  "type": "number",
+                  "description": "R squared of the model's predictions against the actual outcome."
+                },
+                "mape": {
+                  "type": "number",
+                  "description": "Mean absolute percentage error of the predictions."
+                },
+                "wmape": {
+                  "type": "number",
+                  "description": "Weighted mean absolute percentage error: total absolute error divided by the total outcome."
+                }
+              },
+              "required": [
+                "r_squared",
+                "mape",
+                "wmape"
+              ]
+            },
+            "test": {
+              "type": "object",
+              "description": "On the held-out weeks.",
+              "properties": {
+                "r_squared": {
+                  "type": "number",
+                  "description": "R squared of the model's predictions against the actual outcome."
+                },
+                "mape": {
+                  "type": "number",
+                  "description": "Mean absolute percentage error of the predictions."
+                },
+                "wmape": {
+                  "type": "number",
+                  "description": "Weighted mean absolute percentage error: total absolute error divided by the total outcome."
+                }
+              },
+              "required": [
+                "r_squared",
+                "mape",
+                "wmape"
+              ]
+            }
+          },
+          "required": [
+            "all"
+          ]
+        },
+        "geo": {
+          "type": "object",
+          "description": "Fit of each geo's weekly outcome, pooled.",
+          "properties": {
+            "all": {
+              "type": "object",
+              "description": "On every week.",
+              "properties": {
+                "r_squared": {
+                  "type": "number",
+                  "description": "R squared of the model's predictions against the actual outcome."
+                },
+                "mape": {
+                  "type": "number",
+                  "description": "Mean absolute percentage error of the predictions."
+                },
+                "wmape": {
+                  "type": "number",
+                  "description": "Weighted mean absolute percentage error: total absolute error divided by the total outcome."
+                }
+              },
+              "required": [
+                "r_squared",
+                "mape",
+                "wmape"
+              ]
+            },
+            "train": {
+              "type": "object",
+              "description": "On the training weeks.",
+              "properties": {
+                "r_squared": {
+                  "type": "number",
+                  "description": "R squared of the model's predictions against the actual outcome."
+                },
+                "mape": {
+                  "type": "number",
+                  "description": "Mean absolute percentage error of the predictions."
+                },
+                "wmape": {
+                  "type": "number",
+                  "description": "Weighted mean absolute percentage error: total absolute error divided by the total outcome."
+                }
+              },
+              "required": [
+                "r_squared",
+                "mape",
+                "wmape"
+              ]
+            },
+            "test": {
+              "type": "object",
+              "description": "On the held-out weeks.",
+              "properties": {
+                "r_squared": {
+                  "type": "number",
+                  "description": "R squared of the model's predictions against the actual outcome."
+                },
+                "mape": {
+                  "type": "number",
+                  "description": "Mean absolute percentage error of the predictions."
+                },
+                "wmape": {
+                  "type": "number",
+                  "description": "Weighted mean absolute percentage error: total absolute error divided by the total outcome."
+                }
+              },
+              "required": [
+                "r_squared",
+                "mape",
+                "wmape"
+              ]
+            }
+          },
+          "required": [
+            "all",
+            "train",
+            "test"
+          ]
+        }
+      },
+      "required": [
+        "national"
+      ]
+    },
+    "holdout": {
+      "type": "boolean",
+      "description": "True when the model held weeks out of its fit to test its predictions."
+    },
+    "holdout_window": {
+      "type": "object",
+      "description": "The held-out weeks.",
+      "properties": {
+        "dates": {
+          "type": "array",
+          "description": "Each held-out stretch as a first and last date.",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "dates"
+      ]
+    },
+    "channel_warnings": {
+      "type": "object",
+      "description": "Per channel, problems specific to it."
+    },
+    "calibrated_channels": {
+      "type": "array",
+      "description": "The channels an experiment calibrated."
+    },
+    "checks": {
+      "type": "array",
+      "description": "Each quality check the export records.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The check's name."
+          },
+          "status": {
+            "type": "string",
+            "description": "PASS, REVIEW or FAIL."
+          },
+          "channels": {
+            "type": "array",
+            "description": "The channels the check is about (empty when it is about the whole model)."
+          },
+          "message": {
+            "type": "string",
+            "description": "The check's result in words."
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "channels",
+          "message"
+        ]
+      }
+    },
+    "convergence_standard": {
+      "type": "string",
+      "description": "The thresholds every engine's sampler checks are judged by, in words."
+    },
+    "source": {
+      "type": "string",
+      "description": "The engine and its version that fitted the model."
+    }
+  },
+  "required": [
+    "model",
+    "verdict",
+    "explanation",
+    "warnings",
+    "status",
+    "status_summary",
+    "health_score",
+    "holdout",
+    "channel_warnings",
+    "calibrated_channels",
+    "checks",
+    "convergence_standard",
+    "source"
+  ]
+}

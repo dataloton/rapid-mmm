@@ -1251,3 +1251,48 @@ before committing. Its findings, each now with a test:
 "The models folder" in the write rule is the folder of the `models.json`
 in use; for a single export folder, or models given as `name=folder`
 pairs, it is the first export's parent, which can be a wide folder.
+
+## Document tool answers from real calls
+
+An app prototype built on the server guessed five field names wrong, and
+its charts drew 0 when a field was missing. The tools' answers are plain
+dicts built across many functions, so their format can't be read from
+type hints or parsed from the source the way `error_inventory.py` reads
+error sites.
+
+`scripts/tool_responses.py` calls every tool through `mcp.call_tool`, so
+each answer is the JSON a client receives (a list arrives as one text item
+per element and as `structuredContent.result`), on business F with the
+registry, grades and user folder in a temporary folder. From the answers
+it infers each field's type and whether it was present every time its
+parent was; `scripts/tool_response_fields.py` gives each field's meaning.
+The script stops on a field with no meaning, on a field only ever seen as
+null with no declared type, and on a meaning that matches no field, so
+the notes can't fall behind the code in either direction.
+`tests/test_tool_responses.py` validates every answer against its
+committed schema, strictly (an undocumented field fails), and fails when
+the generated files differ from the committed ones. Two tests drop or add
+one field in a real answer to show the check can fail.
+
+What I learned writing it:
+
+- Copy an enumerated value from the code, never from memory: five of my
+  first meanings listed values the code never returns ("split",
+  "warning", "problems"), and the code's lists were longer.
+- "Always present" from a sample overclaims in two known ways:
+  `sample_note` is on every sample answer and never on a user's own
+  models, and some blocks (geo fit, holdout) exist only for some models.
+  Both are declared optional.
+- Objects keyed by names (channels, models, geos) are maps, not records;
+  the script recognises the loaded models' names, and a few others are
+  declared (`get_run_history` keys runs by the export's `model_name`).
+  Engine notes and each diagnosis check's details are documented as open
+  objects, since their fields vary by engine and by check.
+- The page must not depend on which extras are installed:
+  `analyze_experiment` needs pyfixest, so where it is missing the script
+  keeps the committed schema, and the page says so in a fixed sentence.
+  The two environments' output is compared before committing.
+- Calling every tool on one sample found a bug: `grade_models` raises
+  `KeyError: 'lift'` once the registry holds a planned test with no lift
+  yet (`grading.experiment_component`). The script grades before
+  registering a test, and the fix is left to the work on grading.

@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_model_summary.json",
+  "title": "get_model_summary response",
+  "description": "Totals and per-channel spend, incremental outcome, ROI and mROI, with credible intervals when posterior draws are available. For a Robyn model the intervals are the range across its Pareto-optimal models (model-selection spread, not a posterior), and the result says so. Synergies list each pair's lift, whether the model estimated it or it was supplied (\"source\"), and for an estimated one its interval and P(synergy > 0). A geo-level model lists its `geos`; pass `geo` for one.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "model": {
+      "type": "string",
+      "description": "The model's name as loaded (its key in models.json, or the server's default name)."
+    },
+    "model_name": {
+      "type": "string",
+      "description": "The name the fit gave its export, which can differ from the loaded name."
+    },
+    "engine": {
+      "type": "string",
+      "description": "The engine and its version that fitted the model."
+    },
+    "outcome": {
+      "type": "string",
+      "description": "What the model explains, such as revenue or conversions."
+    },
+    "currency": {
+      "type": "string",
+      "description": "The currency money is reported in."
+    },
+    "period": {
+      "type": "string",
+      "description": "The first and last week the totals cover, as YYYY-MM-DD/YYYY-MM-DD."
+    },
+    "total_outcome": {
+      "type": "number",
+      "description": "The total actual outcome over the period."
+    },
+    "total_spend": {
+      "type": "number",
+      "description": "Total media spend over the period."
+    },
+    "total_incremental_outcome": {
+      "type": "number",
+      "description": "The outcome all media added, synergy included."
+    },
+    "interaction_outcome": {
+      "type": "number",
+      "description": "The outcome from synergy between channels (0 when the model has none)."
+    },
+    "total_roi": {
+      "type": "number",
+      "description": "Total incremental outcome per unit of total spend."
+    },
+    "channels": {
+      "type": "array",
+      "description": "One row per channel, as get_channel_roi gives it.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "spend": {
+            "type": "number",
+            "description": "The channel's spend over the period."
+          },
+          "incremental_outcome": {
+            "type": "number",
+            "description": "The outcome the channel added over the period: what would be lost if it were switched off."
+          },
+          "roi": {
+            "type": "number",
+            "description": "Return on investment: incremental outcome per unit of spend over the period."
+          },
+          "mroi": {
+            "type": "number",
+            "description": "Marginal ROI: the outcome from one more unit of spend at the current level."
+          },
+          "roi_definition": {
+            "type": "string",
+            "description": "How the ROI was computed: switch_off (the outcome lost if the channel were off for the whole period) or curves_only (response curves alone, synergy left out)."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency money is reported in."
+          },
+          "period": {
+            "type": "string",
+            "description": "The first and last week the totals cover, as YYYY-MM-DD/YYYY-MM-DD."
+          },
+          "incremental_outcome_ci": {
+            "type": "array",
+            "description": "The interval for incremental_outcome.",
+            "items": {
+              "type": "number"
+            }
+          },
+          "roi_ci": {
+            "type": "array",
+            "description": "The interval for roi.",
+            "items": {
+              "type": "number"
+            }
+          },
+          "mroi_ci": {
+            "type": "array",
+            "description": "The interval for mroi.",
+            "items": {
+              "type": "number"
+            }
+          },
+          "probability_roi_above_1": {
+            "type": "number",
+            "description": "The share of the model's draws in which ROI is above 1 (the channel pays back)."
+          },
+          "ci_level": {
+            "type": "number",
+            "description": "The level of every interval in the answer, such as 0.9 for 90%."
+          },
+          "uncertainty": {
+            "type": "string",
+            "description": "What the intervals are, in words (credible intervals from posterior draws, or a range across models)."
+          },
+          "calibration": {
+            "type": "object",
+            "description": "Whether an experiment calibrated this channel's estimate.",
+            "properties": {
+              "calibrated": {
+                "type": "boolean",
+                "description": "True when a registered experiment calibrated this channel."
+              },
+              "note": {
+                "type": "string",
+                "description": "Whether and how an experiment calibrated the channel, in words."
+              }
+            },
+            "required": [
+              "calibrated",
+              "note"
+            ]
+          }
+        },
+        "required": [
+          "channel",
+          "spend",
+          "incremental_outcome",
+          "roi",
+          "mroi",
+          "roi_definition",
+          "currency",
+          "period",
+          "incremental_outcome_ci",
+          "roi_ci",
+          "mroi_ci",
+          "probability_roi_above_1",
+          "ci_level",
+          "uncertainty",
+          "calibration"
+        ]
+      }
+    },
+    "interactions": {
+      "type": "array",
+      "description": "Synergy terms between channels, with the outcome each adds."
+    },
+    "geos": {
+      "type": "array",
+      "description": "The model's geos, when it has regional results.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "total_incremental_outcome_ci": {
+      "type": "array",
+      "description": "The interval for total_incremental_outcome.",
+      "items": {
+        "type": "number"
+      }
+    },
+    "total_roi_ci": {
+      "type": "array",
+      "description": "The interval for total_roi.",
+      "items": {
+        "type": "number"
+      }
+    },
+    "notes": {
+      "type": "object",
+      "description": "The export's own notes from its engine (sampler, settings, checks); their fields vary by engine."
+    },
+    "model_health": {
+      "type": "string",
+      "description": "The model's health verdict, as get_model_health gives it."
+    },
+    "calibrated_channels": {
+      "type": "array",
+      "description": "The channels an experiment calibrated."
+    },
+    "ci_level": {
+      "type": "number",
+      "description": "The level of every interval in the answer, such as 0.9 for 90%."
+    },
+    "uncertainty": {
+      "type": "string",
+      "description": "What the intervals are, in words (credible intervals from posterior draws, or a range across models)."
+    }
+  },
+  "required": [
+    "model",
+    "model_name",
+    "engine",
+    "outcome",
+    "currency",
+    "period",
+    "total_outcome",
+    "total_spend",
+    "total_incremental_outcome",
+    "interaction_outcome",
+    "total_roi",
+    "channels",
+    "interactions",
+    "model_health",
+    "calibrated_channels",
+    "ci_level",
+    "uncertainty"
+  ]
+}

@@ -1,0 +1,277 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/recommend_next_measurement.json",
+  "title": "recommend_next_measurement response",
+  "description": "Which test to run next: candidate geo tests ranked by how much they'd cut the models' disagreement (objective \"disagreement\") or uncertainty (\"uncertainty\") about ROI, per unit of cost (net outcome given up, plus `fixed_cost` per test). Each candidate comes from design_experiment, with its assurance and false positive rate and the effective windows that rate rests on. `fold_strategy` \"random\" (6 random placebo windows per candidate instead of every window) reproduces v0.9's designs. On the bundled sample the result starts with `sample_data_note`: tell the user it, so a sample ranking isn't taken as advice.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "objective": {
+      "type": "string",
+      "description": "What the ranking minimises: disagreement between models, or uncertainty."
+    },
+    "candidates": {
+      "type": "array",
+      "description": "The candidate tests, best first.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "test": {
+            "type": "string",
+            "description": "The test in a few words."
+          },
+          "design_type": {
+            "type": "string",
+            "description": "The test's design: go_dark, scale_up, creative_swap or factorial."
+          },
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "channels": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "description": "For a factorial test, its two channels (null otherwise)."
+          },
+          "weeks": {
+            "type": "number",
+            "description": "The test's length in weeks."
+          },
+          "geos": {
+            "type": "object",
+            "description": "How many geos are in each group.",
+            "properties": {
+              "treatment": {
+                "type": "number",
+                "description": "The treated geos."
+              },
+              "control": {
+                "type": "number",
+                "description": "The control geos."
+              }
+            },
+            "required": [
+              "treatment",
+              "control"
+            ]
+          },
+          "assurance": {
+            "type": "number",
+            "description": "How often the test would detect the expected effect (simulated)."
+          },
+          "false_positive_rate": {
+            "type": "number",
+            "description": "How often a test with no true effect would still be called an effect (simulated)."
+          },
+          "effective_windows": {
+            "type": "number",
+            "description": "How many independent placebo windows the false positive rate rests on."
+          },
+          "fpr_can_tell_target": {
+            "type": "boolean",
+            "description": "False when the windows are too few to tell a 5% false positive rate from 10%."
+          },
+          "test_se_per_unit_spend": {
+            "type": "number",
+            "description": "The test's standard error per unit of spend changed."
+          },
+          "disagreement_roi": {
+            "type": "object",
+            "description": "The spread between models' ROI before and after the test.",
+            "properties": {
+              "before": {
+                "type": "number",
+                "description": "Before the test."
+              },
+              "after": {
+                "type": "number",
+                "description": "Expected after the test."
+              }
+            },
+            "required": [
+              "before",
+              "after"
+            ]
+          },
+          "uncertainty_roi": {
+            "type": "object",
+            "description": "The width of the ROI interval before and after the test.",
+            "properties": {
+              "before": {
+                "type": "number",
+                "description": "Before the test."
+              },
+              "after": {
+                "type": "number",
+                "description": "Expected after the test."
+              }
+            },
+            "required": [
+              "before",
+              "after"
+            ]
+          },
+          "cost": {
+            "type": "number",
+            "description": "The test's cost: outcome forgone plus any fixed cost."
+          },
+          "reduction": {
+            "type": "number",
+            "description": "How much the test is expected to cut the objective."
+          },
+          "reduction_per_1000_cost": {
+            "type": "number",
+            "description": "The reduction per 1,000 of cost."
+          },
+          "model_roi": {
+            "type": "object",
+            "description": "Per model, the ROI of the spend change the test makes.",
+            "propertyNames": {
+              "description": "a model name"
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "extrapolation_after_change": {
+            "type": "object",
+            "description": "Per model, whether the spend after the change is outside the range it saw.",
+            "propertyNames": {
+              "description": "a model name"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "direction": {
+                  "type": "string",
+                  "description": "Whether the spend after the change is above or below the range the model saw."
+                },
+                "implied_mean_weekly_spend": {
+                  "type": "number",
+                  "description": "The average weekly spend the change implies."
+                },
+                "observed_weekly_range": {
+                  "type": "array",
+                  "description": "The lowest and highest on-air weekly spend in the training weeks.",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "note": {
+                  "type": "string",
+                  "description": "The extrapolation in words."
+                },
+                "range_from": {
+                  "type": "string",
+                  "description": "Where the observed range was read from."
+                }
+              },
+              "required": [
+                "direction",
+                "implied_mean_weekly_spend",
+                "observed_weekly_range",
+                "note",
+                "range_from"
+              ]
+            }
+          },
+          "other_tests": {
+            "type": "object",
+            "description": "Other registered tests in the weeks the design leans on.",
+            "properties": {
+              "checked": {
+                "type": "boolean",
+                "description": "True when the registry was checked."
+              },
+              "in_placebo_weeks": {
+                "type": "array",
+                "description": "Tests inside the placebo windows."
+              },
+              "windows_compared_with_test_weeks": {
+                "type": "number",
+                "description": "Placebo windows whose 26 weeks before overlap another test."
+              },
+              "in_matching_weeks": {
+                "type": "array",
+                "description": "Tests inside the weeks used to match geos."
+              }
+            },
+            "required": [
+              "checked",
+              "in_placebo_weeks",
+              "windows_compared_with_test_weeks",
+              "in_matching_weeks"
+            ]
+          },
+          "design_summary": {
+            "type": "string",
+            "description": "The candidate's design in one paragraph."
+          },
+          "rank": {
+            "type": "number",
+            "description": "The candidate's rank (1 is best)."
+          }
+        },
+        "required": [
+          "test",
+          "design_type",
+          "channel",
+          "channels",
+          "weeks",
+          "geos",
+          "assurance",
+          "false_positive_rate",
+          "effective_windows",
+          "fpr_can_tell_target",
+          "test_se_per_unit_spend",
+          "disagreement_roi",
+          "uncertainty_roi",
+          "cost",
+          "reduction",
+          "reduction_per_1000_cost",
+          "model_roi",
+          "other_tests",
+          "design_summary",
+          "rank"
+        ]
+      }
+    },
+    "summary": {
+      "type": "string",
+      "description": "The recommendation in one paragraph."
+    },
+    "notes": {
+      "type": "array",
+      "description": "Things to keep in mind, in words.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "models_left_out": {
+      "type": "object",
+      "description": "Models left out of the ranking, with the reason for each."
+    },
+    "bias_checks": {
+      "type": "array",
+      "description": "Channels the models may share a bias on, and how to check it."
+    },
+    "method": {
+      "type": "string",
+      "description": "How the candidates were ranked, in words."
+    }
+  },
+  "required": [
+    "objective",
+    "candidates",
+    "summary",
+    "notes",
+    "models_left_out",
+    "bias_checks",
+    "method"
+  ]
+}

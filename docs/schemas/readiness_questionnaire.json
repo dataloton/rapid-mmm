@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/readiness_questionnaire.json",
+  "title": "readiness_questionnaire response",
+  "description": "Ask the readiness questionnaire, record the answers, and rerun diagnose_data.",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string",
+      "description": "Where the questionnaire is: asking, complete, saved or rejected."
+    },
+    "file": {
+      "type": "string",
+      "description": "The answers file's name, next to the config."
+    },
+    "answered": {
+      "type": "array",
+      "description": "The question ids already answered."
+    },
+    "unanswered": {
+      "type": "array",
+      "description": "The question ids still to answer.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "group": {
+      "type": "string",
+      "description": "The group the questions are from."
+    },
+    "questions": {
+      "type": "array",
+      "description": "The next questions.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The question's id, the key for its answer."
+          },
+          "question": {
+            "type": "string",
+            "description": "The question, with the answer's format."
+          },
+          "feeds": {
+            "type": "string",
+            "description": "Which check the answer feeds, in words."
+          }
+        },
+        "required": [
+          "id",
+          "question",
+          "feeds"
+        ]
+      }
+    },
+    "note": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "A note on the answers (null: none)."
+    }
+  },
+  "required": [
+    "status",
+    "file",
+    "answered",
+    "unanswered",
+    "group",
+    "questions",
+    "note"
+  ]
+}

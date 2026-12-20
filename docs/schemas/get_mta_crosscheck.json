@@ -1,0 +1,367 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_mta_crosscheck.json",
+  "title": "get_mta_crosscheck response",
+  "description": "Multi-touch attribution (MTA) as a cross-check on the MMMs' ROI.",
+  "type": "object",
+  "properties": {
+    "evidence": {
+      "type": "string",
+      "description": "The kind of evidence compared with the MMMs, such as mta."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the MTA results came from."
+    },
+    "period": {
+      "type": "string",
+      "description": "The MTA data's first and last day."
+    },
+    "methods": {
+      "type": "array",
+      "description": "The attribution methods compared.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "caveats": {
+      "type": "array",
+      "description": "What MTA can't show, in words.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Problems with the comparison, in words.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "channels": {
+      "type": "array",
+      "description": "One row per channel.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "measurable": {
+            "type": "boolean",
+            "description": "False when MTA can't measure the channel (no tracked touchpoints)."
+          },
+          "mta": {
+            "type": "object",
+            "description": "Per method, what MTA credits the channel with.",
+            "properties": {
+              "last_click": {
+                "type": "object",
+                "description": "Last-click attribution.",
+                "properties": {
+                  "spend": {
+                    "type": "number",
+                    "description": "The channel's spend in the MTA data."
+                  },
+                  "attributed_revenue": {
+                    "type": "number",
+                    "description": "Revenue the method credits to the channel."
+                  },
+                  "attributed_conversions": {
+                    "type": "number",
+                    "description": "Conversions the method credits to the channel."
+                  },
+                  "roas": {
+                    "type": "number",
+                    "description": "Attributed revenue per unit of spend."
+                  },
+                  "conversions_per_spend": {
+                    "type": "number",
+                    "description": "Attributed conversions per unit of spend."
+                  }
+                },
+                "required": [
+                  "spend",
+                  "attributed_revenue",
+                  "attributed_conversions",
+                  "roas",
+                  "conversions_per_spend"
+                ]
+              },
+              "linear": {
+                "type": "object",
+                "description": "Linear attribution.",
+                "properties": {
+                  "spend": {
+                    "type": "number",
+                    "description": "The channel's spend in the MTA data."
+                  },
+                  "attributed_revenue": {
+                    "type": "number",
+                    "description": "Revenue the method credits to the channel."
+                  },
+                  "attributed_conversions": {
+                    "type": "number",
+                    "description": "Conversions the method credits to the channel."
+                  },
+                  "roas": {
+                    "type": "number",
+                    "description": "Attributed revenue per unit of spend."
+                  },
+                  "conversions_per_spend": {
+                    "type": "number",
+                    "description": "Attributed conversions per unit of spend."
+                  }
+                },
+                "required": [
+                  "spend",
+                  "attributed_revenue",
+                  "attributed_conversions",
+                  "roas",
+                  "conversions_per_spend"
+                ]
+              },
+              "markov": {
+                "type": "object",
+                "description": "Markov-chain attribution.",
+                "properties": {
+                  "spend": {
+                    "type": "number",
+                    "description": "The channel's spend in the MTA data."
+                  },
+                  "attributed_revenue": {
+                    "type": "number",
+                    "description": "Revenue the method credits to the channel."
+                  },
+                  "attributed_conversions": {
+                    "type": "number",
+                    "description": "Conversions the method credits to the channel."
+                  },
+                  "roas": {
+                    "type": "number",
+                    "description": "Attributed revenue per unit of spend."
+                  },
+                  "conversions_per_spend": {
+                    "type": "number",
+                    "description": "Attributed conversions per unit of spend."
+                  }
+                },
+                "required": [
+                  "spend",
+                  "attributed_revenue",
+                  "attributed_conversions",
+                  "roas",
+                  "conversions_per_spend"
+                ]
+              },
+              "shapley": {
+                "type": "object",
+                "description": "Shapley-value attribution.",
+                "properties": {
+                  "spend": {
+                    "type": "number",
+                    "description": "The channel's spend in the MTA data."
+                  },
+                  "attributed_revenue": {
+                    "type": "number",
+                    "description": "Revenue the method credits to the channel."
+                  },
+                  "attributed_conversions": {
+                    "type": "number",
+                    "description": "Conversions the method credits to the channel."
+                  },
+                  "roas": {
+                    "type": "number",
+                    "description": "Attributed revenue per unit of spend."
+                  },
+                  "conversions_per_spend": {
+                    "type": "number",
+                    "description": "Attributed conversions per unit of spend."
+                  }
+                },
+                "required": [
+                  "spend",
+                  "attributed_revenue",
+                  "attributed_conversions",
+                  "roas",
+                  "conversions_per_spend"
+                ]
+              }
+            },
+            "required": [
+              "last_click",
+              "linear",
+              "markov",
+              "shapley"
+            ]
+          },
+          "mmm": {
+            "type": "object",
+            "description": "Per MMM, the channel's ROI.",
+            "propertyNames": {
+              "description": "a model name"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "roi": {
+                  "type": "number",
+                  "description": "Return on investment: incremental outcome per unit of spend over the period."
+                },
+                "roi_definition": {
+                  "type": "string",
+                  "description": "How the ROI was computed: switch_off (the outcome lost if the channel were off for the whole period) or curves_only (response curves alone, synergy left out)."
+                },
+                "roi_ci": {
+                  "type": "array",
+                  "description": "The interval for roi.",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "roi",
+                "roi_definition",
+                "roi_ci"
+              ]
+            }
+          },
+          "ratio": {
+            "type": "object",
+            "description": "Per method and MMM, MTA's ROAS divided by the MMM's ROI.",
+            "properties": {
+              "last_click": {
+                "type": "object",
+                "description": "Per MMM, last-click ROAS divided by its ROI.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "linear": {
+                "type": "object",
+                "description": "Per MMM, linear ROAS divided by its ROI.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "markov": {
+                "type": "object",
+                "description": "Per MMM, markov ROAS divided by its ROI.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "shapley": {
+                "type": "object",
+                "description": "Per MMM, shapley ROAS divided by its ROI.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              }
+            },
+            "required": [
+              "last_click",
+              "linear",
+              "markov",
+              "shapley"
+            ]
+          },
+          "reading": {
+            "type": "object",
+            "description": "Per method and MMM, what the ratio says in words.",
+            "properties": {
+              "last_click": {
+                "type": "object",
+                "description": "Per MMM, what the last-click ratio says in words.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "linear": {
+                "type": "object",
+                "description": "Per MMM, what the linear ratio says in words.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "markov": {
+                "type": "object",
+                "description": "Per MMM, what the markov ratio says in words.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "shapley": {
+                "type": "object",
+                "description": "Per MMM, what the shapley ratio says in words.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "last_click",
+              "linear",
+              "markov",
+              "shapley"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "description": "Why the channel isn't compared, in words."
+          }
+        },
+        "required": [
+          "channel",
+          "measurable",
+          "mmm"
+        ]
+      }
+    },
+    "summary": {
+      "type": "string",
+      "description": "The cross-check in one paragraph."
+    },
+    "note": {
+      "type": "string",
+      "description": "How the ratio is computed, in words."
+    }
+  },
+  "required": [
+    "evidence",
+    "source",
+    "period",
+    "methods",
+    "caveats",
+    "warnings",
+    "channels",
+    "summary",
+    "note"
+  ]
+}

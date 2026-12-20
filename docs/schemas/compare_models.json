@@ -1,0 +1,848 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/compare_models.json",
+  "title": "compare_models response",
+  "description": "Compare two or more models channel by channel.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "models": {
+      "type": "array",
+      "description": "One row per model compared.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "string",
+            "description": "The model's name as loaded (its key in models.json, or the server's default name)."
+          },
+          "engine": {
+            "type": "string",
+            "description": "The engine and its version that fitted the model."
+          },
+          "period": {
+            "type": "string",
+            "description": "The first and last week the totals cover, as YYYY-MM-DD/YYYY-MM-DD."
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency money is reported in."
+          },
+          "health_verdict": {
+            "type": "string",
+            "description": "The model's health: Healthy, Usable with caution, Not reliable or Unknown."
+          },
+          "uncertainty_kind": {
+            "type": "string",
+            "description": "posterior for Bayesian draws, model_selection for Robyn's spread across its kept models."
+          },
+          "posterior_draws": {
+            "type": "number",
+            "description": "How many draws the export holds (0 for a model with no posterior, such as Robyn)."
+          },
+          "calibrated_channels": {
+            "type": "array",
+            "description": "The channels an experiment calibrated."
+          }
+        },
+        "required": [
+          "model",
+          "engine",
+          "period",
+          "currency",
+          "health_verdict",
+          "uncertainty_kind",
+          "posterior_draws",
+          "calibrated_channels"
+        ]
+      }
+    },
+    "basis": {
+      "type": "string",
+      "description": "What is compared, in words."
+    },
+    "basis_models": {
+      "type": "object",
+      "description": "Which models' ROI is their direct effect and which include synergy.",
+      "properties": {
+        "direct": {
+          "type": "array",
+          "description": "Models whose switch-off ROI is the channel's own effect.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "with_synergy": {
+          "type": "array",
+          "description": "Models whose switch-off ROI includes synergy with other channels."
+        }
+      },
+      "required": [
+        "direct",
+        "with_synergy"
+      ]
+    },
+    "roi_definition": {
+      "type": "string",
+      "description": "How the ROI was computed: switch_off (the outcome lost if the channel were off for the whole period) or curves_only (response curves alone, synergy left out)."
+    },
+    "synergy": {
+      "type": "object",
+      "description": "Per model, its synergy terms (null for a model with none).",
+      "propertyNames": {
+        "description": "a model name"
+      },
+      "additionalProperties": {
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "ci_level": {
+      "type": "object",
+      "description": "Per model, the level of its intervals.",
+      "propertyNames": {
+        "description": "a model name"
+      },
+      "additionalProperties": {
+        "type": "number"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Things to keep in mind when comparing, in words."
+    },
+    "channels": {
+      "type": "array",
+      "description": "One row per channel: every model's estimate and whether they agree.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "models": {
+            "type": "object",
+            "description": "Per model, the channel's ROI, marginal ROI and share, with intervals.",
+            "propertyNames": {
+              "description": "a model name"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "roi": {
+                  "type": "number",
+                  "description": "Return on investment: incremental outcome per unit of spend over the period."
+                },
+                "mroi": {
+                  "type": "number",
+                  "description": "Marginal ROI: the outcome from one more unit of spend at the current level."
+                },
+                "roi_definition": {
+                  "type": "string",
+                  "description": "How the ROI was computed: switch_off (the outcome lost if the channel were off for the whole period) or curves_only (response curves alone, synergy left out)."
+                },
+                "share_of_total": {
+                  "type": "number",
+                  "description": "The channel's share of the total outcome."
+                },
+                "roi_ci": {
+                  "type": "array",
+                  "description": "The interval for roi.",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "mroi_ci": {
+                  "type": "array",
+                  "description": "The interval for mroi.",
+                  "items": {
+                    "type": "number"
+                  }
+                },
+                "roi_median": {
+                  "type": "number",
+                  "description": "The median of the model's ROI draws (roi is their mean)."
+                },
+                "share_of_total_ci": {
+                  "type": "array",
+                  "description": "The interval for share_of_total.",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "roi",
+                "mroi",
+                "roi_definition",
+                "share_of_total",
+                "roi_ci",
+                "mroi_ci",
+                "roi_median",
+                "share_of_total_ci"
+              ]
+            }
+          },
+          "roi_overlap": {
+            "type": "number",
+            "description": "How much the models' ROI intervals overlap, as a share of the narrower one."
+          },
+          "mroi_overlap": {
+            "type": "number",
+            "description": "How much the models' marginal ROI intervals overlap, as a share of the narrower one."
+          },
+          "contribution_overlap": {
+            "type": "number",
+            "description": "How much the models' share-of-outcome intervals overlap, as a share of the narrower one."
+          },
+          "verdict": {
+            "type": "string",
+            "description": "Whether the models agree on this channel: agree, inconclusive or disagree."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the verdict is what it is, in words."
+          }
+        },
+        "required": [
+          "channel",
+          "models",
+          "roi_overlap",
+          "mroi_overlap",
+          "contribution_overlap",
+          "verdict",
+          "reason"
+        ]
+      }
+    },
+    "ranking": {
+      "type": "object",
+      "description": "Whether the models rank the channels by ROI in the same order.",
+      "properties": {
+        "same_order": {
+          "type": "boolean",
+          "description": "True when every model ranks the channels in the same order."
+        },
+        "by_roi": {
+          "type": "object",
+          "description": "Per model, its channels from highest ROI to lowest.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "swapped_pairs": {
+          "type": "array",
+          "description": "Pairs of channels the models rank in opposite order.",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": [
+        "same_order",
+        "by_roi",
+        "swapped_pairs"
+      ]
+    },
+    "optimizer": {
+      "type": "object",
+      "description": "Each model's optimised plan under the same limits, and whether the models move each channel the same way.",
+      "properties": {
+        "max_change_pct": {
+          "type": [
+            "string",
+            "number",
+            "null"
+          ],
+          "description": "The change limit as given in the call (null: the default)."
+        },
+        "max_change": {
+          "type": "object",
+          "description": "The change limit each channel's spend was held to.",
+          "properties": {
+            "given": {
+              "type": "number",
+              "description": "The value as given in the call (null when it wasn't given)."
+            },
+            "share": {
+              "type": "number",
+              "description": "The value read as a share (0.3 means 30%)."
+            },
+            "read_as": {
+              "type": "string",
+              "description": "How the given value was read, in words."
+            },
+            "default": {
+              "type": "boolean",
+              "description": "True when the default limit was used."
+            },
+            "measured_against": {
+              "type": "string",
+              "description": "What each channel's limit is a share of."
+            }
+          },
+          "required": [
+            "given",
+            "share",
+            "read_as",
+            "default",
+            "measured_against"
+          ]
+        },
+        "at_limit": {
+          "type": "object",
+          "description": "Per model, the channels whose spend stopped at the limit, and whether it was a cut or a raise.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "propertyNames": {
+              "description": "a channel name"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "objective": {
+          "type": "string",
+          "description": "What the plans maximise: mean (expected outcome) or a cautious percentile such as p10."
+        },
+        "min_prob_gain": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The required probability that a plan gains outcome (null: none)."
+        },
+        "objective_value": {
+          "type": "object",
+          "description": "Per model, the value of the objective at its plan.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "total_budget": {
+          "type": "object",
+          "description": "Per model, the budget its plan allocates.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "expected_gain": {
+          "type": "object",
+          "description": "Per model, the expected outcome gained over the current plan.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "channels": {
+          "type": "array",
+          "description": "One row per channel: the direction each model moves it.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "channel": {
+                "type": "string",
+                "description": "The channel's name."
+              },
+              "directions": {
+                "type": "object",
+                "description": "Per model: increase, decrease or hold.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "spend_change_pct": {
+                "type": "object",
+                "description": "Per model, the change in the channel's spend as a share of its current spend.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "number"
+                }
+              },
+              "verdict": {
+                "type": "string",
+                "description": "Whether the models move the channel the same way, in words."
+              }
+            },
+            "required": [
+              "channel",
+              "directions",
+              "spend_change_pct",
+              "verdict"
+            ]
+          }
+        },
+        "note": {
+          "type": "string",
+          "description": "How the plans were limited and compared, in words."
+        }
+      },
+      "required": [
+        "max_change_pct",
+        "max_change",
+        "at_limit",
+        "objective",
+        "min_prob_gain",
+        "objective_value",
+        "total_budget",
+        "expected_gain",
+        "channels",
+        "note"
+      ]
+    },
+    "fit": {
+      "type": "object",
+      "description": "How well each model predicts, on the same held-out weeks.",
+      "properties": {
+        "holdout_window": {
+          "type": "object",
+          "description": "The held-out weeks.",
+          "properties": {
+            "dates": {
+              "type": "array",
+              "description": "Each held-out stretch as a first and last date.",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "dates"
+          ]
+        },
+        "test": {
+          "type": "object",
+          "description": "Per model, fit on the held-out weeks.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "r_squared": {
+                "type": "number",
+                "description": "R squared of the model's predictions against the actual outcome."
+              },
+              "mape": {
+                "type": "number",
+                "description": "Mean absolute percentage error of the predictions."
+              },
+              "wmape": {
+                "type": "number",
+                "description": "Weighted mean absolute percentage error: total absolute error divided by the total outcome."
+              }
+            },
+            "required": [
+              "r_squared",
+              "mape",
+              "wmape"
+            ]
+          }
+        },
+        "train": {
+          "type": "object",
+          "description": "Per model, fit on the training weeks.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "r_squared": {
+                "type": "number",
+                "description": "R squared of the model's predictions against the actual outcome."
+              },
+              "mape": {
+                "type": "number",
+                "description": "Mean absolute percentage error of the predictions."
+              },
+              "wmape": {
+                "type": "number",
+                "description": "Weighted mean absolute percentage error: total absolute error divided by the total outcome."
+              }
+            },
+            "required": [
+              "r_squared",
+              "mape",
+              "wmape"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "string",
+      "description": "The comparison in one paragraph."
+    },
+    "curves_only": {
+      "type": "object",
+      "description": "The secondary view: the same comparison on response curves alone, synergy left out (when asked).",
+      "properties": {
+        "label": {
+          "type": "string",
+          "description": "What this view is, in words."
+        },
+        "channels": {
+          "type": "array",
+          "description": "One row per channel: every model's estimate and whether they agree.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "channel": {
+                "type": "string",
+                "description": "The media channel's name."
+              },
+              "models": {
+                "type": "object",
+                "description": "Per model, the channel's ROI, marginal ROI and share, with intervals.",
+                "propertyNames": {
+                  "description": "a model name"
+                },
+                "additionalProperties": {
+                  "type": "object",
+                  "properties": {
+                    "roi": {
+                      "type": "number",
+                      "description": "Return on investment: incremental outcome per unit of spend over the period."
+                    },
+                    "mroi": {
+                      "type": "number",
+                      "description": "Marginal ROI: the outcome from one more unit of spend at the current level."
+                    },
+                    "roi_definition": {
+                      "type": "string",
+                      "description": "How the ROI was computed: switch_off (the outcome lost if the channel were off for the whole period) or curves_only (response curves alone, synergy left out)."
+                    },
+                    "share_of_total": {
+                      "type": "number",
+                      "description": "The channel's share of the total outcome."
+                    },
+                    "roi_ci": {
+                      "type": "array",
+                      "description": "The interval for roi.",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "mroi_ci": {
+                      "type": "array",
+                      "description": "The interval for mroi.",
+                      "items": {
+                        "type": "number"
+                      }
+                    },
+                    "roi_median": {
+                      "type": "number",
+                      "description": "The median of the model's ROI draws (roi is their mean)."
+                    },
+                    "share_of_total_ci": {
+                      "type": "array",
+                      "description": "The interval for share_of_total.",
+                      "items": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "required": [
+                    "roi",
+                    "mroi",
+                    "roi_definition",
+                    "share_of_total",
+                    "roi_ci",
+                    "mroi_ci",
+                    "roi_median",
+                    "share_of_total_ci"
+                  ]
+                }
+              },
+              "roi_overlap": {
+                "type": "number",
+                "description": "How much the models' ROI intervals overlap, as a share of the narrower one."
+              },
+              "mroi_overlap": {
+                "type": "number",
+                "description": "How much the models' marginal ROI intervals overlap, as a share of the narrower one."
+              },
+              "contribution_overlap": {
+                "type": "number",
+                "description": "How much the models' share-of-outcome intervals overlap, as a share of the narrower one."
+              },
+              "verdict": {
+                "type": "string",
+                "description": "Whether the models agree on this channel: agree, inconclusive or disagree."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Why the verdict is what it is, in words."
+              }
+            },
+            "required": [
+              "channel",
+              "models",
+              "roi_overlap",
+              "mroi_overlap",
+              "contribution_overlap",
+              "verdict",
+              "reason"
+            ]
+          }
+        },
+        "ranking": {
+          "type": "object",
+          "description": "Whether the models rank the channels by ROI in the same order.",
+          "properties": {
+            "same_order": {
+              "type": "boolean",
+              "description": "True when every model ranks the channels in the same order."
+            },
+            "by_roi": {
+              "type": "object",
+              "description": "Per model, its channels from highest ROI to lowest.",
+              "propertyNames": {
+                "description": "a model name"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "swapped_pairs": {
+              "type": "array",
+              "description": "Pairs of channels the models rank in opposite order.",
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "required": [
+            "same_order",
+            "by_roi",
+            "swapped_pairs"
+          ]
+        },
+        "optimizer": {
+          "type": "object",
+          "description": "Each model's optimised plan under the same limits, and whether the models move each channel the same way.",
+          "properties": {
+            "max_change_pct": {
+              "type": [
+                "string",
+                "number",
+                "null"
+              ],
+              "description": "The change limit as given in the call (null: the default)."
+            },
+            "max_change": {
+              "type": "object",
+              "description": "The change limit each channel's spend was held to.",
+              "properties": {
+                "given": {
+                  "type": "number",
+                  "description": "The value as given in the call (null when it wasn't given)."
+                },
+                "share": {
+                  "type": "number",
+                  "description": "The value read as a share (0.3 means 30%)."
+                },
+                "read_as": {
+                  "type": "string",
+                  "description": "How the given value was read, in words."
+                },
+                "default": {
+                  "type": "boolean",
+                  "description": "True when the default limit was used."
+                },
+                "measured_against": {
+                  "type": "string",
+                  "description": "What each channel's limit is a share of."
+                }
+              },
+              "required": [
+                "given",
+                "share",
+                "read_as",
+                "default",
+                "measured_against"
+              ]
+            },
+            "at_limit": {
+              "type": "object",
+              "description": "Per model, the channels whose spend stopped at the limit, and whether it was a cut or a raise.",
+              "propertyNames": {
+                "description": "a model name"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "propertyNames": {
+                  "description": "a channel name"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
+            "objective": {
+              "type": "string",
+              "description": "What the plans maximise: mean (expected outcome) or a cautious percentile such as p10."
+            },
+            "min_prob_gain": {
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "The required probability that a plan gains outcome (null: none)."
+            },
+            "objective_value": {
+              "type": "object",
+              "description": "Per model, the value of the objective at its plan.",
+              "propertyNames": {
+                "description": "a model name"
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "total_budget": {
+              "type": "object",
+              "description": "Per model, the budget its plan allocates.",
+              "propertyNames": {
+                "description": "a model name"
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "expected_gain": {
+              "type": "object",
+              "description": "Per model, the expected outcome gained over the current plan.",
+              "propertyNames": {
+                "description": "a model name"
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "channels": {
+              "type": "array",
+              "description": "One row per channel: the direction each model moves it.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "channel": {
+                    "type": "string",
+                    "description": "The channel's name."
+                  },
+                  "directions": {
+                    "type": "object",
+                    "description": "Per model: increase, decrease or hold.",
+                    "propertyNames": {
+                      "description": "a model name"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  },
+                  "spend_change_pct": {
+                    "type": "object",
+                    "description": "Per model, the change in the channel's spend as a share of its current spend.",
+                    "propertyNames": {
+                      "description": "a model name"
+                    },
+                    "additionalProperties": {
+                      "type": "number"
+                    }
+                  },
+                  "verdict": {
+                    "type": "string",
+                    "description": "Whether the models move the channel the same way, in words."
+                  }
+                },
+                "required": [
+                  "channel",
+                  "directions",
+                  "spend_change_pct",
+                  "verdict"
+                ]
+              }
+            },
+            "note": {
+              "type": "string",
+              "description": "How the plans were limited and compared, in words."
+            }
+          },
+          "required": [
+            "max_change_pct",
+            "max_change",
+            "at_limit",
+            "objective",
+            "min_prob_gain",
+            "objective_value",
+            "total_budget",
+            "expected_gain",
+            "channels",
+            "note"
+          ]
+        }
+      },
+      "required": [
+        "label",
+        "channels",
+        "ranking",
+        "optimizer"
+      ]
+    }
+  },
+  "required": [
+    "models",
+    "basis",
+    "basis_models",
+    "roi_definition",
+    "synergy",
+    "ci_level",
+    "warnings",
+    "channels",
+    "ranking",
+    "optimizer",
+    "summary"
+  ]
+}

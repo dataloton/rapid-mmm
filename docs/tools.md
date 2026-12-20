@@ -3,7 +3,8 @@
 Every MCP tool the server offers, with real outputs from sample A's
 synthetic models. These were generated to illustrate one story, not
 fitted on data. From 0.12 the default sample is business F, whose models
-were fitted. Back to the [README](../README.md).
+were fitted. Every field of every answer, with its type and meaning, is in
+[tool responses](tool_responses.md). Back to the [README](../README.md).
 
 ## Overview
 

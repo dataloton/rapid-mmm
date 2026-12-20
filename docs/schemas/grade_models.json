@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/grade_models.json",
+  "title": "grade_models response",
+  "description": "How far can each channel's numbers be trusted? Evidence grades A-D.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "summary": {
+      "type": "string",
+      "description": "The grades as a Markdown report."
+    },
+    "where_to_start": {
+      "type": "array",
+      "description": "Channels in order of spend, with their grade and the action it maps to.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "spend_share": {
+            "type": "number",
+            "description": "The channel's share of total spend."
+          },
+          "roi_grade": {
+            "type": "string",
+            "description": "The channel's ROI grade, A (strongest evidence) to D."
+          },
+          "action": {
+            "type": "string",
+            "description": "What to do next for the channel."
+          },
+          "unmapped": {
+            "type": "array",
+            "description": "Reasons that map to no action.",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "spend_share",
+          "roi_grade",
+          "action",
+          "unmapped"
+        ]
+      }
+    },
+    "headline": {
+      "type": "object",
+      "description": "Per channel, its grades and how stable they are.",
+      "propertyNames": {
+        "description": "a channel name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "roi_grade": {
+            "type": "string",
+            "description": "The ROI grade, A to D."
+          },
+          "curve_grade": {
+            "type": "string",
+            "description": "The response curve grade, A to D."
+          },
+          "stability": {
+            "type": "object",
+            "description": "How often each grade holds when the draws are resampled.",
+            "properties": {
+              "roi_grade": {
+                "type": "object",
+                "description": "For the ROI grade.",
+                "properties": {
+                  "holds": {
+                    "type": "number",
+                    "description": "The share of resamples giving the same grade."
+                  },
+                  "resamples": {
+                    "type": "number",
+                    "description": "How many resamples."
+                  }
+                },
+                "required": [
+                  "holds",
+                  "resamples"
+                ]
+              },
+              "curve_grade": {
+                "type": "object",
+                "description": "For the curve grade.",
+                "properties": {
+                  "holds": {
+                    "type": "number",
+                    "description": "The share of resamples giving the same grade."
+                  },
+                  "resamples": {
+                    "type": "number",
+                    "description": "How many resamples."
+                  }
+                },
+                "required": [
+                  "holds",
+                  "resamples"
+                ]
+              }
+            },
+            "required": [
+              "roi_grade",
+              "curve_grade"
+            ]
+          }
+        },
+        "required": [
+          "roi_grade",
+          "curve_grade",
+          "stability"
+        ]
+      }
+    },
+    "healthy_models": {
+      "type": "array",
+      "description": "The models that passed health and count towards the grades.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "written": {
+      "type": "array",
+      "description": "The files written, as full paths.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "paths_relative_to": {
+      "type": "string",
+      "description": "The folder the grades file's paths are relative to."
+    },
+    "reads_truth": {
+      "type": "boolean",
+      "description": "Always false: grading never reads a truth file."
+    }
+  },
+  "required": [
+    "summary",
+    "where_to_start",
+    "headline",
+    "healthy_models",
+    "written",
+    "paths_relative_to",
+    "reads_truth"
+  ]
+}

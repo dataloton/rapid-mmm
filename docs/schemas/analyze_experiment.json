@@ -1,0 +1,137 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/analyze_experiment.json",
+  "title": "analyze_experiment response",
+  "description": "Analyse a registered test once its weeks are in the geo data (by default its measured weeks, cool-down included), with PyFixest (difference in differences, cluster-robust by geo) and CausalPy (Bayesian synthetic control), and say whether they agree. With `register`, the result becomes a new revision of the test, which every engine's calibration then uses (unless the methods disagree). Calibration needs both methods: a result from one method alone is returned as a readout, never registered, with a `calibration` note saying why (using it anyway is a manual decision). Needs the optional extras rapid-mmm[pyfixest] and rapid-mmm[causalpy] (or RAPID_MMM_PYFIXEST_PYTHON / RAPID_MMM_CAUSALPY_PYTHON); CausalPy takes minutes. PyFixest needs at least two geos in every group (its CRV3 errors leave one geo out at a time), so a test with one treated geo is read by the placebo readout (placebo_did: the same difference in differences, its interval from placebo assignments over the untreated geos and past windows clear of other registered tests) and CausalPy, and `unavailable` says why PyFixest didn't run. If one method fails, the other still runs; if neither can, the error gives both reasons.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "experiment_id": {
+      "type": "string",
+      "description": "The test's id."
+    },
+    "methods": {
+      "type": "object",
+      "description": "Per analysis method that ran, its estimate of the test's effect.",
+      "propertyNames": {
+        "description": "a method name"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string",
+            "description": "The method: pyfixest (difference in differences), placebo_did (one treated geo) or causalpy (synthetic control)."
+          },
+          "library": {
+            "type": "string",
+            "description": "The library and its version."
+          },
+          "measures": {
+            "type": "string",
+            "description": "What the estimate measures: lift, or for a factorial test the interaction."
+          },
+          "estimate": {
+            "type": "number",
+            "description": "The estimated effect: the total outcome change in the treated geos over the measured weeks."
+          },
+          "se": {
+            "type": "number",
+            "description": "The estimate's standard error."
+          },
+          "ci": {
+            "type": "array",
+            "description": "The estimate's interval, at ci_level.",
+            "items": {
+              "type": "number"
+            }
+          },
+          "ci_level": {
+            "type": "number",
+            "description": "The level of every interval in the answer, such as 0.9 for 90%."
+          },
+          "relative": {
+            "type": "number",
+            "description": "The estimate as a share of the treated geos' expected outcome without the test."
+          },
+          "relative_se": {
+            "type": "number",
+            "description": "The standard error of relative."
+          },
+          "inference": {
+            "type": "string",
+            "description": "How the standard error was computed, in words."
+          },
+          "weeks": {
+            "type": "number",
+            "description": "The measured weeks."
+          },
+          "pre_weeks": {
+            "type": "number",
+            "description": "The weeks before the test the method compares with."
+          }
+        },
+        "required": [
+          "method",
+          "library",
+          "measures",
+          "estimate",
+          "se",
+          "ci",
+          "ci_level",
+          "relative",
+          "relative_se",
+          "inference",
+          "weeks",
+          "pre_weeks"
+        ]
+      }
+    },
+    "unavailable": {
+      "type": "object",
+      "description": "Per method that couldn't run, the reason.",
+      "propertyNames": {
+        "description": "a method name"
+      },
+      "additionalProperties": {
+        "type": []
+      }
+    },
+    "verdict": {
+      "type": "string",
+      "description": "Whether the methods agree: agree, disagree or single_method."
+    },
+    "summary": {
+      "type": "string",
+      "description": "The result in one sentence."
+    },
+    "measures": {
+      "type": "string",
+      "description": "What the result measures: lift, or for a factorial test the interaction."
+    },
+    "registered": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "The registry revision saved (null when the result is a readout only)."
+    },
+    "calibration": {
+      "type": "string",
+      "description": "Why the result wasn't registered for calibration (when it wasn't)."
+    }
+  },
+  "required": [
+    "experiment_id",
+    "methods",
+    "unavailable",
+    "verdict",
+    "summary",
+    "measures",
+    "registered",
+    "calibration"
+  ]
+}

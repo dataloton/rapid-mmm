@@ -20,7 +20,7 @@ The lowest grade over the models that pass health (hb_fit, pymc_fit).
 Channels by share of media spend, largest first.
 
 1. **tv** (45% of spend, grade B): run a test
-2. **search** (20% of spend, grade B): run a test
+2. **search** (19% of spend, grade B): run a test
 3. **social** (18% of spend, grade B): run a test; not mapped: agreement
 4. **olv** (17% of spend, grade B): run a test
 

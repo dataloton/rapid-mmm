@@ -1117,6 +1117,15 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Wording:** the "inconclusive" tag and clauses no longer say "too wide to compare", and the dashboard's legend gives both definitions; approved 2026-12-15.
 - **Where:** [phase3_evidence.md, Amendments](fitting_plans/phase3_evidence.md#amendments-2026-12-15); `compare.channel_verdict`, which grading, the report and the dashboard share.
 
+### With a holdout, every export covers the whole analysis period (2026-12-19)
+
+- **Decision:** an export's totals, ROI, contributions and curves cover the whole analysis period, held-out weeks included, for every engine (`export_common.export_weeks`). hb's export follows it; its held-out weeks are out-of-sample for hb.
+- **Why:** business F's hb export covered its 144 training weeks and its PyMC-Marketing export all 156, so the README's "\$50k from TV to search" came back "not comparable". PyMC-Marketing exports a fit on every week, matching Meridian's period, as documented in engines.md.
+- **Replaces:** the 2026-12-10 (v0.10.0) choice that hb's export covers training weeks only. That fix was for consistency, on the belief that every other engine's export left the holdout out; it didn't hold for PyMC-Marketing. What it protected is kept: return and spend are summed over one mask, and `test_hb_fit.py` checks each channel's spend and the total outcome over the exported weeks.
+- **Rejected:** training weeks for every engine. PyMC-Marketing would sum its every-week fit over 144 weeks and no longer cover Meridian's period.
+- **Effect on business F:** hb's ROIs move by under 1% (TV 2.656 → 2.641); PyMC-Marketing's and every grade are unchanged.
+- **Where:** `export_common.export_weeks`, `hb_export.export_weeks`; `tests/test_same_weeks.py`.
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.

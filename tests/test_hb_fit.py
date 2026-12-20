@@ -163,9 +163,11 @@ def _holdout_predictions(folder: Path, cfg: dict) -> list[dict]:
     return hb_export.extract(data, post, meta, spec, n_draws=100)["holdout_predictions"]
 
 
-def test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout(tmp_path):
-    """With a holdout, the totals cover the training weeks only, and
-    period_weeks counts exactly those weeks."""
+def test_period_weeks_is_the_weeks_the_totals_cover_with_a_holdout(tmp_path):
+    """With a holdout, the totals cover the whole analysis period, held-out
+    weeks included (2026-12-19; they covered the training weeks only), and
+    period_weeks counts exactly those weeks. ROI's return and spend are
+    summed over the same weeks: each channel's spend is the data's over them."""
     import csv as _csv
 
     ds = gen.simulate(gen.RECOVERY_SEEDS["synergy"], n_geos=3, n_weeks=60,
@@ -174,17 +176,23 @@ def test_period_weeks_is_the_training_weeks_the_totals_cover_with_a_holdout(tmp_
         "chains": 1, "draws": 50, "tune": 50, "seed": 3, "cores": 1})
     hb_export.fit(cfg, tmp_path / "model", tmp_path / "data")
     data, post, meta, spec = hb_export.load_saved(tmp_path / "model")
-    info = hb_export.extract(data, post, meta, spec, n_draws=20)["model_info"]
+    out = hb_export.extract(data, post, meta, spec, n_draws=20)
+    info = out["model_info"]
     lo, hi = info["period"].split("/")
     with (tmp_path / "data" / "weekly.csv").open(newline="", encoding="utf-8") as f:
         rows = [r for r in _csv.DictReader(f) if lo <= r["week"] <= hi]
     weeks = sorted({r["week"] for r in rows})
     assert info["total_outcome"] == pytest.approx(sum(float(r["revenue"]) for r in rows), rel=1e-9)
     assert info["period_weeks"] == len(weeks)
+    # ROI's spend is the data's over the same weeks as its return and the totals.
+    for row in (r for r in out["channel_summary"] if r.get("geo") is None):
+        cols = [col for col, (ch, _) in spec["columns"].items() if ch == row["channel"]]
+        want = sum(float(r[col]) for r in rows for col in cols)
+        assert cols and row["spend"] == pytest.approx(want, rel=1e-9), row["channel"]
     h_lo, h_hi = ds["holdout"]["dates"][0]
     assert (~data["train"]).sum() == 8
-    assert not any(h_lo <= w <= h_hi for w in weeks)          # training weeks only
-    assert info["period_weeks"] == 12
+    assert sum(h_lo <= w <= h_hi for w in weeks) == 8          # the held-out weeks are in
+    assert info["period_weeks"] == 20
 
 
 def test_no_holdout_leakage(tmp_path):

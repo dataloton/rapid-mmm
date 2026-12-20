@@ -67,6 +67,7 @@ from .export_common import (
     POSTERIOR_ROI_METHOD,
     _parse_date,
     data_fingerprint,
+    export_weeks as shared_export_weeks,
     fit_stats,
     holdout_rows,
     parse_holdout,
@@ -1414,12 +1415,11 @@ def hb_chains(post: dict, meta: dict, spec: dict, channels, keep, loglik, roi_by
 
 def export_weeks(data: dict):
     """The weeks an export's totals, ROI, contributions and curves cover:
-    the analysis period's training weeks. Held-out weeks are left out, as
-    every other engine does (v0.10.0; up to v0.9 hb's totals covered the
-    whole analysis period, holdout included)."""
-    import numpy as np
-
-    return np.asarray(data["period"], bool) & np.asarray(data["train"], bool)
+    the shared rule, ``export_common.export_weeks`` (the whole analysis
+    period, held-out weeks included). v0.10.0 to v0.12 left the held-out
+    weeks out, so hb's window differed from PyMC-Marketing's every-week
+    export (2026-12-19)."""
+    return shared_export_weeks(data["period"])
 
 
 def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
@@ -1436,10 +1436,9 @@ def extract(data: dict, post: dict, meta: dict, spec: dict, n_draws: int = 200,
     per = export_weeks(data)
     if not per.any():
         raise UserValueError(
-            what="the analysis period has no training weeks: every week is held out.",
-            why="ROI and contributions are computed over the analysis period's training weeks only.",
-            next_step=("widen analysis_period beyond the holdout, or shorten the holdout, in "
-                       "the fit config."))
+            what="the analysis period has no weeks in the data.",
+            why="ROI and contributions are computed over the analysis period's weeks.",
+            next_step="set analysis_period in the fit config to dates inside the data.")
     ym = data["ymean"][:, None]
     mults = sorted({float(m) for m in multipliers if m > 0} | {1.0, MROI_MULTIPLIER})
     tail = (1 - ci_level) / 2

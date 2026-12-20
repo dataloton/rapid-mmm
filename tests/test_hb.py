@@ -379,10 +379,11 @@ def test_truth_uses_the_exporters_definitions(tmp_path, seed, n_geos):
     assert lift == pytest.approx(t["synergy_lift"]["tv x search"], rel=1e-6)
 
 
-def test_export_weeks_leave_the_holdout_out_of_the_totals(tmp_path):
-    """v0.10.0: with a holdout inside the analysis period, the weeks the
-    export's totals, ROI and contributions cover are the period's training
-    weeks only (the real-fit version is in test_hb_fit.py, -m hb)."""
+def test_export_weeks_are_the_whole_period_holdout_included(tmp_path):
+    """2026-12-19 (v0.10.0 to v0.12 left the holdout out): with a holdout
+    inside the analysis period, the export's totals, ROI and contributions
+    cover the whole period, held-out weeks included, by the shared rule
+    (the real-fit version is in test_hb_fit.py, -m hb)."""
     np = pytest.importorskip("numpy")
     sys.path.insert(0, str(ROOT / "scripts"))
     import generate_hb_data as gen
@@ -395,8 +396,8 @@ def test_export_weeks_leave_the_holdout_out_of_the_totals(tmp_path):
     period, train = np.asarray(data["period"]), np.asarray(data["train"])
     assert period.sum() == 20 and (period & ~train).sum() == 8   # the holdout sits in the period
     weeks = hb_export.export_weeks(data)
-    assert weeks.sum() == 12
-    assert not (weeks & ~train).any() and not (weeks & ~period).any()
+    assert weeks.sum() == 20 and (weeks == period).all()
+    assert (weeks & ~train).sum() == 8                            # the held-out weeks are in
     data["period"] = np.zeros_like(period)
-    with pytest.raises(ValueError, match="no training weeks"):
+    with pytest.raises(ValueError, match="no weeks"):
         hb_export.extract(data, {"x": np.zeros((4, 1))}, {}, spec)

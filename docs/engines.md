@@ -579,7 +579,9 @@ y[g,t] = intercept[g] + trend[g]·t + seasonality(t) + controls[g,t]·c
   `interactions`, with a Normal(0, 0.1) prior centred on zero, so the data
   has to pull it away from zero. Never searched for.
 - **Holdout and lift tests.** Held-out weeks stay in the series (so carryover
-  is right) but out of the likelihood. Lift tests (the PyMC-Marketing format,
+  is right) but out of the likelihood. The export's totals, ROI and curves
+  cover the whole analysis period like every engine's, so its held-out weeks
+  are out-of-sample for hb (2026-12-19). Lift tests (the PyMC-Marketing format,
   with `geo`) add a likelihood term on the model's lift.
 
 **The config** has the same shape as the other engines' (`csv_path`,

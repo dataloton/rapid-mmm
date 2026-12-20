@@ -2080,6 +2080,28 @@ def roi_draws_of(data: dict, params: dict, meta: dict, spec: dict, n_draws: int,
         return {c: res.roi_draws(c) for c in res.channels}
 
 
+def write_prior_check(data: dict, spec: dict, out) -> Path | None:
+    """The prior predictive check beside the export (prior_check.json), so
+    grading runs priors-imply-absurd-media-share (0.12.1). It is the fit
+    gate's own calculation on the prepared data and the priors, with the
+    fit's seed: no posterior is read and nothing is refitted. A model the
+    check can't read (it covers the half-saturation logistic model only)
+    writes nothing, and says why; grading then lists the check as not
+    assessed."""
+    from .priors import hb_prior_check
+    try:
+        report = hb_prior_check(data, seed=int(spec["sampling"]["seed"]))
+    except UserValueError:
+        print(f"Note: prior_check.json not written: the prior check covers hb's half-saturation "
+              f"logistic model only (this model: saturation {data['saturation']!r}, saturation_prior "
+              f"{data['saturation_prior']!r}).")
+        return None
+    path = Path(out) / "prior_check.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text(path, json.dumps(report, indent=1) + "\n")
+    return path
+
+
 def _export(model_dir, args) -> Path:
     data, post, meta, spec = load_saved(model_dir)
     export = extract(data, post, meta, spec, n_draws=args.draws, currency=args.currency,
@@ -2087,6 +2109,7 @@ def _export(model_dir, args) -> Path:
     # 1,000 prior and posterior ROI draws for contraction (Phase 3 round 2, R4).
     export["model_info"]["prior_roi"] = prior_roi(data, post, meta, spec, CONTRACTION_DRAWS)
     out = write_export(export, args.out)
+    write_prior_check(data, spec, out)
     if meta.get("config", {}).get("calibration_experiments"):
         stamp(out, meta["config"]["calibration_experiments"])
     from .export_common import stamp_spend_range

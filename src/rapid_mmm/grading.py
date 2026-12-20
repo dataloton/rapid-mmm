@@ -302,11 +302,39 @@ def converted_prior_median(prior: Mapping) -> float:
     return float(prior["q05_q50_q95"][1])
 
 
-def model_entries(name: str, results, model_info: Mapping, channels, uncalibrated=None) -> dict[str, list]:
-    """KB entries read from the model's own outputs, per channel."""
+PRIOR_CHECK = "prior_check.json"
+PRIOR_GATE_ENTRY = "priors-imply-absurd-media-share"
+
+
+def prior_check(export: str | Path) -> dict | None:
+    """The export's prior predictive check (prior_check.json, written by the
+    hb and PyMC-Marketing exporters from 0.12.1) judged by the knowledge
+    entry's own thresholds, or None when the export has none."""
+    from . import knowledge
+    path = Path(export) / PRIOR_CHECK
+    if not path.is_file():
+        return None
+    report = json.loads(path.read_text(encoding="utf-8"))
+    entry = knowledge.get(PRIOR_GATE_ENTRY)
+    res = knowledge.check(entry, report)
+    if not res["applicable"]:                  # a file without gate.media_share.ci: not a check
+        return None
+    th = entry["symptom"]["thresholds"]
+    return {"file": PRIOR_CHECK, "media_share_ci": res["values"]["media_share_ci"],
+            "low": th["low"], "high": th["high"], "fired": bool(res["fired"]), "detail": res["detail"]}
+
+
+def model_entries(name: str, results, model_info: Mapping, channels, uncalibrated=None,
+                  prior_gate: Mapping | None = None) -> dict[str, list]:
+    """KB entries read from the model's own outputs, per channel.
+    ``prior_gate``: the export's prior check (``prior_check``); media's share
+    is model-wide, so when it fires the entry applies to every channel."""
     from .knowledge import signals
 
     out: dict[str, list] = {}
+    if prior_gate and prior_gate["fired"]:
+        for ch in channels:
+            out.setdefault(ch, []).append((PRIOR_GATE_ENTRY, prior_gate["detail"]))
     sc = signals.split_chains(model_info)
     if sc["fired"]:
         named = list((sc["values"].get("roi_by_chain") or {})) or list(channels)
@@ -537,7 +565,8 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         controls = fit_cfg.get("control_columns") or (fit_cfg.get("coord_to_columns") or {}).get("controls") or []
         unc = MMMResults.load(spec["uncalibrated"]) if spec.get("uncalibrated") else None
         med = mediator_entries(diag, controls)
-        own = model_entries(m, r, mi, r.channels, unc)
+        gate = prior_check(spec["export"])
+        own = model_entries(m, r, mi, r.channels, unc, prior_gate=gate)
         robyn = "robyn" in (r.engine or "").lower()
         hf = health[m]
         # The predictive check: from the export's own holdout, or from its
@@ -661,6 +690,8 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                                         "curve_grade": grades.stability(g["curve_grade"], cg)}
         out_models[m] = {"export": str(spec["export"]).replace("\\", "/"), "engine": r.engine, "health": hf,
                          "predictive_check": ppc,
+                         # Only with prior_check.json beside the export (0.12.1).
+                         **({"prior_check": gate} if gate else {}),
                          "channels": per}
     headline = {}
     for ch in channels:
@@ -698,7 +729,17 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         "prior_contraction_reason": no_contraction,
         "prior_sensitivity": "not run",
         "predictive_check": sorted(m for m in models if out_models[m]["predictive_check"]["level"] is None),
-        "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
+    }
+    no_gate = sorted(m for m in models if "prior_check" not in out_models[m])
+    # Listed only for the models whose export has no prior_check.json (0.12.1);
+    # with none at all, the wording committed grades already carry.
+    if len(no_gate) == len(models):
+        not_assessed["priors_imply_absurd_media_share"] = f"{PRIOR_CHECK} is not committed for any fit"
+    elif no_gate:
+        not_assessed["priors_imply_absurd_media_share"] = (
+            f"no {PRIOR_CHECK} beside the export for {', '.join(no_gate)} (the hb and PyMC-Marketing "
+            "exporters write it from 0.12.1; re-export to add it)")
+    not_assessed |= {
         "converged_but_wrong": (
             "no registry record usable as a reference (go-darks measure the experiment, not switch-off "
             "ROI; the others are excluded from calibration or absent)" if not refs else

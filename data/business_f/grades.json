@@ -11,7 +11,6 @@
   "prior_contraction_reason": {},
   "prior_sensitivity": "not run",
   "predictive_check": [],
-  "priors_imply_absurd_media_share": "prior_check.json is not committed for any fit",
   "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)",
   "experiments": "no experiments folder found (looked in data/business_f/experiments)"
  },
@@ -51,6 +50,17 @@
      "in_sample": 0.008608617560981554,
      "status": "pass"
     }
+   },
+   "prior_check": {
+    "file": "prior_check.json",
+    "media_share_ci": [
+     0.04320485151039958,
+     0.24584657406039656
+    ],
+    "low": 0.01,
+    "high": 0.3,
+    "fired": false,
+    "detail": "media's prior share of the outcome is 4% to 25% (90%)"
    },
    "channels": {
     "olv": {
@@ -459,6 +469,17 @@
      "in_sample": 0.008462584063241312,
      "status": "pass"
     }
+   },
+   "prior_check": {
+    "file": "prior_check.json",
+    "media_share_ci": [
+     0.0388019879862222,
+     0.24956789857476325
+    ],
+    "low": 0.01,
+    "high": 0.3,
+    "fired": false,
+    "detail": "media's prior share of the outcome is 4% to 25% (90%)"
    },
    "channels": {
     "tv": {

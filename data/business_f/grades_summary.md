@@ -27,6 +27,5 @@ Channels by share of media spend, largest first.
 ## Not assessed
 
 - prior sensitivity: not run
-- priors imply absurd media share: prior_check.json is not committed for any fit
 - converged but wrong: no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)
 - experiments: no experiments folder found (looked in data/business_f/experiments)

@@ -280,6 +280,13 @@ so the list doesn't promise that the action alone lifts the grade.
   the answer and both files for the temporary folder, the repository, the
   home folder and any drive letter.
 
+*2026-12-20, v0.12.1:* the `../` rule was wrong for the answer. The
+bundled sample's grades go to rapid-mmm's user data folder, so the answer
+named them as `../../..` chains up from the installed package, a path no
+one can follow. The files keep relative paths (committed files carry no
+local paths); the answer names a file outside the folder given in full.
+Its test grades a copy of business D into a folder beside it.
+
 The no-truth test runs the tool on a copy of business D's grading inputs
 without `truth.json`. Any read of a file named like a truth file is also
 refused, so the test fails both when the tool needs the file and when it

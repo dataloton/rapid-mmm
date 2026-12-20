@@ -107,6 +107,18 @@ def test_no_absolute_local_path_in_the_answer_or_the_files(run_without_truth):
     assert {m["export"] for m in written["models"].values()} == {"hb_plan", "pymc_plan", "meridian_plan_11c"}
 
 
+def test_an_out_dir_outside_the_folder_given_is_returned_absolute(run_without_truth):
+    """The bundled sample's grades go to the user data folder, outside the
+    sample's folder: the answer named them as ../../.. chains from the
+    package folder (0.12.0). Outside the folder given, it gives them in full."""
+    _, dataset, _ = run_without_truth
+    elsewhere = dataset.parent.parent / "elsewhere" / "grades"
+    out = grading.grade_models(dataset=str(dataset), out_dir=str(elsewhere))
+    assert out["written"] == [(elsewhere / f).resolve().as_posix() for f in ("grades.json", "grades_summary.md")]
+    assert not re.search(r"(?<!\.)\.\./", json.dumps(out))     # no ../ chain (".../" is an ellipsis)
+    assert all(Path(p).is_file() for p in out["written"])
+
+
 def test_the_tool_reproduces_the_committed_grades(run_without_truth):
     """The script and the tool share write_grades: on a copy of the inputs the
     files equal the committed ones, apart from the paths, which the tool

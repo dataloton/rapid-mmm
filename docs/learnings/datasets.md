@@ -259,3 +259,24 @@ The same trial showed 170 failing tests in 14 files, most of which used
 the default folder as business C's data. They now name business C
 (`models.BUSINESS_C_DIR`), so a later change of default moves only the
 tests about the default.
+
+## A model's name is part of its grading seed
+
+CI found four more tests that assumed business C after the switch: a
+doctor test that expected "4 models load", a design test that built its
+panel from business C while the server loaded F, a health test that asked
+for `model='hb'` (F's models are `hb_fit` and `pymc_fit`; the subprocess's
+error was `Unknown model 'hb'`, not a heavy import), and a packaging test
+whose allowed set knew only business C's folder.
+
+I kept F's names rather than renaming them to C's `hb` and `pymc`. No
+README, guide or tool example calls either name on the default sample
+(`docs/tools.md`'s `"pymc"` is sample A's output), businesses D and E use
+`hb_fit` and `pymc_fit` too, and the grading bootstrap seed contains the
+model name (`f"{BOOTSTRAP_SEED}:{m}:{ch}"`, for example `0:hb_fit:olv`).
+A rename would change the seeds behind F's contraction grades, a seed
+change, not a relabelling.
+
+A test about the default sample now reads its names and count from its
+`models.json`, and a test that uses another sample's data sets
+`MMM_DATA_DIR` to it.

@@ -71,9 +71,11 @@ def test_every_file_already_there_keeps_its_hash():
 def test_the_sample_only_gains_the_workspace_and_the_reused_history():
     # v0.12 also packages business C as the default sample (approved
     # 2026-12-13), all inside data/business_c; test_packaging checks its
-    # files. Sample A's part is as F06 left it.
+    # files. From 2026-12-19 business F, the default, is packaged the same
+    # way, inside data/business_f. Sample A's part is as F06 left it.
     business_c = {f for f in packaged_files() if f.startswith("data/business_c/")}
-    assert packaged_files() - (business_c - set(BEFORE)) == set(BEFORE) | ADDED
+    business_f = {f for f in packaged_files() if f.startswith("data/business_f/")}
+    assert packaged_files() - (business_c - set(BEFORE)) - business_f == set(BEFORE) | ADDED
     assert len(BEFORE) == 23                   # 22 sample files + business C's history
 
 

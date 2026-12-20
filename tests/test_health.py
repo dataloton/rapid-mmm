@@ -256,10 +256,10 @@ def test_server_imports_no_numpy_meridian_pymc_statsmodels_or_r():
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,
                          check=True, env=env).stdout.strip()
     assert out == "[]"
-    # The default sample (business C, four engines, no MTA) too.
+    # The default sample (business F: hb_fit and pymc_fit, no MTA) too.
     code = ("import sys, rapid_mmm.server as s; s.get_models(); s.list_models(); s.compare_models(); "
             "[s.get_model_health(model=m) for m in s.get_models().names]; "
-            "s.optimize_budget(objective='p10', min_prob_gain=0.8, model='hb'); "
+            "s.optimize_budget(objective='p10', min_prob_gain=0.8, model='hb_fit'); "
             f"print([m for m in {HEAVY!r} if m in sys.modules])")
     env.pop("MMM_DATA_DIR")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True,

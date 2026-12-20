@@ -79,7 +79,10 @@ def test_the_sample_only_gains_the_workspace_and_the_reused_history():
     assert len(BEFORE) == 23                   # 22 sample files + business C's history
 
 
-def test_the_geo_data_is_business_c_from_its_seeded_generator():
+def test_the_geo_data_is_business_c_from_its_seeded_generator(monkeypatch):
+    # The generator lives in scripts/, which is on the path only when another
+    # test has put it there: put it there for this test, so it runs alone.
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
     spec = json.loads((ROOT / "data" / "workspace.json").read_text(encoding="utf-8"))
     assert spec["geo_data"]["csv"] == "business_c/weekly.csv"
     assert spec["geo_data"] == json.loads(

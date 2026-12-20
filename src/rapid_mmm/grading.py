@@ -858,10 +858,10 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     The files go to ``out_dir``, by default ``grades_output/`` inside the
     folder given (the dataset folder, or the export folders' common
     parent), so a dataset's own grades.json is replaced only when the
-    caller passes that folder as ``out_dir``. Every path in the files and
-    the answer is relative to the folder given, the dataset's label is that
-    folder's name, and an ``out_dir`` with no relative path to it (another
-    drive) is returned as the caller wrote it."""
+    caller passes that folder as ``out_dir``. Every path in the files is
+    relative to the folder given and the dataset's label is that folder's
+    name. The answer's ``written`` paths are relative to it too when the
+    files are inside it, and absolute when ``out_dir`` is outside it."""
     if dataset and exports:
         raise UserValueError(
             what="both a dataset folder and export folders were given.",
@@ -894,8 +894,12 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     out = Path(out_dir) if out_dir else given / DEFAULT_OUT
 
     def shown(f: str) -> str:
+        # Inside the folder given: relative to it. Outside (the bundled
+        # sample's grades go to the user data folder): the full path, never
+        # a ../../.. chain from the folder given (0.12.1).
         label = _label(out / f, given)
-        return label if not Path(label).is_absolute() else str(Path(out_dir) / f).replace("\\", "/")
+        return label if not (Path(label).is_absolute() or label.startswith("../")) \
+            else (out / f).resolve().as_posix()
 
     written, summary = write_grades(diag_cfg, models, out, root=given, dataset_label=given.name,
                                     experiments=experiments)

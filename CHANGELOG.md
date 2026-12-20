@@ -14,6 +14,27 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`grade_models` named the bundled sample's grade files as `../../..`
+  chains.** Its grades go to rapid-mmm's user data folder, outside the
+  sample's folder, and the answer gave their paths relative to the
+  installed package. Files written outside the folder given are now named
+  in full; inside it, the paths stay relative.
+- **A sample-data test failed when run on its own.** It imported business
+  C's generator from `scripts/`, which only another test had put on the
+  path; it now puts it there itself.
+
+### Docs
+
+- The 0.12.0 entry carries the corrections made to the published release
+  notes: business C is the messy-data example (loaded through
+  `BUSINESS_C_DIR`), and the figures from business C are labelled as its.
+- README troubleshooting: what to do when an upgrade says Access is
+  denied.
+- DECISIONS: which checks that can't be done cap a grade, and which are
+  notes.
+
 ## [0.12.0] - 2026-12-20
 
 ### Correction
@@ -28,7 +49,7 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
-- **Sample business F.** Twelve regions, 156 weeks, four channels planned
+- **Sample business F.** Twelve regions, 156 weeks, four channels, planned
   so the data can tell them apart (`scripts/generate_business_f.py`, seed
   20261215). Every data check passes. hb and PyMC-Marketing, fitted with a
   12-week holdout, both pass health and the predictive check, and every
@@ -89,7 +110,7 @@ have the details. All data in the repo is synthetic.
   user folder are. `--report` writes it to one file for an issue. The
   older commands still work. See [docs/commands.md](docs/commands.md).
 - **`rapid-mmm start` and `rapid-mmm sample`.** `sample` shows the
-  bundled sample's four engines compared channel by channel, and its
+  bundled sample's models compared channel by channel, and its
   evidence grades, with nothing fitted and no engine loaded. `start`
   runs `doctor` in brief, then the sample, then says what to do next:
   connect an AI app, or set up your own data. Each next step names a
@@ -260,19 +281,20 @@ have the details. All data in the repo is synthetic.
   repository point at the release tag, not `main`, so the page keeps
   showing the files of the version it describes.
 
-- **The default sample is business C.** With no configuration the server
-  loads business C's Meridian, PyMC-Marketing, Robyn and hb fits. The
-  first outputs (`list_models`, `compare_models`, `get_model_health`)
-  explain in plain words what the sample is and what "Usable with
-  caution" (REVIEW) means for each. hb's fit is a refit with more tuning
-  (tune 3000, `target_accept` 0.99, same seed), because the earlier
-  settings failed the health standard on this data. Its intercept is the
-  least settled part. `grade_models` with no arguments grades the
-  sample and writes to rapid-mmm's user data folder. Sample A is still
-  packaged: set `MMM_DATA_DIR` to the folder this prints:
-  `python -c "from rapid_mmm.models import SAMPLE_A_DIR; print(SAMPLE_A_DIR)"`.
-  Each packaged sample keeps its experiment registry in its own user
-  folder, so their records never mix. Sample A's stays where 0.11 put it.
+- **Business C is packaged as the messy-data example.** Its Meridian,
+  PyMC-Marketing, Robyn and hb fits explain in plain words, in their
+  first outputs (`list_models`, `compare_models`, `get_model_health`),
+  what the sample is and what "Usable with caution" (REVIEW) means for
+  each. hb's fit is a refit with more tuning (tune 3000, `target_accept`
+  0.99, same seed), because the earlier settings failed the health
+  standard on this data. Its intercept is the least settled part. To
+  load it, set `MMM_DATA_DIR` to the folder this prints:
+  `python -c "from rapid_mmm.models import BUSINESS_C_DIR; print(BUSINESS_C_DIR)"`.
+  Sample A is still packaged too (`SAMPLE_A_DIR`). `grade_models` with no
+  arguments grades the default sample and writes to rapid-mmm's user data
+  folder. Each packaged sample keeps its experiment registry in its own
+  user folder, so their records never mix. Sample A's stays where 0.11
+  put it.
 - **Same data through a recorded derivation.** Business C's Meridian fit
   read `weekly.csv` plus a constant population column. A dated note
   beside the export records the step, and `compare_models` and
@@ -509,13 +531,14 @@ have the details. All data in the repo is synthetic.
 - **A budget question got one model's answer, even when the models
   contradict each other.** `run_budget_scenario` and `optimize_budget`
   now put the budget to every loaded model and say whether they agree
-  (`every_model`). On the bundled sample, \$50,000 from TV to search gains
-  revenue for three models and loses it for Robyn.
+  (`every_model`). On business C, \$50,000 from TV to search gains
+  revenue for three models and loses it for Robyn; on business F, both
+  models gain.
 - **A budget that loses money could read as a sure gain.** When total
   spend changes, the answer now gives what is left after the extra spend
   (`net_change`), with its interval and probability, beside the change in
   revenue. The dashboard's planner shows it too. \$50,000 more on TV
-  brought in \$40,442 at "probability 1.0" on the sample.
+  brought in \$40,442 at "probability 1.0" on business C.
 - **The cautious optimiser could spend more than the budget.** With
   `objective="p10"` or `min_prob_gain` and a `total_budget` below today's
   spend, the plan could stay at today's spend and report nothing
@@ -529,7 +552,7 @@ have the details. All data in the repo is synthetic.
   floor, the answer is now the plan with the best average gain, and the
   warning says so, with the highest probability any plan found reaches.
 - **The default optimiser could return a plan worse than today's split.**
-  On a smaller budget, Robyn's plan on the sample put everything on one
+  On a smaller budget, Robyn's plan on business C put everything on one
   channel for less than half of what today's split scaled down makes. It
   now starts from that split when it is better. Spend kept in millions
   was planned in steps of the whole budget; the step is now a share of it.
@@ -566,7 +589,7 @@ have the details. All data in the repo is synthetic.
   overlap a registered test in the same geos are now left out. The
   `rapid-mmm-analyze` command leaves them out too, as the tool did.
 - **A large change wasn't checked against the data.** Search at +300% on
-  the sample means 15,319 a week against a highest week of 4,884, and
+  business C means 15,319 a week against a highest week of 4,884, and
   nothing said so. A design now flags it.
 - **Factorial and creative-swap designs didn't say carryover is left
   out.** They do now.

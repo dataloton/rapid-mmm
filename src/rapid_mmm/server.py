@@ -832,7 +832,8 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     replaced only if you pass that folder as `out_dir`. Returns the
     summary, the same text as the file, with "where to start": channels by
     spend share, each with the one action that would raise its grade.
-    Paths in the answer and the files are relative to the folder given.
+    Paths in the files are relative to the folder given; the answer gives
+    the files' paths relative to it when they are inside it, else in full.
     Never reads a truth file. With no `dataset` or `exports`, grades the
     loaded models' folder when it has a grading.json (the bundled sample
     does); for the bundled sample the files go to rapid-mmm's user data

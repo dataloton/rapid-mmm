@@ -49,6 +49,16 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **The ARIMA benchmark refused a CSV saved as "CSV UTF-8".** Excel's
+  byte-order mark stuck to the first column's name, so a date column
+  there was reported missing. It now reads the file as utf-8-sig, as the
+  other readers do.
+- **A national calibration level from too few weeks was silent.** A
+  national PyMC-Marketing fit sets each lift row at the channel's average
+  over its last 13 on-air weeks before the test. The walk back already
+  stopped at the start of the data, but when that left fewer than 13
+  weeks it averaged them without a word. The calibration record now says
+  how many on-air weeks the level is from.
 - **`grade_models` named the bundled sample's grade files as `../../..`
   chains.** Its grades go to rapid-mmm's user data folder, outside the
   sample's folder, and the answer gave their paths relative to the

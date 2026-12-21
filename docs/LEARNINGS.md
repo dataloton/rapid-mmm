@@ -129,6 +129,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-15 · v0.12 · Run every design type from design to registration to calibration: a creative swap could be designed and analysed but its record was refused ("spend.delta_x is zero everywhere"), a rule written for spend tests. [→](learnings/experiments.md#take-each-design-type-through-to-the-registry)
 - 2026-12-15 · v0.12 · A zero can mean "measured as none" or "never seen": spend with no touchpoint in any journey read as a multi-touch return of 0; give no figure for what the data can't see. [→](learnings/experiments.md#a-zero-the-data-never-measured)
 - 2026-12-15 · v0.12 · A filter that matches nothing must say whether the name exists: `get_run_history` answered "no estimate moved" for a misspelled channel. Silencing a library's warnings means recording what they said (the ARIMA benchmark hid "didn't converge"). [→](learnings/experiments.md#a-zero-the-data-never-measured)
+- 2026-12-20 · v0.12.1 · A walk back that stops at the start of the data has to say when it found fewer weeks than it asks for: the national calibration level averaged 5 on-air weeks as if they were 13. [→](learnings/experiments.md#a-walk-back-that-runs-out-of-weeks-says-so)
 
 ## Holdout & leakage
 

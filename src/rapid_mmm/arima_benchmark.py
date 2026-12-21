@@ -62,7 +62,9 @@ def read_series(config: dict) -> dict:
     date_col, target = config["date_column"], config["target_column"]
     controls = list(config.get("control_columns") or [])
     geo = config.get("geo_column")
-    with path.open(newline="", encoding="utf-8") as f:
+    # utf-8-sig: Excel's "CSV UTF-8" starts with a byte-order mark that
+    # would otherwise stick to the first column's name.
+    with path.open(newline="", encoding="utf-8-sig") as f:
         raw = list(csv.DictReader(f))
     if not raw:
         raise UserValueError(

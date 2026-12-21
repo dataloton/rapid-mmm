@@ -134,7 +134,7 @@
                 },
                 "answer": {
                   "type": "string",
-                  "description": "The answer word: Passed, Review or Failed (checks); Clear, Blurred or Blind (data); Agree, Mixed or Disagree (agreement); Confirmed, None or Contradicted (test)."
+                  "description": "The answer word: Passed, Review or Failed (checks); Clear, Blurred or Blind (data); Agree, Mixed or Disagree (agreement); Confirmed, None, Set aside or Contradicted (test; Set aside when every test on the channel was set aside by a person before calibration)."
                 },
                 "letter": {
                   "type": "string",

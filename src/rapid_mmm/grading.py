@@ -261,6 +261,26 @@ def planned_note(records) -> str | None:
             f"({', '.join(ids)}).")
 
 
+def set_aside_reason(records, ch: str) -> str | None:
+    """Why the channel's test answer reads "Set aside", or None. Only when
+    every test on the channel was set aside by a person: a planned test, a
+    factorial or a creative swap (set aside by the registry's own rule, so
+    re-reading it can't help) keeps the ordinary answer. The words come from
+    the record's facts, never its note: notes are the analyst's record and
+    can cite the answer key or a person (as business E's do)."""
+    on = [r for r in records if r.get("channel") == ch or ch in (r.get("channels") or [])]
+    if not on or any(not r.get("exclude_from_calibration") or r.get("exclude_from_calibration") == registry.SWAP_REASON
+                     or r.get("design_type") == "factorial" for r in on):
+        return None
+    out = []
+    for r in on:
+        ci = (r.get("lift") or {}).get("ci") or []
+        zero = len(ci) == 2 and None not in ci and ci[0] < 0 < ci[1]
+        out.append(f"test {r['id']} was set aside before calibration"
+                   + (" (its 90% range includes zero)" if zero else ""))
+    return "; ".join(out)
+
+
 def experiment_component(results, model_info: Mapping, ch: str, records, checks: Mapping,
                          weekly_csv: str | Path | None, geo_col: str, date_col: str) -> tuple[dict, bool]:
     """Experiment backing for one channel (decisions 11 and 14). Returns the
@@ -927,9 +947,11 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
             words = component_words(comps, hf, stuck=stuck, data_lv=data_lv, prior=prior, f=f,
                                     planned="no result yet" in comps["experiment"]["reason"])
             titles = {e["id"]: e["title"] for e in knowledge.entries()}
+            aside = set_aside_reason(records, ch)
             per[ch]["questions"] = grades.answer_questions(
                 g, words, [(e, caps.get(e, (None,))[0], titles.get(e, e)) for e, _ in fired],
-                question_evidence(ch, comps, hf, ppc, gate, f, prior, rows, robyn, blocked_why), ch)
+                question_evidence(ch, comps, hf, ppc, gate, f, prior, rows, robyn, blocked_why), ch,
+                set_aside=aside if comps["experiment"]["level"] is None else None)
             if levels:
                 # R4: the grade in each bootstrap resample of the contraction, other components fixed.
                 by_level = {L: grade_with(grades.worst([data_lv, L])) for L in set(levels)}

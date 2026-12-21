@@ -535,6 +535,9 @@ ANSWER_WORDS = {"checks": {"A": "Passed", "B": "Review", "C": "Review", "D": "Fa
                 "agreement": {"A": "Agree", "B": "Mixed", "C": "Mixed", "D": "Disagree"},
                 "test": {"A": "Confirmed", "B": "None", "C": "None", "D": "Contradicted"}}
 GRADE_WORDS = {"A": "Confident", "B": "Likely", "C": "Unclear", "D": "Unreliable"}
+# The test answer when the channel's only tests were set aside (B or C).
+SET_ASIDE = "Set aside"
+SET_ASIDE_FIX = "Settle the set-aside test (re-read or rerun it), or run a new geo test on {channel}."
 COMPONENT_QUESTION = {"convergence": "checks", "identifiability": "data", "agreement": "agreement",
                       "experiment": "test"}
 # Every knowledge entry belongs to one question (a test checks none is missing).
@@ -618,7 +621,7 @@ def _sentence(parts: Iterable[str]) -> str:
 
 def answer_questions(graded: Mapping, components: Mapping[str, tuple[str | None, str, str]],
                      entries: Iterable[tuple[str, str | None, str]], evidence: Mapping[str, str],
-                     channel: str) -> dict:
+                     channel: str, set_aside: str | None = None) -> dict:
     """The four answers of one model x channel grade. ``graded``:
     grade_channel's result. ``components``: per component, (level, words,
     fix) in buyers' language; ``entries``: the knowledge entries firing,
@@ -659,6 +662,15 @@ def answer_questions(graded: Mapping, components: Mapping[str, tuple[str | None,
                   "reason": "; ".join(dict.fromkeys(words)), "found": _sentence(words),
                   "evidence": _sentence([evidence.get(q, "")]),
                   "fix": " ".join(dict.fromkeys(f.format(channel=channel) for f in fixes))}
+    # A channel whose only test was set aside (excluded from calibration,
+    # with a written reason) says so: "None" beside a note on that test's
+    # readout reads as a contradiction (0.12.1). The letter is unchanged.
+    t = out["test"]
+    if set_aside and t["letter"] in ("B", "C"):
+        # The words that set the letter stay in the reason, after the set-aside.
+        kept = [w for w in t["reason"].split("; ") if w != "no test on record"]
+        t.update(answer=SET_ASIDE, reason="; ".join([set_aside, *kept]), found=_sentence([set_aside, *kept]),
+                 fix=SET_ASIDE_FIX.format(channel=channel))
     if worst(a["letter"] for a in out.values()) != graded["roi_grade"]:
         raise InternalError(f"{channel}: the lowest answer ({worst(a['letter'] for a in out.values())}) "
                             f"isn't the grade ({graded['roi_grade']})")
@@ -685,8 +697,12 @@ def headline_questions(per_model: Mapping[str, Mapping], models: Sequence[str]) 
         # Several models often give the same words: say each once.
         parts = list(dict.fromkeys(p for m in at for p in rows[m]["reason"].split("; ")))
         fixes = dict.fromkeys(s for m in at for s in re.split(r"(?<=\.) ", rows[m]["fix"]))
-        out[q] = {"question": QUESTION_TEXT[q], "answer": ANSWER_WORDS[q][letter], "letter": letter,
-                  "reason": "; ".join(parts), "found": _sentence(parts), "evidence": evidence,
+        words = {rows[m]["answer"] for m in at}          # e.g. "Set aside" when every such model says it
+        word = words.pop() if len(words) == 1 else ANSWER_WORDS[q][letter]
+        found = _sentence(p for m in at for p in rows[m]["found"].rstrip(".").split("; ")) \
+            if word == SET_ASIDE else _sentence(parts)
+        out[q] = {"question": QUESTION_TEXT[q], "answer": word, "letter": letter,
+                  "reason": "; ".join(parts), "found": found, "evidence": evidence,
                   "fix": " ".join(fixes), "models": at}
     return out
 

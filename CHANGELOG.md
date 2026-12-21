@@ -14,6 +14,19 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+## [0.12.0.post1] - 2026-12-21
+
+### Fixed
+
+- Pinned ArviZ below 1.4, whose release broke PyMC-Marketing's import
+  (`ImportError: compute_ecdf from arviz_stats.ecdf_utils`): the `pymc`
+  and `hb` extras (and `standard`, through `hb`) now ask for
+  `arviz<1.4` and `arviz-stats<1.4`.
+- Capped the `meridian` extra at `google-meridian<2.3`: the exporter is
+  tested on 2.2.2, and 2.3.0 changes the model review results that
+  `meridian_export.py` reads. The cap is lifted once 2.3 is tested.
+  Nothing else changed.
+
 ## [0.12.0] - 2026-12-20
 
 ### Correction

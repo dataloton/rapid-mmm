@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rapid-mmm"
-version = "0.12.0"
+version = "0.12.0.post1"
 description = "Marketing mix modelling toolkit and local MCP server: data checks, model comparison, evidence grades and experiment design across Meridian, PyMC-Marketing, Robyn and its own Bayesian engine"
 # The README, with relative links made absolute for PyPI (below).
 dynamic = ["readme"]
@@ -52,16 +52,22 @@ diagnose = ["numpy", "pandas>=2"]
 # Only for fitting/exporting with Google Meridian; the server never needs it.
 # Python 3.12 and 3.13 only: no TensorFlow wheels for 3.14, none for
 # matplotlib on 3.15.
-meridian = ["google-meridian[schema]>=2.0; python_version < '3.14'"]
+# Below 2.3: tested on 2.2.2, and 2.3.0 changes the model review results
+# that meridian_export.py reads.
+meridian = ["google-meridian[schema]>=2.0,<2.3; python_version < '3.14'"]
 # Only for fitting/exporting with PyMC-Marketing; the server never needs it.
 # Python 3.12 to 3.14: no h5py wheels for 3.15.
-pymc = ["pymc-marketing>=1.5,<2; python_version < '3.15'"]
+# ArviZ 1.4 (2026-12-21) breaks PyMC-Marketing 1.6's import (compute_ecdf
+# left arviz_stats.ecdf_utils), so the ArviZ stack stays below 1.4.
+pymc = ["pymc-marketing>=1.5,<2; python_version < '3.15'",
+        "arviz<1.4; python_version < '3.15'", "arviz-stats<1.4; python_version < '3.15'"]
 # Robyn runs in R (install R, then Robyn from CRAN); R's reticulate needs nevergrad.
 robyn = ["nevergrad>=1.0"]
 # Only for the no-media ARIMA benchmark (rapid-mmm-benchmark-arima).
 arima = ["statsmodels>=0.14"]
 # Only for rapid-mmm's own hierarchical Bayesian engine (rapid-mmm-fit-hb).
-hb = ["pymc>=5.10", "arviz>=0.17"]
+# ArviZ below 1.4, as for pymc above.
+hb = ["pymc>=5.10", "arviz>=0.17,<1.4", "arviz-stats<1.4"]
 # Only for analyze_experiment's two methods. CausalPy 0.9 needs PyMC < 6, so
 # it usually lives in its own environment (RAPID_MMM_CAUSALPY_PYTHON).
 pyfixest = ["pyfixest>=0.70,<0.71", "pandas>=2"]
@@ -287,19 +293,19 @@ path = "README.md"
 # PyPI doesn't draw Mermaid: link to the diagram on GitHub instead.
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '(?s)```mermaid\n.*?\n```'
-replacement = '*The diagram of how it works is in the [README on GitHub](https://github.com/dataloton/rapid-mmm/blob/v0.12.0/README.md#how-it-works).*'
+replacement = '*The diagram of how it works is in the [README on GitHub](https://github.com/dataloton/rapid-mmm/blob/v0.12.0.post1/README.md#how-it-works).*'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '!\[([^\]]*)\]\((?!https?://)([^)\s]+)\)'
-replacement = '![\1](https://raw.githubusercontent.com/dataloton/rapid-mmm/v0.12.0/\2)'
+replacement = '![\1](https://raw.githubusercontent.com/dataloton/rapid-mmm/v0.12.0.post1/\2)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\]\(#([^)\s]+)\)'
-replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.0/README.md#\1)'
+replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.0.post1/README.md#\1)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\]\((?!https?://|mailto:)([^)\s]+)\)'
-replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.0/\1)'
+replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.0.post1/\1)'
 
 # PyPI runs MathJax over the rendered page, so two dollar signs in one
 # paragraph become maths. The README writes every dollar as \$ (a dollar

@@ -13,7 +13,8 @@ from pathlib import Path
 import rapid_mmm
 
 ROOT = Path(__file__).resolve().parents[1]
-RELEASED = re.compile(r"^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})\s*$", re.M)
+# A post-release (0.12.0.post1) is a release too.
+RELEASED = re.compile(r"^## \[(\d+\.\d+\.\d+(?:\.post\d+)?)\] - (\d{4}-\d{2}-\d{2})\s*$", re.M)
 
 
 def latest_released(changelog: str) -> str:
@@ -46,3 +47,8 @@ def test_latest_released_skips_unreleased_headings():
     text = ("## [Unreleased]\n\n## [0.12.0] - Unreleased\n\n"
             "## [0.11.0] - 2026-12-13\n\n## [0.10.1] - 2026-12-11\n")
     assert latest_released(text) == "0.11.0"
+
+
+def test_latest_released_reads_a_post_release():
+    text = "## [Unreleased]\n\n## [0.12.0.post1] - 2026-12-21\n\n## [0.12.0] - 2026-12-20\n"
+    assert latest_released(text) == "0.12.0.post1"

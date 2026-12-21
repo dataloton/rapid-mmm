@@ -940,6 +940,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Changed 2026-12-14:** the report no longer uses the analyst terms. See the next decision.
 - **Changed 2026-12-15:** a check that can't run caps under this rule as well, not only a component. The prior-overridden check on a calibrated export graded without its uncalibrated fit caps at C (`NOT_ASSESSED_CAP["prior_check"]`), where an unassessable prior part caps. It is not D, the level the check gives when it runs and fires. The reason is "prior check not assessed: <why>", and `grades.CLIENT_WORDS_BY_PREFIX` has its client sentence, a draft awaiting my approval. No committed manifest grades a calibrated export unpaired, so no committed grade changes. Where: `grades.grade_channel` (`prior_check_not_assessed`), `grading.grade_dataset`; tests in `tests/test_grading_unpaired_calibration.py`.
 - **Clarified 2026-12-20:** only what enters a grade caps when it can't be assessed: the grading components, and the checks `grades.grade_channel` takes (the predictive check, the prior-overridden check). Prior sensitivity, the prior media-share check (`priors-imply-absurd-media-share`) and "converged but wrong" are notes, listed under `not_assessed` in grades.json, and cap nothing. "Converged but wrong" needs a reference experiment, so where there is none the no-experiment cap (B) already applies. The media-share check will run once exporters save `prior_check.json` (0.12.1 item 1d). No code change.
+- **Changed 2026-12-20:** prior sensitivity caps at C on fits whose refits were run. See "A channel whose return depends on the prior is capped at C" (2026-12-20).
 
 ### The client report speaks client wording; the analyst surfaces keep theirs (2026-12-14)
 - **Decision:** the report gives each grade reason as one plain sentence from `grades.CLIENT_WORDS` (the wording I approved on 2026-12-14). Its labels are "What limits this grade:" and "Also holding it back:". grades.json, the MCP results and the dashboard keep "set by" and "also limited by", and the component names. A reason with no client wording stops the report build with an error naming it, so it can't reach a slide in analyst words. The front slides' one-line "why" uses the same sentences.
@@ -1150,6 +1151,43 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected:** no default (0.12.0's behaviour); a default that only warns; ±30% of today's spend (first draft, 2026-12-20): a budget more than 30% above or below today's couldn't be reached at all.
 - **Replaces:** the dashboard's Optimiser tab opening on "No limit" when the cautious plan differed there (2026-12-06, v0.6.1). It now opens on the default.
 - **Where:** `results.DEFAULT_MAX_CHANGE_PCT`, `results.MMMResults.optimize_budget`, used by the server tool, `compare_models` and `dashboard.default_limit`; `tests/test_optimiser_default_limit.py`.
+
+### Grades answer four questions, and the weakest answer sets the grade (2026-12-20)
+
+- **Decision:** every channel's grade is explained as four answers:
+  - Did the model pass its checks? Passed / Review / Failed;
+  - Can the data separate this channel? Clear / Blurred / Blind;
+  - Do the models agree? Agree / Mixed / Disagree;
+  - Has a test confirmed it? Confirmed / None / Contradicted.
+
+  The weakest answer sets the grade: A Confident, B Likely, C Unclear, D Unreliable. Each answer word is a label over the level today's rules compute, so no grade changes. Because one answer can hold the grade at different letters, the reason is always shown next to the answer ("Mixed: ranges overlap 42%"). Every answer also says what was found, the evidence and the fix, with the run's numbers. Approved 2026-12-20, with changes to the draft.
+- **Buying actions:** A acts on the curves, B acts in steps, C holds spend until the fix is run, D isn't used for budget. Their default limits are 30%, 15%, 5% and 0% of that channel's current spend per quarter, configurable in one file beside `models.json`, and every answer states the limit it used.
+- **Leaving an engine out:** it needs a written reason. The exclusion and the original grade are shown wherever the grade appears. It can't bring back a model that failed its checks, and it can't raise a grade above B.
+- **Rejected:**
+  - "Unclear" as question 3's middle answer (it is grade C's name);
+  - one letter per answer (it would move grades: ranges overlapping by less than half B → C, a test that can't count C → B);
+  - an exclusion ceiling of the original grade plus one step.
+- **Where:** `docs/design/grades_framework.md`. No code yet: grades.json's `questions` block, the report, the dashboard and the grade tool follow, with a test that every grade on C, D, E and F is unchanged.
+
+### A channel whose return depends on the prior is capped at C (2026-12-20)
+
+- **Decision:** each hb and PyMC-Marketing fit gets three refits, each loosening one prior with data, seed and sampler settings unchanged:
+  - ROI: the log-scale σ of each channel's ROI prior doubled (0.9 → 1.8), median kept;
+  - carryover: each Beta(a, b) keeps its mean, with a + b cut to 4 and neither below 1 (business F: TV Beta(5.42, 4.31) → Beta(2.23, 1.77); the shared short-carryover Beta(1, 8.4) → Beta(1, 3));
+  - saturation: the spread doubled, median kept (hb's half-saturation sdlog 0.7 → 1.4; PyMC-Marketing's lam Gamma(3, 1) → Gamma(0.75, 0.25)).
+
+  A channel's check fires when, in any refit, its posterior median switch-off ROI moves by more than 25% of the original fit's 90% interval width. It then caps identifiability at C ("Blurred"), and the reason names the prior and the move. Approved 2026-12-20, before any sensitivity refit was run.
+- **Why:** the 25% threshold is the one approved before any fit on 2026-12-10, kept so it isn't chosen after seeing results. Monte Carlo error is far below it: with bulk ESS at least 400, a median's standard error is about 0.06 posterior standard deviations, against about 0.8 for 25% of a 90% interval. One prior per refit says which prior the answer depends on.
+- **Can't be judged:** a refit that fails the convergence standard, or doesn't run, makes the check "not assessed" for that fit, with the reason, and caps nothing. This is an exception to the 2026-12-13 rule (a check that can't be done caps at C): a refit with loosened priors can fail to converge for reasons that say nothing about the original fit. A fit whose sensitivity was never requested stays a note ("prior sensitivity: not run"), so no existing grade changes until refits are run.
+- **Acceptance on business F (judged once):** the rule must flag online video and must not cap TV, search or social. If it fails, the check ships in 0.12.1 as a note only, with no cap, the result is recorded here, and nothing (threshold, priors, seed) is retuned this release.
+- **Cost:** 3 refits × 2 engines on F (6 fits); the first is timed before the rest start.
+- **Rejected:**
+  - loosening all three priors in one refit (it can't say which prior matters);
+  - a flat Beta(1, 1) carryover (it moves every channel's centre: a different prior, not a looser one);
+  - a threshold on the relative change in ROI (it ignores how precisely the channel is measured);
+  - Meridian and Robyn for now (Meridian needs an AVX2 run, and Robyn has no posterior).
+- **Supersedes:** "Runs: once on D and E" in `docs/fitting_plans/phase3_evidence.md`, and the 2026-12-20 clarification's listing of prior sensitivity as a note, for fits where the refits were run.
+- **Where:** `docs/design/prior_sensitivity_threshold.md`. No code yet. Cite Gelman et al. (2020), Bayesian workflow, arXiv:2011.01808.
 
 ## Open (no decision yet)
 

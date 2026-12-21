@@ -2,6 +2,16 @@
  "dataset": "data/business_d",
  "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)",
  "reads_truth": false,
+ "buying_limits": {
+  "limits": {
+   "A": 30,
+   "B": 15,
+   "C": 5,
+   "D": 0
+  },
+  "unit": "percent of the channel's current spend, per quarter",
+  "from": "default"
+ },
  "healthy_models": [
   "hb_plan",
   "pymc_plan",
@@ -151,6 +161,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with search; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with search; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air in 31% of weeks; spend varies 16% within a region; moves with search; the data narrowed the starting range by 76%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 91% of the narrower one (at least 50%): hb_plan 1.31\u20132.80 against pymc_plan 1.19\u20132.58.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on audio."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -247,6 +295,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend barely varies within regions; the data narrowed the starting range by only 15%",
+       "found": "Its spend barely varies within regions; the data narrowed the starting range by only 15%.",
+       "evidence": "On air every week; spend varies 4% within a region; the data narrowed the starting range by 15%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.26\u20132.71 against pymc_plan 0.23\u20135.21.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on display."
       }
      },
      "stability": {
@@ -350,6 +436,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend barely varies within regions; flighted channels run in high-sales weeks",
+       "found": "Its spend barely varies within regions; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 12% of weeks; spend varies 4% within a region; the data narrowed the starting range by 35%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.20\u20131.24 against pymc_plan 0.23\u20131.60.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on influencer."
       }
      },
      "stability": {
@@ -468,6 +592,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with search, tv; its spend barely varies within regions; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with search, tv; its spend barely varies within regions; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 67% of weeks; spend varies 9.7% within a region; moves with search, tv; the data narrowed the starting range by 44%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.20\u20131.10 against pymc_plan 0.22\u20131.18.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on olv."
       }
      },
      "stability": {
@@ -598,6 +760,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with audio, olv; a channel whose spend follows demand is over-credited; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with audio, olv; a channel whose spend follows demand is over-credited; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air every week; spend varies 23% within a region; moves with audio, olv; the data narrowed the starting range by 89%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 65% of the narrower one (at least 50%): hb_plan 14.37\u201319.60 against pymc_plan 12.54\u201317.75.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on search."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -691,6 +891,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "B",
+       "reason": "the data narrowed the starting range by only 33%",
+       "found": "The data narrowed the starting range by only 33%.",
+       "evidence": "On air every week; spend varies 37% within a region; the data narrowed the starting range by 33%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.22\u20131.51 against pymc_plan 0.41\u20132.84.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on social."
       }
      },
      "stability": {
@@ -801,6 +1039,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with olv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with olv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 41% of weeks; spend varies 29% within a region; moves with olv; the data narrowed the starting range by 77%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 90% of the narrower one (at least 50%): hb_plan 0.31\u20130.63 against pymc_plan 0.28\u20130.60.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on tv."
       }
      },
      "stability": {
@@ -940,6 +1216,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with olv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with olv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 41% of weeks; spend varies 29% within a region; moves with olv; the data narrowed the starting range by 79%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 90% of the narrower one (at least 50%): hb_plan 0.31\u20130.63 against pymc_plan 0.28\u20130.60.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on tv."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -1056,6 +1370,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with search, tv; its spend barely varies within regions; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with search, tv; its spend barely varies within regions; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 67% of weeks; spend varies 9.7% within a region; moves with search, tv; the data narrowed the starting range by 46%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.20\u20131.10 against pymc_plan 0.22\u20131.18.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on olv."
       }
      },
      "stability": {
@@ -1186,6 +1538,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with audio, olv; a channel whose spend follows demand is over-credited; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with audio, olv; a channel whose spend follows demand is over-credited; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air every week; spend varies 23% within a region; moves with audio, olv; the data narrowed the starting range by 87%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 65% of the narrower one (at least 50%): hb_plan 14.37\u201319.60 against pymc_plan 12.54\u201317.75.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on search."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -1279,6 +1669,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "B",
+       "reason": "the data narrowed the starting range by only 38%",
+       "found": "The data narrowed the starting range by only 38%.",
+       "evidence": "On air every week; spend varies 37% within a region; the data narrowed the starting range by 38%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.22\u20131.51 against pymc_plan 0.41\u20132.84.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on social."
       }
      },
      "stability": {
@@ -1375,6 +1803,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data didn't narrow the starting range",
+       "found": "The data didn't narrow the starting range.",
+       "evidence": "On air every week; spend varies 4% within a region; the posterior is no narrower than the starting range (contraction \u22120.02); too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.26\u20132.71 against pymc_plan 0.23\u20135.21.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on display."
       }
      },
      "stability": {
@@ -1493,6 +1959,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with search; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with search; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air in 31% of weeks; spend varies 16% within a region; moves with search; the data narrowed the starting range by 78%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 91% of the narrower one (at least 50%): hb_plan 1.31\u20132.80 against pymc_plan 1.19\u20132.58.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on audio."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -1594,6 +2098,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend barely varies within regions; flighted channels run in high-sales weeks",
+       "found": "Its spend barely varies within regions; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 12% of weeks; spend varies 4% within a region; the data narrowed the starting range by 41%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.20\u20131.24 against pymc_plan 0.23\u20131.60.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on influencer."
       }
      },
      "stability": {
@@ -1734,6 +2276,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with olv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with olv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 41% of weeks; spend varies 29% within a region; moves with olv; the data narrowed the starting range by 67%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "evidence": "Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "fix": "Fit the models on the same data file."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on tv."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -1844,6 +2424,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with search, tv; its spend barely varies within regions; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with search, tv; its spend barely varies within regions; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 67% of weeks; spend varies 9.7% within a region; moves with search, tv; the data narrowed the starting range by 53%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "evidence": "Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "fix": "Fit the models on the same data file."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on olv."
       }
      },
      "stability": {
@@ -1969,6 +2587,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with audio, olv; a channel whose spend follows demand is over-credited; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with audio, olv; a channel whose spend follows demand is over-credited; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air every week; spend varies 23% within a region; moves with audio, olv; the data narrowed the starting range by 84%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "evidence": "Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "fix": "Fit the models on the same data file."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on search."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -2057,6 +2713,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "B",
+       "reason": "the data narrowed the starting range by only 23%",
+       "found": "The data narrowed the starting range by only 23%.",
+       "evidence": "On air every week; spend varies 37% within a region; the data narrowed the starting range by 23%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "evidence": "Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "fix": "Fit the models on the same data file."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on social."
       }
      },
      "stability": {
@@ -2148,6 +2842,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend barely varies within regions; the data narrowed the starting range by only 11%",
+       "found": "Its spend barely varies within regions; the data narrowed the starting range by only 11%.",
+       "evidence": "On air every week; spend varies 4% within a region; the data narrowed the starting range by 11%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "evidence": "Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "fix": "Fit the models on the same data file."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on display."
       }
      },
      "stability": {
@@ -2261,6 +2993,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with search; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with search; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air in 31% of weeks; spend varies 16% within a region; moves with search; the data narrowed the starting range by 81%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "evidence": "Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "fix": "Fit the models on the same data file."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on audio."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -2356,6 +3126,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend barely varies within regions; flighted channels run in high-sales weeks",
+       "found": "Its spend barely varies within regions; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 12% of weeks; spend varies 4% within a region; the data narrowed the starting range by 38%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "evidence": "Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+       "fix": "Fit the models on the same data file."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on influencer."
       }
      },
      "stability": {
@@ -2479,6 +3287,69 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_plan: R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout; pymc_plan: R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout; meridian_plan_11c: R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with olv; flighted channels run in high-sales weeks",
+     "found": "Its spend moves with olv; flighted channels run in high-sales weeks.",
+     "evidence": "hb_plan: On air in 41% of weeks; spend varies 29% within a region; moves with olv; the data narrowed the starting range by 77%; pymc_plan: On air in 41% of weeks; spend varies 29% within a region; moves with olv; the data narrowed the starting range by 79%; meridian_plan_11c: On air in 41% of weeks; spend varies 29% within a region; moves with olv; the data narrowed the starting range by 67%.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "evidence": "hb_plan: ROI intervals overlap by 90% of the narrower one (at least 50%): hb_plan 0.31\u20130.63 against pymc_plan 0.28\u20130.60; pymc_plan: ROI intervals overlap by 90% of the narrower one (at least 50%): hb_plan 0.31\u20130.63 against pymc_plan 0.28\u20130.60; meridian_plan_11c: Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "fix": "Fit the models on the same data file.",
+     "models": [
+      "meridian_plan_11c"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on tv.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "olv": {
@@ -2599,6 +3470,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_plan: R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout; pymc_plan: R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout; meridian_plan_11c: R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with search, tv; its spend barely varies within regions; flighted channels run in high-sales weeks",
+     "found": "Its spend moves with search, tv; its spend barely varies within regions; flighted channels run in high-sales weeks.",
+     "evidence": "hb_plan: On air in 67% of weeks; spend varies 9.7% within a region; moves with search, tv; the data narrowed the starting range by 44%; too few spend levels to trace the curve, so the curve grade is one step lower; pymc_plan: On air in 67% of weeks; spend varies 9.7% within a region; moves with search, tv; the data narrowed the starting range by 46%; too few spend levels to trace the curve, so the curve grade is one step lower; meridian_plan_11c: On air in 67% of weeks; spend varies 9.7% within a region; moves with search, tv; the data narrowed the starting range by 53%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate; the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "found": "A model's range is wider than its estimate; the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "evidence": "hb_plan: ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.20\u20131.10 against pymc_plan 0.22\u20131.18; pymc_plan: ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.20\u20131.10 against pymc_plan 0.22\u20131.18; meridian_plan_11c: Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "fix": "A geo test settles which is closer. Fit the models on the same data file.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on olv.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "search": {
@@ -2726,6 +3662,69 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_plan: R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout; pymc_plan: R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout; meridian_plan_11c: R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with audio, olv; a channel whose spend follows demand is over-credited; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+     "found": "Its spend moves with audio, olv; a channel whose spend follows demand is over-credited; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+     "evidence": "hb_plan: On air every week; spend varies 23% within a region; moves with audio, olv; the data narrowed the starting range by 89%; pymc_plan: On air every week; spend varies 23% within a region; moves with audio, olv; the data narrowed the starting range by 87%; meridian_plan_11c: On air every week; spend varies 23% within a region; moves with audio, olv; the data narrowed the starting range by 84%.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Add a demand proxy, or run a test.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "evidence": "hb_plan: ROI intervals overlap by 65% of the narrower one (at least 50%): hb_plan 14.37\u201319.60 against pymc_plan 12.54\u201317.75; pymc_plan: ROI intervals overlap by 65% of the narrower one (at least 50%): hb_plan 14.37\u201319.60 against pymc_plan 12.54\u201317.75; meridian_plan_11c: Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "fix": "Fit the models on the same data file.",
+     "models": [
+      "meridian_plan_11c"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on search.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "social": {
@@ -2809,6 +3808,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_plan: R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout; pymc_plan: R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout; meridian_plan_11c: R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "B",
+     "reason": "the data narrowed the starting range by only 33%; the data narrowed the starting range by only 38%; the data narrowed the starting range by only 23%",
+     "found": "The data narrowed the starting range by only 33%; the data narrowed the starting range by only 38%; the data narrowed the starting range by only 23%.",
+     "evidence": "hb_plan: On air every week; spend varies 37% within a region; the data narrowed the starting range by 33%; pymc_plan: On air every week; spend varies 37% within a region; the data narrowed the starting range by 38%; meridian_plan_11c: On air every week; spend varies 37% within a region; the data narrowed the starting range by 23%.",
+     "fix": "Vary its spend more (by region or over time), or run a test.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate; the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "found": "A model's range is wider than its estimate; the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "evidence": "hb_plan: ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.22\u20131.51 against pymc_plan 0.41\u20132.84; pymc_plan: ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.22\u20131.51 against pymc_plan 0.41\u20132.84; meridian_plan_11c: Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "fix": "A geo test settles which is closer. Fit the models on the same data file.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on social.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "display": {
@@ -2850,6 +3914,69 @@
       "action": "more spend variation, or run a test"
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_plan: R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout; pymc_plan: R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout; meridian_plan_11c: R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blind",
+     "letter": "D",
+     "reason": "the data didn't narrow the starting range",
+     "found": "The data didn't narrow the starting range.",
+     "evidence": "hb_plan: On air every week; spend varies 4% within a region; the data narrowed the starting range by 15%; too few spend levels to trace the curve, so the curve grade is one step lower; pymc_plan: On air every week; spend varies 4% within a region; the posterior is no narrower than the starting range (contraction \u22120.02); too few spend levels to trace the curve, so the curve grade is one step lower; meridian_plan_11c: On air every week; spend varies 4% within a region; the data narrowed the starting range by 11%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+     "fix": "Vary its spend more (by region or over time), or run a test.",
+     "models": [
+      "pymc_plan"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate; the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "found": "A model's range is wider than its estimate; the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "evidence": "hb_plan: ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.26\u20132.71 against pymc_plan 0.23\u20135.21; pymc_plan: ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.26\u20132.71 against pymc_plan 0.23\u20135.21; meridian_plan_11c: Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "fix": "A geo test settles which is closer. Fit the models on the same data file.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on display.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    }
+   },
+   "grade_words": "Unreliable",
+   "next_step": "Vary its spend more (by region or over time), or run a test.",
+   "buying": {
+    "action": "Don't use this model's figure for budget; fix the model or data first.",
+    "limit_pct": 0,
+    "text": "Don't use this model's figure for budget; fix the model or data first. Up to 0% of the channel's current spend per quarter (default)."
    }
   },
   "audio": {
@@ -2976,6 +4103,69 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_plan: R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout; pymc_plan: R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout; meridian_plan_11c: R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with search; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+     "found": "Its spend moves with search; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+     "evidence": "hb_plan: On air in 31% of weeks; spend varies 16% within a region; moves with search; the data narrowed the starting range by 76%; too few spend levels to trace the curve, so the curve grade is one step lower; pymc_plan: On air in 31% of weeks; spend varies 16% within a region; moves with search; the data narrowed the starting range by 78%; too few spend levels to trace the curve, so the curve grade is one step lower; meridian_plan_11c: On air in 31% of weeks; spend varies 16% within a region; moves with search; the data narrowed the starting range by 81%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Add a demand proxy, or run a test.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "found": "The models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "evidence": "hb_plan: ROI intervals overlap by 91% of the narrower one (at least 50%): hb_plan 1.31\u20132.80 against pymc_plan 1.19\u20132.58; pymc_plan: ROI intervals overlap by 91% of the narrower one (at least 50%): hb_plan 1.31\u20132.80 against pymc_plan 1.19\u20132.58; meridian_plan_11c: Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "fix": "Fit the models on the same data file.",
+     "models": [
+      "meridian_plan_11c"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on audio.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "influencer": {
@@ -3096,6 +4286,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_plan: R-hat 1.016; no divergent draws; holdout: not assessed: the export has no holdout; pymc_plan: R-hat 1.020; no divergent draws; holdout: not assessed: the export has no holdout; meridian_plan_11c: R-hat 1.025; 16 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend barely varies within regions; flighted channels run in high-sales weeks",
+     "found": "Its spend barely varies within regions; flighted channels run in high-sales weeks.",
+     "evidence": "hb_plan: On air in 12% of weeks; spend varies 4% within a region; the data narrowed the starting range by 35%; too few spend levels to trace the curve, so the curve grade is one step lower; pymc_plan: On air in 12% of weeks; spend varies 4% within a region; the data narrowed the starting range by 41%; too few spend levels to trace the curve, so the curve grade is one step lower; meridian_plan_11c: On air in 12% of weeks; spend varies 4% within a region; the data narrowed the starting range by 38%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate; the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "found": "A model's range is wider than its estimate; the models can't be compared: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "evidence": "hb_plan: ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.20\u20131.24 against pymc_plan 0.23\u20131.60; pymc_plan: ROI is too uncertain in hb_plan and pymc_plan to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_plan 0.20\u20131.24 against pymc_plan 0.23\u20131.60; meridian_plan_11c: Meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
+     "fix": "A geo test settles which is closer. Fit the models on the same data file.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on influencer.",
+     "models": [
+      "hb_plan",
+      "pymc_plan",
+      "meridian_plan_11c"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   }
  },

@@ -530,13 +530,225 @@ def backtest_of(export: Path, backtest: str | Path | None):
     return b, (Path(s).as_posix() if not Path(s).is_absolute() else f".../{p.parent.name}/{p.name}")
 
 
+# --- The four questions' words and evidence (0.12.1 item 2) ---------------
+
+def _n(x: float, fmt: str = ".2f") -> str:
+    """A number for an answer's sentences, with "−" (U+2212) for a minus."""
+    return format(x, fmt).replace("-", "\u2212")
+
+
+def _pct(x: float, below: float | None = None) -> str:
+    """A share as a percent. With ``below`` (a threshold the value is
+    under), enough decimals that it can't print at or over it: 0.097 under
+    0.10 is "9.7%", never "10%"."""
+    for nd in range(0, 6):
+        s = _n(x * 100, f".{nd}f")
+        if below is None or not x < below or float(s.replace("\u2212", "-")) < below * 100:
+            return s + "%"
+    return s + "%"
+
+
+ANALYST_LEFT_OUT = "left out of this channel by the analyst: "
+_OVERLAP = re.compile(r"overlap by (\d+)%")
+
+
+def component_words(comps: Mapping[str, Mapping], hf: Mapping, *, stuck: bool, data_lv: str,
+                    prior: Mapping, f: Mapping, planned: bool) -> dict[str, tuple]:
+    """Per component, (level, words, fix) in buyers' language for the four
+    questions (grades.answer_questions). A component that isn't assessed
+    carries the words its not-assessed cap is shown with."""
+    out: dict[str, tuple] = {}
+    conv = comps["convergence"]["level"]
+    if conv is not None:
+        out["convergence"] = (conv, *{
+            "A": ("the sampler settled", grades.FIX_NONE),
+            "B": ("the sampler needs review", "Refit with longer sampling."),
+            "D": (("the chains split (a stuck chain or competing modes)",
+                   "Refit with more tuning, or a tighter prior on the channels that swap.") if stuck
+                  else ("the sampler failed", "Refit with more tuning before using this model."))}[conv])
+    ident = comps["identifiability"]["level"]
+    words, fixes = [], []
+    if data_lv == ident and ident != "A":
+        # Every cause data_level reads, not only the first (D's OLV moves
+        # with two channels and varies 9.7% within regions).
+        if f["on_air_share"] is not None and f["on_air_share"] < 0.10:
+            words.append("on air in under 10% of weeks")
+        else:
+            if f["pairs"]:
+                words.append("its spend moves with " + ", ".join(f["pairs"]))
+            if f["on_air_share"] is None or f["within_geo_cv"] is None:
+                words.append("its spend variation couldn't be measured")
+            elif f["within_geo_cv"] < 0.10:
+                words.append("its spend barely varies within regions")
+        fixes.append(grades.FIX_VARIATION)
+    plv = prior.get("level")
+    if ident != "A" and grades.worst([plv or grades.NOT_ASSESSED_CAP["prior_part"]]) == ident:
+        if plv is None:
+            words.append("how far the data narrowed the starting range wasn't checked")
+            fixes.append("Re-export the model with its prior draws, so the narrowing can be measured.")
+        else:
+            c = prior["contraction"]
+            words.append(f"the data narrowed the starting range by only {_pct(c)}" if round(c, 2) > 0
+                         else "the data didn't narrow the starting range")
+            fixes.append(grades.FIX_VARIATION)
+    out["identifiability"] = (ident, "; ".join(words) or "its spend varies enough to measure",
+                              " ".join(dict.fromkeys(fixes)) or grades.FIX_NONE)
+    agree = comps["agreement"]
+    v = agree.get("value") or {}
+    if agree["level"] is not None:
+        verdict = v.get("verdict")
+        if verdict == "agree":
+            w = "the models' ranges agree"
+        elif verdict == "inconclusive" and agree["level"] == "C":
+            w = "a model's range is wider than its estimate"
+        elif verdict == "inconclusive":
+            m = _OVERLAP.search(agree["reason"])
+            w = f"ranges overlap {m.group(1)}%" if m else "the ranges overlap only partly"
+        elif verdict == "outlier":
+            w = f"one model is the outlier ({v.get('outlier')})"
+        else:
+            w = "the models disagree"
+        out["agreement"] = (agree["level"], w, grades.FIX_NONE if agree["level"] == "A" else grades.FIX_SETTLE)
+    elif agree["reason"].startswith(ANALYST_LEFT_OUT):
+        out["agreement"] = (None, agree["reason"], "Bring it back once the reason no longer holds.")
+    exp = comps["experiment"]
+    rows = (exp.get("value") or {}).get("records") or []
+    calibrated = any(r.get("used_in_calibration") for r in rows)
+    if exp["level"] == "A":
+        out["experiment"] = ("A", "a validated test agrees with the model"
+                             + ("; it was calibrated on that test, so the match isn't independent" if calibrated
+                                else ""), grades.FIX_NONE)
+    elif exp["level"] == "B":
+        out["experiment"] = ("B", "a flagged readout agrees with the model",
+                             "Rerun the test with a clean design to confirm it.")
+    elif exp["level"] == "D":
+        out["experiment"] = ("D", "a validated test contradicts the model",
+                             "Recalibrate on the test, or refit, before using this figure.")
+    elif rows:
+        out["experiment"] = (None, "a test that can't count: " + exp["reason"],
+                             "Check the test's design, then rerun it.")
+    elif planned:
+        out["experiment"] = (None, "a test is planned, with no result yet", "Analyse the test when it ends.")
+    return out
+
+
+def question_evidence(ch: str, comps: Mapping[str, Mapping], hf: Mapping, ppc: Mapping, gate: Mapping | None,
+                      f: Mapping, prior: Mapping, rows: Mapping | None, robyn: bool,
+                      blocked_why: str | None) -> dict[str, str]:
+    """Per question, the run's own numbers behind the answer."""
+    from .health_rules import rhat_text
+
+    ev: dict[str, list] = {q: [] for q in grades.QUESTIONS}
+    if robyn:
+        ev["checks"].append("Robyn reports no sampler diagnostics")
+    else:
+        if hf.get("max_r_hat") is not None:
+            ev["checks"].append(f"R-hat {rhat_text(hf['max_r_hat'])}")
+        d = hf.get("divergences")
+        if d is not None and d == d:            # NaN: say nothing rather than guess
+            d = int(d)
+            ev["checks"].append("no divergent draws" if d == 0 else
+                                f"{d:,} divergent draw{'s' if d != 1 else ''}")
+    if hf.get("failed") or hf.get("unknown"):
+        ev["checks"].append(f"health: {hf.get('summary') or hf.get('verdict') or hf.get('status')}")
+    ev["checks"].append("holdout: " + ppc["reason"])
+    if gate:
+        lo, hi = gate["media_share_ci"]
+        ev["checks"].append(f"the priors put media at {_pct(lo)} to {_pct(hi)} of the outcome")
+    share, cv = f["on_air_share"], f["within_geo_cv"]
+    if share is not None:
+        ev["data"].append("on air every week" if share >= 1 else f"on air in {_pct(share, 0.10)} of weeks")
+    if cv is not None:
+        ev["data"].append(f"spend varies {_pct(cv, 0.10)} within a region")
+    if f["pairs"]:
+        ev["data"].append("moves with " + ", ".join(f["pairs"]))
+    if prior.get("level") is not None:
+        c = prior["contraction"]
+        ev["data"].append(f"the data narrowed the starting range by {_pct(c)}" if c > 0 else
+                          f"the posterior is no narrower than the starting range (contraction {_n(c)})")
+    else:
+        ev["data"].append(f"narrowing not measured ({prior.get('reason')})")
+    if not f["curve_identifiable"]:
+        ev["data"].append("too few spend levels to trace the curve, so the curve grade is one step lower")
+    if blocked_why:
+        ev["data"].append(f"{grades.DATA_BLOCKED}: {blocked_why}")
+    ranges = [f"{h} {_n(x['roi_ci'][0])}–{_n(x['roi_ci'][1])}" for h, x in (rows or {}).items()
+              if x.get("roi_ci")]
+    reason = comps["agreement"]["reason"].rstrip(".")
+    ev["agreement"].append(f"{reason}: {' against '.join(ranges)}" if ranges else reason)
+    recs = (comps["experiment"].get("value") or {}).get("records") or []
+    for r in recs:
+        if "estimate" in r:
+            lo, hi = r["predicted_q05_q95"]
+            ev["test"].append(f"test {r['id']}: measured {_n(r['estimate'], ',.0f')} (se {_n(r['se'], ',.0f')}), "
+                              f"the model predicted {_n(lo, ',.0f')} to {_n(hi, ',.0f')}")
+        else:
+            ev["test"].append(f"test {r['id']}: {r.get('reason')}")
+    if not recs:
+        ev["test"].append(comps["experiment"]["reason"])
+    return {q: "; ".join(x for x in parts if x) for q, parts in ev.items()}
+
+
+def read_buying_limits(folder: str | Path) -> dict:
+    """``buying_limits.json`` beside models.json, or the defaults."""
+    f = Path(folder) / grades.BUYING_LIMITS_FILE
+    if not f.is_file():
+        return grades.buying_limits(None)
+    try:
+        raw = json.loads(f.read_text(encoding="utf-8-sig"))
+    except ValueError as e:
+        raise UserValueError(
+            what=f"{f.name} isn't valid JSON ({e}).",
+            why="it gives the buying limit per grade, as a percent of current spend per quarter.",
+            next_step='write it as {"A": 30, "B": 15, "C": 5, "D": 0}, or delete it to use those defaults.')
+    return grades.buying_limits(raw)
+
+
+def check_exclusions(exclude: Mapping | None, channels, models,
+                     healthy: list | None = None) -> dict[str, dict[str, str]]:
+    """{channel: {model: reason}}: engines an analyst leaves out of a
+    channel's grade. Each needs a written reason, and names a channel and
+    a model being graded; at least one healthy model must stay in the
+    channel (``healthy``), or the headline would read as if none passed."""
+    out: dict[str, dict[str, str]] = {}
+    for ch, per in (exclude or {}).items():
+        if ch not in channels:
+            raise UserValueError(
+                what=f"exclude names the channel {ch!r}, which isn't in the data.",
+                why="an exclusion leaves an engine out of one channel's grade.",
+                next_step=f"use one of: {', '.join(channels)}.")
+        for m, why in (per or {}).items():
+            if m not in models:
+                raise UserValueError(
+                    what=f"exclude names the model {m!r} for {ch}, which isn't being graded.",
+                    why="an exclusion leaves one of the graded models out of a channel's grade.",
+                    next_step=f"use one of: {', '.join(models)}.")
+            if not isinstance(why, str) or not why.strip():
+                raise UserValueError(
+                    what=f"leaving {m} out of {ch} has no written reason.",
+                    why="an exclusion is shown with its reason wherever the grade appears.",
+                    next_step=f'give the reason as text, e.g. {{"{ch}": {{"{m}": "why it is left out"}}}}.')
+            out.setdefault(ch, {})[m] = why.strip()
+        if healthy is not None and ch in out and healthy and not [h for h in healthy if h not in out[ch]]:
+            raise UserValueError(
+                what=f"exclude leaves every healthy model out of {ch} ({', '.join(healthy)}).",
+                why="a channel's grade needs at least one healthy model; with none it would read as not graded.",
+                next_step=f"keep at least one of {', '.join(healthy)} in {ch}'s grade.")
+    return out
+
+
 def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *,
-                  diagnosis: Mapping | None = None, experiments: str | Path | None = None) -> dict:
+                  diagnosis: Mapping | None = None, experiments: str | Path | None = None,
+                  exclude: Mapping | None = None) -> dict:
     """``models``: name -> {"export": folder, "config": fit config,
     optional "uncalibrated": the export a calibrated fit was converted from,
     optional "backtest": its refit with the last weeks held out, which the
     predictive check reads (``backtest_of``)}.
-    ``experiments``: the registry folder (see ``experiments_folder``)."""
+    ``experiments``: the registry folder (see ``experiments_folder``).
+    ``exclude``: {channel: {model: written reason}}, engines left out of a
+    channel's agreement and headline (``check_exclusions``); the grade
+    without them is kept as ``original``, and the headline can't rise above
+    B (grades_framework.md)."""
     from .compare import _channel_row, channel_verdict, data_files, derivation_notes, preprocessed
     from .diagnose import diagnose
     from .results import MMMResults
@@ -574,6 +786,8 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                        "so the link can be checked."))
     healthy = [m for m in models if not health[m]["failed"] and not health[m]["unknown"]]
     agreeing = [m for m in healthy if m not in left_out]   # who agreement compares
+    excluded = check_exclusions(exclude, list(diag["data"]["channels"]), list(models), healthy)
+    limits = read_buying_limits(Path(diagnosis_config).parent.parent)
     swaps = swap_pairs(diag, info)
     flags = data_flags(diag, swaps)
     # v0.12: a blocking data finding leaves the other data checks "not
@@ -628,10 +842,14 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                           notes=([prior["wider_than_prior"]] if prior.get("wider_than_prior") else [])
                           + ([f"data part not measured: {grades.DATA_BLOCKED}, so its identifiability "
                               "checks weren't run"] if blocked_why else []))
+            pool = [h for h in agreeing if h not in excluded.get(ch, {})]
+            rows = None
             if m in left_out:
                 agree = _comp(None, left_out[m])
-            elif m in agreeing and len(agreeing) >= 2:
-                rows = {h: _channel_row(loaded[h], ch) for h in agreeing if ch in loaded[h].channels}
+            elif m in excluded.get(ch, {}):
+                agree = _comp(None, ANALYST_LEFT_OUT + excluded[ch][m])
+            elif m in pool and len(pool) >= 2:
+                rows = {h: _channel_row(loaded[h], ch) for h in pool if ch in loaded[h].channels}
                 v = channel_verdict(rows) if len(rows) >= 2 else {}
                 verdict = v.get("verdict")
                 if verdict == "disagree" and v.get("outlier"):
@@ -705,6 +923,13 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                        "also_limited_by": g["also_limited_by"],
                        "curve_identifiable": f["curve_identifiable"], "shared_blind_spot": shared,
                        "roi": roi["roi"], "roi_ci": roi.get("roi_ci"), "components": comps}
+            stuck = any(e[0] == "stuck-chain-or-competing-modes" for e in own.get(ch, []))
+            words = component_words(comps, hf, stuck=stuck, data_lv=data_lv, prior=prior, f=f,
+                                    planned="no result yet" in comps["experiment"]["reason"])
+            titles = {e["id"]: e["title"] for e in knowledge.entries()}
+            per[ch]["questions"] = grades.answer_questions(
+                g, words, [(e, caps.get(e, (None,))[0], titles.get(e, e)) for e, _ in fired],
+                question_evidence(ch, comps, hf, ppc, gate, f, prior, rows, robyn, blocked_why), ch)
             if levels:
                 # R4: the grade in each bootstrap resample of the contraction, other components fixed.
                 by_level = {L: grade_with(grades.worst([data_lv, L])) for L in set(levels)}
@@ -721,7 +946,10 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
     headline = {}
     for ch in channels:
         per_model = {m: out_models[m]["channels"][ch] for m in models if ch in out_models[m]["channels"]}
-        h = grades.headline(per_model, [m for m in healthy if m in per_model])
+        out_ch = excluded.get(ch, {})
+        h = grades.headline(per_model, [m for m in healthy if m in per_model and m not in out_ch])
+        if out_ch:
+            h["excluded"] = dict(out_ch)
         if h.get("roi_grade"):
             worst_m = [m for m in h["models"] if per_model[m]["roi_grade"] == h["roi_grade"]]
             h["set_by"] = {m: per_model[m]["set_by"] for m in worst_m}
@@ -732,6 +960,12 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                     h, {m: boot.get((m, ch)) for m in h["models"]},
                     {m: per_model[m] for m in h["models"]})
             h["raise_grade"] = grades.raise_grade(h, per_model)
+            h["questions"] = grades.headline_questions(per_model, h["models"])
+            if out_ch:
+                grades.exclusion_ceiling(h)
+            h["grade_words"] = grades.GRADE_WORDS[h["roi_grade"]]
+            h["next_step"] = grades.next_step(h["questions"])
+            h["buying"] = grades.buying(h["roi_grade"], limits)
         headline[ch] = h
     # R6: rank by spend share, from the first healthy model's export.
     first = healthy[0] if healthy else next(iter(models))
@@ -776,7 +1010,13 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         not_assessed["planned_tests"] = planned_note(records)
     if unchecked_data:     # only when some model couldn't be matched: committed grades are unchanged
         not_assessed["diagnosis_data_match"] = f"{', '.join(unchecked_data)}: {DIAGNOSIS_DATA_UNCHECKED}"
+    if excluded:           # the grade with every engine, shown beside the one without (grades_framework.md)
+        full = grade_dataset(diagnosis_config, models, diagnosis=diagnosis, experiments=experiments)["headline"]
+        for ch in excluded:
+            headline[ch]["original"] = {"roi_grade": full[ch].get("roi_grade"),
+                                        "curve_grade": full[ch].get("curve_grade")}
     return {"dataset": diag["data"]["config"], "rules": RULES, "reads_truth": False,
+            "buying_limits": limits, **({"exclusions": excluded} if excluded else {}),
             **({"data_blocked": [{"check": c["check"], "finding": c["finding"]} for c in blocked]}
                if blocked else {}),
             "healthy_models": healthy, "not_assessed": not_assessed, "models": out_models,
@@ -842,6 +1082,19 @@ def load_manifest(dataset: str | Path) -> tuple[Path, dict]:
     return d / man["diagnosis_config"], models
 
 
+def load_exclusions(dataset: str | Path) -> dict:
+    """grading.json's optional ``exclude``: {channel: {model: written
+    reason}} (checked when grading)."""
+    man = json.loads((Path(dataset) / MANIFEST).read_text(encoding="utf-8"))
+    ex = man.get("exclude") or {}
+    if not isinstance(ex, dict) or not all(isinstance(v, dict) for v in ex.values()):
+        raise UserValueError(
+            what=f"{MANIFEST}'s exclude isn't a map of channels to models and reasons.",
+            why="an exclusion leaves an engine out of one channel's grade, with a written reason.",
+            next_step='write it as "exclude": {"<channel>": {"<model>": "why it is left out"}}.')
+    return ex
+
+
 def models_from_exports(exports: list[str], configs: list[str],
                         uncalibrated: Mapping[str, str] | None = None) -> dict:
     """Models named by their export folder's name. ``configs[i]`` is the fit
@@ -890,13 +1143,13 @@ def models_from_exports(exports: list[str], configs: list[str],
 
 def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], out_dir: str | Path, *,
                  root: str | Path | None = None, dataset_label: str | None = None,
-                 experiments: str | Path | None = None) -> tuple[dict, str]:
+                 experiments: str | Path | None = None, exclude: Mapping | None = None) -> tuple[dict, str]:
     """Grade, write grades.json and grades_summary.md into ``out_dir``, and
     return (the grades as written, the summary). The summary is
     ``grades.summary_markdown`` of the file's own text, so the file, the
     summary and the tool's answer can't disagree. Paths are written relative
     to ``root`` when inside it."""
-    res = grade_dataset(diagnosis_config, models, experiments=experiments)
+    res = grade_dataset(diagnosis_config, models, experiments=experiments, exclude=exclude)
     res["dataset"] = dataset_label or _label(Path(diagnosis_config).parent.parent, root)
     for m in res["models"].values():
         m["export"] = _label(m["export"], root)
@@ -943,8 +1196,10 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
             what="no models to grade were given.",
             why="grading needs a dataset folder (with grading.json) or export folders.",
             next_step="give a dataset folder or at least one export folder, with its fit config.")
+    exclude = None
     if dataset:
         diag_cfg, models = load_manifest(dataset)
+        exclude = load_exclusions(dataset)
         if diagnosis_config:
             diag_cfg = Path(diagnosis_config)
         given = Path(dataset).resolve()
@@ -973,14 +1228,16 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
             else (out / f).resolve().as_posix()
 
     written, summary = write_grades(diag_cfg, models, out, root=given, dataset_label=given.name,
-                                    experiments=experiments)
+                                    experiments=experiments, exclude=exclude)
     planned = written["not_assessed"].get("planned_tests")
+    four = ("questions", "grade_words", "next_step", "buying", "excluded", "original")
     return {"summary": summary,
             **({"not_graded_yet": planned} if planned else {}),
             "where_to_start": written["raise_ranking"],
             "headline": {c: {"roi_grade": h.get("roi_grade"), "curve_grade": h.get("curve_grade"),
-                             "stability": h.get("stability")}
+                             "stability": h.get("stability"), **{k: h[k] for k in four if k in h}}
                          for c, h in written["headline"].items()},
+            "buying_limits": written["buying_limits"],
             "healthy_models": written["healthy_models"],
             "written": [shown("grades.json"), shown("grades_summary.md")],
             "paths_relative_to": given.name,

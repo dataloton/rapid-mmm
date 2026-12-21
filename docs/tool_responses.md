@@ -1127,6 +1127,29 @@ Answer: an object ([schema](schemas/grade_models.json)). Seen in: `grade_models(
 | `headline{channel}.stability.curve_grade` | object | yes | For the curve grade. |
 | `headline{channel}.stability.curve_grade.holds` | number | yes | The share of resamples giving the same grade. |
 | `headline{channel}.stability.curve_grade.resamples` | number | yes | How many resamples. |
+| `headline{channel}.questions` | object | yes | The four questions behind the grade (checks, data, agreement, test); the weakest answer is the ROI grade. |
+| `headline{channel}.questions{question}.question` | string | yes | The question, in words. |
+| `headline{channel}.questions{question}.answer` | string | yes | The answer word: Passed, Review or Failed (checks); Clear, Blurred or Blind (data); Agree, Mixed or Disagree (agreement); Confirmed, None or Contradicted (test). |
+| `headline{channel}.questions{question}.letter` | string | yes | The grade this answer holds the channel to, A to D. |
+| `headline{channel}.questions{question}.reason` | string | yes | Why, shown beside the answer ("Mixed: ranges overlap 42%"). |
+| `headline{channel}.questions{question}.found` | string | yes | What was found, in one sentence. |
+| `headline{channel}.questions{question}.evidence` | string | yes | The run's own numbers behind the answer. |
+| `headline{channel}.questions{question}.fix` | string | yes | What would improve the answer ("None needed." when it is A). |
+| `headline{channel}.questions{question}.models` | array | yes | The models whose answers set this one. |
+| `headline{channel}.grade_words` | string | yes | The ROI grade in words: Confident, Likely, Unclear or Unreliable. |
+| `headline{channel}.next_step` | string | yes | The fix of the weakest answer. |
+| `headline{channel}.buying` | object | yes | What the grade allows a buyer to do. |
+| `headline{channel}.buying.action` | string | yes | The action for the grade (act on the curves, act in steps, hold, or don't use). |
+| `headline{channel}.buying.limit_pct` | number | yes | The most to move the channel's spend, as a percent of its current spend per quarter. |
+| `headline{channel}.buying.text` | string | yes | The action and limit in one sentence, naming where the limit came from. |
+| `buying_limits` | object | yes | The buying limit per grade that was used. |
+| `buying_limits.limits` | object | yes | Percent of a channel's current spend per quarter, per grade A to D. |
+| `buying_limits.limits.A` | number | yes | The limit for grade A. |
+| `buying_limits.limits.B` | number | yes | The limit for grade B. |
+| `buying_limits.limits.C` | number | yes | The limit for grade C. |
+| `buying_limits.limits.D` | number | yes | The limit for grade D. |
+| `buying_limits.unit` | string | yes | What the limits are a share of, in words. |
+| `buying_limits.from` | string | yes | default, or buying_limits.json when that file beside models.json set them. |
 | `healthy_models` | array | yes | The models that passed health and count towards the grades. |
 | `written` | array | yes | The files written, as full paths. |
 | `paths_relative_to` | string | yes | The folder the grades file's paths are relative to. |

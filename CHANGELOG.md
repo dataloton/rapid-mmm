@@ -16,6 +16,23 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **Grades answer four questions.** Did the model pass its checks? Can
+  the data separate this channel? Do the models agree? Has a test
+  confirmed it? Each answer is a word with its reason beside it ("Mixed:
+  ranges overlap 42%"), plus what was found, the evidence (with the run's
+  own numbers) and the fix. The weakest answer is the grade: A Confident,
+  B Likely, C Unclear, D Unreliable. No grade changes: on businesses C, D,
+  E and F every grade equals the one before, and a test holds them there.
+  grades.json, grades_summary.md and the grade tool carry the answers. Each
+  headline also carries a buying action and limit: by default up to 30%,
+  15%, 5% or 0% of the channel's current spend per quarter for A to D,
+  configurable in `buying_limits.json` beside `models.json`. grading.json
+  can leave an engine out of one channel's grade (`exclude`), with a
+  written reason. The original grade stays in view, and the result can't
+  rise above B. The report and the dashboard keep their current wording
+  for now. See
+  [docs/design/grades_framework.md](docs/design/grades_framework.md).
+
 - **Every tool's answer is documented, field by field.**
   [docs/tool_responses.md](docs/tool_responses.md) gives each of the 20
   tools' fields with their type, whether they are always present, and

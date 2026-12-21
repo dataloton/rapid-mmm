@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import math
 import random
+import re
 from typing import Iterable, Mapping, Sequence
 
 from .errors import InternalError
@@ -516,6 +517,261 @@ def raise_ranking(raise_by_channel: Mapping[str, Mapping], spend_share: Mapping[
     return sorted(rows, key=lambda r: (-r["spend_share"], r["channel"]))
 
 
+# --- The four questions (0.12.1 item 2, docs/design/grades_framework.md) --
+#
+# Each question's answer is a word over the levels the rules above already
+# compute, so no grade changes: every component, every knowledge entry's cap
+# and every cap grade_channel applied belongs to exactly one question, the
+# question's letter is the lowest among its own, and the grade is the lowest
+# answer. answer_questions checks that against grade_channel's own grade.
+
+QUESTIONS = ("checks", "data", "agreement", "test")
+QUESTION_TEXT = {"checks": "Did the model pass its checks?",
+                 "data": "Can the data separate this channel?",
+                 "agreement": "Do the models agree?",
+                 "test": "Has a test confirmed it?"}
+ANSWER_WORDS = {"checks": {"A": "Passed", "B": "Review", "C": "Review", "D": "Failed"},
+                "data": {"A": "Clear", "B": "Blurred", "C": "Blurred", "D": "Blind"},
+                "agreement": {"A": "Agree", "B": "Mixed", "C": "Mixed", "D": "Disagree"},
+                "test": {"A": "Confirmed", "B": "None", "C": "None", "D": "Contradicted"}}
+GRADE_WORDS = {"A": "Confident", "B": "Likely", "C": "Unclear", "D": "Unreliable"}
+COMPONENT_QUESTION = {"convergence": "checks", "identifiability": "data", "agreement": "agreement",
+                      "experiment": "test"}
+# Every knowledge entry belongs to one question (a test checks none is missing).
+ENTRY_QUESTION = {
+    "stuck-chain-or-competing-modes": "checks", "priors-imply-absurd-media-share": "checks",
+    "baseline-speed-differs-across-engines": "checks", "benchmark-prior-pins-carryover": "checks",
+    "baseline-level-tradeoff": "checks", "indicator-controls-become-region-intercepts": "checks",
+    "raw-controls-act-as-a-second-intercept": "checks",
+    "collinear-channels-swap-a-brand-effect": "data", "control-is-a-mediator": "data",
+    "demand-following-channel-over-credited": "data", FLIGHTED: "data",
+    "vif-passes-but-pairs-are-inseparable": "data", "low-osa-weeks-flagged-as-anomalies": "data",
+    "posterior-wider-than-prior": "data",
+    "calibration-must-target-the-experiment": "test", "experiment-readout-confounded": "test",
+    "go-dark-partial-capture": "test", "prior-cant-override-confounded-evidence": "test",
+    "converged-but-wrong": "test", "placebo-draw-dependent": "test",
+}
+FIX_NONE = "None needed."
+FIX_TEST = "Run a geo test on {channel}."
+FIX_VARIATION = "Vary its spend more (by region or over time), or run a test."
+FIX_PROXY = "Add a demand proxy, or run a test."
+FIX_DATA = "Fix the data and refit the models."
+FIX_SECOND_MODEL = "Fit a second engine on the same data, or run a test."
+FIX_SETTLE = "A geo test settles which is closer."
+ENTRY_FIX = {FLIGHTED: "Run flights in off-peak weeks, or run a test.",
+             "collinear-channels-swap-a-brand-effect": FIX_PROXY, "control-is-a-mediator": FIX_PROXY,
+             "demand-following-channel-over-credited": FIX_PROXY}
+QUESTION_FIX = {"checks": "Review the model's setup and refit it.", "data": FIX_VARIATION,
+                "agreement": FIX_SETTLE, "test": "Check the test's design, then rerun it."}
+
+# Each cap grade_channel applies, by its reason (exact, or the start of it):
+# (question, level, words, fix). "{rest}" is the reason's text after the colon.
+CAP_QUESTION = (
+    (DATA_BLOCKED + ": ", "data", "D", "the data check blocks: {rest}", FIX_DATA),
+    ("a validated experiment contradicts the model", "test", "D", "a validated test contradicts the model",
+     "Recalibrate on the test, or refit, before using this figure."),
+    ("a shared blind spot", "data", "C", "every model leans on the same assumption here (a shared blind spot)",
+     FIX_PROXY),
+    ("no experiment backing", "test", NOT_ASSESSED_CAP["experiment"], "no test on record", FIX_TEST),
+    ("agreement not assessed: one healthy engine", "agreement", NOT_ASSESSED_CAP["agreement"],
+     "only one model compared", FIX_SECOND_MODEL),
+    ("agreement not assessed: the model failed health", "agreement", NOT_ASSESSED_CAP["agreement"],
+     "not compared: the model failed its health checks", "Fix or refit the model before comparing it."),
+    ("agreement not assessed: " + HEALTH_UNKNOWN, "agreement", NOT_ASSESSED_CAP["agreement"],
+     "not compared: the model's health is unknown", "Rerun the model's health checks."),
+    ("agreement not assessed: ", "agreement", NOT_ASSESSED_CAP["agreement"], "the models can't be compared: {rest}",
+     "Fit the models on the same data file."),
+    ("convergence not assessed: ", "checks", NOT_ASSESSED_CAP["convergence"], "no sampler checks: {rest}",
+     "Check the model's convergence before relying on it."),
+    ("the predictive check failed", "checks", "C", "the holdout check failed",
+     "Review the model's baseline and controls, then refit."),
+    ("predictive check not assessed: ", "checks", NOT_ASSESSED_CAP["predictive_check"],
+     "the holdout check wasn't run: {rest}", "Refit with the last weeks held out (a backtest)."),
+    (PRIOR_CHECK_NOT_ASSESSED + ": ", "test", NOT_ASSESSED_CAP["prior_check"],
+     "whether the test moved the estimate wasn't checked", "Grade it beside the fit made before calibration."),
+    ("Robyn", "checks", "C", "Robyn has no posterior", "Fit a Bayesian engine for ranges."),
+    ("the model failed health", "checks", "D", "the model failed its health checks",
+     "Fix or refit the model before using it."),
+    (HEALTH_UNKNOWN, "checks", "D", "the model's health is unknown", "Rerun the model's health checks."),
+)
+
+
+# The not-assessed caps, by the component they stand in for.
+NOT_ASSESSED_KEY = {"no experiment backing": "experiment", "agreement not assessed: ": "agreement",
+                    "convergence not assessed: ": "convergence"}
+
+
+def cap_question(reason: str) -> tuple[str, str, str, str]:
+    """(question, level, words, fix) of a cap grade_channel applied. A cap
+    with no question stops grading: it would fall outside every answer."""
+    for key, q, level, words, fix in CAP_QUESTION:
+        exact = not key.endswith(": ")
+        if (exact and reason == key) or (not exact and reason.startswith(key)):
+            return q, level, words.format(rest=reason[len(key):] if not exact else ""), fix
+    raise InternalError(f"the grade reason {reason!r} belongs to no question (grades.CAP_QUESTION)")
+
+
+def _sentence(parts: Iterable[str]) -> str:
+    text = "; ".join(dict.fromkeys(p for p in parts if p))
+    return (text[:1].upper() + text[1:] + ("" if text.endswith(".") else ".")) if text else ""
+
+
+def answer_questions(graded: Mapping, components: Mapping[str, tuple[str | None, str, str]],
+                     entries: Iterable[tuple[str, str | None, str]], evidence: Mapping[str, str],
+                     channel: str) -> dict:
+    """The four answers of one model x channel grade. ``graded``:
+    grade_channel's result. ``components``: per component, (level, words,
+    fix) in buyers' language; ``entries``: the knowledge entries firing,
+    (id, grade_cap, title); ``evidence``: per question, the run's numbers.
+    Each answer: the question, its word, its letter, the reason (the words
+    that set the letter), and three sentences: what was found, the evidence
+    and the fix."""
+    contrib: dict[str, list] = {q: [] for q in QUESTIONS}
+    for comp, (level, words, fix) in components.items():
+        if comp in COMPONENT_QUESTION and level is not None:
+            contrib[COMPONENT_QUESTION[comp]].append((level, words, fix))
+    for eid, entry_cap, title in entries:
+        if entry_cap is None:
+            continue
+        if eid not in ENTRY_QUESTION:
+            raise InternalError(f"the knowledge entry {eid!r} belongs to no question (grades.ENTRY_QUESTION)")
+        q = ENTRY_QUESTION[eid]
+        contrib[q].append((entry_cap, title[:1].lower() + title[1:], ENTRY_FIX.get(eid, QUESTION_FIX[q])))
+    names = set(COMPONENT_QUESTION) | {"kb", "no component assessed"}
+    for reason in [*graded["set_by"], *graded["also_limited_by"]]:
+        if reason in names:
+            continue
+        q, level, words, fix = cap_question(reason)
+        # A component that isn't assessed may say why in its own words (a
+        # planned test, an engine the analyst left out): its cap shows them.
+        own = next((components.get(c) for key, c in NOT_ASSESSED_KEY.items()
+                    if (reason.startswith(key) if key.endswith(": ") else reason == key)), None)
+        if own and own[0] is None and own[1]:
+            words, fix = own[1], own[2]
+        contrib[q].append((level, words, fix))
+    out = {}
+    for q in QUESTIONS:
+        letter = worst(c[0] for c in contrib[q]) or "A"
+        binding = [c for c in contrib[q] if c[0] == letter]
+        words = [c[1] for c in binding] or ["nothing found against it"]
+        fixes = [c[2] for c in binding] if letter != "A" else [FIX_NONE]
+        out[q] = {"question": QUESTION_TEXT[q], "answer": ANSWER_WORDS[q][letter], "letter": letter,
+                  "reason": "; ".join(dict.fromkeys(words)), "found": _sentence(words),
+                  "evidence": _sentence([evidence.get(q, "")]),
+                  "fix": " ".join(dict.fromkeys(f.format(channel=channel) for f in fixes))}
+    if worst(a["letter"] for a in out.values()) != graded["roi_grade"]:
+        raise InternalError(f"{channel}: the lowest answer ({worst(a['letter'] for a in out.values())}) "
+                            f"isn't the grade ({graded['roi_grade']})")
+    return out
+
+
+def answer_text(a: Mapping) -> str:
+    """An answer with its reason beside it, e.g. "Mixed: ranges overlap 42%"."""
+    return f"{a['answer']}: {a['reason']}"
+
+
+def headline_questions(per_model: Mapping[str, Mapping], models: Sequence[str]) -> dict:
+    """A channel's four answers over the models in its headline: per
+    question the lowest letter, its reasons and fixes from the models at
+    that letter, and every model's evidence (named when there are several)."""
+    out = {}
+    for q in QUESTIONS:
+        rows = {m: per_model[m]["questions"][q] for m in models}
+        letter = worst(r["letter"] for r in rows.values())
+        at = [m for m in models if rows[m]["letter"] == letter]
+        same = len({r["evidence"] for r in rows.values()}) == 1
+        evidence = next(iter(rows.values()))["evidence"] if same else \
+            "; ".join(f"{m}: {r['evidence'].rstrip('.')}" for m, r in rows.items()) + "."
+        # Several models often give the same words: say each once.
+        parts = list(dict.fromkeys(p for m in at for p in rows[m]["reason"].split("; ")))
+        fixes = dict.fromkeys(s for m in at for s in re.split(r"(?<=\.) ", rows[m]["fix"]))
+        out[q] = {"question": QUESTION_TEXT[q], "answer": ANSWER_WORDS[q][letter], "letter": letter,
+                  "reason": "; ".join(parts), "found": _sentence(parts), "evidence": evidence,
+                  "fix": " ".join(fixes), "models": at}
+    return out
+
+
+EXCLUSION_CEILING = "B"
+EXCLUSION_WORDS = "an engine was left out, so the grade stays at most B"
+EXCLUSION_FIX = "Bring the engine back once its reason no longer holds, or run a test."
+
+
+def exclusion_ceiling(h: dict) -> dict:
+    """A headline with an engine left out can't rise above B
+    (grades_framework.md): its grades are capped there and the agreement
+    answer says why, so the weakest answer is still the grade."""
+    if worst([h["roi_grade"], EXCLUSION_CEILING]) == h["roi_grade"]:
+        return h
+    h["roi_grade"] = EXCLUSION_CEILING
+    h["curve_grade"] = cap(h["curve_grade"], EXCLUSION_CEILING)
+    h.pop("stability", None)              # resampled grades are those before the ceiling
+    a = h["questions"]["agreement"]
+    a["letter"] = worst([a["letter"], EXCLUSION_CEILING])
+    a["answer"] = ANSWER_WORDS["agreement"][a["letter"]]
+    a["reason"] = f"{a['reason']}; {EXCLUSION_WORDS}"
+    a["found"] = _sentence([a["found"].rstrip("."), EXCLUSION_WORDS])
+    a["fix"] = " ".join(dict.fromkeys(f for f in (a["fix"], EXCLUSION_FIX) if f != FIX_NONE))
+    h["exclusion_ceiling"] = EXCLUSION_CEILING   # set_by and raise_grade describe the grade before it
+    return h
+
+
+def next_step(questions: Mapping[str, Mapping]) -> str:
+    """The fix of the weakest answer (the first such question, in order)."""
+    low = worst(a["letter"] for a in questions.values())
+    return next(a["fix"] for q, a in questions.items() if a["letter"] == low)
+
+
+# --- Buying actions per grade ---------------------------------------------
+
+BUYING_LIMITS_FILE = "buying_limits.json"
+DEFAULT_BUYING_LIMITS = {"A": 30, "B": 15, "C": 5, "D": 0}   # % of current spend per quarter
+BUYING_UNIT = "percent of the channel's current spend, per quarter"
+BUYING_ACTIONS = {"A": "Act on the curves.", "B": "Act, in steps.",
+                  "C": "Hold spend; run the fix before moving it.",
+                  "D": "Don't use this model's figure for budget; fix the model or data first."}
+
+
+def buying_limits(raw: object | None) -> dict:
+    """The per-grade limits: ``raw`` (the parsed ``buying_limits.json``
+    beside models.json, which grading reads) or, when None, the defaults.
+    It must give A to D, each 0-100, never higher for a lower grade."""
+    from .errors import UserValueError
+    if raw is None:
+        return {"limits": dict(DEFAULT_BUYING_LIMITS), "unit": BUYING_UNIT, "from": "default"}
+    fix = 'write it as {"A": 30, "B": 15, "C": 5, "D": 0}, or delete it to use those defaults.'
+    try:
+        flags = [g for g in GRADES if isinstance(raw[g], bool)]    # type: ignore[index]
+        limits = {g: float(raw[g]) for g in GRADES}          # type: ignore[index]
+    except (ValueError, KeyError, TypeError) as e:
+        raise UserValueError(
+            what=f"{BUYING_LIMITS_FILE} can't be read as buying limits ({e.__class__.__name__}: {e}).",
+            why="it must give a limit for each grade A, B, C and D, as a percent of current spend per quarter.",
+            next_step=fix)
+    if flags:
+        raise UserValueError(
+            what=f"{BUYING_LIMITS_FILE} gives true or false for {', '.join(flags)}.",
+            why="each limit is a number: a percent of the channel's current spend per quarter.",
+            next_step=fix)
+    if any(not 0 <= v <= 100 for v in limits.values()) or \
+            any(limits[a] < limits[b] for a, b in zip(GRADES, GRADES[1:])):
+        raise UserValueError(
+            what=f"{BUYING_LIMITS_FILE} gives {limits}.",
+            why="each limit is a percent from 0 to 100, and a lower grade can't allow a larger move.",
+            next_step="use limits from 0 to 100 that never rise from A to D, e.g. 30, 15, 5, 0.")
+    limits = {g: (int(v) if v == int(v) else v) for g, v in limits.items()}
+    return {"limits": limits, "unit": BUYING_UNIT, "from": BUYING_LIMITS_FILE}
+
+
+def buying(grade: str | None, limits: Mapping) -> dict | None:
+    """The action and limit for a headline grade, stating the limit used."""
+    if grade is None:
+        return None
+    lim = limits["limits"][grade]
+    return {"action": BUYING_ACTIONS[grade], "limit_pct": lim,
+            "text": f"{BUYING_ACTIONS[grade]} Up to {lim}% of the channel's current spend per quarter "
+                    f"({'default' if limits['from'] == 'default' else limits['from']})."}
+
+
 # --- The summary (one text for grades_summary.md and the grades tool) ----
 
 def _grade_text(h: Mapping, key: str) -> str:
@@ -649,6 +905,37 @@ def set_by_text(h: Mapping) -> str:
     return text
 
 
+def _cell(text: str) -> str:
+    return str(text).replace("|", "\\|")
+
+
+def questions_markdown(g: Mapping) -> list[str]:
+    """The four answers per channel, each with its reason, what was found,
+    the evidence and the fix; then the grade, the next step and the buying
+    limit. Empty for a grades.json written before the four questions."""
+    head = {c: h for c, h in (g.get("headline") or {}).items() if h.get("questions")}
+    if not head:
+        return []
+    lim = g.get("buying_limits") or {}
+    lines = ["## Four questions per channel", "",
+             "Each channel's grade is its weakest answer: A Confident, B Likely, C Unclear, D Unreliable. "
+             f"Buying limits are a {lim.get('unit', BUYING_UNIT)} "
+             f"({'defaults' if lim.get('from', 'default') == 'default' else lim.get('from')}).", ""]
+    for ch, h in head.items():
+        lines += [f"### {ch}", "", "| Question | Answer | What we found | Evidence | Fix |", "|---|---|---|---|---|"]
+        for a in h["questions"].values():
+            lines.append(f"| {_cell(a['question'])} | {_cell(answer_text(a))} | {_cell(a['found'])} | "
+                         f"{_cell(a['evidence'])} | {_cell(a['fix'])} |")
+        lines += ["", f"**Grade: {h['roi_grade']}, {h['grade_words']}.** Next step: {h['next_step']} "
+                      f"{h['buying']['text']}"]
+        if h.get("excluded"):
+            orig = h.get("original") or {}
+            lines.append("Left out by the analyst: " + "; ".join(f"{m} ({why})" for m, why in h["excluded"].items())
+                         + f". With every engine the grade is {orig.get('roi_grade') or 'not graded'}.")
+        lines.append("")
+    return lines
+
+
 def summary_markdown(g: Mapping) -> str:
     """The plain-language summary of a grades.json, built only from its
     data: grades_summary.md is this text, and the grades tool returns it."""
@@ -669,8 +956,9 @@ def summary_markdown(g: Mapping) -> str:
                      f"{set_by_text(h) or '-'} | {_action_text(h.get('raise_grade') or {})} |")
     lines += ["", "\"borderline X/Y\": the grade is X but holds in fewer than "
               f"{STABLE_SHARE:.0%} of {BOOTSTRAP_RESAMPLES:,} bootstrap resamples of the "
-              "contraction; Y is the most frequent alternative.", "",
-              "## Where to start", "", "Channels by share of media spend, largest first.", ""]
+              "contraction; Y is the most frequent alternative.", ""]
+    lines += questions_markdown(g)
+    lines += ["## Where to start", "", "Channels by share of media spend, largest first.", ""]
     for i, r in enumerate(g.get("raise_ranking") or [], 1):
         lines.append(f"{i}. **{r['channel']}** ({r['spend_share']:.0%} of spend, grade "
                      f"{r['roi_grade'] or 'not graded'}): {_action_text(r)}")

@@ -118,14 +118,153 @@
               "roi_grade",
               "curve_grade"
             ]
+          },
+          "questions": {
+            "type": "object",
+            "description": "The four questions behind the grade (checks, data, agreement, test); the weakest answer is the ROI grade.",
+            "propertyNames": {
+              "description": "a question name"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "question": {
+                  "type": "string",
+                  "description": "The question, in words."
+                },
+                "answer": {
+                  "type": "string",
+                  "description": "The answer word: Passed, Review or Failed (checks); Clear, Blurred or Blind (data); Agree, Mixed or Disagree (agreement); Confirmed, None or Contradicted (test)."
+                },
+                "letter": {
+                  "type": "string",
+                  "description": "The grade this answer holds the channel to, A to D."
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "Why, shown beside the answer (\"Mixed: ranges overlap 42%\")."
+                },
+                "found": {
+                  "type": "string",
+                  "description": "What was found, in one sentence."
+                },
+                "evidence": {
+                  "type": "string",
+                  "description": "The run's own numbers behind the answer."
+                },
+                "fix": {
+                  "type": "string",
+                  "description": "What would improve the answer (\"None needed.\" when it is A)."
+                },
+                "models": {
+                  "type": "array",
+                  "description": "The models whose answers set this one.",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "question",
+                "answer",
+                "letter",
+                "reason",
+                "found",
+                "evidence",
+                "fix",
+                "models"
+              ]
+            }
+          },
+          "grade_words": {
+            "type": "string",
+            "description": "The ROI grade in words: Confident, Likely, Unclear or Unreliable."
+          },
+          "next_step": {
+            "type": "string",
+            "description": "The fix of the weakest answer."
+          },
+          "buying": {
+            "type": "object",
+            "description": "What the grade allows a buyer to do.",
+            "properties": {
+              "action": {
+                "type": "string",
+                "description": "The action for the grade (act on the curves, act in steps, hold, or don't use)."
+              },
+              "limit_pct": {
+                "type": "number",
+                "description": "The most to move the channel's spend, as a percent of its current spend per quarter."
+              },
+              "text": {
+                "type": "string",
+                "description": "The action and limit in one sentence, naming where the limit came from."
+              }
+            },
+            "required": [
+              "action",
+              "limit_pct",
+              "text"
+            ]
           }
         },
         "required": [
           "roi_grade",
           "curve_grade",
-          "stability"
+          "stability",
+          "questions",
+          "grade_words",
+          "next_step",
+          "buying"
         ]
       }
+    },
+    "buying_limits": {
+      "type": "object",
+      "description": "The buying limit per grade that was used.",
+      "properties": {
+        "limits": {
+          "type": "object",
+          "description": "Percent of a channel's current spend per quarter, per grade A to D.",
+          "properties": {
+            "A": {
+              "type": "number",
+              "description": "The limit for grade A."
+            },
+            "B": {
+              "type": "number",
+              "description": "The limit for grade B."
+            },
+            "C": {
+              "type": "number",
+              "description": "The limit for grade C."
+            },
+            "D": {
+              "type": "number",
+              "description": "The limit for grade D."
+            }
+          },
+          "required": [
+            "A",
+            "B",
+            "C",
+            "D"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "description": "What the limits are a share of, in words."
+        },
+        "from": {
+          "type": "string",
+          "description": "default, or buying_limits.json when that file beside models.json set them."
+        }
+      },
+      "required": [
+        "limits",
+        "unit",
+        "from"
+      ]
     },
     "healthy_models": {
       "type": "array",
@@ -154,6 +293,7 @@
     "summary",
     "where_to_start",
     "headline",
+    "buying_limits",
     "healthy_models",
     "written",
     "paths_relative_to",

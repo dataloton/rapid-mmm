@@ -1176,7 +1176,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
   - "Unclear" as question 3's middle answer (it is grade C's name);
   - one letter per answer (it would move grades: ranges overlapping by less than half B → C, a test that can't count C → B);
   - an exclusion ceiling of the original grade plus one step.
-- **Where:** `docs/design/grades_framework.md`. No code yet: grades.json's `questions` block, the report, the dashboard and the grade tool follow, with a test that every grade on C, D, E and F is unchanged.
+- **Where:** `docs/design/grades_framework.md`. Built 2026-12-20 in grades.json (a `questions` block per model and channel and per headline, with `grade_words`, `next_step`, `buying`, and a top-level `buying_limits`), the grade tool's answer and grades_summary.md: `grades.answer_questions`, `grades.headline_questions`, `grades.buying_limits`, `grades.exclusion_ceiling`, `grading.component_words`, `grading.question_evidence`, `grading.check_exclusions`. Exclusions are read from grading.json's `exclude` ({channel: {model: reason}}). `tests/test_grades_questions.py` holds every grade on C, D, E and F to `tests/fixtures/grades_before_questions.json`. Not built yet: the report's four answers (they need client wording I approve) and the dashboard's.
 
 ### A channel whose return depends on the prior is capped at C (2026-12-20)
 

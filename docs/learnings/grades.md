@@ -753,3 +753,44 @@ of calls, not only the paths.
 
 Tests: `tests/test_grading_registry.py` (four of its five fail on 0.12.0's
 code; the fifth checks the note is absent when nothing is planned).
+
+## A second view of a grade is built from the rule's own output
+
+*2026-12-20, v0.12.1.* The four questions
+([grades_framework.md](../design/grades_framework.md)) explain a grade
+again, so they could drift from it: a condition copied into a second
+place changes in one and not the other. No condition is copied: each
+answer is built from what `grade_channel` already returned. That means the
+component levels, the knowledge entries behind the kb level (each assigned
+to one question in `grades.ENTRY_QUESTION`), and every cap reason in
+`set_by` and `also_limited_by` (each assigned to one question and level in
+`grades.CAP_QUESTION`). A reason or entry with no question stops grading,
+and `answer_questions` raises when the lowest answer isn't the grade.
+
+The review found one copy left: each cap's level. A looser cap in
+`also_limited_by` with a drifted level would show the wrong letter for its
+question while the grade stayed right. The not-assessed levels now come
+from `NOT_ASSESSED_CAP`. A test turns on each cap alone, with every
+component at A, and checks that `cap_question` gives `grade_channel`'s own
+grade (a level changed by hand fails it). It also found an exclusion
+ceiling that left "None needed." as the next step of a B grade, and a data
+answer that named the correlated channels but not a 9.7% within-region
+variation, which the evidence printed as "10%" beside a 10% rule. Both are
+fixed and tested.
+
+Proof that nothing moved: on main, a fresh grading equalled every
+committed grades.json exactly, so I saved every letter as
+`tests/fixtures/grades_before_questions.json` and the test holds fresh
+grades to it. After regenerating, each file minus the new keys equals
+main's file field for field, and each summary equals main's outside the
+new section. The files aren't all written the same way: business C's
+grades come from `grade_models` (paths relative to its own folder,
+dataset `business_c`), and D, E and F from `scripts/grade_businesses.py`
+(paths from the repository root). The first time, I regenerated C with the
+script, and the check flagged five path differences. Regenerate each file
+the way it was written, and diff with the new keys removed before trusting
+"only additions".
+
+The rule: when a second view explains a decision, build it from the
+deciding function's output and check that the two agree on every
+committed case. Don't restate the conditions.

@@ -2,6 +2,16 @@
  "dataset": "business_c",
  "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)",
  "reads_truth": false,
+ "buying_limits": {
+  "limits": {
+   "A": 30,
+   "B": 15,
+   "C": 5,
+   "D": 0
+  },
+  "unit": "percent of the channel's current spend, per quarter",
+  "from": "default"
+ },
  "healthy_models": [
   "meridian",
   "pymc",
@@ -128,6 +138,44 @@
         "notes": []
        }
       }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.024; 20 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air in 43% of weeks; spend varies 10% within a region; narrowing not measured (no prior ROI draws in this export); too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 1.05\u20131.69 against pymc 0.92\u20131.18 against robyn 0.65\u20130.78 against hb 1.04\u20131.33.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on tv."
+      }
      }
     },
     "search": {
@@ -202,6 +250,44 @@
         "notes": []
        }
       }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.024; 20 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air every week; spend varies 13% within a region; narrowing not measured (no prior ROI draws in this export); too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 7.06\u201312.84 against pymc 1.74\u201324.51 against robyn 0.53\u20130.59 against hb 0.16\u20133.47.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on search."
+      }
      }
     },
     "social": {
@@ -275,6 +361,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.024; 20 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air every week; spend varies 23% within a region; narrowing not measured (no prior ROI draws in this export).",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 0.38\u20137.35 against pymc 1.24\u201313.64 against robyn 0.51\u20130.59 against hb 0.19\u20133.48.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on social."
       }
      }
     }
@@ -377,6 +501,44 @@
         "notes": []
        }
       }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.014; 13 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air in 43% of weeks; spend varies 10% within a region; narrowing not measured (no prior ROI draws in this export); too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 1.05\u20131.69 against pymc 0.92\u20131.18 against robyn 0.65\u20130.78 against hb 1.04\u20131.33.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on tv."
+      }
      }
     },
     "search": {
@@ -451,6 +613,44 @@
         "notes": []
        }
       }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.014; 13 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air every week; spend varies 13% within a region; narrowing not measured (no prior ROI draws in this export); too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 7.06\u201312.84 against pymc 1.74\u201324.51 against robyn 0.53\u20130.59 against hb 0.16\u20133.47.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on search."
+      }
      }
     },
     "social": {
@@ -524,6 +724,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.014; 13 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air every week; spend varies 23% within a region; narrowing not measured (no prior ROI draws in this export).",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 0.38\u20137.35 against pymc 1.24\u201313.64 against robyn 0.51\u20130.59 against hb 0.19\u20133.48.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on social."
       }
      }
     }
@@ -620,6 +858,44 @@
         "notes": []
        }
       }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout; Robyn has no posterior",
+       "found": "The holdout check wasn't run: the export has no holdout; Robyn has no posterior.",
+       "evidence": "Robyn reports no sampler diagnostics; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest). Fit a Bayesian engine for ranges."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air in 43% of weeks; spend varies 10% within a region; narrowing not measured (Robyn has no prior); too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 1.05\u20131.69 against pymc 0.92\u20131.18 against robyn 0.65\u20130.78 against hb 1.04\u20131.33.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on tv."
+      }
      }
     },
     "search": {
@@ -692,6 +968,44 @@
         "notes": []
        }
       }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout; Robyn has no posterior",
+       "found": "The holdout check wasn't run: the export has no holdout; Robyn has no posterior.",
+       "evidence": "Robyn reports no sampler diagnostics; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest). Fit a Bayesian engine for ranges."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air every week; spend varies 13% within a region; narrowing not measured (Robyn has no prior); too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 7.06\u201312.84 against pymc 1.74\u201324.51 against robyn 0.53\u20130.59 against hb 0.16\u20133.47.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on search."
+      }
      }
     },
     "social": {
@@ -763,6 +1077,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout; Robyn has no posterior",
+       "found": "The holdout check wasn't run: the export has no holdout; Robyn has no posterior.",
+       "evidence": "Robyn reports no sampler diagnostics; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest). Fit a Bayesian engine for ranges."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "how far the data narrowed the starting range wasn't checked",
+       "found": "How far the data narrowed the starting range wasn't checked.",
+       "evidence": "On air every week; spend varies 23% within a region; narrowing not measured (Robyn has no prior).",
+       "fix": "Re-export the model with its prior draws, so the narrowing can be measured."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 0.38\u20137.35 against pymc 1.24\u201313.64 against robyn 0.51\u20130.59 against hb 0.19\u20133.48.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on social."
       }
      }
     }
@@ -882,6 +1234,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.018; 1 divergent draw; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "B",
+       "reason": "the data narrowed the starting range by only 25%",
+       "found": "The data narrowed the starting range by only 25%.",
+       "evidence": "On air every week; spend varies 13% within a region; the data narrowed the starting range by 25%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 7.06\u201312.84 against pymc 1.74\u201324.51 against robyn 0.53\u20130.59 against hb 0.16\u20133.47.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on search."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -980,6 +1370,44 @@
         "entries": [],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.018; 1 divergent draw; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "B",
+       "reason": "the data narrowed the starting range by only 33%",
+       "found": "The data narrowed the starting range by only 33%.",
+       "evidence": "On air every week; spend varies 23% within a region; the data narrowed the starting range by 33%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 0.38\u20137.35 against pymc 1.24\u201313.64 against robyn 0.51\u20130.59 against hb 0.19\u20133.48.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on social."
       }
      },
      "stability": {
@@ -1081,6 +1509,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.018; 1 divergent draw; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Clear",
+       "letter": "A",
+       "reason": "its spend varies enough to measure",
+       "found": "Its spend varies enough to measure.",
+       "evidence": "On air in 43% of weeks; spend varies 10% within a region; the data narrowed the starting range by 91%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+       "fix": "None needed."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Disagree",
+       "letter": "D",
+       "reason": "the models disagree",
+       "found": "The models disagree.",
+       "evidence": "Two models' ROI intervals don't overlap: meridian 1.05\u20131.69 against pymc 0.92\u20131.18 against robyn 0.65\u20130.78 against hb 1.04\u20131.33.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on tv."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -1173,6 +1639,74 @@
       "action": "run a test"
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout; Robyn has no posterior",
+     "found": "The holdout check wasn't run: the export has no holdout; Robyn has no posterior.",
+     "evidence": "meridian: R-hat 1.024; 20 divergent draws; holdout: not assessed: the export has no holdout; pymc: R-hat 1.014; 13 divergent draws; holdout: not assessed: the export has no holdout; robyn: Robyn reports no sampler diagnostics; holdout: not assessed: the export has no holdout; hb: R-hat 1.018; 1 divergent draw; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest). Fit a Bayesian engine for ranges.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "how far the data narrowed the starting range wasn't checked",
+     "found": "How far the data narrowed the starting range wasn't checked.",
+     "evidence": "meridian: On air in 43% of weeks; spend varies 10% within a region; narrowing not measured (no prior ROI draws in this export); too few spend levels to trace the curve, so the curve grade is one step lower; pymc: On air in 43% of weeks; spend varies 10% within a region; narrowing not measured (no prior ROI draws in this export); too few spend levels to trace the curve, so the curve grade is one step lower; robyn: On air in 43% of weeks; spend varies 10% within a region; narrowing not measured (Robyn has no prior); too few spend levels to trace the curve, so the curve grade is one step lower; hb: On air in 43% of weeks; spend varies 10% within a region; the data narrowed the starting range by 91%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+     "fix": "Re-export the model with its prior draws, so the narrowing can be measured.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Disagree",
+     "letter": "D",
+     "reason": "the models disagree",
+     "found": "The models disagree.",
+     "evidence": "Two models' ROI intervals don't overlap: meridian 1.05\u20131.69 against pymc 0.92\u20131.18 against robyn 0.65\u20130.78 against hb 1.04\u20131.33.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on tv.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    }
+   },
+   "grade_words": "Unreliable",
+   "next_step": "A geo test settles which is closer.",
+   "buying": {
+    "action": "Don't use this model's figure for budget; fix the model or data first.",
+    "limit_pct": 0,
+    "text": "Don't use this model's figure for budget; fix the model or data first. Up to 0% of the channel's current spend per quarter (default)."
    }
   },
   "search": {
@@ -1252,6 +1786,74 @@
       "action": "run a test"
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout; Robyn has no posterior",
+     "found": "The holdout check wasn't run: the export has no holdout; Robyn has no posterior.",
+     "evidence": "meridian: R-hat 1.024; 20 divergent draws; holdout: not assessed: the export has no holdout; pymc: R-hat 1.014; 13 divergent draws; holdout: not assessed: the export has no holdout; robyn: Robyn reports no sampler diagnostics; holdout: not assessed: the export has no holdout; hb: R-hat 1.018; 1 divergent draw; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest). Fit a Bayesian engine for ranges.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "how far the data narrowed the starting range wasn't checked",
+     "found": "How far the data narrowed the starting range wasn't checked.",
+     "evidence": "meridian: On air every week; spend varies 13% within a region; narrowing not measured (no prior ROI draws in this export); too few spend levels to trace the curve, so the curve grade is one step lower; pymc: On air every week; spend varies 13% within a region; narrowing not measured (no prior ROI draws in this export); too few spend levels to trace the curve, so the curve grade is one step lower; robyn: On air every week; spend varies 13% within a region; narrowing not measured (Robyn has no prior); too few spend levels to trace the curve, so the curve grade is one step lower; hb: On air every week; spend varies 13% within a region; the data narrowed the starting range by 25%; too few spend levels to trace the curve, so the curve grade is one step lower.",
+     "fix": "Re-export the model with its prior draws, so the narrowing can be measured.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Disagree",
+     "letter": "D",
+     "reason": "the models disagree",
+     "found": "The models disagree.",
+     "evidence": "Two models' ROI intervals don't overlap: meridian 7.06\u201312.84 against pymc 1.74\u201324.51 against robyn 0.53\u20130.59 against hb 0.16\u20133.47.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on search.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    }
+   },
+   "grade_words": "Unreliable",
+   "next_step": "A geo test settles which is closer.",
+   "buying": {
+    "action": "Don't use this model's figure for budget; fix the model or data first.",
+    "limit_pct": 0,
+    "text": "Don't use this model's figure for budget; fix the model or data first. Up to 0% of the channel's current spend per quarter (default)."
    }
   },
   "social": {
@@ -1331,6 +1933,74 @@
       "action": "run a test"
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout; Robyn has no posterior",
+     "found": "The holdout check wasn't run: the export has no holdout; Robyn has no posterior.",
+     "evidence": "meridian: R-hat 1.024; 20 divergent draws; holdout: not assessed: the export has no holdout; pymc: R-hat 1.014; 13 divergent draws; holdout: not assessed: the export has no holdout; robyn: Robyn reports no sampler diagnostics; holdout: not assessed: the export has no holdout; hb: R-hat 1.018; 1 divergent draw; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest). Fit a Bayesian engine for ranges.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "how far the data narrowed the starting range wasn't checked",
+     "found": "How far the data narrowed the starting range wasn't checked.",
+     "evidence": "meridian: On air every week; spend varies 23% within a region; narrowing not measured (no prior ROI draws in this export); pymc: On air every week; spend varies 23% within a region; narrowing not measured (no prior ROI draws in this export); robyn: On air every week; spend varies 23% within a region; narrowing not measured (Robyn has no prior); hb: On air every week; spend varies 23% within a region; the data narrowed the starting range by 33%.",
+     "fix": "Re-export the model with its prior draws, so the narrowing can be measured.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Disagree",
+     "letter": "D",
+     "reason": "the models disagree",
+     "found": "The models disagree.",
+     "evidence": "Two models' ROI intervals don't overlap: meridian 0.38\u20137.35 against pymc 1.24\u201313.64 against robyn 0.51\u20130.59 against hb 0.19\u20133.48.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on social.",
+     "models": [
+      "meridian",
+      "pymc",
+      "robyn",
+      "hb"
+     ]
+    }
+   },
+   "grade_words": "Unreliable",
+   "next_step": "A geo test settles which is closer.",
+   "buying": {
+    "action": "Don't use this model's figure for budget; fix the model or data first.",
+    "limit_pct": 0,
+    "text": "Don't use this model's figure for budget; fix the model or data first. Up to 0% of the channel's current spend per quarter (default)."
    }
   }
  },

@@ -20,9 +20,12 @@ have the details. All data in the repo is synthetic.
   the data separate this channel? Do the models agree? Has a test
   confirmed it? Each answer is a word with its reason beside it ("Mixed:
   ranges overlap 42%"), plus what was found, the evidence (with the run's
-  own numbers) and the fix. The weakest answer is the grade: A Confident,
-  B Likely, C Unclear, D Unreliable. No grade changes: on businesses C, D,
-  E and F every grade equals the one before, and a test holds them there.
+  own numbers) and the fix. A channel whose tests were all set aside
+  before calibration reads "Set aside" instead of "None", as business E's
+  online video, search and social do. The weakest answer is the grade: A
+  Confident, B Likely, C Unclear, D Unreliable. No grade changes: on
+  businesses C, D, E and F every grade equals the one before, and a test
+  holds them there.
   grades.json, grades_summary.md and the grade tool carry the answers. Each
   headline also carries a buying action and limit: by default up to 30%,
   15%, 5% or 0% of the channel's current spend per quarter for A to D,

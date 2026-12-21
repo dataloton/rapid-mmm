@@ -568,12 +568,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
+       "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
       }
      },
      "stability": {
@@ -1214,12 +1214,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
+       "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search."
       }
      },
      "stability": {
@@ -1412,12 +1412,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
+       "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social."
       }
      },
      "stability": {
@@ -2210,12 +2210,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
+       "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
       }
      },
      "stability": {
@@ -2578,12 +2578,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
+       "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social."
       }
      },
      "stability": {
@@ -2739,12 +2739,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
+       "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search."
       }
      },
      "stability": {
@@ -4008,12 +4008,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
+       "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
       }
      },
      "stability": {
@@ -4385,12 +4385,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
+       "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social."
       }
      },
      "stability": {
@@ -4552,12 +4552,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
+       "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search."
       }
      },
      "stability": {
@@ -5836,12 +5836,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
+       "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
       }
      },
      "stability": {
@@ -6201,12 +6201,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
+       "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social."
       }
      },
      "stability": {
@@ -6363,12 +6363,12 @@
       },
       "test": {
        "question": "Has a test confirmed it?",
-       "answer": "None",
+       "answer": "Set aside",
        "letter": "C",
-       "reason": "an experiment readout measures more than the test",
-       "found": "An experiment readout measures more than the test.",
+       "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
+       "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
-       "fix": "Check the test's design, then rerun it."
+       "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search."
       }
      },
      "stability": {
@@ -7536,12 +7536,12 @@
     },
     "test": {
      "question": "Has a test confirmed it?",
-     "answer": "None",
+     "answer": "Set aside",
      "letter": "C",
-     "reason": "an experiment readout measures more than the test",
-     "found": "An experiment readout measures more than the test.",
+     "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
+     "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
      "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
-     "fix": "Check the test's design, then rerun it.",
+     "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv.",
      "models": [
       "hb_fit",
       "pymc_likelihood",
@@ -7825,12 +7825,12 @@
     },
     "test": {
      "question": "Has a test confirmed it?",
-     "answer": "None",
+     "answer": "Set aside",
      "letter": "C",
-     "reason": "an experiment readout measures more than the test",
-     "found": "An experiment readout measures more than the test.",
+     "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
+     "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
      "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
-     "fix": "Check the test's design, then rerun it.",
+     "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social.",
      "models": [
       "hb_fit",
       "pymc_likelihood",
@@ -7942,12 +7942,12 @@
     },
     "test": {
      "question": "Has a test confirmed it?",
-     "answer": "None",
+     "answer": "Set aside",
      "letter": "C",
-     "reason": "an experiment readout measures more than the test",
-     "found": "An experiment readout measures more than the test.",
+     "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
+     "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
      "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
-     "fix": "Check the test's design, then rerun it.",
+     "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search.",
      "models": [
       "hb_fit",
       "pymc_likelihood",

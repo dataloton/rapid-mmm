@@ -1129,7 +1129,7 @@ Answer: an object ([schema](schemas/grade_models.json)). Seen in: `grade_models(
 | `headline{channel}.stability.curve_grade.resamples` | number | yes | How many resamples. |
 | `headline{channel}.questions` | object | yes | The four questions behind the grade (checks, data, agreement, test); the weakest answer is the ROI grade. |
 | `headline{channel}.questions{question}.question` | string | yes | The question, in words. |
-| `headline{channel}.questions{question}.answer` | string | yes | The answer word: Passed, Review or Failed (checks); Clear, Blurred or Blind (data); Agree, Mixed or Disagree (agreement); Confirmed, None or Contradicted (test). |
+| `headline{channel}.questions{question}.answer` | string | yes | The answer word: Passed, Review or Failed (checks); Clear, Blurred or Blind (data); Agree, Mixed or Disagree (agreement); Confirmed, None, Set aside or Contradicted (test; Set aside when every test on the channel was set aside by a person before calibration). |
 | `headline{channel}.questions{question}.letter` | string | yes | The grade this answer holds the channel to, A to D. |
 | `headline{channel}.questions{question}.reason` | string | yes | Why, shown beside the answer ("Mixed: ranges overlap 42%"). |
 | `headline{channel}.questions{question}.found` | string | yes | What was found, in one sentence. |

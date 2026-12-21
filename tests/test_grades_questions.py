@@ -14,7 +14,7 @@ import pytest
 
 pytest.importorskip("pandas")
 
-from rapid_mmm import grades, grading, knowledge
+from rapid_mmm import grades, grading, knowledge, registry
 from rapid_mmm.errors import InternalError, UserValueError
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,7 +60,8 @@ def test_the_committed_grades_carry_the_four_answers_each_with_its_reason_and_th
     for u in units:
         assert list(u["questions"]) == list(grades.QUESTIONS)
         for q, a in u["questions"].items():
-            assert a["answer"] == grades.ANSWER_WORDS[q][a["letter"]], a
+            assert a["answer"] == grades.ANSWER_WORDS[q][a["letter"]] or \
+                (q, a["answer"], a["letter"] in "BC") == ("test", grades.SET_ASIDE, True), a
             assert a["reason"].strip() and grades.answer_text(a) == f"{a['answer']}: {a['reason']}"
             for s in ("found", "evidence", "fix"):
                 assert a[s].strip() and a[s].endswith("."), (q, s, a[s])
@@ -82,6 +83,65 @@ def test_business_f_social_reads_as_the_approved_example():
     assert q["test"]["fix"] == "Run a geo test on social."
     assert (h["roi_grade"], h["grade_words"], h["buying"]["limit_pct"]) == ("B", "Likely", 15)
     assert h["next_step"] == q["agreement"]["fix"]          # the first of the weakest answers
+
+
+@pytest.mark.parametrize("source", ["committed", "fresh"])
+def test_a_channel_whose_tests_were_set_aside_reads_set_aside(fresh, source):
+    """Business E's online video, search and social tests were excluded
+    from calibration: the test answer says so, never "None" beside a note on
+    that readout. TV's test counts, so it keeps its own answer. The letter
+    is the one the rules give (no grade changes)."""
+    g = fresh["business_e"] if source == "fresh" else \
+        json.loads((ROOT / "data/business_e/grades.json").read_text(encoding="utf-8"))
+    for ch, test in (("olv", "e-olv-heavy-up-ontario"), ("search", "e-search-pause-west"),
+                     ("social", "e-social-double-quebec")):
+        for u in [*(v["channels"][ch] for v in g["models"].values()), g["headline"][ch]]:
+            t = u["questions"]["test"]
+            assert t["answer"] == grades.SET_ASIDE and t["letter"] in ("B", "C"), t
+            assert t["reason"].startswith(f"test {test} was set aside before calibration"), t
+    assert g["headline"]["olv"]["questions"]["test"]["reason"].startswith(
+        "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero)")
+    assert g["headline"]["tv"]["questions"]["test"]["answer"] != grades.SET_ASIDE
+
+
+def test_grades_never_carry_the_answer_key_or_a_persons_name():
+    """Registry notes are the analyst's record and cite the answer key and
+    a person (business E's set-aside reasons): no grades file repeats them.
+    The allowed mentions say grading reads none: the summary's "Grades never
+    read the truth." and the JSON's "reads_truth": false."""
+    for name in DATASETS:
+        for f in ("grades.json", "grades_summary.md"):
+            text = (ROOT / "data" / name / f).read_text(encoding="utf-8")
+            text = text.replace("Grades never read the truth.", "").replace('"reads_truth": false', "")
+            low = text.lower()
+            assert "truth" not in low and "true lift" not in low and "youssef" not in low, (name, f)
+
+
+def _rec(i, **kw):
+    return {"id": i, "channel": "olv", "lift": {"estimate": -1.0, "ci": [-2.0, 1.0]}, **kw}
+
+
+def test_set_aside_only_when_every_test_on_the_channel_was_set_aside_by_a_person():
+    aside = _rec("a", exclude_from_calibration="a person's reason, citing test_truth.json")
+    assert grading.set_aside_reason([aside], "olv") == \
+        "test a was set aside before calibration (its 90% range includes zero)"
+    assert grading.set_aside_reason([aside], "tv") is None
+    planned = {"id": "b", "channel": "olv", "status": "planned"}
+    assert grading.set_aside_reason([aside, planned], "olv") is None          # a planned test is still coming
+    assert grading.set_aside_reason([aside, _rec("c")], "olv") is None        # a test that counts
+    swap = _rec("d", exclude_from_calibration=registry.SWAP_REASON)
+    assert grading.set_aside_reason([swap], "olv") is None                    # set aside by the registry's rule
+    assert grading.set_aside_reason([aside, _rec("e", design_type="factorial", channel=None,
+                                                 channels=["olv", "tv"])], "olv") is None
+
+
+def test_set_aside_replaces_the_word_not_the_letter_or_the_binding_words():
+    graded = {"roi_grade": "C", "set_by": ["no experiment backing"], "also_limited_by": []}
+    a = grades.answer_questions(graded, {}, [("converged-but-wrong", "C", "Converged but wrong")],
+                                {"test": "test x set aside"}, "olv", set_aside="test x was set aside before calibration")
+    assert (a["test"]["answer"], a["test"]["letter"]) == ("Set aside", "C")
+    assert a["test"]["reason"].startswith("test x was set aside before calibration; ")
+    assert "converged but wrong" in a["test"]["reason"].lower()     # what set the letter stays in the reason
 
 
 def test_every_knowledge_entry_and_every_cap_belongs_to_one_question():

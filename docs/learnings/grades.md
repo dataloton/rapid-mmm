@@ -778,6 +778,25 @@ answer that named the correlated channels but not a 9.7% within-region
 variation, which the evidence printed as "10%" beside a 10% rule. Both are
 fixed and tested.
 
+Business E's online video read "None: an experiment readout measures more
+than the test" beside "no experiment on the channel". Its only test had
+been set aside (excluded from calibration, with a written reason), and a
+knowledge entry still fired on that test's readout. When every test on a
+channel was set aside by a person and none counts, the test answer now
+reads "Set aside". A planned test, a factorial or a creative swap (set
+aside by the registry's own rule) keeps the ordinary answer. The letter is
+the one the rules give, so no grade changes. E's search and social read
+the same way; TV keeps "None", because its test counts.
+
+My first version copied the record's written reason into the answer. The
+review caught that E's reasons cite the answer key ("the generator's true
+lift … test_truth.json") and a person's name, which then reached the grade
+tool's answer 31 times. The register already settled this (export notes
+aren't client text): the answer is now written from the record's facts
+(its id, and whether its 90% range includes zero), the words that set the
+letter stay beside it, and a test scans every committed grades file for
+"truth", "true lift" and the name.
+
 Proof that nothing moved: on main, a fresh grading equalled every
 committed grades.json exactly, so I saved every letter as
 `tests/fixtures/grades_before_questions.json` and the test holds fresh

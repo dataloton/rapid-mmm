@@ -44,6 +44,10 @@
   "meridian": {
    "export": "meridian_before",
    "engine": "Google Meridian 2.2.2",
+   "data_fingerprint": {
+    "sha256": "a5d950579b22794be17da6bd383146a25ac193735bc44343dacca0a9c4e0e5fa",
+    "file": "meridian_weekly.csv"
+   },
    "health": {
     "status": "REVIEW",
     "verdict": "Usable with caution",
@@ -407,6 +411,10 @@
   "pymc": {
    "export": "pymc_before",
    "engine": "PyMC-Marketing 1.5.0",
+   "data_fingerprint": {
+    "sha256": "9646150f64c4d30bec0fb5fd738f034cc6e477c638dff469f1c547d72be2a6c4",
+    "file": "weekly.csv"
+   },
    "health": {
     "status": "REVIEW",
     "verdict": "Usable with caution",
@@ -770,6 +778,10 @@
   "robyn": {
    "export": "robyn_before",
    "engine": "Robyn 3.12.1 (R 4.6.2)",
+   "data_fingerprint": {
+    "sha256": "9646150f64c4d30bec0fb5fd738f034cc6e477c638dff469f1c547d72be2a6c4",
+    "file": "weekly.csv"
+   },
    "health": {
     "status": null,
     "verdict": "Usable with caution",
@@ -1123,6 +1135,10 @@
   "hb": {
    "export": "hb_tuned_2026-12-13",
    "engine": "rapid-mmm hb (PyMC 6.4.0)",
+   "data_fingerprint": {
+    "sha256": "9646150f64c4d30bec0fb5fd738f034cc6e477c638dff469f1c547d72be2a6c4",
+    "file": "weekly.csv"
+   },
    "health": {
     "status": "REVIEW",
     "verdict": "Usable with caution",

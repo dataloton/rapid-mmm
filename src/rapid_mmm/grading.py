@@ -960,7 +960,11 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 boot[(m, ch)] = (rg, cg)
                 per[ch]["stability"] = {"roi_grade": grades.stability(g["roi_grade"], rg),
                                         "curve_grade": grades.stability(g["curve_grade"], cg)}
-        out_models[m] = {"export": str(spec["export"]).replace("\\", "/"), "engine": r.engine, "health": hf,
+        out_models[m] = {"export": str(spec["export"]).replace("\\", "/"), "engine": r.engine,
+                         # The data the export was fitted on, from its model_info.json
+                         # (null when it records none), so a reader can tell these grades
+                         # are for the models it loaded (0.12.1).
+                         "data_fingerprint": r.data_fingerprint, "health": hf,
                          "predictive_check": ppc,
                          # Only with prior_check.json beside the export (0.12.1).
                          **({"prior_check": gate} if gate else {}),

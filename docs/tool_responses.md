@@ -457,12 +457,18 @@ Answer: an object ([schema](schemas/optimize_budget.json)). Seen in: `optimize_b
 | `optimizer.unallocated` | number | yes | The budget the limits left unallocated. |
 | `optimizer.bounds` | object | yes | Per channel, the lowest and highest spend allowed. |
 | `optimizer.max_change` | object | yes | The change limit each channel's spend was held to. |
-| `optimizer.max_change.given` | number | yes | The value as given in the call (null when it wasn't given). |
-| `optimizer.max_change.share` | number | yes | The value read as a share (0.3 means 30%). |
+| `optimizer.max_change.given` | number or null | yes | The value as given in the call (null when it wasn't given). |
+| `optimizer.max_change.share` | number or null | yes | The limit as a share (0.3 means 30%), when every channel has the same one; null for no limit, or when the channels' grade limits differ. |
 | `optimizer.max_change.read_as` | string | yes | How the given value was read, in words. |
 | `optimizer.max_change.default` | boolean | yes | True when the default limit was used. |
 | `optimizer.max_change.measured_against` | string | yes | What each channel's limit is a share of. |
-| `optimizer.max_change.at_limit` | object | yes | The channels whose spend stopped at the limit, and whether it was a cut or a raise. |
+| `optimizer.max_change.by_channel` | object | no | Each channel's limit when none was given: from its grade, or the flat default for a channel with no grade. |
+| `optimizer.max_change.by_channel{channel}.grade` | string or null | yes | The channel's headline grade, A to D (null: not graded). |
+| `optimizer.max_change.by_channel{channel}.limit_pct` | number | yes | The channel's limit, in percent of its share of the budget. |
+| `optimizer.max_change.limits` | object | no | The limit for each grade, in percent. |
+| `optimizer.max_change.limits_from` | string | no | Where the limits per grade came from: buying_limits.json, or default. |
+| `optimizer.max_change.grades_file` | string or null | no | The grades file the grades came from (null: none was found, so every channel has the flat default). |
+| `optimizer.max_change.at_limit` | object | yes | The channels whose spend stopped at the limit: cut, raise, or held (a limit of 0). |
 | `optimizer.method` | string | yes | The search method, in words. |
 | `optimizer.limit_note` | string | yes | The limits in words, and which channels they held. |
 | `optimizer.min_prob_gain_reached` | boolean | no | Whether the plan reached min_prob_gain. |
@@ -518,11 +524,17 @@ Answer: an object ([schema](schemas/compare_models.json)). Seen in: `compare_mod
 | `optimizer` | object | yes | Each model's optimised plan under the same limits, and whether the models move each channel the same way. |
 | `optimizer.max_change_pct` | string or number or null | yes | The change limit as given in the call (null: the default). |
 | `optimizer.max_change` | object | yes | The change limit each channel's spend was held to. |
-| `optimizer.max_change.given` | number | yes | The value as given in the call (null when it wasn't given). |
-| `optimizer.max_change.share` | number | yes | The value read as a share (0.3 means 30%). |
+| `optimizer.max_change.given` | number or null | yes | The value as given in the call (null when it wasn't given). |
+| `optimizer.max_change.share` | number or null | yes | The limit as a share (0.3 means 30%), when every channel has the same one; null for no limit, or when the channels' grade limits differ. |
 | `optimizer.max_change.read_as` | string | yes | How the given value was read, in words. |
 | `optimizer.max_change.default` | boolean | yes | True when the default limit was used. |
 | `optimizer.max_change.measured_against` | string | yes | What each channel's limit is a share of. |
+| `optimizer.max_change.by_channel` | object | no | Each channel's limit when none was given: from its grade, or the flat default for a channel with no grade. |
+| `optimizer.max_change.by_channel{channel}.grade` | string or null | yes | The channel's headline grade, A to D (null: not graded). |
+| `optimizer.max_change.by_channel{channel}.limit_pct` | number | yes | The channel's limit, in percent of its share of the budget. |
+| `optimizer.max_change.limits` | object | no | The limit for each grade, in percent. |
+| `optimizer.max_change.limits_from` | string | no | Where the limits per grade came from: buying_limits.json, or default. |
+| `optimizer.max_change.grades_file` | string or null | no | The grades file the grades came from (null: none was found, so every channel has the flat default). |
 | `optimizer.at_limit` | object | yes | Per model, the channels whose spend stopped at the limit, and whether it was a cut or a raise. |
 | `optimizer.objective` | string | yes | What the plans maximise: mean (expected outcome) or a cautious percentile such as p10. |
 | `optimizer.min_prob_gain` | number or null | yes | The required probability that a plan gains outcome (null: none). |
@@ -572,11 +584,17 @@ Answer: an object ([schema](schemas/compare_models.json)). Seen in: `compare_mod
 | `curves_only.optimizer` | object | yes | Each model's optimised plan under the same limits, and whether the models move each channel the same way. |
 | `curves_only.optimizer.max_change_pct` | string or number or null | yes | The change limit as given in the call (null: the default). |
 | `curves_only.optimizer.max_change` | object | yes | The change limit each channel's spend was held to. |
-| `curves_only.optimizer.max_change.given` | number | yes | The value as given in the call (null when it wasn't given). |
-| `curves_only.optimizer.max_change.share` | number | yes | The value read as a share (0.3 means 30%). |
+| `curves_only.optimizer.max_change.given` | number or null | yes | The value as given in the call (null when it wasn't given). |
+| `curves_only.optimizer.max_change.share` | number or null | yes | The limit as a share (0.3 means 30%), when every channel has the same one; null for no limit, or when the channels' grade limits differ. |
 | `curves_only.optimizer.max_change.read_as` | string | yes | How the given value was read, in words. |
 | `curves_only.optimizer.max_change.default` | boolean | yes | True when the default limit was used. |
 | `curves_only.optimizer.max_change.measured_against` | string | yes | What each channel's limit is a share of. |
+| `curves_only.optimizer.max_change.by_channel` | object | no | Each channel's limit when none was given: from its grade, or the flat default for a channel with no grade. |
+| `curves_only.optimizer.max_change.by_channel{channel}.grade` | string or null | yes | The channel's headline grade, A to D (null: not graded). |
+| `curves_only.optimizer.max_change.by_channel{channel}.limit_pct` | number | yes | The channel's limit, in percent of its share of the budget. |
+| `curves_only.optimizer.max_change.limits` | object | no | The limit for each grade, in percent. |
+| `curves_only.optimizer.max_change.limits_from` | string | no | Where the limits per grade came from: buying_limits.json, or default. |
+| `curves_only.optimizer.max_change.grades_file` | string or null | no | The grades file the grades came from (null: none was found, so every channel has the flat default). |
 | `curves_only.optimizer.at_limit` | object | yes | Per model, the channels whose spend stopped at the limit, and whether it was a cut or a raise. |
 | `curves_only.optimizer.objective` | string | yes | What the plans maximise: mean (expected outcome) or a cautious percentile such as p10. |
 | `curves_only.optimizer.min_prob_gain` | number or null | yes | The required probability that a plan gains outcome (null: none). |

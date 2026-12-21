@@ -197,6 +197,20 @@ def run_budget_scenario(budget: dict[str, float], model: str | None = None,
     return _tag(_with_every_model(get_results(model, geo).run_scenario(budget), budget, geo), model, geo)
 
 
+def _grade_limits(max_change_pct) -> dict | None:
+    """Each channel's default change limit from its grade (decision
+    2026-12-21), with the buying limits in the models folder. The grades
+    are the ones grade_models last wrote by default for these models, else
+    the models folder's own grades.json. Read only when no max_change_pct
+    is given, which sets one limit."""
+    if max_change_pct is not None:
+        return None
+    from .grade_limits import for_models_folder, loaded_models
+    from .models import model_folders
+    ms = get_models()
+    return for_models_folder(_workspace(), loaded_models(ms.models, model_folders()))
+
+
 @tool()
 def optimize_budget(
     total_budget: float | None = None,
@@ -216,8 +230,14 @@ def optimize_budget(
     (`total_budget` times its share of today's spend, as in Google
     Meridian): 30 or 0.3 both mean +/-30% (below 1 a share, a whole number
     of 2 or more a percentage; 1 and decimals above 1, such as 1.5, are
-    refused as ambiguous: ask the user which they meant). Left out, the
-    limit is +/-30% (Meridian's default); "none" removes it. Any total
+    refused as ambiguous: ask the user which they meant). Left out, each
+    channel's limit is its evidence grade's buying limit (A 30%, B 15%,
+    C 5%, D 0% by default, or buying_limits.json in the models folder),
+    from grades.json in the models folder; a channel with no grade keeps
+    +/-30% (Meridian's default), and `limit_note` says so.
+    `optimizer.max_change.by_channel` gives each channel's grade and
+    limit. A given `max_change_pct` sets one limit for every channel;
+    "none" removes it. Any total
     budget stays reachable; the limit sets how far the mix shifts. Always
     tell the user `optimizer.limit_note`: it states the limit and names the
     channels held at it, where the model would go further. When an
@@ -257,6 +277,7 @@ def optimize_budget(
         max_change_pct=max_change_pct,
         objective=objective,
         min_prob_gain=min_prob_gain,
+        channel_limits=_grade_limits(max_change_pct),
     )
     plan = {r["channel"]: r["scenario_spend"] for r in result["channels"]}
     return _tag(_with_every_model(result, plan, geo), model, geo)
@@ -295,14 +316,16 @@ def compare_models(models: list[str] | None = None,
     `benchmark` (each model's holdout MAPE against a no-media forecast, "what
     media adds") and `mta` (the MTA cross-check, as get_mta_crosscheck).
     `models` defaults to all loaded MMMs; `max_change_pct`, `objective` and
-    `min_prob_gain` are passed to each model's optimiser (the limit is
-    +/-30% when left out, "none" for no limit).
+    `min_prob_gain` are passed to each model's optimiser (left out, each
+    channel's limit comes from its grade, as in optimize_budget; "none" for
+    no limit).
     """
     ms = get_models()
     names = models or ms.names
     return _with_default_sample_note(_compare({n: ms.get(n) for n in names}, max_change_pct=max_change_pct,
                                               objective=objective, min_prob_gain=min_prob_gain,
-                                              evidence=ms.evidence, curves_only=curves_only),
+                                              evidence=ms.evidence, curves_only=curves_only,
+                                              channel_limits=_grade_limits(max_change_pct)),
                                      DEFAULT_SAMPLE_NOTE)
 
 
@@ -858,11 +881,10 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
         ws = Path(_workspace())
         if (ws / MANIFEST).is_file():
             dataset = str(ws)
-            from .models import PACKAGED_SAMPLES, is_packaged_samples
+            from .models import is_packaged_samples
             if out_dir is None and is_packaged_samples(ws):
-                from .errors import user_data_dir
-                rel = ws.resolve().relative_to(PACKAGED_SAMPLES)
-                out_dir = str(user_data_dir() / rel / "grades_output")
+                from .grade_limits import default_grades_dir
+                out_dir = str(default_grades_dir(ws))    # where the optimiser looks for them too
     target = None                           # where the grades would go: grading's own rule for the default
     if out_dir:
         target = Path(out_dir)

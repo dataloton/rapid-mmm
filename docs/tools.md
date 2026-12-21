@@ -366,7 +366,7 @@ that isn't money has no net figure, so its floor is on the gain itself, and
 *"What's the best split for today's budget?"*
 
 ```jsonc
-// call: no limit given, so each channel stays within ±30% of its share of the budget
+// call: no limit given; sample A has no grades file, so each channel stays within ±30% of its share of the budget
 {}
 
 // result (abridged)
@@ -388,26 +388,61 @@ that isn't money has no net figure, so its floor is on the gain itself, and
     "budget_reachable": true,
     "unallocated": 0,
     "bounds": { "search": [70000, 130000], "social": [56000, 104000], "tv": [140000, 260000] },
-    "max_change": { "given": 30, "share": 0.3, "default": true,
+    "max_change": { "given": null, "share": 0.3, "default": true,
+                    "read_as": "no grades file: each channel may move up to +/-30% from its share of the budget.",
                     "measured_against": "the requested budget times each channel's share of today's spend",
+                    "by_channel": { "search": { "grade": null, "limit_pct": 30 },
+                                    "social": { "grade": null, "limit_pct": 30 },
+                                    "tv": { "grade": null, "limit_pct": 30 } },
+                    "limits": { "A": 30, "B": 15, "C": 5, "D": 0 }, "limits_from": "default",
+                    "grades_file": null,
                     "at_limit": { "search": "raise", "social": "raise" } },
-    "limit_note": "Each channel's spend stays within 30% of its current share of the budget (max_change_pct to change it). Held at the limit, where the model would go further: search (raised 30%), social (raised 30%)."
+    "limit_note": "No grades file was found, so each channel's spend stays within 30% of its current share of the budget (max_change_pct to change it). Held at the limit, where the model would go further: search (raised 30%), social (raised 30%)."
   }
 }
 ```
 
-**The change limit.** With no `max_change_pct`, each channel stays within
-±30% of its share of the requested budget: the total budget times the
-channel's share of today's spend. That is Google Meridian's fixed-budget
-rule and default (`spend_constraint_lower` and `spend_constraint_upper` of
-0.3). At today's budget it means ±30% of current spend; at a bigger or
-smaller budget every channel is scaled first, so any total budget is
-reachable and the limit sets how far the mix shifts. One departure from
-Meridian, whose fixed budget is spent in full: a channel's floor is 30% below
-the smaller of its share and its spend today, so part of a bigger budget can be
-held back when `min_prob_gain` asks for it, and the default never forces a plan
-that loses money after spend. Give another limit
-(`20` or `0.2` for ±20%), or `"none"` to remove it. `limit_note` states the
+**The change limit.** With no `max_change_pct`, each channel's limit is its
+evidence grade's buying limit (A 30%, B 15%, C 5%, D 0%, or the values in
+`buying_limits.json` beside `models.json`), from the headline grades: the
+`grades.json` that `grade_models` last wrote by default for these models
+(`grades_output/`, or rapid-mmm's user folder for the bundled sample), else
+the one in the models folder. The grades must be for the models loaded now:
+each loaded model must be a graded export (the same folder, found from the
+graded folder the file names, or the same export name and engine where that
+folder can't be found), fitted on the same data (the data fingerprint
+`grade_models` records beside each export, from 0.12.1, equals the loaded
+model's). Grades for other models are ignored: every channel keeps ±30%,
+`max_change.grades_mismatch` says why, and `limit_note` starts "Grades on
+file (…) are for other models (…); using 30%". Grades with no fingerprints
+(written before 0.12.1) can't be confirmed: the same 30%, with
+`max_change.grades_unconfirmed` true and "can't be confirmed for these
+models" in the note; grading again adds them. A channel the
+grades don't list, or every channel when there is no grades file, keeps
+±30%, and `limit_note` says so.
+A channel the grades list without a grade (no model passes health) gets D's
+limit, and the note says why. The buying limit is written as a step per
+quarter; the optimiser reads it as how far the plan may move each channel. On
+business F every channel is graded B, so the note reads "Each channel's spend
+stays within its grade's limit of its current share of the budget (A 30%,
+B 15%, C 5%, D 0%; max_change_pct to change it)." and names each held channel
+with its limit and grade, such as "search (raised 15%, grade B)". A D channel
+stays at today's share of the budget. `max_change.by_channel` gives each
+channel's grade and limit, and `share` is the limit when every channel has the
+same one (null when they differ).
+
+Each channel's limit is measured against its share of the requested budget:
+the total budget times the channel's share of today's spend. That is Google
+Meridian's fixed-budget rule (its default, `spend_constraint_lower` and
+`spend_constraint_upper`, is 0.3). At today's budget it means the limit
+applied to current spend; at a bigger or smaller budget every channel is
+scaled first, so any total budget is reachable and the limit sets how far the
+mix shifts. One departure from Meridian, whose fixed budget is spent in full:
+a channel's floor is the limit below the smaller of its share and its spend
+today, so part of a bigger budget can be held back when `min_prob_gain` asks
+for it, and the default never forces a plan that loses money after spend.
+`max_change_pct` sets one limit for every channel instead (`20` or `0.2` for
+±20%), or `"none"` removes it. `limit_note` states the
 limit in plain words and names the channels held at it: that's where the
 model would move further. When an explicit limit together with `min_spend`,
 `max_spend` or the curves' ends can't reach `total_budget`, the answer is the

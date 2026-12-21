@@ -245,10 +245,13 @@ def direction(change_pct: float) -> str:
 
 def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
                          max_change_pct: float | None, objective: str = "mean",
-                         min_prob_gain: float | None = None) -> dict:
+                         min_prob_gain: float | None = None, channel_limits: dict | None = None) -> dict:
+    """Each model's optimiser plan, channel by channel. ``channel_limits``
+    (``grade_limits.read``) gives each channel its grade's limit when no
+    max_change_pct is given, as optimize_budget does."""
     plans = {m: r.optimize_budget(
                  max_change_pct=max_change_pct, objective=objective,
-                 min_prob_gain=min_prob_gain)
+                 min_prob_gain=min_prob_gain, channel_limits=channel_limits)
              for m, r in models.items()}
     word = "both" if len(models) == 2 else "all"
     rows = []
@@ -283,8 +286,13 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
     # all); the channels held at it differ by model.
     shared = ({k: v for k, v in next(iter(plans.values()))["optimizer"]["max_change"].items() if k != "at_limit"}
               if plans else None)
+    if shared and "by_channel" in shared:
+        # Every model's channels, not only the first's, so a channel only
+        # another model has still gets its limit stated.
+        shared["by_channel"] = {c: v for p in plans.values()
+                                for c, v in p["optimizer"]["max_change"]["by_channel"].items()}
     if shared:
-        out_note = (MMMResults._limit_note(shared["share"], {}) + " " + out_note)
+        out_note = (MMMResults._limit_note(shared) + " " + out_note)
     return {
         "max_change_pct": max_change_pct,
         "max_change": shared,
@@ -432,10 +440,13 @@ def data_files(models: dict[str, MMMResults]) -> dict[str, list[str]] | None:
 def compare_models(models: dict[str, MMMResults],
                    max_change_pct: float | None = None, objective: str = "mean",
                    min_prob_gain: float | None = None,
-                   evidence: dict | None = None, curves_only: bool = False) -> dict:
+                   evidence: dict | None = None, curves_only: bool = False,
+                   channel_limits: dict | None = None) -> dict:
     """See server.compare_models. ``evidence`` (name -> Benchmark or
     MTAEvidence) adds "what media adds" and MTA cross-check sections; it never
-    enters the verdicts, ranking or optimiser."""
+    enters the verdicts, ranking or optimiser. ``channel_limits``
+    (``grade_limits.read``): each channel's grade limit for the optimiser
+    when no max_change_pct is given."""
     if len(models) < 2:
         raise UserValueError(
             what=f"compare_models needs at least two models; loaded: {', '.join(models) or 'none'}.",
@@ -549,7 +560,7 @@ def compare_models(models: dict[str, MMMResults],
         channels.append({"channel": ch, "models": rows, **channel_verdict(rows)})
 
     rank = ranking(models, common)
-    opt = optimizer_directions(models, common, max_change_pct, objective, min_prob_gain)
+    opt = optimizer_directions(models, common, max_change_pct, objective, min_prob_gain, channel_limits)
 
     extra, extra_text = {}, []
     if benchmarks:
@@ -589,7 +600,7 @@ def compare_models(models: dict[str, MMMResults],
             "label": CURVES_ONLY_LABEL, "channels": view,
             "ranking": ranking(bare, common),
             "optimizer": optimizer_directions(bare, common, max_change_pct, objective,
-                                              min_prob_gain)}
+                                              min_prob_gain, channel_limits)}
 
     summary = _summary(models, channels, rank, opt)
     if extra_text:

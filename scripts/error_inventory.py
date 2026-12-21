@@ -63,6 +63,7 @@ SURFACES = [
     ("results.py", "MCP: channel, scenario and optimiser tools; dashboard; report"),
     ("models.py", "MCP: every tool (model loading); dashboard"),
     ("compare.py", "MCP: compare_models; dashboard"),
+    ("grade_limits.py", "MCP: optimize_budget, compare_models (default limits from grades)"),
     ("evidence.py", "MCP: get_mta_crosscheck, get_model_health; dashboard"),
     ("views.py", "MCP: model loading (combined views); dashboard"),
     ("design.py", "MCP: design_experiment, recommend_next_measurement"),

@@ -186,6 +186,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 
 ## Dashboard
 
+- 2026-12-21 · v0.12.1 · A default read from a file beside the models (the grades) goes through one function every caller uses (`grade_limits`: the tool, compare_models, the dashboard), and the answer says when the file was missing; the dashboard precomputes plans per tab, so a new default is a new tab ("By grade") the page opens on, or the page's default plan differs from the tool's; a field that can now mean two things (`share` null: no limit, or limits that differ) gets a sibling that says which (`by_channel`); a file read by default is checked against the models loaded (grades of business C must not set F's limits) by data fingerprint, never by folder names (C's `hb_fit` label resolved to F's own folder), and ignored with the reason when it doesn't match or can't be confirmed. [→](learnings/dashboard.md#a-default-read-from-a-file-beside-the-models)
 - 2026-12-06 · v0.5 · Every number comes from the tools' code; the JS planner has a Node parity test to 1e-9. [→](learnings/dashboard.md#one-source-of-numbers)
 - 2026-12-06 · v0.5 · Escape every `<` in embedded JSON as `\u003c`; render the template in one pass. [→](learnings/dashboard.md#embedding-json-in-html)
 - 2026-12-06 · v0.7 · Round half up the same way in Python and JS. [→](learnings/dashboard.md#round-the-same-way-in-python-and-javascript)

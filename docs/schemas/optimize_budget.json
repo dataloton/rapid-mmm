@@ -304,12 +304,18 @@
           "description": "The change limit each channel's spend was held to.",
           "properties": {
             "given": {
-              "type": "number",
+              "type": [
+                "number",
+                "null"
+              ],
               "description": "The value as given in the call (null when it wasn't given)."
             },
             "share": {
-              "type": "number",
-              "description": "The value read as a share (0.3 means 30%)."
+              "type": [
+                "number",
+                "null"
+              ],
+              "description": "The limit as a share (0.3 means 30%), when every channel has the same one; null for no limit, or when the channels' grade limits differ."
             },
             "read_as": {
               "type": "string",
@@ -323,9 +329,57 @@
               "type": "string",
               "description": "What each channel's limit is a share of."
             },
+            "by_channel": {
+              "type": "object",
+              "description": "Each channel's limit when none was given: from its grade, or the flat default for a channel with no grade.",
+              "propertyNames": {
+                "description": "a channel name"
+              },
+              "additionalProperties": {
+                "type": "object",
+                "properties": {
+                  "grade": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The channel's headline grade, A to D (null: not graded)."
+                  },
+                  "limit_pct": {
+                    "type": "number",
+                    "description": "The channel's limit, in percent of its share of the budget."
+                  }
+                },
+                "required": [
+                  "grade",
+                  "limit_pct"
+                ]
+              }
+            },
+            "limits": {
+              "type": "object",
+              "description": "The limit for each grade, in percent.",
+              "propertyNames": {
+                "description": "a grade name"
+              },
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "limits_from": {
+              "type": "string",
+              "description": "Where the limits per grade came from: buying_limits.json, or default."
+            },
+            "grades_file": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "The grades file the grades came from (null: none was found, so every channel has the flat default)."
+            },
             "at_limit": {
               "type": "object",
-              "description": "The channels whose spend stopped at the limit, and whether it was a cut or a raise.",
+              "description": "The channels whose spend stopped at the limit: cut, raise, or held (a limit of 0).",
               "propertyNames": {
                 "description": "a channel name"
               },

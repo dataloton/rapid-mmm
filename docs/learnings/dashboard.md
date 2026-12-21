@@ -387,3 +387,51 @@ its own reason.
 Tests: `tests/test_dashboard_takeaways.py`, on sample A with a stand-in
 benchmark Robyn can't be compared with. Seven of its nine tests failed
 on the old code; the two that passed hold the wording that stays.
+
+## A default read from a file beside the models
+
+From 0.12.1 the optimiser's default limit per channel comes from the
+channel's grade (decision 2026-12-21): `grades.json` and
+`buying_limits.json` beside `models.json`. `results.py` knows nothing of
+grades, so the limits come in as an argument (`channel_limits`), read by
+one function, `grade_limits.read` (or `from_grades` for the dashboard's
+run file). The server tool, `compare_models` and the dashboard all call
+it. Had each read the files its own way, the chat's plan and the page's
+plan could have been worked out under different limits.
+
+- When the file isn't there, the answer says so ("No grades file was
+  found, so each channel's spend stays within 30%…") instead of quietly
+  falling back: a reader can't tell a 30% chosen from a 30% by default.
+- The dashboard computes its plans in Python, one per Optimiser tab. A
+  default that isn't one of the tabs (±10%, ±20%, ±30%, no limit) would
+  never be shown, so the grade limits are a tab of their own, "By grade",
+  which the page opens on when it has grades and leaves out when it
+  doesn't. A "By grade" tab on a page without grades would be ±30% under
+  another name.
+- `max_change.share` used to mean the one limit, null for none. With a
+  limit per channel there is no one limit when grades differ, so `share`
+  stays the common limit when every channel has the same one and is null
+  otherwise; `by_channel` beside it says which channel has which. An app
+  that reads null as "no limit" can check `by_channel`.
+- Read where the tools write. The first version read only the models
+  folder's `grades.json`, while `grade_models` writes to `grades_output/`
+  (or the user folder for the bundled sample) by default, so grading in
+  chat never reached the next plan, and the answer said "No grades file
+  was found". Review caught it, along with the dashboard built from a
+  folder giving another default than the tool for the same folder; both
+  now go through `grade_limits.for_models_folder`.
+- A file read by default must be checked against what is loaded: reading
+  `grades_output/` first meant grades of other models (business C's,
+  graded into a folder now holding F) would have set F's limits. Each
+  loaded model must now be a graded export fitted on the same data, or
+  the grades are ignored and the note says so. A first version matched
+  by folder name, resolving export paths from the grades file's folder:
+  export paths are relative to the graded folder, so C's `hb_fit` label
+  resolved to F's own `hb_fit` and passed (found by review). Names can't
+  say which data a fit saw, so `grade_models` now records each export's
+  data fingerprint and the check compares it; a file without them can't
+  be confirmed. Regenerating the committed grades for the new field was
+  checked by removing it and comparing each file with the old one: equal.
+  C's had been written by `grade_models`, not `grade_businesses.py`, whose
+  run changed its dataset label and export paths, so C was rewritten the
+  way it was made.

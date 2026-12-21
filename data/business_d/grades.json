@@ -34,6 +34,10 @@
   "hb_plan": {
    "export": "data/business_d/hb_plan",
    "engine": "rapid-mmm hb (PyMC 6.4.0)",
+   "data_fingerprint": {
+    "sha256": "d04e116929fe4e1b6bfb4282af2b1f66d4609a3909a025d31f59b1a95e4ede3e",
+    "file": "weekly.csv"
+   },
    "health": {
     "status": "REVIEW",
     "verdict": "Usable with caution",
@@ -1095,6 +1099,10 @@
   "pymc_plan": {
    "export": "data/business_d/pymc_plan",
    "engine": "PyMC-Marketing 1.5.0",
+   "data_fingerprint": {
+    "sha256": "d04e116929fe4e1b6bfb4282af2b1f66d4609a3909a025d31f59b1a95e4ede3e",
+    "file": "weekly.csv"
+   },
    "health": {
     "status": "REVIEW",
     "verdict": "Usable with caution",
@@ -2154,6 +2162,10 @@
   "meridian_plan_11c": {
    "export": "data/business_d/meridian_plan_11c",
    "engine": "Google Meridian 2.2.2",
+   "data_fingerprint": {
+    "sha256": "f9e9a1b484c5f9f145e74950c6e3ebe1a3b67380be929d74f0116ed294d5be7d",
+    "file": "meridian_weekly.csv"
+   },
    "health": {
     "status": "REVIEW",
     "verdict": "Usable with caution",

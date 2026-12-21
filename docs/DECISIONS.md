@@ -1212,6 +1212,43 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Where:** `docs/design/prior_sensitivity_threshold.md`. No code yet. Cite Gelman et al. (2020), Bayesian workflow, arXiv:2011.01808.
 
 
+### A live A/A period before a geo test: 2 weeks, or 4 with a weak point (2026-12-21)
+- **Decision:**
+  - `design_experiment` proposes running every group unchanged before the test: 2 weeks (optional), or 4 (recommended) when the design has a balance warning, no reliability check, or fewer than 20 effective placebo windows.
+  - The A/A passes when every region reports a changing, non-zero outcome and each group's gap lies inside the central 95% of the placebo null at the A/A's own length, built from the weeks before it. A 2×2 test compares each changed group with the unchanged one, at 5% ÷ 3 each.
+  - The planned test starts after the A/A weeks.
+  - The result is stored on the planned test's own record as `aa_check` (passed, failed or skipped) and is never used for calibration or grades.
+- **Reason:** the A/A catches tracking, region set-up and data-feed problems before spend changes. The test's statistics are already covered by the placebo windows, so a short A/A is enough. A 5% alarm matches the false positive rate a design must meet (`MAX_FPR`).
+- **Rejected:**
+  - An A/A as long as the test: the placebo windows already measure its error.
+  - A registry design type "aa": the result belongs to the planned test.
+  - Scaling the test-length null down: the null is built at the A/A's own length instead.
+- **Where:** `design.aa_length`, `aa_period`, `aa_check`, `aa_pairs`; `analysis.read_aa`, `plan_record`; `server.analyze_experiment(aa=…)`; [aa_checks.md](design/aa_checks.md).
+
+### An early read says it is one (2026-12-21)
+- **Decision:** a test read over fewer weeks than it was designed for starts its answer with a warning. The warning gives the weeks read against the weeks designed, the design's assurance (worked out for the designed length) and the read's own interval. Records keep the designed weeks through every revision; a hand-entered record is judged against its own window.
+- **Reason:** before, an interim read was kept out of calibration (`window_note`) but said nothing about what the shorter length costs.
+- **Rejected:** recomputing an assurance at the shorter length: the read's own interval is the measured answer.
+- **Where:** `analysis.early_read`; [aa_checks.md](design/aa_checks.md) part 3.
+
+### The model's A/A check: a channel that does nothing, on E and F (2026-12-21)
+- **Decision:**
+  - Each business gets a fake channel: TV's weekly spend with its 4-week blocks shuffled, a separate seeded shuffle per region, taking the first seed from 0 whose within-region correlation with every channel, control, season and trend is at most 0.1 (0.16 on business E).
+  - hb and PyMC-Marketing refit with it on their shipped configs. The prior gate is off for these fits only. Seeds and criteria were fixed before any fit:
+    - P1: the posterior median ROI is at or below the prior median.
+    - P2: the 90% interval for its share of revenue reaches below 0.5%.
+    - P3: no real channel's median ROI moves more than its own posterior sd.
+  - The fits stay outside the repository; only `data/business_<x>/aa_check/<engine>.json` is committed.
+- **Reason:**
+  - A channel moved in time stays seasonal: TV correlated at least 0.29 with the season on D and 0.20 on E at every shift.
+  - With 4 regions, chance correlations alone reach about 0.16 (2 / sqrt(4 × 39 blocks)).
+  - A TV-sized extra channel takes media's prior share past the gate's 30%, and the gate guards a business's real priors.
+- **Rejected:**
+  - Shifting the channel in time: the plan's first idea.
+  - A smaller source channel to keep the gate: a TV-sized channel is the harder test.
+  - Business D: its shipped fits fail the convergence standard and take about an hour each, so P3 against them couldn't be judged.
+- **Where:** `rapid_mmm.fake_channel`, `scripts/aa_model_check.py`; [aa_checks.md](design/aa_checks.md) part 2.
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.

@@ -303,6 +303,189 @@ def did(panel: GeoPanel, groups: Mapping[str, list[str]], start: int, length: in
                                       "b": m["a_off_b_on"] - m["a_off_b_off"]}}
 
 
+# ------------------------------------------------- the live A/A period
+
+# A live A/A period before the test (0.12.1, docs/design/aa_checks.md part
+# 1): both groups run unchanged, to catch tracking, region set-up or
+# data-feed problems before spend changes. 2 weeks, 4 when the design has a
+# weak point: set 2026-12-21 (approved); the placebo windows already cover
+# the test's statistics, so the A/A is kept short.
+AA_WEEKS = 2
+AA_WEEKS_WEAK = 4
+# Two-sided: groups that really move together fail 5% of the time, the
+# false positive rate a design must meet (MAX_FPR).
+AA_ALARM = MAX_FPR
+
+
+def aa_length(bal: Mapping, reliability: Mapping | None) -> dict:
+    """How long the A/A period runs, and whether it is recommended: 4 weeks
+    when the design has a weak point (a balance warning, no reliability
+    check, or fewer effective placebo windows than FPR_RESOLUTION_WINDOWS),
+    else 2 weeks, optional."""
+    k = (reliability or {}).get("effective_windows")
+    weak = []
+    if bal.get("warnings"):
+        weak.append("the groups' balance has a warning")
+    if k is None:
+        weak.append("the placebo check behind the design didn't run")
+    elif k < FPR_RESOLUTION_WINDOWS:
+        weak.append(f"the design's error rests on about {k} past windows, fewer than "
+                    f"{FPR_RESOLUTION_WINDOWS}")
+    if weak:
+        return {"weeks": AA_WEEKS_WEAK, "status": "recommended",
+                "reason": "Recommended because " + " and ".join(weak) + "."}
+    return {"weeks": AA_WEEKS, "status": "optional",
+            "reason": "Optional: the groups are balanced and the design's error rests on enough "
+                      "past windows."}
+
+
+def aa_pairs(groups: Mapping[str, list[str]]) -> list[tuple[str, dict]]:
+    """The group pairs an A/A compares: treatment against control, or in a
+    2x2 every changed group against the one where neither changes, since
+    the interaction contrast alone would miss a drift in a main-effect
+    group."""
+    if "treatment" in groups:
+        return [("treatment", {"treatment": groups["treatment"], "control": groups["control"]})]
+    return [(g, {"treatment": groups[g], "control": groups["a_off_b_off"]})
+            for g in GROUPS4 if g != "a_off_b_off"]
+
+
+def _aa_null(panel: GeoPanel, pair: Mapping[str, list[str]], end: int, weeks: int,
+             pre_weeks: int, exclude: Sequence[int], seed: int, n_sims: int,
+             alarm: float = AA_ALARM) -> dict:
+    """The placebo null for a pair's gap over ``weeks`` weeks, from the
+    weeks before ``end`` only: every past window of that length, weighted
+    to the separate count as the design's check is, each simulated draw
+    plus the noise of a randomly chosen window (the observed estimate's
+    predictive, as placebo.calibrated_tail). The gap is relative (share of
+    the pre-period level). ``range`` is the central 1 - ``alarm``."""
+    starts = placebo.choose_folds(end, weeks, strategy="all", exclude=exclude)
+    folds = [did(panel.subset(t + weeks), pair, t, weeks, pre_weeks) for t in starts]
+    means = [f["relative"] for f in folds]
+    sds = [f["relative_se"] for f in folds]
+    n_sep = placebo.windows_available(end, weeks, exclude=exclude)
+    post = placebo.null_posterior(means, sds, weight=min(1.0, n_sep / len(folds)))
+    theta = placebo.null_predictive(post, n_sims, seed)
+    rng = random.Random(seed + 1)          # its own stream, not null_predictive's
+    sims = sorted(t + rng.gauss(0.0, rng.choice(sds)) for t in theta)
+    q = lambda p: sims[min(len(sims) - 1, max(0, int(round(p * (len(sims) - 1)))))]  # noqa: E731
+    return {"range": [q(alarm / 2), q(1 - alarm / 2)], "windows": len(folds),
+            "effective_windows": n_sep, "_sims": sims}
+
+
+def _pct(x: float) -> str:
+    return f"{x:+.1%}".replace("-", "\u2212")
+
+
+def aa_period(panel: GeoPanel, groups: Mapping[str, list[str]], end: int, bal: Mapping,
+              reliability: Mapping | None, pre_weeks: int = DEFAULT_PRE_WEEKS,
+              exclude: Sequence[int] = (), seed: int = 0, n_sims: int = 4000) -> dict:
+    """The design's A/A block: how long, why, its weeks (straight after the
+    data) and the range the gap should stay in, from the weeks so far."""
+    length = aa_length(bal, reliability)
+    weeks = length["weeks"]
+    import datetime
+    first = datetime.date.fromisoformat(panel.dates[end - 1]) + datetime.timedelta(weeks=1)
+    last = first + datetime.timedelta(weeks=weeks - 1)
+    out = {**length, "start_date": first.isoformat(), "end_date": last.isoformat(),
+           # The read rebuilds the range with these, so it reads what was quoted.
+           "pre_weeks": pre_weeks, "seed": seed, "n_sims": n_sims}
+    pairs = aa_pairs(groups)
+    alarm = AA_ALARM / len(pairs)
+    ranges = {}
+    for name, pair in pairs:
+        try:
+            ranges[name] = [round(v, 6) for v in
+                            _aa_null(panel, pair, end, weeks, pre_weeks, exclude, seed, n_sims,
+                                     alarm)["range"]]
+        except ValueError:
+            ranges = {}
+            break
+    out["range"] = ranges.get("treatment") if len(pairs) == 1 else None
+    out["ranges"] = ranges or None
+    if len(pairs) == 1 and ranges:
+        lo, hi = ranges["treatment"]
+        within = (f" Past {weeks}-week windows put the treated regions' gap to the control regions "
+                  f"between {_pct(lo)} and {_pct(hi)} of their usual level {1 - AA_ALARM:.0%} of "
+                  "the time; outside that, the groups or the data need checking.")
+    elif ranges:
+        within = (f" Each changed group is compared with the group where neither channel changes; "
+                  "past windows give each gap's range (aa_period.ranges), split so the three "
+                  f"together raise a false alarm at most {AA_ALARM:.0%} of the time.")
+    else:
+        within = ""
+    out["note"] = (
+        f"Before the test, run every group unchanged for {weeks} weeks and check the data: that "
+        "every region reports, that the groups' gap stays where past weeks put it, and that nothing "
+        "changed in tracking or set-up." + within + " This checks the set-up and the data feed, "
+        "not the test's statistics, which the placebo windows already cover. It delays the test "
+        f"by {weeks} weeks. {length['reason']}")
+    return out
+
+
+def aa_check(panel: GeoPanel, groups: Mapping[str, list[str]], start: int, weeks: int,
+             pre_weeks: int = DEFAULT_PRE_WEEKS, exclude: Sequence[int] = (), seed: int = 0,
+             n_sims: int = 4000) -> dict:
+    """Read an A/A period: weeks ``start`` to ``start + weeks - 1`` of the
+    panel, both groups unchanged. Passes when every region has an outcome in
+    every A/A week and the gap lies inside the central 95% of the placebo
+    null at this length, built from the weeks before ``start`` only."""
+    if start + weeks > panel.n_weeks:
+        raise UserValueError(
+            what=(f"the geo data ends on {panel.dates[-1]}, before the last of the {weeks} A/A "
+                  "weeks."),
+            why="the A/A check compares the groups over every A/A week.",
+            next_step="read it once all the A/A weeks are in the geo data.")
+    geos = [g for gs in groups.values() for g in gs]
+    span = range(start, start + weeks)
+    problems = [f"{g}: no outcome (0) in the week of {panel.dates[t]}"
+                for g in geos for t in span
+                if not panel.outcome[g][t] or panel.outcome[g][t] != panel.outcome[g][t]]
+    # A stuck feed repeats one value: real weekly outcomes never do.
+    problems += [f"{g}: the same outcome ({panel.outcome[g][start]:,.2f}) in every A/A week"
+                 for g in geos if weeks > 1 and panel.outcome[g][start]
+                 and len({panel.outcome[g][t] for t in span}) == 1]
+    pairs = aa_pairs(groups)
+    alarm = AA_ALARM / len(pairs)
+    read = []
+    for name, pair in pairs:
+        null = _aa_null(panel, pair, start, weeks, pre_weeks, exclude, seed, n_sims, alarm)
+        gap = did(panel.subset(start + weeks), pair, start, weeks, pre_weeks)["relative"]
+        sims = null.pop("_sims")
+        p = min(1.0, 2 * min(sum(s >= gap for s in sims), sum(s <= gap for s in sims)) / len(sims))
+        lo, hi = null["range"]
+        read.append({"group": name, "gap": round(gap, 6), "range": [round(lo, 6), round(hi, 6)],
+                     "p_two_sided": round(p, 4), "inside": lo <= gap <= hi,
+                     "windows": null["windows"], "effective_windows": null["effective_windows"]})
+    outside = [r for r in read if not r["inside"]]
+    status = "passed" if not outside and not problems else "failed"
+    when = f"{panel.dates[start]} to {panel.dates[start + weeks - 1]}"
+
+    def said(r):
+        who = ("the treated regions" if r["group"] == "treatment" else f"group {r['group']}")
+        base = ("the control regions" if r["group"] == "treatment" else "group a_off_b_off")
+        return (f"{who} ran {_pct(r['gap'])} against {base}, "
+                f"{'inside' if r['inside'] else 'outside'} the {_pct(r['range'][0])} to "
+                f"{_pct(r['range'][1])} that past {weeks}-week windows give when nothing changes")
+    if problems:
+        note = (f"A/A check failed ({when}): " + "; ".join(problems) + ". Fix the data feed for "
+                "these regions before the test starts.")
+    elif outside:
+        note = (f"A/A check failed ({when}): " + "; ".join(said(r) for r in outside) + ". Check "
+                "tracking and the regions' set-up, and redo the groups if the gap is real, before "
+                "any spend changes.")
+    else:
+        note = (f"A/A check passed ({when}): " + "; ".join(said(r) for r in read)
+                + ", and every region reported.")
+    out = {"status": status, "start_date": panel.dates[start],
+           "end_date": panel.dates[start + weeks - 1], "weeks": weeks, "alarm": alarm,
+           "pairs": read, "problems": problems, "note": note}
+    if len(read) == 1:
+        out.update({k: read[0][k] for k in ("gap", "range", "p_two_sided", "windows",
+                                            "effective_windows")})
+    return out
+
+
 # ---------------------------------------------------- expected effects
 
 PERIOD_FALLBACK_WARNING = (
@@ -1226,7 +1409,12 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                         "windows_compared_with_test_weeks": len(after_test),
                         "in_matching_weeks": in_match},
     }
+    out["aa_period"] = aa_period(panel, groups, end, bal, reliability, pre_weeks, tested, seed,
+                                 n_sims)
     out["summary"] = " ".join([_summary(out, verdict_text), *model_warnings])
+    aa = out["aa_period"]
+    out["summary"] += (f" Before the test, run both groups unchanged for {aa['weeks']} weeks to check "
+                       f"the set-up and the data feed (an A/A period, {aa['status']}; see aa_period).")
     if calendar:
         out["summary"] += " Test calendar: " + calendar["note"]
     if reliability and reliability.get("caveat"):

@@ -1,0 +1,159 @@
+{
+  "business": "business_e",
+  "engine": "hb",
+  "date": "2026-12-21",
+  "build": {
+    "source_file": "data/business_e/weekly.csv",
+    "source_sha256": "89cce34a412e406ae4e343736ad6bb461992d56aa7207a83eefa72daf4c636aa",
+    "built_sha256": "08ec3377615fe476899555a0d90fcbcf83572b4e8357e6a5c9e2332a3a686b42",
+    "rebuild": {
+      "function": "rapid_mmm.fake_channel.add_fake_channel",
+      "source_column": "tv_spend",
+      "seed": 0,
+      "block": 4
+    },
+    "weeks": 156,
+    "seeds_tried": 1,
+    "limit": 0.16,
+    "max_abs_correlation": 0.1576,
+    "correlations": {
+      "tv_spend": 0.015,
+      "olv_spend": -0.0375,
+      "streaming_video_spend": -0.0399,
+      "social_spend": -0.0978,
+      "search_spend": -0.1576,
+      "pmax_spend": 0.0125,
+      "display_programmatic_spend": -0.0198,
+      "radio_print_spend": -0.0184,
+      "ooh_dooh_spend": -0.0469,
+      "crm_spend": 0.0306,
+      "price": 0.02,
+      "discount": 0.0061,
+      "feature_share": 0.0168,
+      "display_share": 0.0216,
+      "osa": -0.0096,
+      "distribution": 0.0067,
+      "competitor_spend": 0.0219,
+      "competitor_promo": 0.0555,
+      "temperature": -0.0309,
+      "holiday": 0.0373,
+      "app_penetration": 0.0186,
+      "organic_search_clicks": -0.0565,
+      "season_sin1": -0.056,
+      "season_cos1": 0.0216,
+      "season_sin2": -0.0826,
+      "season_cos2": -0.0308,
+      "trend": 0.0486
+    },
+    "adstock_prior_from": "tv",
+    "config_changes": {
+      "prior_gate": "off for these fits only (shipped config: True)"
+    }
+  },
+  "timing": {
+    "engine": "hb",
+    "seconds": 1427.4,
+    "returncode": 0
+  },
+  "health": "REVIEW",
+  "health_detail": {
+    "status": "REVIEW",
+    "max_r_hat": 1.0136489717126487,
+    "max_r_hat_parameter": "geo_z",
+    "divergences": 0,
+    "min_ess_bulk": 814.5434679350748,
+    "checks_not_passed": [
+      {
+        "name": "Convergence",
+        "status": "REVIEW",
+        "message": "Max R-hat is 1.014 (geo_z): above 1.01, so the chains aren't fully converged; run longer chains before trusting the intervals."
+      },
+      {
+        "name": "Curve shape",
+        "status": "REVIEW",
+        "message": "Curve shape weakly identified for aa_placebo, crm, display_programmatic, olv, ooh_dooh, pmax, radio_print, search, social: returns near current spend are reliable, large moves rely partly on assumptions."
+      }
+    ]
+  },
+  "shipped_health": "REVIEW",
+  "fake_channel": {
+    "median_roi": 0.2571,
+    "roi_ci90": [
+      0.0882,
+      0.6247
+    ],
+    "prior_median_roi": 1.3233,
+    "posterior_median_roi_prior_path": 0.2668,
+    "share_ci90": [
+      0.001046,
+      0.007413
+    ]
+  },
+  "real_channels": {
+    "crm": {
+      "shipped_median": 31.4091,
+      "aa_median": 31.6345,
+      "shipped_sd": 11.8911,
+      "moved_sds": 0.019
+    },
+    "display_programmatic": {
+      "shipped_median": 0.6819,
+      "aa_median": 0.5941,
+      "shipped_sd": 0.4582,
+      "moved_sds": 0.191
+    },
+    "olv": {
+      "shipped_median": 1.6903,
+      "aa_median": 1.4658,
+      "shipped_sd": 1.0094,
+      "moved_sds": 0.222
+    },
+    "ooh_dooh": {
+      "shipped_median": 0.4843,
+      "aa_median": 0.4885,
+      "shipped_sd": 0.2787,
+      "moved_sds": 0.015
+    },
+    "pmax": {
+      "shipped_median": 1.2096,
+      "aa_median": 1.1254,
+      "shipped_sd": 1.0317,
+      "moved_sds": 0.082
+    },
+    "radio_print": {
+      "shipped_median": 3.4855,
+      "aa_median": 3.4278,
+      "shipped_sd": 0.386,
+      "moved_sds": 0.149
+    },
+    "search": {
+      "shipped_median": 1.7728,
+      "aa_median": 1.6452,
+      "shipped_sd": 1.8294,
+      "moved_sds": 0.07
+    },
+    "social": {
+      "shipped_median": 1.2014,
+      "aa_median": 1.0986,
+      "shipped_sd": 1.6193,
+      "moved_sds": 0.063
+    },
+    "streaming_video": {
+      "shipped_median": 1.1063,
+      "aa_median": 1.1325,
+      "shipped_sd": 0.4159,
+      "moved_sds": 0.063
+    },
+    "tv": {
+      "shipped_median": 6.1304,
+      "aa_median": 6.1305,
+      "shipped_sd": 0.665,
+      "moved_sds": 0.0
+    }
+  },
+  "criteria": {
+    "P1": true,
+    "P2": true,
+    "P3": true
+  }
+}

@@ -773,6 +773,20 @@ Answer: an object ([schema](schemas/get_experiment.json)). Seen in: `get_experim
 | `design.rope` | number | yes | The smallest change that counts as an effect (the region of practical equivalence's half-width). |
 | `design.decision_threshold` | number | yes | The posterior probability needed to call an effect. |
 | `design.verdict` | string | yes | Whether the test is likely to give a clear answer, in words. |
+| `design.aa_period` | object | yes | The A/A period before the test: every group runs unchanged, to check the set-up and the data feed. |
+| `design.aa_period.weeks` | number | yes | Its length: 2 weeks, or 4 when the design has a weak point. |
+| `design.aa_period.status` | string | yes | recommended (the design has a weak point) or optional. |
+| `design.aa_period.reason` | string | yes | Why it is recommended or optional, in words. |
+| `design.aa_period.start_date` | string | yes | Its first week: the week after the data. |
+| `design.aa_period.end_date` | string | yes | Its last week; the planned test starts the week after. |
+| `design.aa_period.pre_weeks` | number | yes | The weeks before each window its gap is measured against. |
+| `design.aa_period.seed` | number | yes | The seed of the range's simulation; the A/A read uses the same one. |
+| `design.aa_period.n_sims` | number | yes | The simulation's draws; the A/A read uses the same number. |
+| `design.aa_period.range` | array | yes | The range the treated regions' gap to the control regions should stay in (share of their usual level), from past windows of the same length; null for a 2x2 test. |
+| `design.aa_period.ranges` | object | yes | Per changed group, the range its gap to the unchanged group should stay in, lower and upper share (null when the placebo windows couldn't be built). |
+| `design.aa_period.note` | string | yes | What to do and what it checks, in words. |
+| `design.weeks` | number | yes | The weeks spend was designed to change. |
+| `design.measured_weeks` | number | yes | The weeks the test was designed to measure, cool-down included; a shorter read gets an early-read warning. |
 
 ## `design_experiment`
 
@@ -934,6 +948,18 @@ Answer: an object ([schema](schemas/design_experiment.json)). Seen in: `design_e
 | `other_tests.in_placebo_weeks` | array | yes | Tests inside the placebo windows. |
 | `other_tests.windows_compared_with_test_weeks` | number | yes | Placebo windows whose 26 weeks before overlap another test. |
 | `other_tests.in_matching_weeks` | array | yes | Tests inside the weeks used to match geos. |
+| `aa_period` | object | yes | The A/A period before the test: every group runs unchanged, to check the set-up and the data feed. |
+| `aa_period.weeks` | number | yes | Its length: 2 weeks, or 4 when the design has a weak point. |
+| `aa_period.status` | string | yes | recommended (the design has a weak point) or optional. |
+| `aa_period.reason` | string | yes | Why it is recommended or optional, in words. |
+| `aa_period.start_date` | string | yes | Its first week: the week after the data. |
+| `aa_period.end_date` | string | yes | Its last week; the planned test starts the week after. |
+| `aa_period.pre_weeks` | number | yes | The weeks before each window its gap is measured against. |
+| `aa_period.seed` | number | yes | The seed of the range's simulation; the A/A read uses the same one. |
+| `aa_period.n_sims` | number | yes | The simulation's draws; the A/A read uses the same number. |
+| `aa_period.range` | array | yes | The range the treated regions' gap to the control regions should stay in (share of their usual level), from past windows of the same length; null for a 2x2 test. |
+| `aa_period.ranges` | object | yes | Per changed group, the range its gap to the unchanged group should stay in, lower and upper share (null when the placebo windows couldn't be built). |
+| `aa_period.note` | string | yes | What to do and what it checks, in words. |
 | `anomaly_check` | object | yes | Whether the weeks were checked for anomalies. |
 | `anomaly_check.ran` | boolean | yes | True when the anomaly check ran. |
 | `anomaly_check.reason` | string | yes | Why it didn't run. |
@@ -1006,15 +1032,39 @@ Answer: an object ([schema](schemas/recommend_next_measurement.json)). Seen in: 
 
 Analyse a registered test once its weeks are in the geo data (by default its measured weeks, cool-down included), with PyFixest (difference in differences, cluster-robust by geo) and CausalPy (Bayesian synthetic control), and say whether they agree. With `register`, the result becomes a new revision of the test, which every engine's calibration then uses (unless the methods disagree). Calibration needs both methods: a result from one method alone is returned as a readout, never registered, with a `calibration` note saying why (using it anyway is a manual decision). Needs the optional extras rapid-mmm[pyfixest] and rapid-mmm[causalpy] (or RAPID_MMM_PYFIXEST_PYTHON / RAPID_MMM_CAUSALPY_PYTHON); CausalPy takes minutes. PyFixest needs at least two geos in every group (its CRV3 errors leave one geo out at a time), so a test with one treated geo is read by the placebo readout (placebo_did: the same difference in differences, its interval from placebo assignments over the untreated geos and past windows clear of other registered tests) and CausalPy, and `unavailable` says why PyFixest didn't run. If one method fails, the other still runs; if neither can, the error gives both reasons.
 
-Answer: an object ([schema](schemas/analyze_experiment.json)). Seen in: `analyze_experiment(experiment_id="planned-tv", start_date="2025-06-02", end_date="2025-07-21", methods=["pyfixest"])`.
+Answer: an object ([schema](schemas/analyze_experiment.json)). Seen in: `analyze_experiment(experiment_id="planned-tv", aa="read", start_date="2025-05-19", end_date="2025-05-26")` for the A/A read, with two past weeks standing in for the A/A weeks; `analyze_experiment(experiment_id="planned-tv", start_date="2025-06-02", end_date="2025-07-21", methods=["pyfixest"])`; `analyze_experiment(experiment_id="planned-tv", start_date="2025-06-02", end_date="2025-06-30", methods=["pyfixest"])` as an early read, 5 of the 8 weeks.
 
 Checked against a real answer only where the pyfixest extra is installed; elsewhere the test keeps the committed schema.
 
 | Field | Type | Always present | Meaning |
 |---|---|---|---|
-| `sample_note` | string | no | Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on. |
 | `experiment_id` | string | yes | The test's id. |
-| `methods` | object | yes | Per analysis method that ran, its estimate of the test's effect. |
+| `aa_check` | object | no | With aa: the A/A check saved on the test's record (passed, failed or skipped). Nothing calibrates or grades on it. |
+| `aa_check.status` | string | yes | passed, failed or skipped. |
+| `aa_check.start_date` | string | yes | The first day of the test, YYYY-MM-DD. |
+| `aa_check.end_date` | string | yes | The last day of the test, YYYY-MM-DD. |
+| `aa_check.weeks` | number | yes | The A/A weeks read. |
+| `aa_check.alarm` | number | yes | The false-alarm rate each comparison is held to: 5%, or 5% ÷ 3 per changed group of a 2x2 test. |
+| `aa_check.pairs` | array | yes | Per comparison (treated against control, or each changed group against the unchanged one), its read. |
+| `aa_check.pairs[].group` | string | yes | The group compared: treatment, or a 2x2 test's changed group. |
+| `aa_check.pairs[].gap` | number | yes | Its gap to the comparison group over the A/A weeks, as a share of its usual level. |
+| `aa_check.pairs[].range` | array | yes | The range the gap should stay in, from past windows of the same length when nothing changed. |
+| `aa_check.pairs[].p_two_sided` | number | yes | How often past windows give a gap at least this far out, either way. |
+| `aa_check.pairs[].inside` | boolean | yes | True when the gap is inside the range. |
+| `aa_check.pairs[].windows` | number | yes | The past windows the range is built from. |
+| `aa_check.pairs[].effective_windows` | number | yes | How many independent placebo windows the false positive rate rests on. |
+| `aa_check.problems` | array | yes | Data problems that fail the check whatever the gap: a region with no outcome in a week, or the same outcome every week. |
+| `aa_check.note` | string | yes | The check's result in words, and what to do if it failed. |
+| `aa_check.gap` | number | yes | For a two-group test, its one pair's gap. |
+| `aa_check.range` | array | yes | For a two-group test, its one pair's range. |
+| `aa_check.p_two_sided` | number | yes | For a two-group test, its one pair's p_two_sided. |
+| `aa_check.windows` | number | yes | For a two-group test, its one pair's windows. |
+| `aa_check.effective_windows` | number | yes | How many independent placebo windows the false positive rate rests on. |
+| `registered` | object or null | yes | The registry revision saved (null when the result is a readout only). |
+| `registered.id` | string | yes | The test's id. |
+| `registered.revision` | number | yes | The record's revision number in the registry (1 is the first). |
+| `sample_note` | string | no | Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on. |
+| `methods` | object | no | Per analysis method that ran, its estimate of the test's effect. |
 | `methods{method}.method` | string | yes | The method: pyfixest (difference in differences), placebo_did (one treated geo) or causalpy (synthetic control). |
 | `methods{method}.library` | string | yes | The library and its version. |
 | `methods{method}.measures` | string | yes | What the estimate measures: lift, or for a factorial test the interaction. |
@@ -1027,12 +1077,16 @@ Checked against a real answer only where the pyfixest extra is installed; elsewh
 | `methods{method}.inference` | string | yes | How the standard error was computed, in words. |
 | `methods{method}.weeks` | number | yes | The measured weeks. |
 | `methods{method}.pre_weeks` | number | yes | The weeks before the test the method compares with. |
-| `unavailable` | object | yes | Per method that couldn't run, the reason. |
-| `verdict` | string | yes | Whether the methods agree: agree, disagree or single_method. |
-| `summary` | string | yes | The result in one sentence. |
-| `measures` | string | yes | What the result measures: lift, or for a factorial test the interaction. |
-| `registered` | object or null | yes | The registry revision saved (null when the result is a readout only). |
-| `calibration` | string | yes | Why the result wasn't registered for calibration (when it wasn't). |
+| `unavailable` | object | no | Per method that couldn't run, the reason. |
+| `verdict` | string | no | Whether the methods agree: agree, disagree or single_method. |
+| `summary` | string | no | The result in one sentence. |
+| `measures` | string | no | What the result measures: lift, or for a factorial test the interaction. |
+| `calibration` | string | no | Why the result wasn't registered for calibration (when it wasn't). |
+| `early_read` | object | no | When the read covers fewer weeks than the test was designed for: the early-read warning, also at the start of the summary. |
+| `early_read.weeks_read` | number | yes | The weeks the read covers. |
+| `early_read.weeks_designed` | number | yes | The weeks the design measured (or the record planned). |
+| `early_read.assurance_designed` | number | yes | The design's chance of a clear answer, worked out for its own length (null when the record has none). |
+| `early_read.note` | string | yes | The warning in words, with the read's own interval. |
 
 ## `get_run_history`
 

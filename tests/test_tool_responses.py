@@ -111,3 +111,31 @@ def test_every_tool_was_called_or_says_why_not(generated):
     assert set(skipped) <= {"analyze_experiment"}
     for why in skipped.values():
         assert "pyfixest" in why
+
+
+def test_the_aa_read_is_called_everywhere_and_fits_the_schema(generated):
+    """analyze_experiment(aa="read") needs no extra, so it runs in every
+    environment, CI included, and its answer must fit the committed schema,
+    which lists the A/A check and the early-read warning."""
+    from jsonschema import Draft202012Validator
+    gen, answers, _ = generated
+    aa = [c for c in answers if c.tool == "analyze_experiment" and c.args.get("aa") == "read"]
+    assert len(aa) == 1 and not aa[0].skipped
+    answer = aa[0].answer
+    assert answer["aa_check"]["status"] in ("passed", "failed")
+    assert answer["registered"]["revision"] >= 2
+    schema = _committed_schema("analyze_experiment")
+    assert {"aa_check", "early_read"} <= set(schema["properties"])
+    assert {"pairs", "problems", "note", "alarm"} <= set(schema["properties"]["aa_check"]["properties"])
+    assert list(Draft202012Validator(gen.strict(schema)).iter_errors(answer)) == []
+
+
+def test_the_early_read_answer_carries_its_warning(generated):
+    gen, answers, _ = generated
+    early = next(c for c in answers if c.tool == "analyze_experiment"
+                 and c.args.get("end_date") == "2025-06-30")
+    if early.skipped:
+        pytest.skip("could not import 'pyfixest': the early read runs where its extra is installed")
+    got = early.answer["early_read"]
+    assert (got["weeks_read"], got["weeks_designed"]) == (5, 8)
+    assert early.answer["summary"].startswith(got["note"])

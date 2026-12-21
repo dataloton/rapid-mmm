@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/run_budget_scenario.json",
+  "title": "run_budget_scenario response",
+  "description": "Predict incremental outcome for a new spend per channel.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "model": {
+      "type": "string",
+      "description": "The model's name as loaded (its key in models.json, or the server's default name)."
+    },
+    "every_model": {
+      "type": "object",
+      "description": "The same plan run on every loaded model, with whether they agree.",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "description": "Whether the models agree on the plan: agree, disagree, not clear, one model only, no change, not comparable or no model to rely on."
+        },
+        "text": {
+          "type": "string",
+          "description": "The models' verdict in one sentence."
+        },
+        "models": {
+          "type": "array",
+          "description": "One row per model that answered.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "model": {
+                "type": "string",
+                "description": "The model's name."
+              },
+              "health_verdict": {
+                "type": "string",
+                "description": "The model's health: Healthy, Usable with caution, Not reliable or Unknown."
+              },
+              "spend_change": {
+                "type": "number",
+                "description": "The plan's change in total spend for this model."
+              },
+              "total_change": {
+                "type": "number",
+                "description": "The change in total outcome against the current plan."
+              },
+              "total_change_ci": {
+                "type": "array",
+                "description": "The interval for total_change.",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "probability_change_positive": {
+                "type": "number",
+                "description": "The share of draws in which total_change is above zero."
+              },
+              "net_change": {
+                "type": "number",
+                "description": "The outcome change minus the spend change."
+              },
+              "net_change_ci": {
+                "type": "array",
+                "description": "The interval for net_change.",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "probability_net_positive": {
+                "type": "number",
+                "description": "The share of draws in which net_change is above zero."
+              },
+              "range_is": {
+                "type": "string",
+                "description": "What this model's range is: a credible interval or a range across models."
+              }
+            },
+            "required": [
+              "model",
+              "health_verdict",
+              "spend_change",
+              "total_change",
+              "total_change_ci",
+              "probability_change_positive",
+              "net_change",
+              "net_change_ci",
+              "probability_net_positive",
+              "range_is"
+            ]
+          }
+        },
+        "not_counted": {
+          "type": "object",
+          "description": "Models left out of the comparison, with the reason for each."
+        }
+      },
+      "required": [
+        "verdict",
+        "text",
+        "models",
+        "not_counted"
+      ]
+    },
+    "currency": {
+      "type": "string",
+      "description": "The currency money is reported in."
+    },
+    "total_current_spend": {
+      "type": "number",
+      "description": "Total spend in the current plan."
+    },
+    "total_scenario_spend": {
+      "type": "number",
+      "description": "Total spend in the scenario."
+    },
+    "total_current_incremental_outcome": {
+      "type": "number",
+      "description": "Total incremental outcome at current spend."
+    },
+    "total_scenario_incremental_outcome": {
+      "type": "number",
+      "description": "Total incremental outcome at the scenario's spend."
+    },
+    "total_change": {
+      "type": "number",
+      "description": "The change in total outcome against the current plan."
+    },
+    "scenario_roi": {
+      "type": "number",
+      "description": "Total incremental outcome per unit of spend in the scenario."
+    },
+    "channels": {
+      "type": "array",
+      "description": "One row per channel: current and scenario spend and outcome.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "current_spend": {
+            "type": "number",
+            "description": "The channel's spend in the current plan."
+          },
+          "scenario_spend": {
+            "type": "number",
+            "description": "The channel's spend in the scenario."
+          },
+          "current_incremental_outcome": {
+            "type": "number",
+            "description": "The channel's incremental outcome at current spend."
+          },
+          "scenario_incremental_outcome": {
+            "type": "number",
+            "description": "The channel's incremental outcome at the scenario's spend."
+          },
+          "change": {
+            "type": "number",
+            "description": "The change in the channel's incremental outcome."
+          },
+          "change_ci": {
+            "type": "array",
+            "description": "The interval for change.",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "channel",
+          "current_spend",
+          "scenario_spend",
+          "current_incremental_outcome",
+          "scenario_incremental_outcome",
+          "change",
+          "change_ci"
+        ]
+      }
+    },
+    "total_change_ci": {
+      "type": "array",
+      "description": "The interval for total_change.",
+      "items": {
+        "type": "number"
+      }
+    },
+    "probability_change_positive": {
+      "type": "number",
+      "description": "The share of draws in which total_change is above zero."
+    },
+    "spend_change": {
+      "type": "number",
+      "description": "The change in total spend."
+    },
+    "net_change": {
+      "type": "number",
+      "description": "The outcome change minus the spend change."
+    },
+    "net_change_ci": {
+      "type": "array",
+      "description": "The interval for net_change.",
+      "items": {
+        "type": "number"
+      }
+    },
+    "probability_net_positive": {
+      "type": "number",
+      "description": "The share of draws in which net_change is above zero."
+    },
+    "ci_level": {
+      "type": "number",
+      "description": "The level of every interval in the answer, such as 0.9 for 90%."
+    },
+    "uncertainty": {
+      "type": "string",
+      "description": "What the intervals are, in words (credible intervals from posterior draws, or a range across models)."
+    },
+    "note": {
+      "type": "string",
+      "description": "How the answer was computed, and its limits."
+    }
+  },
+  "required": [
+    "model",
+    "every_model",
+    "currency",
+    "total_current_spend",
+    "total_scenario_spend",
+    "total_current_incremental_outcome",
+    "total_scenario_incremental_outcome",
+    "total_change",
+    "scenario_roi",
+    "channels",
+    "total_change_ci",
+    "probability_change_positive",
+    "spend_change",
+    "net_change",
+    "net_change_ci",
+    "probability_net_positive",
+    "ci_level",
+    "uncertainty",
+    "note"
+  ]
+}

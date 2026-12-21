@@ -244,6 +244,10 @@ work: [Claude Desktop](docs/guides/claude-desktop.md) ·
 `rapid-mmm[diagnose]`, which adds the evidence grades and the data check
 to the server's tools.
 
+Building an app, dashboard or script on the server? Every tool's answer
+is documented field by field, with a JSON Schema per tool, in
+[tool responses](docs/tool_responses.md).
+
 ### Where Rapid MMM keeps your files
 
 Rapid MMM never writes inside its own installed package, which an

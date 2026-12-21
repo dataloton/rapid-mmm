@@ -1,0 +1,176 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_creative_effectiveness.json",
+  "title": "get_creative_effectiveness response",
+  "description": "How each creative performs against its channel (hb engine only).",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "model": {
+      "type": "string",
+      "description": "The model's name as loaded (its key in models.json, or the server's default name)."
+    },
+    "available": {
+      "type": "boolean",
+      "description": "False when the model has no creative-level results."
+    },
+    "note": {
+      "type": "string",
+      "description": "Why there are no creative results (when available is false)."
+    },
+    "channel": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The channel the answer is limited to (null: every channel)."
+    },
+    "currency": {
+      "type": "string",
+      "description": "The currency money is reported in."
+    },
+    "period": {
+      "type": "string",
+      "description": "The first and last week the totals cover, as YYYY-MM-DD/YYYY-MM-DD."
+    },
+    "creatives": {
+      "type": "array",
+      "description": "One row per creative.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "creative": {
+            "type": "string",
+            "description": "The creative's name."
+          },
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "estimated_from": {
+            "type": "string",
+            "description": "What the creative's estimate rests on, in words."
+          },
+          "flags": {
+            "type": "string",
+            "description": "Problems with the creative's estimate, in words (empty when none)."
+          },
+          "spend": {
+            "type": "number",
+            "description": "The creative's spend over the period."
+          },
+          "incremental_outcome": {
+            "type": "number",
+            "description": "The outcome the creative added."
+          },
+          "roi": {
+            "type": "number",
+            "description": "The creative's incremental outcome per unit of its spend."
+          },
+          "relative_effect": {
+            "type": "number",
+            "description": "The creative's effect per unit of spend against its channel's average creative (1 is average)."
+          },
+          "relative_effect_low": {
+            "type": "number",
+            "description": "The low end of relative_effect's interval."
+          },
+          "relative_effect_high": {
+            "type": "number",
+            "description": "The high end of relative_effect's interval."
+          },
+          "probability_above_channel": {
+            "type": "number",
+            "description": "The share of draws in which the creative beats its channel's average."
+          },
+          "reading": {
+            "type": "string",
+            "description": "What the estimate says, in words."
+          }
+        },
+        "required": [
+          "creative",
+          "channel",
+          "estimated_from",
+          "flags",
+          "spend",
+          "incremental_outcome",
+          "roi",
+          "relative_effect",
+          "relative_effect_low",
+          "relative_effect_high",
+          "probability_above_channel",
+          "reading"
+        ]
+      }
+    },
+    "attributes": {
+      "type": "array",
+      "description": "One row per creative attribute level, against its reference level.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "description": "The attribute, such as format or length."
+          },
+          "level": {
+            "type": "string",
+            "description": "The level compared."
+          },
+          "reference": {
+            "type": "string",
+            "description": "The level it is compared with."
+          },
+          "label": {
+            "type": "string",
+            "description": "The comparison in words."
+          },
+          "effect": {
+            "type": "number",
+            "description": "The level's effect against the reference, as a ratio (1 is no difference)."
+          },
+          "effect_low": {
+            "type": "number",
+            "description": "The low end of effect's interval."
+          },
+          "effect_high": {
+            "type": "number",
+            "description": "The high end of effect's interval."
+          },
+          "probability_above_1": {
+            "type": "number",
+            "description": "The share of draws in which the level beats the reference."
+          }
+        },
+        "required": [
+          "attribute",
+          "level",
+          "reference",
+          "label",
+          "effect",
+          "effect_low",
+          "effect_high",
+          "probability_above_1"
+        ]
+      }
+    },
+    "how_to_read": {
+      "type": "string",
+      "description": "How to read the creative figures, in words."
+    },
+    "flagged": {
+      "type": "array",
+      "description": "The creatives whose estimate has a problem.",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "available"
+  ]
+}

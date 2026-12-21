@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/diagnose_data.json",
+  "title": "diagnose_data response",
+  "description": "Is this data ready for a marketing mix model? Run before any fit.",
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "description": "Whether the data can be modelled: ready, ready with caution or not ready."
+    },
+    "summary": {
+      "type": "array",
+      "description": "The findings that decide the verdict, in words.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "description": "Each check's result.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "check": {
+            "type": "string",
+            "description": "The check's id, such as structure.cadence."
+          },
+          "status": {
+            "type": "string",
+            "description": "pass, warn, block or not applicable."
+          },
+          "finding": {
+            "type": "string",
+            "description": "The result in words."
+          },
+          "entries": {
+            "type": "array",
+            "description": "The rows, columns or weeks the finding is about."
+          },
+          "details": {
+            "type": "object",
+            "description": "The check's own figures; their fields vary by check."
+          }
+        },
+        "required": [
+          "check",
+          "status",
+          "finding",
+          "entries",
+          "details"
+        ]
+      }
+    },
+    "data": {
+      "type": "object",
+      "description": "What was checked.",
+      "properties": {
+        "config": {
+          "type": "string",
+          "description": "The fit config read, relative to the working folder when it is inside it."
+        },
+        "geos": {
+          "type": "number",
+          "description": "How many geos."
+        },
+        "weeks": {
+          "type": "number",
+          "description": "How many weeks."
+        },
+        "channels": {
+          "type": "array",
+          "description": "The media channels.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "controls": {
+          "type": "array",
+          "description": "The control columns.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "experiments": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The experiments file read (null: none)."
+        },
+        "readiness": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The readiness answers read (null: none)."
+        }
+      },
+      "required": [
+        "config",
+        "geos",
+        "weeks",
+        "channels",
+        "controls",
+        "experiments",
+        "readiness"
+      ]
+    }
+  },
+  "required": [
+    "verdict",
+    "summary",
+    "checks",
+    "data"
+  ]
+}

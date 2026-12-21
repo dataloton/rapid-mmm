@@ -14,6 +14,20 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Added
+
+- **Every tool's answer is documented, field by field.**
+  [docs/tool_responses.md](docs/tool_responses.md) gives each of the 20
+  tools' fields with their type, whether they are always present, and
+  what they mean, and [docs/schemas/](docs/schemas/) has a JSON Schema
+  per tool. An app built on the server read five field names wrong and
+  drew 0 when a field was missing; it can now read the documented names
+  and treat a missing field as missing. `scripts/tool_responses.py`
+  generates both from real answers on business F, and a test validates
+  every answer against its schema and fails when the committed files are
+  out of date. Names that differ between tools for the same thing are
+  listed on the page and kept as they are.
+
 ### Changed
 
 - **The optimiser keeps each channel within ±30% of its share of the

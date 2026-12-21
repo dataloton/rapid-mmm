@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/list_models.json",
+  "title": "list_models response",
+  "description": "The models loaded (name, kind, engine, period, channels, health verdict). kind is \"mmm\" for a marketing mix model; \"benchmark\" (a no-media forecast) and \"mta\" (multi-touch attribution) are evidence: listed, but not usable with channel, scenario or optimiser tools and never part of compare_models' verdicts. The first MMM is the default for every tool that takes `model`. With the bundled sample, the first entry carries `sample_note`: what the sample is and how far to trust it.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "properties": {
+      "sample_note": {
+        "type": "string",
+        "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+      },
+      "model": {
+        "type": "string",
+        "description": "The model's name, to pass as `model` to other tools."
+      },
+      "kind": {
+        "type": "string",
+        "description": "What kind of evidence it is: mmm, or mta for multi-touch attribution."
+      },
+      "default": {
+        "type": "boolean",
+        "description": "True for the model the tools use when no model is named."
+      },
+      "model_name": {
+        "type": "string",
+        "description": "The name the fit gave its export, which can differ from the loaded name."
+      },
+      "engine": {
+        "type": "string",
+        "description": "The engine and its version that fitted the model."
+      },
+      "outcome": {
+        "type": "string",
+        "description": "What the model explains, such as revenue or conversions."
+      },
+      "currency": {
+        "type": "string",
+        "description": "The currency money is reported in."
+      },
+      "period": {
+        "type": "string",
+        "description": "The first and last week the totals cover, as YYYY-MM-DD/YYYY-MM-DD."
+      },
+      "channels": {
+        "type": "array",
+        "description": "The model's channels.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "health_verdict": {
+        "type": "string",
+        "description": "The model's health: Healthy, Usable with caution, Not reliable or Unknown."
+      },
+      "posterior_draws": {
+        "type": "number",
+        "description": "How many draws the export holds (0 for a model with no posterior, such as Robyn)."
+      },
+      "uncertainty_kind": {
+        "type": "string",
+        "description": "posterior for Bayesian draws, model_selection for Robyn's spread across its kept models."
+      },
+      "calibrated_channels": {
+        "type": "array",
+        "description": "The channels an experiment calibrated."
+      },
+      "geos": {
+        "type": "array",
+        "description": "The model's geos, when it has regional results.",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    "required": [
+      "model",
+      "kind",
+      "default",
+      "model_name",
+      "engine",
+      "outcome",
+      "currency",
+      "period",
+      "channels",
+      "health_verdict",
+      "posterior_draws",
+      "uncertainty_kind",
+      "calibrated_channels"
+    ]
+  }
+}

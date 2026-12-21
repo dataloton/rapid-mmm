@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/list_experiments.json",
+  "title": "list_experiments response",
+  "description": "The experiment registry: every geo test registered, once each.",
+  "type": "object",
+  "properties": {
+    "registry": {
+      "type": "string",
+      "description": "The registry folder's full path."
+    },
+    "experiments": {
+      "type": "array",
+      "description": "One row per registered test, latest revision.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The test's id."
+          },
+          "revision": {
+            "type": "number",
+            "description": "The record's revision number in the registry (1 is the first)."
+          },
+          "design_type": {
+            "type": "string",
+            "description": "The test's design: go_dark, scale_up, creative_swap or factorial."
+          },
+          "start_date": {
+            "type": "string",
+            "description": "The first day of the test, YYYY-MM-DD."
+          },
+          "end_date": {
+            "type": "string",
+            "description": "The last day of the test, YYYY-MM-DD."
+          },
+          "weeks": {
+            "type": "number",
+            "description": "The test's length in weeks."
+          },
+          "source": {
+            "type": "string",
+            "description": "Where the record came from: planned, real or simulated."
+          },
+          "channel": {
+            "type": "string",
+            "description": "The media channel's name."
+          },
+          "geos": {
+            "type": "object",
+            "description": "How many geos are in each group.",
+            "properties": {
+              "treatment": {
+                "type": "number",
+                "description": "How many treated geos."
+              },
+              "control": {
+                "type": "number",
+                "description": "How many control geos."
+              }
+            },
+            "required": [
+              "treatment",
+              "control"
+            ]
+          },
+          "reliability": {
+            "type": "object",
+            "description": "The test's design check.",
+            "properties": {
+              "false_positive_rate": {
+                "type": "number",
+                "description": "How often a test with no true effect would still be called an effect (simulated)."
+              },
+              "assurance": {
+                "type": "number",
+                "description": "How often the test would detect the expected effect (simulated)."
+              }
+            },
+            "required": [
+              "false_positive_rate",
+              "assurance"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "design_type",
+          "start_date",
+          "end_date",
+          "weeks",
+          "source",
+          "channel",
+          "geos",
+          "reliability"
+        ]
+      }
+    },
+    "note": {
+      "type": "string",
+      "description": "How to read the lifts, in words."
+    }
+  },
+  "required": [
+    "registry",
+    "experiments",
+    "note"
+  ]
+}

@@ -1,0 +1,1047 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/design_experiment.json",
+  "title": "design_experiment response",
+  "description": "Propose a geo test and say how likely it is to give a clear answer.",
+  "type": "object",
+  "properties": {
+    "sample_note": {
+      "type": "string",
+      "description": "Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on."
+    },
+    "design_type": {
+      "type": "string",
+      "description": "The test's design: go_dark, scale_up, creative_swap or factorial."
+    },
+    "channel": {
+      "type": "string",
+      "description": "The media channel's name."
+    },
+    "channels": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "description": "For a factorial test, its two channels (null otherwise)."
+    },
+    "creatives": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "For a creative swap, the creatives swapped (null otherwise)."
+    },
+    "weeks": {
+      "type": "number",
+      "description": "The test's length in weeks."
+    },
+    "cooldown_weeks": {
+      "type": "number",
+      "description": "Weeks measured after the test, for carryover."
+    },
+    "measured_weeks": {
+      "type": "number",
+      "description": "Weeks measured in all: the test plus the cool-down."
+    },
+    "calendar": {
+      "type": "object",
+      "description": "The test's weeks, which of them are on air, and where that came from.",
+      "properties": {
+        "weeks": {
+          "type": "number",
+          "description": "The test's length in weeks."
+        },
+        "on_air_weeks": {
+          "type": "number",
+          "description": "How many test weeks the channel is on air."
+        },
+        "off_air_test_weeks": {
+          "type": "array",
+          "description": "The test weeks (counted from 0) when the channel is off air anyway."
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the on-air weeks came from: planned (given in the call) or assumed."
+        },
+        "history": {
+          "type": "object",
+          "description": "The channel's flighting in the data.",
+          "properties": {
+            "on_air_weeks": {
+              "type": "number",
+              "description": "Weeks the channel was on air in the data."
+            },
+            "weeks": {
+              "type": "number",
+              "description": "Weeks in the data."
+            },
+            "flights": {
+              "type": "number",
+              "description": "How many separate flights the channel ran."
+            },
+            "median_flight_weeks": {
+              "type": "number",
+              "description": "The median flight's length in weeks."
+            },
+            "longest_flight_weeks": {
+              "type": "number",
+              "description": "The longest flight's length in weeks."
+            }
+          },
+          "required": [
+            "on_air_weeks",
+            "weeks",
+            "flights",
+            "median_flight_weeks",
+            "longest_flight_weeks"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "description": "The calendar in words."
+        },
+        "spend_source": {
+          "type": "string",
+          "description": "Where the test weeks' spend came from, in words."
+        }
+      },
+      "required": [
+        "weeks",
+        "on_air_weeks",
+        "off_air_test_weeks",
+        "source",
+        "history",
+        "note",
+        "spend_source"
+      ]
+    },
+    "start_after": {
+      "type": "string",
+      "description": "The last week of data: the test starts after it."
+    },
+    "spend_change_pct": {
+      "type": "number",
+      "description": "The spend change in the treated geos as a share (-1 is going dark)."
+    },
+    "geos": {
+      "type": "object",
+      "description": "The geos in each group.",
+      "properties": {
+        "treatment": {
+          "type": "array",
+          "description": "The treated geos.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "control": {
+          "type": "array",
+          "description": "The control geos.",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "treatment",
+        "control"
+      ]
+    },
+    "excluded_geos": {
+      "type": "array",
+      "description": "Geos left out of the test, with the reason."
+    },
+    "matching": {
+      "type": "object",
+      "description": "How treated and control geos were paired.",
+      "properties": {
+        "pairs": {
+          "type": "array",
+          "description": "The matched pairs of geos, treated first.",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "quads": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "For a factorial test, the matched groups of four geos (null otherwise)."
+        },
+        "distance": {
+          "type": "string",
+          "description": "The distance the matching minimises, as a formula."
+        },
+        "rerandomisation": {
+          "type": "object",
+          "description": "How the assignment was re-drawn until the groups were balanced.",
+          "properties": {
+            "draws": {
+              "type": "number",
+              "description": "How many assignments were tried."
+            },
+            "seed": {
+              "type": "number",
+              "description": "The random seed of the assignment."
+            },
+            "rule": {
+              "type": "string",
+              "description": "The rule that picked the assignment, in words."
+            }
+          },
+          "required": [
+            "draws",
+            "seed",
+            "rule"
+          ]
+        }
+      },
+      "required": [
+        "pairs",
+        "quads",
+        "distance",
+        "rerandomisation"
+      ]
+    },
+    "balance": {
+      "type": "object",
+      "description": "How alike the groups were before the test.",
+      "properties": {
+        "against": {
+          "type": "string",
+          "description": "The group the others are compared with."
+        },
+        "groups": {
+          "type": "object",
+          "description": "Per group, its standardised differences from the comparison group.",
+          "properties": {
+            "treatment": {
+              "type": "object",
+              "description": "The treated group's differences from the control group.",
+              "properties": {
+                "level_smd": {
+                  "type": "number",
+                  "description": "Standardised difference in outcome level."
+                },
+                "trend_smd": {
+                  "type": "number",
+                  "description": "Standardised difference in outcome trend."
+                },
+                "series_correlation": {
+                  "type": "number",
+                  "description": "Correlation of the two groups' weekly outcome."
+                }
+              },
+              "required": [
+                "level_smd",
+                "trend_smd",
+                "series_correlation"
+              ]
+            }
+          },
+          "required": [
+            "treatment"
+          ]
+        },
+        "rating": {
+          "type": "string",
+          "description": "The balance in one word: good, acceptable or poor."
+        },
+        "warnings": {
+          "type": "array",
+          "description": "Problems with the balance, in words."
+        },
+        "rule": {
+          "type": "string",
+          "description": "The thresholds behind the rating, in words."
+        }
+      },
+      "required": [
+        "against",
+        "groups",
+        "rating",
+        "warnings",
+        "rule"
+      ]
+    },
+    "spend": {
+      "type": "object",
+      "description": "The spend the test changes, and what it rests on.",
+      "properties": {
+        "x": {
+          "type": "object",
+          "description": "Per treated geo, the spend over the test weeks before the change.",
+          "propertyNames": {
+            "description": "a geo name"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "delta_x": {
+          "type": "object",
+          "description": "Per treated geo, the change in spend (negative for a cut).",
+          "propertyNames": {
+            "description": "a geo name"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "on_air_weeks": {
+          "type": "number",
+          "description": "Weeks the channel was on air in the data."
+        },
+        "weeks_in_data": {
+          "type": "number",
+          "description": "Weeks in the data."
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the test's spend came from, in words."
+        },
+        "spend_level_vs_history": {
+          "type": "number",
+          "description": "The test's spend level against the channel's recent spend (1 is the same)."
+        },
+        "carryover": {
+          "type": "object",
+          "description": "Per model, its carryover (adstock) for the channel.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "convention": {
+                "type": "string",
+                "description": "The engine whose adstock convention the figures follow."
+              },
+              "decay_function": {
+                "type": "string",
+                "description": "The adstock's shape, such as geometric."
+              },
+              "parameter": {
+                "type": "string",
+                "description": "The engine's name for the decay parameter."
+              },
+              "decay_mean": {
+                "type": "number",
+                "description": "The decay parameter's mean."
+              },
+              "decay_ci90": {
+                "type": "array",
+                "description": "The decay parameter's 90% interval.",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "n_lags": {
+                "type": "number",
+                "description": "How many weeks the adstock runs."
+              },
+              "normalised": {
+                "type": "boolean",
+                "description": "True when the adstock weights sum to 1."
+              },
+              "point_estimate_only": {
+                "type": "boolean",
+                "description": "True when the model gives no draws of the decay."
+              },
+              "adstock_share_measured": {
+                "type": "number",
+                "description": "The share of the effect that lands inside the measured weeks."
+              },
+              "cooldown_for_90pct": {
+                "type": "number",
+                "description": "The cool-down weeks needed to measure 90% of the effect."
+              }
+            },
+            "required": [
+              "convention",
+              "decay_function",
+              "parameter",
+              "decay_mean",
+              "decay_ci90",
+              "n_lags",
+              "normalised",
+              "point_estimate_only",
+              "adstock_share_measured",
+              "cooldown_for_90pct"
+            ]
+          }
+        },
+        "measured_weeks": {
+          "type": "object",
+          "description": "The measured weeks, split into test and cool-down.",
+          "properties": {
+            "test": {
+              "type": "number",
+              "description": "Test weeks."
+            },
+            "cooldown": {
+              "type": "number",
+              "description": "Cool-down weeks."
+            },
+            "total": {
+              "type": "number",
+              "description": "Test and cool-down weeks together."
+            }
+          },
+          "required": [
+            "test",
+            "cooldown",
+            "total"
+          ]
+        },
+        "extrapolation_after_change": {
+          "type": "object",
+          "description": "Per model, whether the spend after the change is outside the range it saw.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "type": "string",
+                "description": "Whether the spend after the change is above or below the range the model saw."
+              },
+              "implied_mean_weekly_spend": {
+                "type": "number",
+                "description": "The average weekly spend the change implies."
+              },
+              "observed_weekly_range": {
+                "type": "array",
+                "description": "The lowest and highest on-air weekly spend in the training weeks.",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "note": {
+                "type": "string",
+                "description": "The extrapolation in words."
+              },
+              "range_from": {
+                "type": "string",
+                "description": "Where the observed range was read from."
+              }
+            },
+            "required": [
+              "direction",
+              "implied_mean_weekly_spend",
+              "observed_weekly_range",
+              "note",
+              "range_from"
+            ]
+          }
+        },
+        "scaling": {
+          "type": "object",
+          "description": "Per model, how the national effect was scaled to the treated geos.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string",
+                "description": "How the effect was scaled, in words."
+              },
+              "treated_share": {
+                "type": [
+                  "number",
+                  "null"
+                ],
+                "description": "The treated geos' share of the channel's spend (null for a geo-level model)."
+              },
+              "basis": {
+                "type": "string",
+                "description": "Whether the model is geo-level or national."
+              }
+            },
+            "required": [
+              "method",
+              "treated_share",
+              "basis"
+            ]
+          }
+        }
+      },
+      "required": [
+        "x",
+        "delta_x",
+        "on_air_weeks",
+        "weeks_in_data",
+        "source",
+        "spend_level_vs_history",
+        "measured_weeks"
+      ]
+    },
+    "expected_effect": {
+      "type": "object",
+      "description": "The outcome change each model expects from the test.",
+      "properties": {
+        "by_model": {
+          "type": "object",
+          "description": "Per model, its expected change in the treated geos over the measured weeks.",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "median": {
+                "type": "number",
+                "description": "The median of the draws."
+              },
+              "ci90": {
+                "type": "array",
+                "description": "The 90% interval of the draws.",
+                "items": {
+                  "type": "number"
+                }
+              },
+              "mean": {
+                "type": "number",
+                "description": "The mean of the draws."
+              }
+            },
+            "required": [
+              "median",
+              "ci90",
+              "mean"
+            ]
+          }
+        },
+        "pooled": {
+          "type": "object",
+          "description": "The expected change with every model's draws pooled, equal weight per model.",
+          "properties": {
+            "median": {
+              "type": "number",
+              "description": "The median of the draws."
+            },
+            "ci90": {
+              "type": "array",
+              "description": "The 90% interval of the draws.",
+              "items": {
+                "type": "number"
+              }
+            },
+            "mean": {
+              "type": "number",
+              "description": "The mean of the draws."
+            }
+          },
+          "required": [
+            "median",
+            "ci90",
+            "mean"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "description": "Where the expected effect came from, in words."
+        },
+        "measures": {
+          "type": "string",
+          "description": "What the expected effect measures, in words."
+        }
+      },
+      "required": [
+        "by_model",
+        "pooled",
+        "source",
+        "measures"
+      ]
+    },
+    "rope": {
+      "type": "number",
+      "description": "The smallest change that counts as an effect (the region of practical equivalence's half-width)."
+    },
+    "decision_threshold": {
+      "type": "number",
+      "description": "The posterior probability needed to call an effect."
+    },
+    "reliability": {
+      "type": "object",
+      "description": "The placebo check: how the test would behave on this data's history.",
+      "properties": {
+        "folds": {
+          "type": "array",
+          "description": "The placebo windows the check used.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "number",
+                "description": "The window's first week, counted from 0."
+              },
+              "estimate": {
+                "type": "number",
+                "description": "The placebo estimate in that window (no true effect)."
+              },
+              "sd": {
+                "type": "number",
+                "description": "The estimate's standard error."
+              },
+              "start_date": {
+                "type": "string",
+                "description": "The window's first week as a date."
+              }
+            },
+            "required": [
+              "start",
+              "estimate",
+              "sd",
+              "start_date"
+            ]
+          }
+        },
+        "strategy": {
+          "type": "string",
+          "description": "How windows were picked: all or random."
+        },
+        "n_folds": {
+          "type": "number",
+          "description": "How many windows were used."
+        },
+        "separate_windows": {
+          "type": "number",
+          "description": "How many non-overlapping windows the history holds."
+        },
+        "likelihood_weight": {
+          "type": "number",
+          "description": "The weight on each window, so overlapping windows count as the separate ones."
+        },
+        "null_model": {
+          "type": "object",
+          "description": "The placebo model of the test's error.",
+          "properties": {
+            "mu": {
+              "type": "object",
+              "description": "The placebo estimates' centre.",
+              "properties": {
+                "mean": {
+                  "type": "number",
+                  "description": "The mean of the draws."
+                },
+                "ci90": {
+                  "type": "array",
+                  "description": "The 90% interval of the draws.",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "mean",
+                "ci90"
+              ]
+            },
+            "tau": {
+              "type": "object",
+              "description": "The placebo estimates' spread beyond their standard errors.",
+              "properties": {
+                "mean": {
+                  "type": "number",
+                  "description": "The mean of the draws."
+                },
+                "ci90": {
+                  "type": "array",
+                  "description": "The 90% interval of the draws.",
+                  "items": {
+                    "type": "number"
+                  }
+                }
+              },
+              "required": [
+                "mean",
+                "ci90"
+              ]
+            },
+            "prior_scale": {
+              "type": "number",
+              "description": "The scale of the null model's priors."
+            }
+          },
+          "required": [
+            "mu",
+            "tau",
+            "prior_scale"
+          ]
+        },
+        "rope": {
+          "type": "number",
+          "description": "The smallest change that counts as an effect."
+        },
+        "threshold": {
+          "type": "number",
+          "description": "The posterior probability needed to call an effect."
+        },
+        "operating_characteristics": {
+          "type": "object",
+          "description": "How the test behaves in simulation.",
+          "properties": {
+            "false_positive_rate": {
+              "type": "number",
+              "description": "How often a test with no true effect would still be called an effect (simulated)."
+            },
+            "assurance": {
+              "type": "number",
+              "description": "How often the test would detect the expected effect (simulated)."
+            },
+            "assurance_right_sign": {
+              "type": "number",
+              "description": "How often the test would detect the expected effect with the right sign (simulated)."
+            },
+            "null_indeterminacy": {
+              "type": "number",
+              "description": "How often a test with no true effect would end undecided (simulated)."
+            },
+            "alternative_indeterminacy": {
+              "type": "number",
+              "description": "How often a test with the expected effect would end undecided (simulated)."
+            },
+            "null_correctly_null": {
+              "type": "number",
+              "description": "How often a test with no true effect would be called no effect (simulated)."
+            },
+            "alternative_called_null": {
+              "type": "number",
+              "description": "How often a test with the expected effect would wrongly be called no effect (simulated)."
+            },
+            "simulations": {
+              "type": "number",
+              "description": "How many simulated tests with no true effect the rates rest on."
+            },
+            "alternative_simulations": {
+              "type": "number",
+              "description": "How many simulated tests with the expected effect the rates rest on."
+            },
+            "center_noise": {
+              "type": "boolean",
+              "description": "True when each simulated test's centre had sampling noise added."
+            }
+          },
+          "required": [
+            "false_positive_rate",
+            "assurance",
+            "assurance_right_sign",
+            "null_indeterminacy",
+            "alternative_indeterminacy",
+            "null_correctly_null",
+            "alternative_called_null",
+            "simulations",
+            "alternative_simulations",
+            "center_noise"
+          ]
+        },
+        "estimator": {
+          "type": "string",
+          "description": "The estimator the check simulated, in words."
+        },
+        "placebo_windows": {
+          "type": "number",
+          "description": "How many placebo windows were used."
+        },
+        "fold_strategy": {
+          "type": "string",
+          "description": "How windows were picked: all or random."
+        },
+        "effective_windows": {
+          "type": "number",
+          "description": "How many independent placebo windows the false positive rate rests on."
+        },
+        "fpr_can_tell_target": {
+          "type": "boolean",
+          "description": "False when the windows are too few to tell a 5% false positive rate from 10%."
+        },
+        "fpr_note": {
+          "type": "string",
+          "description": "What the false positive rate rests on, in words."
+        },
+        "null_predictive_sd": {
+          "type": "number",
+          "description": "The standard deviation of a placebo estimate under the null model."
+        },
+        "median_fold_sd": {
+          "type": "number",
+          "description": "The median window's standard error."
+        },
+        "caveat": {
+          "type": "string",
+          "description": "The check's limits, in words."
+        },
+        "assurance_by_effect": {
+          "type": "array",
+          "description": "How often the test detects effects of different sizes.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "effect_quantile": {
+                "type": "number",
+                "description": "The quantile of the expected effect."
+              },
+              "effect": {
+                "type": "number",
+                "description": "The effect at that quantile."
+              },
+              "detection_right_sign": {
+                "type": "number",
+                "description": "How often an effect that size is detected with the right sign."
+              }
+            },
+            "required": [
+              "effect_quantile",
+              "effect",
+              "detection_right_sign"
+            ]
+          }
+        },
+        "separation": {
+          "type": "object",
+          "description": "Per pair of models, how well the test would tell them apart (0 to 1).",
+          "propertyNames": {
+            "description": "a model pair name"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        }
+      },
+      "required": [
+        "folds",
+        "strategy",
+        "n_folds",
+        "separate_windows",
+        "likelihood_weight",
+        "null_model",
+        "rope",
+        "threshold",
+        "operating_characteristics",
+        "estimator",
+        "placebo_windows",
+        "fold_strategy",
+        "effective_windows",
+        "fpr_can_tell_target",
+        "fpr_note",
+        "null_predictive_sd",
+        "median_fold_sd",
+        "caveat",
+        "assurance_by_effect",
+        "separation"
+      ]
+    },
+    "cost": {
+      "type": "object",
+      "description": "What the test costs.",
+      "properties": {
+        "spend_change": {
+          "type": "number",
+          "description": "The change in spend over the test."
+        },
+        "expected_outcome_change": {
+          "type": "number",
+          "description": "The expected change in outcome over the test."
+        },
+        "net": {
+          "type": "number",
+          "description": "The outcome change minus the spend change."
+        },
+        "text": {
+          "type": "string",
+          "description": "The cost in words."
+        }
+      },
+      "required": [
+        "spend_change",
+        "expected_outcome_change",
+        "net",
+        "text"
+      ]
+    },
+    "verdict": {
+      "type": "string",
+      "description": "Whether the test is likely to give a clear answer, in words."
+    },
+    "summary": {
+      "type": "string",
+      "description": "The proposed test in one paragraph."
+    },
+    "suggestions": {
+      "type": "array",
+      "description": "Changes that would make the test more likely to answer, in words."
+    },
+    "assumptions": {
+      "type": "array",
+      "description": "What the design assumes, in words.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "description": "Problems with the design, in words.",
+      "items": {
+        "type": "string"
+      }
+    },
+    "anomalies_in_design": {
+      "type": "array",
+      "description": "Anomaly weeks inside the weeks the design leans on."
+    },
+    "models_left_out": {
+      "type": "object",
+      "description": "Models left out of the design, with the reason for each."
+    },
+    "other_tests": {
+      "type": "object",
+      "description": "Other registered tests in the weeks the design leans on.",
+      "properties": {
+        "checked": {
+          "type": "boolean",
+          "description": "True when the registry was checked."
+        },
+        "in_placebo_weeks": {
+          "type": "array",
+          "description": "Tests inside the placebo windows."
+        },
+        "windows_compared_with_test_weeks": {
+          "type": "number",
+          "description": "Placebo windows whose 26 weeks before overlap another test."
+        },
+        "in_matching_weeks": {
+          "type": "array",
+          "description": "Tests inside the weeks used to match geos."
+        }
+      },
+      "required": [
+        "checked",
+        "in_placebo_weeks",
+        "windows_compared_with_test_weeks",
+        "in_matching_weeks"
+      ]
+    },
+    "anomaly_check": {
+      "type": "object",
+      "description": "Whether the weeks were checked for anomalies.",
+      "properties": {
+        "ran": {
+          "type": "boolean",
+          "description": "True when the anomaly check ran."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Why it didn't run."
+        }
+      },
+      "required": [
+        "ran",
+        "reason"
+      ]
+    },
+    "registered": {
+      "type": "object",
+      "description": "The registry record saved (when register_as was given).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The test's id."
+        },
+        "revision": {
+          "type": "number",
+          "description": "The record's revision number in the registry (1 is the first)."
+        },
+        "start_date": {
+          "type": "string",
+          "description": "The first day of the test, YYYY-MM-DD."
+        },
+        "end_date": {
+          "type": "string",
+          "description": "The last day of the test, YYYY-MM-DD."
+        },
+        "registry": {
+          "type": "string",
+          "description": "The registry folder's full path."
+        },
+        "note": {
+          "type": "string",
+          "description": "Where the record was saved, in words."
+        }
+      },
+      "required": [
+        "id",
+        "revision",
+        "start_date",
+        "end_date",
+        "registry",
+        "note"
+      ]
+    },
+    "spend_change": {
+      "type": "object",
+      "description": "The spend change as given and as read.",
+      "properties": {
+        "given": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "The value as given in the call (null when it wasn't given)."
+        },
+        "share": {
+          "type": "number",
+          "description": "The value read as a share (0.3 means 30%)."
+        },
+        "read_as": {
+          "type": "string",
+          "description": "How the given value was read, in words."
+        }
+      },
+      "required": [
+        "given",
+        "share",
+        "read_as"
+      ]
+    }
+  },
+  "required": [
+    "design_type",
+    "channel",
+    "channels",
+    "creatives",
+    "weeks",
+    "cooldown_weeks",
+    "measured_weeks",
+    "calendar",
+    "start_after",
+    "spend_change_pct",
+    "geos",
+    "excluded_geos",
+    "matching",
+    "balance",
+    "spend",
+    "expected_effect",
+    "rope",
+    "decision_threshold",
+    "reliability",
+    "cost",
+    "verdict",
+    "summary",
+    "suggestions",
+    "assumptions",
+    "warnings",
+    "anomalies_in_design",
+    "models_left_out",
+    "other_tests",
+    "anomaly_check",
+    "spend_change"
+  ]
+}

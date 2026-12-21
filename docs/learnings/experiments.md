@@ -1224,3 +1224,35 @@ treated regions' spend, which is the only alternative. The note lets the
 reader weigh it.
 
 Tests: `tests/test_calibration_inputs.py::test_running_out_of_on_air_weeks_is_said_plainly`.
+
+## A seasonal channel moved in time stays seasonal
+
+For the model's A/A-style placebo check I planned a fake channel made from
+a real channel's spend moved half the series later, checked to correlate
+at most 0.1 with every column the model uses. On business F that passed
+(TV, 78 weeks, |r| 0.073). On D and E it couldn't: moving a seasonal
+series changes the phase of its season, not its power, so it always lines
+up with the yearly sine or cosine. TV's best shift still gave 0.29 on D
+and 0.20 on E, and no channel passed on E at any shift.
+
+Shuffling 4-week blocks, a separate seeded shuffle in each region, breaks
+the season and keeps flights within a block: D passed at seed 0 (0.049)
+and F at seed 0 (0.085). E's bound needed raising before any fit. With 4
+regions × 39 blocks, chance correlations alone are about 2 / sqrt(156) =
+0.16, so a bound of 0.1 asks for luck (10 seeds gave 0.12–0.26).
+
+Rule: check a constructed placebo against the season before relying on
+it, and set its bound from the sample size, not a round number.
+
+## The A/A weeks come before the test's own weeks
+
+The design's A/A period started the week after the data, and so did the
+planned record's test window. Reading the A/A by default would have read
+the test's first weeks, and the test's window would have held the
+unchanged A/A weeks, diluting the lift. The code review found it; no test
+had, because each test checked its own half. `plan_record` now starts the
+test after `aa_period.end_date`, and `tests/test_experiments.py` checks
+the dates against the A/A weeks.
+
+Rule: when a new step puts weeks before another, test both dates in one
+assertion.

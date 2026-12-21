@@ -439,3 +439,24 @@ four Ubuntu jobs, for two reasons:
 Before pushing a new test, look for shell quoting, path separators,
 `os.name` skips and text encodings, and run it on Linux. Ubuntu under WSL
 with `.[dev,report]` reproduced the CI failure exactly.
+
+## A schema built from some of a tool's calls drops the others' fields
+
+*2026-12-21 · v0.12.1*
+
+`scripts/tool_responses.py` builds each tool's JSON Schema from the answers
+it sees. analyze_experiment used to have one call, which needs pyfixest, so
+CI (no pyfixest) skipped it and kept the committed schema. In 0.12.1 I added
+an A/A read, which needs no extra, and an early read, which does. Without
+pyfixest the script would have seen only the A/A answer and written a schema
+with no `methods`, `verdict` or `early_read`: the "docs are current" test
+fails in CI, and a local run there would publish the short schema.
+
+Now a tool with any skipped call keeps its committed schema, exactly as a
+tool with no answer does, and the answers that did run are still validated
+against it (strict). Its meanings are left out of the stale-meaning check
+for that run. The full schema is generated where every extra is installed:
+`.venv-pymc` has pyfixest, and its run reproduces the committed files.
+`tests/test_tool_responses.py` checks that the A/A read runs without any
+extra and fits the committed schema, and that the early read carries its
+warning where pyfixest is installed.

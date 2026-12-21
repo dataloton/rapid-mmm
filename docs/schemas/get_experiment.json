@@ -443,6 +443,89 @@
         "verdict": {
           "type": "string",
           "description": "Whether the test is likely to give a clear answer, in words."
+        },
+        "aa_period": {
+          "type": "object",
+          "description": "The A/A period before the test: every group runs unchanged, to check the set-up and the data feed.",
+          "properties": {
+            "weeks": {
+              "type": "number",
+              "description": "Its length: 2 weeks, or 4 when the design has a weak point."
+            },
+            "status": {
+              "type": "string",
+              "description": "recommended (the design has a weak point) or optional."
+            },
+            "reason": {
+              "type": "string",
+              "description": "Why it is recommended or optional, in words."
+            },
+            "start_date": {
+              "type": "string",
+              "description": "Its first week: the week after the data."
+            },
+            "end_date": {
+              "type": "string",
+              "description": "Its last week; the planned test starts the week after."
+            },
+            "pre_weeks": {
+              "type": "number",
+              "description": "The weeks before each window its gap is measured against."
+            },
+            "seed": {
+              "type": "number",
+              "description": "The seed of the range's simulation; the A/A read uses the same one."
+            },
+            "n_sims": {
+              "type": "number",
+              "description": "The simulation's draws; the A/A read uses the same number."
+            },
+            "range": {
+              "type": "array",
+              "description": "The range the treated regions' gap to the control regions should stay in (share of their usual level), from past windows of the same length; null for a 2x2 test.",
+              "items": {
+                "type": "number"
+              }
+            },
+            "ranges": {
+              "type": "object",
+              "description": "Per changed group, the range its gap to the unchanged group should stay in, lower and upper share (null when the placebo windows couldn't be built).",
+              "propertyNames": {
+                "description": "a group name"
+              },
+              "additionalProperties": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            },
+            "note": {
+              "type": "string",
+              "description": "What to do and what it checks, in words."
+            }
+          },
+          "required": [
+            "weeks",
+            "status",
+            "reason",
+            "start_date",
+            "end_date",
+            "pre_weeks",
+            "seed",
+            "n_sims",
+            "range",
+            "ranges",
+            "note"
+          ]
+        },
+        "weeks": {
+          "type": "number",
+          "description": "The weeks spend was designed to change."
+        },
+        "measured_weeks": {
+          "type": "number",
+          "description": "The weeks the test was designed to measure, cool-down included; a shorter read gets an early-read warning."
         }
       },
       "required": [
@@ -451,7 +534,10 @@
         "expected_effect",
         "rope",
         "decision_threshold",
-        "verdict"
+        "verdict",
+        "aa_period",
+        "weeks",
+        "measured_weeks"
       ]
     }
   },

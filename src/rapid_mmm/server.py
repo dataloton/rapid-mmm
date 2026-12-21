@@ -627,7 +627,8 @@ def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
 @tool()
 def analyze_experiment(experiment_id: str, start_date: str | None = None,
                        end_date: str | None = None, methods: list[str] | None = None,
-                       register: bool = True, source: str = "real") -> dict:
+                       register: bool = True, source: str = "real",
+                       aa: str | None = None) -> dict:
     """Analyse a registered test once its weeks are in the geo data (by
     default its measured weeks, cool-down included), with
     PyFixest (difference in differences, cluster-robust by geo) and CausalPy
@@ -646,11 +647,48 @@ def analyze_experiment(experiment_id: str, start_date: str | None = None,
     geos and past windows clear of other registered tests) and CausalPy,
     and `unavailable` says why PyFixest didn't run. If one method fails,
     the other still runs; if neither can, the error gives both reasons.
+
+    `aa` reads the A/A period before a planned test instead (see
+    design_experiment's `aa_period`): "read" compares the groups over the
+    A/A weeks (`start_date`/`end_date`, default the design's), both
+    unchanged, and "skipped" records that it wasn't run. Either way the
+    result is saved on the test's record as `aa_check` (passed, failed or
+    skipped, with its numbers) and never used for calibration or grades.
+    Tell the user the `aa_check` note: a failed A/A means the set-up or
+    data feed needs fixing before spend changes.
     """
     from . import analysis, registry
     from .geo_data import geo_data_spec
     folder = registry.registry_dir(workspace=_workspace())
     rec = registry.get(folder, experiment_id)
+    if aa is not None:
+        if aa not in ("read", "skipped"):
+            raise UserValueError(what=f"aa must be \"read\" or \"skipped\", not {aa!r}.",
+                                 why="it says whether to read the A/A weeks or record that none ran.",
+                                 next_step="pass aa=\"read\" once the A/A weeks are in the geo data, "
+                                           "or aa=\"skipped\".")
+        if not register:
+            raise UserValueError(
+                what="aa with register=False: an A/A check is always saved on the test's record.",
+                why="its result belongs to the planned test, and a read nobody keeps can't be "
+                    "checked later.",
+                next_step="leave register at its default.")
+        if rec.get("lift") or rec.get("interaction"):
+            raise UserValueError(
+                what=f"{experiment_id} already has a result, so its A/A period is over.",
+                why="the A/A runs before the test; a new revision now would move the revision "
+                    "the fits calibrated on name.",
+                next_step="read the A/A before the test is analysed.")
+        skipped = {"status": "skipped", "note": (
+            f"No A/A period ran. The record's test dates ({rec.get('start_date')} to "
+            f"{rec.get('end_date')}) were planned to follow the A/A weeks: if the test starts "
+            "earlier, read it with its own start_date and end_date.")}
+        check = (skipped if aa == "skipped" else
+                 analysis.read_aa(_panel(), rec, start_date, end_date, registry.load_all(folder)))
+        keep = {k: v for k, v in rec.items() if k not in ("revision", "registered_at", "history")}
+        saved = registry.register(folder, {**keep, "aa_check": check})
+        return {"experiment_id": experiment_id, "aa_check": check,
+                "registered": {"id": saved["id"], "revision": saved["revision"]}}
     found = geo_data_spec(_workspace())
     if not found:
         raise UserValueError(

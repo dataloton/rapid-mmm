@@ -1,0 +1,15 @@
+{
+  "date": "2026-12-21",
+  "record": "data/business_d/heavyup_sizing.json",
+  "reason": "0.12.1 item 3b changed design.py: a design now carries an A/A period (aa_period: 2 or 4 weeks before the test, the range the groups' gap should stay in, and the settings that range was built with), computed from the same groups and history after everything this record holds. It adds a block and a summary sentence; no figure in the record depends on it, and the rerun below gives every figure unchanged. The record is historical and was not regenerated.",
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "fba4be8e42b6a4eadff26e6b52c2a0a2fab6b0f36ceaeda4e1474153389732b7"
+  },
+  "proof": {
+    "method": "scripts/business_d_heavyup_sizing.py run() with the new code and the record's n_sims (4000), compared field by field with the record (every field except inputs_sha256); rerun on 2026-12-21 on top of commit 102fc0f",
+    "rows": 17,
+    "values_compared": 803,
+    "identical": true,
+    "max_relative_difference": 0.0
+  }
+}

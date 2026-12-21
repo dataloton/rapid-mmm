@@ -126,6 +126,85 @@ def window_note(record: Mapping, analysis: Mapping) -> str | None:
             "record's own dates.")
 
 
+def early_read(record: Mapping, analysis: Mapping) -> dict | None:
+    """An early-read warning, or None: the analysis read fewer weeks than
+    the test was designed for (0.12.1, docs/design/aa_checks.md part 3).
+
+    Two cases: the read stops before the record's window ends (an interim
+    read; window_note also keeps it out of calibration), or the record
+    itself is shorter than its design (the test was stopped early). The
+    designed weeks are the record's ``design.measured_weeks``, else its own
+    window (``planned_weeks``: a hand-entered record has no design). The
+    design's assurance is quoted only when the record carries it, as
+    worked out for the designed length; nothing is recomputed for the
+    shorter one.
+    """
+    read = [int(r["weeks"]) for r in (analysis.get("methods") or {}).values() if r.get("weeks")]
+    if not read or not record.get("weeks"):
+        return None
+    weeks_read = min(read)
+    own = planned_weeks(record)
+    designed_block = (record.get("design") or {}).get("measured_weeks")
+    designed = int(designed_block) if designed_block else own
+    if weeks_read >= designed:
+        return None
+    assurance = (((record.get("reliability") or {}).get("operating_characteristics") or {})
+                 .get("assurance"))
+    what = "designed" if designed_block else "planned"
+    verb = "was read over" if weeks_read < own else "ran"
+    note = f"Early read: this test {verb} {weeks_read} of its {designed} {what} weeks."
+    if assurance is not None:
+        note += (f" The design's {assurance:.0%} chance of a clear answer was worked out for "
+                 f"{designed} weeks and doesn't apply to a {weeks_read}-week read.")
+    # The error at the shorter length is the read's own: its interval.
+    res = analysis.get("methods") or {}
+    first = res.get(PRIMARY) or res.get(SINGLE_GEO) or next(iter(res.values()), {})
+    if first.get("ci"):
+        lo, hi = first["ci"]
+        note += (f" Over these {weeks_read} weeks the read's {first.get('ci_level', 0.9):.0%} "
+                 f"interval is {_fmt(lo)} to {_fmt(hi)}.").replace("-", "\u2212")
+    note += (" Fewer weeks also show less of any carryover. Read this as an early readout, "
+             "not the test's result.")
+    return {"weeks_read": weeks_read, "weeks_designed": designed, "assurance_designed": assurance,
+            "note": note}
+
+
+def read_aa(panel, record: Mapping, start_date: str | None = None, end_date: str | None = None,
+            other_tests: Sequence[Mapping] = ()) -> dict:
+    """The A/A check for a planned test (0.12.1, docs/design/aa_checks.md
+    part 1): its groups over the A/A weeks, both unchanged. The weeks are
+    the dates given, else the design's ``aa_period``. Other registered
+    tests' weeks in these geos are kept out of the placebo null, by the
+    design's own rule (design.tests_in_history), so the range read is the
+    one the design quoted."""
+    from . import design as _design
+    period = (record.get("design") or {}).get("aa_period") or {}
+    start, end = start_date or period.get("start_date"), end_date or period.get("end_date")
+    if not start or not end:
+        raise UserValueError(
+            what=f"{record['id']} has no A/A weeks: its design has no aa_period and no dates were given.",
+            why="the A/A check reads the groups over the weeks both ran unchanged.",
+            next_step="pass start_date and end_date for the A/A weeks.")
+    if start not in panel.dates or end not in panel.dates:
+        raise UserValueError(
+            what=f"the A/A weeks {start} to {end} aren't all in the geo data (it runs "
+                 f"{panel.dates[0]} to {panel.dates[-1]}).",
+            why="the A/A check compares the groups over every A/A week.",
+            next_step="read it once all the A/A weeks are in the geo data, with dates that are "
+                      "weeks in it.")
+    i, j = panel.dates.index(start), panel.dates.index(end)
+    if j < i:
+        raise UserValueError(what=f"the A/A weeks end ({end}) before they start ({start}).",
+                             why="the A/A check reads the weeks from start_date to end_date.",
+                             next_step="pass the A/A weeks' first and last dates in that order.")
+    others = [r for r in other_tests if r.get("id") != record.get("id")]
+    skip = sorted({w for t in _design.tests_in_history(panel, record["geos"], others)
+                   for w in t["weeks"]})
+    # The design's own settings, so the range read is the one it quoted.
+    settings = {k: period[k] for k in ("pre_weeks", "seed", "n_sims") if k in period}
+    return _design.aa_check(panel, record["geos"], i, j - i + 1, exclude=skip, **settings)
+
+
 def placebo_problems(analysis: Mapping) -> list[str]:
     """What the placebo readout's own checks found in this analysis: empty
     when it didn't run or passed both. Recomputed from the result's fields
@@ -407,6 +486,10 @@ def analyze(geo_spec: Mapping, base: Path, design: Mapping, start_date: str, end
                                + "; and ".join(bad) + ". This result isn't registered.")
         elif care:
             out["summary"] += (" The synthetic control (causalpy) needs care: " + "; and ".join(care) + ".")
+    early = early_read(design, out)
+    if early:
+        out["early_read"] = early
+        out["summary"] = f"{early['note']} {out['summary']}"
     return out
 
 
@@ -458,9 +541,12 @@ def test_dates(after: str, weeks: int) -> tuple[str, str]:
 def plan_record(design: Mapping, *, exp_id: str, start_date: str | None = None,
                 outcome: str = "revenue", currency: str | None = None) -> dict:
     """A planned test (no result yet) from design_experiment's output. Its
-    window is the measured weeks: the test weeks plus any cool-down."""
+    window is the measured weeks: the test weeks plus any cool-down. It
+    starts after the design's A/A weeks (0.12.1): those run first, so the
+    test's window never holds them."""
     measured = int(design.get("measured_weeks") or design["weeks"])
-    start, end = test_dates(design["start_after"], measured)
+    after = (design.get("aa_period") or {}).get("end_date") or design["start_after"]
+    start, end = test_dates(after, measured)
     if start_date:
         import datetime
         start = start_date
@@ -537,6 +623,10 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
     # against (the record's earlier one described an earlier readout).
     if design.get("exclude_from_calibration"):
         rec["exclude_from_calibration"] = design["exclude_from_calibration"]
+    # The A/A check is the planned test's own record of its set-up (0.12.1):
+    # it stays on every revision and nothing calibrates or grades on it.
+    if design.get("aa_check"):
+        rec["aa_check"] = design["aa_check"]
     pre = [int(r["pre_weeks"]) for r in res.values() if r.get("pre_weeks")]
     if pre:
         import datetime
@@ -568,7 +658,19 @@ def build_record(design: Mapping, analysis: Mapping, *, exp_id: str, start_date:
                               "estimator": rel.get("estimator")}
     src = design.get("design") if isinstance(design.get("design"), dict) else design
     rec["design"] = {k: src[k] for k in ("matching", "balance", "expected_effect", "rope",
-                                         "decision_threshold", "verdict") if k in src}
+                                         "decision_threshold", "verdict", "aa_period") if k in src}
+    # The weeks the test was designed for (spend weeks and measured
+    # weeks), kept through every revision, so a read that falls short of
+    # them can say so (early_read, 0.12.1).
+    # Only design_experiment's output (it has start_after) is a design: a
+    # hand-entered record has none, and its own window stays the reference.
+    if isinstance(design.get("design"), dict):
+        rec["design"].update({k: src[k] for k in ("weeks", "measured_weeks") if k in src})
+    elif "start_after" in design:
+        rec["design"]["weeks"] = int(design["weeks"])
+        rec["design"]["measured_weeks"] = planned_weeks(design)
+    if analysis.get("early_read"):
+        rec["early_read"] = analysis["early_read"]
     if notes:
         rec["notes"] = notes
     return registry.validate(rec)

@@ -1,0 +1,96 @@
+{
+  "business": "business_f",
+  "engine": "pymc",
+  "date": "2026-12-21",
+  "build": {
+    "source_file": "data/business_f/weekly.csv",
+    "source_sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
+    "built_sha256": "f851ee0a08987a7ff60211ce914f632b60ea8d3efbd999a1bf8626edc189c8d6",
+    "rebuild": {
+      "function": "rapid_mmm.fake_channel.add_fake_channel",
+      "source_column": "tv_spend",
+      "seed": 0,
+      "block": 4
+    },
+    "weeks": 156,
+    "seeds_tried": 1,
+    "limit": 0.1,
+    "max_abs_correlation": 0.0851,
+    "correlations": {
+      "tv_spend": 0.0131,
+      "olv_spend": -0.0101,
+      "search_spend": 0.0112,
+      "social_spend": -0.0851,
+      "price": -0.0595,
+      "holiday": -0.0097,
+      "season_sin1": 0.0125,
+      "season_cos1": 0.0566,
+      "season_sin2": 0.0076,
+      "season_cos2": 0.0656,
+      "trend": -0.0416
+    },
+    "adstock_prior_from": "tv",
+    "config_changes": {
+      "prior_gate": "off for these fits only (shipped config: True)"
+    }
+  },
+  "timing": {
+    "engine": "pymc",
+    "seconds": 1633.8,
+    "returncode": 0
+  },
+  "health": "PASS",
+  "health_detail": {
+    "status": "PASS",
+    "max_r_hat": 1.0055088449556393,
+    "max_r_hat_parameter": "gamma_fourier",
+    "divergences": 0,
+    "min_ess_bulk": 1100.7112975985624,
+    "checks_not_passed": []
+  },
+  "shipped_health": "PASS",
+  "fake_channel": {
+    "median_roi": 0.0501,
+    "roi_ci90": [
+      0.0172,
+      0.1195
+    ],
+    "prior_median_roi": 1.1875,
+    "posterior_median_roi_prior_path": 0.0465,
+    "share_ci90": [
+      0.000514,
+      0.003569
+    ]
+  },
+  "real_channels": {
+    "tv": {
+      "shipped_median": 2.6752,
+      "aa_median": 2.6633,
+      "shipped_sd": 0.0573,
+      "moved_sds": 0.208
+    },
+    "olv": {
+      "shipped_median": 1.6006,
+      "aa_median": 1.6033,
+      "shipped_sd": 0.1102,
+      "moved_sds": 0.025
+    },
+    "search": {
+      "shipped_median": 3.166,
+      "aa_median": 3.1641,
+      "shipped_sd": 0.2682,
+      "moved_sds": 0.007
+    },
+    "social": {
+      "shipped_median": 1.6415,
+      "aa_median": 1.643,
+      "shipped_sd": 0.121,
+      "moved_sds": 0.012
+    }
+  },
+  "criteria": {
+    "P1": true,
+    "P2": true,
+    "P3": true
+  }
+}

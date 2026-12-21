@@ -16,6 +16,11 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **A/A-style placebo checks.**
+  - **Before a geo test:** `design_experiment` proposes running every group unchanged for 2 weeks, or 4 (recommended) when the design has a weak point. The aim is to catch tracking, region set-up or data-feed problems before spend changes. The planned test starts after those weeks. `analyze_experiment(aa="read")` checks them against past weeks at the same length and stores `aa_check` (passed, failed or skipped) on the test's record. Nothing calibrates or grades on it.
+  - **An early read says it is one:** a test read over fewer weeks than designed starts with the weeks read, the weeks designed, the design's assurance and the read's own interval.
+  - **For the model:** a channel that does nothing is added to businesses E and F, and the models are refitted to see what they give it (`scripts/aa_model_check.py`, [aa_checks.md](docs/design/aa_checks.md)).
+
 - **Grades answer four questions.** Did the model pass its checks? Can
   the data separate this channel? Do the models agree? Has a test
   confirmed it? Each answer is a word with its reason beside it ("Mixed:

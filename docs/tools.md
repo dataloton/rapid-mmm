@@ -28,7 +28,7 @@ were fitted. Every field of every answer, with its type and meaning, is in
 | `recommend_next_measurement(weeks?, objective?, channels?, fixed_cost?, fold_strategy?)` | Candidate tests ranked by how much they'd cut the models' disagreement (or uncertainty) per unit of cost ([experiments.md](experiments.md)) |
 | [`list_experiments(channel?)`](#list_experiments-and-get_experiment) | Every registered test, latest revision: design, dates, geos per group, the lift with its interval, and the methods' verdict and reliability when recorded |
 | [`get_experiment(experiment_id)`](#list_experiments-and-get_experiment) | One test in full: spend change, lift, notes, pre-period and every earlier revision |
-| [`analyze_experiment(experiment_id, start_date?, end_date?, methods?, register?, source?)`](#analyze_experiment) | Reads a test from the geo data with PyFixest and CausalPy, says whether they agree, and registers the result as a new revision |
+| [`analyze_experiment(experiment_id, start_date?, end_date?, methods?, register?, source?, aa?)`](#analyze_experiment) | Reads a test from the geo data with PyFixest and CausalPy, says whether they agree, and registers the result as a new revision |
 | [`get_run_history(channel?, model?)`](#get_run_history) | Each model's recorded fits and exports, and the estimates that moved further than their interval between runs |
 
 The tools that read one model (`list_channels`, `get_model_summary`,
@@ -922,7 +922,7 @@ An unknown id is an error that lists the registered ids.
 *"Our TV test has finished. What did it show?"*
 
 ```
-analyze_experiment(experiment_id, start_date?, end_date?, methods?, register?, source?)
+analyze_experiment(experiment_id, start_date?, end_date?, methods?, register?, source?, aa?)
 ```
 
 Reads a registered test from the weekly geo data named in
@@ -970,6 +970,23 @@ Arguments:
   the fit's notes say it couldn't be checked.
 - `source`: the new revision's `source` (`real` by default; the example
   below is `simulated`).
+- `aa` (0.12.1): reads the A/A period before a planned test instead of
+  the test itself. `"read"` compares the groups over the A/A weeks
+  (`start_date`/`end_date`, by default the design's `aa_period`) with the
+  built-in difference in differences. It passes when every region reports
+  a changing, non-zero outcome and each gap lies inside the central 95% of
+  past windows of the same length, built only from the weeks before. A
+  2×2 test compares each changed group with the unchanged one, at 5% ÷ 3
+  each. `"skipped"` records that no A/A ran. Either way the result is
+  saved on the test's record as `aa_check`, a new revision, and nothing
+  calibrates or grades on it. It is refused with `register=False`, and on
+  a record that already has a result. Needs no extra.
+
+A read over fewer weeks than the test was designed for (0.12.1) starts
+its summary with an early-read warning (`early_read`). The warning gives
+the weeks read against the weeks designed, the design's assurance (worked
+out for the designed length) and the read's own interval. A registered
+read keeps it on its revision.
 
 Each method needs its library: `pip install "rapid-mmm[pyfixest]"` and
 `"rapid-mmm[causalpy]"`, or `RAPID_MMM_PYFIXEST_PYTHON` and

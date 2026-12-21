@@ -403,6 +403,60 @@ Against the true direct ROI the count is unchanged at 36 of 51. Record:
 **For round 3:** judge interval coverage per channel group, with the
 shared-bias channels apart, before reading it as a calibration failure.
 
+## A channel that does nothing gets almost nothing
+
+An A/A-style placebo check for the models (0.12.1). On businesses E and F
+I added a channel that does nothing and refitted hb and PyMC-Marketing with
+it, using each shipped config (4 fits).
+
+- **How the channel is built:** TV's weekly spend with its 4-week blocks
+  shuffled, a separate shuffle in each region. It has TV's levels and
+  flights but no tie to sales, which were left unchanged, so its true
+  effect is zero.
+- **Checked before any fit:** its correlation with every channel, control,
+  the season and a trend is at most 0.1 (0.16 on E, which has only 4
+  regions).
+- **Pass criteria, fixed before any fit:**
+  - P1: the data doesn't raise its ROI above the prior's median.
+  - P2: its 90% interval for its share of revenue reaches below 0.5%.
+  - P3: no real channel's median ROI moves by more than its own
+    posterior sd.
+
+| Business | Engine | Health | Fake channel's ROI, median (90%) | Prior median | Share of revenue, 90% | Largest move of a real channel | P1 | P2 | P3 |
+|---|---|---|---|---|---|---|---|---|---|
+| E | hb | REVIEW | 0.26 (0.09–0.62) | 1.32 | 0.10%–0.74% | 0.22 sd (online video) | ✓ | ✓ | ✓ |
+| E | PyMC-Marketing | REVIEW | 0.35 (0.08–1.02) | 1.09 | 0.09%–1.21% | 0.23 sd (TV) | ✓ | ✓ | ✓ |
+| F | hb | REVIEW | 0.07 (0.03–0.14) | 1.25 | 0.09%–0.42% | 0.34 sd (TV) | ✓ | ✓ | ✓ |
+| F | PyMC-Marketing | PASS | 0.05 (0.02–0.12) | 1.19 | 0.05%–0.36% | 0.21 sd (TV) | ✓ | ✓ | ✓ |
+
+All four pass. The data pulls the fake channel's ROI well below its
+prior, and adding it moves none of the real answers by more than a third
+of their own uncertainty. Both E fits were judged at REVIEW health (usable
+with caution), and F's hb fit at REVIEW in this refit (PASS as shipped).
+
+Four limits:
+- **The ROI priors are positive, so no interval reaches zero.** "Almost
+  nothing" is the best a fit can report. On E the upper end is still up
+  to 1.2% of revenue: with 4 regions the data rules out less.
+- **E's bound favours passing slightly.** Its largest correlation is −0.158, with search, just inside the 0.16 bound. A negative tie to a channel with a positive effect pulls the fake channel's ROI down, so on E any leftover confounding makes P1 and P2 easier, not harder.
+- **The prior gate was off for these fits.** A TV-sized extra channel
+  pushes media's prior share past its 30% ceiling.
+- **The health statuses differ from the shipped fits'.** F's hb fit is
+  REVIEW here against PASS shipped, for two reasons: its largest R-hat is
+  1.011 (on `geo_z`), just above 1.01, and the fake channel's curve shape
+  is weakly identified, as a channel with no effect should be. REVIEW is
+  still judged under the convergence standard; FAIL wouldn't have been.
+
+Business D is left out: its shipped fits fail the convergence standard
+and take about an hour each, so P3 against them can't be judged.
+
+Records: `data/business_e/aa_check/` and `data/business_f/aa_check/`,
+written by `scripts/aa_model_check.py`. The fits ran outside the
+repository and appear in no `models.json`, grade or report.
+`tests/test_aa_model_check.py` rebuilds each fake channel from the
+business's data and checks each verdict against the record's own numbers.
+Design: [aa_checks.md](design/aa_checks.md).
+
 ## Limitations
 
 Each row says what the code does today. When a fix lands, its row changes

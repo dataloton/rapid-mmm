@@ -9,8 +9,9 @@ folder. Two tools can't answer on business F and run on other committed
 data, said in their section: get_mta_crosscheck on sample A (the only one
 with MTA evidence) and the creative-level answer of
 get_creative_effectiveness on hb_sample (the only export with creative
-tables). analyze_experiment needs the pyfixest extra; without it the
-committed schema is kept and the script says so.
+tables). analyze_experiment's reads need the pyfixest extra; without it the
+committed schema is kept and the script says so, while its A/A read (no
+extra) is still called and checked against that schema.
 
 From the answers it infers each field's JSON type and whether it was
 present every time its parent was; the meaning of each field comes from
@@ -97,9 +98,18 @@ def calls(work: Path) -> list[Call]:
                                    "fold_strategy": "random"}),
         Call("list_experiments"),
         Call("get_experiment", {"experiment_id": "planned-tv"}),
+        # The A/A read (0.12.1), before any result: two past weeks stand in
+        # for the A/A weeks, which lie after the data. Needs no extra.
+        Call("analyze_experiment", {"experiment_id": "planned-tv", "aa": "read",
+                                    "start_date": "2025-05-19", "end_date": "2025-05-26"},
+             label="for the A/A read, with two past weeks standing in for the A/A weeks"),
         Call("analyze_experiment", {"experiment_id": "planned-tv", "start_date": "2025-06-02",
                                     "end_date": "2025-07-21", "methods": ["pyfixest"]},
              needs="pyfixest"),
+        # A read shorter than the design: the early-read warning (0.12.1).
+        Call("analyze_experiment", {"experiment_id": "planned-tv", "start_date": "2025-06-02",
+                                    "end_date": "2025-06-30", "methods": ["pyfixest"]},
+             label="as an early read, 5 of the 8 weeks", needs="pyfixest"),
         Call("recommend_next_measurement", {"fold_strategy": "random"}),
         Call("get_run_history"),
     ]
@@ -362,11 +372,15 @@ def render(answers: list[Call]) -> dict[str, str]:
     missing: list[str] = []
     files: dict[str, str] = {}
     sections = []
+    built = set()          # tools whose schema was built from answers
     for tool in tools:
         seen = [c for c in answers if c.tool == tool]
         skipped = [c.skipped for c in seen if c.skipped]
         path = ROOT / SCHEMA_DIR / f"{tool}.json"
-        if tool not in roots:
+        # Answers from only some of a tool's calls (analyze_experiment's A/A
+        # read runs without pyfixest, its reads don't) would publish a schema
+        # missing the others' fields: keep the committed one, as for no answer.
+        if tool not in roots or skipped:
             if not path.is_file():
                 raise SystemExit(f"{tool}: no answer ({skipped}) and no committed schema to keep")
             schema = json.loads(path.read_text(encoding="utf-8"))
@@ -378,11 +392,12 @@ def render(answers: list[Call]) -> dict[str, str]:
                       "description": _doc_sentence(tool),
                       **_schema(tool, roots[tool], "", tool, missing)}
             kept = None
+            built.add(tool)
         files[f"{SCHEMA_DIR}/{tool}.json"] = json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
         sections.append(_section(tool, seen, rows_from_schema(schema), schema, kept=kept))
     if missing:
         raise Undescribed("describe these fields in scripts/tool_response_fields.py:\n  " + "\n  ".join(missing))
-    stale = unused(set(roots))
+    stale = unused(built)
     if stale:
         raise Undescribed("these meanings match no field (remove or fix them):\n  " + "\n  ".join(stale))
     files[DOC] = _doc(sections)

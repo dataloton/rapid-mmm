@@ -240,7 +240,10 @@ def test_plan_and_result_records_round_trip(models, panel_c, tmp_path):
     d = design_experiment(models, panel_c, channel="tv", weeks=8, n_sims=500, suggest=False)
     plan = analysis.plan_record(d, exp_id="c-tv-plan")
     assert plan["source"] == "planned" and "lift" not in plan
-    assert plan["start_date"] == "2026-06-29" and plan["end_date"] == "2026-08-17"
+    # The test starts after the A/A weeks (0.12.1; before, on 2026-06-29):
+    # 4 weeks here, recommended, so 2026-06-29 to 2026-07-20 run first.
+    assert (d["aa_period"]["start_date"], d["aa_period"]["end_date"]) == ("2026-06-29", "2026-07-20")
+    assert plan["start_date"] == "2026-07-27" and plan["end_date"] == "2026-09-14"
     folder = tmp_path / "experiments"
     saved = registry.register(folder, plan)
     res = {"methods": {"pyfixest": _res("pyfixest", -20000, -45000, 5000),
@@ -260,7 +263,9 @@ def test_a_cooldown_plan_measures_longer_but_changes_spend_only_in_the_test_week
     d = design_experiment(models, panel_c, channel="tv", weeks=4, cooldown_weeks=6,
                           n_sims=300, suggest=False)
     plan = analysis.plan_record(d, exp_id="c-tv-cool")
-    assert plan["start_date"] == "2026-06-29" and plan["end_date"] == "2026-08-31"  # 10 weeks
+    # 10 weeks, after the A/A weeks (0.12.1; before, 2026-06-29 to 2026-08-31).
+    assert d["aa_period"]["end_date"] == "2026-07-20"
+    assert plan["start_date"] == "2026-07-27" and plan["end_date"] == "2026-09-28"
     assert plan["weeks"] == 4 and plan["cooldown_weeks"] == 6 and plan["measured_weeks"] == 10
     saved = registry.register(tmp_path / "experiments", plan)
     res = {"methods": {"pyfixest": {**_res("pyfixest", -20000, -45000, 5000), "weeks": 10}},

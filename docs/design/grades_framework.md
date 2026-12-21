@@ -2,7 +2,8 @@
 
 *Approved 2026-12-20, with the changes recorded in
 [DECISIONS.md](../DECISIONS.md#grades-answer-four-questions-and-the-weakest-answer-sets-the-grade-2026-12-20).
-No code yet.*
+Built 2026-12-20 in grades.json, the grade tool and grades_summary.md; the
+report and the dashboard follow (the report's wording needs my approval).*
 
 The rules underneath stay as approved
 ([phase3_evidence.md](../fitting_plans/phase3_evidence.md) and its

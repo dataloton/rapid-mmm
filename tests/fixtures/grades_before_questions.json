@@ -1,0 +1,158 @@
+{
+ "_note": "Every ROI and curve grade (per model and channel, and each headline) of businesses C, D, E and F as committed on main at 76ab56b, before the four questions (0.12.1 item 2). A fresh grading on main equalled every committed grades.json exactly. Written once; never regenerated.",
+ "business_c": {
+  "headline": {
+   "tv": ["D", "D"],
+   "search": ["D", "D"],
+   "social": ["D", "D"]
+  },
+  "models": {
+   "meridian": {
+    "tv": ["D", "D"],
+    "search": ["D", "D"],
+    "social": ["D", "D"]
+   },
+   "pymc": {
+    "tv": ["D", "D"],
+    "search": ["D", "D"],
+    "social": ["D", "D"]
+   },
+   "robyn": {
+    "tv": ["D", "D"],
+    "search": ["D", "D"],
+    "social": ["D", "D"]
+   },
+   "hb": {
+    "search": ["D", "D"],
+    "social": ["D", "D"],
+    "tv": ["D", "D"]
+   }
+  }
+ },
+ "business_d": {
+  "headline": {
+   "tv": ["C", "C"],
+   "olv": ["C", "D"],
+   "search": ["C", "C"],
+   "social": ["C", "C"],
+   "display": ["D", "D"],
+   "audio": ["C", "D"],
+   "influencer": ["C", "D"]
+  },
+  "models": {
+   "hb_plan": {
+    "audio": ["C", "D"],
+    "display": ["C", "D"],
+    "influencer": ["C", "D"],
+    "olv": ["C", "D"],
+    "search": ["C", "C"],
+    "social": ["C", "C"],
+    "tv": ["C", "C"]
+   },
+   "pymc_plan": {
+    "tv": ["C", "C"],
+    "olv": ["C", "D"],
+    "search": ["C", "C"],
+    "social": ["C", "C"],
+    "display": ["D", "D"],
+    "audio": ["C", "D"],
+    "influencer": ["C", "D"]
+   },
+   "meridian_plan_11c": {
+    "tv": ["C", "C"],
+    "olv": ["C", "D"],
+    "search": ["C", "C"],
+    "social": ["C", "C"],
+    "display": ["C", "D"],
+    "audio": ["C", "D"],
+    "influencer": ["C", "D"]
+   }
+  }
+ },
+ "business_e": {
+  "headline": {
+   "tv": ["C", "C"],
+   "olv": ["C", "C"],
+   "streaming_video": ["C", "C"],
+   "social": ["D", "D"],
+   "search": ["D", "D"],
+   "pmax": ["D", "D"],
+   "display_programmatic": ["C", "C"],
+   "radio_print": ["C", "C"],
+   "ooh_dooh": ["C", "C"],
+   "crm": ["D", "D"]
+  },
+  "models": {
+   "hb_fit": {
+    "crm": ["C", "C"],
+    "display_programmatic": ["C", "C"],
+    "olv": ["C", "C"],
+    "ooh_dooh": ["C", "C"],
+    "pmax": ["C", "C"],
+    "radio_print": ["C", "C"],
+    "search": ["C", "C"],
+    "social": ["C", "C"],
+    "streaming_video": ["C", "C"],
+    "tv": ["C", "C"]
+   },
+   "pymc_likelihood": {
+    "tv": ["C", "C"],
+    "olv": ["C", "C"],
+    "streaming_video": ["C", "C"],
+    "social": ["C", "C"],
+    "search": ["D", "D"],
+    "pmax": ["C", "C"],
+    "display_programmatic": ["C", "C"],
+    "radio_print": ["C", "C"],
+    "ooh_dooh": ["C", "C"],
+    "crm": ["D", "D"]
+   },
+   "meridian_fit": {
+    "tv": ["C", "C"],
+    "olv": ["C", "C"],
+    "streaming_video": ["C", "C"],
+    "social": ["D", "D"],
+    "search": ["D", "D"],
+    "pmax": ["D", "D"],
+    "display_programmatic": ["C", "C"],
+    "radio_print": ["C", "C"],
+    "ooh_dooh": ["C", "C"],
+    "crm": ["D", "D"]
+   },
+   "meridian_calibrated": {
+    "tv": ["D", "D"],
+    "olv": ["D", "D"],
+    "streaming_video": ["D", "D"],
+    "social": ["D", "D"],
+    "search": ["D", "D"],
+    "pmax": ["D", "D"],
+    "display_programmatic": ["D", "D"],
+    "radio_print": ["D", "D"],
+    "ooh_dooh": ["D", "D"],
+    "crm": ["D", "D"]
+   }
+  }
+ },
+ "business_f": {
+  "headline": {
+   "tv": ["B", "B"],
+   "olv": ["B", "B"],
+   "search": ["B", "B"],
+   "social": ["B", "B"]
+  },
+  "models": {
+   "hb_fit": {
+    "olv": ["B", "B"],
+    "search": ["B", "B"],
+    "social": ["B", "B"],
+    "tv": ["B", "B"]
+   },
+   "pymc_fit": {
+    "tv": ["B", "B"],
+    "olv": ["B", "B"],
+    "search": ["B", "B"],
+    "social": ["B", "B"]
+   }
+  }
+ }
+}

@@ -2,6 +2,16 @@
  "dataset": "data/business_e",
  "rules": "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)",
  "reads_truth": false,
+ "buying_limits": {
+  "limits": {
+   "A": 30,
+   "B": 15,
+   "C": 5,
+   "D": 0
+  },
+  "unit": "percent of the channel's current spend, per quarter",
+  "from": "default"
+ },
  "healthy_models": [
   "hb_fit",
   "pymc_likelihood",
@@ -146,6 +156,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "A control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air every week; spend varies 43% within a region; the data narrowed the starting range by 40%.",
+       "fix": "Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 7.15\u201348.96 against pymc_likelihood 0.36\u20138.39 against meridian_fit 0.45\u201331.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on crm."
       }
      },
      "stability": {
@@ -303,6 +351,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 62% of weeks; spend varies 79% within a region; moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; the data narrowed the starting range by 24%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.18\u20131.66 against pymc_likelihood 0.12\u20131.64 against meridian_fit 0.21\u20131.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on display_programmatic."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -452,6 +538,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by only 14%; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by only 14%; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 56% of weeks; spend varies 66% within a region; moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by 14%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.28\u20133.56 against pymc_likelihood 0.20\u20132.32 against meridian_fit 0.39\u20133.76.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 0.988,
@@ -574,6 +698,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, tv",
+       "found": "Its spend moves with display_programmatic, olv, tv.",
+       "evidence": "On air in 40% of weeks; spend varies 73% within a region; moves with display_programmatic, olv, tv; the data narrowed the starting range by 36%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.15\u20130.99 against pymc_likelihood 0.66\u20132.54 against meridian_fit 0.16\u20131.08.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on ooh_dooh."
       }
      },
      "stability": {
@@ -718,6 +880,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, social; the data narrowed the starting range by only 17%; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with display_programmatic, social; the data narrowed the starting range by only 17%; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air in 88% of weeks; spend varies 41% within a region; moves with display_programmatic, social; the data narrowed the starting range by 17%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.33\u20133.45 against pymc_likelihood 0.18\u20134.29 against meridian_fit 0.45\u20137.61.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on pmax."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 0.999,
@@ -819,6 +1019,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "flighted channels run in high-sales weeks",
+       "found": "Flighted channels run in high-sales weeks.",
+       "evidence": "On air in 21% of weeks; spend varies 131% within a region; the data narrowed the starting range by 88%.",
+       "fix": "Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 76% of the narrower one (at least 50%): hb_fit 2.79\u20134.04 against pymc_likelihood 1.87\u20133.75 against meridian_fit 2.31\u20134.65.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on radio_print."
       }
      },
      "stability": {
@@ -944,6 +1182,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, social; the data narrowed the starting range by only 7%",
+       "found": "Its spend moves with display_programmatic, social; the data narrowed the starting range by only 7%.",
+       "evidence": "On air every week; spend varies 33% within a region; moves with display_programmatic, social; the data narrowed the starting range by 7%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.31\u20135.74 against pymc_likelihood 0.26\u20135.20 against meridian_fit 0.39\u20136.50.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
+       "fix": "Check the test's design, then rerun it."
       }
      },
      "stability": {
@@ -1106,6 +1382,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, pmax, search, streaming_video, tv; the data narrowed the starting range by only 9%; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with display_programmatic, olv, pmax, search, streaming_video, tv; the data narrowed the starting range by only 9%; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air every week; spend varies 54% within a region; moves with display_programmatic, olv, pmax, search, streaming_video, tv; the data narrowed the starting range by 9%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.25\u20134.47 against pymc_likelihood 0.27\u20134.53 against meridian_fit 0.33\u20135.49.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 0.877,
@@ -1241,6 +1555,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 45% of weeks; spend varies 74% within a region; moves with display_programmatic, olv, social, tv; the data narrowed the starting range by 52%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.51\u20131.84 against pymc_likelihood 0.20\u20131.48 against meridian_fit 0.25\u20131.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on streaming_video."
       }
      },
      "stability": {
@@ -1408,6 +1760,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 47% of weeks; spend varies 57% within a region; moves with display_programmatic, olv, ooh_dooh, social, streaming_video; the data narrowed the starting range by 87%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "B",
+       "reason": "ranges overlap 20%",
+       "found": "Ranges overlap 20%.",
+       "evidence": "ROI intervals overlap by 20% of the narrower one (less than 50%): hb_fit 5.08\u20137.40 against pymc_likelihood 3.57\u20137.52 against meridian_fit 6.93\u20139.56.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "Test e-tv-go-dark-atlantic: measured \u2212177,364 (se 100,597), the model predicted \u2212264,065 to \u2212178,383.",
+       "fix": "Check the test's design, then rerun it."
       }
      },
      "stability": {
@@ -1604,6 +1994,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 47% of weeks; spend varies 57% within a region; moves with display_programmatic, olv, ooh_dooh, social, streaming_video; the data narrowed the starting range by 79%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "B",
+       "reason": "ranges overlap 20%",
+       "found": "Ranges overlap 20%.",
+       "evidence": "ROI intervals overlap by 20% of the narrower one (less than 50%): hb_fit 5.08\u20137.40 against pymc_likelihood 3.57\u20137.52 against meridian_fit 6.93\u20139.56.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "Test e-tv-go-dark-atlantic: measured \u2212177,364 (se 100,597), the model predicted \u2212298,129 to \u2212145,320.",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -1752,6 +2180,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 56% of weeks; spend varies 66% within a region; moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by 21%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.28\u20133.56 against pymc_likelihood 0.20\u20132.32 against meridian_fit 0.39\u20133.76.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -1886,6 +2352,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 45% of weeks; spend varies 74% within a region; moves with display_programmatic, olv, social, tv; the data narrowed the starting range by 33%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.51\u20131.84 against pymc_likelihood 0.20\u20131.48 against meridian_fit 0.25\u20131.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on streaming_video."
       }
      },
      "stability": {
@@ -2044,6 +2548,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, pmax, search, streaming_video, tv; the data narrowed the starting range by only 10%; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with display_programmatic, olv, pmax, search, streaming_video, tv; the data narrowed the starting range by only 10%; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air every week; spend varies 54% within a region; moves with display_programmatic, olv, pmax, search, streaming_video, tv; the data narrowed the starting range by 10%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.25\u20134.47 against pymc_likelihood 0.27\u20134.53 against meridian_fit 0.33\u20135.49.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 0.88,
@@ -2165,6 +2707,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data narrowed the starting range by only 3%",
+       "found": "The data narrowed the starting range by only 3%.",
+       "evidence": "On air every week; spend varies 33% within a region; moves with display_programmatic, social; the data narrowed the starting range by 3%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.31\u20135.74 against pymc_likelihood 0.26\u20135.20 against meridian_fit 0.39\u20136.50.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
+       "fix": "Check the test's design, then rerun it."
       }
      },
      "stability": {
@@ -2311,6 +2891,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, social; the data narrowed the starting range by only 7%; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot)",
+       "found": "Its spend moves with display_programmatic, social; the data narrowed the starting range by only 7%; flighted channels run in high-sales weeks; a control may sit between media and sales; every model leans on the same assumption here (a shared blind spot).",
+       "evidence": "On air in 88% of weeks; spend varies 41% within a region; moves with display_programmatic, social; the data narrowed the starting range by 7%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Add a demand proxy, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.33\u20133.45 against pymc_likelihood 0.18\u20134.29 against meridian_fit 0.45\u20137.61.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on pmax."
       }
      },
      "stability": {
@@ -2472,6 +3090,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 62% of weeks; spend varies 79% within a region; moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; the data narrowed the starting range by 23%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.18\u20131.66 against pymc_likelihood 0.12\u20131.64 against meridian_fit 0.21\u20131.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on display_programmatic."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -2573,6 +3229,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "flighted channels run in high-sales weeks",
+       "found": "Flighted channels run in high-sales weeks.",
+       "evidence": "On air in 21% of weeks; spend varies 131% within a region; the data narrowed the starting range by 77%.",
+       "fix": "Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 76% of the narrower one (at least 50%): hb_fit 2.79\u20134.04 against pymc_likelihood 1.87\u20133.75 against meridian_fit 2.31\u20134.65.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on radio_print."
       }
      },
      "stability": {
@@ -2700,6 +3394,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, tv",
+       "found": "Its spend moves with display_programmatic, olv, tv.",
+       "evidence": "On air in 40% of weeks; spend varies 73% within a region; moves with display_programmatic, olv, tv; the data narrowed the starting range by 54%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.15\u20130.99 against pymc_likelihood 0.66\u20132.54 against meridian_fit 0.16\u20131.08.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on ooh_dooh."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -2808,6 +3540,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data narrowed the starting range by only 2%",
+       "found": "The data narrowed the starting range by only 2%.",
+       "evidence": "On air every week; spend varies 43% within a region; the data narrowed the starting range by 2%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 7.15\u201348.96 against pymc_likelihood 0.36\u20138.39 against meridian_fit 0.45\u201331.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on crm."
       }
      },
      "stability": {
@@ -3016,6 +3786,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 47% of weeks; spend varies 57% within a region; moves with display_programmatic, olv, ooh_dooh, social, streaming_video; the data narrowed the starting range by 87%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "B",
+       "reason": "ranges overlap 20%",
+       "found": "Ranges overlap 20%.",
+       "evidence": "ROI intervals overlap by 20% of the narrower one (less than 50%): hb_fit 5.08\u20137.40 against pymc_likelihood 3.57\u20137.52 against meridian_fit 6.93\u20139.56.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "Test e-tv-go-dark-atlantic: measured \u2212177,364 (se 100,597), the model predicted \u2212335,897 to \u2212247,534.",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -3170,6 +3978,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by only 14%; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by only 14%; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 56% of weeks; spend varies 66% within a region; moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by 14%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.28\u20133.56 against pymc_likelihood 0.20\u20132.32 against meridian_fit 0.39\u20133.76.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -3310,6 +4156,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 45% of weeks; spend varies 74% within a region; moves with display_programmatic, olv, social, tv; the data narrowed the starting range by 42%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.51\u20131.84 against pymc_likelihood 0.20\u20131.48 against meridian_fit 0.25\u20131.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on streaming_video."
       }
      },
      "stability": {
@@ -3471,6 +4355,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data didn't narrow the starting range",
+       "found": "The data didn't narrow the starting range.",
+       "evidence": "On air every week; spend varies 54% within a region; moves with display_programmatic, olv, pmax, search, streaming_video, tv; the posterior is no narrower than the starting range (contraction \u22120.00).",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.25\u20134.47 against pymc_likelihood 0.27\u20134.53 against meridian_fit 0.33\u20135.49.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 0.966,
@@ -3598,6 +4520,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data didn't narrow the starting range",
+       "found": "The data didn't narrow the starting range.",
+       "evidence": "On air every week; spend varies 33% within a region; moves with display_programmatic, social; the posterior is no narrower than the starting range (contraction \u22120.02).",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.31\u20135.74 against pymc_likelihood 0.26\u20135.20 against meridian_fit 0.39\u20136.50.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
+       "fix": "Check the test's design, then rerun it."
       }
      },
      "stability": {
@@ -3743,6 +4703,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data didn't narrow the starting range",
+       "found": "The data didn't narrow the starting range.",
+       "evidence": "On air in 88% of weeks; spend varies 41% within a region; moves with display_programmatic, social; the posterior is no narrower than the starting range (contraction \u22120.01).",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.33\u20133.45 against pymc_likelihood 0.18\u20134.29 against meridian_fit 0.45\u20137.61.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on pmax."
       }
      },
      "stability": {
@@ -3905,6 +4903,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 62% of weeks; spend varies 79% within a region; moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; the data narrowed the starting range by 27%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.18\u20131.66 against pymc_likelihood 0.12\u20131.64 against meridian_fit 0.21\u20131.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on display_programmatic."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -4012,6 +5048,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "flighted channels run in high-sales weeks",
+       "found": "Flighted channels run in high-sales weeks.",
+       "evidence": "On air in 21% of weeks; spend varies 131% within a region; the data narrowed the starting range by 77%.",
+       "fix": "Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 76% of the narrower one (at least 50%): hb_fit 2.79\u20134.04 against pymc_likelihood 1.87\u20133.75 against meridian_fit 2.31\u20134.65.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on radio_print."
       }
      },
      "stability": {
@@ -4144,6 +5218,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, tv",
+       "found": "Its spend moves with display_programmatic, olv, tv.",
+       "evidence": "On air in 40% of weeks; spend varies 73% within a region; moves with display_programmatic, olv, tv; the data narrowed the starting range by 37%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.15\u20130.99 against pymc_likelihood 0.66\u20132.54 against meridian_fit 0.16\u20131.08.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on ooh_dooh."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -4266,6 +5378,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "C",
+       "reason": "the holdout check wasn't run: the export has no holdout",
+       "found": "The holdout check wasn't run: the export has no holdout.",
+       "evidence": "R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with the last weeks held out (a backtest)."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data didn't narrow the starting range",
+       "found": "The data didn't narrow the starting range.",
+       "evidence": "On air every week; spend varies 43% within a region; the posterior is no narrower than the starting range (contraction \u22120.45).",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "a model's range is wider than its estimate",
+       "found": "A model's range is wider than its estimate.",
+       "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 7.15\u201348.96 against pymc_likelihood 0.36\u20138.39 against meridian_fit 0.45\u201331.55.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on crm."
       }
      },
      "stability": {
@@ -4472,6 +5622,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 47% of weeks; spend varies 57% within a region; moves with display_programmatic, olv, ooh_dooh, social, streaming_video; the data narrowed the starting range by 86%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "Contradicted",
+       "letter": "D",
+       "reason": "a prior can't override strong confounded evidence; add the experiment as a likelihood",
+       "found": "A prior can't override strong confounded evidence; add the experiment as a likelihood.",
+       "evidence": "Test e-tv-go-dark-atlantic: measured \u2212177,364 (se 100,597), the model predicted \u2212339,399 to \u2212249,689.",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -4618,6 +5806,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by only 17%; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by only 17%; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 56% of weeks; spend varies 66% within a region; moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by 17%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -4751,6 +5977,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 45% of weeks; spend varies 74% within a region; moves with display_programmatic, olv, social, tv; the data narrowed the starting range by 44%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on streaming_video."
       }
      },
      "stability": {
@@ -4907,6 +6171,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data didn't narrow the starting range",
+       "found": "The data didn't narrow the starting range.",
+       "evidence": "On air every week; spend varies 54% within a region; moves with display_programmatic, olv, pmax, search, streaming_video, tv; the posterior is no narrower than the starting range (contraction \u22120.02).",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
+       "fix": "Check the test's design, then rerun it."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -5029,6 +6331,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data narrowed the starting range by only 3%",
+       "found": "The data narrowed the starting range by only 3%.",
+       "evidence": "On air every week; spend varies 33% within a region; moves with display_programmatic, social; the data narrowed the starting range by 3%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "C",
+       "reason": "an experiment readout measures more than the test",
+       "found": "An experiment readout measures more than the test.",
+       "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
+       "fix": "Check the test's design, then rerun it."
       }
      },
      "stability": {
@@ -5169,6 +6509,44 @@
          }
         ]
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data narrowed the starting range by only 4%",
+       "found": "The data narrowed the starting range by only 4%.",
+       "evidence": "On air in 88% of weeks; spend varies 41% within a region; moves with display_programmatic, social; the data narrowed the starting range by 4%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on pmax."
       }
      },
      "stability": {
@@ -5323,6 +6701,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks",
+       "found": "Its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks.",
+       "evidence": "On air in 62% of weeks; spend varies 79% within a region; moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; the data narrowed the starting range by 28%.",
+       "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on display_programmatic."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -5424,6 +6840,44 @@
         ],
         "notes": []
        }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "flighted channels run in high-sales weeks",
+       "found": "Flighted channels run in high-sales weeks.",
+       "evidence": "On air in 21% of weeks; spend varies 131% within a region; the data narrowed the starting range by 77%.",
+       "fix": "Run flights in off-peak weeks, or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on radio_print."
       }
      },
      "stability": {
@@ -5549,6 +7003,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blurred",
+       "letter": "C",
+       "reason": "its spend moves with display_programmatic, olv, tv",
+       "found": "Its spend moves with display_programmatic, olv, tv.",
+       "evidence": "On air in 40% of weeks; spend varies 73% within a region; moves with display_programmatic, olv, tv; the data narrowed the starting range by 35%.",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on ooh_dooh."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -5668,6 +7160,44 @@
        }
       }
      },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Failed",
+       "letter": "D",
+       "reason": "the chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks",
+       "found": "The chains split (a stuck chain or competing modes); high R-hat: a stuck chain or competing modes; the model failed its health checks.",
+       "evidence": "R-hat 1.057; 23 divergent draws; health: FAIL on the shared convergence standard (Max R-hat is 1.057 (gamma_c): above 1.05, so the chains did not converge; the results are unreliable). The engine's own summary: Passed: No major quality issues were identified.; holdout: not assessed: the export has no holdout.",
+       "fix": "Refit with more tuning, or a tighter prior on the channels that swap. Review the model's setup and refit it. Fix or refit the model before using it."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Blind",
+       "letter": "D",
+       "reason": "the data didn't narrow the starting range",
+       "found": "The data didn't narrow the starting range.",
+       "evidence": "On air every week; spend varies 43% within a region; the posterior is no narrower than the starting range (contraction \u22120.48).",
+       "fix": "Vary its spend more (by region or over time), or run a test."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "not compared: the model failed its health checks",
+       "found": "Not compared: the model failed its health checks.",
+       "evidence": "The model failed health.",
+       "fix": "Fix or refit the model before comparing it."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on crm."
+      }
+     },
      "stability": {
       "roi_grade": {
        "holds": 1.0,
@@ -5776,6 +7306,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks",
+     "found": "Its spend moves with display_programmatic, olv, ooh_dooh, social, streaming_video; flighted channels run in high-sales weeks.",
+     "evidence": "hb_fit: On air in 47% of weeks; spend varies 57% within a region; moves with display_programmatic, olv, ooh_dooh, social, streaming_video; the data narrowed the starting range by 87%; pymc_likelihood: On air in 47% of weeks; spend varies 57% within a region; moves with display_programmatic, olv, ooh_dooh, social, streaming_video; the data narrowed the starting range by 79%; meridian_fit: On air in 47% of weeks; spend varies 57% within a region; moves with display_programmatic, olv, ooh_dooh, social, streaming_video; the data narrowed the starting range by 87%.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "B",
+     "reason": "ranges overlap 20%",
+     "found": "Ranges overlap 20%.",
+     "evidence": "ROI intervals overlap by 20% of the narrower one (less than 50%): hb_fit 5.08\u20137.40 against pymc_likelihood 3.57\u20137.52 against meridian_fit 6.93\u20139.56.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "C",
+     "reason": "an experiment readout measures more than the test",
+     "found": "An experiment readout measures more than the test.",
+     "evidence": "hb_fit: Test e-tv-go-dark-atlantic: measured \u2212177,364 (se 100,597), the model predicted \u2212264,065 to \u2212178,383; pymc_likelihood: Test e-tv-go-dark-atlantic: measured \u2212177,364 (se 100,597), the model predicted \u2212298,129 to \u2212145,320; meridian_fit: Test e-tv-go-dark-atlantic: measured \u2212177,364 (se 100,597), the model predicted \u2212335,897 to \u2212247,534.",
+     "fix": "Check the test's design, then rerun it.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "olv": {
@@ -5895,6 +7490,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by only 14%; flighted channels run in high-sales weeks",
+     "found": "Its spend moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by only 14%; flighted channels run in high-sales weeks.",
+     "evidence": "hb_fit: On air in 56% of weeks; spend varies 66% within a region; moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by 14%; pymc_likelihood: On air in 56% of weeks; spend varies 66% within a region; moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by 21%; meridian_fit: On air in 56% of weeks; spend varies 66% within a region; moves with display_programmatic, ooh_dooh, social, streaming_video, tv; the data narrowed the starting range by 14%.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate",
+     "found": "A model's range is wider than its estimate.",
+     "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.28\u20133.56 against pymc_likelihood 0.20\u20132.32 against meridian_fit 0.39\u20133.76.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "C",
+     "reason": "an experiment readout measures more than the test",
+     "found": "An experiment readout measures more than the test.",
+     "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
+     "fix": "Check the test's design, then rerun it.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "streaming_video": {
@@ -6014,6 +7674,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks",
+     "found": "Its spend moves with display_programmatic, olv, social, tv; flighted channels run in high-sales weeks.",
+     "evidence": "hb_fit: On air in 45% of weeks; spend varies 74% within a region; moves with display_programmatic, olv, social, tv; the data narrowed the starting range by 52%; pymc_likelihood: On air in 45% of weeks; spend varies 74% within a region; moves with display_programmatic, olv, social, tv; the data narrowed the starting range by 33%; meridian_fit: On air in 45% of weeks; spend varies 74% within a region; moves with display_programmatic, olv, social, tv; the data narrowed the starting range by 42%.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate",
+     "found": "A model's range is wider than its estimate.",
+     "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.51\u20131.84 against pymc_likelihood 0.20\u20131.48 against meridian_fit 0.25\u20131.55.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on streaming_video.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "social": {
@@ -6056,6 +7781,69 @@
       "action": "more spend variation, or run a test"
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blind",
+     "letter": "D",
+     "reason": "the data didn't narrow the starting range",
+     "found": "The data didn't narrow the starting range.",
+     "evidence": "hb_fit: On air every week; spend varies 54% within a region; moves with display_programmatic, olv, pmax, search, streaming_video, tv; the data narrowed the starting range by 9%; pymc_likelihood: On air every week; spend varies 54% within a region; moves with display_programmatic, olv, pmax, search, streaming_video, tv; the data narrowed the starting range by 10%; meridian_fit: On air every week; spend varies 54% within a region; moves with display_programmatic, olv, pmax, search, streaming_video, tv; the posterior is no narrower than the starting range (contraction \u22120.00).",
+     "fix": "Vary its spend more (by region or over time), or run a test.",
+     "models": [
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate",
+     "found": "A model's range is wider than its estimate.",
+     "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.25\u20134.47 against pymc_likelihood 0.27\u20134.53 against meridian_fit 0.33\u20135.49.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "C",
+     "reason": "an experiment readout measures more than the test",
+     "found": "An experiment readout measures more than the test.",
+     "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
+     "fix": "Check the test's design, then rerun it.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unreliable",
+   "next_step": "Vary its spend more (by region or over time), or run a test.",
+   "buying": {
+    "action": "Don't use this model's figure for budget; fix the model or data first.",
+    "limit_pct": 0,
+    "text": "Don't use this model's figure for budget; fix the model or data first. Up to 0% of the channel's current spend per quarter (default)."
    }
   },
   "search": {
@@ -6109,6 +7897,70 @@
       "action": "more spend variation, or run a test"
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blind",
+     "letter": "D",
+     "reason": "the data narrowed the starting range by only 3%; the data didn't narrow the starting range",
+     "found": "The data narrowed the starting range by only 3%; the data didn't narrow the starting range.",
+     "evidence": "hb_fit: On air every week; spend varies 33% within a region; moves with display_programmatic, social; the data narrowed the starting range by 7%; pymc_likelihood: On air every week; spend varies 33% within a region; moves with display_programmatic, social; the data narrowed the starting range by 3%; meridian_fit: On air every week; spend varies 33% within a region; moves with display_programmatic, social; the posterior is no narrower than the starting range (contraction \u22120.02).",
+     "fix": "Vary its spend more (by region or over time), or run a test.",
+     "models": [
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate",
+     "found": "A model's range is wider than its estimate.",
+     "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.31\u20135.74 against pymc_likelihood 0.26\u20135.20 against meridian_fit 0.39\u20136.50.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "C",
+     "reason": "an experiment readout measures more than the test",
+     "found": "An experiment readout measures more than the test.",
+     "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
+     "fix": "Check the test's design, then rerun it.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unreliable",
+   "next_step": "Vary its spend more (by region or over time), or run a test.",
+   "buying": {
+    "action": "Don't use this model's figure for budget; fix the model or data first.",
+    "limit_pct": 0,
+    "text": "Don't use this model's figure for budget; fix the model or data first. Up to 0% of the channel's current spend per quarter (default)."
    }
   },
   "pmax": {
@@ -6151,6 +8003,69 @@
       "action": "more spend variation, or run a test"
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blind",
+     "letter": "D",
+     "reason": "the data didn't narrow the starting range",
+     "found": "The data didn't narrow the starting range.",
+     "evidence": "hb_fit: On air in 88% of weeks; spend varies 41% within a region; moves with display_programmatic, social; the data narrowed the starting range by 17%; pymc_likelihood: On air in 88% of weeks; spend varies 41% within a region; moves with display_programmatic, social; the data narrowed the starting range by 7%; meridian_fit: On air in 88% of weeks; spend varies 41% within a region; moves with display_programmatic, social; the posterior is no narrower than the starting range (contraction \u22120.01).",
+     "fix": "Vary its spend more (by region or over time), or run a test.",
+     "models": [
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate",
+     "found": "A model's range is wider than its estimate.",
+     "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.33\u20133.45 against pymc_likelihood 0.18\u20134.29 against meridian_fit 0.45\u20137.61.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on pmax.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unreliable",
+   "next_step": "Vary its spend more (by region or over time), or run a test.",
+   "buying": {
+    "action": "Don't use this model's figure for budget; fix the model or data first.",
+    "limit_pct": 0,
+    "text": "Don't use this model's figure for budget; fix the model or data first. Up to 0% of the channel's current spend per quarter (default)."
    }
   },
   "display_programmatic": {
@@ -6270,6 +8185,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks",
+     "found": "Its spend moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; flighted channels run in high-sales weeks.",
+     "evidence": "hb_fit: On air in 62% of weeks; spend varies 79% within a region; moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; the data narrowed the starting range by 24%; pymc_likelihood: On air in 62% of weeks; spend varies 79% within a region; moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; the data narrowed the starting range by 23%; meridian_fit: On air in 62% of weeks; spend varies 79% within a region; moves with olv, ooh_dooh, pmax, search, social, streaming_video, tv; the data narrowed the starting range by 27%.",
+     "fix": "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate",
+     "found": "A model's range is wider than its estimate.",
+     "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.18\u20131.66 against pymc_likelihood 0.12\u20131.64 against meridian_fit 0.21\u20131.55.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on display_programmatic.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "radio_print": {
@@ -6352,6 +8332,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "flighted channels run in high-sales weeks",
+     "found": "Flighted channels run in high-sales weeks.",
+     "evidence": "hb_fit: On air in 21% of weeks; spend varies 131% within a region; the data narrowed the starting range by 88%; pymc_likelihood: On air in 21% of weeks; spend varies 131% within a region; the data narrowed the starting range by 77%; meridian_fit: On air in 21% of weeks; spend varies 131% within a region; the data narrowed the starting range by 77%.",
+     "fix": "Run flights in off-peak weeks, or run a test.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Agree",
+     "letter": "A",
+     "reason": "the models' ranges agree",
+     "found": "The models' ranges agree.",
+     "evidence": "ROI intervals overlap by 76% of the narrower one (at least 50%): hb_fit 2.79\u20134.04 against pymc_likelihood 1.87\u20133.75 against meridian_fit 2.31\u20134.65.",
+     "fix": "None needed.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on radio_print.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "ooh_dooh": {
@@ -6453,6 +8498,71 @@
       "action": null
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blurred",
+     "letter": "C",
+     "reason": "its spend moves with display_programmatic, olv, tv",
+     "found": "Its spend moves with display_programmatic, olv, tv.",
+     "evidence": "hb_fit: On air in 40% of weeks; spend varies 73% within a region; moves with display_programmatic, olv, tv; the data narrowed the starting range by 36%; pymc_likelihood: On air in 40% of weeks; spend varies 73% within a region; moves with display_programmatic, olv, tv; the data narrowed the starting range by 54%; meridian_fit: On air in 40% of weeks; spend varies 73% within a region; moves with display_programmatic, olv, tv; the data narrowed the starting range by 37%.",
+     "fix": "Vary its spend more (by region or over time), or run a test.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate",
+     "found": "A model's range is wider than its estimate.",
+     "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 0.15\u20130.99 against pymc_likelihood 0.66\u20132.54 against meridian_fit 0.16\u20131.08.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on ooh_dooh.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "Refit with the last weeks held out (a backtest).",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
    }
   },
   "crm": {
@@ -6508,6 +8618,70 @@
       "action": "more spend variation, or run a test"
      }
     ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "C",
+     "reason": "the holdout check wasn't run: the export has no holdout",
+     "found": "The holdout check wasn't run: the export has no holdout.",
+     "evidence": "hb_fit: R-hat 1.015; no divergent draws; holdout: not assessed: the export has no holdout; pymc_likelihood: R-hat 1.0103; no divergent draws; holdout: not assessed: the export has no holdout; meridian_fit: R-hat 1.038; 10 divergent draws; holdout: not assessed: the export has no holdout.",
+     "fix": "Refit with the last weeks held out (a backtest).",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Blind",
+     "letter": "D",
+     "reason": "the data narrowed the starting range by only 2%; the data didn't narrow the starting range",
+     "found": "The data narrowed the starting range by only 2%; the data didn't narrow the starting range.",
+     "evidence": "hb_fit: On air every week; spend varies 43% within a region; the data narrowed the starting range by 40%; pymc_likelihood: On air every week; spend varies 43% within a region; the data narrowed the starting range by 2%; meridian_fit: On air every week; spend varies 43% within a region; the posterior is no narrower than the starting range (contraction \u22120.45).",
+     "fix": "Vary its spend more (by region or over time), or run a test.",
+     "models": [
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "a model's range is wider than its estimate",
+     "found": "A model's range is wider than its estimate.",
+     "evidence": "ROI is too uncertain in hb_fit, pymc_likelihood and meridian_fit to compare: its intervals are wider than the ROI itself. An interval wider than its estimate (relative width above 1) can't support B, so the agreement doesn't support the estimate (round 2, R2): hb_fit 7.15\u201348.96 against pymc_likelihood 0.36\u20138.39 against meridian_fit 0.45\u201331.55.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on crm.",
+     "models": [
+      "hb_fit",
+      "pymc_likelihood",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unreliable",
+   "next_step": "Vary its spend more (by region or over time), or run a test.",
+   "buying": {
+    "action": "Don't use this model's figure for budget; fix the model or data first.",
+    "limit_pct": 0,
+    "text": "Don't use this model's figure for budget; fix the model or data first. Up to 0% of the channel's current spend per quarter (default)."
    }
   }
  },

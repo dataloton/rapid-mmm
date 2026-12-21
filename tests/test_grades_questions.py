@@ -1,0 +1,208 @@
+"""Grades as four questions (0.12.1 item 2, docs/design/grades_framework.md).
+
+Each answer is a word over the levels the rules already compute, so no
+grade changes on C, D, E or F; every answer is shown with its reason and
+carries three sentences (what was found, the evidence, the fix); the
+weakest answer is the grade; buying limits come from one file beside
+models.json; an engine left out needs a reason, keeps the original grade
+in view and can't lift a grade above B."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("pandas")
+
+from rapid_mmm import grades, grading, knowledge
+from rapid_mmm.errors import InternalError, UserValueError
+
+ROOT = Path(__file__).resolve().parents[1]
+BEFORE = json.loads((ROOT / "tests/fixtures/grades_before_questions.json").read_text(encoding="utf-8"))
+DATASETS = ("business_c", "business_d", "business_e", "business_f")
+F = ROOT / "data" / "business_f"
+
+
+@pytest.fixture(scope="module")
+def fresh():
+    out = {}
+    for name in DATASETS:
+        cfg, models = grading.load_manifest(ROOT / "data" / name)
+        out[name] = json.loads(json.dumps(grading.grade_dataset(cfg, models), default=float))
+    return out
+
+
+def _letters(g):
+    return {"headline": {c: [h.get("roi_grade"), h.get("curve_grade")] for c, h in g["headline"].items()},
+            "models": {m: {c: [u["roi_grade"], u["curve_grade"]] for c, u in v["channels"].items()}
+                       for m, v in g["models"].items()}}
+
+
+@pytest.mark.parametrize("name", DATASETS)
+def test_every_grade_on_c_d_e_and_f_is_unchanged_and_is_the_weakest_answer(fresh, name):
+    g = fresh[name]
+    assert _letters(g) == BEFORE[name]
+    for m, v in g["models"].items():
+        for ch, u in v["channels"].items():
+            assert grades.worst(a["letter"] for a in u["questions"].values()) == u["roi_grade"], (name, m, ch)
+    for ch, h in g["headline"].items():
+        if h.get("roi_grade"):
+            assert grades.worst(a["letter"] for a in h["questions"].values()) == h["roi_grade"], (name, ch)
+            assert h["grade_words"] == grades.GRADE_WORDS[h["roi_grade"]]
+
+
+@pytest.mark.parametrize("name", DATASETS)
+def test_the_committed_grades_carry_the_four_answers_each_with_its_reason_and_three_sentences(name):
+    g = json.loads((ROOT / "data" / name / "grades.json").read_text(encoding="utf-8"))
+    units = [u for v in g["models"].values() for u in v["channels"].values()]
+    units += [h for h in g["headline"].values() if h.get("roi_grade")]
+    assert units
+    for u in units:
+        assert list(u["questions"]) == list(grades.QUESTIONS)
+        for q, a in u["questions"].items():
+            assert a["answer"] == grades.ANSWER_WORDS[q][a["letter"]], a
+            assert a["reason"].strip() and grades.answer_text(a) == f"{a['answer']}: {a['reason']}"
+            for s in ("found", "evidence", "fix"):
+                assert a[s].strip() and a[s].endswith("."), (q, s, a[s])
+    summary = (ROOT / "data" / name / "grades_summary.md").read_text(encoding="utf-8")
+    for ch, h in g["headline"].items():
+        for a in (h.get("questions") or {}).values():   # every answer is shown with its reason
+            assert grades._cell(grades.answer_text(a)) in summary, (ch, a["answer"])
+
+
+def test_business_f_social_reads_as_the_approved_example():
+    h = json.loads((F / "grades.json").read_text(encoding="utf-8"))["headline"]["social"]
+    q = h["questions"]
+    assert [grades.answer_text(q[k]) for k in grades.QUESTIONS] == [
+        "Passed: the sampler settled", "Clear: its spend varies enough to measure",
+        "Mixed: ranges overlap 42%", "None: no test on record"]
+    assert "R-hat 1.009" in q["checks"]["evidence"] and "R-hat 1.007" in q["checks"]["evidence"]
+    assert "on air every week" in q["data"]["evidence"].lower() and "62% within a region" in q["data"]["evidence"]
+    assert "hb_fit 1.27–1.63 against pymc_fit 1.48–1.86" in q["agreement"]["evidence"]
+    assert q["test"]["fix"] == "Run a geo test on social."
+    assert (h["roi_grade"], h["grade_words"], h["buying"]["limit_pct"]) == ("B", "Likely", 15)
+    assert h["next_step"] == q["agreement"]["fix"]          # the first of the weakest answers
+
+
+def test_every_knowledge_entry_and_every_cap_belongs_to_one_question():
+    assert {e["id"] for e in knowledge.entries()} <= set(grades.ENTRY_QUESTION)
+    every = grades.grade_channel({"convergence": None, "identifiability": "A", "agreement": None,
+                                  "experiment": None, "kb": "A"},
+                                 contradicted=True, shared_blind_spot=True, ppc_failed=True, robyn=False,
+                                 health_failed=True, not_assessed_why={"agreement": "one healthy engine"},
+                                 prior_check_not_assessed="why", data_blocked="repeated weeks")
+    more = grades.grade_channel({"convergence": "A", "identifiability": "A", "agreement": "A",
+                                 "experiment": "A", "kb": "A"}, robyn=True, health_unknown=True,
+                                predictive_check_not_assessed=grading.NO_HOLDOUT)
+    for reason in [*every["set_by"], *every["also_limited_by"], *more["set_by"], *more["also_limited_by"]]:
+        if reason not in grades.COMPONENT_QUESTION:
+            q, level, _, _ = grades.cap_question(reason)
+            assert q in grades.QUESTIONS and level in grades.GRADES
+    with pytest.raises(InternalError, match="belongs to no question"):
+        grades.cap_question("a cap nobody wrote")
+
+
+CAP_FLAGS = [
+    ({"data_blocked": "repeated weeks"}, "data"), ({"contradicted": True}, "test"),
+    ({"shared_blind_spot": True}, "data"), ({"ppc_failed": True}, "checks"),
+    ({"predictive_check_not_assessed": "no holdout"}, "checks"), ({"prior_check_not_assessed": "why"}, "test"),
+    ({"robyn": True}, "checks"), ({"health_failed": True}, "checks"), ({"health_unknown": True}, "checks"),
+]
+CAP_COMPONENTS = [("experiment", "test"), ("agreement", "agreement"), ("convergence", "checks")]
+
+
+@pytest.mark.parametrize("flag,question", CAP_FLAGS)
+def test_each_caps_question_and_level_are_grade_channels_own(flag, question):
+    """Every component A, one cap on: grade_channel's grade is that cap's
+    level, and cap_question must give the same level and the expected
+    question (a copied level that drifted would show the wrong letter)."""
+    comps = {"convergence": "A", "identifiability": "A", "agreement": "A", "experiment": "A", "kb": "A"}
+    g = grades.grade_channel(comps, **flag)
+    caps = [r for r in g["set_by"] if r not in grades.COMPONENT_QUESTION]
+    assert len(caps) == 1, g
+    assert grades.cap_question(caps[0])[:2] == (question, g["roi_grade"])
+
+
+@pytest.mark.parametrize("comp,question", CAP_COMPONENTS)
+def test_each_not_assessed_cap_has_grade_channels_level(comp, question):
+    comps = {"convergence": "A", "identifiability": "A", "agreement": "A", "experiment": "A", "kb": "A",
+             comp: None}
+    g = grades.grade_channel(comps, not_assessed_why={"agreement": "the model failed health"})
+    caps = [r for r in g["set_by"] if r not in grades.COMPONENT_QUESTION]
+    assert len(caps) == 1, g
+    assert grades.cap_question(caps[0])[:2] == (question, g["roi_grade"])
+
+
+def test_the_data_answer_names_every_cause_and_never_rounds_onto_a_threshold():
+    comps = {"convergence": {"level": "A"}, "identifiability": {"level": "C"},
+             "agreement": {"level": None, "reason": "one healthy engine"},
+             "experiment": {"level": None, "reason": "no experiment on the channel"}}
+    f = {"on_air_share": 0.95, "within_geo_cv": 0.097, "pairs": ["search", "tv"], "curve_identifiable": True}
+    prior = {"level": "A", "contraction": 0.6}
+    words = grading.component_words(comps, {}, stuck=False, data_lv="C", prior=prior, f=f, planned=False)
+    assert words["identifiability"][1] == "its spend moves with search, tv; its spend barely varies within regions"
+    ev = grading.question_evidence("olv", {**comps, "agreement": {"level": None, "reason": "one healthy engine"}},
+                                   {}, {"reason": "x"}, None, f, prior, None, False, None)
+    assert "spend varies 9.7% within a region" in ev["data"] and "10%" not in ev["data"]
+    assert grading._pct(0.0999, 0.10) == "9.99%" and grading._pct(0.62, 0.10) == "62%"
+
+
+def test_the_lowest_answer_must_be_the_grade():
+    graded = {"roi_grade": "A", "set_by": ["convergence"], "also_limited_by": []}
+    with pytest.raises(InternalError, match="isn't the grade"):
+        grades.answer_questions(graded, {"convergence": ("D", "the sampler failed", "Refit.")}, [], {}, "tv")
+
+
+def test_buying_limits_default_to_30_15_5_0_and_come_from_one_file(tmp_path):
+    assert grading.read_buying_limits(tmp_path)["limits"] == {"A": 30, "B": 15, "C": 5, "D": 0}
+    (tmp_path / "buying_limits.json").write_text('{"A": 20, "B": 10, "C": 2.5, "D": 0}', encoding="utf-8")
+    lim = grading.read_buying_limits(tmp_path)
+    assert (lim["limits"]["C"], lim["from"]) == (2.5, "buying_limits.json")
+    assert "Up to 10% of the channel's current spend per quarter (buying_limits.json)" in grades.buying("B", lim)["text"]
+    for bad in ('{"A": 10, "B": 20, "C": 5, "D": 0}', '{"A": 30, "B": 15, "C": 5}', '{"A": 130, "B": 15, "C": 5, "D": 0}',
+                '{"A": true, "B": 0, "C": 0, "D": 0}'):
+        (tmp_path / "buying_limits.json").write_text(bad, encoding="utf-8")
+        with pytest.raises(UserValueError):
+            grading.read_buying_limits(tmp_path)
+
+
+def test_leaving_an_engine_out_needs_a_reason_and_keeps_the_original_grade_in_view(monkeypatch):
+    cfg, models = grading.load_manifest(F)
+    ceilinged = []                       # grading must apply the B ceiling to every channel with an exclusion
+    real = grades.exclusion_ceiling
+    monkeypatch.setattr(grades, "exclusion_ceiling", lambda h: ceilinged.append(h["models"]) or real(h))
+    g = grading.grade_dataset(cfg, models, exclude={"social": {"pymc_fit": "its social spend is mis-mapped"}})
+    assert ceilinged == [["hb_fit"]]
+    h = g["headline"]["social"]
+    assert h["models"] == ["hb_fit"] and h["excluded"] == {"pymc_fit": "its social spend is mis-mapped"}
+    assert grades.answer_text(h["questions"]["agreement"]) == "Mixed: only one model compared"
+    assert (h["roi_grade"], h["original"]["roi_grade"]) == ("C", "B")
+    assert g["headline"]["tv"]["roi_grade"] == "B" and "excluded" not in g["headline"]["tv"]
+    assert g["exclusions"] == {"social": {"pymc_fit": "its social spend is mis-mapped"}}
+    assert "Left out by the analyst: pymc_fit (its social spend is mis-mapped)" in grades.summary_markdown(
+        json.loads(json.dumps(g, default=float)))
+    for bad in ({"social": {"pymc_fit": " "}}, {"radio": {"pymc_fit": "x"}}, {"social": {"robyn": "x"}},
+                {"social": {"pymc_fit": "x", "hb_fit": "y"}}):       # the last leaves no healthy model
+        with pytest.raises(UserValueError):
+            grading.check_exclusions(bad, ["tv", "social"], ["hb_fit", "pymc_fit"], ["hb_fit", "pymc_fit"])
+
+
+def test_leaving_an_engine_out_cant_lift_a_grade_above_b():
+    q = {k: {"letter": "A", "answer": grades.ANSWER_WORDS[k]["A"], "reason": "fine", "found": "Fine.",
+             "evidence": "E.", "fix": grades.FIX_NONE} for k in grades.QUESTIONS}
+    h = grades.exclusion_ceiling({"roi_grade": "A", "curve_grade": "A", "questions": q, "stability": {}})
+    assert (h["roi_grade"], h["curve_grade"], "stability" in h) == ("B", "B", False)
+    assert grades.answer_text(h["questions"]["agreement"]).startswith("Mixed: fine; an engine was left out")
+    assert grades.worst(a["letter"] for a in h["questions"].values()) == "B"
+    assert h["questions"]["agreement"]["fix"] == grades.EXCLUSION_FIX
+    assert grades.next_step(h["questions"]) == grades.EXCLUSION_FIX and h["exclusion_ceiling"] == "B"
+    c = {"roi_grade": "C", "curve_grade": "D", "questions": q}
+    assert grades.exclusion_ceiling(c)["roi_grade"] == "C"
+
+
+def test_the_grade_tool_returns_the_four_answers(tmp_path):
+    out = grading.grade_models(dataset=str(F), out_dir=str(tmp_path / "g"))
+    h = out["headline"]["social"]
+    assert list(h["questions"]) == list(grades.QUESTIONS) and h["buying"]["limit_pct"] == 15
+    assert out["buying_limits"]["from"] == "default"
+    assert "## Four questions per channel" in out["summary"] and "Mixed: ranges overlap 42%" in out["summary"]

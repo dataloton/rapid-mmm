@@ -10,7 +10,7 @@
   "symptom": {
     "signal": "prior_gate",
     "reads": [
-      "prior_check.json (written by the fit commands with prior_gate: true): gate.media_share.ci",
+      "prior_check.json (written beside every hb and PyMC-Marketing export from 0.12.1, and by the fit commands with prior_gate: true): gate.media_share.ci",
       "rapid_mmm.priors.hb_prior_check / pymc_prior_check"
     ],
     "fires_when": "The 90% prior predictive interval of media's share of the outcome isn't inside low to high.",

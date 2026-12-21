@@ -469,6 +469,16 @@ within 10–15%. The fit commands run the gate before sampling when the
 config says `prior_gate: true`, write `prior_check.json`, and never adjust
 the prior to pass.
 
+*2026-12-20, v0.12.1:* grading never ran the check, because the file sat
+beside the saved model, not the export, and only for gated fits. The hb
+and PyMC-Marketing exporters now write it beside every export. It needs
+no posterior, so a saved fit gets it on re-export: business F's hb file
+came out byte-identical to the one its fit wrote. A model the check
+doesn't cover writes none instead of failing the export (an hb Hill
+model raised before this was caught by its test). Grading adds the
+per-model `prior_check` and the not-assessed line only where they apply,
+so grades with no such file stay byte-identical.
+
 ## The ROI-scaled prior is exact in hb, approximate in PyMC-Marketing
 
 *2026-12-09, v0.10.* hb's prior is on the effect at reference spend, so

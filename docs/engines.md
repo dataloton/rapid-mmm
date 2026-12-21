@@ -628,6 +628,16 @@ and read `prior_check.json` for each channel's implied ROI. For example:
 "prior_gate": true
 ```
 
+From 0.12.1 every hb and PyMC-Marketing export writes `prior_check.json`
+beside `model_info.json`, gate or not: the same calculation, on the data
+and priors only (no posterior, no refit). Grading reads it to run the
+`priors-imply-absurd-media-share` check, which caps every channel at D
+when it fires. An hb model the check doesn't cover writes none, and nor
+does a PyMC-Marketing model that isn't geo-pooled geometric/logistic or
+whose export isn't given `--config`; grading then lists the check as not
+assessed. Meridian's exporter writes none: its prior draws need a Meridian
+run, which needs AVX2 (off this laptop).
+
 **The export** has the usual national files (so an hb model joins
 `compare_models` and the benchmark like any other), plus a `geo` column on
 the summary, curves, draws and interactions; `interactions.csv` with

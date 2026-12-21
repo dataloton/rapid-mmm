@@ -47,6 +47,22 @@ have the details. All data in the repo is synthetic.
   and a warning. `compare_models` and the dashboard's Optimiser tab use
   the same default; the tab now opens on ±30%.
 
+### Added
+
+- **The "priors imply an absurd media share" check runs.** The hb and
+  PyMC-Marketing exporters write `prior_check.json` beside the export:
+  the fit gate's prior predictive calculation, on the data and the
+  priors only, with no refit. Grading reads it, so the check is run
+  instead of listed as not assessed; when media's prior share of the
+  outcome has a 90% range outside 1% to 30%, every channel of that model
+  is capped at D. Models the check doesn't cover (hb other than
+  half-saturation logistic, PyMC-Marketing other than geo-pooled
+  geometric/logistic, or a PyMC-Marketing export without `--config`)
+  write none and say why. Meridian writes none: its prior draws need a
+  Meridian run. Business F's two exports were re-exported from their
+  saved models: media's prior share is 4% to 25% for both, the check
+  passes, and no grade changes.
+
 ### Fixed
 
 - **The ARIMA benchmark refused a CSV saved as "CSV UTF-8".** Excel's

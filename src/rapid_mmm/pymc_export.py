@@ -1061,6 +1061,25 @@ def pymc_prior_check_for(frame, config: dict, channels: list[str], n: int = 1000
                             seed=int((config.get("sampling") or {}).get("seed", 0)))
 
 
+def write_prior_check(config: dict, out) -> Path | None:
+    """The prior predictive check beside the export (prior_check.json), so
+    grading runs priors-imply-absurd-media-share (0.12.1). It is the fit
+    gate's own numpy calculation on the config's data and priors: no
+    posterior is read and nothing is refitted. A model_spec the check can't
+    read (only geo-pooled geometric/logistic models) writes nothing, and
+    says why; grading then lists the check as not assessed."""
+    df, channels = _read_frame(config)
+    try:
+        report = pymc_prior_check_for(df, config, channels)
+    except UserValueError as e:
+        print(f"Note: prior_check.json not written: {e.what} {e.why}")
+        return None
+    path = Path(out) / "prior_check.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write_text(path, json.dumps(report, indent=1) + "\n")
+    return path
+
+
 def pymc_prior_gate(frame, config: dict, channels: list[str]) -> dict:
     """Run the check; a failure stops the fit before any sampling."""
     from .priors import enforce
@@ -1415,17 +1434,23 @@ def main_export(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(
         description="Export a fitted PyMC-Marketing MMM (saved with mmm.save) for rapid-mmm.")
     p.add_argument("--model", required=True, help=".nc file written by mmm.save()")
-    p.add_argument("--config", help="the fit's JSON config, for its sampling seed when the "
-                                    "saved model predates recording it")
+    p.add_argument("--config", help="the fit's JSON config: its sampling seed when the saved "
+                                    "model predates recording it, and the prior check "
+                                    "(prior_check.json)")
     _common_args(p)
     args = p.parse_args(argv)
     from .export_common import carry_forward, read_info
     previous = read_info(args.out)
-    fit_seed = None
+    fit_seed = cfg = None
     if args.config:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
         fit_seed = (cfg.get("sampling") or {}).get("seed", 0)
     _export(load_model(args.model), args, fit_seed)
+    if cfg is not None:
+        write_prior_check(cfg, args.out)
+    else:
+        print("Note: prior_check.json not written: the prior check needs the fit's config; "
+              "pass --config to write it.")
     say(carry_forward(args.out, previous, args.model)[1])
     record_run(args.out, engine="pymc", action="export")
     say(register_export(args.out))
@@ -1452,6 +1477,7 @@ def main_fit(argv: list[str] | None = None) -> None:
         print(f"Note: {note}")
     mmm = fit(config)
     _export(mmm, args)
+    write_prior_check(config, args.out)
     stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
     stamp_spend_range(args.out, config)

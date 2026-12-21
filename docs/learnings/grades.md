@@ -724,3 +724,32 @@ The sign rule has to come before the "too uncertain" rule: an ROI below
 zero always counts as too uncertain, so the other order makes opposite
 signs unreachable. That order also turns non-overlapping vague ranges into
 "disagree" (business C).
+
+## One rule for where the registry is
+
+*2026-12-20, v0.12.1.* 0.12 moved the bundled sample's registry out of the
+installed package (`registry.registry_dir`, used by `design_experiment`,
+`analyze_experiment`, `list_experiments` and calibration). Grading kept its
+own rule, `experiments/` two levels above the diagnosis config, which on
+the installed sample is inside the package. So a test analysed and
+registered on the sample never counted in its grades. Worse, `grade_models`
+checks its output folder against `registry_dir()` before grading, and that
+call moves any records left in the package to the user folder: grading
+then read the emptied package folder. Both readers now use `registry_dir`,
+and a test plants a record in a copy of the installed sample's package
+folder to check it is moved and then graded.
+
+The same review found that grading read `rec["lift"]` on every record,
+outside its error handling. A planned test (`register_as`) has no lift
+until it is analysed, so grading stopped with a `KeyError` whenever the
+planned test was in the registry it read. A record with no result is now
+left out of the grades and named (`not_graded_yet`). The tool-response
+generator had called `grade_models` before registering its planned test to
+avoid the crash; it now calls it after, so the docs show the note.
+
+The rule: when a location has a function, every reader calls it; and a
+function that moves files as a side effect is a reason to check the order
+of calls, not only the paths.
+
+Tests: `tests/test_grading_registry.py` (four of its five fail on 0.12.0's
+code; the fifth checks the note is absent when nothing is planned).

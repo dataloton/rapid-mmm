@@ -246,6 +246,21 @@ def readout_checks(diag: Mapping) -> dict[str, dict]:
     return {c["check"].split(".", 1)[1]: c for c in diag["checks"] if c["check"].startswith("experiments.")}
 
 
+def has_result(rec: Mapping) -> bool:
+    """A registry record with a measured result: a lift, or a factorial's
+    interaction. A planned test has neither."""
+    return "lift" in rec or "interaction" in rec
+
+
+def planned_note(records) -> str | None:
+    """The answer's line for registered tests with no result yet, or None."""
+    ids = sorted(r["id"] for r in records if not has_result(r))
+    if not ids:
+        return None
+    return (f"{len(ids)} planned test{'s' if len(ids) > 1 else ''} not graded yet: no results "
+            f"({', '.join(ids)}).")
+
+
 def experiment_component(results, model_info: Mapping, ch: str, records, checks: Mapping,
                          weekly_csv: str | Path | None, geo_col: str, date_col: str) -> tuple[dict, bool]:
     """Experiment backing for one channel (decisions 11 and 14). Returns the
@@ -255,9 +270,16 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
     recs = [r for r in records if r.get("channel") == ch and r.get("design_type") != "factorial"
             and not r.get("exclude_from_calibration")]
     excluded = [r["id"] for r in records if r.get("channel") == ch and r.get("exclude_from_calibration")]
+    # A planned test (design_experiment's register_as) has no lift until it
+    # is analysed: nothing to grade yet, and named, never skipped silently
+    # (0.12.1: it raised a KeyError). grade_dataset names them in the answer.
+    planned = [r["id"] for r in recs if not has_result(r)]
+    recs = [r for r in recs if has_result(r)]
     if not recs:
         why = "no experiment on the channel" + (f" (excluded from calibration: {', '.join(excluded)})"
                                                  if excluded else "")
+        if planned:
+            why = f"no experiment result on the channel: {', '.join(planned)} planned, no result yet"
         return _comp(None, why), False
     used = {u.get("id") for u in calibration_record(model_info).get("used") or []}
     refused = refused_in_calibration(model_info)
@@ -403,10 +425,15 @@ def check_diagnosis_data(weekly: Path | None, loaded: Mapping) -> list[str]:
 def experiments_folder(diagnosis_config: str | Path, experiments: str | Path | None = None,
                        env: Mapping[str, str] | None = None) -> tuple[Path | None, str]:
     """The registry grading reads, and where it looked: the folder given,
-    else ``MMM_EXPERIMENTS``, else ``experiments/`` two levels above the
-    diagnosis config (diagnose_data's default). Tests anywhere else read
-    as "no experiment on the channel" (v0.12 audit, item 36). A folder
-    given that doesn't exist stops grading rather than read as no tests."""
+    else the experiment tools' registry (``registry.registry_dir``) for the
+    models folder two levels above the diagnosis config: ``MMM_EXPERIMENTS``
+    when set, the user folder's registry for a packaged sample (0.12.1:
+    grading read ``experiments/`` inside the package, where nothing is
+    saved), else ``<models>/experiments``. Tests anywhere else read as "no
+    experiment on the channel" (v0.12 audit, item 36). A folder given that
+    doesn't exist stops grading rather than read as no tests; an
+    ``MMM_EXPERIMENTS`` that isn't a folder yet reads as no registry, never
+    as another folder the experiment tools don't use."""
     from .calibrate import portable_path       # the places looked are written into grades.json
 
     def show(p: Path) -> str:
@@ -424,13 +451,11 @@ def experiments_folder(diagnosis_config: str | Path, experiments: str | Path | N
                 why="grading reads registered tests from it, and a missing folder would read as no tests.",
                 next_step="give the registry folder's full path (the folder of one JSON file per test).")
         return p, f"{show(p)} (given)"
+    p = registry.registry_dir(env, workspace=Path(diagnosis_config).parent.parent)
     if env.get("MMM_EXPERIMENTS"):
-        p = Path(env["MMM_EXPERIMENTS"])
-        if p.is_dir():
-            return p, f"{show(p)} (MMM_EXPERIMENTS)"
-    p = Path(diagnosis_config).parent.parent / "experiments"
-    looked = (("MMM_EXPERIMENTS (not a folder) and " if env.get("MMM_EXPERIMENTS") else "")
-              + show(p.parent.resolve() / "experiments"))
+        looked = f"{show(p)} (MMM_EXPERIMENTS{'' if p.is_dir() else ', not a folder'})"
+    else:
+        looked = show(p.parent.resolve() / p.name)
     return (p, looked) if p.is_dir() else (None, looked)
 
 
@@ -716,7 +741,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                                    {c: s / total for c, s in spend.items()},
                                    {c: h.get("roi_grade") for c, h in headline.items()})
     refs = [x["id"] for x in records if x.get("design_type") not in ("go_dark", "factorial")
-            and not x.get("exclude_from_calibration")]
+            and not x.get("exclude_from_calibration") and has_result(x)]
     no_contraction = {}
     for m in models:
         why = sorted({c["components"]["identifiability"]["value"]["prior_part"].get("reason")
@@ -747,6 +772,8 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
     }
     if not exp_dir:        # no registry: "no experiment on the channel" can't be told from "none found"
         not_assessed["experiments"] = f"no experiments folder found (looked in {looked})"
+    if planned_note(records):  # only when some test has no result: committed grades are unchanged
+        not_assessed["planned_tests"] = planned_note(records)
     if unchecked_data:     # only when some model couldn't be matched: committed grades are unchanged
         not_assessed["diagnosis_data_match"] = f"{', '.join(unchecked_data)}: {DIAGNOSIS_DATA_UNCHECKED}"
     return {"dataset": diag["data"]["config"], "rules": RULES, "reads_truth": False,
@@ -893,8 +920,11 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     a truth file.
 
     ``experiments`` names the registry folder; without it grading reads
-    ``MMM_EXPERIMENTS``, else ``experiments/`` beside the dataset, and
-    says so when it finds none (``not_assessed``).
+    the experiment tools' registry (``experiments_folder``):
+    ``MMM_EXPERIMENTS``, else the user folder's registry for a packaged
+    sample, else ``experiments/`` beside the dataset, and says so when it
+    finds none (``not_assessed``). Registered tests with no result yet are
+    left out of the grades and named in ``not_graded_yet``.
 
     The files go to ``out_dir``, by default ``grades_output/`` inside the
     folder given (the dataset folder, or the export folders' common
@@ -944,7 +974,9 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
 
     written, summary = write_grades(diag_cfg, models, out, root=given, dataset_label=given.name,
                                     experiments=experiments)
+    planned = written["not_assessed"].get("planned_tests")
     return {"summary": summary,
+            **({"not_graded_yet": planned} if planned else {}),
             "where_to_start": written["raise_ranking"],
             "headline": {c: {"roi_grade": h.get("roi_grade"), "curve_grade": h.get("curve_grade"),
                              "stability": h.get("stability")}

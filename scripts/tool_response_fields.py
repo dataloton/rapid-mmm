@@ -143,6 +143,7 @@ OPTIONAL: dict[str, list[str]] = {
     "compare_models": ["fit", "fit.test", "fit.train", "fit.holdout_window"],
     "design_experiment": ["spend.carryover", "spend.extrapolation_after_change", "spend.scaling"],
     "recommend_next_measurement": ["candidates[].extrapolation_after_change"],
+    "grade_models": ["not_graded_yet"],
 }
 NEVER_ALWAYS = {"sample_note"}
 
@@ -740,6 +741,7 @@ FIELDS: dict[str, dict[str, str]] = {
     },
     "grade_models": {
         "summary": "The grades as a Markdown report.",
+        "not_graded_yet": "Registered tests with no result yet (planned, not analysed), named and left out of the grades.",
         "where_to_start": "Channels in order of spend, with their grade and the action it maps to.",
         "where_to_start[].spend_share": "The channel's share of total spend.",
         "where_to_start[].roi_grade": "The channel's ROI grade, A (strongest evidence) to D.",

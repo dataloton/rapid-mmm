@@ -1152,6 +1152,15 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Replaces:** the dashboard's Optimiser tab opening on "No limit" when the cautious plan differed there (2026-12-06, v0.6.1). It now opens on the default.
 - **Where:** `results.DEFAULT_MAX_CHANGE_PCT`, `results.MMMResults.optimize_budget`, used by the server tool, `compare_models` and `dashboard.default_limit`; `tests/test_optimiser_default_limit.py`.
 
+
+### Grading reads the experiment tools' registry; records left in the package are moved, not read in place (2026-12-20)
+
+- **Decision:** grading finds the registry through `registry.registry_dir`, the function `design_experiment`, `analyze_experiment`, `list_experiments` and calibration use: the folder given, else `MMM_EXPERIMENTS`, else the user folder's registry for a packaged sample, else `<models>/experiments`. Registry records an earlier version left inside the installed package are moved to the user folder by the existing checked move (`registry.move_out_of_package`: every file's checksum checked before the original is taken out; an existing user registry is never merged into, the package's copy goes beside it under a dated name and the message names both). Grading then reads the user folder only.
+- **Why:** on the installed sample grading read `experiments/` inside the package while the experiment tools saved to the user folder, so an analysed, registered test never counted in the grades. There was a second failure: `grade_models` checks its output folder through `registry_dir()` first, which moved the package's records out before grading read the package folder, so records left there were never graded either.
+- **Rejected:** reading both folders. The grades would count tests that `list_experiments`, `get_experiment` and calibration can't see, and a test registered in both would need a rule for which revision wins. Falling back to `<models>/experiments` when `MMM_EXPERIMENTS` isn't a folder was dropped for the same reason: the experiment tools write to `MMM_EXPERIMENTS` and never read that fallback.
+- **Planned tests:** a registered test with no lift (or interaction) yet is left out of every component and named in grades.json (`not_assessed.planned_tests`), the summary and the `grade_models` answer (`not_graded_yet`), never skipped silently. This settles the first half of the v0.12.1 open item on grading's test records, below.
+- **Where:** `grading.experiments_folder`, `grading.has_result`, `grading.planned_note`, `grading.experiment_component`, `grading.grade_models`; `tests/test_grading_registry.py`.
+
 ### Grades answer four questions, and the weakest answer sets the grade (2026-12-20)
 
 - **Decision:** every channel's grade is explained as four answers:
@@ -1189,11 +1198,12 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Supersedes:** "Runs: once on D and E" in `docs/fitting_plans/phase3_evidence.md`, and the 2026-12-20 clarification's listing of prior sensitivity as a note, for fits where the refits were run.
 - **Where:** `docs/design/prior_sensitivity_threshold.md`. No code yet. Cite Gelman et al. (2020), Bayesian workflow, arXiv:2011.01808.
 
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.
 
-- **For v0.12.1, grading's test records (moved 2026-12-15):** `grading.experiment_component` reads `rec["lift"]` outside its error handling, so a planned single-channel test (no `lift`) would stop grading; and grading loads every registered record as written, including old records that leave out a treated region's spend. Both stay as they are in 0.12.
+- **For v0.12.1, grading's test records (moved 2026-12-15):** ~~`grading.experiment_component` reads `rec["lift"]` outside its error handling, so a planned single-channel test (no `lift`) would stop grading;~~ *Decided 2026-12-20: planned tests are named and left out of the grades (see "Grading reads the experiment tools' registry" above).* Still open: grading loads every registered record as written, including old records that leave out a treated region's spend.
 
 - **For v0.12.1, a data check for national data:** not built. Every check in `rapid_mmm.diagnose` compares regions, so a config with no geo column is refused by `rapid-mmm check` and `diagnose_data`, and `rapid-mmm init` says the check wasn't run on a national file. To decide: which checks carry over to one row per week (weekly spacing, history length, repeated weeks, dark runs) and what replaces the ones that need regions.
 - **For v0.12.1, "NA" and "N/A" in a spend or outcome column:** `rapid-mmm init` and the geo panel refuse them as values that aren't plain numbers (`rapid_mmm.number_columns`), while the data check reads the file with pandas, which takes them as missing values. To decide: one reading for all readers, either refuse everywhere or treat as a missing value everywhere and report it as a gap.

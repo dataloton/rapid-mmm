@@ -13,6 +13,10 @@
       "type": "string",
       "description": "The grades as a Markdown report."
     },
+    "not_graded_yet": {
+      "type": "string",
+      "description": "Registered tests with no result yet (planned, not analysed), named and left out of the grades."
+    },
     "where_to_start": {
       "type": "array",
       "description": "Channels in order of spend, with their grade and the action it maps to.",

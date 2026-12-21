@@ -89,10 +89,10 @@ def calls(work: Path) -> list[Call]:
         Call("get_mta_crosscheck", label="on sample A", env={"MMM_DATA_DIR": sample_a}),
         Call("diagnose_data", {"config": diag}),
         Call("readiness_questionnaire", {"config": diag}),
-        # Before a planned test is registered: grade_models fails on a
-        # registered test with no lift yet (grading.experiment_component, 0.12.1).
-        Call("grade_models", {"out_dir": str(work / "home" / "grades")}),
         Call("design_experiment", {"channel": "tv", "fold_strategy": "random", "register_as": "planned-tv"}),
+        # After the planned test is registered, so the answer shows how a
+        # test with no result yet is named (not_graded_yet, 0.12.1).
+        Call("grade_models", {"out_dir": str(work / "home" / "grades")}),
         Call("design_experiment", {"design": "scale_up", "channel": "search", "spend_change_pct": 0.5,
                                    "fold_strategy": "random"}),
         Call("list_experiments"),

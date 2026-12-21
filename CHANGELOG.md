@@ -83,6 +83,25 @@ have the details. All data in the repo is synthetic.
 - **A sample-data test failed when run on its own.** It imported business
   C's generator from `scripts/`, which only another test had put on the
   path; it now puts it there itself.
+- **`grade_models` crashed on a planned test.** A test registered with
+  `design_experiment(register_as=…)` has no lift until it is analysed,
+  and grading stopped with a `KeyError` whenever it read the registry that
+  test was in: your own models with their diagnosis config in
+  `<models>/diagnosis/`, or `MMM_EXPERIMENTS` set. Planned tests are now
+  left out of the grades and named in the answer's `not_graded_yet` and
+  the summary, for example "1 planned test not graded yet: no results
+  (planned-tv)."
+- **On the bundled sample, analysed tests never counted in the grades.**
+  `design_experiment` and `analyze_experiment` save to the registry in
+  rapid-mmm's user folder, while grading read `experiments/` inside the
+  installed package. Grading now finds the registry the same way the
+  experiment tools do (`registry.registry_dir`), with `MMM_EXPERIMENTS`
+  still overriding it. An `MMM_EXPERIMENTS` that isn't a folder yet now
+  reads as no registry, where grading used to fall back to
+  `<models>/experiments`, a folder the experiment tools weren't using.
+  Records an earlier version left inside the package are moved to the
+  user folder first, as the experiment tools already did, and then
+  graded.
 
 ### Docs
 

@@ -113,6 +113,13 @@ ON_AIR_WEEKS = 13   # the design tools' history proxy (GeoPanel.on_air_weekly_sp
 def national_weekly_spend(csv_path: str | Path, date_column: str, columns: Sequence[str],
                           before: str, last: int = ON_AIR_WEEKS) -> float:
     """A channel's average weekly spend over its last ``last`` on-air weeks
+    before ``before``: ``national_on_air_spend`` without the week count."""
+    return national_on_air_spend(csv_path, date_column, columns, before, last)[0]
+
+
+def national_on_air_spend(csv_path: str | Path, date_column: str, columns: Sequence[str],
+                          before: str, last: int = ON_AIR_WEEKS) -> tuple[float, int]:
+    """(average weekly spend, on-air weeks averaged): a channel's average weekly spend over its last ``last`` on-air weeks
     before ``before`` (a test's start date), from the fit's own data: every
     row of a week and every one of the channel's ``columns`` added.
 
@@ -121,6 +128,11 @@ def national_weekly_spend(csv_path: str | Path, date_column: str, columns: Seque
     over the channel's last 13 on-air weeks), so the two are the same kind
     of figure. An empty or unreadable value in a week it would use is
     refused, never read as 0: the level would be understated.
+
+    The walk back covers only the weeks in the file before ``before``, so
+    it stops at the start of the data. With fewer than ``last`` on-air
+    weeks there, it averages those it found, and the count it returns says
+    how many (``national_levels`` passes a shortfall on as a note).
     """
     weeks: dict[str, float | str] = {}
     with open(csv_path, newline="", encoding="utf-8-sig") as f:
@@ -163,18 +175,20 @@ def national_weekly_spend(csv_path: str | Path, date_column: str, columns: Seque
             what=f"{', '.join(columns)} has no spend in any week before the test's start ({before})",
             why="the national level is the channel's average over its on-air weeks before the test.",
             next_step="check the channel's spend columns in the fit config.")
-    return sum(on) / len(on)
+    return sum(on) / len(on), len(on)
 
 
-def national_levels(records: Sequence[dict], data: Mapping) -> tuple[dict, dict]:
-    """({experiment id: national weekly spend before it}, {id: why not}) for
-    each one-channel test, from ``data`` ({"csv_path", "date_column",
-    "columns": {channel: [its spend columns]}}). A national figure below
-    the record's own treated spend isn't used: the data and the record
-    don't describe the same spend. A test with a "why not" is left out of
-    the calibration (``registry.calibration_for``): its row would sit at a
-    level known to be wrong."""
-    found, missing = {}, {}
+def national_levels(records: Sequence[dict], data: Mapping) -> tuple[dict, dict, dict]:
+    """({experiment id: national weekly spend before it}, {id: why not},
+    {id: note}) for each one-channel test, from ``data`` ({"csv_path",
+    "date_column", "columns": {channel: [its spend columns]}}). A national
+    figure below the record's own treated spend isn't used: the data and
+    the record don't describe the same spend. A test with a "why not" is
+    left out of the calibration (``registry.calibration_for``): its row
+    would sit at a level known to be wrong. A used figure that averages
+    fewer than ON_AIR_WEEKS on-air weeks (the data starts too soon before
+    the test) gets a note that says so."""
+    found, missing, short = {}, {}, {}
     for r in records:
         ch = r.get("channel")
         if r["design_type"] == "factorial":
@@ -184,8 +198,8 @@ def national_levels(records: Sequence[dict], data: Mapping) -> tuple[dict, dict]
             missing[r["id"]] = f"the fit config names no spend column for {ch}"
             continue
         try:
-            nx = national_weekly_spend(data["csv_path"], data["date_column"], cols,
-                                       r["start_date"])
+            nx, n_on = national_on_air_spend(data["csv_path"], data["date_column"], cols,
+                                             r["start_date"])
         except UserFacingError as e:
             missing[r["id"]] = e.what
             continue
@@ -199,7 +213,13 @@ def national_levels(records: Sequence[dict], data: Mapping) -> tuple[dict, dict]
                                 f"regions' {treated:,.0f} in the record")
             continue
         found[r["id"]] = nx
-    return found, missing
+        if n_on < ON_AIR_WEEKS:
+            short[r["id"]] = (
+                f"experiment {r['id']}: {ch}'s national weekly spend before the test "
+                f"({nx:,.0f}) averages its only {n_on} on-air weeks in the data, not "
+                f"{ON_AIR_WEEKS}: the data starts too soon before {r['start_date']}. "
+                "A level from so few weeks may not be the test's usual spend.")
+    return found, missing, short
 
 
 def roas_rows(r: dict, geos: Sequence[str] | None) -> list[dict]:
@@ -336,11 +356,11 @@ def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
     key = "experiment_calibration" if in_model else "calibration"
     given = list(config.get(key) or [])
     already = {t.get("experiment") for t in given if isinstance(t, dict)}
-    levels, no_level = {}, {}
+    levels, no_level, few_weeks = {}, {}, {}
     if x_rows and national:
         found, _ = registry.matching(records, list(channels), period, None, model)
-        levels, no_level = national_levels([r for r in found if r["id"] not in already],
-                                           national)
+        levels, no_level, few_weeks = national_levels(
+            [r for r in found if r["id"] not in already], national)
     cal = registry.calibration_for(engine, records, list(channels), period,
                                    list(geos) if geos else None,
                                    meridian_plain=method == registry.PLAIN_ROUTE,
@@ -363,7 +383,8 @@ def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
     if cal["synergy"]:
         out["synergy_calibration"] = list(config.get("synergy_calibration") or []) + cal["synergy"]
     record["used"] = cal["used"]
-    record["notes"] = cal["notes"]
+    record["notes"] = cal["notes"] + [few_weeks[u["id"]] for u in cal["used"]
+                                      if u["id"] in few_weeks]
     record["mode"] = (mode if engine == "pymc" or in_model
                       else "lift" if engine != "meridian" else "roi_prior")
     return out, record

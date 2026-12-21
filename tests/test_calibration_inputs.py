@@ -270,6 +270,20 @@ def test_national_spend_is_the_last_13_on_air_weeks_before_the_test(tmp_path):
     assert cfg["calibration"][0]["x"] == pytest.approx((12 * 40000 + 20000) / 13)
 
 
+def test_running_out_of_on_air_weeks_is_said_plainly(tmp_path):
+    """The walk back stops at the start of the data. Off air in weeks 0-21,
+    the channel has only 5 on-air weeks before the test (22-26): the level
+    is their average, and the calibration record says it used 5 of 13."""
+    cfg, rec = _national_pull(tmp_path, {k: 0 for k in range(22)})
+    assert cfg["calibration"][0]["x"] == 40000
+    (short,) = [n for n in rec["notes"] if "on-air weeks" in n]
+    assert "c-tv-go-dark" in short and "only 5 on-air weeks" in short and "13" in short
+    # With 13 or more there is no such note.
+    (tmp_path / "full").mkdir()
+    _, rec = _national_pull(tmp_path / "full")
+    assert not [n for n in rec["notes"] if "on-air weeks" in n]
+
+
 def test_a_file_with_a_byte_order_mark_is_read(tmp_path):
     cfg, _ = _national_pull(tmp_path, bom=True)
     assert cfg["calibration"][0]["x"] == 40000

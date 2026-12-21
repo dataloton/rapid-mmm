@@ -394,6 +394,17 @@ def config(tmp_path):
     return config_for(tmp_path / "weekly.csv", start)
 
 
+def test_read_series_reads_a_file_saved_as_csv_utf8(config):
+    """Excel's "CSV UTF-8" starts the file with a byte-order mark, which
+    sticks to the first column's name (the date here) unless the file is
+    read as utf-8-sig, as the other readers do."""
+    path = Path(config["csv_path"])
+    plain = ab.read_series(config)
+    path.write_bytes(b"\xef\xbb\xbf" + path.read_bytes())
+    assert path.read_text(encoding="utf-8").startswith("\ufeffweek,")
+    assert ab.read_series(config) == plain
+
+
 def test_read_series_and_holdout(config):
     s = ab.read_series(config)
     assert len(s["dates"]) == WEEKS and s["n_train"] == WEEKS - 8

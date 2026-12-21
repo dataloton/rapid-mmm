@@ -1205,3 +1205,22 @@ first. And a test the config supplies itself can be refused by the
 registry and still have calibrated the fit.
 
 Tests: `tests/test_silent_results.py`.
+
+## A walk back that runs out of weeks says so
+
+*2026-12-20, v0.12.1.* The audit logged the walk back over on-air weeks in
+`calibrate.national_weekly_spend` as unbounded. It wasn't, in the sense of
+looping: it goes over the weeks in the file before the test, newest first,
+so it stops at the start of the data. But when the data started a few
+weeks before the test, it averaged however many on-air weeks it found and
+called the result the channel's level over its last 13. A test five on-air
+weeks into the data calibrated at a level from five weeks, with nothing to
+show it.
+
+The walk now returns how many weeks it averaged (`national_on_air_spend`),
+and the calibration record gets a note when that's fewer than 13. The level
+is still used: five weeks of real spend are a better level than the
+treated regions' spend, which is the only alternative. The note lets the
+reader weigh it.
+
+Tests: `tests/test_calibration_inputs.py::test_running_out_of_on_air_weeks_is_said_plainly`.

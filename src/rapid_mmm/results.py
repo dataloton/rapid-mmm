@@ -39,6 +39,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field, replace
 from functools import lru_cache, partial
 from pathlib import Path
+from typing import Mapping
 
 from .errors import InternalError, UserFileNotFoundError, UserKeyError, UserValueError
 from .health_rules import STANDARD as CONVERGENCE_STANDARD
@@ -1342,6 +1343,7 @@ class MMMResults:
         step: float | None = None,
         objective: str = "mean",
         min_prob_gain: float | None = None,
+        channel_limits: Mapping | None = None,
     ) -> dict:
         """Find the spend split that maximises predicted incremental outcome.
 
@@ -1357,7 +1359,10 @@ class MMMResults:
           shifts. One departure from Meridian: the floor is 0.7 x the
           smaller of that share and today's spend, so part of a bigger
           budget can still be held back for min_prob_gain. Left out, it is
-          DEFAULT_MAX_CHANGE_PCT (+/-30%, Meridian's default); "none"
+          each channel's limit in ``channel_limits`` when given (from its
+          grade: ``grade_limits.read``; a channel missing there keeps
+          DEFAULT_MAX_CHANGE_PCT), else DEFAULT_MAX_CHANGE_PCT (+/-30%,
+          Meridian's default) for every channel; "none"
           removes the limit. ``optimizer.max_change`` states
           the limit used, whether it was the default, and the channels held
           at it (``at_limit``); ``optimizer.limit_note`` says it in plain
@@ -1429,6 +1434,28 @@ class MMMResults:
         by_default = max_change_pct is None
         limit = change_limit(DEFAULT_MAX_CHANGE_PCT if by_default else max_change_pct)
         max_change_pct = limit["share"] if limit else None
+        # Each channel's share: one for all, or with no max_change_pct each
+        # channel's grade limit (decision 2026-12-21); a channel with no
+        # grade keeps the flat default.
+        by_channel = None
+        if by_default and channel_limits is not None:
+            given = channel_limits.get("by_channel") or {}
+            by_channel = {n: dict(given[n]) if n in given
+                          else {"grade": None, "limit_pct": DEFAULT_MAX_CHANGE_PCT} for n in names}
+            shares = {n: by_channel[n]["limit_pct"] / 100 for n in names}
+            common = set(shares.values())
+            limit = {"given": None, "share": common.pop() if len(common) == 1 else None,
+                     "read_as": (f"grades on file {'unconfirmed' if channel_limits.get('grades_unconfirmed') else 'for other models'}: "
+                                 f"each channel may move up to "
+                                 f"+/-{DEFAULT_MAX_CHANGE_PCT}% from its share of the budget."
+                                 if channel_limits.get("grades_mismatch") else
+                                 f"no grades file: each channel may move up to +/-{DEFAULT_MAX_CHANGE_PCT}% from "
+                                 "its share of the budget." if channel_limits.get("grades_file") is None else
+                                 "each channel's grade sets its limit: "
+                                 + ", ".join(f"{n} {v['grade'] or 'not graded'} +/-{v['limit_pct']:g}%"
+                                             for n, v in by_channel.items()) + ".")}
+        else:
+            shares = {n: max_change_pct for n in names}
 
         # What the limit is measured against, as in Meridian's fixed-budget
         # optimisation: the requested budget times the channel's share of
@@ -1453,20 +1480,21 @@ class MMMResults:
             if n in max_spend:
                 high = min(high, float(max_spend[n]))
             free_hi[n] = high
-            if max_change_pct is not None:
+            if shares[n] is not None:
                 # The floor is measured against the smaller of the channel's
                 # share of the budget and today's spend: the one departure
                 # from Meridian (whose fixed budget is spent in full), so a
                 # bigger budget can still be held back for min_prob_gain and
                 # the default never forces a plan that loses money after
                 # spend. It never goes past the curve's end or max_spend.
-                low = max(low, min(min(ref[n], c.spend) * (1 - max_change_pct), high))
-                high = min(high, ref[n] * (1 + max_change_pct))
+                low = max(low, min(min(ref[n], c.spend) * (1 - shares[n]), high))
+                high = min(high, ref[n] * (1 + shares[n]))
             if low > high + 1e-9:
+                which = "its grade's limit" if by_channel else "max_change_pct"
                 raise UserValueError(
                     what=f"constraints for {n} are infeasible: min {low:,.0f} > max {high:,.0f}.",
-                    why=(f"{n}'s lowest allowed spend (from min_spend and max_change_pct) is above its "
-                         "highest (from max_spend, max_change_pct and the end of its response curve)."),
+                    why=(f"{n}'s lowest allowed spend (from min_spend and {which}) is above its "
+                         f"highest (from max_spend, {which} and the end of its response curve)."),
                     next_step=f"lower {n}'s min_spend, raise its max_spend, or loosen max_change_pct.")
             lo[n], hi[n] = low, max(low, high)
         requested = total
@@ -1554,10 +1582,19 @@ class MMMResults:
                            "default": by_default,
                            "measured_against": ("the requested budget times each channel's share of "
                                                 "today's spend"),
-                           "at_limit": self._at_limit(plan, names, max_change_pct, ref, free_lo, free_hi)},
+                           **({"by_channel": by_channel, "limits": dict(channel_limits["limits"]),
+                               "limits_from": channel_limits["limits_from"],
+                               "grades_file": channel_limits["grades_file"],
+                               **({"grades_mismatch": channel_limits["grades_mismatch"]}
+                                  if channel_limits.get("grades_mismatch") else {}),
+                               **({"grades_unconfirmed": True}
+                                  if channel_limits.get("grades_unconfirmed") else {})}
+                              if by_channel is not None else {}),
+                           "at_limit": self._at_limit(plan, names, shares, ref, free_lo, free_hi,
+                                                      graded=by_channel is not None)},
             **search,
         }
-        result["optimizer"]["limit_note"] = self._limit_note(max_change_pct, result["optimizer"]["max_change"])
+        result["optimizer"]["limit_note"] = self._limit_note(result["optimizer"]["max_change"])
         warnings = [limit_text] if limit_text else []
         net_share = scores.get("share_with_net_gain")
         if min_prob_gain is not None:
@@ -1617,40 +1654,88 @@ class MMMResults:
             result["optimizer"]["warning"] = " ".join(warnings)
         return result
 
-    def _at_limit(self, plan, names, share, ref, free_lo, free_hi) -> dict[str, str]:
+    def _at_limit(self, plan, names, shares, ref, free_lo, free_hi, graded: bool = False) -> dict[str, str]:
         """Channels the change limit holds back, where the model would go
         further: "cut" at the limit's floor (around the smaller of ``ref``
         and today's spend), "raise" at its ceiling (around ``ref``, the
-        requested budget times the channel's share of today's spend). A
-        bound that min_spend, max_spend or the curve's end sets instead
-        isn't the limit's doing."""
-        if share is None:
-            return {}
+        requested budget times the channel's share of today's spend).
+        ``shares``: each channel's limit as a share, None for none. With
+        grade limits (``graded``), a channel whose limit of 0 (a D grade)
+        leaves floor and ceiling the same is "held" there. A bound that
+        min_spend, max_spend or the curve's end sets instead isn't the
+        limit's doing."""
         out = {}
         for n in names:
+            share = shares[n]
+            if share is None:
+                continue
             now = self.channels[n].spend
             floor, ceiling = min(ref[n], now) * (1 - share), ref[n] * (1 + share)
             tol = 1e-4 * ref[n] + 0.01
-            if floor > free_lo[n] + tol and plan[n] <= floor + tol:
+            if graded and share == 0 and ceiling - floor <= tol:
+                if floor > free_lo[n] + tol or ceiling < free_hi[n] - tol:
+                    out[n] = "held"
+            elif floor > free_lo[n] + tol and plan[n] <= floor + tol:
                 out[n] = "cut"
             elif ceiling < free_hi[n] - tol and plan[n] >= ceiling - tol:
                 out[n] = "raise"
         return out
 
     @staticmethod
-    def _limit_note(share, max_change: dict) -> str:
+    def _limit_note(max_change: dict) -> str:
         """The change limit in plain words, for every optimiser answer: one
         sentence for any budget, since the limit is each channel's current
-        share of the requested budget (as in Meridian)."""
-        if share is None:
-            return "No limit on how far a channel moves from today's spend (max_change_pct to set one)."
-        pct = f"{share * 100:g}%"
-        note = (f"Each channel's spend stays within {pct} of its current share of the budget "
-                "(max_change_pct to change it).")
+        share of the requested budget (as in Meridian). With limits from
+        grades (``by_channel``) it gives the limit per grade, names any
+        channel without a grade, and gives each held channel its own limit;
+        with no grades file it says so."""
+        share, by = max_change.get("share"), max_change.get("by_channel")
         at = max_change.get("at_limit") or {}
-        if at:
-            held = ", ".join(f"{n} ({'cut' if s == 'cut' else 'raised'} {share * 100:g}%)" for n, s in at.items())
-            note += f" Held at the limit, where the model would go further: {held}."
+        if by is None:
+            if share is None:
+                return "No limit on how far a channel moves from today's spend (max_change_pct to set one)."
+            note = (f"Each channel's spend stays within {share * 100:g}% of its current share of the budget "
+                    "(max_change_pct to change it).")
+            held = [f"{n} ({'cut' if s == 'cut' else 'raised'} {share * 100:g}%)" for n, s in at.items()]
+        else:
+            def join(xs):
+                return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+            if max_change.get("grades_mismatch"):
+                said = ("can't be confirmed for these models" if max_change.get("grades_unconfirmed")
+                        else "are for other models")
+                note = (f"Grades on file ({max_change['grades_file']}) {said} "
+                        f"({max_change['grades_mismatch']}); using {DEFAULT_MAX_CHANGE_PCT}%: each channel's spend "
+                        f"stays within {DEFAULT_MAX_CHANGE_PCT}% of its current share of the budget "
+                        "(max_change_pct to change it).")
+            elif max_change.get("grades_file") is None:
+                note = (f"No grades file was found, so each channel's spend stays within {DEFAULT_MAX_CHANGE_PCT}% "
+                        "of its current share of the budget (max_change_pct to change it).")
+            else:
+                lim = max_change["limits"]
+                note = ("Each channel's spend stays within its grade's limit of its current share of the budget ("
+                        + ", ".join(f"{g} {lim[g]:g}%" for g in lim) + "; max_change_pct to change it).")
+                unlisted = [n for n, v in by.items() if v["grade"] is None and not v.get("not_graded")]
+                if unlisted:
+                    one = len(unlisted) == 1
+                    note += (f" {join(unlisted)} {'has' if one else 'have'} no grade, so "
+                             f"{'it stays' if one else 'they stay'} within {DEFAULT_MAX_CHANGE_PCT}%.")
+                for n, v in by.items():
+                    if v["grade"] is None and v.get("not_graded"):
+                        note += (f" {n} isn't graded ({v['not_graded'].removeprefix('Not graded: ')}), so it "
+                                 f"gets the lowest grade's limit of {v['limit_pct']:g}%.")
+            held = []
+            for n, s in at.items():
+                g, pct = by[n]["grade"], by[n]["limit_pct"]
+                grade = f", grade {g}" if g else ""
+                if s == "held":
+                    held.append(f"{n} (held at today's share{grade})")
+                elif pct == 0:          # a limit of 0 with a budget that isn't today's
+                    where = "today's spend" if s == "cut" else "its share of the budget"
+                    held.append(f"{n} (held at {where}{grade})")
+                else:
+                    held.append(f"{n} ({'cut' if s == 'cut' else 'raised'} {pct:g}%{grade})")
+        if held:
+            note += f" Held at the limit, where the model would go further: {', '.join(held)}."
         return note
 
     def _draw_noun(self) -> str:

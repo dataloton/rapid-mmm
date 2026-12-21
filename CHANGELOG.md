@@ -50,6 +50,31 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **The optimiser's default limit follows each channel's grade.** With no
+  `max_change_pct`, each channel stays within its grade's buying limit of
+  its share of the budget: A 30%, B 15%, C 5%, D 0% by default, or the
+  values in `buying_limits.json` beside `models.json`. The grades are the
+  headline grades `grade_models` last wrote by default for the models,
+  else the models folder's own `grades.json`. Meridian's share rule and
+  the floor are unchanged. A channel the grades don't list, or every
+  channel when there is no grades file, keeps ±30%, and the answer says
+  so; a channel listed without a grade (no model passes health) gets D's
+  limit. Grades for other models, or fitted on other data, are ignored:
+  every channel keeps ±30%, and the note says the grades on file are for
+  other models. `grade_models` now records each graded model's data
+  fingerprint in `grades.json`, which this check compares; grades written
+  before 0.12.1 have none and can't be confirmed, so they get 30% too until
+  the models are graded again. The committed grades of businesses C, D, E
+  and F gain the fingerprints; no grade changes. `max_change_pct` still sets one limit for every channel. On business
+  F, where every channel is graded B, both models now move olv and social
+  down 15%, search up 15% (all three held at the limit) and tv up 5.2%,
+  where ±30% moved them 30% and tv 10.4%; hb's expected gain is 2.61m
+  instead of 4.60m, PyMC-Marketing's 2.50m instead of 4.36m. `limit_note` gives the limit per grade and names each
+  held channel with its limit and grade, and `optimizer.max_change.by_channel`
+  gives each channel's grade and limit; `share` is null when the channels'
+  limits differ. `compare_models` does the same, and the dashboard's
+  Optimiser tab gains a "By grade" choice and opens on it when the page has
+  grades. Each plan card now shows its limit note.
 - **The optimiser keeps each channel within ±30% of its share of the
   requested budget unless told otherwise.** With no limit,
   `optimize_budget` on business F cut social by 96% (hb) and 58%

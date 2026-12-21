@@ -20,7 +20,8 @@
     var gp = DATA.geo_payloads[GEO];
     DATA = Object.assign({}, DATA, {
       models: DATA.models.filter(function (m) { return gp.models.indexOf(m.model) >= 0; }),
-      per_model: gp.per_model, takeaways: gp.takeaways, compare: null, evidence: null });
+      per_model: gp.per_model, takeaways: gp.takeaways, limit_notes: gp.limit_notes,
+      compare: null, evidence: null });
   }
   // Models failing the shared health standard: in no number or chart, only
   // named with their failing checks. With none passing the page is health only.
@@ -998,7 +999,10 @@
 
   var optModel = DATA.default_model,
     optLimit = DATA.default_optimizer_limit || DATA.optimizer_limits[1] || DATA.optimizer_limits[0];
-  function limitLabel(k) { return k === "none" ? "No limit" : "±" + Math.round(Number(k) * 100) + "%"; }
+  function limitLabel(k) {
+    if (k === "grade") return "By grade";
+    return k === "none" ? "No limit" : "±" + Math.round(Number(k) * 100) + "%";
+  }
   function renderOptimiser(panel) {
     append(panel, [
       h("h2", { text: "Optimiser" }),
@@ -1021,6 +1025,13 @@
     drawOptimiser();
   }
   var PLAN_NAMES = { mean: "Best on average", p10: "Cautious (best 10th percentile)" };
+  // The plan's limit note with the page's channel names (the payload's
+  // limit_notes; the plan itself stays as the tools give it).
+  function limitNote(m, key) {
+    var byLimit = (DATA.limit_notes || {})[m] || {};
+    return (byLimit[optLimit] || {})[key] || null;
+  }
+
   function planCard(m, key, o) {
     var cur = PM[m].summary.currency, sc = o.optimizer.scores || {};
     var rows = o.channels.map(function (r) {
@@ -1044,6 +1055,7 @@
         kpi("10th-percentile gain", sc.p10_gain === undefined ? "n/a" : signedMoney(sc.p10_gain, cur)),
         kpi("ROI after", num(o.scenario_roi))),
       o.optimizer.warning ? h("p", { class: "note warn", text: o.optimizer.warning }) : null,
+      limitNote(m, key) ? h("p", { class: "note", text: limitNote(m, key) }) : null,
       dataTable(["Channel", "Current", "Recommended", "Change", "Outcome change", "Interval"], rows, [1, 2, 3, 4, 5]),
       h("p", { class: "note", text: "Method: " + o.optimizer.method + "." }));
   }

@@ -108,6 +108,9 @@ MAPS: dict[str, str] = {
     "analyze_experiment:methods": "method",
     "analyze_experiment:unavailable": "method",
     "grade_models:headline{channel}.questions": "question",
+    "optimize_budget:optimizer.max_change.limits": "grade",
+    "compare_models:optimizer.max_change.limits": "grade",
+    "compare_models:curves_only.optimizer.max_change.limits": "grade",
 }
 # Objects whose contents depend on the engine or the check.
 OPEN: set[str] = {
@@ -126,6 +129,13 @@ TYPES: dict[str, list[str]] = {
     "compare_models:optimizer.min_prob_gain": ["number"],
     "compare_models:curves_only.optimizer.max_change_pct": ["number", "string"],
     "compare_models:curves_only.optimizer.min_prob_gain": ["number"],
+    "optimize_budget:optimizer.max_change.given": ["number"],
+    "compare_models:optimizer.max_change.given": ["number"],
+    "compare_models:curves_only.optimizer.max_change.given": ["number"],
+    # Null when the channels' grade limits differ, or with no grades file.
+    **{f"{t}:{p}optimizer.max_change.{f}": ["null"]
+       for t, p in (("optimize_budget", ""), ("compare_models", ""), ("compare_models", "curves_only."))
+       for f in ("share", "by_channel{channel}.grade", "grades_file")},
     "design_experiment:channels": ["array"],
     "design_experiment:creatives": ["object"],
     "design_experiment:matching.quads": ["array"],
@@ -141,7 +151,11 @@ OPTIONAL: dict[str, list[str]] = {
     "get_model_summary": ["notes", "geos", "total_incremental_outcome_ci", "total_roi_ci"],
     "get_model_health": ["fit.geo", "fit.national.test", "fit.national.train", "holdout_window",
                          "max_r_hat", "max_r_hat_parameter", "fit"],
-    "compare_models": ["fit", "fit.test", "fit.train", "fit.holdout_window"],
+    # The grade limits' fields are there only when no max_change_pct is given.
+    "optimize_budget": [f"optimizer.max_change.{f}" for f in ("by_channel", "limits", "limits_from", "grades_file")],
+    "compare_models": ["fit", "fit.test", "fit.train", "fit.holdout_window",
+                       *[f"{p}optimizer.max_change.{f}" for p in ("", "curves_only.")
+                         for f in ("by_channel", "limits", "limits_from", "grades_file")]],
     "design_experiment": ["spend.carryover", "spend.extrapolation_after_change", "spend.scaling"],
     "recommend_next_measurement": ["candidates[].extrapolation_after_change"],
     "grade_models": ["not_graded_yet"],
@@ -245,11 +259,24 @@ _SCENARIO = {
     "spend_change": "The change in total spend.",
     "note": "How the answer was computed, and its limits.",
 }
+# The change limit's fields, under optimizer.max_change (optimize_budget and
+# compare_models); by_channel and what follows it only when no
+# max_change_pct was given (limits from grades, decision 2026-12-21).
+_MAX_CHANGE = {
+    "optimizer.max_change.share": "The limit as a share (0.3 means 30%), when every channel has the same one; null for no limit, or when the channels' grade limits differ.",
+    "optimizer.max_change.by_channel": "Each channel's limit when none was given: from its grade, or the flat default for a channel with no grade.",
+    "optimizer.max_change.by_channel{channel}.grade": "The channel's headline grade, A to D (null: not graded).",
+    "optimizer.max_change.by_channel{channel}.limit_pct": "The channel's limit, in percent of its share of the budget.",
+    "optimizer.max_change.limits": "The limit for each grade, in percent.",
+    "optimizer.max_change.limits_from": "Where the limits per grade came from: buying_limits.json, or default.",
+    "optimizer.max_change.grades_file": "The grades file the grades came from (null: none was found, so every channel has the flat default).",
+}
 _OPTIMIZER_COMPARE = {
     "optimizer": "Each model's optimised plan under the same limits, and whether the models move each channel the same way.",
     "optimizer.max_change_pct": "The change limit as given in the call (null: the default).",
     "optimizer.max_change": "The change limit each channel's spend was held to.",
     "optimizer.max_change.default": "True when the default limit was used.",
+    **_MAX_CHANGE,
     "optimizer.at_limit": "Per model, the channels whose spend stopped at the limit, and whether it was a cut or a raise.",
     "optimizer.objective": "What the plans maximise: mean (expected outcome) or a cautious percentile such as p10.",
     "optimizer.min_prob_gain": "The required probability that a plan gains outcome (null: none).",
@@ -445,7 +472,8 @@ FIELDS: dict[str, dict[str, str]] = {
         "optimizer.bounds": "Per channel, the lowest and highest spend allowed.",
         "optimizer.max_change": "The change limit each channel's spend was held to.",
         "optimizer.max_change.default": "True when the default limit was used.",
-        "optimizer.max_change.at_limit": "The channels whose spend stopped at the limit, and whether it was a cut or a raise.",
+        **_MAX_CHANGE,
+        "optimizer.max_change.at_limit": "The channels whose spend stopped at the limit: cut, raise, or held (a limit of 0).",
         "optimizer.method": "The search method, in words.",
         "optimizer.limit_note": "The limits in words, and which channels they held.",
         "optimizer.step": "The size of each spend step the search moves.",

@@ -28,6 +28,10 @@
   "hb_fit": {
    "export": "data/business_f/hb_fit",
    "engine": "rapid-mmm hb (PyMC 6.4.0)",
+   "data_fingerprint": {
+    "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
+    "file": "weekly.csv"
+   },
    "health": {
     "status": "PASS",
     "verdict": "Healthy",
@@ -599,6 +603,10 @@
   "pymc_fit": {
    "export": "data/business_f/pymc_fit",
    "engine": "PyMC-Marketing 1.5.0",
+   "data_fingerprint": {
+    "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
+    "file": "weekly.csv"
+   },
    "health": {
     "status": "PASS",
     "verdict": "Healthy",

@@ -43,6 +43,9 @@ CHART_JS_SRI = "sha256-PyiPTyaILCa1iTH7WGqbTzA3C13jjWncAFsL0FsI4RM="
 # Per-channel limits the Optimiser tab offers; None is "No limit".
 OPTIMIZER_LIMITS = (0.1, 0.2, 0.3, None)
 NO_LIMIT = "none"
+# The tab for each channel's grade limit (decision 2026-12-21): offered, and
+# opened on, when the page has grades.
+GRADE_LIMIT = "grade"
 
 
 def limit_key(p: float | None) -> str:
@@ -51,12 +54,59 @@ def limit_key(p: float | None) -> str:
 
 def limit_value(key: str) -> float | str:
     """The max_change_pct a tab key asks for: "No limit" is NO_CHANGE_LIMIT,
-    since a missing limit is the optimiser's ±30% default (0.12.1)."""
+    since a missing limit is the optimiser's default (0.12.1); "By grade"
+    is that default (None), each channel's grade limit."""
+    if key == GRADE_LIMIT:
+        return None
     return NO_CHANGE_LIMIT if key == NO_LIMIT else float(key)
 
 
 def limit_text(key: str) -> str:
+    if key == GRADE_LIMIT:
+        return "Within each channel's grade limit"
     return "With no limit per channel" if key == NO_LIMIT else         f"Within ±{float(key):.0%} per channel"
+
+
+def optimizer_limits(channel_limits: dict | None) -> list[str]:
+    """The Optimiser tab's limits: the grade limits first when there are
+    grades, then the fixed ones."""
+    return ([GRADE_LIMIT] if has_grades(channel_limits) else []) + [limit_key(p) for p in OPTIMIZER_LIMITS]
+
+
+def has_grades(channel_limits: dict | None) -> bool:
+    """Whether the limits come from grades for these models."""
+    return bool(channel_limits and channel_limits.get("grades_file") and not channel_limits.get("grades_mismatch"))
+
+
+def page_limits(inputs: "Run | None", ms: ModelSet | None = None,
+                source: tuple[Path, dict] | None = None) -> dict:
+    """Each channel's default limit for the page, read as the tools read
+    it (``grade_limits``), so the page's default plans are the tools':
+    a run's own grades with the buying limits beside the run file; else
+    the models folder's grades, as the server finds them and checks them
+    against the models (``source``: the folder and the models' export
+    folders, from ``source_folders``); else none (every channel ±30%, as a
+    folder without grades gives)."""
+    from .grade_limits import for_models_folder, from_grades, loaded_models
+    from .grades import buying_limits
+    if inputs and inputs.grades:
+        from .grading import read_buying_limits
+        lim = read_buying_limits(inputs.folder) if inputs.folder else buying_limits(None)
+        return from_grades(inputs.grades, lim, grades_file=inputs.grades_file or "grades.json")
+    if source is not None:
+        folder, dirs = source
+        return for_models_folder(folder, loaded_models(ms.models, dirs) if ms else None)
+    return from_grades(None, buying_limits(None))
+
+
+def source_folders(source: str | None) -> tuple[Path, dict]:
+    """The models folder a ``--models`` source names and each model's
+    export folder, as the server finds them (``models.workspace_dir`` and
+    ``model_folders``)."""
+    from .models import model_folders, workspace_dir
+    env = (None if source is None else
+           {"MMM_DATA_DIR": source} if Path(source).is_dir() else {"MMM_MODELS": source})
+    return workspace_dir(env), model_folders(env)
 
 # How names that are usually written in lower case in exports are shown.
 KNOWN_LABELS = {
@@ -191,7 +241,11 @@ def rhat_line(h: dict | None) -> str | None:
             f"up to {RHAT_REVIEW} needs a closer look; above {RHAT_REVIEW} fails")
 
 
-def model_payload(r: MMMResults, health: dict | None = None) -> dict:
+def model_payload(r: MMMResults, health: dict | None = None, channel_limits: dict | None = None) -> dict:
+    objectives = OBJECTIVES if r.n_draws else ("mean",)
+    graded = ({GRADE_LIMIT: {obj: r.optimize_budget(objective=obj, channel_limits=channel_limits)
+                             for obj in objectives}}
+              if has_grades(channel_limits) else {})
     return {
         "summary": r.summary(),
         "roi": {n: r.channel_roi(n) for n in r.list_channels()},
@@ -200,11 +254,13 @@ def model_payload(r: MMMResults, health: dict | None = None) -> dict:
         "health": health or r.model_health(),
         "standard": {"rhat_line": rhat_line(r.health), "status": model_status(r)},
         # Per limit, the mean plan and (with draws) the cautious one, which
-        # maximises the 10th percentile of total outcome across draws.
-        "optimizer": {limit_key(p): {obj: r.optimize_budget(max_change_pct=limit_value(limit_key(p)),
-                                                           objective=obj)
-                                   for obj in (OBJECTIVES if r.n_draws else ("mean",))}
-                      for p in OPTIMIZER_LIMITS},
+        # maximises the 10th percentile of total outcome across draws; the
+        # grade limits first, when there are grades.
+        "optimizer": {**graded,
+                      **{limit_key(p): {obj: r.optimize_budget(max_change_pct=limit_value(limit_key(p)),
+                                                              objective=obj)
+                                        for obj in objectives}
+                         for p in OPTIMIZER_LIMITS}},
         "band": band_label(r),
         "curves": curve_bands(r),
         "scenario": scenario_inputs(r),
@@ -223,10 +279,13 @@ def plans_differ(plans: dict) -> bool:
 
 
 def default_limit(optimizer: dict) -> str:
-    """The limit the Optimiser tab opens on: the optimiser's own default
-    (±30%, decision 2026-12-20), the same plan optimize_budget gives with no
-    limit asked. Until 0.12.1 it opened on "No limit" when the cautious plan
-    differed there."""
+    """The limit the Optimiser tab opens on: the optimiser's own default,
+    the same plan optimize_budget gives with no limit asked: each channel's
+    grade limit when the page has grades (decision 2026-12-21), else ±30%
+    (decision 2026-12-20). Until 0.12.1 it opened on "No limit" when the
+    cautious plan differed there."""
+    if GRADE_LIMIT in optimizer:
+        return GRADE_LIMIT
     key = limit_key(change_limit(DEFAULT_MAX_CHANGE_PCT)["share"])
     return key if key in optimizer else NO_LIMIT
 
@@ -318,12 +377,16 @@ def _region_label(region_labels: dict | None, geo: str) -> str:
     return region_label(region_labels, geo)
 
 
-def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None" = None) -> dict:
+def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None" = None,
+                  source: tuple[Path, dict] | None = None) -> dict:
     """The page's data. Models failing the shared health standard are taken
     out first, so no card, chart, comparison, optimiser or planner uses them;
     they are listed with their failing checks. With none left, the page is
     health only. ``labels``: display names for models (from a run file);
-    ``inputs``: a run file's grades, registry and readout checks."""
+    ``inputs``: a run file's grades, registry and readout checks;
+    ``source``: without a run file, the models folder and the models'
+    export folders (``source_folders``), whose grades set the optimiser's
+    default limits, as the server reads and checks them."""
     shown = {m: (labels or {}).get(m) or label(m) for m in ms.names}
     failed = [failed_model(m, r, shown[m]) for m, r in ms.models.items() if model_status(r) == "FAIL"]
     out = {f["model"] for f in failed}
@@ -334,7 +397,7 @@ def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None"
                 "labels": {"models": shown, "channels": {}}, "failed_models": failed}
     if out:
         ms = ModelSet({m: r for m, r in ms.models.items() if m not in out}, ms.evidence)
-    payload = _build_payload(ms, {m: shown[m] for m in ms.names}, inputs)
+    payload = _build_payload(ms, {m: shown[m] for m in ms.names}, inputs, source)
     payload["failed_models"] = failed
     return payload
 
@@ -578,14 +641,16 @@ def not_compared_text(split: dict[str, list[str]], labels: dict, models: dict | 
             + ". Each model's own numbers stand.")
 
 
-def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None) -> dict:
-    per_model = {name: model_payload(r, ms.model_health(name))
+def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None,
+                   source: tuple[Path, dict] | None = None) -> dict:
+    limits = page_limits(inputs, ms, source)
+    per_model = {name: model_payload(r, ms.model_health(name), limits)
                  for name, r in ms.models.items()}
     # Fits on different data files (business D's Meridian on its own
     # region-masked file) are shown side by side but never compared: no
     # Compare tab, and the overview says why.
     split = data_files(ms.models) if len(ms.names) > 1 else None
-    comparison = (compare_models(ms.models, evidence=ms.evidence)
+    comparison = (compare_models(ms.models, evidence=ms.evidence, channel_limits=limits)
                   if len(ms.names) > 1 and not split else None)
     payload = {
         "generator": _generator(),
@@ -593,7 +658,7 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
         "models": [row for row in ms.describe() if row["kind"] == "mmm"],
         "per_model": per_model,
         "compare": comparison,
-        "optimizer_limits": [limit_key(p) for p in OPTIMIZER_LIMITS],
+        "optimizer_limits": optimizer_limits(limits),
     }
     payload["default_optimizer_limit"] = default_limit(per_model[ms.default]["optimizer"])
     channels = sorted({c for r in ms.models.values() for c in r.channels})
@@ -620,6 +685,7 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
         payload["compare_warnings"] = [relabel(w, payload["labels"])
                                        for w in comparison["warnings"]]
     payload["takeaways"] = takeaways(ms, payload)
+    payload["limit_notes"] = limit_notes(per_model, payload["labels"])
     exps = list(inputs.experiments) if inputs else []
     exp_channel = {x["id"]: x.get("channel") for x in exps}
     why = {}
@@ -637,21 +703,32 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
         # The Geo picker's names: the run file's region names, as in the report.
         payload["geo_labels"] = {g: _region_label(inputs.region_labels if inputs else None, g)
                                  for g in geos}
-        payload["geo_payloads"] = {g: geo_payload(ms, g, payload["labels"]) for g in geos}
+        payload["geo_payloads"] = {g: geo_payload(ms, g, payload["labels"], limits) for g in geos}
     return payload
 
 
-def geo_payload(ms: ModelSet, geo: str, labels: dict) -> dict:
+def geo_payload(ms: ModelSet, geo: str, labels: dict, channel_limits: dict | None = None) -> dict:
     """The per-model sections and takeaways for one geo, for the page's geo
     selector: each geo-level model's own curves, spend and synergy there.
-    Models without that geo are left out; the comparison stays national."""
+    Models without that geo are left out; the comparison stays national.
+    ``channel_limits``: the grade limits, as on the national page."""
     sub = ModelSet({m: r.for_geo(geo) for m, r in ms.models.items() if geo in r.geos})
     out = {"models": list(sub.models), "labels": labels, "compare": None,
-           "per_model": {m: model_payload(r, ms.model_health(m))
+           "per_model": {m: model_payload(r, ms.model_health(m), channel_limits)
                          for m, r in sub.models.items()}}
     add_health_text(out["per_model"], labels)
     out["takeaways"] = takeaways(sub, out)
+    out["limit_notes"] = limit_notes(out["per_model"], labels)
     return out
+
+
+def limit_notes(per_model: dict, labels: dict) -> dict:
+    """Each plan's limit note with the page's channel names, by model,
+    limit tab and objective; the plans stay as the tools give them."""
+    return {m: {lim: {obj: minus_signs(relabel(plan["optimizer"]["limit_note"], labels))
+                      for obj, plan in by_obj.items() if (plan.get("optimizer") or {}).get("limit_note")}
+                for lim, by_obj in pm["optimizer"].items()}
+            for m, pm in per_model.items()}
 
 
 def add_health_text(per_model: dict, labels: dict) -> None:
@@ -923,6 +1000,10 @@ class Run:
     models: ModelSet
     labels: dict[str, str]
     grades: dict | None = None
+    # The run file's folder, where buying_limits.json is read from, and the
+    # grades file's path as the run file names it.
+    folder: Path | None = None
+    grades_file: str | None = None
     experiments: list[dict] = field(default_factory=list)
     readout_checks: dict | None = None
     channel_labels: dict[str, str] = field(default_factory=dict)
@@ -977,6 +1058,7 @@ def load_run(path: str | Path) -> Run:
             if run.get("experiments") else [])
     return Run(ModelSet.load(folders), labels,
                grades=read_json(root / run["grades"]) if run.get("grades") else None,
+               folder=root, grades_file=run.get("grades"),
                experiments=exps,
                readout_checks=read_json(root / run["readout_checks"]) if run.get("readout_checks") else None,
                channel_labels=dict(run.get("channel_labels") or {}),
@@ -1032,13 +1114,14 @@ def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashb
                 why="dataset ids must be unique: the page opens a dataset by its id (?data=ID).",
                 next_step="give each --dataset a different ID.")
         payload = {"datasets": [
-            {"id": i, "label": lab, "payload": _clean(build_payload(load_models(src)))}
+            {"id": i, "label": lab,
+             "payload": _clean(build_payload(load_models(src), source=source_folders(src)))}
             for i, lab, src in datasets]}
     elif run is not None:
         r = load_run(run)
         payload = _clean(build_payload(r.models, r.labels, r))
     else:
-        payload = _clean(build_payload(load_models(source)))
+        payload = _clean(build_payload(load_models(source), source=source_folders(source)))
     if extra:
         payload["links"] = extra
     return write_page(payload, out_dir, title)

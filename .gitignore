@@ -104,6 +104,12 @@ data/business_e/**/*.log
 data/business_f/*/hb_model/
 data/business_f/*/pymc_model.nc*
 data/business_f/**/*.log
+# Prior sensitivity refits: the configs, run records and the summary beside the
+# original export (prior_sensitivity.json: medians, ranges, health, time) are
+# committed; the refit exports (about 31 MB on business F, most of it hb's curve
+# draws) and posteriors are rebuilt from the configs with scripts/prior_sensitivity.py.
+data/*/prior_sensitivity/*_*/
+data/*/prior_sensitivity/models.json
 # grade_models' default output folder, at any depth (the committed grades are written by
 # scripts/grade_businesses.py, not into this folder)
 grades_output/

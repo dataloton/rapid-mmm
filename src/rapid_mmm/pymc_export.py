@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import warnings
 from collections import defaultdict
 from collections.abc import Mapping
@@ -899,12 +900,15 @@ def _build(config: dict, channels: list[str], frame=None):
     from pymc_extras.prior import Prior
     from pymc_marketing import mmm as pmm
 
-    from .priors import PYMC_ALPHA_DEFAULT, adstock_prior, effect_prior_kind
+    from .priors import PYMC_ALPHA_DEFAULT, ROI_PRIOR, adstock_prior, effect_prior_kind
 
     spec = dict(config.get("model_spec", {}))
     effect = effect_prior_kind(spec)
     spec.pop("effect_prior", None)
     ad_prior = spec.pop("adstock_prior", None)
+    # Prior sensitivity refits (0.12.1 item 3) loosen one of these two.
+    roi_sigma, lam_prior = prior_spreads(spec)
+    spec.pop("roi_prior_sigma", None), spec.pop("lam_prior", None)
     scaling = spec.pop("control_scaling", None)
     if scaling not in (None, "standardise"):
         raise UserValueError(
@@ -994,8 +998,21 @@ def _build(config: dict, channels: list[str], frame=None):
             priors["adstock"]["alpha"] = alpha
         if effect == "roi":
             priors["saturation"]["beta"] = roi_beta_prior(frame, config, channels, geo,
-                                                          float(pooling.get("sd", 0.2)))
+                                                          float(pooling.get("sd", 0.2)), roi_sigma)
+        if lam_prior is not None:
+            if saturation != "LogisticSaturation":
+                raise UserValueError(
+                    what=f"model_spec.lam_prior needs logistic saturation; the model uses {saturation}.",
+                    why="lam is the logistic curve's steepness.",
+                    next_step="set model_spec.saturation to 'logistic', or remove lam_prior.")
+            priors["saturation"]["lam"] = Prior("Gamma", alpha=lam_prior[0], beta=lam_prior[1],
+                                                dims="channel")
         sat, ad = sat_cls(priors=priors["saturation"]), ad_cls(l_max=l_max, priors=priors["adstock"])
+    elif lam_prior is not None or roi_sigma != ROI_PRIOR[1]:
+        raise UserValueError(
+            what="model_spec.lam_prior and roi_prior_sigma need geo_pooling.",
+            why="they set the geo-pooled model's saturation and ROI priors.",
+            next_step="set model_spec.geo_pooling (with a geo_column), or remove them.")
     else:
         sat = sat_cls()
         ad = ad_cls(l_max=l_max, priors={"alpha": alpha}) if alpha is not None else ad_cls(l_max=l_max)
@@ -1014,11 +1031,37 @@ def _build(config: dict, channels: list[str], frame=None):
     )
 
 
-def roi_beta_prior(frame, config: dict, channels: list[str], geo: str, pooling_sd: float):
+def prior_spreads(spec: dict) -> tuple[float, list[float] | None]:
+    """model_spec's ROI prior sigma (default 0.9) and lam's Gamma(shape,
+    rate) (None: PyMC-Marketing's default Gamma(3, 1)), checked."""
+    from .priors import ROI_PRIOR
+
+    sigma = spec.get("roi_prior_sigma", ROI_PRIOR[1])
+    if isinstance(sigma, bool) or not isinstance(sigma, (int, float)) or not math.isfinite(sigma) \
+            or sigma <= 0:
+        raise UserValueError(
+            what=f"model_spec.roi_prior_sigma must be a positive number; got {sigma!r}.",
+            why="it is the log-scale spread of the ROI prior, which must be positive.",
+            next_step=f"set it to a positive number (the default is {ROI_PRIOR[1]}), or remove it.")
+    lam = spec.get("lam_prior")
+    if lam is not None and not (isinstance(lam, (list, tuple)) and len(lam) == 2
+                                and all(isinstance(v, (int, float)) and not isinstance(v, bool)
+                                        and math.isfinite(v) and v > 0 for v in lam)):
+        raise UserValueError(
+            what=f"model_spec.lam_prior must be [shape, rate] with both positive; got {lam!r}.",
+            why="lam's prior is a Gamma(shape, rate), whose two values must be positive.",
+            next_step="set it to two positive numbers, e.g. [3, 1] (PyMC-Marketing's default), "
+                      "or remove it.")
+    return float(sigma), ([float(lam[0]), float(lam[1])] if lam is not None else None)
+
+
+def roi_beta_prior(frame, config: dict, channels: list[str], geo: str, pooling_sd: float,
+                   roi_sigma: float | None = None):
     """log beta[geo, channel] ~ Normal(mu[channel], sd[channel]) with
     mu[channel] ~ Normal(priors.pymc_effect_prior_mu, ROI sigma): the channel's
     national ROI at its median on-air spend about LogNormal(0.2, 0.9)
-    (plan point 3). Replaces mu ~ Normal(0, 1)."""
+    (plan point 3). Replaces mu ~ Normal(0, 1). ``roi_sigma`` widens it, the
+    centre kept (a prior sensitivity refit)."""
     from pymc_extras.prior import Prior
 
     from .priors import ROI_PRIOR, pymc_effect_prior_mu, pymc_reference
@@ -1026,7 +1069,8 @@ def roi_beta_prior(frame, config: dict, channels: list[str], geo: str, pooling_s
     spend, target, _, _ = _panel(frame, config, channels)
     import numpy as np
     mu = pymc_effect_prior_mu(pymc_reference(spend, target, None, np.ones(target.shape[1], bool)))
-    return Prior("Normal", mu=Prior("Normal", mu=mu, sigma=ROI_PRIOR[1], dims="channel"),
+    sigma = ROI_PRIOR[1] if roi_sigma is None else roi_sigma
+    return Prior("Normal", mu=Prior("Normal", mu=mu, sigma=sigma, dims="channel"),
                  sigma=Prior("HalfNormal", sigma=pooling_sd, dims="channel"),
                  dims=(geo, "channel"), centered=False, transform="exp")
 
@@ -1036,7 +1080,7 @@ def pymc_prior_check_for(frame, config: dict, channels: list[str], n: int = 1000
     the rows it will fit (plan gate 3, R23 c3)."""
     import numpy as np
 
-    from .priors import (PYMC_ALPHA_DEFAULT, ROI_PRIOR, adstock_prior, effect_prior_kind,
+    from .priors import (PYMC_ALPHA_DEFAULT, adstock_prior, effect_prior_kind,
                          pymc_effect_prior_mu, pymc_prior_check, pymc_reference)
 
     spec = config.get("model_spec") or {}
@@ -1050,12 +1094,14 @@ def pymc_prior_check_for(frame, config: dict, channels: list[str], n: int = 1000
                        "saturation, or turn prior_gate off."))
     spend, target, _, _ = _panel(frame, config, channels)
     train = np.ones(target.shape[1], bool)
+    roi_sigma, lam = prior_spreads(spec)
     if effect_prior_kind(spec) == "roi":
-        mu, mu_sd = pymc_effect_prior_mu(pymc_reference(spend, target, None, train)), ROI_PRIOR[1]
+        mu, mu_sd = pymc_effect_prior_mu(pymc_reference(spend, target, None, train)), roi_sigma
     else:
         mu, mu_sd = [0.0] * len(channels), 1.0          # geo_pooling_priors' Normal(0, 1)
     ab = adstock_prior(spec.get("adstock_prior"), channels, PYMC_ALPHA_DEFAULT)
     return pymc_prior_check(spend, target, train, channels, mu=mu, mu_sd=mu_sd,
+                            lam_prior=tuple(lam) if lam else None, target_sigma=roi_sigma,
                             adstock_ab=ab, l_max=int(spec.get("l_max", 8)),
                             pooling_sd=float(pooling.get("sd", 0.2)), n=n,
                             seed=int((config.get("sampling") or {}).get("seed", 0)))

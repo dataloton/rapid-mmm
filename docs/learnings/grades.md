@@ -813,3 +813,55 @@ the way it was written, and diff with the new keys removed before trusting
 The rule: when a second view explains a decision, build it from the
 deciding function's output and check that the two agree on every
 committed case. Don't restate the conditions.
+
+## Prior sensitivity: probes need their own folder and the gate off
+
+0.12.1 item 3 ([design](../design/prior_sensitivity_threshold.md)) refits
+each hb and PyMC-Marketing fit three times, each time loosening one prior.
+Three things came up before any result was read.
+
+- **The prior gate stops a probe.** Doubling hb's ROI σ on business F puts
+  media's prior share at 3%–137% of revenue (90%). With F's
+  `"prior_gate": true` carried over, the ROI refit would never run, and
+  the check would be "not assessed" by construction. The refits run with
+  the gate off. The export still writes `prior_check.json`, so the gate
+  is on record.
+- **An export registers itself.** `register_export` adds every export
+  folder to the `models.json` in its parent. A refit written beside
+  `hb_fit` would have joined F's graded models. The refits live in
+  `prior_sensitivity/<engine>_<prior>/`, and the `models.json` written
+  there is git-ignored.
+- **PyMC-Marketing's `_build` hands unknown `model_spec` keys to
+  `MMM(...)`.** A new prior setting has to be popped there. The test
+  builds the model and reads its `function_priors`, so a setting that was
+  silently dropped would show.
+
+The first refit came back at REVIEW (R-hat 1.013). The design said a
+refit that "fails the convergence standard" isn't assessed, which doesn't
+settle REVIEW. Before reading any move I decided on one rerun with
+business C's tuning (tune 3000, `target_accept` 0.99), judged only if it
+passes. Two of hb's three refits stayed at REVIEW after it.
+
+A refit can also loosen nothing. A wider ROI prior means nothing to a fit
+without the ROI-scaled effect prior, and hb's default carryover prior,
+Beta(2, 2), already has a + b = 4. Business C's and D's hb configs set
+neither, so their ROI and carryover refits would have been the original
+fit again, and read as "the return holds". `refit_config` now refuses
+those refits.
+
+The acceptance check (online video flagged; TV, search and social not)
+failed. No judged refit moved any channel by more than 7% of its range,
+and the refit aimed most directly at online video's miss, hb's looser
+carryover, is one of the two that didn't converge. As approved
+beforehand, the check ships as a note (`CAPS_GRADE` off), and the capping
+path stays tested with it switched on.
+
+The wording names only what was judged. "The return holds when each
+prior is loosened" was my first text for a channel where only one of
+three refits counted: it now reads "when the saturation prior is
+loosened; not assessed: …".
+
+To show each new test failing, I undo one piece at a time in the
+repository itself, run the test, and put the piece back. A patched copy of
+`src/` elsewhere tests a copy, not the code. Check that no fit started
+while a piece was undone: a refit imports the module when it starts.

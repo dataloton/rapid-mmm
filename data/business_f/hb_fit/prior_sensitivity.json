@@ -1,0 +1,175 @@
+{
+ "rule": "a channel's posterior median switch-off ROI moving by more than 25% of the original fit's 90% interval width, in a refit with one prior loosened, caps identifiability at C; a refit that fails the convergence standard or doesn't run is not assessed and caps nothing (approved 2026-12-20)",
+ "refits": {
+  "roi": {
+   "assessed": false,
+   "reason": "the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016)",
+   "first_run_health": "REVIEW",
+   "retuned": {
+    "tune": 3000,
+    "target_accept": 0.99
+   },
+   "runs": [
+    {
+     "export": "../prior_sensitivity/hb_roi",
+     "status": "REVIEW",
+     "max_r_hat": 1.0129331681028504,
+     "divergences": 0,
+     "min_ess_bulk": 851.5261942943848,
+     "minutes": 5.8
+    },
+    {
+     "export": "../prior_sensitivity/hb_roi_retuned",
+     "status": "REVIEW",
+     "max_r_hat": 1.0162126170912815,
+     "divergences": 0,
+     "min_ess_bulk": 763.4417320321797,
+     "minutes": 14.5
+    }
+   ],
+   "export": "../prior_sensitivity/hb_roi_retuned"
+  },
+  "carryover": {
+   "assessed": false,
+   "reason": "the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
+   "first_run_health": "REVIEW",
+   "retuned": {
+    "tune": 3000,
+    "target_accept": 0.99
+   },
+   "runs": [
+    {
+     "export": "../prior_sensitivity/hb_carryover",
+     "status": "REVIEW",
+     "max_r_hat": 1.0143885346866643,
+     "divergences": 0,
+     "min_ess_bulk": 787.5745679947327,
+     "minutes": 5.4
+    },
+    {
+     "export": "../prior_sensitivity/hb_carryover_retuned",
+     "status": "REVIEW",
+     "max_r_hat": 1.0126829068795686,
+     "divergences": 0,
+     "min_ess_bulk": 907.3669551324944,
+     "minutes": 17.5
+    }
+   ],
+   "export": "../prior_sensitivity/hb_carryover_retuned"
+  },
+  "saturation": {
+   "assessed": true,
+   "health": "PASS",
+   "channels": {
+    "olv": {
+     "original": {
+      "median": 1.6835667661912843,
+      "ci": [
+       1.5164061099688926,
+       1.8633520606893008
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 1.6753953937951422,
+      "ci": [
+       1.4930020153451726,
+       1.8603163596587726
+      ],
+      "draws": 1000
+     },
+     "move": -0.008171372396142074,
+     "share_of_range": 0.02355229216301504,
+     "fired": false
+    },
+    "search": {
+     "original": {
+      "median": 3.4833688643377414,
+      "ci": [
+       3.006151308586567,
+       4.057632825711104
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 3.462599734308772,
+      "ci": [
+       2.9917082936753676,
+       4.054850501415319
+      ],
+      "draws": 1000
+     },
+     "move": -0.020769130028969407,
+     "share_of_range": 0.019752254025126648,
+     "fired": false
+    },
+    "social": {
+     "original": {
+      "median": 1.4788643232682508,
+      "ci": [
+       1.3050599902328928,
+       1.6681862959507092
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 1.47985779308285,
+      "ci": [
+       1.3024796779650816,
+       1.677685553018447
+      ],
+      "draws": 1000
+     },
+     "move": 0.000993469814599246,
+     "share_of_range": 0.0027358794969022876,
+     "fired": false
+    },
+    "tv": {
+     "original": {
+      "median": 2.641563097611833,
+      "ci": [
+       2.556908090536361,
+       2.728062613027993
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 2.643843528000728,
+      "ci": [
+       2.5549646995363147,
+       2.735748784836025
+      ],
+      "draws": 1000
+     },
+     "move": 0.0022804303888950272,
+     "share_of_range": 0.013323810295497883,
+     "fired": false
+    }
+   },
+   "first_run_health": "REVIEW",
+   "retuned": {
+    "tune": 3000,
+    "target_accept": 0.99
+   },
+   "runs": [
+    {
+     "export": "../prior_sensitivity/hb_saturation",
+     "status": "REVIEW",
+     "max_r_hat": 1.0113268275656195,
+     "divergences": 0,
+     "min_ess_bulk": 670.6529799547824,
+     "minutes": 5.4
+    },
+    {
+     "export": "../prior_sensitivity/hb_saturation_retuned",
+     "status": "PASS",
+     "max_r_hat": 1.0098447079100132,
+     "divergences": 0,
+     "min_ess_bulk": 848.1516810457989,
+     "minutes": 13.5
+    }
+   ],
+   "export": "../prior_sensitivity/hb_saturation_retuned"
+  }
+ }
+}

@@ -60,6 +60,7 @@ from .errors import (
     require_extra,
 )
 from .history import record_run
+from .priors import ROI_PRIOR
 from .export_common import (
     CONTRACTION_DRAWS,
     DEFAULT_MULTIPLIERS,
@@ -274,6 +275,9 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
                        "saturation_prior": _saturation_prior(spec_in, sat),
                        "effect_prior": _effect_prior(spec_in, sat),
                        "adstock_prior": dict(spec_in.get("adstock_prior") or {}),
+                       "roi_prior_sigma": _spread(spec_in, "roi_prior_sigma", ROI_PRIOR_SIGMA),
+                       "half_saturation_sdlog": _spread(spec_in, "half_saturation_sdlog",
+                                                        HALF_SAT_SDLOG),
                        "baseline": _baseline(spec_in)},
         "exclude_geo_weeks": _geo_weeks(config, "exclude_geo_weeks"),
         "event_geo_weeks": _geo_weeks(config, "event_geo_weeks"),
@@ -890,7 +894,9 @@ def plan_arrays(spec: dict, geos, dates, channels, train, x_ref, scale, ymean) -
            "event_names": [f"{g} {d}" for g, d in events],
            "baseline": base, "spline_basis": basis, "spline_knot_weeks": knot_weeks,
            "adstock_prior": (np.array(a), np.array(b)),
-           "effect_prior": ms.get("effect_prior", "default")}
+           "effect_prior": ms.get("effect_prior", "default"),
+           "roi_prior_sigma": float(ms.get("roi_prior_sigma", ROI_PRIOR_SIGMA)),
+           "half_saturation_sdlog": float(ms.get("half_saturation_sdlog", HALF_SAT_SDLOG))}
     if out["effect_prior"] == "roi":
         out["effect_prior_mu"] = hb_effect_prior_mu(x_ref, scale, ymean)
     return out
@@ -976,9 +982,11 @@ def build_model(data: dict):
             # of the geo's mean spend), and the effect at a reference spend level
             # x_ref, the channel's median on-air week. The prior centres
             # half-saturation on x_ref, computed from spend alone (training
-            # weeks, no outcome data), with sdlog HALF_SAT_SDLOG.
+            # weeks, no outcome data), with sdlog HALF_SAT_SDLOG (or the config's
+            # model_spec.half_saturation_sdlog, for a prior sensitivity refit).
             x_ref = data["x_ref"]
-            x_half = pm.LogNormal("x_half", np.log(x_ref), HALF_SAT_SDLOG, dims="channel")
+            x_half = pm.LogNormal("x_half", np.log(x_ref),
+                                  data.get("half_saturation_sdlog", HALF_SAT_SDLOG), dims="channel")
             params["lam"] = pm.Deterministic("lam", np.log(3.0) / x_half, dims="channel")
         elif data["saturation"] == "logistic":
             params["lam"] = pm.Gamma("lam", 3, 3, dims="channel")
@@ -987,10 +995,10 @@ def build_model(data: dict):
             params["slope"] = pm.Gamma("slope", 3, 2, dims="channel")
         if half and data.get("effect_prior") == "roi":
             # ROI-scaled (plan point 3): the national ROI at reference spend is
-            # LogNormal(0.2, 0.9), Meridian's default (priors.hb_effect_prior_mu).
-            from .priors import ROI_PRIOR
-            eff_ref = pm.LogNormal("effect_at_ref", data["effect_prior_mu"], ROI_PRIOR[1],
-                                   dims="channel")
+            # LogNormal(0.2, 0.9), Meridian's default (priors.hb_effect_prior_mu);
+            # model_spec.roi_prior_sigma widens it with the median kept.
+            eff_ref = pm.LogNormal("effect_at_ref", data["effect_prior_mu"],
+                                   data.get("roi_prior_sigma", ROI_PRIOR_SIGMA), dims="channel")
         elif half:
             eff_ref = pm.HalfNormal("effect_at_ref", EFFECT_AT_REF_SD, dims="channel")
         if half:
@@ -1738,6 +1746,7 @@ def _common(p: argparse.ArgumentParser) -> None:
 # Half-saturation prior (v0.9): x_half ~ LogNormal(log x_ref, HALF_SAT_SDLOG),
 # 90% from 0.32x to 3.2x the reference spend; effect at x_ref ~ HalfNormal.
 HALF_SAT_SDLOG = 0.7
+ROI_PRIOR_SIGMA = ROI_PRIOR[1]      # the ROI prior's log-scale sigma, unless model_spec sets it
 EFFECT_AT_REF_SD = 0.25
 HB_ADSTOCK_DEFAULT = (2.0, 2.0)     # alpha ~ Beta(2, 2) unless model_spec.adstock_prior
 EVENT_PRIOR_SD = 0.5                # an event geo-week's shift, scaled outcome units
@@ -1845,6 +1854,19 @@ def _saturation_prior(spec_in: dict, sat: str) -> str:
             next_step=("set model_spec.saturation to \"logistic\", or set "
                        "model_spec.saturation_prior to \"lam\"."))
     return v
+
+
+def _spread(spec_in: dict, key: str, default: float) -> float:
+    """A prior's spread from model_spec (a prior sensitivity refit loosens
+    one); the shipped value when the config doesn't set it."""
+    v = spec_in.get(key, default)
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v) or v <= 0:
+        raise UserValueError(
+            what=f"model_spec.{key} must be a positive number; got {v!r}.",
+            why="it is the spread of a LogNormal prior, which must be positive.",
+            next_step=f"set model_spec.{key} to a positive number (the default is {default}), "
+                      "or remove it.")
+    return float(v)
 
 
 def _effect_prior(spec_in: dict, sat: str) -> str:
@@ -1959,7 +1981,7 @@ def reference_spend(total, scale, train):
 def x_half_prior_90(data: dict, post: dict, c: int) -> tuple[float, float]:
     """The prior 90% interval of channel c's half-saturation point."""
     if "x_half" in post:
-        z = 1.6448536 * HALF_SAT_SDLOG
+        z = 1.6448536 * data.get("half_saturation_sdlog", HALF_SAT_SDLOG)
         return (float(data["x_ref"][c] * math.exp(-z)), float(data["x_ref"][c] * math.exp(z)))
     return X_HALF_PRIOR_90
 

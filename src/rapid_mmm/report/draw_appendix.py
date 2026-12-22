@@ -36,10 +36,21 @@ def _min_text(s: Slide) -> float | None:
     may shrink further to fit."""
     return BUSINESS_MIN_TEXT if s.section == "business" else None
 
-def _cell_lines(cell, width, size):
+
+CHIP_ROOM = 32   # a grade chip (24) and the gap before the cell's text
+
+
+def _has_chip(cell) -> bool:
+    return cell.get("chip") is not None or bool(cell.get("chip_none"))
+
+
+def _cell_lines(cell, width, size, bold=False):
+    """Lines the cell's text takes, measured as it is drawn: in its own
+    weight, and in the room its grade chip leaves."""
     if not cell.get("wrap"):
         return 1
-    return measure_lines(cell["t"], "r", size, width - 20)
+    room = width - 20 - (CHIP_ROOM if _has_chip(cell) else 0)
+    return measure_lines(cell["t"], "b" if bold else "r", size, room)
 
 
 def table(c: Canvas, d: dict, x0: float, top: float, width: float, bottom: float,
@@ -63,7 +74,8 @@ def table(c: Canvas, d: dict, x0: float, top: float, width: float, bottom: float
     while True:
         heights = []
         for r in d["rows"]:
-            lines = max(_cell_lines(cl, widths[j], size) for j, cl in enumerate(r["cells"]))
+            lines = max(_cell_lines(cl, widths[j], size, cl.get("bold") or r.get("total"))
+                        for j, cl in enumerate(r["cells"]))
             sub = any(cl.get("sub") for cl in r["cells"])
             heights.append(max(lines * size * 1.3, size * 1.2 + (sub_size(size) * 1.3125 if sub else 0))
                            + size * 0.8)
@@ -100,9 +112,9 @@ def table(c: Canvas, d: dict, x0: float, top: float, width: float, bottom: float
             if r.get("muted") and not cl.get("tone"):
                 fill = MUTED
             inner = x + 10
-            if cl.get("chip") is not None or cl.get("chip_none"):
+            if _has_chip(cl):
                 c.chip(inner, y + (rh - 24) / 2, cl.get("chip"), 24)
-                inner += 32
+                inner += CHIP_ROOM
             if cl.get("wrap"):
                 c.para(inner, y + 8, widths[j] - (inner - x) - 10, cl["t"], size, wgt, fill, lh=1.3)
             else:

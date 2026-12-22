@@ -499,3 +499,29 @@ grade but one, a count form on business E (A7).
 
 The rule: a word that stands for a grade is produced from the grade, not
 written into the sentence, so it can't drift from the letter.
+
+## Measure text as it is drawn
+
+*2026-12-22, v0.12.1.* A table sets each row's height from the lines its
+wrapped texts take, then draws them. The two steps used different widths.
+A grade chip moves its cell's text 32 px to the right, and the height was
+measured as if it didn't. On business E's TV grade page, "No test yet: the
+test may have measured more" measured one line and drew two, so "more"
+landed below the row's line. The row only shows the fault when no other
+cell in it needs as many lines, so the other 19 grade pages on businesses
+C, D and E looked right. Bold cells had the same fault in waiting: they
+were measured in the regular weight, which is narrower.
+
+`draw_appendix._cell_lines` now measures in the room the chip leaves
+(`CHIP_ROOM`, which the drawing uses too) and in the cell's own weight. Of
+223 slides in the five sample runs, only that page is redrawn. The
+snapshots hold the slides' content, not positions, so they couldn't catch
+this and didn't change.
+
+`test_no_table_text_spills_below_its_row` in `tests/test_report.py` reads
+every table from the laid-out page and fails on a text that ends below its
+own row's line. On the earlier code it fails on business E, on that word.
+
+The rule: whatever moves or styles a text when it is drawn must be in the
+measurement too, from one shared constant, and a layout check reads the
+laid-out page.

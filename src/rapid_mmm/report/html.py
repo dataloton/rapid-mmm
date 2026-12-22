@@ -12,11 +12,18 @@ from .draw import lay_out
 from .layout import FONT_DIR, FONT_FILES, H, W, font_name, text_width
 from .model import Report
 
+# On screen a slide is as wide as the window, up to its designed 1600 px, and
+# its SVG scales with it, so nothing reflows. Print keeps the designed size.
 CSS = """@page{size:1600px 900px;margin:0}
 body{margin:0;background:#E2E8F0}
-.slide{width:1600px;height:900px;margin:30px auto;background:#fff;box-shadow:0 4px 24px #0f172a22;page-break-after:always;break-after:page}
-.slide svg{display:block}
-@media print{body{background:#fff}.slide{margin:0;box-shadow:none}}"""
+.slide{width:100%;max-width:1600px;margin:clamp(8px,1.875vw,30px) auto;background:#fff;box-shadow:0 4px 24px #0f172a22;page-break-after:always;break-after:page}
+.slide svg{display:block;width:100%;height:auto}
+.phone{display:none}
+@media screen and (max-width:599.98px){.phone{display:block;margin:0;padding:12px 16px 4px;font:14px/1.5 "Inter-r",sans-serif;color:#334155;text-align:center}}
+@media print{body{background:#fff}.phone{display:none}.slide{width:1600px;height:900px;margin:0;box-shadow:none}.slide svg{width:1600px;height:900px}}"""
+
+# Shown above the slides on screens under 600 px, never in print.
+PHONE_LINE = "Turn your phone sideways or pinch to zoom. The dashboard has a phone layout."
 
 
 def _n(v: float) -> str:
@@ -95,7 +102,7 @@ def font_faces(chars_by_weight: dict[str, set[str]]) -> str:
 
 def render_html(report: Report) -> str:
     laid = [(s, lay_out(s)) for s in report.slides]
-    chars: dict[str, set[str]] = {}
+    chars: dict[str, set[str]] = {"r": set(PHONE_LINE)}
     for _, prims in laid:
         for p in prims:
             if p["t"] == "text":
@@ -106,5 +113,7 @@ def render_html(report: Report) -> str:
                     f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
                     f'role="img" aria-label="{escape(s.headline)}">{_svg(prims)}</svg></section>')
     title = escape(f"{report.meta['client']} · Marketing mix results")
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>'
-            f"<style>{font_faces(chars)}\n{CSS}</style></head><body>\n" + "\n".join(body) + "\n</body></html>\n")
+    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            f'<meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>'
+            f"<style>{font_faces(chars)}\n{CSS}</style></head><body>\n"
+            f'<p class="phone">{PHONE_LINE}</p>\n' + "\n".join(body) + "\n</body></html>\n")

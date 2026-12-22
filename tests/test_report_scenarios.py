@@ -456,7 +456,7 @@ def test_e_renders_with_the_test_constraints(tmp_path):
     below = " ".join(t for _, t in a7.data["below"])
     assert "widens the band" in below and "contracted" not in below
     assert any("unlocked" in e[1] for c in s13.data["cards"] for e in c.get("extra", []))
-    assert len(slides) == 54
+    assert len(slides) == 64  # 0.12.1: a grade page after each of the 10 deep dives
 
 
 def test_the_scope_check_catches_a_regional_card_on_the_national_baseline(monkeypatch):

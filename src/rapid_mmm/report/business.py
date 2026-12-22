@@ -16,6 +16,7 @@ from statistics import median
 from ..compare import agreement_clause, agreement_tag, named_verdict
 from ..grades import CLIENT_WORDS, client_words, identifiability_reason
 from . import fmt, rules
+from .answers import STANDING_LINE
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
 from .model import Slide
 
@@ -64,6 +65,15 @@ def shown_lift(rec: dict, currency: str | None = None) -> dict | None:
 
 # ------------------------------------------------------------------ facts
 
+def low_label(lab: str) -> str:
+    """A channel label mid-sentence (``Facts.low``; the dashboard's evidence
+    view uses it too)."""
+    words = lab.split()
+    if not words or words[0].isupper() or any(w[:1].isupper() for w in words[1:]):
+        return lab
+    return lab[:1].lower() + lab[1:]
+
+
 class Facts:
     """Numbers several slides share, computed once."""
 
@@ -100,11 +110,7 @@ class Facts:
         """The label mid-sentence: "Streaming video" -> "streaming video";
         names with capitals after the first word (Performance Max) or
         acronyms (TV, CRM) are kept."""
-        lab = self.lab(c)
-        words = lab.split()
-        if words[0].isupper() or any(w[:1].isupper() for w in words[1:]):
-            return lab
-        return lab[:1].lower() + lab[1:]
+        return low_label(self.lab(c))
 
     def lows(self, cs, cap=False, most=None):
         """A list of labels mid-sentence (``cap``: starting one). With
@@ -317,10 +323,10 @@ def cover(f: Facts) -> Slide:
               "eyebrow": f"MARKETING MIX RESULTS · {inp.run.get('period_short', inp.run['period_label'])}",
               "title": [[[line1, False]], line2],
               "subtitle": (f"{fmt.count_word(f.n).capitalize()} independent model{'s' if f.n != 1 else ''}, "
-                           "one evidence grade per channel, and the tests that turn directional "
+                           "one evidence grade per channel, and the tests that turn unclear "
                            "answers into decisions." if f.graded else
                            f"{fmt.count_word(f.n).capitalize()} independent model{'s' if f.n != 1 else ''} "
-                           "and the tests that turn directional answers into decisions. The channels "
+                           "and the tests that turn unclear answers into decisions. The channels "
                            "aren't graded yet."),
               "meta": " · ".join(meta)},
         dark=True)
@@ -345,9 +351,9 @@ def _finding_strongest(f: Facts):
     g = f.grade[c]
     rng = fmt.ratio_range(f.roi_lo[c], f.roi_hi[c], 1)
     head = rules.say(g, f"{f.lab(c)} is the strongest signal: {rng} per $1 in every model.",
-                     f"{f.lab(c)} is likely the strongest channel: {rng} per $1 in every model.")
+                     f"{f.lab(c)} is probably the strongest channel: {rng} per $1 in every model.")
     if g == "D":
-        head = f"{f.lab(c)} looks strongest: {rng} per $1 in every model, but it is not decision-grade."
+        head = f"{f.lab(c)} looks strongest: {rng} per $1 in every model, but it is {rules.graded(g)}."
     rec = f.test_record()
     sub = f.why(c)
     if rec and rec["channel"] == c:
@@ -382,10 +388,10 @@ def _finding_largest(f: Facts):
         where = "above profit breakeven in every model"
     else:
         where = "on both sides of profit breakeven, depending on the model"
-    verb = "likely returns" if g == "C" else "returns"
+    verb = "probably returns" if g == "C" else "returns"
     head = (f"{f.lab(c)}, your biggest budget ({fmt.pct(f.share[c])}), {verb} "
             f"{fmt.ratio_range(f.roi_lo[c], hi)} per $1, {where}"
-            + (", but it is not decision-grade." if g == "D" else " (not graded)." if g == rules.NOT_GRADED
+            + (f", but it is {rules.graded(g)}." if g == "D" else " (not graded)." if g == rules.NOT_GRADED
                else "."))
     sub = ("First in line for a test before it is trimmed." if c == f.next_test() and hi < f.be
            else "First in line for a test." if c == f.next_test() else f.why(c))
@@ -476,7 +482,7 @@ def executive(f: Facts) -> Slide:
     return Slide("exec", "business", "EXECUTIVE SUMMARY", headline, "exec.roi_range_and_grades",
                  data={"kpis": kpis, "findings": findings, "decision": decision},
                  footnotes=[f"Return per $1 is revenue. Profit {rules.margin_label(inp.margin)} "
-                            "(a setting to confirm)."])
+                            "(a setting to confirm)."] + ([STANDING_LINE] if f.graded else []))
 
 
 def questions(f: Facts) -> Slide:
@@ -1173,9 +1179,9 @@ def curves(f: Facts) -> Slide:
                        "note": [["Next $1 returns ", False], [fmt.ratio_range(min(mr), max(mr)) if mr else "n/a", True],
                                 [f" · average $1 returns {fmt.ratio_range(min(rr), max(rr))}", False]]})
     mb, mg = median(f.mroi[best]), median(f.mroi[big])
-    head = (f"The next dollar of {f.low(best)} still returns "
-            f"{fmt.dollars_or_cents(mb)}"
-            + (" (not decision-grade)" if f.grade[best] == "D" else "")
+    head = (f"The next dollar of {f.low(best)}"
+            + (f" {rules.grade_tag('D')}" if f.grade[best] == "D" else "")
+            + f" still returns {fmt.dollars_or_cents(mb)}"
             + (f"; the next dollar of {f.low(big)} returns {fmt.dollars_or_cents(mg)}." if big != best else "."))
     return Slide("curves", "business", "DIMINISHING RETURNS", head, "curves.next_dollar",
                  data={"panels": panels, "xlabel": "Spend over the period → revenue driven",
@@ -1295,7 +1301,7 @@ def roadmap(f: Facts) -> Slide:
             "Aim: budget decisions on the tested channels",
             "Aim: most of spend at B or better"]
     return Slide("roadmap", "business", "ROADMAP",
-                 "Three steps turn directional answers into budget decisions within a year.", "roadmap.fixed_steps",
+                 "Three steps turn unclear answers into budget decisions within a year.", "roadmap.fixed_steps",
                  data={"steps": [{"n": "1", "when": "Next 90 days", "items": s1, "aim": aims[0]},
                                  {"n": "2", "when": "3–6 months", "items": s2, "aim": aims[1]},
                                  {"n": "3", "when": "6–12 months", "items": s3, "aim": aims[2]}],

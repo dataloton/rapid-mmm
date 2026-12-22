@@ -12,9 +12,9 @@ from __future__ import annotations
 import math
 from statistics import median
 
-from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, also_limited_by
+from ..grades import CLIENT_ALSO_LABEL, CLIENT_SET_BY_LABEL, GRADE_WORDS, also_limited_by
 from ..health_rules import rhat_text
-from . import fmt, rules
+from . import answers, fmt, rules
 from .business import CHANNEL_COLOURS, ILLUSTRATIVE, Facts, _ynote, _years, _yshort, shown_lift
 
 # v0.12: A14's rows carry example grade chips, and its data is creative-level,
@@ -277,26 +277,33 @@ def scenarios_overview(f: Facts) -> Slide:
             lead = (f"{fmt.count_word(n_out).capitalize()} of {fmt.count_word(len(sc.results))} scenarios can't be "
                     f"planned under the business constraints; {m} "
                     + (f"{word} raises profit" if len(sure) == len(live) else
-                       f"{word} likely raises profit" if len(pos) == len(live) else
+                       f"{word} probably raises profit" if len(pos) == len(live) else
                        "not every plan raises profit"))
         elif len(sure) == len(live):
             lead = f"{m.capitalize()} every scenario raises profit"
         elif len(pos) == len(live):
-            lead = f"{m.capitalize()} every scenario likely raises profit"
+            lead = f"{m.capitalize()} every scenario probably raises profit"
         else:
             lead = f"{m.capitalize()} not every scenario raises profit"
         moved = [c for c in f.channels if abs(best["spend"][c] / sc.pool.current[c] - 1) >= 0.05]
         weak = [c for c in moved if f.grade[c] in ("D", rules.NOT_GRADED)]
         money = f"{_signed_money(best['profit_change']['median'])} {_a_year(f)}"
         if n_out and len(live) == 1:
-            verb = ("raises" if sure else "likely raises" if pos else "doesn't clearly raise")
+            verb = ("raises" if sure else "probably raises" if pos else "doesn't clearly raise")
             head = (f"{fmt.count_word(n_out).capitalize()} of {fmt.count_word(len(sc.results))} scenarios can't be "
                     f"planned under the business constraints; {m}, {best_r['preset']['name'].lower()}, the one that "
                     f"can, {verb} profit ({money})")
         else:
             head = f"{lead}; {best_r['preset']['name'].lower()} makes the most ({money})"
         if weak and len(weak) * 2 >= len(moved):
-            head += (", but most of its moves are on channels that aren't decision-grade" if f.graded
+            # Each channel with its own grade (D or not graded), never one
+            # word for several grades (0.12.1).
+            n_d = sum(f.grade[c] == "D" for c in weak)
+            named = (rules.join([f"{f.low(c)} {rules.grade_tag(f.grade[c])}" for c in weak]) if len(weak) <= 3
+                     else rules.join([t for t in (
+                         n_d and f"{fmt.count_word(n_d)} channel{'s' if n_d != 1 else ''} {rules.graded('D')}",
+                         len(weak) - n_d and f"{fmt.count_word(len(weak) - n_d)} not graded") if t]))
+            head += (f", but most of its moves are on {named}" if f.graded
                      else ", but the channels aren't graded yet, so test before moving money")
         head += "."
     else:
@@ -663,7 +670,7 @@ def region_slides(f: Facts) -> list[Slide]:
         order = sorted(f.channels, key=lambda c: -roi[c])
         top, low = order[0], order[-1]
         head = (f"{rl}: media drives {fmt.pct(v['media_share'])} of revenue at {fmt.ratio(v['roi'])} per $1; "
-                f"{rules.say(f.grade[top], f.low(top) + ' leads', f.low(top) + ' likely leads')} and "
+                f"{rules.say(f.grade[top], f.low(top) + ' leads', f.low(top) + ' probably leads')} and "
                 f"{f.low(low)} trails.")
         wk = f.inp.weekly[f.inp.weekly[geo] == g].sort_values(date)
         ys = wk[target].tolist()
@@ -880,11 +887,11 @@ def scenarios_by_channel(f: Facts) -> Slide:
                      "test before moving")
         if weak:
             if len(weak) == 1:
-                head += f"; {f.low(weak[0])} is not decision-grade: test before moving it"
+                head += f"; {f.low(weak[0])} is {rules.graded('D')}: test before moving it"
             elif len(weak) == len(up):
-                head += "; none of them is decision-grade: test before moving"
+                head += f"; all of them are {rules.graded('D')}: test before moving"
             else:
-                head += (f"; {fmt.count_word(len(weak))} of the {fmt.count_word(len(up))} aren't decision-grade: "
+                head += (f"; {fmt.count_word(len(weak))} of the {fmt.count_word(len(up))} are {rules.graded('D')}: "
                          "test before moving")
         head += "."
     below = []
@@ -961,11 +968,10 @@ def engine_agreement(f: Facts) -> Slide | None:
         big = max(dis, key=lambda c: max(a["channels"][c]["change"].values()) - min(a["channels"][c]["change"].values()))
         ch = a["channels"][big]["change"]
         kmax, kmin = max(ch, key=ch.get), min(ch, key=ch.get)
-        tail = (f"; the largest split is {f.low(big)}, where {_ename(models[kmax])} would "
+        tag = f" {rules.grade_tag('D')}" if f.grade[big] == "D" else ""   # beside the channel it is said of
+        tail = (f"; the largest split is {f.low(big)}{tag}, where {_ename(models[kmax])} would "
                 f"{'add' if ch[kmax] >= 0 else 'cut'} {fmt.compact(abs(ch[kmax]))} and {_ename(models[kmin])} "
                 f"{'cut' if ch[kmin] < 0 else 'add'} {fmt.compact(abs(ch[kmin]))}")
-        if f.grade[big] == "D":
-            tail += " (not decision-grade)"
         head = lead + tail + "."
     else:
         head = lead + "."
@@ -1001,7 +1007,7 @@ def revenue_by_channel(f: Facts) -> Slide:
     big = f.largest()
     top = order[0]
     head = rules.say(f.grade[top], f"{f.lab(top)} drove the most revenue of any channel",
-                     f"{f.lab(top)} likely drove the most revenue of any channel")
+                     f"{f.lab(top)} probably drove the most revenue of any channel")
     if big != top:
         head += f"; {f.low(big)}, your largest budget, drove {fmt.compact(mid[big])} against {fmt.compact(mid[top])}."
     else:
@@ -1124,8 +1130,9 @@ def deep_dives(f: Facts) -> list[Slide]:
             verb = "around profit breakeven"
         rng = fmt.ratio(lo) if f.n == 1 else fmt.ratio_range(lo, hi)
         head = f"{f.lab(c)} returns {rng} per $1, {verb}"
-        head += {"A": "; decision-grade (A).", "B": "; usable (B).", "C": "; directional (C).",
-                 "D": "; not decision-grade (D)."}.get(g, ".")
+        # 0.12.1 (grades_wording.md): the grade in the four answers' words.
+        head += f"; {GRADE_WORDS[g]} ({g})." if g in GRADE_WORDS else "."
+        block = four_answers(f, c)
         mr = [v for v in f.mroi[c] if v is not None]
         nxt = median(mr) if mr else None
         weeks_on = levels = None
@@ -1152,6 +1159,13 @@ def deep_dives(f: Facts) -> list[Slide]:
             f"To raise the grade: {act}." if act else "",
             f"{CLIENT_SET_BY_LABEL}: {' '.join(sb)}" if sb else "",
             f"{CLIENT_ALSO_LABEL}: {' '.join(also)}" if also else "") if t)
+        if block:
+            # The four answers follow on their own page; the deep dive keeps
+            # the grade, the first step and a pointer (grades written before
+            # the four questions keep the paragraph above).
+            step = " ".join(block["steps"][0]) if block["steps"] else ""
+            grade_text = " ".join(t for t in (f"{block['words']} ({g}).", step,
+                                              "The next page shows the four questions behind this grade.") if t)
         regions, regions_text = [], None
         if hb:
             rv = {geo: hb.results.for_geo(geo).channel_roi(c)["roi"] for geo in hb.results.list_geos()}
@@ -1233,13 +1247,18 @@ def deep_dives(f: Facts) -> list[Slide]:
             sat = (f"The next dollar returns {fmt.ratio(nxt)}, at or above the average {fmt.ratio(avg)} (the models' "
                    "middles differ): room to grow.")
         if g in ("C", "D") and nxt is not None:
-            sat = sat[:-1] + (", but not decision-grade." if g == "D" else ", likely.")
+            sat = sat[:-1] + (f", but this channel is {rules.graded(g)}." if g == "D" else ", probably.")
         moves = (f.lows(pairs) if len(pairs) <= 3 else
                  f"{fmt.count_word(len(pairs))} channels, including {f.low(pairs[0])} and {f.low(pairs[1])}")
         data_txt = _data_line(f.channel_grades(c), moves if pairs else None)
         impl = {"A": "Use it to move budget.", "B": "Use it to move budget, within the bands.",
                 "C": "Use to choose tests, not to move budget.",
                 "D": "Test before acting on it."}.get(g, "Use to choose tests.")
+        if block:
+            impl = block["buying"]
+        foot = [f"Profit breakeven: {fmt.ratio(f.be)} revenue per $1 {rules.margin_label(inp.margin)}."]
+        if block:
+            foot.append(answers.STANDING_LINE)
         out.append(Slide("deepdive", "appendix", f"CHANNEL DEEP DIVE · {i} OF {n}", head, "deepdive.range_and_grade",
                          data={"chart": "line_xy", "kpis": kpis, "by_model": by_model, "grade": g,
                                "grade_text": grade_text.strip(), "regions": regions, "weekly": weekly,
@@ -1251,9 +1270,55 @@ def deep_dives(f: Facts) -> list[Slide]:
                                              "mean curve.",
                                "strip": [["PERFORMANCE", perf], ["SATURATION", sat], ["DATA", data_txt],
                                          ["IMPLICATION", impl]]},
-                         footnotes=[f"Profit breakeven: {fmt.ratio(f.be)} revenue per $1 "
-                                    f"{rules.margin_label(inp.margin)}."]))
+                         footnotes=foot))
+        if block:
+            out.append(answers_slide(block, f"CHANNEL DEEP DIVE · {i} OF {n} · THE GRADE"))
     return out
+
+
+def four_answers(f: Facts, c: str) -> dict | None:
+    """The channel's four answers in client words (report.answers), or None
+    for a channel or grades file without them."""
+    g = f.inp.grades or {}
+    return answers.answer_block(f.inp.headline(c), g.get("models") or {}, channel=c, lab=f.lab(c),
+                                low=f.low(c), lows=f.lows,
+                                engine=grade_model_labels(g, {name: ENGINE_LABEL.get(m.engine, m.engine)
+                                                              for name, m in f.inp.models.items()}),
+                                limits_from=(g.get("buying_limits") or {}).get("from", "default"))
+
+
+def grade_model_labels(grades: dict | None, run: dict[str, str]) -> dict[str, str]:
+    """grades.json's model ids as the reader's engine names. The ids aren't
+    always the run file's model names (business C grades "hb" for the run's
+    "hb_tuned"), so match the graded export to a run model (``run``: name to
+    label) by its folder's name, then fall back to the engine string
+    grades.json records."""
+    out = {}
+    for mid, v in ((grades or {}).get("models") or {}).items():
+        base = str(v.get("export") or "").replace("\\", "/").rstrip("/").rsplit("/", 1)[-1]
+        hit = run.get(mid) or run.get(base) or next((lab for name, lab in run.items() if base.startswith(name)), None)
+        if not hit:
+            eng = str(v.get("engine") or "")
+            hit = next((lab for key, lab in (("Meridian", "Meridian"), ("PyMC-Marketing", "PyMC-Marketing"),
+                                             ("Robyn", "Robyn"), ("hb", "Hierarchical Bayesian"))
+                        if key in eng), eng or mid)
+        out[mid] = hit
+    return out
+
+
+def answers_slide(block: dict, kicker: str) -> Slide:
+    """A deep dive's second page: the four questions, then the grade, the
+    buying line and the next steps (approved 2026-12-21)."""
+    cols = [{"label": "Question", "w": 0.19}, {"label": "Answer", "w": 0.23}, {"label": "What we found", "w": 0.36},
+            {"label": "What would settle it", "w": 0.22}]
+    rows = [{"cells": [{"t": r["question"], "bold": True, "wrap": True},
+                       {"t": r["answer"], "chip": r["letter"], "wrap": True},
+                       {"t": r["found"], "wrap": True}, {"t": r["fix"], "wrap": True}]}
+            for r in block["rows"]]
+    below = [[f"Grade {block['grade']}, {block['words']}.", block["buying"]], *block["steps"]]
+    return Slide("table", "appendix", kicker, block["headline"], "deepdive.four_answers",
+                 data={"columns": cols, "rows": rows, "size": 14, "below": below},
+                 footnotes=[answers.STANDING_LINE, answers.LIMITS_NOTE])
 
 
 def drivers(f: Facts) -> Slide:
@@ -1394,8 +1459,9 @@ def creative_returns(f: Facts) -> Slide:
                  banner=ILLUSTRATIVE_CREATIVE)
 
 
-USED_AS_CHECK = ("Used in the grades only as a check on the models. Calibration refused it, "
-                 "so no model was calibrated on it.")
+USED_AS_CHECK = ("Used in the grades only as a check on the models. It couldn't be used to adjust them, "
+                 "so no model was adjusted to it.")
+SET_ASIDE_TEXT = "Set aside in the registry; not used to adjust the models."
 
 
 def register_entries(experiments: list[dict], readout_checks: dict | None,
@@ -1422,7 +1488,7 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
         ci = (lp or {}).get("ci") or [None, None]
         if r.get("exclude_from_calibration"):
             used = False
-            bits = ["Set aside in the registry before calibration."]
+            bits = [SET_ASIDE_TEXT]
             if ci[0] is not None and ci[0] < 0 < ci[1]:
                 bits.append("Its 90% range includes zero.")
             drift = (rc.get(r["id"]) or {}).get("pre_gap_drift_pct")
@@ -1596,7 +1662,8 @@ def data_checks(f: Facts) -> Slide | None:
     head = _data_checks_head(f, first)
     return Slide("table", "appendix", "A16 · DATA CHECKS", head, "a16.pairs_explain_grades",
                  data={"columns": cols, "rows": rows, "size": 14},
-                 footnotes=["Weeks on air and variation from the grades' identifiability check (within-region "
+                 footnotes=["Weeks on air and variation from the grades' check that the data can separate each "
+                            "channel (within-region "
                             "coefficient of variation); spend levels from the hierarchical engine's curve-shape check. "
                             "Checks run before any model is fitted, so the grades can't be tuned after the fact."])
 
@@ -1713,15 +1780,20 @@ def data_overview(f: Facts) -> Slide | None:
 
 def glossary(f: Facts) -> Slide:
     eng = rules.join([_ename(m) for m in f.models])
+    four = any(f.inp.headline(c).get("questions") for c in f.channels)
     panels = [
         {"title": f"{fmt.count_word(f.n).capitalize()} model{'s' if f.n != 1 else ''}",
          "lines": [f"{eng} fit the same data. Each makes different assumptions, so agreement means something."
                    if f.n > 1 else f"{eng} fits the data."]},
         {"title": "Health first", "lines": ["Every fit must pass one shared standard (R-hat, divergences, effective "
                                             "samples). A model that fails is left out of every number."]},
-        {"title": "Evidence grades", "lines": ["A: decision-grade. B: usable for budget moves. C: directional, choose "
-                                               "tests with it. D: not decision-grade. Grades are set by fixed rules on "
-                                               "agreement, identifiability and prior knowledge, never by the analyst."]},
+        # The four questions and the standing line only where a grade carries
+        # them (an ungraded run, or grades from before 0.12.1, has none).
+        {"title": "Evidence grades", "lines": ["A: Confident. B: Likely. C: Unclear. D: Unreliable. " + (
+            "Each grade answers four questions: did the models pass their checks, can the data separate the "
+            "channel, do the models agree, and has a test confirmed it. The weakest answer sets the grade. "
+            if four else "") + "Grades are set by fixed rules, never by the analyst." + (
+            " " + answers.STANDING_LINE if four else "")]},
         {"title": "Experiments", "lines": ["Tests are designed to a sizing bar before any spend, read with two methods, "
                                            "and fed back into the models only if they pass the checks."]},
         {"title": "Terms", "lines": [["Revenue per $1", "Revenue the channel drove ÷ what it cost, over the period."],

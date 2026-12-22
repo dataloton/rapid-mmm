@@ -32,7 +32,8 @@ VARIES = "Its spend varies on its own"
 
 def dives(inp) -> dict:
     f = Facts(inp)
-    return {c: s.data for c, s in zip(f.channels, appendix.deep_dives(f))}
+    # Since 0.12.1 a graded deep dive is followed by its four answers' page.
+    return {c: s.data for c, s in zip(f.channels, [s for s in appendix.deep_dives(f) if s.kind == "deepdive"])}
 
 
 def data_line(d) -> str:
@@ -53,6 +54,9 @@ def identifiability_sets(c_inputs, channels=("search", "social")):
     inp.grades = copy.deepcopy(c_inputs.grades)
     for ch in channels:
         h = inp.grades["headline"][ch]
+        # The grade paragraph is what a grades file from before the four
+        # answers shows (0.12.1); with them, the answers' page says it.
+        h.pop("questions", None)
         h["roi_grade"] = h["curve_grade"] = "C"
         h["set_by"] = {m: ["identifiability"] for m, v in inp.grades["models"].items()
                        if v["channels"][ch]["components"]["identifiability"]["level"] == "C"}

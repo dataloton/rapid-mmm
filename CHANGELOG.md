@@ -39,9 +39,32 @@ have the details. All data in the repo is synthetic.
   configurable in `buying_limits.json` beside `models.json`. grading.json
   can leave an engine out of one channel's grade (`exclude`), with a
   written reason. The original grade stays in view, and the result can't
-  rise above B. The report and the dashboard keep their current wording
-  for now. See
+  rise above B. See
   [docs/design/grades_framework.md](docs/design/grades_framework.md).
+  - **In the report:** each graded deep dive is followed by a page with
+    the four answers in plain words: the answer, what we found, and what
+    would settle it. Then come the grade, the buying line ("Move spend at
+    most 5% per quarter (default) until the next step is done.") and the
+    next steps ("Start with:", "Also needed:"). An answer above the
+    grade's letter reads "Nothing needed." The report says "No test yet"
+    where grades.json says "None". Every grade carries one standing line:
+    "A grade measures the evidence behind a number, not the chance that
+    it's right." Business E's report goes from 54 to 64 slides. A reason
+    with no client wording stops the report, and a test parses every
+    reason grading can give.
+  - **On the dashboard:** a new Evidence grades tab shows each channel's
+    four answers in grades.json's wording, with the page's names for
+    models and channels, the evidence one click away, and the report's
+    buying line and next steps. On a phone each answer stacks into a card.
+  - **One set of grade words everywhere in the report.** The older words
+    (decision-grade, usable, directional) are gone from every slide.
+    Sentences name a channel's own grade and letter ("but it is graded
+    Unreliable (D)"); before, "not decision-grade" covered every grade
+    below A. Grade C's claims say "probably", since "Likely" is B's word. A
+    test fails when a slide gives a channel a grade word other than its
+    own.
+  - Wording in [docs/design/grades_wording.md](docs/design/grades_wording.md).
+    No grade changes.
 
 - **Prior sensitivity, as a note.** `scripts/prior_sensitivity.py` refits
   an hb or PyMC-Marketing fit three times, each time loosening one prior:

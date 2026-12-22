@@ -533,10 +533,23 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
             "registry": "searched" if searched else "off" if ce else None}
 
 
-def grades_payload(grades: dict | None, channels: list[str]) -> dict:
+def grades_payload(grades: dict | None, channels: list[str], labels: dict | None = None) -> dict:
     """Fix 6: the channel's grades (the run's ``grades.json`` headline) and
-    what would raise them; "not graded" for every channel without one."""
+    what would raise them; "not graded" for every channel without one.
+    0.12.1: each graded channel's four answers for the evidence view, in
+    grades.json's words with the page's labels; the buying line and the
+    next steps are the report's own (``report.answers.answer_block``), so
+    the page and the report can't give different steps
+    (docs/design/grades_wording.md)."""
+    from .report.answers import STANDING_LINE
     head = (grades or {}).get("headline") or {}
+    labels = labels or {"models": {}, "channels": {}}
+    engine = {}
+    if head:
+        from .report.appendix import grade_model_labels
+        # grades.json's model ids aren't always the run's names (business C).
+        engine = grade_model_labels(grades, labels["models"])
+        labels = {**labels, "models": {**engine, **labels["models"]}}
     out = {}
     for c in channels:
         g = head.get(c)
@@ -548,12 +561,44 @@ def grades_payload(grades: dict | None, channels: list[str]) -> dict:
                       "roi_text": f"grade {g.get('roi_grade')}", "curve_text": f"grade {g.get('curve_grade')}",
                       "raise_text": f"to raise it: {raise_}" if raise_ else None,
                       "set_by_text": f"{SET_BY_LABEL}: {'; '.join(main)}" if main else None,
-                      "also_text": f"{ALSO_LABEL}: {'; '.join(also)}" if also else None}
+                      "also_text": f"{ALSO_LABEL}: {'; '.join(also)}" if also else None,
+                      **four_answers_payload(g, grades, labels, engine, c)}
         else:
             out[c] = {"roi": None, "curve": None, "raise": None,
                       "roi_text": "not graded", "curve_text": "not graded", "raise_text": None,
-                      "set_by_text": None, "also_text": None}
-    return {"graded": bool(head), "channels": out}
+                      "set_by_text": None, "also_text": None, "questions": None}
+    return {"graded": bool(head), "channels": out, "standing": STANDING_LINE}
+
+
+def four_answers_payload(h: dict, grades: dict, labels: dict, engine: dict, channel: str) -> dict:
+    """One headline's four answers for the evidence view: grades.json's own
+    wording relabelled, with "Nothing needed." where the report has it
+    (an answer above the grade's letter); the buying line and the steps
+    from the report's block for the same channel."""
+    from .grades import QUESTIONS
+    from .report.answers import NOTHING
+    qs, grade = h.get("questions"), h.get("roi_grade")
+    if not qs or not grade:
+        return {"questions": None}
+    from .report import rules
+    from .report.answers import answer_block
+    from .report.business import low_label
+    names = labels["channels"]
+    block = answer_block(h, grades.get("models") or {}, channel=channel, lab=names.get(channel, channel),
+                         low=low_label(names.get(channel, channel)),
+                         lows=lambda cs: rules.join([low_label(names.get(c, c)) for c in cs]), engine=engine,
+                         limits_from=(grades.get("buying_limits") or {}).get("from", "default"))
+
+    def rl(text):
+        return minus_signs(relabel(text or "", labels))
+    rows = []
+    for q, r in zip(QUESTIONS, block["rows"]):
+        a = qs[q]
+        rows.append({"q": q, "question": a["question"], "answer": a["answer"], "letter": a["letter"],
+                     "reason": rl(a["reason"]), "found": rl(a["found"]), "evidence": rl(a["evidence"]),
+                     "fix": NOTHING if r["fix"] == NOTHING else rl(a["fix"])})
+    return {"questions": rows, "grade_words": h.get("grade_words"),
+            "steps": [list(s) for s in block["steps"]], "buying_text": block["buying"]}
 
 
 def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
@@ -695,7 +740,7 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
                for e in register_entries(exps, inputs.readout_checks, inputs.grades)}
     payload["calibration"] = {m: calibration_payload(r, exp_channel, payload["labels"], why)
                               for m, r in ms.models.items()}
-    payload["grades"] = grades_payload(inputs.grades if inputs else None, channels)
+    payload["grades"] = grades_payload(inputs.grades if inputs else None, channels, payload["labels"])
     payload["register"] = register_payload(inputs, ms, payload["labels"]) if exps else None
     geos = sorted({g for r in ms.models.values() for g in r.geos})
     if geos:

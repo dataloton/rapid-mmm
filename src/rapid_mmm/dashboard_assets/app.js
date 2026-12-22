@@ -375,6 +375,7 @@
     { id: "creatives", title: "Creative effectiveness", render: renderCreatives, when: function () { return CREATIVE_MODELS.length > 0; } },
     { id: "compare", title: "Model comparison", render: renderCompare, when: function () { return !!DATA.compare; } },
     { id: "evidence", title: "Other evidence", render: renderEvidence, when: function () { return !!DATA.evidence; } },
+    { id: "grades", title: "Evidence grades", render: renderGrades, when: function () { return !!DATA.grades && DATA.grades.graded && graded().length > 0; } },
     { id: "experiments", title: "Experiments", render: renderRegister, when: function () { return !!DATA.register; } },
     { id: "health", title: "Model health", render: renderHealth }
   ].filter(function (t) { return HEALTH_ONLY ? t.id === "health" : !t.when || t.when(); });
@@ -626,7 +627,7 @@
   // What the grades beside the numbers mean, or that there are none.
   function gradeNote() {
     return h("p", { class: "note", text: DATA.grades && DATA.grades.graded
-      ? "Each channel's label carries its evidence grade, A (strongest) to D: the ROI grade beside ROI, the curve grade beside marginal ROI and the curves. The table says what would raise it."
+      ? "Each channel's label carries its evidence grade, A (strongest) to D: the ROI grade beside ROI, the curve grade beside marginal ROI and the curves. The table says what would raise it. " + DATA.grades.standing
       : "Not graded: this page was built without a grades file, so no channel's evidence is graded." });
   }
 
@@ -746,6 +747,38 @@
       refusals.length ? h("div", null, h("strong", { text: "Tests set aside" }),
         h("ul", { class: "plain" }, refusals.map(function (t) { return h("li", { text: t }); }))) : null,
       h("p", { class: "note", text: "A calibrated channel's ROI is anchored to a real experiment, so it deserves more weight than an uncalibrated one." }));
+  }
+
+  // ------------------------------------------------------------ Evidence grades
+
+  // 0.12.1: each channel's four answers (docs/design/grades_wording.md). The
+  // words come from Python (dashboard.four_answers_payload); the chip shows
+  // the letter and the word, never colour alone. Cards stay flat: they are
+  // content, not controls.
+  var LETTER_KIND = { A: "good", B: "neutral", C: "warn", D: "bad" };
+  function graded() {
+    return allChannels.filter(function (c) { var g = DATA.grades.channels[c]; return g && g.questions; });
+  }
+  function renderGrades(panel) {
+    var G = DATA.grades;
+    append(panel, [
+      h("h2", { text: "Evidence grades" }),
+      h("p", { class: "lede", text: G.standing + " Each grade answers four questions, and the weakest answer sets it: A Confident, B Likely, C Unclear, D Unreliable." })
+    ].concat(graded().map(function (c) {
+      var g = G.channels[c];
+      var rows = g.questions.map(function (a) {
+        return [a.question,
+          h("span", { class: "answer" }, badge(LETTER_KIND[a.letter] || "neutral", a.letter, ""),
+            h("span", { text: a.answer + (a.reason ? ": " + a.reason : "") })),
+          a.fix,
+          h("details", null, h("summary", { text: "What we found" }),
+            h("p", { text: a.found }), h("p", { class: "note", text: a.evidence }))];
+      });
+      return card(CL(c) + " · " + g.roi + ", " + g.grade_words,
+        takeaway(g.buying_text),
+        g.steps.map(function (s) { return h("p", { class: "step", text: s[0] + " " + s[1] }); }),
+        h("div", { class: "answers" }, table(["Question", "Answer", "Fix", "Evidence"], rows, [], true, [1, 2, 3])));
+    })));
   }
 
   // Fix 5: the experiments register, worded as the report's A15.

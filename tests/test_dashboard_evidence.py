@@ -155,7 +155,7 @@ def test_a_set_aside_test_reads_refused_and_no_test_reads_not_calibrated(page_ca
     assert olv["status"] == "refused" and olv["text"] == "refused: no usable test"
     # The register's reason (A15's wording), not the export's own note.
     assert olv["refused"] == [{"test": "e-olv-heavy-up-ontario", "reason":
-                               "Set aside in the registry before calibration. Its 90% range includes zero. "
+                               "Set aside in the registry; not used to adjust the models. Its 90% range includes zero. "
                                "The region drifted −0.49% against the others before the test."}]
     assert crm == {"status": "not calibrated", "text": "not calibrated"}
     # On screen: both fits' cells, OLV refused and CRM not calibrated.
@@ -431,7 +431,8 @@ def test_the_evidence_column_keeps_a_readable_width_on_a_phone(page_e, run_e):
     assert prose[0] == "Evidence"
     rows = [t for t in page_e["tabs"]["channels"]["collapsed"] if t.startswith("ROI grade ")]
     assert prose[1:] == rows and len(rows) >= 3
-    assert not any("prose" in t for k, t in page_e["tabs"].items() if k != "channels")
+    # The Evidence grades tab's answers are free text too (0.12.1).
+    assert not any("prose" in t for k, t in page_e["tabs"].items() if k not in ("channels", "grades"))
     css = (ROOT / "src" / "rapid_mmm" / "dashboard_assets" / "style.css").read_text(encoding="utf-8")
     narrow = css[css.index("@media (max-width: 768px)"):]
     narrow = narrow[:narrow.index("\n}\n")]
@@ -446,7 +447,8 @@ def test_the_experiments_table_stacks_into_cards_under_its_column_names(page_e):
     assert vis[vis.index(head[0]):vis.index(head[0]) + len(head)] == head
     (rows,) = page_e["tabs"]["experiments"]["stacked"]
     assert len(rows) == 4 and all(r == head for r in rows)
-    assert not any("stacked" in t for k, t in page_e["tabs"].items() if k != "experiments")
+    # The Evidence grades tab's answers stack into cards too (0.12.1).
+    assert not any("stacked" in t for k, t in page_e["tabs"].items() if k not in ("experiments", "grades"))
 
 
 BASIS_HEAD = ("Switch-off ROI for every model: the outcome lost if the channel were off for the whole "

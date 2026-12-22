@@ -436,3 +436,66 @@ No committed business has such a test (E's refused tests are set aside in
 the registry), so no committed output changes.
 
 Tests: `tests/test_calibration_refused.py` fails on the earlier code.
+
+## Every reason grading can give has client wording
+
+*2026-12-21 · v0.12.1.* The four answers' reasons in grades.json are pieces
+joined with "; ", written by `grading.component_words`, the cap words, the
+knowledge-entry titles, the set-aside reason and the exclusion words. The
+report turns each piece into client wording in `report.answers`, and stops
+with an InternalError on a piece it has no wording for, so a new reason
+can't reach a slide in analyst words.
+
+The coverage test (`tests/test_report_answers.py`) lists every piece those
+sources can produce and parses each one. It failed the first time it ran: one
+knowledge title holds "; " itself ("a prior can't override …; add the
+experiment as a likelihood"), so splitting the reason broke the title in two
+and neither half had wording. The parser now joins parts back together when
+they form a known title. A prefixed piece ("the models can't be compared: …")
+can also hold "; " (business D's preprocessing notes), so it takes the
+following unknown pieces as part of itself.
+
+The rule: when text is joined with a separator and parsed back, enumerate
+every producer's output in a test, including text that can contain the
+separator, and make an unknown piece stop the build rather than pass
+through.
+
+The review of the change found three more things a passing suite hid.
+grades.json's model ids aren't the run file's model names (business C grades
+`hb` for the run's `hb_tuned`), so a map keyed on run names printed `pymc`
+and `robyn` on client slides: `appendix.grade_model_labels` now matches the
+graded export's folder to a run model, and a test checks C's pages for every
+grades.json id. A clause built from every model's figure, not the piece's
+own, printed "narrowed by only −45–2%": each piece now says its own figure,
+and the figures are merged into one span. And the dashboard grouped its
+steps by grades.json's fix strings while the report grouped them by action,
+so the same channel had one step in the report and two on the page: the page
+now takes its steps and buying line from `answers.answer_block`.
+
+## A grade word comes from the channel's grade
+
+*2026-12-21 · v0.12.1.* The business slides said "not decision-grade" of
+D channels (and slide 13 of D or not-graded ones), a phrase that reads as
+any grade below A, while the grade key and the four answers used Confident,
+Likely, Unclear and Unreliable; mapping the old phrase to "Unreliable"
+would have called C channels D. Each sentence now names the grade it read
+(`rules.graded`: "graded Unreliable (D)"; `rules.grade_tag` after a name),
+and a sentence about several channels names each one's grade. The C hedge
+moved from "likely" to "probably", since "Likely" is B's word.
+
+`test_no_slide_calls_a_channel_by_another_grade` reads every sentence on
+the sample reports and fails on the old words, on "likely" as a hedge, on
+a grade word that isn't its letter's, and on a letter that isn't the
+grade of a channel it is said of. A bracketed tag is said of the name
+before it; any other form of every channel listed before it ("TV and CRM
+are graded …"), of the deep dive's own channel when none is named, or of
+a count ("four of the six are …"), which is checked only against how many
+channels have that grade. A grade said of nothing fails, so a new form
+can't pass unread. The first version checked only the nearest name and
+skipped sentences without one (the review found the deep dive's
+saturation line and every list unchecked). Checked against the real
+slides with C and D swapped, it flagged every sentence that names a
+grade but one, a count form on business E (A7).
+
+The rule: a word that stands for a grade is produced from the grade, not
+written into the sentence, so it can't drift from the letter.

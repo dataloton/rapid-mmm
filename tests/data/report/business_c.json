@@ -44,7 +44,7 @@
       ]
      ]
     ],
-    "subtitle": "Four independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
+    "subtitle": "Four independent models, one evidence grade per channel, and the tests that turn unclear answers into decisions.",
     "meta": "Period Jul 2024 – Jun 2026 · 104 weeks · 16 regions · 3 channels · USD",
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
@@ -146,12 +146,12 @@
     "findings": [
      {
       "grade": "D",
-      "head": "Paid search looks strongest: 0.6–9.2 per $1 in every model, but it is not decision-grade.",
+      "head": "Paid search looks strongest: 0.6–9.2 per $1 in every model, but it is graded Unreliable (D).",
       "sub": "The models disagree on how large its effect is."
      },
      {
       "grade": "D",
-      "head": "TV, your biggest budget (37%), returns 0.70–1.31 per $1, below profit breakeven in every model, but it is not decision-grade.",
+      "head": "TV, your biggest budget (37%), returns 0.70–1.31 per $1, below profit breakeven in every model, but it is graded Unreliable (D).",
       "sub": "First in line for a test before it is trimmed."
      }
     ],
@@ -170,7 +170,8 @@
     "page": "3"
    },
    "footnotes": [
-    "Return per $1 is revenue. Profit at a 40% margin (a setting to confirm)."
+    "Return per $1 is revenue. Profit at a 40% margin (a setting to confirm).",
+    "A grade measures the evidence behind a number, not the chance that it's right."
    ],
    "banner": null,
    "dark": false
@@ -243,13 +244,13 @@
      },
      {
       "grade": "D",
-      "head": "Paid search looks strongest: 0.6–9.2 per $1 in every model, but it is not decision-grade.",
+      "head": "Paid search looks strongest: 0.6–9.2 per $1 in every model, but it is graded Unreliable (D).",
       "sub": "The models disagree on how large its effect is.",
       "n": "02"
      },
      {
       "grade": "D",
-      "head": "TV, your biggest budget (37%), returns 0.70–1.31 per $1, below profit breakeven in every model, but it is not decision-grade.",
+      "head": "TV, your biggest budget (37%), returns 0.70–1.31 per $1, below profit breakeven in every model, but it is graded Unreliable (D).",
       "sub": "The next dollar returns 0.49–0.88 per $1, less than it costs.",
       "n": "03"
      },
@@ -577,7 +578,7 @@
    "kind": "returns",
    "section": "business",
    "kicker": "CHANNEL RETURNS",
-   "headline": "TV falls short in every model, but is not decision-grade.",
+   "headline": "TV falls short in every model, but is graded Unreliable (D).",
    "headline_rule": "returns.breakeven_every_model",
    "data": {
     "chart": "range_rows",
@@ -747,19 +748,19 @@
     "grade_legend": [
      [
       "A",
-      "Decision-grade"
+      "Confident"
      ],
      [
       "B",
-      "Usable"
+      "Likely"
      ],
      [
       "C",
-      "Directional"
+      "Unclear"
      ],
      [
       "D",
-      "Not decision-grade"
+      "Unreliable"
      ]
     ],
     "footer": [
@@ -1063,7 +1064,7 @@
    "kind": "curves",
    "section": "business",
    "kicker": "DIMINISHING RETURNS",
-   "headline": "The next dollar of paid search still returns about $1 (not decision-grade); the next dollar of TV returns about 73 cents.",
+   "headline": "The next dollar of paid search (graded Unreliable, D) still returns about $1; the next dollar of TV returns about 73 cents.",
    "headline_rule": "curves.next_dollar",
    "data": {
     "panels": [
@@ -2342,7 +2343,7 @@
    "kind": "scenarios",
    "section": "business",
    "kicker": "BUDGET SCENARIOS · ALL REGIONS",
-   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+71.9k a year), but most of its moves are on channels that aren't decision-grade.",
+   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+71.9k a year), but most of its moves are on TV (graded Unreliable, D) and paid social (graded Unreliable, D).",
    "headline_rule": "scenarios.most_profit",
    "data": {
     "cards": [
@@ -2722,7 +2723,7 @@
    "kind": "roadmap",
    "section": "business",
    "kicker": "ROADMAP",
-   "headline": "Three steps turn directional answers into budget decisions within a year.",
+   "headline": "Three steps turn unclear answers into budget decisions within a year.",
    "headline_rule": "roadmap.fixed_steps",
    "data": {
     "steps": [
@@ -5491,7 +5492,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G01",
-   "headline": "G01: media drives 16% of revenue at 1.50 per $1; paid search leads (not decision-grade) and TV trails.",
+   "headline": "G01: media drives 16% of revenue at 1.50 per $1; paid search leads (graded Unreliable, D) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -6103,7 +6104,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G03",
-   "headline": "G03: media drives 16% of revenue at 1.58 per $1; paid search leads (not decision-grade) and TV trails.",
+   "headline": "G03: media drives 16% of revenue at 1.58 per $1; paid search leads (graded Unreliable, D) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -6711,7 +6712,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G04",
-   "headline": "G04: media drives 16% of revenue at 1.50 per $1; paid search leads (not decision-grade) and TV trails.",
+   "headline": "G04: media drives 16% of revenue at 1.50 per $1; paid search leads (graded Unreliable, D) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -7323,7 +7324,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G06",
-   "headline": "G06: media drives 17% of revenue at 1.56 per $1; paid search leads (not decision-grade) and TV trails.",
+   "headline": "G06: media drives 17% of revenue at 1.56 per $1; paid search leads (graded Unreliable, D) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -7935,7 +7936,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G10",
-   "headline": "G10: media drives 17% of revenue at 1.50 per $1; paid search leads (not decision-grade) and paid social trails.",
+   "headline": "G10: media drives 17% of revenue at 1.50 per $1; paid search leads (graded Unreliable, D) and paid social trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -8547,7 +8548,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · G14",
-   "headline": "G14: media drives 16% of revenue at 1.38 per $1; paid search leads (not decision-grade) and TV trails.",
+   "headline": "G14: media drives 16% of revenue at 1.38 per $1; paid search leads (graded Unreliable, D) and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -9558,7 +9559,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL",
-   "headline": "The flat plan moves money from TV, which no scenario raises, to paid search; paid search is not decision-grade: test before moving it.",
+   "headline": "The flat plan moves money from TV, which no scenario raises, to paid search; paid search is graded Unreliable (D): test before moving it.",
    "headline_rule": "a7.where_money_moves",
    "data": {
     "columns": [
@@ -9764,7 +9765,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A7b · DO THE ENGINES AGREE ON THE ALLOCATION?",
-   "headline": "The engines move one the same way by different amounts and disagree on two; the largest split is TV, where Robyn would add 25.0k and PyMC-Marketing cut 62.8k (not decision-grade).",
+   "headline": "The engines move one the same way by different amounts and disagree on two; the largest split is TV (graded Unreliable, D), where Robyn would add 25.0k and PyMC-Marketing cut 62.8k.",
    "headline_rule": "a7b.verdict_counts_and_largest_split",
    "data": {
     "columns": [
@@ -9955,7 +9956,7 @@
    "kind": "hbars",
    "section": "appendix",
    "kicker": "A8 · REVENUE DRIVEN BY CHANNEL",
-   "headline": "Paid search drove the most revenue of any channel (not decision-grade); TV, your largest budget, drove 463k against 1.62M.",
+   "headline": "Paid search drove the most revenue of any channel (graded Unreliable, D); TV, your largest budget, drove 463k against 1.62M.",
    "headline_rule": "a8.top_vs_largest",
    "data": {
     "chart": "range_rows",
@@ -10029,7 +10030,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 1 OF 3",
-   "headline": "TV returns 0.70–1.31 per $1, below profit breakeven in every model; not decision-grade (D).",
+   "headline": "TV returns 0.70–1.31 per $1, below profit breakeven in every model; Unreliable (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -10078,7 +10079,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is. Also holding it back: Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. No test has confirmed it yet. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
+    "grade_text": "Unreliable (D). Next step: run a geo test on TV. It would settle which model is closer. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -10486,7 +10487,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.73 against an average of 1.11: returns are flattening, but not decision-grade."
+      "The next dollar returns 0.73 against an average of 1.11: returns are flattening, but this channel is graded Unreliable (D)."
      ],
      [
       "DATA",
@@ -10494,7 +10495,7 @@
      ],
      [
       "IMPLICATION",
-      "Test before acting on it."
+      "Don't move spend on this figure: fix the model or the data first."
      ]
     ],
     "footer": [
@@ -10504,7 +10505,147 @@
     "page": "38"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 1 OF 3 · THE GRADE",
+   "headline": "TV is graded D, Unreliable: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks, one model gives no range",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts; Robyn reports a spread across candidate models rather than a 90% range, so its figures can only show direction.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: how much the data say wasn't checked",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "On air in 43% of weeks; how far the data narrowed the starting range wasn't checked.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Disagree: their ranges are far apart",
+        "chip": "D",
+        "wrap": true
+       },
+       {
+        "t": "Meridian 1.05–1.69 per $1 against PyMC-Marketing 0.92–1.18 against Robyn 0.65–0.78 against Hierarchical Bayesian 1.04–1.33: the ranges are too far apart to agree.",
+        "wrap": true
+       },
+       {
+        "t": "Run a geo test on TV.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured TV yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade D, Unreliable.",
+      "Don't move spend on this figure: fix the model or the data first."
+     ],
+     [
+      "Next step:",
+      "run a geo test on TV. It would settle which model is closer."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "39"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -10513,7 +10654,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 2 OF 3",
-   "headline": "Paid search returns 0.57–9.23 per $1, around profit breakeven; not decision-grade (D).",
+   "headline": "Paid search returns 0.57–9.23 per $1, around profit breakeven; Unreliable (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -10562,7 +10703,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is. Also holding it back: Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. No test has confirmed it yet. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
+    "grade_text": "Unreliable (D). Next step: run a geo test on paid search. It would settle which model is closer. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -10970,7 +11111,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 1.48, under half the average 4.08: spend is well into diminishing returns, but not decision-grade."
+      "The next dollar returns 1.48, under half the average 4.08: spend is well into diminishing returns, but this channel is graded Unreliable (D)."
      ],
      [
       "DATA",
@@ -10978,17 +11119,157 @@
      ],
      [
       "IMPLICATION",
-      "Test before acting on it."
+      "Don't move spend on this figure: fix the model or the data first."
      ]
     ],
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "39"
+    "page": "40"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 2 OF 3 · THE GRADE",
+   "headline": "Paid search is graded D, Unreliable: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks, one model gives no range",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts; Robyn reports a spread across candidate models rather than a 90% range, so its figures can only show direction.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: how much the data say wasn't checked",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "On air every week; how far the data narrowed the starting range wasn't checked.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Disagree: their ranges are far apart",
+        "chip": "D",
+        "wrap": true
+       },
+       {
+        "t": "Meridian 7.06–12.8 per $1 against PyMC-Marketing 1.74–24.5 against Robyn 0.53–0.59 against Hierarchical Bayesian 0.16–3.47: the ranges are too far apart to agree.",
+        "wrap": true
+       },
+       {
+        "t": "Run a geo test on paid search.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured paid search yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade D, Unreliable.",
+      "Don't move spend on this figure: fix the model or the data first."
+     ],
+     [
+      "Next step:",
+      "run a geo test on paid search. It would settle which model is closer."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "41"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -10997,7 +11278,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 3 OF 3",
-   "headline": "Paid social returns 0.55–3.13 per $1, around profit breakeven; not decision-grade (D).",
+   "headline": "Paid social returns 0.55–3.13 per $1, around profit breakeven; Unreliable (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -11046,7 +11327,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is. Also holding it back: Robyn reports a spread across candidate models rather than a probability range, so its figures stay directional. No test has confirmed it yet. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
+    "grade_text": "Unreliable (D). Next step: run a geo test on paid social. It would settle which model is closer. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -11450,7 +11731,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.76, under half the average 1.54: spend is well into diminishing returns, but not decision-grade."
+      "The next dollar returns 0.76, under half the average 1.54: spend is well into diminishing returns, but this channel is graded Unreliable (D)."
      ],
      [
       "DATA",
@@ -11458,17 +11739,157 @@
      ],
      [
       "IMPLICATION",
-      "Test before acting on it."
+      "Don't move spend on this figure: fix the model or the data first."
      ]
     ],
     "footer": [
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "40"
+    "page": "42"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 3 OF 3 · THE GRADE",
+   "headline": "Paid social is graded D, Unreliable: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks, one model gives no range",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts; Robyn reports a spread across candidate models rather than a 90% range, so its figures can only show direction.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: how much the data say wasn't checked",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "On air every week; how far the data narrowed the starting range wasn't checked.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Disagree: their ranges are far apart",
+        "chip": "D",
+        "wrap": true
+       },
+       {
+        "t": "Meridian 0.38–7.35 per $1 against PyMC-Marketing 1.24–13.6 against Robyn 0.51–0.59 against Hierarchical Bayesian 0.19–3.48: the ranges are too far apart to agree.",
+        "wrap": true
+       },
+       {
+        "t": "Run a geo test on paid social.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured paid social yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade D, Unreliable.",
+      "Don't move spend on this figure: fix the model or the data first."
+     ],
+     [
+      "Next step:",
+      "run a geo test on paid social. It would settle which model is closer."
+     ]
+    ],
+    "footer": [
+     "Business C · Marketing mix results · Jul 2024 – Jun 2026",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "43"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -11614,7 +12035,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "41"
+    "page": "44"
    },
    "footnotes": [
     "Effects will come from the same models that measure media, so media is credited only after these drivers are accounted for. Each row will carry the agreement of the models, as the channel grades do."
@@ -11719,7 +12140,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "42"
+    "page": "45"
    },
    "footnotes": [],
    "banner": "ILLUSTRATIVE LAYOUT · values and grades are examples, not this business · real values need creative-level data",
@@ -11856,10 +12277,10 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "43"
+    "page": "46"
    },
    "footnotes": [
-    "Weeks on air and variation from the grades' identifiability check (within-region coefficient of variation); spend levels from the hierarchical engine's curve-shape check. Checks run before any model is fitted, so the grades can't be tuned after the fact."
+    "Weeks on air and variation from the grades' check that the data can separate each channel (within-region coefficient of variation); spend levels from the hierarchical engine's curve-shape check. Checks run before any model is fitted, so the grades can't be tuned after the fact."
    ],
    "banner": null,
    "dark": false
@@ -12006,7 +12427,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "44"
+    "page": "47"
    },
    "footnotes": [
     "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences in under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page gets quoted. Robyn doesn't sample, so R-hat doesn't apply to it.",
@@ -12298,7 +12719,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "45"
+    "page": "48"
    },
    "footnotes": [
     "Weekly revenue, all regions, from the data the models were fitted on."
@@ -12329,7 +12750,7 @@
      {
       "title": "Evidence grades",
       "lines": [
-       "A: decision-grade. B: usable for budget moves. C: directional, choose tests with it. D: not decision-grade. Grades are set by fixed rules on agreement, identifiability and prior knowledge, never by the analyst."
+       "A: Confident. B: Likely. C: Unclear. D: Unreliable. Each grade answers four questions: did the models pass their checks, can the data separate the channel, do the models agree, and has a test confirmed it. The weakest answer sets the grade. Grades are set by fixed rules, never by the analyst. A grade measures the evidence behind a number, not the chance that it's right."
       ]
      },
      {
@@ -12375,7 +12796,7 @@
      "Business C · Marketing mix results · Jul 2024 – Jun 2026",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "46"
+    "page": "49"
    },
    "footnotes": [],
    "banner": null,

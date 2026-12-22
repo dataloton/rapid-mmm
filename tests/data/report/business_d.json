@@ -43,7 +43,7 @@
       ]
      ]
     ],
-    "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn directional answers into decisions.",
+    "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn unclear answers into decisions.",
     "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels",
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
@@ -145,12 +145,12 @@
     "findings": [
      {
       "grade": "C",
-      "head": "Paid search is likely the strongest channel: 15.2–18.2 per $1 in every model.",
+      "head": "Paid search is probably the strongest channel: 15.2–18.2 per $1 in every model.",
       "sub": "This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect."
      },
      {
       "grade": "C",
-      "head": "TV, your biggest budget (36%), likely returns 0.42–1.21 per $1, below profit breakeven in every model.",
+      "head": "TV, your biggest budget (36%), probably returns 0.42–1.21 per $1, below profit breakeven in every model.",
       "sub": "This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect."
      },
      {
@@ -175,7 +175,8 @@
     "page": "3"
    },
    "footnotes": [
-    "Return per $1 is revenue. Profit at a 40% margin (a setting to confirm)."
+    "Return per $1 is revenue. Profit at a 40% margin (a setting to confirm).",
+    "A grade measures the evidence behind a number, not the chance that it's right."
    ],
    "banner": null,
    "dark": false
@@ -247,13 +248,13 @@
      },
      {
       "grade": "C",
-      "head": "Paid search is likely the strongest channel: 15.2–18.2 per $1 in every model.",
+      "head": "Paid search is probably the strongest channel: 15.2–18.2 per $1 in every model.",
       "sub": "This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect.",
       "n": "02"
      },
      {
       "grade": "C",
-      "head": "TV, your biggest budget (36%), likely returns 0.42–1.21 per $1, below profit breakeven in every model.",
+      "head": "TV, your biggest budget (36%), probably returns 0.42–1.21 per $1, below profit breakeven in every model.",
       "sub": "The next dollar returns 0.33–0.95 per $1, less than it costs.",
       "n": "03"
      },
@@ -1111,7 +1112,7 @@
    "kind": "returns",
    "section": "business",
    "kicker": "CHANNEL RETURNS",
-   "headline": "Paid search likely clears profit breakeven in every model; five channels fall short in every model, TV the largest, none graded above C.",
+   "headline": "Paid search probably clears profit breakeven in every model; five channels fall short in every model, TV the largest, none graded above C.",
    "headline_rule": "returns.breakeven_every_model",
    "data": {
     "chart": "range_rows",
@@ -1375,19 +1376,19 @@
     "grade_legend": [
      [
       "A",
-      "Decision-grade"
+      "Confident"
      ],
      [
       "B",
-      "Usable"
+      "Likely"
      ],
      [
       "C",
-      "Directional"
+      "Unclear"
      ],
      [
       "D",
-      "Not decision-grade"
+      "Unreliable"
      ]
     ],
     "footer": [
@@ -3207,7 +3208,7 @@
    "kind": "roadmap",
    "section": "business",
    "kicker": "ROADMAP",
-   "headline": "Three steps turn directional answers into budget decisions within a year.",
+   "headline": "Three steps turn unclear answers into budget decisions within a year.",
    "headline_rule": "roadmap.fixed_steps",
    "data": {
     "steps": [
@@ -8402,7 +8403,7 @@
    "kind": "heatmap",
    "section": "appendix",
    "kicker": "A6 · RETURN BY REGION",
-   "headline": "Paid search likely clears profit breakeven in every region; TV, online video and influencer return less than $1 per $1 in every region.",
+   "headline": "Paid search probably clears profit breakeven in every region; TV, online video and influencer return less than $1 per $1 in every region.",
    "headline_rule": "a6.every_region_pattern",
    "data": {
     "chart": "heatmap",
@@ -8987,7 +8988,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · BC REST",
-   "headline": "BC Rest: media drives 16% of revenue at 3.36 per $1; paid search likely leads and TV trails.",
+   "headline": "BC Rest: media drives 16% of revenue at 3.36 per $1; paid search probably leads and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -9795,7 +9796,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · BC VANCOUVER",
-   "headline": "BC Vancouver: media drives 25% of revenue at 5.42 per $1; paid search likely leads and TV trails.",
+   "headline": "BC Vancouver: media drives 25% of revenue at 5.42 per $1; paid search probably leads and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -10610,7 +10611,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · ON REST",
-   "headline": "ON Rest: media drives 13% of revenue at 2.64 per $1; paid search likely leads and TV trails.",
+   "headline": "ON Rest: media drives 13% of revenue at 2.64 per $1; paid search probably leads and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -11418,7 +11419,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · ON TORONTO",
-   "headline": "ON Toronto: media drives 18% of revenue at 3.72 per $1; paid search likely leads and TV trails.",
+   "headline": "ON Toronto: media drives 18% of revenue at 3.72 per $1; paid search probably leads and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -12222,7 +12223,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · QC MONTREAL",
-   "headline": "QC Montreal: media drives 16% of revenue at 2.50 per $1; paid search likely leads and TV trails.",
+   "headline": "QC Montreal: media drives 16% of revenue at 2.50 per $1; paid search probably leads and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -13023,7 +13024,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · QC REST",
-   "headline": "QC Rest: media drives 13% of revenue at 1.82 per $1; paid search likely leads and TV trails.",
+   "headline": "QC Rest: media drives 13% of revenue at 1.82 per $1; paid search probably leads and TV trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -14284,7 +14285,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A7 · SCENARIOS · ALL REGIONS, BY CHANNEL",
-   "headline": "The flat plan moves money from TV, online video and influencer to paid social, paid search, audio and display; display is not decision-grade: test before moving it.",
+   "headline": "The flat plan moves money from TV, online video and influencer to paid social, paid search, audio and display; display is graded Unreliable (D): test before moving it.",
    "headline_rule": "a7.where_money_moves",
    "data": {
     "columns": [
@@ -14952,7 +14953,7 @@
    "kind": "hbars",
    "section": "appendix",
    "kicker": "A8 · REVENUE DRIVEN BY CHANNEL",
-   "headline": "Paid search likely drove the most revenue of any channel; TV, your largest budget, drove 4.26M against 66.6M.",
+   "headline": "Paid search probably drove the most revenue of any channel; TV, your largest budget, drove 4.26M against 66.6M.",
    "headline_rule": "a8.top_vs_largest",
    "data": {
     "chart": "range_rows",
@@ -15062,7 +15063,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 1 OF 7",
-   "headline": "TV returns 0.42–1.21 per $1, below profit breakeven in every model; directional (C).",
+   "headline": "TV returns 0.42–1.21 per $1, below profit breakeven in every model; Unclear (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -15106,7 +15107,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run flights in off-peak weeks, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
+    "grade_text": "Unclear (C). Start with: refit leaving out the last weeks, and check the forecast for them. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -15589,7 +15590,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.33 against an average of 0.44: returns are flattening, likely."
+      "The next dollar returns 0.33 against an average of 0.44: returns are flattening, probably."
      ],
      [
       "DATA",
@@ -15597,7 +15598,7 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests, not to move budget."
+      "Move spend at most 5% per quarter (default) until the next step is done."
      ]
     ],
     "footer": [
@@ -15607,7 +15608,151 @@
     "page": "38"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 1 OF 7 · THE GRADE",
+   "headline": "TV is graded C, Unclear: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts.",
+        "wrap": true
+       },
+       {
+        "t": "Refit leaving out the last weeks, and check the forecast for them.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: it moves with other media, in high-sales weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "On air in 41% of weeks; its spend moves with online video; its flights fall in high-sales weeks.",
+        "wrap": true
+       },
+       {
+        "t": "Vary its spend more, by region or over time, and run flights in off-peak weeks, or run a test.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Mixed: a model wasn't compared",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "One model was fitted on a differently prepared version of the data, so it wasn't compared with the others.",
+        "wrap": true
+       },
+       {
+        "t": "Fit the models on the same data file.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured TV yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade C, Unclear.",
+      "Move spend at most 5% per quarter (default) until the next step is done."
+     ],
+     [
+      "Start with:",
+      "refit leaving out the last weeks, and check the forecast for them."
+     ],
+     [
+      "Also needed:",
+      "vary its spend more, by region or over time, and run flights in off-peak weeks, or run a test; fit the models on the same data file."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "39"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -15616,7 +15761,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 2 OF 7",
-   "headline": "Paid social returns 0.58–1.32 per $1, below profit breakeven in every model; directional (C).",
+   "headline": "Paid social returns 0.58–1.32 per $1, below profit breakeven in every model; Unclear (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -15660,7 +15805,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: The models disagree on how large its effect is. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
+    "grade_text": "Unclear (C). Start with: refit leaving out the last weeks, and check the forecast for them. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -16143,7 +16288,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.48 against an average of 0.60: returns are flattening, likely."
+      "The next dollar returns 0.48 against an average of 0.60: returns are flattening, probably."
      ],
      [
       "DATA",
@@ -16151,17 +16296,161 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests, not to move budget."
+      "Move spend at most 5% per quarter (default) until the next step is done."
      ]
     ],
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "39"
+    "page": "40"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 2 OF 7 · THE GRADE",
+   "headline": "Paid social is graded C, Unclear: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts.",
+        "wrap": true
+       },
+       {
+        "t": "Refit leaving out the last weeks, and check the forecast for them.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: the data say little about it",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "On air every week; the data narrowed the starting range by only 23–38%.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Mixed: too uncertain to compare, a model wasn't compared",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The ranges of Hierarchical Bayesian and PyMC-Marketing are wider than their estimates (Hierarchical Bayesian 0.22–1.51, PyMC-Marketing 0.41–2.84, Meridian 0.17–1.46), so the models are too unsure to compare; one model was fitted on a differently prepared version of the data, so it wasn't compared with the others.",
+        "wrap": true
+       },
+       {
+        "t": "Run a geo test on paid social, and fit the models on the same data file.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured paid social yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade C, Unclear.",
+      "Move spend at most 5% per quarter (default) until the next step is done."
+     ],
+     [
+      "Start with:",
+      "refit leaving out the last weeks, and check the forecast for them."
+     ],
+     [
+      "Also needed:",
+      "run a geo test on paid social, and fit the models on the same data file, to settle which model is closer."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "41"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -16170,7 +16459,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 3 OF 7",
-   "headline": "Online video returns 0.52–0.73 per $1, below revenue breakeven in every model; directional (C).",
+   "headline": "Online video returns 0.52–0.73 per $1, below revenue breakeven in every model; Unclear (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -16214,7 +16503,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. Known patterns for this kind of channel suggest part of its credit may belong to other media. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
+    "grade_text": "Unclear (C). Start with: refit leaving out the last weeks, and check the forecast for them. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -16697,7 +16986,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.36 against an average of 0.62: returns are flattening, likely."
+      "The next dollar returns 0.36 against an average of 0.62: returns are flattening, probably."
      ],
      [
       "DATA",
@@ -16705,17 +16994,161 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests, not to move budget."
+      "Move spend at most 5% per quarter (default) until the next step is done."
      ]
     ],
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "40"
+    "page": "42"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 3 OF 7 · THE GRADE",
+   "headline": "Online video is graded C, Unclear: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts.",
+        "wrap": true
+       },
+       {
+        "t": "Refit leaving out the last weeks, and check the forecast for them.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: it moves with other media, its spend barely changes, in high-sales weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "On air in 67% of weeks; its spend moves with paid search and TV; its spend barely varies within regions; its flights fall in high-sales weeks.",
+        "wrap": true
+       },
+       {
+        "t": "Vary its spend more, by region or over time, and run flights in off-peak weeks, or run a test.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Mixed: too uncertain to compare, a model wasn't compared",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The ranges of Hierarchical Bayesian and PyMC-Marketing are wider than their estimates (Hierarchical Bayesian 0.20–1.10, PyMC-Marketing 0.22–1.18, Meridian 0.36–1.30), so the models are too unsure to compare; one model was fitted on a differently prepared version of the data, so it wasn't compared with the others.",
+        "wrap": true
+       },
+       {
+        "t": "Run a geo test on online video, and fit the models on the same data file.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured online video yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade C, Unclear.",
+      "Move spend at most 5% per quarter (default) until the next step is done."
+     ],
+     [
+      "Start with:",
+      "refit leaving out the last weeks, and check the forecast for them."
+     ],
+     [
+      "Also needed:",
+      "vary its spend more, by region or over time, and run flights in off-peak weeks, or run a test; run a geo test on online video, and fit the models on the same data file, to settle which model is closer."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "43"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -16724,7 +17157,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 4 OF 7",
-   "headline": "Paid search returns 15.2–18.2 per $1, above profit breakeven in every model; directional (C).",
+   "headline": "Paid search returns 15.2–18.2 per $1, above profit breakeven in every model; Unclear (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -16768,7 +17201,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: add a demand proxy, or run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. All the models rely on the same assumption here, so their agreement doesn't confirm the result. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
+    "grade_text": "Unclear (C). Start with: refit leaving out the last weeks, and check the forecast for them. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -17247,7 +17680,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 14.4 against an average of 17.1: returns are flattening, likely."
+      "The next dollar returns 14.4 against an average of 17.1: returns are flattening, probably."
      ],
      [
       "DATA",
@@ -17255,17 +17688,161 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests, not to move budget."
+      "Move spend at most 5% per quarter (default) until the next step is done."
      ]
     ],
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "41"
+    "page": "44"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 4 OF 7 · THE GRADE",
+   "headline": "Paid search is graded C, Unclear: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts.",
+        "wrap": true
+       },
+       {
+        "t": "Refit leaving out the last weeks, and check the forecast for them.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: it moves with other media, its spend follows demand, a control may carry part of its effect, every model leans on the same assumption",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "On air every week; its spend moves with audio and online video; its spend follows demand, so it may be over-credited; a control in the models may sit between media and sales, taking part of the media's effect; every model relies on the same assumption here, so their agreement doesn't confirm the result.",
+        "wrap": true
+       },
+       {
+        "t": "Vary its spend more, by region or over time, and add a measure of demand to the models, or run a test.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Mixed: a model wasn't compared",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "One model was fitted on a differently prepared version of the data, so it wasn't compared with the others.",
+        "wrap": true
+       },
+       {
+        "t": "Fit the models on the same data file.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured paid search yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade C, Unclear.",
+      "Move spend at most 5% per quarter (default) until the next step is done."
+     ],
+     [
+      "Start with:",
+      "refit leaving out the last weeks, and check the forecast for them."
+     ],
+     [
+      "Also needed:",
+      "vary its spend more, by region or over time, and add a measure of demand to the models, or run a test; fit the models on the same data file."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "45"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -17274,7 +17851,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 5 OF 7",
-   "headline": "Audio returns 1.84–2.55 per $1, around profit breakeven; directional (C).",
+   "headline": "Audio returns 1.84–2.55 per $1, around profit breakeven; Unclear (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -17318,7 +17895,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. Known patterns for this kind of channel suggest part of its credit may belong to other media. All the models rely on the same assumption here, so their agreement doesn't confirm the result. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
+    "grade_text": "Unclear (C). Start with: refit leaving out the last weeks, and check the forecast for them. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -17797,7 +18374,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.73, under half the average 1.90: spend is well into diminishing returns, likely."
+      "The next dollar returns 0.73, under half the average 1.90: spend is well into diminishing returns, probably."
      ],
      [
       "DATA",
@@ -17805,17 +18382,161 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests, not to move budget."
+      "Move spend at most 5% per quarter (default) until the next step is done."
      ]
     ],
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "42"
+    "page": "46"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 5 OF 7 · THE GRADE",
+   "headline": "Audio is graded C, Unclear: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts.",
+        "wrap": true
+       },
+       {
+        "t": "Refit leaving out the last weeks, and check the forecast for them.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: it moves with other media, in high-sales weeks, a control may carry part of its effect, every model leans on the same assumption",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "On air in 31% of weeks; its spend moves with paid search; its flights fall in high-sales weeks; a control in the models may sit between media and sales, taking part of the media's effect; every model relies on the same assumption here, so their agreement doesn't confirm the result.",
+        "wrap": true
+       },
+       {
+        "t": "Vary its spend more, by region or over time, and run flights in off-peak weeks, and add a measure of demand to the models, or run a test.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Mixed: a model wasn't compared",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "One model was fitted on a differently prepared version of the data, so it wasn't compared with the others.",
+        "wrap": true
+       },
+       {
+        "t": "Fit the models on the same data file.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured audio yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade C, Unclear.",
+      "Move spend at most 5% per quarter (default) until the next step is done."
+     ],
+     [
+      "Start with:",
+      "refit leaving out the last weeks, and check the forecast for them."
+     ],
+     [
+      "Also needed:",
+      "vary its spend more, by region or over time, and run flights in off-peak weeks, and add a measure of demand to the models, or run a test; fit the models on the same data file."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "47"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -17824,7 +18545,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 6 OF 7",
-   "headline": "Display returns 0.86–0.94 per $1, below revenue breakeven in every model; not decision-grade (D).",
+   "headline": "Display returns 0.86–0.94 per $1, below revenue breakeven in every model; Unreliable (D).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -17868,7 +18589,7 @@
      ]
     ],
     "grade": "D",
-    "grade_text": "To raise the grade: more spend variation, or run a test. What limits this grade: The data moved this estimate only a little from the model's starting assumptions. Also holding it back: No test has confirmed it yet. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week.",
+    "grade_text": "Unreliable (D). Next step: vary its spend more, by region or over time, or run a test. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -18347,7 +19068,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.57 against an average of 0.88: returns are flattening, but not decision-grade."
+      "The next dollar returns 0.57 against an average of 0.88: returns are flattening, but this channel is graded Unreliable (D)."
      ],
      [
       "DATA",
@@ -18355,17 +19076,157 @@
      ],
      [
       "IMPLICATION",
-      "Test before acting on it."
+      "Don't move spend on this figure: fix the model or the data first."
      ]
     ],
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "43"
+    "page": "48"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 6 OF 7 · THE GRADE",
+   "headline": "Display is graded D, Unreliable: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blind: the data say little about it",
+        "chip": "D",
+        "wrap": true
+       },
+       {
+        "t": "On air every week; the data didn't narrow the starting range.",
+        "wrap": true
+       },
+       {
+        "t": "Vary its spend more, by region or over time, or run a test.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Mixed: too uncertain to compare, a model wasn't compared",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The ranges of Hierarchical Bayesian and PyMC-Marketing are wider than their estimates (Hierarchical Bayesian 0.26–2.71, PyMC-Marketing 0.23–5.21, Meridian 0.23–3.29), so the models are too unsure to compare; one model was fitted on a differently prepared version of the data, so it wasn't compared with the others.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured display yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade D, Unreliable.",
+      "Don't move spend on this figure: fix the model or the data first."
+     ],
+     [
+      "Next step:",
+      "vary its spend more, by region or over time, or run a test."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "49"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -18374,7 +19235,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 7 OF 7",
-   "headline": "Influencer returns 0.61–0.81 per $1, below revenue breakeven in every model; directional (C).",
+   "headline": "Influencer returns 0.61–0.81 per $1, below revenue breakeven in every model; Unclear (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -18418,7 +19279,7 @@
      ]
     ],
     "grade": "C",
-    "grade_text": "To raise the grade: run a test. What limits this grade: This channel's spend didn't change enough on its own, or moved too closely with other channels, for the models to separate its effect. The models disagree on how large its effect is. Known patterns for this kind of channel suggest part of its credit may belong to other media. It hasn't been tested on weeks the model didn't see, because it was fitted on every available week. This model was fitted on a differently prepared version of the data, so it wasn't compared with the others. Also holding it back: No test has confirmed it yet.",
+    "grade_text": "Unclear (C). Start with: refit leaving out the last weeks, and check the forecast for them. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -18901,7 +19762,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 0.41 against an average of 0.62: returns are flattening, likely."
+      "The next dollar returns 0.41 against an average of 0.62: returns are flattening, probably."
      ],
      [
       "DATA",
@@ -18909,17 +19770,161 @@
      ],
      [
       "IMPLICATION",
-      "Use to choose tests, not to move budget."
+      "Move spend at most 5% per quarter (default) until the next step is done."
      ]
     ],
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "44"
+    "page": "50"
    },
    "footnotes": [
-    "Profit breakeven: 2.50 revenue per $1 at a 40% margin."
+    "Profit breakeven: 2.50 revenue per $1 at a 40% margin.",
+    "A grade measures the evidence behind a number, not the chance that it's right."
+   ],
+   "banner": null,
+   "dark": false
+  },
+  {
+   "kind": "table",
+   "section": "appendix",
+   "kicker": "CHANNEL DEEP DIVE · 7 OF 7 · THE GRADE",
+   "headline": "Influencer is graded C, Unclear: the four questions behind it.",
+   "headline_rule": "deepdive.four_answers",
+   "data": {
+    "columns": [
+     {
+      "label": "Question",
+      "w": 0.19
+     },
+     {
+      "label": "Answer",
+      "w": 0.23
+     },
+     {
+      "label": "What we found",
+      "w": 0.36
+     },
+     {
+      "label": "What would settle it",
+      "w": 0.22
+     }
+    ],
+    "rows": [
+     {
+      "cells": [
+       {
+        "t": "Did the models pass their checks?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Review: not yet checked on unseen weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The models were fitted on every week, so none were left out to check their forecasts.",
+        "wrap": true
+       },
+       {
+        "t": "Refit leaving out the last weeks, and check the forecast for them.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Can the data separate this channel?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Blurred: its spend barely changes, in high-sales weeks",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "On air in 12% of weeks; its spend barely varies within regions; its flights fall in high-sales weeks.",
+        "wrap": true
+       },
+       {
+        "t": "Vary its spend more, by region or over time, and run flights in off-peak weeks, or run a test.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Do the models agree?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "Mixed: too uncertain to compare, a model wasn't compared",
+        "chip": "C",
+        "wrap": true
+       },
+       {
+        "t": "The ranges of Hierarchical Bayesian and PyMC-Marketing are wider than their estimates (Hierarchical Bayesian 0.20–1.24, PyMC-Marketing 0.23–1.60, Meridian 0.21–1.30), so the models are too unsure to compare; one model was fitted on a differently prepared version of the data, so it wasn't compared with the others.",
+        "wrap": true
+       },
+       {
+        "t": "Run a geo test on influencer, and fit the models on the same data file.",
+        "wrap": true
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Has a test confirmed it?",
+        "bold": true,
+        "wrap": true
+       },
+       {
+        "t": "No test yet: no test on record",
+        "chip": "B",
+        "wrap": true
+       },
+       {
+        "t": "No test has measured influencer yet.",
+        "wrap": true
+       },
+       {
+        "t": "Nothing needed.",
+        "wrap": true
+       }
+      ]
+     }
+    ],
+    "size": 14,
+    "below": [
+     [
+      "Grade C, Unclear.",
+      "Move spend at most 5% per quarter (default) until the next step is done."
+     ],
+     [
+      "Start with:",
+      "refit leaving out the last weeks, and check the forecast for them."
+     ],
+     [
+      "Also needed:",
+      "vary its spend more, by region or over time, and run flights in off-peak weeks, or run a test; run a geo test on influencer, and fit the models on the same data file, to settle which model is closer."
+     ]
+    ],
+    "footer": [
+     "Business D · Marketing mix results · Jan 2023 – Dec 2025",
+     "Demonstration on synthetic data · Rapid MMM"
+    ],
+    "page": "51"
+   },
+   "footnotes": [
+    "A grade measures the evidence behind a number, not the chance that it's right.",
+    "Each limit is a share of the channel's current spend, per quarter."
    ],
    "banner": null,
    "dark": false
@@ -19065,7 +20070,7 @@
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "45"
+    "page": "52"
    },
    "footnotes": [
     "Effects will come from the same models that measure media, so media is credited only after these drivers are accounted for. Each row will carry the agreement of the models, as the channel grades do."
@@ -19170,7 +20175,7 @@
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "46"
+    "page": "53"
    },
    "footnotes": [],
    "banner": "ILLUSTRATIVE LAYOUT · values and grades are examples, not this business · real values need creative-level data",
@@ -19419,10 +20424,10 @@
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "47"
+    "page": "54"
    },
    "footnotes": [
-    "Weeks on air and variation from the grades' identifiability check (within-region coefficient of variation); spend levels from the hierarchical engine's curve-shape check. Checks run before any model is fitted, so the grades can't be tuned after the fact."
+    "Weeks on air and variation from the grades' check that the data can separate each channel (within-region coefficient of variation); spend levels from the hierarchical engine's curve-shape check. Checks run before any model is fitted, so the grades can't be tuned after the fact."
    ],
    "banner": null,
    "dark": false
@@ -19544,7 +20549,7 @@
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "48"
+    "page": "55"
    },
    "footnotes": [
     "Standard: R-hat ≤ 1.01 passes, ≤ 1.05 needs review, above fails, and undefined R-hat fails the convergence check; divergences in under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page gets quoted."
@@ -19939,7 +20944,7 @@
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "49"
+    "page": "56"
    },
    "footnotes": [
     "Weekly revenue, all regions, from the data the models were fitted on."
@@ -19970,7 +20975,7 @@
      {
       "title": "Evidence grades",
       "lines": [
-       "A: decision-grade. B: usable for budget moves. C: directional, choose tests with it. D: not decision-grade. Grades are set by fixed rules on agreement, identifiability and prior knowledge, never by the analyst."
+       "A: Confident. B: Likely. C: Unclear. D: Unreliable. Each grade answers four questions: did the models pass their checks, can the data separate the channel, do the models agree, and has a test confirmed it. The weakest answer sets the grade. Grades are set by fixed rules, never by the analyst. A grade measures the evidence behind a number, not the chance that it's right."
       ]
      },
      {
@@ -20016,7 +21021,7 @@
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
     ],
-    "page": "50"
+    "page": "57"
    },
    "footnotes": [
     "Data note: Three weeks in Southwest Ontario (2 to 16 September 2024) were flagged as unusual and are left out of all three models. Meridian also leaves out one week in Calgary (7 July 2025). These weeks are 0.08% and 0.05% of revenue. Meridian's regional model needs each region's population, so it uses that too; otherwise the models use the same weekly sales, media spend, prices, promotions and other drivers."

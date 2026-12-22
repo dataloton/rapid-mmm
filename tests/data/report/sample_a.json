@@ -43,7 +43,7 @@
       ]
      ]
     ],
-    "subtitle": "Three independent models and the tests that turn directional answers into decisions. The channels aren't graded yet.",
+    "subtitle": "Three independent models and the tests that turn unclear answers into decisions. The channels aren't graded yet.",
     "meta": "Period Jan 2026 – Jun 2026 · 3 channels · USD",
     "footer": [
      "Sample business A · Marketing mix results · Jan 2026 – Jun 2026",
@@ -2026,7 +2026,7 @@
    "kind": "roadmap",
    "section": "business",
    "kicker": "ROADMAP",
-   "headline": "Three steps turn directional answers into budget decisions within a year.",
+   "headline": "Three steps turn unclear answers into budget decisions within a year.",
    "headline_rule": "roadmap.fixed_steps",
    "data": {
     "steps": [
@@ -3510,7 +3510,7 @@
      {
       "title": "Evidence grades",
       "lines": [
-       "A: decision-grade. B: usable for budget moves. C: directional, choose tests with it. D: not decision-grade. Grades are set by fixed rules on agreement, identifiability and prior knowledge, never by the analyst."
+       "A: Confident. B: Likely. C: Unclear. D: Unreliable. Grades are set by fixed rules, never by the analyst."
       ]
      },
      {

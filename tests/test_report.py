@@ -78,7 +78,7 @@ def _sentences(s: str) -> list[str]:
 
 def test_no_absolute_words_beside_a_d_grade(reports):
     """A sentence naming a D-graded channel never says "clearly" (or another
-    absolute); it says the channel is not decision-grade."""
+    absolute); it names the channel's grade, "graded Unreliable (D)"."""
     for name, rep in reports.items():
         inp = rdata.load(ROOT / RUNS[name])
         if not inp.models or not inp.grades:
@@ -96,6 +96,129 @@ def test_no_absolute_words_beside_a_d_grade(reports):
 def test_absolute_check_can_fail():
     sent = "TV clearly drives sales."
     assert [w for w in rules.ABSOLUTES if re.search(rf"\b{w}\b", sent.lower())] == ["clearly"]
+
+
+OLD_GRADE_WORDS = re.compile(r"decision-grade|\bdirectional answers?\b|\bUsable\b|\bDirectional\b", re.I)
+# "likely" is grade B's word: C's hedge is "probably", so a lower-case
+# "likely" is the old hedge ("most likely value" is a chart label).
+OLD_HEDGE = re.compile(r"(?<!most )\blikely\b")
+_WORD = "|".join(rules.GRADE_NAME[g] for g in "ABCD")
+# A grade said in a sentence ("graded Unreliable (D)", the deep dive's
+# "; Unclear (C)."), in brackets after a name ("(graded Unreliable, D)"),
+# or letter first ("is graded C, Unclear", "Grade C, Unclear.").
+_GRADED = re.compile(rf"(?P<tag>\(graded (?P<w1>{_WORD}), (?P<l1>[A-D])\))"
+                     rf"|(?:graded )?\b(?P<w2>{_WORD}) \((?P<l2>[A-D])\)"
+                     rf"|\b(?:graded|Grade) (?P<l3>[A-D]), (?P<w3>{_WORD})\b")
+_COUNT = re.compile(r"\b(?P<n>\w+) (?:of the \w+ (?:are|is) |channels? )(?:graded )?$|\ball of them are (?:graded )?$")
+_NUMBER = {w: i for i, w in enumerate(["no", "one", "two", "three", "four", "five", "six", "seven", "eight",
+                                        "nine", "ten"])}
+
+
+def _label_spans(low: str, labels) -> list[tuple[int, int, str]]:
+    """Where each label stands, word-bounded; a label inside a longer one
+    there ("TV" in "Connected TV") is the longer one's."""
+    spans = [(m.start(), m.end(), lab) for lab in labels
+             for m in re.finditer(rf"(?<![\w-]){re.escape(lab.lower())}(?![\w-])", low)]
+    return [sp for sp in spans if not any(o[0] <= sp[0] and sp[1] <= o[1] and o != sp for o in spans)]
+
+
+def grade_word_mismatches(sentence: str, grade_of: dict[str, str], subject: str | None = None) -> list:
+    """Every grade a sentence names, against the grades. The word must be
+    its letter's, and every channel it is said of must have that grade: a
+    bracketed tag is said of the name right before it; any other form of
+    every channel named since the previous grade or ", and " (a list: "TV
+    and CRM are graded …"); with none named, of the slide's own channel
+    (``subject``), or of a count ("four of the six are"), which can't be
+    more than the run's channels with that grade. A grade said of nothing
+    is reported too, so a new form can't pass unread."""
+    bad = []
+    low = sentence.lower()
+    spans = _label_spans(low, grade_of)
+    prev = 0
+    for m in _GRADED.finditer(sentence):
+        word = m.group("w1") or m.group("w2") or m.group("w3")
+        letter = m.group("l1") or m.group("l2") or m.group("l3")
+        if rules.GRADE_NAME[letter] != word:
+            bad.append((word, letter, "word and letter differ"))
+        cut = max(prev, low.rfind(", and ", 0, m.start()) + 1)
+        seg = [lab for a, b, lab in spans if cut <= a and b <= m.start()]
+        if m.group("tag"):
+            seg = seg[-1:]
+        if not seg and subject:
+            seg = [subject]
+        if not seg:
+            c = _COUNT.search(low[cut:m.start()])
+            if c and c.group("n") in _NUMBER or (c and c.group("n") is None):
+                n = _NUMBER.get(c.group("n"), 1) if c.group("n") else 1
+                have = sum(g == letter for g in grade_of.values())
+                if n > have:
+                    bad.append((c.group(0).strip(), word, letter, f"only {have} channels have {letter}"))
+            else:
+                bad.append((word, letter, "said of no channel"))
+        for lab in seg:
+            if grade_of[lab] != letter:
+                bad.append((lab, word, letter, f"its grade is {grade_of[lab]}"))
+        prev = m.end()
+    return bad
+
+
+def _slide_channel(s, grade_of) -> str | None:
+    """A deep dive (and its grade page) is about the channel its headline
+    starts with."""
+    if not s.kicker.startswith("CHANNEL DEEP DIVE"):
+        return None
+    starts = [lab for lab in grade_of if s.headline.lower().startswith(lab.lower())]
+    return max(starts, key=len, default=None)
+
+
+def test_no_slide_calls_a_channel_by_another_grade(reports):
+    """0.12.1: a slide names a channel's grade only by its own word and
+    letter (Confident A, Likely B, Unclear C, Unreliable D). Before, "not
+    decision-grade" stood for grades below A, and the old words
+    (decision-grade, usable, directional) stood beside the new ones."""
+    checked = 0
+    for name, rep in reports.items():
+        inp = rdata.load(ROOT / RUNS[name])
+        if not inp.models:
+            continue
+        grade_of = {inp.label(c): inp.grade(c) for c in inp.channels()}
+        for s in rep.slides:
+            if s.kicker.startswith("A17"):   # "usable with caution" is the health standard's
+                continue
+            subject = _slide_channel(s, grade_of)
+            for t in texts(s):
+                assert not OLD_GRADE_WORDS.search(t), (name, s.kicker, t)
+                assert not OLD_HEDGE.search(t), (name, s.kicker, t)
+                for sent in _sentences(t):
+                    checked += len(_GRADED.findall(sent))
+                    assert not grade_word_mismatches(sent, grade_of, subject), (name, s.kicker, sent)
+    assert checked > 40, checked
+
+
+def test_the_grade_word_check_can_fail():
+    grade_of = {"TV": "C", "Search": "D", "CRM": "D", "Connected TV": "D"}
+    bad = grade_word_mismatches
+    assert bad("TV returns 2.1 per $1, but it is graded Unreliable (D).", grade_of)
+    assert bad("Search is graded Unclear (D).", grade_of)
+    assert bad("Most moves are on TV (graded Unreliable, D) and search (graded Unreliable, D).", grade_of)
+    assert not bad("Most moves are on TV (graded Unclear, C) and search (graded Unreliable, D).", grade_of)
+    assert not bad("TV is graded C, Unclear: the four questions behind it.", grade_of)
+    # every channel of a list, not only the nearest
+    assert bad("TV and CRM are graded Unreliable (D).", grade_of)
+    assert bad("TV, Search and CRM clear breakeven, but are graded Unreliable (D).", grade_of)
+    assert not bad("Search probably clears breakeven, and CRM does too but is graded Unreliable (D).", grade_of)
+    # a count can't be more than the channels with that grade
+    assert bad("Four of the six are graded Unreliable (D): test before moving.", grade_of)
+    assert not bad("Three of the six are graded Unreliable (D): test before moving.", grade_of)
+    # no channel named: the slide's own, or nothing (reported)
+    assert bad("Returns are flattening, but this channel is graded Unreliable (D).", grade_of, subject="TV")
+    assert not bad("Returns are flattening, but this channel is graded Unreliable (D).", grade_of, subject="CRM")
+    assert bad("Returns are flattening, but graded Unreliable (D).", grade_of)
+    # a label inside a longer one
+    assert not bad("Connected TV is graded Unreliable (D).", grade_of)
+    assert bad("Connected TV is graded Unclear (C).", grade_of)
+    assert OLD_GRADE_WORDS.search("but it is not decision-grade")
+    assert OLD_HEDGE.search("TV likely clears breakeven") and not OLD_HEDGE.search("most likely value")
 
 
 def test_no_jargon_in_the_business_section(reports):
@@ -226,6 +349,9 @@ def test_e_follows_the_reference(reports):
         kick.append(unescape(m.group(1)) if m else None)
     a7 = kick.index("A7 · SCENARIOS · ALL REGIONS, BY CHANNEL")
     kick.insert(a7 + 1, "A7b · DO THE ENGINES AGREE ON THE ALLOCATION?")
+    # 0.12.1 (grades_wording.md): each graded deep dive is followed by its
+    # four answers, a page the reference doesn't have.
+    kick = [x for k in kick for x in ([k, f"{k} · THE GRADE"] if k and k.startswith("CHANNEL DEEP DIVE") else [k])]
     mine = [s.kicker for s in reports["business_e"].slides]
     assert len(mine) == len(kick)
     assert [m for m, k in zip(mine, kick) if k is not None] == [k for k in kick if k is not None]
@@ -281,6 +407,9 @@ def test_the_deep_dive_shows_the_deciding_cap_and_the_others(tmp_path):
     shutil.copytree(ROOT / "data" / "business_e", dst,
                     ignore=shutil.ignore_patterns("*truth*", "*.pkl", "*model*.nc", "hb_model"))
     g = give_two_caps(json.loads((dst / "grades.json").read_text(encoding="utf-8")), "tv")
+    # Since 0.12.1 a headline with the four answers shows them on its own
+    # page; this paragraph is what a grades file from before them shows.
+    g["headline"]["tv"].pop("questions")
     (dst / "grades.json").write_text(json.dumps(g), encoding="utf-8")
     rep = build_report(dst / "report.json")
     tv = [s for s in rep.slides if s.kind == "deepdive" and s.headline.startswith("TV")]
@@ -303,8 +432,14 @@ ANALYST_TERMS = [r"\bkb\b", r"\bESS\b", r"R-hat", r"not assessed", r"holdout exp
                  r"\brun files?\b", r"\bdraws?\b", r"agreement rule",
                  # file names and hashes (v0.12): they belong to the run notes and analyst surfaces
                  r"\b[\w.-]+\.(?:csv|json|xlsx?|pkl|nc|npz|parquet|md|txt)\b", r"\b[0-9a-f]{10,64}\b"]
+# Added 2026-12-21 (grades PR 2, docs/design/grades_wording.md): the model's
+# own terms for what the four answers say in plain words.
+MODEL_TERMS = [r"identifiab", r"posterior", r"calibrat", r"\bpriors?\b"]
+ANALYST_TERMS += MODEL_TERMS
 # A17 and A19 explain R-hat, so they may name it (item D, approved 2026-12-14).
 MAY_NAME_RHAT = ("A17 · MODEL HEALTH", "A19 · METHOD & GLOSSARY")
+# A19 is the glossary: it may name the model's terms too (2026-12-21).
+MAY_NAME_MODEL_TERMS = ("A19 · METHOD & GLOSSARY",)
 
 
 def analyst_terms_on(rep) -> list[tuple[str, str, str]]:
@@ -313,6 +448,8 @@ def analyst_terms_on(rep) -> list[tuple[str, str, str]]:
         for t in texts(s):
             for term in ANALYST_TERMS:
                 if term == "R-hat" and s.kicker in MAY_NAME_RHAT:
+                    continue
+                if term in MODEL_TERMS and s.kicker in MAY_NAME_MODEL_TERMS:
                     continue
                 if re.search(term, t, 0 if term == r"\bESS\b" else re.I):
                     hits.append((s.kicker, term, t[:120]))
@@ -334,8 +471,14 @@ def test_the_analyst_term_check_catches_one():
     files = Slide("diverge", "business", "MODELS CROSS-CHECKED", "h", "r",
                   data={"t": "Data note: fitted on meridian_weekly.csv (a5d950579b22).",
                         "ok": "Revenue was 1.62M in 2026; G01 grew 12%."})
-    hits = analyst_terms_on(Report(meta={}, slides=[bad, rhat, run, files]))
+    model = Slide("table", "appendix", "A15 · X", "h", "r",
+                  data={"t": "Set aside before calibration; the prior and posterior show identifiability.",
+                        "ok": "The test wasn't used to adjust the models. Priority: TV."})
+    glossary = Slide("panels", "appendix", "A19 · METHOD & GLOSSARY", "h", "r", data={"t": "A prior is ..."})
+    hits = analyst_terms_on(Report(meta={}, slides=[bad, rhat, run, files, model, glossary]))
     assert {(k, t) for k, t, _ in hits} == {("A8 · TV", "Set by:"), ("A8 · TV", r"\bkb\b"),
+                                           ("A15 · X", r"identifiab"), ("A15 · X", r"posterior"),
+                                           ("A15 · X", r"calibrat"), ("A15 · X", r"\bpriors?\b"),
                                            ("A17 · MODEL HEALTH", r"\bESS\b"),
                                            ("A7 · X", ANALYST_TERMS[8]), ("A7 · X", r"\bdraws?\b"),
                                            ("A7 · X", r"agreement rule"),
@@ -424,7 +567,10 @@ def _grade_marks(x) -> list:
 
 UNGRADED_NEVER = ("graded A", "graded B", "graded C", "graded D", "grade A", "grade B",
                   "grade C", "grade D", "used in the grades", "Used as evidence in the grades",
-                  "the one the grades use", "likely returns")
+                  "the one the grades use", "likely returns",
+                  # 0.12.1: C's hedge and the grade forms the slides now use
+                  "probably returns", "probably leads", "probably drove", "probably clear",
+                  "is probably the strongest", *(f"graded {rules.GRADE_NAME[g]}" for g in "ABCD"))
 
 
 @pytest.mark.parametrize("name", ["sample_a", "business_c_history"])

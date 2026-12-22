@@ -1,7 +1,10 @@
 """Wording rules shared by every slide.
 
-- Sentence strength follows the evidence grade: A/B plain, C "likely", D
-  "not decision-grade" (``say``, ``grade_clause``).
+- Sentence strength follows the evidence grade: A/B plain, C "probably", D
+  named with its grade, "graded Unreliable (D)" (``say``, ``grade_clause``).
+  A sentence names a channel's grade only by its own word and letter
+  (``graded``, ``grade_tag``; 0.12.1: "not decision-grade" was said of
+  grades below A, not only D).
 - Words too strong for a graded claim (``ABSOLUTES``) and jargon kept out of
   the business section (``JARGON``) are listed here so the tests can scan for
   them.
@@ -19,8 +22,8 @@ from . import fmt
 NOT_GRADED = "–"
 GRADE_COLOUR = {"A": "#15803D", "B": "#0E7490", "C": "#B45309", "D": "#B91C1C", None: "#0B1F33",
                 NOT_GRADED: "#64748B"}
-GRADE_NAME = {"A": "Decision-grade", "B": "Usable", "C": "Directional", "D": "Not decision-grade",
-              NOT_GRADED: "Not graded"}
+# 0.12.1: the four answers' words (grades.GRADE_WORDS), on every slide.
+GRADE_NAME = {"A": "Confident", "B": "Likely", "C": "Unclear", "D": "Unreliable", NOT_GRADED: "Not graded"}
 NOT_GRADED_NOTE = "–: not graded. This report has no evidence grades for these channels yet."
 # v0.12: the top 10 also lists findings that aren't one channel's claim
 # (media as a whole, the regions, the tests). They carry no grade, drawn as
@@ -46,6 +49,20 @@ def join(names: list[str]) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
+def graded(grade: str | None) -> str:
+    """A channel's grade mid-sentence: "graded Unclear (C)", or "not graded"."""
+    if grade in ("A", "B", "C", "D"):
+        return f"graded {GRADE_NAME[grade]} ({grade})"
+    return "not graded"
+
+
+def grade_tag(grade: str | None) -> str:
+    """The same in brackets after a name: "(graded Unclear, C)"."""
+    if grade in ("A", "B", "C", "D"):
+        return f"(graded {GRADE_NAME[grade]}, {grade})"
+    return "(not graded)"
+
+
 def margin_label(margin: float) -> str:
     return f"at a {fmt.pct(margin)} margin"
 
@@ -60,8 +77,8 @@ def grade_clause(items: list[tuple[str, str | None]], verb: tuple[str, str], res
 
     ``items``: (label, grade); ``verb``: (singular, plural), e.g. ("clears",
     "clear"); ``rest``: what follows the verb. Returns e.g. "Radio & print
-    likely clears profit breakeven in every model, and TV does too but is not
-    decision-grade"."""
+    probably clears profit breakeven in every model, and TV does too but is
+    graded Unreliable (D)"."""
     plain = [n for n, g in items if g and g in PLAIN]
     likely = [n for n, g in items if g == LIKELY]
     weak = [n for n, g in items if g == WEAK]
@@ -74,17 +91,17 @@ def grade_clause(items: list[tuple[str, str | None]], verb: tuple[str, str], res
     if plain:
         parts.append(f"{join(plain)} {v(plain)} {rest}")
     if likely:
-        parts.append(f"{join(likely)} likely {v(likely)} {rest}")
+        parts.append(f"{join(likely)} probably {v(likely)} {rest}")
     if ungraded:
         parts.append(f"{join(ungraded)} {v(ungraded)} {rest} (not graded)")
     if weak:
         if parts:
             do = "does" if len(weak) == 1 else "do"
             be = "is" if len(weak) == 1 else "are"
-            parts.append(f"{join(weak)} {do} too but {be} not decision-grade")
+            parts.append(f"{join(weak)} {do} too but {be} {graded('D')}")
         else:
             be = "is" if len(weak) == 1 else "are"
-            parts.append(f"{join(weak)} {v(weak)} {rest}, but {be} not decision-grade")
+            parts.append(f"{join(weak)} {v(weak)} {rest}, but {be} {graded('D')}")
     if len(parts) <= 2:
         return ", and ".join(parts)
     return ", ".join(parts[:-1]) + ", and " + parts[-1]
@@ -92,12 +109,12 @@ def grade_clause(items: list[tuple[str, str | None]], verb: tuple[str, str], res
 
 def say(grade: str | None, plain: str, hedged: str | None = None) -> str:
     """A claim at the strength its grade allows: A/B as written, C with
-    "likely" (``hedged`` if given), D marked not decision-grade, and no
+    "probably" (``hedged`` if given), D marked with its grade, and no
     grade marked not graded (v0.12: it was worded as a C)."""
     if grade in ("A", "B"):
         return plain
     if grade == "D":
-        return f"{plain} (not decision-grade)"
+        return f"{plain.rstrip('.')} {grade_tag('D')}" + ("." if plain.endswith(".") else "")
     if grade != "C":
         return f"{plain.rstrip('.')} (not graded)" + ("." if plain.endswith(".") else "")
     return hedged or plain

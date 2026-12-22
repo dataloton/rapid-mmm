@@ -115,6 +115,9 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **Carried the 0.12.0.post1 pins to main:** `arviz<1.4` and
+  `arviz-stats<1.4` in the `pymc` and `hb` extras, `google-meridian<2.3`
+  in the `meridian` extra.
 - **The ARIMA benchmark refused a CSV saved as "CSV UTF-8".** Excel's
   byte-order mark stuck to the first column's name, so a date column
   there was reported missing. It now reads the file as utf-8-sig, as the

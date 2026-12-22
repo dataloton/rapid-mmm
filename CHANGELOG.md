@@ -195,6 +195,7 @@ have the details. All data in the repo is synthetic.
   11–15% gap. The likeliest cause is how each model fits the curve's
   shape, possibly differently in each. See
   [business_f.md](docs/datasets/business_f.md#why-online-video-is-low-corrected-2026-12-21).
+- The default sample's note (`list_models`, `compare_models`, `get_model_health`) now gives the corrected reason too.
 
 ## [0.12.0] - 2026-12-20
 

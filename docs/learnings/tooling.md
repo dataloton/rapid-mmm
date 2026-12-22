@@ -1315,8 +1315,9 @@ place, so `doctor` called the `pymc` extra "ready" while
   version and the reinstall that brings `arviz<1.4` (the `pymc` extra pins
   it). Any other failure shows its last line and a plain reinstall. Both
   are numbered fixes.
-- The import stops after 60 seconds (`doctor.IMPORT_TIMEOUT`). A timeout
-  is "installed, but couldn't check that it imports", with the import
+- The import stops after 120 seconds (`doctor.IMPORT_TIMEOUT`; 60 until
+  2026-12-22, when a first import in a new environment took 47 s on this
+  laptop). A timeout is "installed, but couldn't check that it imports", with the import
   command to run by hand. It is never "ready" and never a fix, since
   nothing is known to be wrong.
 - The test suite replaces the import with one that succeeds (an autouse
@@ -1325,7 +1326,31 @@ place, so `doctor` called the `pymc` extra "ready" while
 
 Upgrades on Windows fail differently. While an AI app is open, its
 rapid-mmm server runs from the same install, and Windows won't replace a
-program file that another process has open, so `pip` or `uv` stops with
-"Access is denied". Doctor can't see an upgrade's output, so on Windows
-it prints the upgrade command with that explanation beside it: quit the
-app, wait 5 seconds, then run it again.
+program file that another process has open, so the install stops with
+"Access is denied" (os error 5) or "being used by another process" (os
+error 32).
+
+*2026-12-22, v0.12.1.* I measured what uv leaves behind, in throwaway
+uv tool installs (uv 0.13.15, offline, files copied into place) with
+`rapid-mmm-server.exe` running. Its copy in uv's bin folder
+(`.local\bin`) and the one in the tool's own `Scripts` folder behave
+differently:
+
+| server started from | command | what's left | plain retry, server stopped |
+|---|---|---|---|
+| `.local\bin` | `uv tool install` with a new extra | os error 5; packages deleted, server doesn't import | exits 0, server still doesn't import |
+| `.local\bin` | `uv tool upgrade` | os error 32; new version imports, not every command replaced | "Nothing to upgrade" |
+| `Scripts` | `uv tool install` with a new extra | works | not needed |
+| `Scripts` | `uv tool upgrade` | os error 32; old version still works | not measured |
+
+- `uv tool upgrade --reinstall rapid-mmm` repaired the half-deleted
+  install and finished the blocked upgrades. It keeps the extras in uv's
+  receipt, so an extra that was being added has to be asked for again.
+- uv's exit status says nothing about the install after a failure: check
+  that the server imports.
+- `rapid-mmm.exe` itself runs from `.local\bin`, so a `rapid-mmm`
+  subcommand must never run `uv tool install` on its own environment.
+- pip and pipx weren't measured, so their advice stays "run it again".
+
+Doctor can't see an upgrade's output, so on Windows it prints this advice
+beside the upgrade command.

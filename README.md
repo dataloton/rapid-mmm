@@ -207,9 +207,13 @@ config up and adds the server; `--print-only` changes nothing
   at the Store. Turn off the App execution aliases for python.exe and
   python3.exe (Settings → Apps → Advanced app settings → App execution
   aliases). The uv route above doesn't need `python` at all.
-- **If an upgrade says Access is denied,** quit the AI app that started
-  rapid-mmm-server (Claude Desktop, Cursor and so on), then run the
-  install again.
+- **If an install or upgrade says "Access is denied" or "being used by
+  another process",** the AI app that started rapid-mmm-server is holding
+  the files. Quit the app and wait 5 seconds. If you installed with
+  `uv tool`, run `uv tool upgrade --reinstall rapid-mmm`; without
+  `--reinstall`, uv can report success while the install stays broken. If
+  you were adding an extra, run that install command again afterwards.
+  With pip or pipx, run the same command again.
 - `rapid-mmm doctor` names what is missing and what to run next; each
   app's guide below has a section for when it doesn't work.
 

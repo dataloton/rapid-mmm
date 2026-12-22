@@ -11,8 +11,9 @@ It reports, each with the exact command for any gap:
   this installation), or one this Python or CPU can't run (with the reason
   and the way round it), or installed but failing to import (PyMC-Marketing
   under ArviZ 1.4, with the reinstall that fixes it), plus R for Robyn;
-- the upgrade command, and on Windows what an "Access is denied" from it
-  means (the AI app's server is holding the files);
+- the upgrade command, and on Windows what "Access is denied" or "being
+  used by another process" from it means (the AI app's server is holding
+  the files) and the command that repairs the install;
 - where the models come from, and whether they load;
 - rapid-mmm's user folder and the experiment registry, and whether they
   can be written to.
@@ -56,14 +57,16 @@ ROUTES = {"uv-tool": "as a uv tool (uv tool install)", "pipx": "as a pipx app",
 # An engine that is installed is imported in a child process (seconds, so
 # not in this one): an installed package can still fail to import.
 IMPORTS = {"pymc": "pymc_marketing"}
-IMPORT_TIMEOUT = 60                       # seconds; a longer import is reported as not checked
+# Seconds; a longer import is reported as not checked. A first import of
+# PyMC-Marketing in a new environment took 47 s on a laptop (2026-12-22).
+IMPORT_TIMEOUT = 120
 # ArviZ 1.4 (2026-12-21) moved compute_ecdf, which PyMC-Marketing 1.6
 # imports; the pymc extra pins arviz<1.4, so reinstalling it brings it back.
 ARVIZ_14 = "cannot import name 'compute_ecdf'"
 # Windows won't replace a program file another process has open, and the AI
 # app's rapid-mmm server runs from this install while the app is open.
-ACCESS_DENIED = ('if it stops with "Access is denied", the AI app\'s rapid-mmm server is holding '
-                 "the files: quit the app, wait 5 seconds, then run it again")
+FILES_HELD = ('if it stops with "Access is denied" or "being used by another process", the AI app\'s '
+              "rapid-mmm server is holding the files: quit the app, wait 5 seconds, then run")
 
 
 # ---------------------------------------------------------------- the facts
@@ -98,6 +101,17 @@ def _upgrade_command(mode: str) -> str:
     if mode == "uv":
         return f'uv pip install --python "{sys.executable}" --upgrade rapid-mmm'
     return f"{errors.program(sys.executable)} -m pip install --upgrade rapid-mmm"
+
+
+def _files_held(mode: str) -> list[str]:
+    """What to do when Windows stops an install or upgrade because the
+    server is running. uv can leave a tool's environment half-removed, and
+    then a plain retry exits 0 without repairing it; --reinstall does
+    (measured with uv 0.13.15, 2026-12-22). Not measured for the others."""
+    if mode == "uv-tool":
+        return [f"{FILES_HELD}: uv tool upgrade --reinstall rapid-mmm",
+                "without --reinstall, uv can report success while the install stays broken"]
+    return [f"{FILES_HELD} it again"]
 
 
 def _command(mode: str) -> dict:
@@ -409,7 +423,7 @@ def render(facts: dict) -> tuple[str, list[str]]:
     if ins["installed"]:
         out.append(_line("", f"to upgrade: {_upgrade_command(ins['mode'])}"))
         if errors.this_platform() == "win32":
-            out.append(_indent(ACCESS_DENIED))
+            out += [_indent(line) for line in _files_held(ins["mode"])]
 
     to_add: list[str] = []
 

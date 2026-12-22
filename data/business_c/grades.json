@@ -1631,30 +1631,8 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "meridian",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "robyn",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb",
-      "reason": "disagreement",
-      "action": "run a test"
-     }
-    ]
+    "action": "A geo test settles which is closer.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -1778,30 +1756,8 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "meridian",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "robyn",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb",
-      "reason": "disagreement",
-      "action": "run a test"
-     }
-    ]
+    "action": "A geo test settles which is closer.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -1925,30 +1881,8 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "meridian",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "robyn",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb",
-      "reason": "disagreement",
-      "action": "run a test"
-     }
-    ]
+    "action": "A geo test settles which is closer.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -2025,22 +1959,22 @@
    "channel": "tv",
    "spend_share": 0.3664,
    "roi_grade": "D",
-   "action": "run a test",
-   "unmapped": []
+   "action": "A geo test settles which is closer.",
+   "also_needed": []
   },
   {
    "channel": "search",
    "spend_share": 0.3484,
    "roi_grade": "D",
-   "action": "run a test",
-   "unmapped": []
+   "action": "A geo test settles which is closer.",
+   "also_needed": []
   },
   {
    "channel": "social",
    "spend_share": 0.2852,
    "roi_grade": "D",
-   "action": "run a test",
-   "unmapped": []
+   "action": "A geo test settles which is closer.",
+   "also_needed": []
   }
  ],
  "flagged_pairs": []

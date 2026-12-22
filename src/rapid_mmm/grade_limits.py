@@ -71,13 +71,20 @@ def default_grades_dir(folder: str | Path) -> Path:
 
 def loaded_models(models: Mapping, folders: Mapping[str, str | Path]) -> dict:
     """What the grades are checked against: per loaded model (name ->
-    MMMResults), its export folder, engine and data fingerprint."""
-    return {n: {"folder": Path(folders[n]), "engine": r.engine, "sha256": _sha(r.data_fingerprint)}
+    MMMResults), its export folder, engine, data fingerprint and fit
+    record (None for a fit from before v0.12)."""
+    return {n: {"folder": Path(folders[n]), "engine": r.engine, "sha256": _sha(r.data_fingerprint),
+                "fit_identity": getattr(r, "fit_identity", None)}
             for n, r in models.items() if n in folders}
 
 
 def _sha(fingerprint) -> str | None:
     return fingerprint.get("sha256") if isinstance(fingerprint, Mapping) else None
+
+
+def _config(identity) -> str | None:
+    """A fit record's config hash, or None when there is no record."""
+    return identity.get("config_sha256") if isinstance(identity, Mapping) else None
 
 
 def _key(name: str) -> str:
@@ -107,6 +114,11 @@ def grades_check(grades: Mapping, grades_file: Path, loaded: Mapping) -> tuple[s
     export, fitted on the same data: the data fingerprint grade_models
     records beside each export (from 0.12.1) must equal the loaded
     model's. A file, or a model, with no fingerprint can't be confirmed.
+    Where both the grades and the loaded export record the fit itself
+    (``fit_identity``, fits from v0.12), its config hash must agree too, so
+    a refit on the same data with other priors or another seed doesn't
+    reuse these grades; where either records none, the data fingerprint
+    alone decides, as before.
 
     Which graded export a loaded model is: export paths are relative to
     the graded folder (the file's ``dataset``), not to the grades file, so
@@ -129,8 +141,8 @@ def grades_check(grades: Mapping, grades_file: Path, loaded: Mapping) -> tuple[s
         folder = next((c.resolve() for c in ((b / p) for b in (ddir, *ddir.parents)) if c.is_dir()), None) \
             if ddir is not None and p and not p.startswith("...") else None
         entries.append({"base": _key(Path(p).name), "engine": g.get("engine"), "folder": folder,
-                        "sha256": _sha(g.get("data_fingerprint"))})
-    unmatched, other_data, unknown = [], [], []
+                        "sha256": _sha(g.get("data_fingerprint")), "config": _config(g.get("fit_identity"))})
+    unmatched, other_data, unknown, refitted = [], [], [], []
     for n, m in loaded.items():
         here = Path(m["folder"]).resolve()
         same = [e for e in entries if e["folder"] == here
@@ -141,12 +153,20 @@ def grades_check(grades: Mapping, grades_file: Path, loaded: Mapping) -> tuple[s
             unknown.append(n)
         elif all(e["sha256"] != m["sha256"] for e in same):
             other_data.append(n)
+        elif _config(m.get("fit_identity")) and all(
+                e["config"] and e["config"] != _config(m["fit_identity"])
+                for e in same if e["sha256"] == m["sha256"]):
+            refitted.append(n)
     if unmatched:
         where = f" in {label}" if label else ""
         return OTHER_MODELS, f"they grade {', '.join(sorted(graded))}{where}, not {', '.join(unmatched)}"
     if other_data:
         return OTHER_MODELS, (f"{', '.join(other_data)} {'was' if len(other_data) == 1 else 'were'} "
                               "graded on other data")
+    if refitted:
+        one = len(refitted) == 1
+        return OTHER_MODELS, (f"{', '.join(refitted)} {'was' if one else 'were'} refitted with other settings "
+                              f"since {'it was' if one else 'they were'} graded")
     if unknown:
         return UNCONFIRMED, f"no data fingerprint to compare for {', '.join(unknown)}"
     return None

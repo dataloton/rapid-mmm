@@ -19,7 +19,7 @@
     },
     "where_to_start": {
       "type": "array",
-      "description": "Channels in order of spend, with their grade and the action it maps to.",
+      "description": "Channels in order of spend, with their grade and the steps that would raise it.",
       "items": {
         "type": "object",
         "properties": {
@@ -37,11 +37,11 @@
           },
           "action": {
             "type": "string",
-            "description": "What to do next for the channel."
+            "description": "The step to start with (the headline's next step; null: none needed)."
           },
-          "unmapped": {
+          "also_needed": {
             "type": "array",
-            "description": "Reasons that map to no action.",
+            "description": "The other steps it takes to raise the grade, in order.",
             "items": {
               "type": "string"
             }
@@ -52,7 +52,7 @@
           "spend_share",
           "roi_grade",
           "action",
-          "unmapped"
+          "also_needed"
         ]
       }
     },

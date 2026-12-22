@@ -98,9 +98,13 @@ def test_a_channel_whose_tests_were_set_aside_reads_set_aside(fresh, source):
         for u in [*(v["channels"][ch] for v in g["models"].values()), g["headline"][ch]]:
             t = u["questions"]["test"]
             assert t["answer"] == grades.SET_ASIDE and t["letter"] in ("B", "C"), t
-            assert t["reason"].startswith(f"test {test} was set aside before calibration"), t
-    assert g["headline"]["olv"]["questions"]["test"]["reason"].startswith(
-        "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero)")
+            assert t["reason"].startswith(f"test {test} wasn't used to adjust the models"), t
+    olv = g["headline"]["olv"]["questions"]["test"]
+    assert olv["reason"].startswith(
+        "test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero")
+    assert grades.answer_text(olv).startswith(
+        "Set aside: test e-olv-heavy-up-ontario wasn't used to adjust the models. "
+        "Its result's 90% range includes zero")
     assert g["headline"]["tv"]["questions"]["test"]["answer"] != grades.SET_ASIDE
 
 
@@ -124,7 +128,9 @@ def _rec(i, **kw):
 def test_set_aside_only_when_every_test_on_the_channel_was_set_aside_by_a_person():
     aside = _rec("a", exclude_from_calibration="a person's reason, citing test_truth.json")
     assert grading.set_aside_reason([aside], "olv") == \
-        "test a was set aside before calibration (its 90% range includes zero)"
+        "test a wasn't used to adjust the models. Its result's 90% range includes zero"
+    clear = _rec("f", exclude_from_calibration="a reason", lift={"ci": [1.0, 2.0]})
+    assert grading.set_aside_reason([clear], "olv") == "test f wasn't used to adjust the models"
     assert grading.set_aside_reason([aside], "tv") is None
     planned = {"id": "b", "channel": "olv", "status": "planned"}
     assert grading.set_aside_reason([aside, planned], "olv") is None          # a planned test is still coming
@@ -138,9 +144,9 @@ def test_set_aside_only_when_every_test_on_the_channel_was_set_aside_by_a_person
 def test_set_aside_replaces_the_word_not_the_letter_or_the_binding_words():
     graded = {"roi_grade": "C", "set_by": ["no experiment backing"], "also_limited_by": []}
     a = grades.answer_questions(graded, {}, [("converged-but-wrong", "C", "Converged but wrong")],
-                                {"test": "test x set aside"}, "olv", set_aside="test x was set aside before calibration")
+                                {"test": "test x set aside"}, "olv", set_aside="test x wasn't used to adjust the models")
     assert (a["test"]["answer"], a["test"]["letter"]) == ("Set aside", "C")
-    assert a["test"]["reason"].startswith("test x was set aside before calibration; ")
+    assert a["test"]["reason"].startswith("test x wasn't used to adjust the models; ")
     assert "converged but wrong" in a["test"]["reason"].lower()     # what set the letter stays in the reason
 
 

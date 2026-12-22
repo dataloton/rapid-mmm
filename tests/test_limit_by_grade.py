@@ -365,6 +365,64 @@ def test_without_the_graded_folder_name_engine_and_fingerprint_decide(tmp_path):
         "they don't name the models they grade"
 
 
+def _refit_with_other_priors(r) -> dict:
+    """The fit record a refit of ``r`` on the same data with other priors
+    would carry: the same data fingerprint, another config's hash."""
+    from rapid_mmm.export_common import config_sha256
+    config = json.loads((F / "configs" / "hb.json").read_text(encoding="utf-8"))
+    config["priors"] = {"roi": {"median": 2.5, "sd": 0.4}}
+    other = {"config_sha256": config_sha256(config), "data_fingerprint": r.fit_identity["data_fingerprint"]}
+    assert other["config_sha256"] != r.fit_identity["config_sha256"]
+    return other
+
+
+def test_grades_of_a_refit_with_other_priors_are_ignored(f_elsewhere):
+    """Same exports, same data, but the grades are of a fit with other
+    priors (fit_identity's config hash differs): not these models' grades,
+    though the data fingerprints agree (0.12.1)."""
+    from rapid_mmm.grading import grade_models
+    out = f_elsewhere / "grades_output" / "grades.json"
+    grade_models(dataset=str(F), out_dir=str(out.parent))
+    g = json.loads(out.read_text(encoding="utf-8"))
+    r = MMMResults.load(F / "hb_fit")
+    assert g["models"]["hb_fit"]["fit_identity"] == r.fit_identity      # recorded beside the fingerprint
+    g["models"]["hb_fit"]["fit_identity"] = _refit_with_other_priors(r)
+    out.write_text(json.dumps(g), encoding="utf-8")
+    mc = server.optimize_budget(model="hb_fit")["optimizer"]["max_change"]
+    assert mc["grades_mismatch"] == "hb_fit was refitted with other settings since it was graded"
+    assert mc["by_channel"]["tv"] == {"grade": None, "limit_pct": 30}
+    loaded = grade_limits.loaded_models({"hb_fit": r}, {"hb_fit": F / "hb_fit"})
+    at = f_elsewhere / "elsewhere" / "grades.json"
+    assert grade_limits.grades_check(_f_grades(r, fit_identity=_refit_with_other_priors(r)), at, loaded) == \
+        ("other_models", "hb_fit was refitted with other settings since it was graded")
+
+
+def test_without_a_fit_identity_the_data_fingerprint_decides(f_elsewhere):
+    """Grades or exports from before fit_identity (business C, D and E's
+    exports record none): the data fingerprint alone decides, as in 0.12.1's
+    first version, so these grades are still used, and other data still
+    refused."""
+    from rapid_mmm.grading import grade_models
+    out = f_elsewhere / "grades_output" / "grades.json"
+    grade_models(dataset=str(F), out_dir=str(out.parent))
+    g = json.loads(out.read_text(encoding="utf-8"))
+    for v in g["models"].values():
+        v.pop("fit_identity", None)
+    out.write_text(json.dumps(g), encoding="utf-8")
+    mc = server.optimize_budget(model="hb_fit")["optimizer"]["max_change"]
+    assert "grades_mismatch" not in mc and "grades_unconfirmed" not in mc
+    assert mc["by_channel"]["tv"] == {"grade": "B", "limit_pct": 15}
+    r = MMMResults.load(F / "hb_fit")
+    at = f_elsewhere / "elsewhere" / "grades.json"
+    other = _refit_with_other_priors(r)
+    loaded = grade_limits.loaded_models({"hb_fit": r}, {"hb_fit": F / "hb_fit"})
+    no_ident = {n: {**m, "fit_identity": None} for n, m in loaded.items()}     # an export from before v0.12
+    assert grade_limits.grades_check(_f_grades(r, fit_identity=other), at, no_ident) is None
+    assert grade_limits.grades_check(_f_grades(r), at, loaded) is None          # grades with none recorded
+    assert grade_limits.grades_check(_f_grades(r, data_fingerprint={"sha256": "1" * 64}), at, no_ident) == \
+        ("other_models", "hb_fit was graded on other data")
+
+
 def test_another_businesss_unreadable_grades_dont_stop_the_optimiser(f_elsewhere):
     """Checked for the models before their content: a file for other models
     with a bad headline is ignored, not refused."""

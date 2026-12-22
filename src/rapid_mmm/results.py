@@ -436,6 +436,9 @@ class MMMResults:
     holdout_predictions: tuple = ()
     # Hash of the data the model was fitted on ({"sha256", "file"}), if exported.
     data_fingerprint: dict | None = None
+    # The fit record ({"config_sha256", "data_fingerprint"}, v0.12 fits) from
+    # model_info.json, or None (fitted before v0.12, or a generated export).
+    fit_identity: dict | None = None
     # A recorded derivation of that data from another file, checked at load
     # (derived_data.Derivation), or None when the export records none.
     data_derivation: object | None = field(default=None, compare=False)
@@ -503,6 +506,7 @@ class MMMResults:
             interpolation=method,
             uncertainty_kind=kind,
             data_fingerprint=info.get("data_fingerprint"),
+            fit_identity=info.get("fit_identity"),
         )
         from .derived_data import check as check_derivation, check_preprocessing
         base["data_derivation"] = check_derivation(data_dir, info.get("data_fingerprint"))

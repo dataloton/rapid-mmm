@@ -164,7 +164,7 @@
      "note": "Moving budget now would rest on numbers no model can yet stand behind.",
      "steps": [
       "Test online video in matched regions.",
-      "Vary display budgets in planned bursts.",
+      "Vary TV, paid search, audio and display budgets in planned bursts.",
       "Re-run the models once the test reads out."
      ]
     },
@@ -205,7 +205,7 @@
       "q": "Which channels deserve more budget?",
       "a": "Not yet",
       "text": "Paid search looks strongest, but no channel is graded A or B.",
-      "path": "Next steps to a B: a online video test and planned spend variation on display."
+      "path": "Next steps to a B: an online video test and planned spend variation on TV, paid search, audio and display."
      },
      {
       "q": "Which channels should get less?",
@@ -3217,7 +3217,7 @@
       "when": "Next 90 days",
       "items": [
        "Online video test in matched regions",
-       "Planned spend bursts in display",
+       "Planned spend bursts in TV, paid search, audio and display",
        "Confirm the product margin"
       ],
       "aim": "Aim: online video C → B; one channel D → C"
@@ -3227,7 +3227,7 @@
       "when": "3–6 months",
       "items": [
        "Re-fit all three models with the test",
-       "TV in off-peak weeks",
+       "TV and audio in off-peak weeks",
        "Design the paid social test"
       ],
       "aim": "Aim: budget decisions on the tested channels"

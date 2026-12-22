@@ -341,7 +341,9 @@ def test_a_posterior_wider_than_its_prior_is_a_note_on_identifiability():
     assert "wider_than_prior" not in grading.prior_part(Res(), info, "crm")
 
 
-def test_raise_grade_is_the_headlines_binding_reasons_ranked_by_spend(graded):
+def test_raise_grade_is_the_headlines_weakest_answers_ranked_by_spend(graded):
+    """raise_grade and next_step come from the same answers, so they can't
+    name different steps (0.12.1: business E's online video did)."""
     from rapid_mmm import grades
 
     for res in graded.values():
@@ -351,8 +353,11 @@ def test_raise_grade_is_the_headlines_binding_reasons_ranked_by_spend(graded):
         assert {r["channel"] for r in ranking} == set(res["headline"])
         assert sum(r["spend_share"] for r in ranking) == pytest.approx(1.0, abs=1e-3)
         for ch, h in res["headline"].items():
-            per = {m: res["models"][m]["channels"][ch] for m in h["set_by"]}
-            assert h["raise_grade"] == grades.raise_grade(h, per)
+            assert h["raise_grade"] == grades.raise_grade(h["questions"])
+            action = h["raise_grade"]["action"]
+            assert (action is None) == (h["next_step"] == grades.FIX_NONE), (ch, h["next_step"])
+            assert action is None or action == h["next_step"], (ch, action, h["next_step"])
+            assert next(r for r in ranking if r["channel"] == ch)["action"] == h["raise_grade"]["action"]
 
 
 @pytest.mark.parametrize("name", ["business_d", "business_e"])

@@ -22,6 +22,7 @@ from pathlib import Path
 
 from .. import errors
 from ..errors import require_extra
+from ..grades import FIX_NONE
 from ..models import DEFAULT_DATA_DIR
 from . import doctor
 from .common import end_block, parser
@@ -93,7 +94,7 @@ def render_grades(result: dict) -> str:
     for row in result["where_to_start"]:
         head = result["headline"].get(row["channel"], {})
         out.append(f"  {row['channel']:<10} {row.get('roi_grade') or '-':<5} "
-                   f"{head.get('curve_grade') or '-':<6} {row['spend_share']:<15.0%} {row['action']}")
+                   f"{head.get('curve_grade') or '-':<6} {row['spend_share']:<15.0%} {row['action'] or FIX_NONE}")
     healthy = result.get("healthy_models") or []
     out.append(f"  Each grade is the lowest over the models that pass health ({', '.join(healthy)}).")
     return "\n".join(out)

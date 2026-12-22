@@ -408,65 +408,91 @@ def test_bootstrap_resamples_prior_draws_when_the_width_comes_from_them():
     assert len(lv) == 1000 and ev.stability("A", lv)["holds"] > 0.8
 
 
-@pytest.mark.parametrize("unit,expected", [
-    ({"set_by": ["no experiment backing"]}, [("no experiment backing", ev.ACTION_TEST)]),
-    ({"set_by": ["a shared blind spot"]}, [("a shared blind spot", ev.ACTION_PROXY)]),
-    ({"set_by": ["identifiability"], "components": {"identifiability": {
-        "level": "D", "value": {"data_part": "A", "prior_part": {"level": "D"}}}}},
-     [("low contraction", ev.ACTION_VARIATION)]),
-    ({"set_by": ["identifiability"], "components": {"identifiability": {
-        "level": "C", "value": {"data_part": "C", "prior_part": {"level": "B"}}}}},
-     [("identifiability's data part", None)]),
-    ({"set_by": ["agreement"], "components": {"agreement": {"level": "C"}}},
-     [("disagreement", ev.ACTION_TEST)]),
-    ({"set_by": ["convergence", "the model failed health"]},
-     [("convergence", None), ("the model failed health", None)]),
-    ({"set_by": ["kb"], "components": {"kb": {"level": "C", "value": {"entries": [
-        {"id": "flighted-channels-run-in-high-weeks", "grade_cap": "C"}]}}}},
-     [("flights in high-sales weeks", ev.ACTION_FLIGHTS)]),
-    ({"set_by": ["kb"], "components": {"kb": {"level": "C", "value": {"entries": [
-        {"id": "experiment-readout-confounded", "grade_cap": "C"}]}}}},
-     [("kb", None)]),
-])
-def test_binding_reasons_map_to_actions(unit, expected):
-    assert [(b["reason"], b["action"]) for b in ev.binding_actions(unit)] == expected
+def _answers(**letters_fixes):
+    """Four answers: question -> (letter, fix); unnamed questions are A."""
+    out = {}
+    for q in ev.QUESTIONS:
+        letter, fix = letters_fixes.get(q, ("A", ev.FIX_NONE))
+        out[q] = {"letter": letter, "fix": fix}
+    return out
 
 
 def test_raise_ranking_orders_channels_by_spend_share():
-    rows = ev.raise_ranking({"tv": {"action": ev.ACTION_TEST, "unmapped": []},
-                             "crm": {"action": None, "unmapped": ["kb"]},
-                             "search": {"action": ev.ACTION_PROXY, "unmapped": []}},
+    rows = ev.raise_ranking({"tv": {"action": ev.FIX_SETTLE, "also_needed": []},
+                             "crm": {"action": ev.FIX_VARIATION, "also_needed": [ev.FIX_PROXY]},
+                             "search": {"action": ev.FIX_PROXY, "also_needed": []}},
                             {"tv": 0.5, "crm": 0.1, "search": 0.4}, {"tv": "C", "crm": "D", "search": "D"})
     assert [r["channel"] for r in rows] == ["tv", "search", "crm"]
-    assert rows[0] == {"channel": "tv", "spend_share": 0.5, "roi_grade": "C", "action": ev.ACTION_TEST,
-                       "unmapped": []}
+    assert rows[0] == {"channel": "tv", "spend_share": 0.5, "roi_grade": "C", "action": ev.FIX_SETTLE,
+                       "also_needed": []}
+    assert rows[2]["also_needed"] == [ev.FIX_PROXY]
 
 
-@pytest.mark.parametrize("actions, merged", [
-    ([], None),
-    ([None], None),
-    ([ev.ACTION_FLIGHTS, ev.ACTION_FLIGHTS, None], ev.ACTION_FLIGHTS),    # one mapped action stays
-    ([ev.ACTION_TEST, ev.ACTION_FLIGHTS], ev.ACTION_TEST),                # different ones: a test lifts both
-    ([ev.ACTION_VARIATION, ev.ACTION_PROXY], ev.ACTION_TEST),
-])
-def test_a_channels_actions_merge_into_one(actions, merged):
-    assert ev.merge_actions(actions) == merged
+def test_the_steps_are_every_weakest_answers_fix_in_question_order():
+    """Business E's online video, in short: the holdout check, the data and
+    the test all hold it at C, so a test alone isn't the step to start with
+    (round 2's mapping said "run a test")."""
+    qs = _answers(checks=("C", "Refit with the last weeks held out (a backtest)."),
+                  data=("C", ev.FIX_VARIATION), agreement=("B", ev.FIX_SETTLE),
+                  test=("C", ev.SET_ASIDE_FIX.format(channel="olv")))
+    assert ev.weakest_fixes(qs) == ["Refit with the last weeks held out (a backtest).", ev.FIX_VARIATION,
+                                    ev.SET_ASIDE_FIX.format(channel="olv")]   # B's fix isn't needed for a C
+    r = ev.raise_grade(qs)
+    assert r == {"action": ev.next_step(qs), "also_needed": ev.weakest_fixes(qs)[1:]}
+    assert ev.action_text(r).startswith("Refit with the last weeks held out (a backtest). Also needed: ")
 
 
-def test_every_action_offers_the_same_test():
-    for a in (ev.ACTION_PROXY, ev.ACTION_VARIATION, ev.ACTION_FLIGHTS):
-        assert a.endswith(", or " + ev.ACTION_TEST), a
+def test_a_fix_two_answers_share_is_one_step_and_blocked_data_comes_first():
+    qs = _answers(checks=("D", "Fix or refit the model before using it."), data=("D", ev.FIX_DATA),
+                  agreement=("D", "Fix or refit the model before using it."))
+    assert ev.weakest_fixes(qs) == [ev.FIX_DATA, "Fix or refit the model before using it."]
+    assert ev.next_step(qs) == ev.raise_grade(qs)["action"] == ev.FIX_DATA
 
 
-def test_raise_grade_gives_one_action_and_names_the_unmapped_reasons():
-    unit = {"set_by": ["identifiability", "kb"],
-            "components": {"identifiability": {"level": "C", "value": {"prior_part": {"level": "A"}}},
-                           "kb": {"level": "C", "value": {"entries": [
-                               {"id": "flighted-channels-run-in-high-weeks", "grade_cap": "C"}]}}}}
-    r = ev.raise_grade({"set_by": {"hb": [], "pymc": []}}, {"hb": unit, "pymc": unit})
-    assert r["action"] == ev.ACTION_FLIGHTS and r["unmapped"] == ["identifiability's data part"]
-    assert len(r["binding"]) == 4
-    assert ev._action_text(r) == ev.ACTION_FLIGHTS + "; not mapped: identifiability's data part"
+def test_nothing_is_needed_when_every_answer_is_a():
+    qs = _answers()
+    assert ev.weakest_fixes(qs) == [] and ev.next_step(qs) == ev.FIX_NONE
+    assert ev.raise_grade(qs) == {"action": None, "also_needed": []}
+    assert ev.action_text(ev.raise_grade(qs)) == ev.FIX_NONE
+
+
+def _every_fix_grading_writes() -> set[str]:
+    """Each fix sentence grades and grading can write: the constants, the
+    caps' fixes and grading.component_words' own sentences."""
+    import inspect
+    import re
+    from rapid_mmm import grading
+    fixes = {v for k, v in vars(ev).items() if k.startswith("FIX_") and isinstance(v, str)}
+    fixes |= {ev.SET_ASIDE_FIX, ev.EXCLUSION_FIX, *ev.QUESTION_FIX.values(), *ev.ENTRY_FIX.values()}
+    fixes |= {c[4] for c in ev.CAP_QUESTION}
+    fixes |= set(re.findall(r'(?<!")"([A-Z][^"\n]*\.)"(?!")', inspect.getsource(grading.component_words)))
+    return {s for f in fixes for s in re.split(r"(?<=\.) ", f)}
+
+
+def test_every_fix_grading_writes_has_a_route_or_is_listed_without_one():
+    """A test-only fix missing from FIX_ROUTES would drop its channel from
+    the report's next test (and could put it under spend variation)."""
+    known = set(ev.FIX_ROUTES) | ev.FIXES_WITHOUT_ROUTE
+    fixes = _every_fix_grading_writes()
+    assert len(fixes) > 20 and ev.FIX_PRIOR in fixes and ev.FIX_RERUN_CLEAN in fixes
+    assert sorted(fixes - known) == []
+    assert not set(ev.FIX_ROUTES) & ev.FIXES_WITHOUT_ROUTE
+    assert ev.fix_routes([ev.FIX_PRIOR.format(channel="olv")], "olv") == {ev.ROUTE_TEST}
+
+
+def test_routes_read_each_fix_sentence_and_old_files_phrases():
+    both = ev.ENTRY_FIX[ev.FLIGHTED] + " " + ev.FIX_VARIATION          # one answer, two sentences
+    assert ev.fix_routes([both], "tv") == {ev.ROUTE_FLIGHTS, ev.ROUTE_VARIATION}
+    assert ev.fix_routes([ev.FIX_TEST.format(channel="tv")], "tv") == {ev.ROUTE_TEST}
+    assert ev.fix_routes([ev.FIX_TEST.format(channel="tv")], "olv") == set()   # another channel's test
+    assert ev.fix_routes(["Refit with the last weeks held out (a backtest).", None], "tv") == set()
+    # A test on record that can't count: the step is a new test.
+    assert ev.fix_routes([ev.QUESTION_FIX["test"]], "tv") == {ev.ROUTE_TEST, ev.ROUTE_RETEST}
+    assert ev.fix_routes([ev.SET_ASIDE_FIX.format(channel="olv")], "olv") == {ev.ROUTE_TEST, ev.ROUTE_RETEST}
+    assert ev.ROUTE_RETEST not in ev.fix_routes([ev.FIX_TEST.format(channel="tv"), ev.FIX_SETTLE], "tv")
+    # grades.json written before 0.12.1 (round 2's phrases)
+    assert ev.fix_routes(["run a test"], "tv") == {ev.ROUTE_TEST}
+    assert ev.fix_routes(["more spend variation, or run a test"], "tv") == {ev.ROUTE_VARIATION}
 
 
 def test_headline_stability_takes_the_lowest_model_in_each_resample():

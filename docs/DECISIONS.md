@@ -1281,6 +1281,20 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Kept as written:** the 2026-12-11 entry on planted checks still says "a reparameterization (v0.12)"; this entry replaces that version.
 - **Where:** [validation.md](validation.md#limitations), the two limitations rows.
 
+### What raises a grade comes from the four answers (2026-12-22)
+- **Decision:** 2026-12-22: `next_step` and `raise_grade.action` are the first of the weakest answers' fixes, in question order; the others are `raise_grade.also_needed`. Round 2's mapping from `set_by` to an action, and its list of reasons with no action (`unmapped`), go.
+- **Why:** the two fields named different steps (business E's online video: the backtest, and "run a test", which wouldn't lift its C alone). Every reason holding the grade has a fix in the answers, so nothing is left unmapped.
+- **Rejected:** taking `next_step` from `raise_grade` (fewer slide changes, but it keeps naming a test where a test alone doesn't raise the grade).
+- **Consequence:** the report's plan reads each step's kind (`grades.fix_routes`); D's and E's executive summary, questions and roadmap change, and no grade letter does. A channel whose test on record can't count (set aside, or its design stops it counting) is planned as "a new" test (E: "Design a new TV test", "Run the new TV test").
+- **Every fix has a kind or is listed without one** (`FIXES_WITHOUT_ROUTE`): a step a test can stand in for ("…, or run a test") isn't a test the plan schedules; a test holds every fix grading writes to one list.
+- **Where:** `grades.weakest_fixes`, `grades.raise_grade`, `grading.grade_dataset`, `report/business.py` (`Facts.routes`).
+
+### Grades record the fit, not only its data (2026-12-22)
+- **Decision:** 2026-12-22: grades.json records each model's `fit_identity` (config hash and data fingerprint) when its export has one, and the optimiser's grade limits refuse grades whose config hash differs from the loaded export's on the same data. Where either side records none (C, D and E's exports, fitted before v0.12), the data fingerprint alone decides.
+- **Why:** with the fingerprint alone, a refit on the same data with other priors or another seed reused the old grades.
+- **Known gap:** a refit with the same config and seed reads as the same fit; Meridian isn't seed-reproducible on CPU.
+- **Where:** `grading.grade_dataset`, `grade_limits.grades_check`, `results.MMMResults.fit_identity`, `export_common.config_sha256`.
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.

@@ -3241,63 +3241,10 @@
     }
    },
    "raise_grade": {
-    "action": "run flights in off-peak weeks, or run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout",
-     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
-    ],
-    "binding": [
-     {
-      "model": "hb_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "Fit the models on the same data file."
     ]
    },
    "questions": {
@@ -3414,73 +3361,10 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout",
-     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
-    ],
-    "binding": [
-     {
-      "model": "hb_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_plan",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "A geo test settles which is closer. Fit the models on the same data file."
     ]
    },
    "questions": {
@@ -3600,79 +3484,10 @@
     }
    },
    "raise_grade": {
-    "action": "add a demand proxy, or run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "kb",
-     "predictive check not assessed: the export has no holdout",
-     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
-    ],
-    "binding": [
-     {
-      "model": "hb_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_plan",
-      "reason": "kb",
-      "action": null
-     },
-     {
-      "model": "hb_plan",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "kb",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "kb",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Add a demand proxy, or run a test.",
+     "Fit the models on the same data file."
     ]
    },
    "questions": {
@@ -3783,42 +3598,9 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "predictive check not assessed: the export has no holdout",
-     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
-    ],
-    "binding": [
-     {
-      "model": "hb_plan",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "A geo test settles which is closer. Fit the models on the same data file."
     ]
    },
    "questions": {
@@ -3917,15 +3699,8 @@
     }
    },
    "raise_grade": {
-    "action": "more spend variation, or run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "pymc_plan",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     }
-    ]
+    "action": "Vary its spend more (by region or over time), or run a test.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -4042,78 +3817,10 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout",
-     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
-    ],
-    "binding": [
-     {
-      "model": "hb_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "a shared blind spot",
-      "action": "add a demand proxy, or run a test"
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Add a demand proxy, or run a test.",
+     "Fit the models on the same data file."
     ]
    },
    "questions": {
@@ -4230,73 +3937,10 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout",
-     "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
-    ],
-    "binding": [
-     {
-      "model": "hb_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_plan",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_plan",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data.",
-      "action": null
-     },
-     {
-      "model": "meridian_plan_11c",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "A geo test settles which is closer. Fit the models on the same data file."
     ]
    },
    "questions": {
@@ -4371,73 +4015,66 @@
    "channel": "tv",
    "spend_share": 0.3556,
    "roi_grade": "C",
-   "action": "run flights in off-peak weeks, or run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout",
-    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+    "Fit the models on the same data file."
    ]
   },
   {
    "channel": "olv",
    "spend_share": 0.1556,
    "roi_grade": "C",
-   "action": "run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout",
-    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+    "A geo test settles which is closer. Fit the models on the same data file."
    ]
   },
   {
    "channel": "social",
    "spend_share": 0.1556,
    "roi_grade": "C",
-   "action": "run a test",
-   "unmapped": [
-    "predictive check not assessed: the export has no holdout",
-    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "A geo test settles which is closer. Fit the models on the same data file."
    ]
   },
   {
    "channel": "search",
    "spend_share": 0.1444,
    "roi_grade": "C",
-   "action": "add a demand proxy, or run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "kb",
-    "predictive check not assessed: the export has no holdout",
-    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Add a demand proxy, or run a test.",
+    "Fit the models on the same data file."
    ]
   },
   {
    "channel": "audio",
    "spend_share": 0.0889,
    "roi_grade": "C",
-   "action": "run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout",
-    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Add a demand proxy, or run a test.",
+    "Fit the models on the same data file."
    ]
   },
   {
    "channel": "display",
    "spend_share": 0.0833,
    "roi_grade": "D",
-   "action": "more spend variation, or run a test",
-   "unmapped": []
+   "action": "Vary its spend more (by region or over time), or run a test.",
+   "also_needed": []
   },
   {
    "channel": "influencer",
    "spend_share": 0.0167,
    "roi_grade": "C",
-   "action": "run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout",
-    "agreement not assessed: meridian_plan_11c was fitted on a preprocessed version of weekly.csv (meridian_weekly.csv): one more region-week left out than in the other fits (Calgary, week of 2025-07-07, 0.05% of revenue); four anomaly indicator columns added, one per flagged region-week (the fit's config doesn't list them as controls); a population column added (each region's population); the awareness column dropped (no fit uses it). That is a different input, so it is left out of this comparison, which counts only models fitted on the same data."
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+    "A geo test settles which is closer. Fit the models on the same data file."
    ]
   }
  ],

@@ -172,7 +172,12 @@ def choose_desktop(found: list[dict]) -> dict:
     for n, c in enumerate(found, start=1):
         state = "has a config" if c["path"].is_file() else "no config yet"
         print(f"  {n}. {c['label']}: {c['path']}  ({state})")
-    answer = ask(f"Which one should rapid-mmm connect? [1-{len(found)}]: ") if interactive() else ""
+    answer = ""
+    if interactive():
+        try:
+            answer = ask(f"Which one should rapid-mmm connect? [1-{len(found)}]: ")
+        except EOFError:            # Windows calls its null device a terminal
+            print()
     if answer.isdigit() and 1 <= int(answer) <= len(found):
         print()
         return found[int(answer) - 1]
@@ -398,12 +403,15 @@ def backup_path(path: Path) -> Path:
 def confirm(question: str, yes: bool, print_only_hint: str) -> bool:
     if yes:
         return True
-    if not interactive():
-        raise UserValueError(
-            what="rapid-mmm connect needs a yes before it changes an app's config, and there is nobody to ask.",
-            why="it was started by another program, not typed in a terminal.",
-            next_step=f"add --yes to make the change shown above, or --print-only to {print_only_hint}.")
-    return ask(f"{question} [y/N]: ").lower() in ("y", "yes")
+    if interactive():
+        try:
+            return ask(f"{question} [y/N]: ").lower() in ("y", "yes")
+        except EOFError:            # Windows calls its null device a terminal
+            print()
+    raise UserValueError(
+        what="rapid-mmm connect needs a yes before it changes an app's config, and there is nobody to ask.",
+        why="it was started by another program, not typed in a terminal.",
+        next_step=f"add --yes to make the change shown above, or --print-only to {print_only_hint}.")
 
 
 def _json(value) -> str:

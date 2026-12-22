@@ -16,6 +16,8 @@ import contextlib
 import io
 import json
 import os
+import subprocess
+import sys
 from datetime import date
 from pathlib import Path, PureWindowsPath
 
@@ -273,6 +275,38 @@ def test_it_asks_and_no_means_nothing_changes(config, monkeypatch):
     monkeypatch.setattr(connect, "ask", lambda q: "y")
     call("connect", "claude-desktop", "--config", config)
     assert "rapid-mmm" in read(config)["mcpServers"]
+
+
+def ended(question):
+    raise EOFError("EOF when reading a line")
+
+
+def test_a_script_with_no_input_is_told_to_add_yes(config, tmp_path):
+    """The real command with the null device as its input. Windows calls
+    that device a terminal, so connect gets as far as its question there."""
+    home = str(tmp_path / "home")
+    env = {**os.environ, "HOME": home, "USERPROFILE": home, "APPDATA": home, "LOCALAPPDATA": home,
+           "PYTHONPATH": str(Path(connect.__file__).resolve().parents[2])}
+    code = ("import sys; from rapid_mmm import commands; from rapid_mmm.cli import connect; "
+            f"connect.server_command = lambda: {SERVER!r}; "
+            f"sys.argv = ['rapid-mmm', 'connect', 'claude-desktop', '--config', {str(config)!r}]; "
+            "sys.exit(commands.rapid_mmm())")
+    before = config.read_bytes()
+    got = subprocess.run([sys.executable, "-c", code], stdin=subprocess.DEVNULL, capture_output=True,
+                         text=True, encoding="utf-8", errors="replace", env=env, timeout=60)
+    said = got.stdout + got.stderr
+    assert got.returncode == 1
+    assert "This is a bug" not in said and "What happened:" in said and "add --yes" in said, said
+    assert config.read_bytes() == before and list(config.parent.iterdir()) == [config]
+
+
+def test_an_input_that_ends_at_the_question_is_nobody_to_ask(config, monkeypatch):
+    monkeypatch.setattr(connect, "interactive", lambda: True)
+    monkeypatch.setattr(connect, "ask", ended)
+    before = config.read_bytes()
+    e = refusal("connect", "claude-desktop", "--config", config)
+    assert "nobody to ask" in e.what and "--yes" in e.next_step and "--print-only" in e.next_step
+    assert config.read_bytes() == before and list(config.parent.iterdir()) == [config]
 
 
 def test_with_nobody_to_ask_it_changes_nothing_and_says_how(config):
@@ -603,6 +637,15 @@ def test_an_answer_that_names_neither_changes_nothing(windows, monkeypatch):
     monkeypatch.setattr(connect, "ask", lambda q: "both")
     e = refusal("connect", "claude-desktop")
     assert "--config" in e.message
+    assert read(windows["regular"]) == OTHERS and read(windows["store"]) == OTHERS
+
+
+def test_an_input_that_ends_at_which_one_changes_nothing(windows, monkeypatch):
+    install(windows, "regular", "store", config=OTHERS)
+    monkeypatch.setattr(connect, "interactive", lambda: True)
+    monkeypatch.setattr(connect, "ask", ended)
+    e = refusal("connect", "claude-desktop")
+    assert "wasn't told which" in e.what and f'--config "{windows["store"]}"' in e.next_step
     assert read(windows["regular"]) == OTHERS and read(windows["store"]) == OTHERS
 
 

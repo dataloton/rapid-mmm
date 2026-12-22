@@ -24,6 +24,10 @@ have the details. All data in the repo is synthetic.
   fit command. R and its Robyn package are checked, not installed
   ([commands.md](docs/commands.md#setup)).
 
+### Fixed
+
+- **`rapid-mmm connect` and `rapid-mmm init` run by a script with no input on Windows** say which flags to give (`--yes`, `--print-only` or `--config` for connect; the column roles for init), instead of reporting a bug in rapid-mmm.
+
 ## [0.12.1.post1] - 2026-12-22
 
 ### Fixed

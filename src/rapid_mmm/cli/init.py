@@ -446,14 +446,20 @@ def main(argv: list[str] | None = None) -> int:
     given = {"date": a.date, "outcome": a.outcome, "geo": a.geo, "population": a.population,
              "channels": a.channels, "controls": a.controls}
     if not (a.date and a.outcome and a.channels):
-        if not interactive():
+        asked = None
+        if interactive():
+            try:
+                asked = ask_roles(columns, given)
+            except EOFError:        # Windows calls its null device a terminal
+                print()
+        if asked is None:
             raise UserValueError(
                 what="rapid-mmm init wasn't told which columns are the date, the outcome and the media spend.",
                 why="it asks for them in a terminal, and this isn't one (the command was started by another program).",
                 next_step=("give them as flags, e.g. rapid-mmm init "
                            f"{_q(csv_path)} --date DATE --outcome OUTCOME --channels SPEND1 SPEND2 "
                            f"[--geo REGION] [--controls C1 C2]. Columns in the file: {', '.join(columns)}."))
-        given = ask_roles(columns, given)
+        given = asked
     roles = check_roles(csv_path, columns, given)
     # Before anything is written: numbers stored as text ("1,234.50") are
     # refused with the column and the first bad value, never converted.

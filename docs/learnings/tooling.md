@@ -1296,3 +1296,36 @@ What I learned writing it:
   `KeyError: 'lift'` once the registry holds a planned test with no lift
   yet (`grading.experiment_component`). The script grades before
   registering a test, and the fix is left to the work on grading.
+
+## An installed package can still fail to import
+
+ArviZ 1.4 (released 2026-12-21) moved `compute_ecdf` out of
+`arviz_stats.ecdf_utils`, and PyMC-Marketing 1.6 imports it from there.
+An install that picked up ArviZ 1.4 had every package's metadata in
+place, so `doctor` called the `pymc` extra "ready" while
+`import pymc_marketing` raised `ImportError: cannot import name
+'compute_ecdf'`. Metadata says what is installed, not that it imports.
+
+- `doctor` now imports each installed engine listed in `doctor.IMPORTS`
+  (only PyMC-Marketing so far) in a child process. A child process keeps a
+  broken or slow import out of doctor's own process. On this laptop the
+  import took 12 s, so doctor prints "Checking PyMC-Marketing…" first.
+- The error's last line decides the message. "cannot import name
+  'compute_ecdf'" is put down to ArviZ 1.4, with the installed ArviZ
+  version and the reinstall that brings `arviz<1.4` (the `pymc` extra pins
+  it). Any other failure shows its last line and a plain reinstall. Both
+  are numbered fixes.
+- The import stops after 60 seconds (`doctor.IMPORT_TIMEOUT`). A timeout
+  is "installed, but couldn't check that it imports", with the import
+  command to run by hand. It is never "ready" and never a fix, since
+  nothing is known to be wrong.
+- The test suite replaces the import with one that succeeds (an autouse
+  fixture), as it does for R. The tests for the ArviZ message and the
+  timeout each failed before the change.
+
+Upgrades on Windows fail differently. While an AI app is open, its
+rapid-mmm server runs from the same install, and Windows won't replace a
+program file that another process has open, so `pip` or `uv` stops with
+"Access is denied". Doctor can't see an upgrade's output, so on Windows
+it prints the upgrade command with that explanation beside it: quit the
+app, wait 5 seconds, then run it again.

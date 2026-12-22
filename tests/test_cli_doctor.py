@@ -30,6 +30,7 @@ def _default_models(monkeypatch):
 
 
 REAL_R_CHECK = doctor._r_for_robyn      # the fixture below replaces it in every test
+REAL_IMPORT_CHECK = doctor._import_error   # likewise
 
 
 @pytest.fixture(autouse=True)
@@ -37,6 +38,13 @@ def _no_r(monkeypatch):
     """doctor asks R for Robyn's version, which takes seconds: these tests
     say R isn't there, except the one that tests that line."""
     monkeypatch.setattr(doctor, "_r_for_robyn", lambda: {"rscript": None, "fix": "install R"})
+
+
+@pytest.fixture(autouse=True)
+def _no_engine_imports(monkeypatch):
+    """doctor imports an installed engine in a child process, which takes
+    seconds: these tests say every import works, except the ones that test it."""
+    monkeypatch.setattr(doctor, "_import_error", lambda module: None)
 
 
 def run(capsys, *argv) -> tuple[int, str]:
@@ -159,6 +167,61 @@ def test_an_engine_this_computer_cant_run_says_why_and_what_to_do(capsys, monkey
     assert errors.install_command("meridian") not in out   # installing again wouldn't help
     states = {e["extra"]: e["state"] for e in doctor.gather()["extras"]}
     assert states["meridian"] == "unavailable"
+
+
+COMPUTE_ECDF = ("ImportError: cannot import name 'compute_ecdf' from 'arviz_stats.ecdf_utils' "
+                "(C:\\env\\Lib\\site-packages\\arviz_stats\\ecdf_utils.py)")
+
+
+def test_pymc_marketing_broken_by_arviz_14_names_the_cause_and_the_fix(capsys, monkeypatch):
+    # PyMC-Marketing 1.6 imports compute_ecdf, which ArviZ 1.4 moved (2026-12-21).
+    fake_extras(monkeypatch, installed=["pymc"])
+    monkeypatch.setattr(doctor, "_import_error", lambda module: COMPUTE_ECDF if module == "pymc_marketing"
+                        else None)
+    code, out = run(capsys, "doctor")
+    assert code == 0                                   # an engine never stops the core
+    assert "PyMC-Marketing [pymc]: installed, but it doesn't import" in out
+    assert "PyMC-Marketing [pymc]: ready" not in out
+    assert "ArviZ 1.4" in out and "compute_ecdf" in out
+    fix = f"reinstall it, which brings arviz<1.4: {errors.install_command('pymc')}"
+    assert fix in [line.strip() for line in out.splitlines()]
+    assert any(line.strip().endswith(fix) for line in out.splitlines()
+               if line.strip()[:1].isdigit())          # and it is in the numbered fixes
+    states = {e["extra"]: e["state"] for e in doctor.gather()["extras"]}
+    assert states["pymc"] == "broken"
+
+
+def test_a_pymc_marketing_import_that_takes_too_long_is_not_checked(capsys, monkeypatch):
+    fake_extras(monkeypatch, installed=["pymc"])
+    monkeypatch.setattr(doctor, "_import_error", REAL_IMPORT_CHECK)
+    asked = {}
+
+    def slow(command, **kwargs):
+        asked["timeout"] = kwargs.get("timeout")
+        raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+    monkeypatch.setattr(doctor.subprocess, "run", slow)
+    code, out = run(capsys, "doctor")
+    assert code == 0
+    assert asked["timeout"] == 60
+    lines = [line.strip() for line in out.splitlines()]
+    assert lines.index("Checking PyMC-Marketing…") < lines.index("Engines (each fits models; reading models needs none of them)")
+    assert "PyMC-Marketing [pymc]: installed, but couldn't check that it imports" in out
+    by_hand = f"run the import by hand to see whether it works: {errors.program(sys.executable)} -c \"import pymc_marketing\""
+    assert by_hand in lines
+    assert "doesn't import" not in out and "PyMC-Marketing [pymc]: ready" not in out
+    states = {e["extra"]: e["state"] for e in doctor.gather()["extras"]}
+    assert states["pymc"] == "unchecked"
+
+
+def test_upgrade_on_windows_says_the_ai_app_holds_the_files(capsys, monkeypatch):
+    advice = ('if it stops with "Access is denied", the AI app\'s rapid-mmm server is holding '
+              "the files: quit the app, wait 5 seconds, then run it again")
+    monkeypatch.setattr(errors, "this_platform", lambda: "win32")
+    lines = [line.strip() for line in run(capsys, "doctor")[1].splitlines()]
+    assert f"to upgrade: {doctor._upgrade_command(errors.install_mode())}" in lines
+    assert advice in lines
+    monkeypatch.setattr(errors, "this_platform", lambda: "linux")
+    assert advice not in [line.strip() for line in run(capsys, "doctor")[1].splitlines()]
 
 
 def test_without_installed_metadata_doctor_looks_for_the_packages(monkeypatch):

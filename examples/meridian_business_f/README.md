@@ -1,5 +1,7 @@
 # Meridian 2.2 and 2.3 on business F (Colab)
 
+**Experimental: this notebook hasn't been run end to end yet. Results and fixes will follow in 0.12.2.**
+
 For 0.12.2. [`meridian_business_f.ipynb`](meridian_business_f.ipynb) fits Google Meridian on
 business F twice, with Meridian 2.2.2 and with the latest 2.3. It exports each fit with
 rapid-mmm's Meridian exporter (`rapid_mmm.meridian_export`, unchanged), so Meridian can sit
@@ -147,4 +149,6 @@ The fit doesn't add itself to `models.json`. Add `meridian_fit` by hand once it'
   - Media and controls are still scaled over all 156 weeks.
   - Meridian 2.3's export isn't validated.
 
-  When the results come back, these go to `docs/DECISIONS.md` with the fit.
+  When the results come back, these go to `docs/DECISIONS.md` with the fit. The scaling fix's
+  route is recorded there already
+  ([DECISIONS](../../docs/DECISIONS.md#meridians-holdout-train-only-kpi-scaling-by-a-patch-not-a-forecast-fit-2026-12-22)).

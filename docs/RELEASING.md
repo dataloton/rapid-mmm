@@ -61,12 +61,15 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   replaces "Unreleased".
 - [ ] **Bump the version** in one commit, with the Edit tool: `version`
   in `pyproject.toml`, `__version__` in `src/rapid_mmm/__init__.py`,
-  `version` and `date-released` in `CITATION.cff`, the issue
-  templates' version placeholders, and the CHANGELOG heading, from
-  `## [X.Y.Z] - Unreleased` to `## [X.Y.Z] - YYYY-MM-DD` (the day I
-  tag), with a new empty `## [Unreleased]` above it. They must match;
-  `tests/test_version.py` fails when the latest dated CHANGELOG heading
-  and the three version fields differ (v0.11.0 was tagged at 0.10.1).
+  `version` and `date-released` in `CITATION.cff`, both versions in
+  `server.json` (`version` and `packages[0].version`, the MCP Registry
+  entry), the issue templates' version placeholders, and the CHANGELOG
+  heading, from `## [X.Y.Z] - Unreleased` to `## [X.Y.Z] - YYYY-MM-DD`
+  (the day I tag), with a new empty `## [Unreleased]` above it. A post
+  release is `X.Y.Z.postN`. They must match; `tests/test_version.py`
+  fails when the latest dated CHANGELOG heading and the three version
+  fields differ (v0.11.0 was tagged at 0.10.1), and when `server.json`
+  names another version.
   In the same commit, set the tag in `pyproject.toml`'s README
   substitutions to `v` + the new version: the PyPI page's images and
   links point at the release's tag, and `tests/test_packaging.py` fails
@@ -77,6 +80,7 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 
   ```powershell
   Select-String -Path pyproject.toml, src\rapid_mmm\__init__.py, CITATION.cff -Pattern '^(version|__version__)( =|:)'
+  Select-String -Path server.json -Pattern '"version":'
   Select-String -Path CHANGELOG.md -Pattern '^## \[' | Select-Object -First 2
   ```
 - [ ] `docs/LEARNINGS.md` has a line for every fix, root cause and
@@ -381,6 +385,39 @@ pushes, merges, tags or publishes. `$gh` is set as in section 5, and
    step waits for my approval in the `pypi` environment; approve it only
    once every earlier job is green. The workflow must be in the tagged
    commit, or that release doesn't publish.
-8. [ ] **After the release:** update anything outside the repo that
+8. [ ] **Publish to the official MCP Registry** once the version is on
+   PyPI: the registry checks the PyPI package, whose description must
+   carry the README's `mcp-name` line. Install `mcp-publisher` once
+   ([adoption checklist](design/adoption_checklist.md#3-official-mcp-registry),
+   step 1), then from the repository root at the tag:
+
+   ```powershell
+   $v = "X.Y.Z"
+   (Invoke-RestMethod "https://pypi.org/pypi/rapid-mmm/$v/json").info.description -split "`n" | Select-String -SimpleMatch "mcp-name: io.github.dataloton/rapid-mmm" | Measure-Object | Select-Object -ExpandProperty Count
+   ```
+
+   It must print 1. Then:
+
+   ```powershell
+   mcp-publisher validate
+   ```
+
+   ```powershell
+   mcp-publisher login github
+   ```
+
+   ```powershell
+   mcp-publisher publish
+   ```
+
+   ```powershell
+   curl.exe "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.dataloton/rapid-mmm"
+   ```
+
+   The lookup must list version X.Y.Z. "Registry validation failed for
+   package" means PyPI's README lacks the `mcp-name` line; "You do not
+   have permission" means the name doesn't start with the logged-in
+   account's namespace.
+9. [ ] **After the release:** update anything outside the repo that
    names the version or the project (directory listings), and note it
    in STATUS.md.

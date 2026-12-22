@@ -178,6 +178,9 @@ for Meridian, and one for CausalPy. `analyze_experiment` reaches
 CausalPy in its own environment through `RAPID_MMM_CAUSALPY_PYTHON`
 ([tools.md](tools.md#analyze_experiment)).
 
+`rapid-mmm setup <engine>` makes such an environment for one engine and
+checks that the engine imports ([commands.md](commands.md#setup)).
+
 Meridian needs a CPU with AVX2, so its environment may be on another
 machine.
 
@@ -188,6 +191,11 @@ and hb on your own data: two Python environments plus R, about thirteen
 commands, and four config files written by hand. Since v0.12 the
 exports add themselves to `models.json` (step 6), and a config generator
 (`rapid-mmm init`) removes the hand-written configs.
+
+`rapid-mmm setup meridian`, `setup hb`, `setup robyn` and `setup pymc`
+can replace steps 1 and 2: each makes one environment, named after its
+engine, and prints the full path of its fit command. The commands in step
+5 then start from those paths.
 
 On Windows, in PowerShell (on macOS or Linux use `python3.13 -m venv`
 and `.venv-…/bin/` instead of `py -3.13` and `.venv-…\Scripts\`):

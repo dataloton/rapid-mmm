@@ -33,6 +33,8 @@ SUBCOMMANDS: dict[str, Sub] = {
     "start": Sub("cli.sample", "main_start", None,
                  "a first look: this computer, the sample models, and what to do next"),
     "doctor": Sub("cli.doctor", "main", None, "what's installed, what works here, and what to fix"),
+    "setup": Sub("cli.engine_setup", "main", None,
+                 "one engine in its own environment: installed, then checked that it imports"),
     "sample": Sub("cli.sample", "main", None,
                   "the sample's four engines compared and graded, with no fitting"),
     "init": Sub("cli.init", "main", None,

@@ -44,7 +44,7 @@ def _no_r(monkeypatch):
 def _no_engine_imports(monkeypatch):
     """doctor imports an installed engine in a child process, which takes
     seconds: these tests say every import works, except the ones that test it."""
-    monkeypatch.setattr(doctor, "_import_error", lambda module: None)
+    monkeypatch.setattr(doctor, "_import_error", lambda module, timeout: None)
 
 
 def run(capsys, *argv) -> tuple[int, str]:
@@ -176,8 +176,8 @@ COMPUTE_ECDF = ("ImportError: cannot import name 'compute_ecdf' from 'arviz_stat
 def test_pymc_marketing_broken_by_arviz_14_names_the_cause_and_the_fix(capsys, monkeypatch):
     # PyMC-Marketing 1.6 imports compute_ecdf, which ArviZ 1.4 moved (2026-12-21).
     fake_extras(monkeypatch, installed=["pymc"])
-    monkeypatch.setattr(doctor, "_import_error", lambda module: COMPUTE_ECDF if module == "pymc_marketing"
-                        else None)
+    monkeypatch.setattr(doctor, "_import_error", lambda module, timeout: COMPUTE_ECDF
+                        if module == "pymc_marketing" else None)
     code, out = run(capsys, "doctor")
     assert code == 0                                   # an engine never stops the core
     assert "PyMC-Marketing [pymc]: installed, but it doesn't import" in out
@@ -212,6 +212,20 @@ def test_a_pymc_marketing_import_that_takes_too_long_is_not_checked(capsys, monk
     assert "doesn't import" not in out and "PyMC-Marketing [pymc]: ready" not in out
     states = {e["extra"]: e["state"] for e in doctor.gather()["extras"]}
     assert states["pymc"] == "unchecked"
+
+
+@pytest.mark.parametrize("engine", doctor.ENGINES)
+def test_engine_check_tries_any_engines_import_with_the_wait_it_is_given(monkeypatch, engine):
+    """rapid-mmm setup's check. doctor itself imports only PyMC-Marketing."""
+    fake_extras(monkeypatch, installed=doctor.ENGINES)
+    tried = []
+    monkeypatch.setattr(doctor, "_import_error", lambda module, timeout: tried.append((module, timeout)))
+    row = doctor.engine_check(engine, 300)
+    assert tried == [(doctor.ENGINE_IMPORTS[engine], 300)]
+    assert (row["extra"], row["state"], row["version"]) == (engine, "ready", __version__)
+    tried.clear()
+    doctor.gather()
+    assert tried == [("pymc_marketing", doctor.IMPORT_TIMEOUT)]
 
 
 HELD = ('if it stops with "Access is denied" or "being used by another process", the AI app\'s '

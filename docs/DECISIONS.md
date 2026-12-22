@@ -1302,6 +1302,13 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Not yet true:** the notebook hasn't been run end to end. Only the KPI's scaling is fixed (media and controls are still scaled over all 156 weeks, which uses no held-out revenue), and the exporter still writes "Not a clean holdout" on a fixed fit, so grading can't tell it from a leaky one; both are 0.12.2 items.
 - **Where:** `examples/meridian_business_f/fit_meridian_f.py`, [its README](../examples/meridian_business_f/README.md#the-train-only-kpi-scaling-fix).
 
+### `rapid-mmm setup` gives each engine its own environment (2026-12-22)
+- **Decision:** 2026-12-22: `rapid-mmm setup <engine>` makes `.venv-<engine>` in the current folder (or `--env PATH`), installs the running version there with the installer rapid-mmm came by (uv, or venv and pip), and runs doctor's check of that engine with the new environment's Python, waiting up to 300 seconds. It asks first, changes only environments that hold its marker file, and never changes the rapid-mmm that runs it.
+- **Why:** on Windows an install over a running rapid-mmm can leave it without its packages, and a plain retry can report success ([measured](learnings/tooling.md#an-installed-package-can-still-fail-to-import)). PyMC-Marketing and Meridian can't share an environment anyway.
+- **Rejected:** adding the extra to the running install (`uv tool install`), for that reason; installing R's Robyn package, which stays with the user; repairing or deleting an environment setup didn't make; reinstalling a working environment to match the version, which setup reports with the update command instead.
+- **Not yet true:** Meridian's setup hasn't been run for real (this laptop's CPU lacks AVX2), nor any engine's on macOS or Linux.
+- **Where:** `cli/engine_setup.py`, `cli/doctor.engine_check`, [commands.md](commands.md#setup).
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.

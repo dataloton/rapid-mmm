@@ -1,0 +1,6 @@
+# The Colab run's files that aren't committed: the transfer zips, the fit logs
+# and package lists (they hold Colab paths), meridian_weekly.csv (rebuilt from
+# data/business_f/weekly.csv by the derivation note's step), and the 2.3 and
+# optional fits. The 2.2 fit goes to data/business_f/meridian_fit/ and is committed.
+outputs/
+*.zip

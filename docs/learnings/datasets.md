@@ -280,3 +280,16 @@ change, not a relabelling.
 A test about the default sample now reads its names and count from its
 `models.json`, and a test that uses another sample's data sets
 `MMM_DATA_DIR` to it.
+
+## A shared prior isn't a shared cause until a refit says so
+
+0.12.0 said business F's online video is low in both models because both
+configs give it the same short-carryover prior. I wrote that from the
+configs, without a refit. The diagnosis
+([business_f.md](../datasets/business_f.md#why-online-video-is-low-corrected-2026-12-21))
+showed that the data had moved both models' carryover to 0.29, close to the
+true 0.35. Centring the carryover prior on the truth closed under a tenth of
+the gap, and centring the ROI prior on it closed none. Before naming a prior
+as the cause of a bias: compare the fitted value with the prior and with the
+truth, then refit once with the prior centred on the truth. Diagnostic only,
+never shipped.

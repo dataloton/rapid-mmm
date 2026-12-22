@@ -320,9 +320,9 @@ graded B, and every answer says it is about sample data. Ask:
 - *"Design a test for TV."*
 - *"How far can I trust these models?"* (`grade_models`)
 
-Agreement isn't proof. Online video is likely understated in both
-models: they share the same assumption of short carryover for it, which
-a geo test on online video would show.
+Agreement isn't proof. Online video is understated by 11–15% in both
+models, most likely in how each fits the shape of its response curve,
+and their agreement can't show it; a geo test on online video would.
 
 Two other samples are packaged. Business C, the messy-data example, has
 Meridian, PyMC-Marketing, Robyn and hb models that disagree, each "Usable

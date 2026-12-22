@@ -1,5 +1,7 @@
 # Rapid MMM
 
+<!-- mcp-name: io.github.dataloton/rapid-mmm -->
+
 [![tests](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml/badge.svg)](https://github.com/dataloton/rapid-mmm/actions/workflows/tests.yml)
 ![Python 3.12 | 3.13 | 3.14 | 3.15](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14%20%7C%203.15-0F5E63)
 [![License: MIT](https://img.shields.io/badge/license-MIT-1F2A44)](LICENSE)

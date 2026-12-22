@@ -6,6 +6,7 @@ dashboard pages said "Built with rapid-mmm 0.10.1". The version is set in
 three files by hand (docs/RELEASING.md, section 2); this test catches a
 release that dates the CHANGELOG but forgets one of them.
 """
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -40,6 +41,36 @@ def test_package_version_matches_the_latest_released_changelog_section():
     wrong = {k: v for k, v in versions().items() if v != released}
     assert not wrong, (f"CHANGELOG's latest release is {released}, but {wrong}; "
                        "bump them together (docs/RELEASING.md, section 2)")
+
+
+def server_json_versions(server: dict) -> dict[str, str]:
+    """Every version in the MCP Registry's server.json: the server's own and
+    each package's."""
+    found = {"server.json version": server.get("version", "missing")}
+    for i, pkg in enumerate(server.get("packages") or []):
+        found[f"server.json packages[{i}].version"] = pkg.get("version", "missing")
+    return found
+
+
+def test_server_json_names_the_package_version():
+    """The registry entry points at a PyPI release by version, so a release
+    whose bump forgets server.json would list the previous release
+    (docs/design/adoption_checklist.md, section 3)."""
+    server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    found = server_json_versions(server)
+    assert len(found) >= 2, f"server.json lists no package: {found}"
+    wrong = {k: v for k, v in found.items() if v != rapid_mmm.__version__}
+    assert not wrong, (f"rapid_mmm.__version__ is {rapid_mmm.__version__}, but {wrong}; "
+                       "the release's version bump updates server.json too "
+                       "(docs/design/adoption_checklist.md, section 3)")
+
+
+def test_server_json_versions_reads_every_package():
+    server = {"version": "1.0.0",
+              "packages": [{"version": "1.0.0"}, {"version": "0.9.0"}]}
+    assert server_json_versions(server) == {"server.json version": "1.0.0",
+                                            "server.json packages[0].version": "1.0.0",
+                                            "server.json packages[1].version": "0.9.0"}
 
 
 def test_latest_released_skips_unreleased_headings():

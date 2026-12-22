@@ -160,6 +160,7 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **The HTML report's slides were cut off on a phone.** Each slide now scales to the screen's width with its layout unchanged, and under 600 px a line above the slides says to turn the phone sideways or pinch to zoom (never in print). A table row with a grade badge is now tall enough for its text, which spilled below the last row on business E's TV grade page.
 - **Carried the 0.12.0.post1 pins to main:** `arviz<1.4` and
   `arviz-stats<1.4` in the `pymc` and `hb` extras, `google-meridian<2.3`
   in the `meridian` extra.

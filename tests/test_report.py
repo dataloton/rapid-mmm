@@ -937,6 +937,82 @@ def test_no_table_text_on_a_business_slide_is_below_13px(reports, name, monkeypa
         assert [s.kind for _, s, *_ in tables] == ["scenarios"], name
 
 
+def _table_spills(report, monkeypatch):
+    """(tables drawn, grade pages among them, [(kicker, text)] for every text
+    that ends below its own row's line), read from the laid-out page. A table
+    draws each row's texts and then the line under them, so a text's row ends
+    at the next line drawn."""
+    from rapid_mmm.report import draw, draw_appendix
+    drawn, orig = [], draw_appendix.table
+
+    def spy(c, *a, **k):
+        n0 = len(c.prims)
+        y = orig(c, *a, **k)
+        drawn.append(c.prims[n0:])
+        return y
+    monkeypatch.setattr(draw_appendix, "table", spy)
+    tables, grade_pages, spills = 0, 0, []
+    for s in report.slides:
+        drawn.clear()
+        draw.lay_out(s)
+        tables += len(drawn)
+        grade_pages += s.kicker.endswith("THE GRADE")
+        for prims in drawn:
+            waiting = []
+            for p in prims:
+                if p["t"] == "text":
+                    waiting.append(p)
+                elif p["t"] == "line":
+                    spills += [(s.kicker, t["s"]) for t in waiting if t["y"] + t["size"] * 0.2 > p["y1"]]
+                    waiting = []
+            assert not waiting, (s.kicker, "texts with no line under their row")
+    return tables, grade_pages, spills
+
+
+@pytest.mark.parametrize("name", list(RUNS))
+def test_no_table_text_spills_below_its_row(reports, name, monkeypatch):
+    """v0.12.1: a row's height was measured without the room its grade chip
+    takes, so on business E's TV grade page the last word of "No test yet: the
+    test may have measured more" was drawn below the row's line. Checked on
+    every table, the grade pages included."""
+    tables, grade_pages, spills = _table_spills(reports[name], monkeypatch)
+    assert tables, name
+    if name in ("business_c", "business_d", "business_e"):      # the graded runs
+        assert grade_pages, name
+    assert not spills, (name, spills)
+
+
+def test_the_html_scales_to_the_screen(reports):
+    """v0.12.1: slides were a fixed 1600 px, so a phone cut them off. The page
+    needs the viewport tag, a slide as wide as the screen up to its designed
+    size, and a drawing that scales with it; zoom stays on, and print keeps
+    the designed size."""
+    html = render_html(reports["sample_a"])
+    assert '<meta name="viewport" content="width=device-width, initial-scale=1">' in html
+    screen, print_rules = html.split("</style>")[0].split("@media print{")
+    slide = re.search(r"^\.slide\{([^}]*)\}", screen, re.M).group(1).split(";")
+    assert "width:100%" in slide and "max-width:1600px" in slide, slide
+    assert not [r for r in slide if r.startswith("height:")], slide
+    svg = re.search(r"^\.slide svg\{([^}]*)\}", screen, re.M).group(1).split(";")
+    assert "width:100%" in svg and "height:auto" in svg, svg
+    assert ".slide{width:1600px;height:900px;" in print_rules
+    assert ".slide svg{width:1600px;height:900px}" in print_rules
+
+
+def test_the_phone_line_shows_only_on_a_narrow_screen(reports):
+    """One line above the slides, hidden by default, shown on screens under
+    600 px and never in print."""
+    html = render_html(reports["sample_a"])
+    line = "Turn your phone sideways or pinch to zoom. The dashboard has a phone layout."
+    css, body = html.split("</style>")
+    assert body.count(line) == 1 and body.index(line) < body.index('<section class="slide"')
+    assert f'<p class="phone">{line}</p>' in body
+    screen, print_rules = css.split("@media print{")
+    assert re.search(r"^\.phone\{display:none\}", screen, re.M)
+    assert re.search(r"^@media screen and \(max-width:599\.98px\)\{\.phone\{display:block;", screen, re.M)
+    assert ".phone{display:none}" in print_rules
+
+
 @pytest.mark.parametrize("name", list(RUNS))
 def test_no_svg_shape_has_a_negative_size(reports, name):
     """A negative width or height draws nothing (browsers reject it), so a

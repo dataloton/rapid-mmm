@@ -1275,6 +1275,12 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Rejected:** retuning online video's priors on F (it would fit the answer key); calling the cause identified (it isn't, for hb).
 - **Where:** [business_f.md](datasets/business_f.md#why-online-video-is-low-corrected-2026-12-21), CHANGELOG Unreleased "Corrected", README. The sample note in `server.py` still names the shared short-carryover assumption; changing it is a code change, left for its own PR.
 
+### Two promises move from 0.12 to 0.13 (2026-12-21)
+- **Decision:** 2026-12-21: the hidden-demand check and the PyMC-Marketing reparameterization move from 0.12 to 0.13 (0.12.0 shipped without them).
+- **Why:** v0.12 was about installing and starting, and its analytical items moved to v0.13 ([v0.12 plan](fitting_plans/v0.12_plan.md)). 0.12.0's PyMC-Marketing exporter still fits the library's own `LogisticSaturation`.
+- **Kept as written:** the 2026-12-11 entry on planted checks still says "a reparameterization (v0.12)"; this entry replaces that version.
+- **Where:** [validation.md](validation.md#limitations), the two limitations rows.
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.

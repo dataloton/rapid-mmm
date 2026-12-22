@@ -187,6 +187,15 @@ have the details. All data in the repo is synthetic.
   denied.
 - DECISIONS: which checks that can't be done cap a grade, and which are
   notes.
+- Two promises in [validation.md](docs/validation.md) move from 0.12 to
+  0.13: the check for search that follows unmeasured demand, and
+  PyMC-Marketing's reparameterized curve (a dated DECISIONS entry). A new
+  [adoption checklist](docs/design/adoption_checklist.md) lists the
+  GitHub topic, awesome-list entries and MCP registries to submit to by
+  hand, each checked against its page on 2026-12-21. For the official
+  MCP Registry, the README carries the `mcp-name` line and a
+  `server.json` at the root starts the server as `rapid-mmm server`;
+  `tests/test_version.py` holds its versions to the package's.
 
 ### Corrected
 

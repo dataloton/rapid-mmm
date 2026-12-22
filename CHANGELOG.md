@@ -16,6 +16,8 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **`rapid-mmm doctor` explains two install failures:** a PyMC-Marketing that won't import with "cannot import name 'compute_ecdf'" is put down to ArviZ 1.4, with the reinstall that brings `arviz<1.4` (an import that takes over 60 seconds is reported as not checked, with the import to run by hand); on Windows it shows the upgrade command and says an "Access is denied" from it means the AI app's rapid-mmm server is holding the files (quit the app, wait 5 seconds, retry). The MCP SDK floor is now `mcp>=2.4`, and the tests workflow can be started by hand (`workflow_dispatch`).
+
 - **A/A-style placebo checks.**
   - **Before a geo test:** `design_experiment` proposes running every group unchanged for 2 weeks, or 4 (recommended) when the design has a weak point. The aim is to catch tracking, region set-up or data-feed problems before spend changes. The planned test starts after those weeks. `analyze_experiment(aa="read")` checks them against past weeks at the same length and stores `aa_check` (passed, failed or skipped) on the test's record. Nothing calibrates or grades on it.
   - **An early read says it is one:** a test read over fewer weeks than designed starts with the weeks read, the weeks designed, the design's assurance and the read's own interval.

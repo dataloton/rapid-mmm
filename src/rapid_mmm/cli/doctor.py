@@ -9,7 +9,10 @@ It reports, each with the exact command for any gap:
 - whether the `rapid-mmm` command is on PATH, with its full path either way;
 - each engine and extra: ready, not installed (with the install command for
   this installation), or one this Python or CPU can't run (with the reason
-  and the way round it), plus R for Robyn;
+  and the way round it), or installed but failing to import (PyMC-Marketing
+  under ArviZ 1.4, with the reinstall that fixes it), plus R for Robyn;
+- the upgrade command, and on Windows what an "Access is denied" from it
+  means (the AI app's server is holding the files);
 - where the models come from, and whether they load;
 - rapid-mmm's user folder and the experiment registry, and whether they
   can be written to.
@@ -18,8 +21,9 @@ A gap never stops it. The exit status is 1 only when the core can't work:
 an unsupported Python, models that don't load, or a user folder that can't
 be written to.
 
-`gather()` collects the facts (no printing), `render()` turns them into
-text, so both can be tested.
+`gather()` collects the facts, `render()` turns them into text, so both
+can be tested. gather prints one line, "Checking PyMC-Marketing…", before
+the import it times out after IMPORT_TIMEOUT seconds; nothing else.
 
 Standard library only.
 """
@@ -49,6 +53,17 @@ FIRST_STEPS = ("report", "diagnose")
 R_DOWNLOAD = "https://www.r-project.org/"
 ROUTES = {"uv-tool": "as a uv tool (uv tool install)", "pipx": "as a pipx app",
           "uv": "with uv pip", "pip": "with pip"}
+# An engine that is installed is imported in a child process (seconds, so
+# not in this one): an installed package can still fail to import.
+IMPORTS = {"pymc": "pymc_marketing"}
+IMPORT_TIMEOUT = 60                       # seconds; a longer import is reported as not checked
+# ArviZ 1.4 (2026-12-21) moved compute_ecdf, which PyMC-Marketing 1.6
+# imports; the pymc extra pins arviz<1.4, so reinstalling it brings it back.
+ARVIZ_14 = "cannot import name 'compute_ecdf'"
+# Windows won't replace a program file another process has open, and the AI
+# app's rapid-mmm server runs from this install while the app is open.
+ACCESS_DENIED = ('if it stops with "Access is denied", the AI app\'s rapid-mmm server is holding '
+                 "the files: quit the app, wait 5 seconds, then run it again")
 
 
 # ---------------------------------------------------------------- the facts
@@ -159,10 +174,57 @@ def _extras() -> list[dict]:
             modules = [m for m, e in errors.MODULE_EXTRAS.items() if e == extra]
             row.update(state="ready" if modules and all(map(_found, modules)) else "missing",
                        guessed=True)
+        if row["state"] == "ready" and extra in IMPORTS:
+            # The one line doctor prints while it gathers: the import takes seconds.
+            print(f"Checking {ENGINE_NAMES.get(extra, purpose)}…", flush=True)
+            try:
+                failed = _import_error(IMPORTS[extra])
+            except subprocess.TimeoutExpired:
+                row.update(_unchecked(IMPORTS[extra]))
+            else:
+                if failed:
+                    row.update(_broken(extra, failed))
         if row["state"] == "missing":
             row["fix"] = errors.install_command(extra)
         out.append(row)
     return out
+
+
+def _import_error(module: str) -> str | None:
+    """The last line of the error from importing `module` in this Python, or
+    None if it imports. Raises subprocess.TimeoutExpired after IMPORT_TIMEOUT."""
+    try:
+        got = subprocess.run([sys.executable, "-c", f"import {module}"],
+                             capture_output=True, text=True, timeout=IMPORT_TIMEOUT)
+    except OSError as exc:
+        return f"couldn't start {sys.executable}: {exc}"
+    if got.returncode == 0:
+        return None
+    lines = [line for line in (got.stderr or "").splitlines() if line.strip()]
+    return lines[-1].strip() if lines else f"exit status {got.returncode}"
+
+
+def _unchecked(module: str) -> dict:
+    """An installed extra whose import didn't finish in time: not known to work or to fail."""
+    return {"state": "unchecked",
+            "reason": f"importing {module} took more than {IMPORT_TIMEOUT} seconds, so doctor stopped waiting",
+            "fix": ("run the import by hand to see whether it works: "
+                    f'{errors.program(sys.executable)} -c "import {module}"')}
+
+
+def _broken(extra: str, error: str) -> dict:
+    """An installed extra that doesn't import: why, and what to do."""
+    if ARVIZ_14 in error:
+        try:
+            have = f"ArviZ {metadata.version('arviz')} is installed. "
+        except metadata.PackageNotFoundError:
+            have = ""
+        return {"state": "broken",
+                "reason": (f"{have}ArviZ 1.4 moved compute_ecdf, which PyMC-Marketing imports "
+                           f"({error})"),
+                "fix": f"reinstall it, which brings arviz<1.4: {errors.install_command(extra)}"}
+    return {"state": "broken", "reason": error,
+            "fix": f"reinstall it: {errors.install_command(extra)}"}
 
 
 def _r_for_robyn() -> dict:
@@ -344,6 +406,10 @@ def render(facts: dict) -> tuple[str, list[str]]:
         out.append(_line("ok", f"the rapid-mmm command: {cmd['path']} (on PATH)"))
         if cmd.get("other"):
             out.append(_indent(f"note: typing rapid-mmm runs another copy first, {cmd['other']}"))
+    if ins["installed"]:
+        out.append(_line("", f"to upgrade: {_upgrade_command(ins['mode'])}"))
+        if errors.this_platform() == "win32":
+            out.append(_indent(ACCESS_DENIED))
 
     to_add: list[str] = []
 
@@ -357,6 +423,15 @@ def render(facts: dict) -> tuple[str, list[str]]:
                 out.append(_line("add", f"{label}: not installed"))
                 out.append(_indent(f"install it with: {e['fix']}"))
                 to_add.append(e["extra"])
+            elif e["state"] == "broken":
+                out.append(_line("fix", f"{label}: installed, but it doesn't import"))
+                out.append(_indent(e["reason"]))
+                out.append(_indent(e["fix"]))
+                fixes.append(f"{name} doesn't import: {e['fix']}")
+            elif e["state"] == "unchecked":
+                out.append(_line("note", f"{label}: installed, but couldn't check that it imports"))
+                out.append(_indent(e["reason"]))
+                out.append(_indent(e["fix"]))
             else:
                 out.append(_line("no", f"{label}: can't run here"))
                 out.append(_indent(e["reason"]))
@@ -457,12 +532,15 @@ def brief(facts: dict) -> tuple[str, list[str]]:
     if "fix" in cmd:
         out.append(_line("fix", f"the rapid-mmm command: {cmd['path']} "
                                 f"({'not on PATH' if cmd['exists'] else 'not there'})"))
-    by_state: dict[str, list[str]] = {"ready": [], "missing": [], "unavailable": []}
+    by_state: dict[str, list[str]] = {"ready": [], "missing": [], "unavailable": [], "broken": [],
+                                     "unchecked": []}
     for e in facts["extras"]:
         if e["engine"]:
             by_state[e["state"]].append(ENGINE_NAMES[e["extra"]].split(",")[0])
     words = [f"{label}: {', '.join(names)}" for label, names in (
-        ("ready to fit", by_state["ready"]), ("not installed", by_state["missing"]),
+        ("ready to fit", by_state["ready"]), ("installed but not importing", by_state["broken"]),
+        ("installed, import not checked", by_state["unchecked"]),
+        ("not installed", by_state["missing"]),
         ("can't run on this computer", by_state["unavailable"])) if names]
     out.append(_line("", "engines, " + "; ".join(words) + " (reading models needs none of them)"))
     if "problem" in m:

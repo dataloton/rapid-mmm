@@ -32,7 +32,7 @@ classifiers = [
 # marker below, and asking for it there explains which versions it needs.
 # The extras that can't be installed together are declared under [tool.uv].
 requires-python = ">=3.12"
-dependencies = ["mcp>=2.3,<3"]
+dependencies = ["mcp>=2.4,<3"]
 
 [project.urls]
 Homepage = "https://github.com/dataloton/rapid-mmm"

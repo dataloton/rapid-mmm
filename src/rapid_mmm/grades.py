@@ -437,85 +437,24 @@ def headline(per_model: Mapping[str, Mapping], healthy: Iterable[str]) -> dict:
             "models": ok}
 
 
-# --- What would raise this grade (round 2, R6) ---------------------------
+# --- What would raise this grade ------------------------------------------
+#
+# 0.12.1: from the four answers (weakest_fixes, below the questions), so
+# next_step and raise_grade can't name different actions. The round 2 (R6)
+# mapping from set_by to an action left reasons without one ("unmapped") and
+# could name a test where a test alone wouldn't lift the grade (business E's
+# online video: the holdout check and the data held it at C too).
 
-# Every mapped action is "X, or run a test" (or a test alone), so a test
-# lifts every mapped cap: that is how a channel's actions merge into one.
-ACTION_TEST = "run a test"
-ACTION_PROXY = f"add a demand proxy, or {ACTION_TEST}"
-ACTION_VARIATION = f"more spend variation, or {ACTION_TEST}"
-ACTION_FLIGHTS = f"run flights in off-peak weeks, or {ACTION_TEST}"
-# v0.12: the one action that isn't "or run a test". No test can lift a
-# grade the data check blocks: the data must be fixed first.
-ACTION_FIX_DATA = "fix the data and refit the models"
 FLIGHTED = "flighted-channels-run-in-high-weeks"
-
-
-def merge_actions(actions: Iterable[str | None]) -> str | None:
-    """One action for a channel: the mapped action when every binding cap
-    maps to the same one, otherwise a test, the one action that lifts them
-    all. None when nothing is mapped. Blocked data comes first: while the
-    data check blocks, fixing the data is the action, never a test."""
-    distinct = list(dict.fromkeys(a for a in actions if a))
-    if not distinct:
-        return None
-    if ACTION_FIX_DATA in distinct:
-        return ACTION_FIX_DATA
-    return distinct[0] if len(distinct) == 1 else ACTION_TEST
-
-
-def binding_actions(unit: Mapping) -> list[dict]:
-    """Each binding reason of one model x channel grade (its ``set_by``)
-    and the action that would lift it (R6), or None where no action is
-    mapped. ``unit`` is a model's channel entry in grades.json."""
-    comps = unit.get("components") or {}
-    out = []
-    for why in unit.get("set_by") or []:
-        action, reason = None, why
-        if why.startswith(DATA_BLOCKED + ": "):
-            action, reason = ACTION_FIX_DATA, DATA_BLOCKED
-        elif why == "no experiment backing":
-            action = ACTION_TEST
-        elif why == "a shared blind spot":
-            action = ACTION_PROXY
-        elif why == "identifiability":
-            ident = comps.get("identifiability") or {}
-            prior = ((ident.get("value") or {}).get("prior_part") or {}).get("level")
-            if prior is not None and prior == ident.get("level"):
-                action, reason = ACTION_VARIATION, "low contraction"
-            else:
-                reason = "identifiability's data part"
-        elif why == "agreement" and (comps.get("agreement") or {}).get("level") in ("C", "D"):
-            action, reason = ACTION_TEST, "disagreement"
-        elif why == "kb":
-            kb = comps.get("kb") or {}
-            binding = [e["id"] for e in (kb.get("value") or {}).get("entries") or []
-                       if e.get("grade_cap") == kb.get("level")]
-            if FLIGHTED in binding:      # mapped 2026-12-10, after round 2
-                action, reason = ACTION_FLIGHTS, "flights in high-sales weeks"
-        out.append({"reason": reason, "action": action})
-    return out
-
-
-def raise_grade(headline_entry: Mapping, per_model: Mapping[str, Mapping]) -> dict:
-    """The binding reasons of a channel's headline (the models that set it),
-    each with its mapped action, the one merged ``action`` (merge_actions),
-    and the binding reasons no action is mapped to (``unmapped``)."""
-    binding = []
-    for m in (headline_entry.get("set_by") or {}):
-        for b in binding_actions(per_model[m]):
-            binding.append({"model": m, **b})
-    unmapped = list(dict.fromkeys(b["reason"] for b in binding if not b["action"]))
-    return {"action": merge_actions(b["action"] for b in binding), "unmapped": unmapped,
-            "binding": binding}
 
 
 def raise_ranking(raise_by_channel: Mapping[str, Mapping], spend_share: Mapping[str, float],
                   grades_by_channel: Mapping[str, str | None]) -> list[dict]:
-    """Channels by spend share, largest first, with their grade and action."""
+    """Channels by spend share, largest first, with their grade, the step to
+    start with (``action``) and the others it takes (``also_needed``)."""
     rows = [{"channel": c, "spend_share": round(spend_share.get(c, 0.0), 4),
              "roi_grade": grades_by_channel.get(c), "action": r["action"],
-             "unmapped": r["unmapped"]}
+             "also_needed": list(r.get("also_needed") or [])}
             for c, r in raise_by_channel.items()]
     return sorted(rows, key=lambda r: (-r["spend_share"], r["channel"]))
 
@@ -730,14 +669,83 @@ def exclusion_ceiling(h: dict) -> dict:
     a["reason"] = f"{a['reason']}; {EXCLUSION_WORDS}"
     a["found"] = _sentence([a["found"].rstrip("."), EXCLUSION_WORDS])
     a["fix"] = " ".join(dict.fromkeys(f for f in (a["fix"], EXCLUSION_FIX) if f != FIX_NONE))
-    h["exclusion_ceiling"] = EXCLUSION_CEILING   # set_by and raise_grade describe the grade before it
+    h["exclusion_ceiling"] = EXCLUSION_CEILING   # set_by describes the grade before it
     return h
 
 
-def next_step(questions: Mapping[str, Mapping]) -> str:
-    """The fix of the weakest answer (the first such question, in order)."""
+def weakest_fixes(questions: Mapping[str, Mapping]) -> list[str]:
+    """Every weakest answer's fix, in question order, each once: what it
+    takes to raise the grade, and the one source of next_step and
+    raise_grade. Empty when every answer is A. Fixing blocked data comes
+    first: no test or refit lifts a grade the data check blocks."""
     low = worst(a["letter"] for a in questions.values())
-    return next(a["fix"] for q, a in questions.items() if a["letter"] == low)
+    if low == "A":
+        return []
+    fixes = list(dict.fromkeys(a["fix"] for a in questions.values()
+                               if a["letter"] == low and a["fix"] and a["fix"] != FIX_NONE))
+    return sorted(fixes, key=lambda f: FIX_DATA not in f)
+
+
+def next_step(questions: Mapping[str, Mapping]) -> str:
+    """The step to start with: the first of weakest_fixes ("None needed."
+    when every answer is A)."""
+    return next(iter(weakest_fixes(questions)), FIX_NONE)
+
+
+def raise_grade(questions: Mapping[str, Mapping]) -> dict:
+    """What would raise a channel's headline grade: ``action`` is the step
+    to start with (always next_step, None when nothing is needed) and
+    ``also_needed`` the other weakest answers' fixes, in order."""
+    fixes = weakest_fixes(questions)
+    return {"action": fixes[0] if fixes else None, "also_needed": fixes[1:]}
+
+
+# What kind of step a fix sentence is, for the report's plan (which channel
+# to test next, which need spend variation or off-peak flights), so the
+# report reads kinds, never its own copy of the words. The lowercase phrases
+# are grades.json files written before 0.12.1 (round 2's raise_grade).
+ROUTE_TEST, ROUTE_VARIATION, ROUTE_FLIGHTS = "test", "variation", "flights"
+FIX_RERUN_CLEAN = "Rerun the test with a clean design to confirm it."
+FIX_ROUTES = {FIX_TEST: ROUTE_TEST, FIX_SETTLE: ROUTE_TEST, SET_ASIDE_FIX: ROUTE_TEST, FIX_PRIOR: ROUTE_TEST,
+              QUESTION_FIX["test"]: ROUTE_TEST, FIX_RERUN_CLEAN: ROUTE_TEST,
+              FIX_VARIATION: ROUTE_VARIATION, ENTRY_FIX[FLIGHTED]: ROUTE_FLIGHTS,
+              "run a test": ROUTE_TEST, "more spend variation, or run a test": ROUTE_VARIATION,
+              "run flights in off-peak weeks, or run a test": ROUTE_FLIGHTS}
+# Fixes with no route, chosen: a step that a test can stand in for ("…, or
+# run a test") isn't a test the plan must schedule, and a model or data
+# step isn't a test at all. A test holds every fix grading can write to one
+# of the two lists.
+FIXES_WITHOUT_ROUTE = frozenset({
+    FIX_NONE, FIX_PROXY, FIX_DATA, FIX_SECOND_MODEL, EXCLUSION_FIX, QUESTION_FIX["checks"],
+    "Recalibrate on the test, or refit, before using this figure.",
+    "Grade it beside the fit made before calibration.", "Fit a Bayesian engine for ranges.",
+    "Fix or refit the model before using it.", "Rerun the model's health checks.",
+    "Fix or refit the model before comparing it.", "Fit the models on the same data file.",
+    "Check the model's convergence before relying on it.", "Review the model's baseline and controls, then refit.",
+    "Refit with the last weeks held out (a backtest).", "Refit with longer sampling.",
+    "Refit with more tuning, or a tighter prior on the channels that swap.",
+    "Refit with more tuning before using this model.",
+    "Re-export the model with its prior draws, so the narrowing can be measured.",
+    "Bring it back once the reason no longer holds.", "Analyse the test when it ends.",
+})
+
+
+# A test step for a channel that already has a test on record which can't
+# count (set aside, or one whose design stops it counting): the plan says
+# "a new test", not "the test" (approved 2026-12-22).
+ROUTE_RETEST = "retest"
+FIX_RETEST = frozenset({QUESTION_FIX["test"], SET_ASIDE_FIX})
+
+
+def fix_routes(fixes: Iterable[str | None], channel: str) -> set[str]:
+    """The kinds of step among ``fixes`` (a raise_grade's action and
+    also_needed), read sentence by sentence; ROUTE_RETEST beside
+    ROUTE_TEST when the test step is for a channel whose test can't count."""
+    known = {k.format(channel=channel): v for k, v in FIX_ROUTES.items()}
+    retest = {k.format(channel=channel) for k in FIX_RETEST}
+    sentences = [s for f in fixes if f for s in re.split(r"(?<=\.) ", f)]
+    return ({known[s] for s in sentences if s in known}
+            | ({ROUTE_RETEST} if any(s in retest for s in sentences) else set()))
 
 
 # --- Buying actions per grade ---------------------------------------------
@@ -801,12 +809,12 @@ def _grade_text(h: Mapping, key: str) -> str:
     return lab or g
 
 
-def _action_text(r: Mapping) -> str:
-    """A channel's one action, then any binding reason without one."""
-    text = r.get("action") or "no mapped action"
-    if r.get("action") and r.get("unmapped"):
-        text += f"; not mapped: {', '.join(r['unmapped'])}"
-    return text
+def action_text(r: Mapping) -> str:
+    """The step to start with, then the others it takes (raise_grade)."""
+    if not r.get("action"):
+        return FIX_NONE
+    also = r.get("also_needed") or []
+    return r["action"] + (f" Also needed: {' '.join(also)}" if also else "")
 
 
 # One term per surface (grade tool, report, dashboard): the cap that decides
@@ -972,7 +980,7 @@ def summary_markdown(g: Mapping) -> str:
              "|---|---|---|---|---|"]
     for ch, h in head.items():
         lines.append(f"| {ch} | {_grade_text(h, 'roi_grade')} | {_grade_text(h, 'curve_grade')} | "
-                     f"{set_by_text(h) or '-'} | {_action_text(h.get('raise_grade') or {})} |")
+                     f"{set_by_text(h) or '-'} | {action_text(h.get('raise_grade') or {})} |")
     lines += ["", "\"borderline X/Y\": the grade is X but holds in fewer than "
               f"{STABLE_SHARE:.0%} of {BOOTSTRAP_RESAMPLES:,} bootstrap resamples of the "
               "contraction; Y is the most frequent alternative.", ""]
@@ -980,7 +988,7 @@ def summary_markdown(g: Mapping) -> str:
     lines += ["## Where to start", "", "Channels by share of media spend, largest first.", ""]
     for i, r in enumerate(g.get("raise_ranking") or [], 1):
         lines.append(f"{i}. **{r['channel']}** ({r['spend_share']:.0%} of spend, grade "
-                     f"{r['roi_grade'] or 'not graded'}): {_action_text(r)}")
+                     f"{r['roi_grade'] or 'not graded'}): {action_text(r)}")
     left = [m for m in (g.get("models") or {}) if m not in (g.get("healthy_models") or [])]
     if left:
         lines += ["", "## Models left out of the headline (failed health)", ""]

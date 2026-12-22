@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from .compare import agreement_clause, basis_text, compare_models, data_files, named_verdict
 from .errors import InternalError, UserValueError, user_message
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
-from .grades import ALSO_LABEL, REASON_WORDS, SET_BY_LABEL, also_limited_by
+from .grades import ALSO_LABEL, REASON_WORDS, SET_BY_LABEL, action_text, also_limited_by
 from .health_rules import RHAT_PASS, RHAT_REVIEW, apply_standard, rhat_text
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
 from .results import DEFAULT_MAX_CHANGE_PCT, NO_CHANGE_LIMIT, OBJECTIVES, MMMResults, change_limit, quantile
@@ -559,7 +559,7 @@ def grades_payload(grades: dict | None, channels: list[str], labels: dict | None
             also = [REASON_WORDS.get(s, s) for s in also_limited_by(g)]
             out[c] = {"roi": g.get("roi_grade"), "curve": g.get("curve_grade"), "raise": raise_,
                       "roi_text": f"grade {g.get('roi_grade')}", "curve_text": f"grade {g.get('curve_grade')}",
-                      "raise_text": f"to raise it: {raise_}" if raise_ else None,
+                      "raise_text": raise_text(g["raise_grade"], labels) if raise_ else None,
                       "set_by_text": f"{SET_BY_LABEL}: {'; '.join(main)}" if main else None,
                       "also_text": f"{ALSO_LABEL}: {'; '.join(also)}" if also else None,
                       **four_answers_payload(g, grades, labels, engine, c)}
@@ -568,6 +568,13 @@ def grades_payload(grades: dict | None, channels: list[str], labels: dict | None
                       "roi_text": "not graded", "curve_text": "not graded", "raise_text": None,
                       "set_by_text": None, "also_text": None, "questions": None}
     return {"graded": bool(head), "channels": out, "standing": STANDING_LINE}
+
+
+def raise_text(r: dict, labels: dict) -> str:
+    """"to raise it: …", grades' steps relabelled (channel names as the page
+    shows them), with no closing full stop: the page adds its own."""
+    text = minus_signs(relabel(action_text(r), labels)).rstrip(".")
+    return f"to raise it: {text[:1].lower()}{text[1:]}"
 
 
 def four_answers_payload(h: dict, grades: dict, labels: dict, engine: dict, channel: str) -> dict:

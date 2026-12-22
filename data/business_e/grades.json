@@ -574,8 +574,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
-       "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
+       "reason": "test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test",
+       "found": "Test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
       }
@@ -1220,8 +1220,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
-       "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
+       "reason": "test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test",
+       "found": "Test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search."
       }
@@ -1418,8 +1418,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
-       "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
+       "reason": "test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test",
+       "found": "Test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social."
       }
@@ -2220,8 +2220,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
-       "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
+       "reason": "test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test",
+       "found": "Test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
       }
@@ -2588,8 +2588,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
-       "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
+       "reason": "test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test",
+       "found": "Test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social."
       }
@@ -2749,8 +2749,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
-       "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
+       "reason": "test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test",
+       "found": "Test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search."
       }
@@ -4022,8 +4022,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
-       "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
+       "reason": "test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test",
+       "found": "Test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
       }
@@ -4399,8 +4399,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
-       "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
+       "reason": "test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test",
+       "found": "Test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social."
       }
@@ -4566,8 +4566,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
-       "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
+       "reason": "test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test",
+       "found": "Test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search."
       }
@@ -5854,8 +5854,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
-       "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
+       "reason": "test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test",
+       "found": "Test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
       }
@@ -6219,8 +6219,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
-       "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
+       "reason": "test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test",
+       "found": "Test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social."
       }
@@ -6381,8 +6381,8 @@
        "question": "Has a test confirmed it?",
        "answer": "Set aside",
        "letter": "C",
-       "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
-       "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
+       "reason": "test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test",
+       "found": "Test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test.",
        "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
        "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search."
       }
@@ -7270,57 +7270,10 @@
     }
    },
    "raise_grade": {
-    "action": "run flights in off-peak weeks, or run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout"
-    ],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "Check the test's design, then rerun it."
     ]
    },
    "questions": {
@@ -7439,72 +7392,11 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "predictive check not assessed: the export has no holdout",
-     "identifiability's data part"
-    ],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "A geo test settles which is closer.",
+     "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
     ]
    },
    "questions": {
@@ -7554,8 +7446,8 @@
      "question": "Has a test confirmed it?",
      "answer": "Set aside",
      "letter": "C",
-     "reason": "test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test",
-     "found": "Test e-olv-heavy-up-ontario was set aside before calibration (its 90% range includes zero); an experiment readout measures more than the test.",
+     "reason": "test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test",
+     "found": "Test e-olv-heavy-up-ontario wasn't used to adjust the models. Its result's 90% range includes zero; an experiment readout measures more than the test.",
      "evidence": "No experiment on the channel (excluded from calibration: e-olv-heavy-up-ontario).",
      "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv.",
      "models": [
@@ -7623,72 +7515,10 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout"
-    ],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "A geo test settles which is closer."
     ]
    },
    "questions": {
@@ -7788,15 +7618,8 @@
     }
    },
    "raise_grade": {
-    "action": "more spend variation, or run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "meridian_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     }
-    ]
+    "action": "Vary its spend more (by region or over time), or run a test.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -7843,8 +7666,8 @@
      "question": "Has a test confirmed it?",
      "answer": "Set aside",
      "letter": "C",
-     "reason": "test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test",
-     "found": "Test e-social-double-quebec was set aside before calibration; an experiment readout measures more than the test.",
+     "reason": "test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test",
+     "found": "Test e-social-double-quebec wasn't used to adjust the models; an experiment readout measures more than the test.",
      "evidence": "No experiment on the channel (excluded from calibration: e-social-double-quebec).",
      "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on social.",
      "models": [
@@ -7899,20 +7722,8 @@
     }
    },
    "raise_grade": {
-    "action": "more spend variation, or run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "pymc_likelihood",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     }
-    ]
+    "action": "Vary its spend more (by region or over time), or run a test.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -7960,8 +7771,8 @@
      "question": "Has a test confirmed it?",
      "answer": "Set aside",
      "letter": "C",
-     "reason": "test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test",
-     "found": "Test e-search-pause-west was set aside before calibration; an experiment readout measures more than the test.",
+     "reason": "test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test",
+     "found": "Test e-search-pause-west wasn't used to adjust the models; an experiment readout measures more than the test.",
      "evidence": "No experiment on the channel (excluded from calibration: e-search-pause-west).",
      "fix": "Settle the set-aside test (re-read or rerun it), or run a new geo test on search.",
      "models": [
@@ -8010,15 +7821,8 @@
     }
    },
    "raise_grade": {
-    "action": "more spend variation, or run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "meridian_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     }
-    ]
+    "action": "Vary its spend more (by region or over time), or run a test.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -8134,72 +7938,10 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout"
-    ],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+     "A geo test settles which is closer."
     ]
    },
    "questions": {
@@ -8312,41 +8054,9 @@
     }
    },
    "raise_grade": {
-    "action": "run flights in off-peak weeks, or run a test",
-    "unmapped": [
-     "predictive check not assessed: the export has no holdout"
-    ],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "flights in high-sales weeks",
-      "action": "run flights in off-peak weeks, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Run flights in off-peak weeks, or run a test."
     ]
    },
    "questions": {
@@ -8462,57 +8172,10 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "identifiability's data part",
-     "predictive check not assessed: the export has no holdout"
-    ],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "hb_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "hb_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_likelihood",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "identifiability's data part",
-      "action": null
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "disagreement",
-      "action": "run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "predictive check not assessed: the export has no holdout",
-      "action": null
-     }
+    "action": "Refit with the last weeks held out (a backtest).",
+    "also_needed": [
+     "Vary its spend more (by region or over time), or run a test.",
+     "A geo test settles which is closer."
     ]
    },
    "questions": {
@@ -8620,20 +8283,8 @@
     }
    },
    "raise_grade": {
-    "action": "more spend variation, or run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "pymc_likelihood",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     },
-     {
-      "model": "meridian_fit",
-      "reason": "low contraction",
-      "action": "more spend variation, or run a test"
-     }
-    ]
+    "action": "Vary its spend more (by region or over time), or run a test.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -8706,88 +8357,89 @@
    "channel": "streaming_video",
    "spend_share": 0.1985,
    "roi_grade": "C",
-   "action": "run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout"
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+    "A geo test settles which is closer."
    ]
   },
   {
    "channel": "tv",
    "spend_share": 0.1424,
    "roi_grade": "C",
-   "action": "run flights in off-peak weeks, or run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout"
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+    "Check the test's design, then rerun it."
    ]
   },
   {
    "channel": "pmax",
    "spend_share": 0.1266,
    "roi_grade": "D",
-   "action": "more spend variation, or run a test",
-   "unmapped": []
+   "action": "Vary its spend more (by region or over time), or run a test.",
+   "also_needed": []
   },
   {
    "channel": "display_programmatic",
    "spend_share": 0.1147,
    "roi_grade": "C",
-   "action": "run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout"
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+    "A geo test settles which is closer."
    ]
   },
   {
    "channel": "search",
    "spend_share": 0.0992,
    "roi_grade": "D",
-   "action": "more spend variation, or run a test",
-   "unmapped": []
+   "action": "Vary its spend more (by region or over time), or run a test.",
+   "also_needed": []
   },
   {
    "channel": "social",
    "spend_share": 0.0908,
    "roi_grade": "D",
-   "action": "more spend variation, or run a test",
-   "unmapped": []
+   "action": "Vary its spend more (by region or over time), or run a test.",
+   "also_needed": []
   },
   {
    "channel": "ooh_dooh",
    "spend_share": 0.0894,
    "roi_grade": "C",
-   "action": "run a test",
-   "unmapped": [
-    "identifiability's data part",
-    "predictive check not assessed: the export has no holdout"
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test.",
+    "A geo test settles which is closer."
    ]
   },
   {
    "channel": "olv",
    "spend_share": 0.0787,
    "roi_grade": "C",
-   "action": "run a test",
-   "unmapped": [
-    "predictive check not assessed: the export has no holdout",
-    "identifiability's data part"
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+    "A geo test settles which is closer.",
+    "Settle the set-aside test (re-read or rerun it), or run a new geo test on olv."
    ]
   },
   {
    "channel": "radio_print",
    "spend_share": 0.0419,
    "roi_grade": "C",
-   "action": "run flights in off-peak weeks, or run a test",
-   "unmapped": [
-    "predictive check not assessed: the export has no holdout"
+   "action": "Refit with the last weeks held out (a backtest).",
+   "also_needed": [
+    "Run flights in off-peak weeks, or run a test."
    ]
   },
   {
    "channel": "crm",
    "spend_share": 0.0178,
    "roi_grade": "D",
-   "action": "more spend variation, or run a test",
-   "unmapped": []
+   "action": "Vary its spend more (by region or over time), or run a test.",
+   "also_needed": []
   }
  ],
  "flagged_pairs": []

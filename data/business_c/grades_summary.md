@@ -8,9 +8,9 @@ The lowest grade over the models that pass health (meridian, pymc, robyn, hb).
 
 | Channel | ROI grade | Curve grade | Set by | What would raise it |
 |---|---|---|---|---|
-| tv | D | D | agreement (also limited by: Robyn; no experiment backing; predictive check not assessed: the export has no holdout) | run a test |
-| search | D | D | agreement (also limited by: Robyn; no experiment backing; predictive check not assessed: the export has no holdout) | run a test |
-| social | D | D | agreement (also limited by: Robyn; no experiment backing; predictive check not assessed: the export has no holdout) | run a test |
+| tv | D | D | agreement (also limited by: Robyn; no experiment backing; predictive check not assessed: the export has no holdout) | A geo test settles which is closer. |
+| search | D | D | agreement (also limited by: Robyn; no experiment backing; predictive check not assessed: the export has no holdout) | A geo test settles which is closer. |
+| social | D | D | agreement (also limited by: Robyn; no experiment backing; predictive check not assessed: the export has no holdout) | A geo test settles which is closer. |
 
 "borderline X/Y": the grade is X but holds in fewer than 80% of 1,000 bootstrap resamples of the contraction; Y is the most frequent alternative.
 
@@ -55,9 +55,9 @@ Each channel's grade is its weakest answer: A Confident, B Likely, C Unclear, D 
 
 Channels by share of media spend, largest first.
 
-1. **tv** (37% of spend, grade D): run a test
-2. **search** (35% of spend, grade D): run a test
-3. **social** (29% of spend, grade D): run a test
+1. **tv** (37% of spend, grade D): A geo test settles which is closer.
+2. **search** (35% of spend, grade D): A geo test settles which is closer.
+3. **social** (29% of spend, grade D): A geo test settles which is closer.
 
 ## Not assessed
 

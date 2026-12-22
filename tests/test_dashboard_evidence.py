@@ -404,15 +404,24 @@ def test_a_grade_with_two_caps_shows_what_sets_it_and_what_also_limits_it(node, 
     payload = build_payload(run.models, run.labels, run)
     want = f"set by: {TWO_CAPS_MAIN}; also limited by: {TWO_CAPS_ALSO}"
     assert payload["grades"]["channels"]["tv"]["also_text"] == f"also limited by: {TWO_CAPS_ALSO}"
-    # E's own TV action (since Amendment B, its shared blind spot's, not "run a test").
+    # E's own TV steps: grades' next step first, then the others (0.12.1, one source).
     raise_text = payload["grades"]["channels"]["tv"]["raise_text"]
-    assert raise_text.startswith("to raise it: ") and raise_text.endswith("run a test"), raise_text
+    tv = run_e.grades["headline"]["tv"]
+    first = tv["next_step"].rstrip(".")
+    assert raise_text.startswith("to raise it: " + first[:1].lower() + first[1:]), raise_text
+    # Relabelled like every page text, and no closing stop (the page adds one).
+    olv = payload["grades"]["channels"]["olv"]["raise_text"]
+    assert "geo test on olv" in run_e.grades["headline"]["olv"]["raise_grade"]["also_needed"][-1]
+    assert " olv" not in olv and olv.endswith("geo test on Online video"), olv   # the page's label
+    assert not raise_text.endswith(".")
     page = write_page(payload, tmp_path)
     for got in (read_page(node, page), read_page(node, page, narrow=True)):
         # The Channels table is folded under its chart; the curve card's note is on show.
         table = " ".join(got["tabs"]["channels"]["collapsed"])
         assert f"ROI grade C; curve grade C; {want}; {raise_text}" in table
         assert f"Curve grade C, {want}." in got["tabs"]["curves"]["visible"]
+        curves = " ".join(got["tabs"]["curves"]["visible"])
+        assert f"Curve grade C; {raise_text}." in curves and f"{raise_text}.." not in curves
     # Without a secondary cap the line doesn't appear. E's regenerated record
     # (2026-12-15) has secondary caps on some channels, not on TV.
     plain = build_payload(run_e.models, run_e.labels, run_e)

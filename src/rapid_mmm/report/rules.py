@@ -49,6 +49,16 @@ def join(names: list[str]) -> str:
     return ", ".join(names[:-1]) + " and " + names[-1]
 
 
+def a_or_an(phrase: str) -> str:
+    """"a" or "an" for the sound the phrase starts with: by its first
+    letter, and for a word in capitals (an initialism, "an SMS test") by
+    how that letter is said."""
+    word = phrase.split()[0] if phrase.split() else ""
+    if word[:2].isupper() and word.isalpha():
+        return "an" if word[0] in "AEFHILMNORSX" else "a"
+    return "an" if word[:1].lower() in "aeiou" else "a"
+
+
 def graded(grade: str | None) -> str:
     """A channel's grade mid-sentence: "graded Unclear (C)", or "not graded"."""
     if grade in ("A", "B", "C", "D"):

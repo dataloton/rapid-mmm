@@ -1125,3 +1125,10 @@ def test_cli_takes_the_run_file_as_run_too(tmp_path, capsys):
             assert part in err, err
         assert "Traceback" not in err
     assert not (tmp_path / "none").exists()
+
+
+def test_a_or_an_follows_the_sound_of_the_name():
+    # D's slide 4 said "a online video test" (0.12.1).
+    assert rules.a_or_an("online video") == "an"
+    assert rules.a_or_an("TV") == "a" and rules.a_or_an("SMS") == "an" and rules.a_or_an("OLV") == "an"
+    assert rules.a_or_an("paid search") == "a" and rules.a_or_an("audio") == "an"

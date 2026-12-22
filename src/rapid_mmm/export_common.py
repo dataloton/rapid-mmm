@@ -354,6 +354,12 @@ def read_identity(model: str | Path) -> dict | None:
     return d if isinstance(d, dict) and d.get("config_sha256") and d.get("data_fingerprint") else None
 
 
+def config_sha256(config: dict) -> str:
+    """A fit config's hash in a fit record: its JSON with sorted keys, so
+    another prior or seed gives another hash."""
+    return hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
 def record_fit_identity(out_dir: str | Path, model: str | Path, config: dict) -> dict | None:
     """After a fit: what the fit was (its config, as fitted, and its data's
     fingerprint), saved beside the model and in the export, so a later
@@ -364,8 +370,7 @@ def record_fit_identity(out_dir: str | Path, model: str | Path, config: dict) ->
     fp = info.get("data_fingerprint")
     if not (fp and fp.get("sha256")):
         return None
-    canon = json.dumps(config, sort_keys=True, default=str).encode("utf-8")
-    ident = {"config_sha256": hashlib.sha256(canon).hexdigest(), "data_fingerprint": fp}
+    ident = {"config_sha256": config_sha256(config), "data_fingerprint": fp}
     write_text(identity_path(model), json.dumps(ident, indent=2) + "\n")
     info["fit_identity"] = ident
     write_text(info_path, json.dumps(info, indent=2) + "\n")

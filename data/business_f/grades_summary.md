@@ -8,10 +8,10 @@ The lowest grade over the models that pass health (hb_fit, pymc_fit).
 
 | Channel | ROI grade | Curve grade | Set by | What would raise it |
 |---|---|---|---|---|
-| tv | B | B | no experiment backing | run a test |
-| olv | B | B | no experiment backing | run a test |
-| search | B | B | no experiment backing | run a test |
-| social | B | B | agreement; no experiment backing | run a test; not mapped: agreement |
+| tv | B | B | no experiment backing | Run a geo test on tv. |
+| olv | B | B | no experiment backing | Run a geo test on olv. |
+| search | B | B | no experiment backing | Run a geo test on search. |
+| social | B | B | agreement; no experiment backing | A geo test settles which is closer. Also needed: Run a geo test on social. |
 
 "borderline X/Y": the grade is X but holds in fewer than 80% of 1,000 bootstrap resamples of the contraction; Y is the most frequent alternative.
 
@@ -67,10 +67,10 @@ Each channel's grade is its weakest answer: A Confident, B Likely, C Unclear, D 
 
 Channels by share of media spend, largest first.
 
-1. **tv** (45% of spend, grade B): run a test
-2. **search** (19% of spend, grade B): run a test
-3. **social** (18% of spend, grade B): run a test; not mapped: agreement
-4. **olv** (17% of spend, grade B): run a test
+1. **tv** (45% of spend, grade B): Run a geo test on tv.
+2. **search** (19% of spend, grade B): Run a geo test on search.
+3. **social** (18% of spend, grade B): A geo test settles which is closer. Also needed: Run a geo test on social.
+4. **olv** (17% of spend, grade B): Run a geo test on olv.
 
 ## Not assessed
 

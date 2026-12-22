@@ -88,8 +88,10 @@ def test_sample_says_what_it_is_and_that_nothing_is_fitted(shown):
 def test_sample_shows_the_grades_and_writes_them_to_the_user_folder_only(shown):
     out = shown["out"]
     assert "Evidence grades" in out
+    # F's channels are B, held by a test not yet run: each row's step is a geo test (0.12.1: the
+    # step is the weakest answer's fix, "Run a geo test on tv.", no longer round 2's "run a test").
     for channel in ("tv", "search", "social"):
-        assert any(line.split()[:1] == [channel] and "run a test" in line for line in out.splitlines())
+        assert any(line.split()[:1] == [channel] and "geo test" in line for line in out.splitlines())
     made = [Path(line.split(": ", 1)[1]) for line in out.splitlines()
             if line.startswith("  Grades") or line.startswith("  Grade summary")]
     assert len(made) == 2

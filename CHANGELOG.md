@@ -100,6 +100,8 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **Grade follow-ups:** a set-aside test reads as two facts ("Set aside: test X wasn't used to adjust the models. Its result's 90% range includes zero"); `next_step` and `raise_grade` come from one list of the weakest answers' fixes, so they always agree (`raise_grade.also_needed` replaces `unmapped`, and the report's plan moves with it on businesses D and E, with no grade letter changing: a channel whose test on record can't count gets "a new" test, and "an online video test" takes its article from the name); and grades record each model's `fit_identity`, so the optimiser refuses grades for a refit on the same data with other priors or another seed, and falls back to the data fingerprint where a fit records none.
+
 - **The optimiser's default limit follows each channel's grade.** With no
   `max_change_pct`, each channel stays within its grade's buying limit of
   its share of the budget: A 30%, B 15%, C 5%, D 0% by default, or the

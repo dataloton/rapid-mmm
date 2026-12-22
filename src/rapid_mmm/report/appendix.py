@@ -1156,7 +1156,7 @@ def deep_dives(f: Facts) -> list[Slide]:
         also = [f.reason_words(c, r) for r in also_limited_by(inp.headline(c))]
         grade_text = " ".join(t for t in (
             "Not graded: this report has no evidence grade for this channel yet." if g == rules.NOT_GRADED else "",
-            f"To raise the grade: {act}." if act else "",
+            f"To raise the grade: {act.rstrip('.')}." if act else "",
             f"{CLIENT_SET_BY_LABEL}: {' '.join(sb)}" if sb else "",
             f"{CLIENT_ALSO_LABEL}: {' '.join(also)}" if also else "") if t)
         if block:

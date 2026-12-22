@@ -113,14 +113,12 @@ the old words and on a grade word said of a channel whose grade differs;
 a count ("four of the six are graded Unreliable (D)") is checked only
 against how many channels have that grade.
 
-## Follow-ups (after the other tab's grades PR merges)
+## Follow-ups (done 2026-12-22)
 
-- `grades.py`: the set-aside reason as two facts, "Set aside: test <id>
-  wasn't used to adjust the models. Its result's 90% range includes zero."
-  The report's own wording above says it already; grades.json and the
-  dashboard follow then.
-- `grades.py`: `next_step` (the fix of the first weakest question; E's
-  online video: the backtest) and `raise_grade` ("run a test") can name
-  different actions. The report and dashboard show `next_step`.
+- The set-aside reason reads as two facts in grades.json and the
+  dashboard too: "Set aside: test <id> wasn't used to adjust the models.
+  Its result's 90% range includes zero."
+- `next_step` and `raise_grade` come from one list, the weakest answers'
+  fixes ([DECISIONS](../DECISIONS.md#what-raises-a-grade-comes-from-the-four-answers-2026-12-22)).
 
 A test checks every reason code grading can give has client wording.

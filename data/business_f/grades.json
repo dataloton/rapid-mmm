@@ -32,6 +32,13 @@
     "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
     "file": "weekly.csv"
    },
+   "fit_identity": {
+    "config_sha256": "0419bb1fd34851100f1d47bb01633e69dfc6d0dd4b32c82450738201f1da2292",
+    "data_fingerprint": {
+     "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
+     "file": "weekly.csv"
+    }
+   },
    "health": {
     "status": "PASS",
     "verdict": "Healthy",
@@ -638,6 +645,13 @@
    "data_fingerprint": {
     "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
     "file": "weekly.csv"
+   },
+   "fit_identity": {
+    "config_sha256": "f45dc2e9c6f42b6b5438a4c20da70ae813ac2123eda81bba3b6e80ea177e6385",
+    "data_fingerprint": {
+     "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
+     "file": "weekly.csv"
+    }
    },
    "health": {
     "status": "PASS",
@@ -1259,20 +1273,8 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "no experiment backing",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "no experiment backing",
-      "action": "run a test"
-     }
-    ]
+    "action": "Run a geo test on tv.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -1366,20 +1368,8 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "no experiment backing",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "no experiment backing",
-      "action": "run a test"
-     }
-    ]
+    "action": "Run a geo test on olv.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -1473,20 +1463,8 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "no experiment backing",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "no experiment backing",
-      "action": "run a test"
-     }
-    ]
+    "action": "Run a geo test on search.",
+    "also_needed": []
    },
    "questions": {
     "checks": {
@@ -1582,31 +1560,9 @@
     }
    },
    "raise_grade": {
-    "action": "run a test",
-    "unmapped": [
-     "agreement"
-    ],
-    "binding": [
-     {
-      "model": "hb_fit",
-      "reason": "agreement",
-      "action": null
-     },
-     {
-      "model": "hb_fit",
-      "reason": "no experiment backing",
-      "action": "run a test"
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "agreement",
-      "action": null
-     },
-     {
-      "model": "pymc_fit",
-      "reason": "no experiment backing",
-      "action": "run a test"
-     }
+    "action": "A geo test settles which is closer.",
+    "also_needed": [
+     "Run a geo test on social."
     ]
    },
    "questions": {
@@ -1677,31 +1633,31 @@
    "channel": "tv",
    "spend_share": 0.4536,
    "roi_grade": "B",
-   "action": "run a test",
-   "unmapped": []
+   "action": "Run a geo test on tv.",
+   "also_needed": []
   },
   {
    "channel": "search",
    "spend_share": 0.1947,
    "roi_grade": "B",
-   "action": "run a test",
-   "unmapped": []
+   "action": "Run a geo test on search.",
+   "also_needed": []
   },
   {
    "channel": "social",
    "spend_share": 0.184,
    "roi_grade": "B",
-   "action": "run a test",
-   "unmapped": [
-    "agreement"
+   "action": "A geo test settles which is closer.",
+   "also_needed": [
+    "Run a geo test on social."
    ]
   },
   {
    "channel": "olv",
    "spend_share": 0.1678,
    "roi_grade": "B",
-   "action": "run a test",
-   "unmapped": []
+   "action": "Run a geo test on olv.",
+   "also_needed": []
   }
  ],
  "flagged_pairs": []

@@ -254,6 +254,8 @@ summary from the committed JSON and compares it with the committed file.
 
 ## One action per channel
 
+*Superseded 2026-12-22 by [Next steps come from the answers](#next-steps-come-from-the-answers).*
+
 A channel's grade can be held down by several binding reasons, each
 with its own action. Listing them all made the "where to start" list
 hard to read: business E's PMax had four, three of which ended in "or a
@@ -865,3 +867,53 @@ To show each new test failing, I undo one piece at a time in the
 repository itself, run the test, and put the piece back. A patched copy of
 `src/` elsewhere tests a copy, not the code. Check that no fit started
 while a piece was undone: a refit imports the module when it starts.
+
+## Next steps come from the answers
+
+*Supersedes [One action per channel](#one-action-per-channel), 2026-12-22.*
+
+Round 2 mapped each binding reason (`set_by`) to an action and merged
+them into one; a reason with no mapped action was listed as "unmapped".
+The four questions later gave every answer its own fix, and `next_step`
+took the first weakest one. Two sources disagreed: business E's online
+video said "Refit with the last weeks held out" in `next_step` and "run a
+test" in `raise_grade`, though a test alone couldn't lift it (the holdout
+check and the data held it at C too).
+
+Now `grades.weakest_fixes(questions)` is the one list: every weakest
+answer's fix, in question order, each once, with fixing blocked data
+first. `next_step` is its first item and `raise_grade` is
+`{"action": first, "also_needed": rest}`, both computed after the
+exclusion ceiling. Every reason holding the grade has a fix, so nothing
+is "unmapped". The report's plan (which channel to test next, which need
+spend variation or off-peak flights) reads each step's kind from
+`grades.fix_routes`, not words of its own; a channel goes under spend
+variation or flights only when no test is needed for it anyway. That
+moved D's and E's roadmap and executive summary (D's spend-variation list
+grew from display to TV, paid search, audio and display; E's second test
+became TV), and no grade letter changed (checked over every model,
+headline and answer).
+
+Review found two test-only fixes the kinds missed (the starting-assumption
+fix and "Rerun the test with a clean design"), which would have dropped a
+channel from the next test. Every fix grading can write is now in
+`FIX_ROUTES` or in `FIXES_WITHOUT_ROUTE`, and a test collects them from
+the constants and `grading.component_words` (it fails with `FIX_PRIOR`
+left out). A channel whose test on record can't count is planned as "a
+new" test (E's TV). The dashboard's "to raise it" text holds whole fix
+sentences now, so it is relabelled like every page text and loses its
+closing stop (the page adds one; it had read "..").
+
+## A refit on the same data isn't the graded model
+
+0.12.1's first check matched grades to loaded models by data fingerprint,
+so a refit with other priors or another seed reused the old grades. Grades
+now record each export's `fit_identity` (its config's hash and its data),
+and `grade_limits.grades_check` refuses when the grades and the loaded
+export both record one and the config hashes differ. Business C, D and E's
+exports were fitted before v0.12 and record none, so the data fingerprint
+alone decides for them, as before. A test planted the strict version (a
+missing record counts as a refit) and the fallback test failed, then the
+piece went back. A refit with the same config and seed still reads as the
+same fit; Meridian isn't seed-reproducible on CPU, so its refits can differ
+without the hash showing it.

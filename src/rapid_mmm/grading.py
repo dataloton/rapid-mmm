@@ -276,8 +276,11 @@ def set_aside_reason(records, ch: str) -> str | None:
     for r in on:
         ci = (r.get("lift") or {}).get("ci") or []
         zero = len(ci) == 2 and None not in ci and ci[0] < 0 < ci[1]
-        out.append(f"test {r['id']} was set aside before calibration"
-                   + (" (its 90% range includes zero)" if zero else ""))
+        # Two facts, each its own sentence (0.12.1): the test didn't adjust
+        # the models, and (when it holds) its range includes zero. Shown
+        # after the answer word: "Set aside: test x wasn't used to ...".
+        out.append(f"test {r['id']} wasn't used to adjust the models"
+                   + (". Its result's 90% range includes zero" if zero else ""))
     return "; ".join(out)
 
 
@@ -644,7 +647,7 @@ def component_words(comps: Mapping[str, Mapping], hf: Mapping, *, stuck: bool, d
                                 else ""), grades.FIX_NONE)
     elif exp["level"] == "B":
         out["experiment"] = ("B", "a flagged readout agrees with the model",
-                             "Rerun the test with a clean design to confirm it.")
+                             grades.FIX_RERUN_CLEAN)
     elif exp["level"] == "D":
         out["experiment"] = ("D", "a validated test contradicts the model",
                              "Recalibrate on the test, or refit, before using this figure.")
@@ -984,7 +987,12 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                          # The data the export was fitted on, from its model_info.json
                          # (null when it records none), so a reader can tell these grades
                          # are for the models it loaded (0.12.1).
-                         "data_fingerprint": r.data_fingerprint, "health": hf,
+                         "data_fingerprint": r.data_fingerprint,
+                         # The fit itself (its config's hash and its data), when the export
+                         # records one (fits from v0.12): a refit on the same data with
+                         # other priors or another seed isn't these grades' model (0.12.1).
+                         **({"fit_identity": r.fit_identity} if r.fit_identity else {}),
+                         "health": hf,
                          "predictive_check": ppc,
                          # Only with prior_check.json beside the export (0.12.1).
                          **({"prior_check": gate} if gate else {}),
@@ -1005,11 +1013,13 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 h["stability"] = grades.headline_stability(
                     h, {m: boot.get((m, ch)) for m in h["models"]},
                     {m: per_model[m] for m in h["models"]})
-            h["raise_grade"] = grades.raise_grade(h, per_model)
+            h["raise_grade"] = None            # filled below, from the answers (keeps its place in the file)
             h["questions"] = grades.headline_questions(per_model, h["models"])
             if out_ch:
                 grades.exclusion_ceiling(h)
             h["grade_words"] = grades.GRADE_WORDS[h["roi_grade"]]
+            # One source (0.12.1): both come from the weakest answers' fixes, after the ceiling.
+            h["raise_grade"] = grades.raise_grade(h["questions"])
             h["next_step"] = grades.next_step(h["questions"])
             h["buying"] = grades.buying(h["roi_grade"], limits)
         headline[ch] = h

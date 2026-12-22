@@ -1183,12 +1183,12 @@ Answer: an object ([schema](schemas/grade_models.json)). Seen in: `grade_models(
 | `sample_note` | string | no | Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on. |
 | `summary` | string | yes | The grades as a Markdown report. |
 | `not_graded_yet` | string | no | Registered tests with no result yet (planned, not analysed), named and left out of the grades. |
-| `where_to_start` | array | yes | Channels in order of spend, with their grade and the action it maps to. |
+| `where_to_start` | array | yes | Channels in order of spend, with their grade and the steps that would raise it. |
 | `where_to_start[].channel` | string | yes | The media channel's name. |
 | `where_to_start[].spend_share` | number | yes | The channel's share of total spend. |
 | `where_to_start[].roi_grade` | string | yes | The channel's ROI grade, A (strongest evidence) to D. |
-| `where_to_start[].action` | string | yes | What to do next for the channel. |
-| `where_to_start[].unmapped` | array | yes | Reasons that map to no action. |
+| `where_to_start[].action` | string | yes | The step to start with (the headline's next step; null: none needed). |
+| `where_to_start[].also_needed` | array | yes | The other steps it takes to raise the grade, in order. |
 | `headline` | object | yes | Per channel, its grades and how stable they are. |
 | `headline{channel}.roi_grade` | string | yes | The ROI grade, A to D. |
 | `headline{channel}.curve_grade` | string | yes | The response curve grade, A to D. |

@@ -782,9 +782,10 @@ file:** grades must be computable for a real client.
 - the summary: the same text as `grades_summary.md`, made by one
   function from the file's own data, so the answer, the file and the
   summary can't disagree;
-- `where_to_start`: channels by spend share, each with the one action
-  that would raise its grade and any binding reason no action is mapped
-  to;
+- `where_to_start`: channels by spend share, each with the step to start
+  with (`action`, the headline's `next_step`) and the other steps it
+  takes to raise the grade (`also_needed`), all from the weakest answers'
+  fixes;
 - the headline grades, with their bootstrap stability.
 
 Bad arguments return an `error` and write nothing.
@@ -797,19 +798,23 @@ summary and most of the list left out:
  "paths_relative_to": "business_e", "reads_truth": false,
  "healthy_models": ["hb_fit", "pymc_fit", "meridian_fit"],
  "where_to_start": [{"channel": "streaming_video", "spend_share": 0.1985, "roi_grade": "C",
-                     "action": "run a test", "unmapped": ["identifiability's data part"]},
-                    {"channel": "tv", "spend_share": 0.1424, "roi_grade": "D",
-                     "action": "run a test", "unmapped": []}],
+                     "action": "Refit with the last weeks held out (a backtest).",
+                     "also_needed": ["Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+                                     "A geo test settles which is closer."]},
+                    {"channel": "tv", "spend_share": 0.1424, "roi_grade": "C",
+                     "action": "Refit with the last weeks held out (a backtest).",
+                     "also_needed": ["Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test.",
+                                     "Check the test's design, then rerun it."]}],
  "headline": {"search": {"roi_grade": "D", "curve_grade": "D",
-                         "stability": {"roi_grade": {"holds": 0.998, "resamples": 1000}, "...": "..."}}}}
+                         "stability": {"roi_grade": {"holds": 0.999, "resamples": 1000}, "...": "..."}}}}
 ```
 
 The summary's "Where to start" for the same call begins:
 
 ```
-1. **streaming_video** (20% of spend, grade C): run a test; not mapped: identifiability's data part
-2. **tv** (14% of spend, grade D): run a test
-3. **pmax** (13% of spend, grade D): more spend variation, or run a test
+1. **streaming_video** (20% of spend, grade C): Refit with the last weeks held out (a backtest). Also needed: Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. A geo test settles which is closer.
+2. **tv** (14% of spend, grade C): Refit with the last weeks held out (a backtest). Also needed: Vary its spend more (by region or over time), or run a test. Run flights in off-peak weeks, or run a test. Check the test's design, then rerun it.
+3. **pmax** (13% of spend, grade D): Vary its spend more (by region or over time), or run a test.
 ```
 
 ## Experiments and run history

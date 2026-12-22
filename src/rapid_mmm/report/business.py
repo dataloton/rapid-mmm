@@ -14,7 +14,8 @@ import math
 from statistics import median
 
 from ..compare import agreement_clause, agreement_tag, named_verdict
-from ..grades import CLIENT_WORDS, client_words, identifiability_reason
+from ..grades import (CLIENT_WORDS, ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, client_words,
+                      fix_routes, identifiability_reason)
 from . import fmt, rules
 from .answers import STANDING_LINE
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
@@ -143,16 +144,32 @@ class Facts:
     def action(self, c) -> str:
         return (self.inp.headline(c).get("raise_grade") or {}).get("action") or ""
 
+    def routes(self, c) -> set[str]:
+        """The kinds of step it takes to raise the channel's grade (its
+        raise_grade: the step to start with and the others), as grades names
+        them, so the plan below never matches words of its own."""
+        r = self.inp.headline(c).get("raise_grade") or {}
+        return fix_routes([r.get("action"), *(r.get("also_needed") or [])], c)
+
+    def needs_test(self, c) -> bool:
+        return ROUTE_TEST in self.routes(c)
+
     def need_variation(self):
-        return [c for c in self.channels if "spend variation" in self.action(c)]
+        """Channels whose route up is spend variation, with no test needed anyway."""
+        return [c for c in self.channels if ROUTE_VARIATION in self.routes(c) and not self.needs_test(c)]
+
+    def off_peak(self):
+        """Channels whose route up is flights in off-peak weeks, with no test needed anyway."""
+        return [c for c in self.channels if ROUTE_FLIGHTS in self.routes(c) and not self.needs_test(c)]
+
+    def tests_by_spend(self):
+        """Channels a test is needed for, in the grades' raise ranking (by spend)."""
+        return [r["channel"] for r in (self.inp.grades or {}).get("raise_ranking") or []
+                if r["channel"] in self.channels and self.needs_test(r["channel"])]
 
     def next_test(self):
-        """First channel in the grades' raise ranking (by spend) whose only
-        route up is a test."""
-        for r in (self.inp.grades or {}).get("raise_ranking") or []:
-            if r.get("action") == "run a test" and r["channel"] in self.channels:
-                return r["channel"]
-        return None
+        """First channel in the grades' raise ranking (by spend) that a test is needed for."""
+        return next(iter(self.tests_by_spend()), None)
 
     def reasons(self, c) -> list[str]:
         sb = self.inp.headline(c).get("set_by") or {}
@@ -527,7 +544,7 @@ def questions(f: Facts) -> Slide:
     nt, nv = f.next_test(), f.need_variation()
     route = []
     if nt:
-        route.append(f"a {f.low(nt)} test")
+        route.append(f"{rules.a_or_an(f.low(nt))} {f.low(nt)} test")
     if nv:
         route.append(f"planned spend variation on {f.lows(nv)}")
     path_b = f"Next steps to a B: {rules.join(route)}." if route else None
@@ -1270,9 +1287,8 @@ def experiments(f: Facts) -> Slide | None:
 def roadmap(f: Facts) -> Slide:
     nt = f.next_test()
     nv = f.need_variation()
-    tests = [r["channel"] for r in ((f.inp.grades or {}).get("raise_ranking") or [])
-             if r.get("action") == "run a test" and r["channel"] in f.channels]
-    off_peak = [c for c in f.channels if "off-peak" in f.action(c)]
+    tests = f.tests_by_spend()
+    off_peak = f.off_peak()
     s1, s2, s3 = [], [], []
     if not f.graded:
         s1.append("Grade the models")
@@ -1285,9 +1301,11 @@ def roadmap(f: Facts) -> Slide:
     if off_peak:
         s2.append(f"{f.lows(off_peak, cap=True)} in off-peak weeks")
     second = [c for c in tests if c != nt][:1]
+    # A channel whose test on record can't count gets a new one (approved 2026-12-22).
+    new = " new" if second and ROUTE_RETEST in f.routes(second[0]) else ""
     if second:
-        s2.append(f"Design the {f.low(second[0])} test")
-    s3.append(f"Run the {f.low(second[0])} test" if second else "A second channel test")
+        s2.append(f"Design {'a new' if new else 'the'} {f.low(second[0])} test")
+    s3.append(f"Run the{new} {f.low(second[0])} test" if second else "A second channel test")
     s3.append("Scenario planning on channels graded B or better" if f.graded
               else "Scenario planning on the channels the grades and tests support")
     s3.append("Quarterly re-fit")

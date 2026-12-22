@@ -320,7 +320,7 @@ PATTERN: list[tuple[str, re.Pattern, Piece]] = [
     ("agreement", re.compile(r"ranges overlap (\d+)%$"),
      Piece("their ranges only partly overlap", _overlap, GEO, SETTLE)),
     ("agreement", re.compile(r"one model is the outlier \((.+)\)$"), Piece("one model sits apart", _outlier, GEO, SETTLE)),
-    ("test", re.compile(r"test (\S+) was set aside before calibration( \(its 90% range includes zero\))?$"),
+    ("test", re.compile(r"test (\S+) wasn't used to adjust the models(\. Its result's 90% range includes zero)?$"),
      Piece(None, _set_aside)),
 ]
 

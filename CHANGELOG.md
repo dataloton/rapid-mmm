@@ -14,6 +14,8 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-22
+
 ### Added
 
 - **`rapid-mmm doctor` explains two install failures:** a PyMC-Marketing that won't import with "cannot import name 'compute_ecdf'" is put down to ArviZ 1.4, with the reinstall that brings `arviz<1.4` (an import that takes over 120 seconds is reported as not checked, with the import to run by hand); on Windows it shows the upgrade command and says that "Access is denied" or "being used by another process" means the AI app's rapid-mmm server is holding the files: quit the app, wait 5 seconds, then, for a uv tool, run `uv tool upgrade --reinstall rapid-mmm`, since a plain retry can report success while the install stays broken. The MCP SDK floor is now `mcp>=2.4`, and the tests workflow can be started by hand (`workflow_dispatch`).
@@ -98,6 +100,25 @@ have the details. All data in the repo is synthetic.
   out of date. Names that differ between tools for the same thing are
   listed on the page and kept as they are.
 
+- **The "priors imply an absurd media share" check runs.** The hb and
+  PyMC-Marketing exporters write `prior_check.json` beside the export:
+  the fit gate's prior predictive calculation, on the data and the
+  priors only, with no refit. Grading reads it, so the check is run
+  instead of listed as not assessed; when media's prior share of the
+  outcome has a 90% range outside 1% to 30%, every channel of that model
+  is capped at D. Models the check doesn't cover (hb other than
+  half-saturation logistic, PyMC-Marketing other than geo-pooled
+  geometric/logistic, or a PyMC-Marketing export without `--config`)
+  write none and say why. Meridian writes none: its prior draws need a
+  Meridian run. Business F's two exports were re-exported from their
+  saved models: media's prior share is 4% to 25% for both, the check
+  passes, and no grade changes.
+
+- **Experimental: a Colab notebook for Meridian on business F**
+  ([examples/meridian_business_f/](examples/meridian_business_f/README.md)),
+  on the same holdout as hb and PyMC-Marketing. It hasn't been run end to
+  end yet; results and fixes follow in 0.12.2.
+
 ### Changed
 
 - **Grade follow-ups:** a set-aside test reads as two facts ("Set aside: test X wasn't used to adjust the models. Its result's 90% range includes zero"); `next_step` and `raise_grade` come from one list of the weakest answers' fixes, so they always agree (`raise_grade.also_needed` replaces `unmapped`, and the report's plan moves with it on businesses D and E, with no grade letter changing: a channel whose test on record can't count gets "a new" test, and "an online video test" takes its article from the name); and grades record each model's `fit_identity`, so the optimiser refuses grades for a refit on the same data with other priors or another seed, and falls back to the data fingerprint where a fit records none.
@@ -127,6 +148,7 @@ have the details. All data in the repo is synthetic.
   limits differ. `compare_models` does the same, and the dashboard's
   Optimiser tab gains a "By grade" choice and opens on it when the page has
   grades. Each plan card now shows its limit note.
+
 - **The optimiser keeps each channel within ±30% of its share of the
   requested budget unless told otherwise.** With no limit,
   `optimize_budget` on business F cut social by 96% (hb) and 58%
@@ -143,22 +165,6 @@ have the details. All data in the repo is synthetic.
   budget, the answer is the closest plan, with `budget_reachable` false
   and a warning. `compare_models` and the dashboard's Optimiser tab use
   the same default; the tab now opens on ±30%.
-
-### Added
-
-- **The "priors imply an absurd media share" check runs.** The hb and
-  PyMC-Marketing exporters write `prior_check.json` beside the export:
-  the fit gate's prior predictive calculation, on the data and the
-  priors only, with no refit. Grading reads it, so the check is run
-  instead of listed as not assessed; when media's prior share of the
-  outcome has a 90% range outside 1% to 30%, every channel of that model
-  is capped at D. Models the check doesn't cover (hb other than
-  half-saturation logistic, PyMC-Marketing other than geo-pooled
-  geometric/logistic, or a PyMC-Marketing export without `--config`)
-  write none and say why. Meridian writes none: its prior draws need a
-  Meridian run. Business F's two exports were re-exported from their
-  saved models: media's prior share is 4% to 25% for both, the check
-  passes, and no grade changes.
 
 ### Fixed
 
@@ -233,6 +239,19 @@ have the details. All data in the repo is synthetic.
   shape, possibly differently in each. See
   [business_f.md](docs/datasets/business_f.md#why-online-video-is-low-corrected-2026-12-21).
 - The default sample's note (`list_models`, `compare_models`, `get_model_health`) now gives the corrected reason too.
+
+## [0.12.0.post1] - 2026-12-21
+
+### Fixed
+
+- Pinned ArviZ below 1.4, whose release broke PyMC-Marketing's import
+  (`ImportError: compute_ecdf from arviz_stats.ecdf_utils`): the `pymc`
+  and `hb` extras (and `standard`, through `hb`) now ask for
+  `arviz<1.4` and `arviz-stats<1.4`.
+- Capped the `meridian` extra at `google-meridian<2.3`: the exporter is
+  tested on 2.2.2, and 2.3.0 changes the model review results that
+  `meridian_export.py` reads. The cap is lifted once 2.3 is tested.
+  Nothing else changed.
 
 ## [0.12.0] - 2026-12-20
 

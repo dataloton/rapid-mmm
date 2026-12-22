@@ -6,7 +6,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rapid-mmm"
-version = "0.12.0"
+version = "0.12.1"
 description = "Marketing mix modelling toolkit and local MCP server: data checks, model comparison, evidence grades and experiment design across Meridian, PyMC-Marketing, Robyn and its own Bayesian engine"
 # The README, with relative links made absolute for PyPI (below).
 dynamic = ["readme"]
@@ -301,19 +301,19 @@ path = "README.md"
 # PyPI doesn't draw Mermaid: link to the diagram on GitHub instead.
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '(?s)```mermaid\n.*?\n```'
-replacement = '*The diagram of how it works is in the [README on GitHub](https://github.com/dataloton/rapid-mmm/blob/v0.12.0/README.md#how-it-works).*'
+replacement = '*The diagram of how it works is in the [README on GitHub](https://github.com/dataloton/rapid-mmm/blob/v0.12.1/README.md#how-it-works).*'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '!\[([^\]]*)\]\((?!https?://)([^)\s]+)\)'
-replacement = '![\1](https://raw.githubusercontent.com/dataloton/rapid-mmm/v0.12.0/\2)'
+replacement = '![\1](https://raw.githubusercontent.com/dataloton/rapid-mmm/v0.12.1/\2)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\]\(#([^)\s]+)\)'
-replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.0/README.md#\1)'
+replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.1/README.md#\1)'
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\]\((?!https?://|mailto:)([^)\s]+)\)'
-replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.0/\1)'
+replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.1/\1)'
 
 # PyPI runs MathJax over the rendered page, so two dollar signs in one
 # paragraph become maths. The README writes every dollar as \$ (a dollar

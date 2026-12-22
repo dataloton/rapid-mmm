@@ -1295,6 +1295,13 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Known gap:** a refit with the same config and seed reads as the same fit; Meridian isn't seed-reproducible on CPU.
 - **Where:** `grading.grade_dataset`, `grade_limits.grades_check`, `results.MMMResults.fit_identity`, `export_common.config_sha256`.
 
+### Meridian's holdout: train-only KPI scaling by a patch, not a forecast fit (2026-12-22)
+- **Decision:** 2026-12-22: business F's Meridian notebook fixes the KPI scaling leak by patching Meridian's `KpiTransformer` in the fit's own process: after Meridian computes the KPI's mean and standard deviation over every region and week, they are replaced by the training weeks' values. Five checks run before any sampling (numpy reproduces Meridian's own numbers without the fix; with it the numbers are the training weeks'; scaling held-out revenue by 1.5 leaves them unchanged; `forward()` uses them and `inverse()` undoes it; the fix's held-out weeks are Meridian's own holdout), and a failed check stops the fit. The results go in `train_only_scaling.json` beside the export.
+- **Why:** Meridian's holdout masks only the likelihood, so its KPI scaling reads the held-out weeks ([holdout leakage](learnings/holdout-leakage.md#audit-of-the-other-engines)). The patch keeps one fit per Meridian version and leaves the exporter unchanged.
+- **Rejected:** the [v0.11 plan](fitting_plans/v0.11_plan.md)'s route (phase 1 item 5, from the v0.8 note), a second fit on the training weeks only scored by forecasting forward: it needs Meridian to predict weeks it wasn't fitted on, which hasn't been probed.
+- **Not yet true:** the notebook hasn't been run end to end. Only the KPI's scaling is fixed (media and controls are still scaled over all 156 weeks, which uses no held-out revenue), and the exporter still writes "Not a clean holdout" on a fixed fit, so grading can't tell it from a leaky one; both are 0.12.2 items.
+- **Where:** `examples/meridian_business_f/fit_meridian_f.py`, [its README](../examples/meridian_business_f/README.md#the-train-only-kpi-scaling-fix).
+
 ## Open (no decision yet)
 
 - **Meridian backtests: score the masked holdout or only a truncated refit?** The approved rule assesses labelled holdouts; the backtesting design note says never the leaky one. Meridian's interval code also needs its cloud check (`-m meridian`) before a backtest is planned on it.

@@ -1354,3 +1354,38 @@ differently:
 
 Doctor can't see an upgrade's output, so on Windows it prints this advice
 beside the upgrade command.
+
+## An upstream release breaks a released extra
+
+ArviZ 1.4.0 came out on 2026-12-21. A fresh install of the released
+0.12.0 with `[diagnose,pymc]` from PyPI then resolved ArviZ 1.4.0, and
+`import pymc_marketing` (1.6.0) failed with `ImportError: cannot import
+name 'compute_ecdf' from 'arviz_stats.ecdf_utils'`. 0.12.0.post1 is cut
+from the `v0.12.0` tag with the pins and nothing else, so users get the fix
+without the unreleased 0.12.1 work. Main carries the same pins.
+
+- The pins go in every extra that pulls in the stack: `pymc` (through
+  PyMC-Marketing) and `hb` (PyMC and ArviZ), so `standard` too, through
+  `hb`. `arviz-stats` is pinned as well as `arviz`: the break is in
+  `arviz_stats`. `causalpy` (PyMC < 6, so ArviZ 0.x) and `meridian`
+  (ArviZ < 0.20) don't reach 1.4. Meridian is also capped below 2.3: the
+  exporter is tested on 2.2.2, and 2.3.0 changes the model review results
+  `meridian_export.py` reads.
+- I checked in fresh Python 3.13 uv environments built from the wheel.
+  `[diagnose,pymc]` resolved arviz 1.3.0 and arviz-stats 1.3.3, and a
+  small PyMC-Marketing fit and export ran. `[diagnose,hb]` resolved the
+  same versions, and a small hb fit and export ran. hb on ArviZ 1.4.0
+  (released 0.12.0 from PyPI) imports, fits and exports; its channel
+  summary matched the pinned export's byte for byte (same seed, one
+  core), and its minimum bulk ESS differed only in the 15th digit. hb's own
+  code calls only `az.rhat` and `az.ess`.
+- The first ArviZ 1.4 check failed on `import arviz` (`cannot import
+  name 'ecdf' from 'arviz_stats'`). That came from my check, not ArviZ:
+  `uv pip install --override` with `arviz-stats>=1.4` replaced arviz's
+  `arviz_stats[xarray]` requirement, so `xarray-einstats` wasn't
+  installed and `arviz_stats` silently skipped its imports. Test what a
+  user gets (the released package from PyPI), not an override.
+- `tests/test_version.py` read only X.Y.Z headings, so a `.postN` release
+  would have failed it. On the hotfix branch it now accepts `.postN`, with
+  a test, and main does too from 0.12.1, whose CHANGELOG carries the
+  0.12.0.post1 section.

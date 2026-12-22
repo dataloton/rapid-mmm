@@ -202,7 +202,8 @@ def test_a_pymc_marketing_import_that_takes_too_long_is_not_checked(capsys, monk
     monkeypatch.setattr(doctor.subprocess, "run", slow)
     code, out = run(capsys, "doctor")
     assert code == 0
-    assert asked["timeout"] == 60
+    assert asked["timeout"] == 120         # a first import took 47 s on a laptop
+    assert "importing pymc_marketing took more than 120 seconds, so doctor stopped waiting" in out
     lines = [line.strip() for line in out.splitlines()]
     assert lines.index("Checking PyMC-Marketing…") < lines.index("Engines (each fits models; reading models needs none of them)")
     assert "PyMC-Marketing [pymc]: installed, but couldn't check that it imports" in out
@@ -213,15 +214,38 @@ def test_a_pymc_marketing_import_that_takes_too_long_is_not_checked(capsys, monk
     assert states["pymc"] == "unchecked"
 
 
-def test_upgrade_on_windows_says_the_ai_app_holds_the_files(capsys, monkeypatch):
-    advice = ('if it stops with "Access is denied", the AI app\'s rapid-mmm server is holding '
-              "the files: quit the app, wait 5 seconds, then run it again")
-    monkeypatch.setattr(errors, "this_platform", lambda: "win32")
+HELD = ('if it stops with "Access is denied" or "being used by another process", the AI app\'s '
+        "rapid-mmm server is holding the files: quit the app, wait 5 seconds, then run")
+
+
+def upgrade_lines(capsys, monkeypatch, platform: str, mode: str) -> list[str]:
+    """doctor's upgrade command and the lines after it, up to the next section."""
+    monkeypatch.setattr(errors, "this_platform", lambda: platform)
+    monkeypatch.setattr(errors, "install_mode", lambda: mode)
     lines = [line.strip() for line in run(capsys, "doctor")[1].splitlines()]
-    assert f"to upgrade: {doctor._upgrade_command(errors.install_mode())}" in lines
-    assert advice in lines
-    monkeypatch.setattr(errors, "this_platform", lambda: "linux")
-    assert advice not in [line.strip() for line in run(capsys, "doctor")[1].splitlines()]
+    start = lines.index(f"to upgrade: {doctor._upgrade_command(mode)}")
+    return lines[start:lines.index("", start)]
+
+
+def test_a_blocked_uv_tool_upgrade_is_repaired_with_reinstall(capsys, monkeypatch):
+    """Measured with uv 0.13.15 on Windows (2026-12-22): after a blocked
+    install a plain retry exits 0 and the server still doesn't import."""
+    assert upgrade_lines(capsys, monkeypatch, "win32", "uv-tool") == [
+        "to upgrade: uv tool upgrade rapid-mmm",
+        f"{HELD}: uv tool upgrade --reinstall rapid-mmm",
+        "without --reinstall, uv can report success while the install stays broken"]
+
+
+@pytest.mark.parametrize("mode", ["pip", "pipx", "uv"])
+def test_a_blocked_upgrade_by_another_route_is_run_again(capsys, monkeypatch, mode):
+    lines = upgrade_lines(capsys, monkeypatch, "win32", mode)
+    assert lines[1:] == [f"{HELD} it again"]
+
+
+@pytest.mark.parametrize("platform", ["darwin", "linux"])
+@pytest.mark.parametrize("mode", ["uv-tool", "pip"])
+def test_the_held_files_advice_is_for_windows_only(capsys, monkeypatch, platform, mode):
+    assert len(upgrade_lines(capsys, monkeypatch, platform, mode)) == 1
 
 
 def test_without_installed_metadata_doctor_looks_for_the_packages(monkeypatch):

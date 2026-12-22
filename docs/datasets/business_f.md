@@ -59,12 +59,47 @@ I checked the ranges against `truth.json` by hand; grading never reads it.
 The 90% ranges for TV, search and social contain the true switch-off ROI
 in both models. Online video's don't: the truth is 1.90, and the models
 put it at 1.68 (hb, range to 1.879) and 1.61 (PyMC-Marketing, range to
-1.814), 11% and 15% low. Both configs give online video the same
-short-carryover prior, Beta(1, 8.4) (mean 0.11), so both miss the same
-way. Grades can't detect a bias every engine shares: the two models agree
-closely, and agreement is all the grades can see. A geo test on online
-video is what would catch it. I shipped the fits as they are, with no
-change to the prior or the data.
+1.814), 11% and 15% low. Grades can't detect a bias every engine shares:
+the two models agree closely, and agreement is all the grades can see. A
+geo test on online video is what would catch it. I shipped the fits as
+they are, with no change to the prior or the data.
+
+### Why online video is low (corrected 2026-12-21)
+
+I first wrote that both configs give online video the same short-carryover
+prior, Beta(1, 8.4) (mean 0.11), so both miss the same way. The diagnosis
+doesn't support that:
+
+- **The truth and the models measure the same thing.** Over the same 156
+  weeks and the same spend, the true switch-off ROI is 1.90 as planted,
+  1.903 with the noise and 1.906 counting the carryover tail as the models
+  do. That closes none of the gap.
+- **It isn't the carryover.** The data moved both models well past the
+  prior: their fitted carryover is 0.29 (90% 0.22 to 0.36) against a true
+  0.35, in the same form (normalised geometric). At 0.29 the true ROI
+  would be 1.88, 1% lower. Refitting PyMC-Marketing with the carryover
+  prior centred on 0.35 moved online video to 1.64, under a tenth of the
+  gap.
+- **It isn't the ROI prior.** Refitting PyMC-Marketing with online video's
+  ROI prior centred on 1.9 instead of 1.08 (same spread) left it at 1.61.
+  The data, not the prior, sets the answer.
+- **It isn't another channel.** Online video's spend correlates at most
+  0.04 with any other column.
+- **The curve's shape is the best-supported cause.** The generator and
+  both models use the same saturation form (logistic) and carryover form.
+  But the generator sets the curve's bend region by region, and each model
+  fits one per channel. PyMC-Marketing's fitted bend for online video,
+  λ 2.44 (90% 1.56 to 3.27), is 0.76 of the true 3.20, so its curve is too
+  straight, and it misses most at low spend: 0.81 of the true lift at a
+  quarter of today's spend, 0.92 at three times. For the other channels
+  the ratio is 0.87 to 1.16. hb's fitted half-saturation, 1.09 (0.87 to
+  1.42) against a true 1.58, would make its curve bend too early, the
+  other way, and hb is still low across the range (0.85 to 0.94 of the
+  true lift). The two models may be low for different reasons, and for hb
+  I haven't identified it.
+
+Both diagnostic refits were for explanation only: neither changes a fit,
+a grade or a default.
 
 Before the amendments, the same fits graded C (the WMAPE ratio alone
 failed the predictive check) and social D (agreement). See

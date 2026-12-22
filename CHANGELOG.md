@@ -166,6 +166,16 @@ have the details. All data in the repo is synthetic.
 - DECISIONS: which checks that can't be done cap a grade, and which are
   notes.
 
+### Corrected
+
+- **Why business F's online video is low.** 0.12.0 said both models use
+  the same short-carryover prior. They don't miss because of it: their
+  fitted carryover (0.29) is close to the true 0.35, and centring the
+  carryover or the ROI prior on the truth closes under a tenth of the
+  11–15% gap. The likeliest cause is how each model fits the curve's
+  shape, possibly differently in each. See
+  [business_f.md](docs/datasets/business_f.md#why-online-video-is-low-corrected-2026-12-21).
+
 ## [0.12.0] - 2026-12-20
 
 ### Correction

@@ -410,9 +410,10 @@ DEFAULT_SAMPLE_NOTE = (
     "with 4 channels (TV, online video, search and social), 12 regions and 156 weeks. PyMC-Marketing "
     "and Rapid MMM's own engine (hb) were each fitted on the same weekly data (checked by "
     "fingerprint), and both are healthy. Every channel is graded B: the data and the models hold "
-    "up, and no experiment backs them yet. Online video is likely understated in both models: they "
-    "share the same assumption of short carryover for it, so their agreement doesn't show it; a "
-    "geo test on online video would. To use your own models, set MMM_DATA_DIR to their folder.")
+    "up, and no experiment backs them yet. Online video is understated by 11–15% in both "
+    "models, most likely in how each fits the shape of its response curve (the carryover and ROI "
+    "assumptions were ruled out), so their agreement doesn't show it; a geo test on online video "
+    "would. To use your own models, set MMM_DATA_DIR to their folder.")
 
 
 # On every other answer, where the full note would bury the numbers.

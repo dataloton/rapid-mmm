@@ -105,9 +105,11 @@ def test_the_first_output_explains_the_sample(default_sample):
     note = listed[0]["sample_note"]
     for part in ("business F", "made-up Canadian business", "4 channels", "12 regions", "156 weeks",
                  "same weekly data", "both are healthy", "Every channel is graded B",
-                 "Online video is likely understated in both models",
-                 "same assumption of short carryover", "MMM_DATA_DIR"):
+                 "Online video is understated by 11–15% in both models",
+                 "the shape of its response curve",
+                 "the carryover and ROI assumptions were ruled out", "MMM_DATA_DIR"):
         assert part in note, part
+    assert "short carryover" not in note       # the 0.12.0 reason, withdrawn in #45
     assert all("sample_note" not in m for m in listed[1:])
     assert all(m["health_verdict"] == "Healthy" for m in listed)
 

@@ -22,7 +22,7 @@ import re
 from pathlib import Path
 from typing import Mapping
 
-from . import grades, knowledge, registry
+from . import grades, knowledge, prior_sensitivity, registry
 from .errors import UserFileNotFoundError, UserValueError
 from .health_rules import sampler_checks
 from .textfiles import write_text
@@ -573,7 +573,8 @@ _OVERLAP = re.compile(r"overlap by (\d+)%")
 
 
 def component_words(comps: Mapping[str, Mapping], hf: Mapping, *, stuck: bool, data_lv: str,
-                    prior: Mapping, f: Mapping, planned: bool) -> dict[str, tuple]:
+                    prior: Mapping, f: Mapping, planned: bool,
+                    sensitivity: Mapping | None = None) -> dict[str, tuple]:
     """Per component, (level, words, fix) in buyers' language for the four
     questions (grades.answer_questions). A component that isn't assessed
     carries the words its not-assessed cap is shown with."""
@@ -611,6 +612,9 @@ def component_words(comps: Mapping[str, Mapping], hf: Mapping, *, stuck: bool, d
             words.append(f"the data narrowed the starting range by only {_pct(c)}" if round(c, 2) > 0
                          else "the data didn't narrow the starting range")
             fixes.append(grades.FIX_VARIATION)
+    if sensitivity and sensitivity["status"] == "capped" and ident == grades.SENSITIVITY_CAP:
+        words.append(sensitivity["reason"])
+        fixes.append(grades.FIX_PRIOR)
     out["identifiability"] = (ident, "; ".join(words) or "its spend varies enough to measure",
                               " ".join(dict.fromkeys(fixes)) or grades.FIX_NONE)
     agree = comps["agreement"]
@@ -827,6 +831,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
         gate = prior_check(spec["export"])
         own = model_entries(m, r, mi, r.channels, unc, prior_gate=gate)
         robyn = "robyn" in (r.engine or "").lower()
+        sens_summary = None if robyn else prior_sensitivity.read(spec["export"])
         hf = health[m]
         # The predictive check: from the export's own holdout, or from its
         # backtest sibling. Not assessed caps at C, as a fail does (2026-12-13).
@@ -852,11 +857,25 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
             levels = prior.pop("_levels", None)
             # A prior part that can't be assessed is missing evidence: it caps
             # identifiability where a weak contraction would (C), never above.
-            ident_lv = grades.worst([data_lv, prior["level"] or grades.NOT_ASSESSED_CAP["prior_part"]])
+            # Prior sensitivity (0.12.1 item 3): a return that moves when one
+            # prior is loosened caps identifiability at C; a refit that can't
+            # be judged, or none run, caps nothing.
+            sens = prior_sensitivity.channel_verdict(sens_summary, ch)
+            # Until the check passes its acceptance test it is a note
+            # (prior_sensitivity.CAPS_GRADE): a move is listed, never capped.
+            sens_fired = sens["status"] == "capped"
+            sens_cap = grades.SENSITIVITY_CAP if sens_fired and prior_sensitivity.CAPS_GRADE else None
+            if sens_fired and not sens_cap:
+                sens = {**sens, "status": "flagged", "note": prior_sensitivity.NOTE_ONLY}
+            ident_lv = grades.worst([data_lv, prior["level"] or grades.NOT_ASSESSED_CAP["prior_part"],
+                                     sens_cap])
             ident = _comp(ident_lv,
                           ("lower of the data part and the prior part" if prior["level"] else
                            f"lower of the data part and C: prior part not assessed ({prior['reason']})")
-                          + "; prior sensitivity not run",
+                          + (f"; capped at C: {sens['reason']}" if sens_cap else
+                             f"; prior sensitivity flagged ({sens['note']}): {sens['reason']}" if sens_fired else
+                             f"; {sens['reason']}"),
+                          **({"prior_sensitivity": sens} if sens["status"] != "not run" else {}),
                           on_air_share=f["on_air_share"], within_geo_cv=f["within_geo_cv"], pairs=f["pairs"],
                           data_part=data_lv, prior_part=prior,
                           notes=([prior["wider_than_prior"]] if prior.get("wider_than_prior") else [])
@@ -945,7 +964,8 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                        "roi": roi["roi"], "roi_ci": roi.get("roi_ci"), "components": comps}
             stuck = any(e[0] == "stuck-chain-or-competing-modes" for e in own.get(ch, []))
             words = component_words(comps, hf, stuck=stuck, data_lv=data_lv, prior=prior, f=f,
-                                    planned="no result yet" in comps["experiment"]["reason"])
+                                    planned="no result yet" in comps["experiment"]["reason"],
+                                    sensitivity=sens)
             titles = {e["id"]: e["title"] for e in knowledge.entries()}
             aside = set_aside_reason(records, ch)
             per[ch]["questions"] = grades.answer_questions(
@@ -954,7 +974,7 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                 set_aside=aside if comps["experiment"]["level"] is None else None)
             if levels:
                 # R4: the grade in each bootstrap resample of the contraction, other components fixed.
-                by_level = {L: grade_with(grades.worst([data_lv, L])) for L in set(levels)}
+                by_level = {L: grade_with(grades.worst([data_lv, L, sens_cap])) for L in set(levels)}
                 rg = [by_level[L]["roi_grade"] for L in levels]
                 cg = [by_level[L]["curve_grade"] for L in levels]
                 boot[(m, ch)] = (rg, cg)
@@ -1012,7 +1032,12 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
     not_assessed = {
         "prior_contraction": sorted(no_contraction),
         "prior_contraction_reason": no_contraction,
-        "prior_sensitivity": "not run",
+        # "not run" while no fit has refits, the wording committed grades carry.
+        "prior_sensitivity": (
+            "not run" if all(prior_sensitivity.read(models[m]["export"]) is None for m in models)
+            else prior_sensitivity.not_assessed_note(
+                {m: (None if "robyn" in (loaded[m].engine or "").lower()
+                     else prior_sensitivity.read(models[m]["export"])) for m in models})),
         "predictive_check": sorted(m for m in models if out_models[m]["predictive_check"]["level"] is None),
     }
     no_gate = sorted(m for m in models if "prior_check" not in out_models[m])

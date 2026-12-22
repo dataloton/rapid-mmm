@@ -98,10 +98,10 @@ def summarise(draws, level: float = GATE_LEVEL) -> dict:
     return {"median": _q(draws, 0.5), "ci": [_q(draws, t), _q(draws, 1 - t)]}
 
 
-def target_roi_summary(n: int = 200_000, seed: int = 0) -> dict:
+def target_roi_summary(n: int = 200_000, seed: int = 0, sigma: float = ROI_PRIOR[1]) -> dict:
     import numpy as np
     rng = np.random.default_rng(seed)
-    return summarise(np.exp(rng.normal(ROI_PRIOR[0], ROI_PRIOR[1], n)))
+    return summarise(np.exp(rng.normal(ROI_PRIOR[0], sigma, n)))
 
 
 # ------------------------------------------------------------------- hb
@@ -140,10 +140,12 @@ def hb_prior_draws(data: Mapping, n: int, seed: int) -> dict:
                        "\"half_saturation\"}, or set \"prior_gate\": false at the top level "
                        f"to fit without the check. The options are explained at {PRIORS_DOCS}"))
     x_ref = data["x_ref"]
-    x_half = np.exp(rng.normal(np.log(x_ref), HALF_SAT_SDLOG, size=(n, C)))
+    x_half = np.exp(rng.normal(np.log(x_ref), data.get("half_saturation_sdlog", HALF_SAT_SDLOG),
+                               size=(n, C)))
     p["lam"] = np.log(3.0) / x_half
     if data["effect_prior"] == "roi":
-        eff = np.exp(rng.normal(data["effect_prior_mu"], ROI_PRIOR[1], size=(n, C)))
+        eff = np.exp(rng.normal(data["effect_prior_mu"], data.get("roi_prior_sigma", ROI_PRIOR[1]),
+                                size=(n, C)))
     else:
         eff = np.abs(rng.normal(0, EFFECT_AT_REF_SD, size=(n, C)))
     p["effect_at_ref"] = eff
@@ -177,7 +179,8 @@ def hb_prior_check(data: Mapping, n: int = 1000, seed: int = 0) -> dict:
         out = (q["beta"].T * s * ym[None, :]).sum(axis=1)
         spend = data["x_ref"] * data["scale"].sum(axis=1)
         roi_ref[i] = out / spend
-    return _gate_report(share, roi_ref, data["channels"], "hb")
+    return _gate_report(share, roi_ref, data["channels"], "hb",
+                        float(data.get("roi_prior_sigma", ROI_PRIOR[1])))
 
 
 # ----------------------------------------------------------- PyMC-Marketing
@@ -241,7 +244,8 @@ def geometric_adstock(np, x, alpha, l_max: int):
 
 def pymc_prior_check(spend, target, train, channels, *, mu, adstock_ab, l_max: int,
                      pooling_sd: float, mu_sd: float = ROI_PRIOR[1], n: int = 1000,
-                     seed: int = 0) -> dict:
+                     seed: int = 0, lam_prior: tuple[float, float] | None = None,
+                     target_sigma: float = ROI_PRIOR[1]) -> dict:
     """The gate and implied ROI prior for PyMC-Marketing's geo-pooled model:
     log beta[g, c] = mu_c + sd_c * z, mu_c ~ Normal(mu[c], mu_sd),
     sd_c ~ HalfNormal(pooling_sd); lam ~ Gamma(3, 1); alpha ~ Beta(a, b)."""
@@ -254,10 +258,11 @@ def pymc_prior_check(spend, target, train, channels, *, mu, adstock_ab, l_max: i
     xs = spend / np.where(ref["smax"] > 0, ref["smax"], 1)[:, :, None]
     revenue = float(target[:, train].sum())
     a, b = adstock_ab
+    k, rate = lam_prior or PYMC_LAM_PRIOR
     share, roi_ref = np.empty(n), np.empty((n, C))
     for i in range(n):
         alpha = rng.beta(a, b)
-        lam = rng.gamma(PYMC_LAM_PRIOR[0], 1 / PYMC_LAM_PRIOR[1], size=C)
+        lam = rng.gamma(k, 1 / rate, size=C)
         m = rng.normal(np.asarray(mu), mu_sd)
         sd = np.abs(rng.normal(0, pooling_sd, size=C))
         beta = np.exp(m[None, :] + sd[None, :] * rng.normal(size=(G, C)))    # G,C
@@ -266,17 +271,20 @@ def pymc_prior_check(spend, target, train, channels, *, mu, adstock_ab, l_max: i
         share[i] = float(contrib[:, :, train].sum()) / revenue
         out = (beta.T * logistic(ref["x_ref"], lam[:, None]) * ref["ymax"][None, :]).sum(axis=1)
         roi_ref[i] = out / (ref["x_ref"] * ref["smax"]).sum(axis=1)
-    return _gate_report(share, roi_ref, list(channels), "pymc")
+    return _gate_report(share, roi_ref, list(channels), "pymc", target_sigma)
 
 
 # ------------------------------------------------------------------- report
 
-def _gate_report(share, roi_ref, channels, engine: str) -> dict:
+def _gate_report(share, roi_ref, channels, engine: str, target_sigma: float = ROI_PRIOR[1]) -> dict:
+    """``target_sigma``: the ROI prior's log-scale sigma the fit asked for
+    (a prior sensitivity refit doubles it), so the target reported is the
+    one the model was given."""
     import numpy as np
     s = summarise(share)
     lo, hi = MEDIA_SHARE_GATE
     passed = bool(lo <= s["ci"][0] and s["ci"][1] <= hi)
-    target = target_roi_summary()
+    target = target_roi_summary(sigma=target_sigma)
     implied = {}
     for j, c in enumerate(channels):
         r = summarise(roi_ref[:, j])
@@ -286,7 +294,7 @@ def _gate_report(share, roi_ref, channels, engine: str) -> dict:
         "gate": {"rule": f"media's share of revenue under the priors: {GATE_LEVEL:.0%} interval "
                          f"inside {lo:.0%} to {hi:.0%} (fixed before any plan refit)",
                  "media_share": s, "passed": passed},
-        "implied_roi_prior": {"target": target | {"distribution": f"LogNormal{ROI_PRIOR}"},
+        "implied_roi_prior": {"target": target | {"distribution": f"LogNormal{(ROI_PRIOR[0], target_sigma)}"},
                               "by_channel": implied,
                               "note": "ROI at each channel's median on-air spend, from prior "
                                       "draws through the engine's curve (R23 c3); reported, "

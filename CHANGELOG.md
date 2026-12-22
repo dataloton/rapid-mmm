@@ -41,6 +41,26 @@ have the details. All data in the repo is synthetic.
   for now. See
   [docs/design/grades_framework.md](docs/design/grades_framework.md).
 
+- **Prior sensitivity, as a note.** `scripts/prior_sensitivity.py` refits
+  an hb or PyMC-Marketing fit three times, each time loosening one prior:
+  the ROI prior's spread doubled, the carryover prior's concentration cut
+  to 4, or the saturation prior's spread doubled. The data and seed are
+  unchanged. It writes `prior_sensitivity.json` beside the export, and the
+  grades list, per channel, whether the return moved by more than 25% of
+  its 90% range. A refit at REVIEW is rerun once with more tuning, and one
+  that still doesn't pass is "not assessed". On business F, two of hb's
+  three refits stayed at REVIEW. No judged refit moved any channel by more
+  than 7% of its range, so online video, the one channel the check had to
+  flag, wasn't flagged. The check therefore failed its acceptance test,
+  fixed in advance, and as decided then it caps nothing in 0.12.1. No
+  grade changes. hb and PyMC-Marketing configs can now set
+  `model_spec.roi_prior_sigma`, hb's `half_saturation_sdlog` and
+  PyMC-Marketing's `lam_prior`. Configs that don't set them fit exactly as
+  before. A refit the model wouldn't read is refused, because it would be
+  the original fit again: a wider ROI prior without the ROI-scaled effect
+  prior, or a carryover prior already that wide. See
+  [docs/design/prior_sensitivity_threshold.md](docs/design/prior_sensitivity_threshold.md).
+
 - **Every tool's answer is documented, field by field.**
   [docs/tool_responses.md](docs/tool_responses.md) gives each of the 20
   tools' fields with their type, whether they are always present, and

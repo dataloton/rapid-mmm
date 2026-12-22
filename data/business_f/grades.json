@@ -19,7 +19,7 @@
  "not_assessed": {
   "prior_contraction": [],
   "prior_contraction_reason": {},
-  "prior_sensitivity": "not run",
+  "prior_sensitivity": "hb_fit: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
   "predictive_check": [],
   "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)",
   "experiments": "no experiments folder found (looked in data/business_f/experiments)"
@@ -101,8 +101,16 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity: the return holds when the saturation prior is loosened; not assessed: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
        "value": {
+        "prior_sensitivity": {
+         "status": "passed",
+         "reason": "prior sensitivity: the return holds when the saturation prior is loosened; not assessed: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
+         "not_assessed": [
+          "the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016)",
+          "the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)"
+         ]
+        },
         "on_air_share": 1.0,
         "within_geo_cv": 0.626,
         "pairs": [],
@@ -231,8 +239,16 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity: the return holds when the saturation prior is loosened; not assessed: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
        "value": {
+        "prior_sensitivity": {
+         "status": "passed",
+         "reason": "prior sensitivity: the return holds when the saturation prior is loosened; not assessed: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
+         "not_assessed": [
+          "the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016)",
+          "the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)"
+         ]
+        },
         "on_air_share": 1.0,
         "within_geo_cv": 0.731,
         "pairs": [],
@@ -362,8 +378,16 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity: the return holds when the saturation prior is loosened; not assessed: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
        "value": {
+        "prior_sensitivity": {
+         "status": "passed",
+         "reason": "prior sensitivity: the return holds when the saturation prior is loosened; not assessed: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
+         "not_assessed": [
+          "the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016)",
+          "the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)"
+         ]
+        },
         "on_air_share": 1.0,
         "within_geo_cv": 0.615,
         "pairs": [],
@@ -492,8 +516,16 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity: the return holds when the saturation prior is loosened; not assessed: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
        "value": {
+        "prior_sensitivity": {
+         "status": "passed",
+         "reason": "prior sensitivity: the return holds when the saturation prior is loosened; not assessed: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
+         "not_assessed": [
+          "the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016)",
+          "the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)"
+         ]
+        },
         "on_air_share": 1.0,
         "within_geo_cv": 0.592,
         "pairs": [],
@@ -676,8 +708,13 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity: the return holds when each prior is loosened",
        "value": {
+        "prior_sensitivity": {
+         "status": "passed",
+         "reason": "prior sensitivity: the return holds when each prior is loosened",
+         "not_assessed": []
+        },
         "on_air_share": 1.0,
         "within_geo_cv": 0.592,
         "pairs": [],
@@ -806,8 +843,13 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity: the return holds when each prior is loosened",
        "value": {
+        "prior_sensitivity": {
+         "status": "passed",
+         "reason": "prior sensitivity: the return holds when each prior is loosened",
+         "not_assessed": []
+        },
         "on_air_share": 1.0,
         "within_geo_cv": 0.626,
         "pairs": [],
@@ -936,8 +978,13 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity: the return holds when each prior is loosened",
        "value": {
+        "prior_sensitivity": {
+         "status": "passed",
+         "reason": "prior sensitivity: the return holds when each prior is loosened",
+         "not_assessed": []
+        },
         "on_air_share": 1.0,
         "within_geo_cv": 0.731,
         "pairs": [],
@@ -1067,8 +1114,13 @@
       },
       "identifiability": {
        "level": "A",
-       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "reason": "lower of the data part and the prior part; prior sensitivity: the return holds when each prior is loosened",
        "value": {
+        "prior_sensitivity": {
+         "status": "passed",
+         "reason": "prior sensitivity: the return holds when each prior is loosened",
+         "not_assessed": []
+        },
         "on_air_share": 1.0,
         "within_geo_cv": 0.615,
         "pairs": [],

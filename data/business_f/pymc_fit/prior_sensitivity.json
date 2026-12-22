@@ -1,0 +1,308 @@
+{
+ "rule": "a channel's posterior median switch-off ROI moving by more than 25% of the original fit's 90% interval width, in a refit with one prior loosened, caps identifiability at C; a refit that fails the convergence standard or doesn't run is not assessed and caps nothing (approved 2026-12-20)",
+ "refits": {
+  "roi": {
+   "assessed": true,
+   "health": "PASS",
+   "channels": {
+    "tv": {
+     "original": {
+      "median": 2.6751359373744794,
+      "ci": [
+       2.582800701151678,
+       2.767406053119698
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 2.6680609129120674,
+      "ci": [
+       2.5820579611899204,
+       2.7637307126943274
+      ],
+      "draws": 1000
+     },
+     "move": -0.007075024462412038,
+     "share_of_range": 0.03832513189345495,
+     "fired": false
+    },
+    "olv": {
+     "original": {
+      "median": 1.619855571282418,
+      "ci": [
+       1.4600290283424961,
+       1.785633057336544
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 1.6045200082897186,
+      "ci": [
+       1.4324702159803155,
+       1.7850132137885608
+      ],
+      "draws": 1000
+     },
+     "move": -0.015335562992699447,
+     "share_of_range": 0.047098812137179626,
+     "fired": false
+    },
+    "search": {
+     "original": {
+      "median": 3.1656667234389944,
+      "ci": [
+       2.7368150311352304,
+       3.686665125571482
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 3.171332508266342,
+      "ci": [
+       2.750530436920914,
+       3.7000456449870476
+      ],
+      "draws": 1000
+     },
+     "move": 0.005665784827347586,
+     "share_of_range": 0.005964925266139287,
+     "fired": false
+    },
+    "social": {
+     "original": {
+      "median": 1.6392826142368977,
+      "ci": [
+       1.4634797105762465,
+       1.8362924709197477
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 1.646916728669917,
+      "ci": [
+       1.4576681399729492,
+       1.8464347619756736
+      ],
+      "draws": 1000
+     },
+     "move": 0.007634114433019201,
+     "share_of_range": 0.020477073869427917,
+     "fired": false
+    }
+   },
+   "runs": [
+    {
+     "export": "../prior_sensitivity/pymc_roi",
+     "status": "PASS",
+     "max_r_hat": 1.004978780268284,
+     "divergences": 0,
+     "min_ess_bulk": 1152.7385794288577,
+     "minutes": 18.0
+    }
+   ],
+   "export": "../prior_sensitivity/pymc_roi"
+  },
+  "carryover": {
+   "assessed": true,
+   "health": "PASS",
+   "channels": {
+    "tv": {
+     "original": {
+      "median": 2.6751359373744794,
+      "ci": [
+       2.582800701151678,
+       2.767406053119698
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 2.672639955958818,
+      "ci": [
+       2.578794937840648,
+       2.759700273546259
+      ],
+      "draws": 1000
+     },
+     "move": -0.002495981415661319,
+     "share_of_range": 0.01352063409349968,
+     "fired": false
+    },
+    "olv": {
+     "original": {
+      "median": 1.619855571282418,
+      "ci": [
+       1.4600290283424961,
+       1.785633057336544
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 1.6146137483926082,
+      "ci": [
+       1.449534721664528,
+       1.789291528997868
+      ],
+      "draws": 1000
+     },
+     "move": -0.0052418228898098995,
+     "share_of_range": 0.016098765442198265,
+     "fired": false
+    },
+    "search": {
+     "original": {
+      "median": 3.1656667234389944,
+      "ci": [
+       2.7368150311352304,
+       3.686665125571482
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 3.188296864891992,
+      "ci": [
+       2.7615730690485907,
+       3.6724407607765843
+      ],
+      "draws": 1000
+     },
+     "move": 0.022630141452997687,
+     "share_of_range": 0.023824960997060243,
+     "fired": false
+    },
+    "social": {
+     "original": {
+      "median": 1.6392826142368977,
+      "ci": [
+       1.4634797105762465,
+       1.8362924709197477
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 1.661996279160228,
+      "ci": [
+       1.474528622298,
+       1.8601702822111477
+      ],
+      "draws": 1000
+     },
+     "move": 0.02271366492333038,
+     "share_of_range": 0.06092512740819956,
+     "fired": false
+    }
+   },
+   "runs": [
+    {
+     "export": "../prior_sensitivity/pymc_carryover",
+     "status": "PASS",
+     "max_r_hat": 1.008276541145835,
+     "divergences": 0,
+     "min_ess_bulk": 992.2578947501146,
+     "minutes": 18.5
+    }
+   ],
+   "export": "../prior_sensitivity/pymc_carryover"
+  },
+  "saturation": {
+   "assessed": true,
+   "health": "PASS",
+   "channels": {
+    "tv": {
+     "original": {
+      "median": 2.6751359373744794,
+      "ci": [
+       2.582800701151678,
+       2.767406053119698
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 2.6726976041757573,
+      "ci": [
+       2.5856601028954658,
+       2.774548292377875
+      ],
+      "draws": 1000
+     },
+     "move": -0.002438333198722109,
+     "share_of_range": 0.01320835594812285,
+     "fired": false
+    },
+    "olv": {
+     "original": {
+      "median": 1.619855571282418,
+      "ci": [
+       1.4600290283424961,
+       1.785633057336544
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 1.5981488661566412,
+      "ci": [
+       1.4412814400914609,
+       1.7851252577738093
+      ],
+      "draws": 1000
+     },
+     "move": -0.02170670512577688,
+     "share_of_range": 0.06666595985571692,
+     "fired": false
+    },
+    "search": {
+     "original": {
+      "median": 3.1656667234389944,
+      "ci": [
+       2.7368150311352304,
+       3.686665125571482
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 3.1973627369028588,
+      "ci": [
+       2.8004945368990053,
+       3.7260101291489414
+      ],
+      "draws": 1000
+     },
+     "move": 0.031696013463864414,
+     "share_of_range": 0.033369490248539066,
+     "fired": false
+    },
+    "social": {
+     "original": {
+      "median": 1.6392826142368977,
+      "ci": [
+       1.4634797105762465,
+       1.8362924709197477
+      ],
+      "draws": 1000
+     },
+     "refit": {
+      "median": 1.6416477358279287,
+      "ci": [
+       1.464225838108029,
+       1.8389316000059284
+      ],
+      "draws": 1000
+     },
+     "move": 0.002365121591030972,
+     "share_of_range": 0.006343993131704513,
+     "fired": false
+    }
+   },
+   "runs": [
+    {
+     "export": "../prior_sensitivity/pymc_saturation",
+     "status": "PASS",
+     "max_r_hat": 1.0042310515566524,
+     "divergences": 0,
+     "min_ess_bulk": 1092.3211046944803,
+     "minutes": 16.7
+    }
+   ],
+   "export": "../prior_sensitivity/pymc_saturation"
+  }
+ }
+}

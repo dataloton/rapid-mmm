@@ -23,6 +23,9 @@ NOT_ASSESSED = None
 # Approved 2026-12-10 (R33).
 CONTRACTION_LEVELS = ((0.5, "A"), (0.2, "B"), (0.05, "C"))  # else D
 SENSITIVITY_SHARE = 0.25          # posterior median move / its 90% width
+SENSITIVITY_CAP = "C"             # identifiability when the return depends on the prior (2026-12-20)
+FIX_PRIOR = ("Run a geo test on {channel}: its return depends more on the model's starting "
+             "assumption than on the data.")              # approved 2026-12-21
 COVERAGE_P = 0.90                 # nominal coverage of the holdout interval
 COVERAGE_TAIL = 0.025             # binomial tail that fails
 COVERAGE_MIN_WEEKS = 8            # below: not assessed

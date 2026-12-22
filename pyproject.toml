@@ -159,12 +159,14 @@ packages = ["src/rapid_mmm", "src/meridian_mcp"]
 "data/business_f/hb_fit/response_curve_draws.csv" = "rapid_mmm/sample_data/business_f/hb_fit/response_curve_draws.csv"
 "data/business_f/hb_fit/holdout_predictions.csv" = "rapid_mmm/sample_data/business_f/hb_fit/holdout_predictions.csv"
 "data/business_f/hb_fit/prior_check.json" = "rapid_mmm/sample_data/business_f/hb_fit/prior_check.json"
+"data/business_f/hb_fit/prior_sensitivity.json" = "rapid_mmm/sample_data/business_f/hb_fit/prior_sensitivity.json"
 "data/business_f/pymc_fit/model_info.json" = "rapid_mmm/sample_data/business_f/pymc_fit/model_info.json"
 "data/business_f/pymc_fit/channel_summary.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/channel_summary.csv"
 "data/business_f/pymc_fit/response_curves.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/response_curves.csv"
 "data/business_f/pymc_fit/response_curve_draws.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/response_curve_draws.csv"
 "data/business_f/pymc_fit/holdout_predictions.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/holdout_predictions.csv"
 "data/business_f/pymc_fit/prior_check.json" = "rapid_mmm/sample_data/business_f/pymc_fit/prior_check.json"
+"data/business_f/pymc_fit/prior_sensitivity.json" = "rapid_mmm/sample_data/business_f/pymc_fit/prior_sensitivity.json"
 # Business C, the default before business F and now a named example of messy
 # data: four engines fitted on one data file, checked by fingerprint, each
 # "Usable with caution". hb is the tuned refit; no truth.json, no saved
@@ -231,12 +233,14 @@ only-include = [
     "/data/business_f/hb_fit/response_curve_draws.csv",
     "/data/business_f/hb_fit/holdout_predictions.csv",
     "/data/business_f/hb_fit/prior_check.json",
+    "/data/business_f/hb_fit/prior_sensitivity.json",
     "/data/business_f/pymc_fit/model_info.json",
     "/data/business_f/pymc_fit/channel_summary.csv",
     "/data/business_f/pymc_fit/response_curves.csv",
     "/data/business_f/pymc_fit/response_curve_draws.csv",
     "/data/business_f/pymc_fit/holdout_predictions.csv",
     "/data/business_f/pymc_fit/prior_check.json",
+    "/data/business_f/pymc_fit/prior_sensitivity.json",
     "/data/business_c/weekly.csv",
     "/data/business_c/models.json",
     "/data/business_c/workspace.json",

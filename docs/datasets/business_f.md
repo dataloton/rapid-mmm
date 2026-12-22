@@ -16,7 +16,8 @@ what the models do.
 - Data: [`data/business_f/`](../../data/business_f/): `weekly.csv`,
   `truth.json` (never read by grading), `configs/` (hb and
   PyMC-Marketing), `diagnosis/config.json`, `grading.json`, the two
-  exports (`hb_fit`, `pymc_fit`), `grades.json` and `grades_summary.md`.
+  exports (`hb_fit`, `pymc_fit`), `grades.json`, `grades_summary.md` and
+  the prior sensitivity refits' configs (`prior_sensitivity/`).
 - Tests: [`tests/test_business_f.py`](../../tests/test_business_f.py).
 
 ## Data checks
@@ -104,3 +105,36 @@ a grade or a default.
 Before the amendments, the same fits graded C (the WMAPE ratio alone
 failed the predictive check) and social D (agreement). See
 [DECISIONS.md](../DECISIONS.md) for the amendments.
+
+## Prior sensitivity (2026-12-21)
+
+Six refits, each loosening one prior with the data and seed unchanged
+([the design](../design/prior_sensitivity_threshold.md)). The configs are in
+`prior_sensitivity/configs/`, and the results are in
+`hb_fit/prior_sensitivity.json` and `pymc_fit/prior_sensitivity.json`. The
+refit exports aren't committed: `scripts/prior_sensitivity.py` rebuilds them
+from the configs. A refit at REVIEW was rerun once with tune 3000 and
+`target_accept` 0.99, as decided before any move was read.
+
+| Refit | Health (after a rerun, if one ran) | Largest move by share of the 90% range |
+|---|---|---|
+| hb, ROI σ 0.9 → 1.8 | REVIEW, R-hat 1.013 → 1.016: not assessed | – |
+| hb, carryover a + b → 4 | REVIEW, R-hat 1.014 → 1.013: not assessed | – |
+| hb, half-saturation sdlog 0.7 → 1.4 | REVIEW (1.011) → PASS (1.010) | online video −0.008 (2%) |
+| PyMC-Marketing, ROI σ 0.9 → 1.8 | PASS (1.005) | online video −0.015 (5%) |
+| PyMC-Marketing, carryover a + b → 4 | PASS (1.008) | social +0.023 (6%) |
+| PyMC-Marketing, lam Gamma(3, 1) → Gamma(0.75, 0.25) | PASS (1.004) | online video −0.022 (7%) |
+
+Each fit took 5–6 minutes for hb, 13–18 for an hb rerun, and 17–19 for
+PyMC-Marketing, on this laptop. None had a divergence.
+
+**The acceptance check failed.** It was fixed in advance: online video
+flagged, and TV, search and social not. TV, search and social weren't
+flagged, but neither was online video: no judged refit moved any channel
+by more than 7% of its range, against the 25% threshold. That fits the
+diagnosis above: the data, not the priors, sets online video's answer.
+hb's ROI and carryover refits stayed at REVIEW and weren't judged. As
+approved beforehand, the check ships in 0.12.1 as a
+note only: the grades list it and it caps nothing, and nothing was
+retuned. Every grade is unchanged. Online video's shared bias is still
+something only a geo test would show.

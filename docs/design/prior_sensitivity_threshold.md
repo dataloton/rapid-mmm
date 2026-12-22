@@ -3,7 +3,8 @@
 *Approved 2026-12-20, before any sensitivity refit exists. The decision is
 recorded in
 [DECISIONS.md](../DECISIONS.md#a-channel-whose-return-depends-on-the-prior-is-capped-at-c-2026-12-20),
-and no number in it moves after results are seen. No code yet.*
+and no number in it moves after results are seen. Built in 0.12.1; the
+result on business F is at the end.*
 
 It extends the rule approved on 2026-12-10
 ([phase3_evidence.md](../fitting_plans/phase3_evidence.md), "Prior
@@ -72,3 +73,22 @@ and keeps everything else (data, seed, sampler settings) unchanged.
 - **Out of scope for now:** Meridian (it needs an AVX2 run) and Robyn (it
   has no posterior).
 - **Cite:** Gelman et al. (2020), Bayesian workflow, arXiv:2011.01808.
+
+## Result on business F (2026-12-21)
+
+The acceptance check failed: no judged refit moved any channel by more
+than 7% of its range, so online video wasn't flagged. hb's ROI and
+carryover refits stayed at REVIEW after a rerun with more tuning, a rule
+decided before any move was read. As approved above, the check ships in
+0.12.1 as a note (`prior_sensitivity.CAPS_GRADE` is off), and nothing was
+retuned.
+
+Two clarifications from building it. PyMC-Marketing's saturation refit,
+Gamma(3, 1) → Gamma(0.75, 0.25), keeps lam's mean, not its median (2.67 →
+1.82), as the parameters above give. And a refit the model wouldn't read is
+refused: a wider ROI prior without the ROI-scaled effect prior, or a
+carryover prior already at a + b ≤ 4. It would be the original fit again,
+read as a pass. The numbers are in
+[business_f.md](../datasets/business_f.md#prior-sensitivity-2026-12-21),
+and the decision is in
+[DECISIONS.md](../DECISIONS.md#prior-sensitivity-failed-its-acceptance-test-on-business-f-and-ships-as-a-note-2026-12-21).

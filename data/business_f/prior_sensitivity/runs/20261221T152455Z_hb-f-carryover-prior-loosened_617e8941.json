@@ -1,0 +1,83 @@
+{
+  "schema_version": 1,
+  "timestamp": "2026-12-21T15:24:55Z",
+  "action": "fit",
+  "model_name": "hb-f (carryover prior loosened)",
+  "engine": "hb",
+  "engine_version": "rapid-mmm hb (PyMC 6.4.0)",
+  "rapid_mmm_version": "0.12.0",
+  "config_sha256": "bd88e7000651d68b56dcb5d006f2e80d692337489be0c460c723af8816c65525",
+  "data_fingerprint": {
+    "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
+    "file": "weekly.csv"
+  },
+  "export_folder": "hb_carryover",
+  "period": "2023-01-02/2025-12-22",
+  "outcome": "revenue",
+  "currency": "CAD",
+  "uncertainty_kind": "posterior",
+  "ci_level": 0.9,
+  "health": {
+    "verdict": "Usable with caution",
+    "status": "REVIEW"
+  },
+  "channels": {
+    "olv": {
+      "spend": 7534624.94,
+      "roi": 1.694,
+      "mroi": 1.312,
+      "roi_ci": [
+        1.511692,
+        1.88312
+      ],
+      "mroi_ci": [
+        1.15262,
+        1.465563
+      ],
+      "roi_definition": "switch_off"
+    },
+    "search": {
+      "spend": 8744880.38,
+      "roi": 3.5231,
+      "mroi": 2.6806,
+      "roi_ci": [
+        3.060835,
+        4.0476
+      ],
+      "mroi_ci": [
+        2.431854,
+        2.924027
+      ],
+      "roi_definition": "switch_off"
+    },
+    "social": {
+      "spend": 8261197.3,
+      "roi": 1.506,
+      "mroi": 1.092,
+      "roi_ci": [
+        1.349484,
+        1.666847
+      ],
+      "mroi_ci": [
+        0.950845,
+        1.230053
+      ],
+      "roi_definition": "switch_off"
+    },
+    "tv": {
+      "spend": 20369168.7,
+      "roi": 2.6427,
+      "mroi": 2.1022,
+      "roi_ci": [
+        2.541933,
+        2.726205
+      ],
+      "mroi_ci": [
+        2.025522,
+        2.167939
+      ],
+      "roi_definition": "switch_off"
+    }
+  },
+  "calibration_registry": null
+}

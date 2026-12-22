@@ -273,6 +273,22 @@ differed in their last digits:
   fails, naming the path.
 - A 1.4e-12 difference passes.
 
+*2026-12-21, v0.12.1.* I broke this rule again. The prior sensitivity test
+compared business F's committed `prior_check.json` (made on Windows) with
+`==`, and it failed on Ubuntu. pytest's diff of the whole dict put two
+numbers side by side that looked like one draw changed 3.5×: 0.7437 locally,
+2.6270 on CI. Both are in the committed file, as online video's draw 562 and
+social's draw 824. The diff had lined up items from two different lists. No
+draw had changed; the rest was last-digit noise.
+
+- **Fix (a test change):** compare through a helper that walks the tree.
+  It compares keys, lengths and strings exactly and numbers at `rel=1e-9`,
+  and gives each difference its own path.
+- **Checks:** a seed of 2 instead of 1 gives 4,020 named differences, and
+  one draw moved to another channel's value is reported at its index.
+- **Rule:** before suspecting that draws aren't reproducible, search the
+  local file for the "new" value.
+
 ## Judge holdout coverage by how improbable the count is
 
 *2026-12-10, v0.10 (Phase 3, R33 item 3)*

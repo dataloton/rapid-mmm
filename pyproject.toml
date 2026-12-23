@@ -78,9 +78,9 @@ pyfixest = ["pyfixest>=0.70,<0.71", "pandas>=2"]
 causalpy = ["causalpy>=0.9,<0.10; python_version < '3.15'", "numpy<2.4; python_version < '3.15'",
             "pandas>=2; python_version < '3.15'"]
 # Only for the client report (rapid-mmm-report): PDF drawing and reading
-# back, font subsetting for the HTML, the weekly data, and scipy's LP for
-# budget plans under business constraints.
-report = ["reportlab>=4.2", "pypdf>=5", "fonttools>=4.47", "pandas>=2", "scipy>=1.11"]
+# back, font subsetting for the HTML, the PowerPoint, the weekly data, and
+# scipy's LP for budget plans under business constraints.
+report = ["reportlab>=4.2", "pypdf>=5", "fonttools>=4.47", "python-pptx>=1.0", "pandas>=2", "scipy>=1.11"]
 # Everything that can share one environment, on any supported Python:
 # Meridian only below 3.14, where it installs. Not called "all": PyMC-Marketing
 # and CausalPy each need their own environment (they conflict with Meridian

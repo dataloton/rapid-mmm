@@ -78,6 +78,17 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **The client report as PowerPoint.** `rapid-mmm report` (and
+  `rapid-mmm-report`) writes `report.pptx` beside the HTML and PDF:
+  `--formats` takes `html,pdf,pptx`, and all three are the default. The
+  deck is drawn from the same laid-out slides, so it has the same slides,
+  titles, numbers, grade colours and footers ("Demonstration on synthetic
+  data" included). Its text stays editable, in the layout's own lines, and
+  its headlines are the slides' titles. Charts are native PowerPoint
+  charts where PowerPoint has the kind (columns, stacked columns, bars,
+  lines, and scatters with log axes); range rows and heatmaps stay shapes.
+  The fonts are named, not embedded: install Inter for the deck to look
+  like the PDF. `python-pptx` joins the `report` extra.
 - **`rapid-mmm setup <engine>`** installs Meridian, PyMC-Marketing, Robyn's
   Python side or hb in its own environment (`.venv-<engine>` in the current
   folder, or `--env PATH`) and checks that it imports. It shows the

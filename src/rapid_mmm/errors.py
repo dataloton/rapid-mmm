@@ -107,7 +107,7 @@ class InternalError(ValueError):
 # with several extras; "diagnose" is the smallest.
 MODULE_EXTRAS = {
     "numpy": "diagnose", "pandas": "diagnose",
-    "scipy": "report", "reportlab": "report", "pypdf": "report", "fontTools": "report",
+    "scipy": "report", "reportlab": "report", "pypdf": "report", "fontTools": "report", "pptx": "report",
     "pymc": "hb", "pytensor": "hb", "arviz": "hb",
     "pymc_marketing": "pymc", "pymc_extras": "pymc",
     "meridian": "meridian", "jax": "meridian", "jaxlib": "meridian", "tensorflow": "meridian",

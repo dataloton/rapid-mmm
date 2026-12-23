@@ -630,3 +630,77 @@ Tests: `tests/test_report_wording.py`
 `test_no_slide_says_act_on_without_a_direction`,
 `test_the_more_budget_answer_uses_the_decisions_rule`) and `tests/test_compare.py`
 (`test_the_summary_gives_each_inconclusive_channels_own_reason`).
+
+## The PowerPoint draws the same primitives
+
+2026-12-23, v0.12.2. Stage 3 of the report plan. The PowerPoint
+(`report/powerpoint.py`) is drawn from `draw.lay_out`, the same rectangles,
+lines and text the HTML and the PDF draw. A number can't differ between
+the three formats, because all three draw the same strings at the same
+places.
+
+Charts are the exception: the deck should hold charts a person can edit.
+Each draw function that draws a chart PowerPoint has (columns, stacked
+columns, bars, lines and scatters) records it with `Canvas.chart`, giving
+its plot box in slide pixels, its axis range and its series. It draws the
+marks inside `Canvas.marks`, which tags them with the record's id. The
+HTML and PDF draw the tagged marks as before. The PowerPoint leaves them
+out and puts a native chart in the box, with the plot area set to the
+whole frame (a manual inner layout), the axes at the layout's range and
+hidden, and no fill. The slide's own tick labels, gridlines and value
+labels, which are slide-model strings, stay text and lines over and under
+it.
+
+Adding a primitive the HTML and PDF don't draw changed the PDF anyway:
+`pdf._draw` wraps every primitive in `saveState`/`restoreState`, so each
+chart record added a `q Q` pair to the page. The HTML writer skips unknown
+kinds without writing anything, so only the PDF moved. It was found by
+building businesses F and C before and after the change and comparing the
+files byte for byte: HTML and slide models identical, PDFs not. `render_pdf`
+now skips the records, and the PDFs are identical again.
+
+The rule: after a change to the shared layout, compare the old and new
+HTML and PDF byte for byte on more than one business. Every renderer that
+walks the primitives must skip, not half-handle, a kind it doesn't draw.
+
+Text placement: each paragraph is one text box whose lines are the
+layout's lines, wrapping off, with exact line spacing (the layout's
+`lh` × size). The box's top is the first baseline less Inter's ascent
+share (1984 / (1984 + 494) = 0.80) of the line. That is how DrawingML
+places exactly-spaced lines, as far as I know; I haven't checked it in
+PowerPoint itself.
+
+Tests: `tests/test_report_pptx.py` (slide count and titles against the
+slide model, numbers and words slide by slide against the HTML, footers,
+fill and grade colours, native charts, identical bytes, font names).
+
+## What the first render of the deck found
+
+2026-12-23, v0.12.2. The reviewer rendered all 100 slides of business F's
+and C's decks in LibreOffice. Every python-pptx test passed on them,
+because reading the file back shows what is there, not how it draws. Two
+faults were the deck's own.
+
+**A title wrapped though its lines were already broken.** The box was
+exactly as wide as Inter's metrics measure the text, and wrapping was off
+(`wrap="none"`). LibreOffice wrapped "Here is where to put it." anyway,
+and "it." landed on the subtitle. A renderer whose font runs a little
+wider than Inter, or that wraps a title placeholder in spite of the flag,
+can't be ruled out. So every text box now has 12% room beyond the
+measured text, on the side its anchor leaves open, and a title's box runs
+to the slide's right edge. A test checks every title against the slide's
+edge and every text box against 1.1 × its measured width.
+
+**A native chart covered labels.** A chart goes into the drawing order
+where one of its marks was (the last, unless it says `z="first"`). A1
+draws each model's bars and then its labels, so the first model's labels
+came before the chart. The chart's bars are opaque, so they hid "Base 84%"
+and "Media 16%". The same test found slide 6's bar values under its
+charts, which the reviewer hadn't flagged because they sit above the bars.
+Text that meets a chart's frame now moves to just after the chart, in its
+own order. Moving text later only puts it over more, never under. A test
+fails on any text box before a chart that meets the chart's frame.
+
+The rule: a check that reads the file back can't see what a renderer
+does with it. Render the deck before calling it done, and turn each
+rendering fault into a test on the file's structure.

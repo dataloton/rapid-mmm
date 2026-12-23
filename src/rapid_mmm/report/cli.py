@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--run", dest="run_flag", type=Path, metavar="RUN",
                    help="the run file, as the dashboard takes it (same as the positional argument)")
     p.add_argument("--out", type=Path, default=Path("results/report"), help="output folder")
-    p.add_argument("--formats", default="html,pdf", help="comma-separated: html, pdf")
+    p.add_argument("--formats", default="html,pdf,pptx", help="comma-separated: html, pdf, pptx")
     p.add_argument("--stem", default="report", help="file name without extension")
     a = p.parse_args(argv)
     if a.run and a.run_flag and a.run != a.run_flag:

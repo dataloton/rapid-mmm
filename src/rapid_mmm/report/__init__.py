@@ -3,10 +3,10 @@ PowerPoint (stage 3) and an interactive planner (stage 4).
 
     from rapid_mmm.report import build_report, render
     rep = build_report("data/business_e/report.json")
-    render(rep, "out/report", formats=("html", "pdf"))
+    render(rep, "out/report", formats=("html", "pdf", "pptx"))
 
-Needs the ``report`` extra (reportlab, pypdf, fonttools, pandas). The MCP
-server never imports this package.
+Needs the ``report`` extra (reportlab, pypdf, fonttools, pandas,
+python-pptx). The MCP server never imports this package.
 """
 
 from __future__ import annotations
@@ -29,7 +29,10 @@ def build_report(run_path: str | Path) -> Report:
     return Report(meta, slides, notes)
 
 
-def render(report: Report, out_dir: str | Path, formats=("html", "pdf"), stem: str = "report") -> dict:
+FORMATS = ("html", "pdf", "pptx")
+
+
+def render(report: Report, out_dir: str | Path, formats=FORMATS, stem: str = "report") -> dict:
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     written = {}
@@ -45,4 +48,9 @@ def render(report: Report, out_dir: str | Path, formats=("html", "pdf"), stem: s
         p = out / f"{stem}.pdf"
         render_pdf(report, p)
         written["pdf"] = p
+    if "pptx" in formats:
+        from .powerpoint import render_pptx
+        p = out / f"{stem}.pptx"
+        render_pptx(report, p)
+        written["pptx"] = p
     return written

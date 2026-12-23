@@ -465,6 +465,25 @@ names the file from the repository's root, and `derived_data.source_file`
 finds it from the export's folder upwards (without the leading `data/` in
 an installed wheel, which ships `data/` as `sample_data/`).
 
+## A test file must pass alone and after any other
+
+*2026-12-23, v0.12.2.* Three tests passed or failed depending on which
+file ran before them:
+
+- `test_compare.py::test_compare_tool` failed after `test_evidence.py` or
+  `test_results.py`. `server.get_models` caches the first models it loads
+  for the whole process. Those files set `MMM_DATA_DIR` to sample A;
+  monkeypatch put the variable back, but the cache still held sample A.
+  Now `tests/conftest.py` empties the cache before and after every test.
+- One test in `test_stale_exports.py` and one in `test_business_f.py`
+  import from `scripts/` without adding it to the path, so they passed only
+  after a file that did. `tests/conftest.py` now adds it once.
+
+A fourth, a move-message case in `test_mcp_errors_reach_client.py`, failed
+once in a full run and its error text wasn't kept. It passed 40 times out of
+40 afterwards, so its cause isn't known. A test that starts a server now has
+a limit on every wait and shows the server's standard error when it fails.
+
 ## A schema built from some of a tool's calls drops the others' fields
 
 *2026-12-21 · v0.12.1*

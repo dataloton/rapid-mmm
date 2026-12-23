@@ -2,7 +2,34 @@
 engine is installed: ``pytest -m robyn`` (about two minutes in R) and
 ``pytest -m arima`` (statsmodels)."""
 
+import sys
+from pathlib import Path
+
 import pytest
+
+# Tests import scripts/*.py by name. Without this, a file that doesn't add the
+# folder itself passes only after one that does, and fails when run alone.
+SCRIPTS = str(Path(__file__).resolve().parents[1] / "scripts")
+if SCRIPTS not in sys.path:
+    sys.path.append(SCRIPTS)
+
+
+def _forget_models():
+    """Empty the server's model cache, if a test has loaded the server."""
+    server = sys.modules.get("rapid_mmm.server")
+    clear = getattr(getattr(server, "get_models", None), "cache_clear", None)
+    if clear is not None:                  # a test may have put its own get_models there
+        clear()
+
+
+@pytest.fixture(autouse=True)
+def _no_models_from_another_test():
+    """`server.get_models` caches the first models it loads for the whole
+    process. monkeypatch puts MMM_DATA_DIR back after a test, not that cache,
+    so the next test file got the last one's models."""
+    _forget_models()
+    yield
+    _forget_models()
 
 
 @pytest.fixture(autouse=True)
@@ -11,7 +38,6 @@ def _user_folder_in_tmp(tmp_path_factory, monkeypatch):
     registry): RAPID_MMM_HOME points into pytest's temporary folder unless
     a test sets its own."""
     monkeypatch.setenv("RAPID_MMM_HOME", str(tmp_path_factory.mktemp("rapid-mmm-home")))
-    import sys
     # Nor to the folder outside AppData that Windows shares with a Store
     # app: a doctor test made an empty one in the real home folder, which
     # would have moved this computer's own user folder.

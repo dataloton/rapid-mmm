@@ -13,6 +13,8 @@ import json
 import os
 import shutil
 import sys
+import tempfile
+import warnings
 from pathlib import Path
 
 import pytest
@@ -33,26 +35,47 @@ def _env(home: Path, **extra: str) -> dict:
     return env
 
 
-def _call(calls: list[tuple[str, dict]], env: dict, cwd: Path, prelude: str = "") -> list:
-    """Start the server over stdio and make `calls`; (is_error, text) for each."""
+ANSWER_WITHIN = 60       # seconds for one answer, the server's start included (normally under 5)
+ALL_WITHIN = 180         # seconds for one server's whole conversation
+
+
+def _call(calls: list[tuple[str, dict]], env: dict, cwd: Path, prelude: str = "",
+          answer_within: float = ANSWER_WITHIN) -> list:
+    """Start the server over stdio and make `calls`; (is_error, text) for each.
+
+    The t_dict case of the move-message test failed once in a full run
+    (2026-12-23) and its error wasn't kept. It didn't fail again in 40 runs,
+    20 of them four at a time, so its cause isn't known. Since then every wait
+    has a limit, a failure carries the server's own standard error, and an
+    error while the server stops, after every answer came, is a warning."""
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
     code = prelude + "from rapid_mmm.server import main; main()"
     params = StdioServerParameters(command=sys.executable, args=["-c", code], env=env, cwd=str(cwd))
+    out: list = []
 
-    async def go():
-        out = []
-        async with stdio_client(params) as (r, w):
-            async with ClientSession(r, w) as s:
-                await s.initialize()
-                for name, args in calls:
-                    res = await s.call_tool(name, args)
-                    text = " ".join(getattr(c, "text", "") for c in res.content)
-                    out.append((res.is_error, text))
-        return out
+    async def go(errlog):
+        async with asyncio.timeout(ALL_WITHIN):
+            async with stdio_client(params, errlog=errlog) as (r, w):
+                async with ClientSession(r, w, read_timeout_seconds=answer_within) as s:
+                    await s.initialize()
+                    for name, args in calls:
+                        res = await s.call_tool(name, args)
+                        text = " ".join(getattr(c, "text", "") for c in res.content)
+                        out.append((res.is_error, text))
 
-    return asyncio.run(go())
+    with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as errlog:
+        try:
+            asyncio.run(go(errlog))
+        except Exception as exc:
+            errlog.seek(0)
+            told = (f"{exc!r} after {len(out)} of {len(calls)} answers: {out}\n"
+                    f"The server's standard error:\n{errlog.read()[-4000:]}")
+            if len(out) < len(calls):
+                raise AssertionError(told) from exc
+            warnings.warn(f"the server answered every call, then failed to stop cleanly: {told}")
+    return out
 
 
 def _assert_explained(is_error: bool, text: str, *needles: str) -> None:
@@ -190,7 +213,34 @@ def test_a_move_message_goes_out_with_its_own_call_and_never_with_the_next(tmp_p
     assert own_text in text, text
     assert text.count("MOVED-MARKER") == 1, text
     assert not err2 and "MOVED-MARKER" not in after, after
-    assert again.count("MOVED-MARKER") == 1 and "MOVED-MARKER" not in after2
+    assert again.count("MOVED-MARKER") == 1, again
+    assert "MOVED-MARKER" not in after2, after2
+
+
+def test_a_server_that_never_answers_fails_in_time_with_its_own_error_text(tmp_path):
+    prelude = "import sys, time; print('STUCK-MARKER', file=sys.stderr, flush=True); time.sleep(100)\n"
+    with pytest.raises(AssertionError) as caught:
+        _call([("list_models", {})], _env(tmp_path), tmp_path, prelude, answer_within=5)
+    assert "after 0 of 1 answers" in str(caught.value) and "STUCK-MARKER" in str(caught.value)
+
+
+def test_an_error_while_the_server_stops_keeps_its_answers(tmp_path, monkeypatch):
+    from contextlib import asynccontextmanager
+
+    from mcp.client import stdio
+
+    real = stdio.stdio_client
+
+    @asynccontextmanager
+    async def fails_to_stop(*args, **kwargs):
+        async with real(*args, **kwargs) as streams:
+            yield streams
+        raise OSError("STOP-MARKER")
+
+    monkeypatch.setattr(stdio, "stdio_client", fails_to_stop)
+    with pytest.warns(UserWarning, match="STOP-MARKER"):
+        [(err, text)] = _call([("list_models", {})], _env(tmp_path), tmp_path)
+    assert not err and "models" in text, text
 
 
 def test_a_missing_package_names_the_extra_and_the_install_command(tmp_path):

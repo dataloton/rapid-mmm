@@ -31,6 +31,7 @@ have the details. All data in the repo is synthetic.
 ### Changed
 
 - **Clearer descriptions for four tools:** `list_channels`, `get_channel_contribution`, `get_experiment` and `recommend_next_measurement` say what they return, when to use them rather than a neighbouring tool, and their main fields; `list_channels`' output schema describes its list of names instead of a bare "result" (the answers are unchanged). [The response pages](docs/tool_responses.md) now also show a test with a result, and correct four meanings: a contribution's outcome leaves synergy out, a test's spend is weekly, and the ranking's disagreement and uncertainty are a gap between models and a standard deviation.
+- **Plans and notes:** [the 0.12.1 plan](docs/fitting_plans/v0.12.1_plan.md)'s next lists gain, for 0.12.2, a prior predictive check for hb and PyMC-Marketing (a note only), keyed fingerprints per week, `graded_at` in grades.json and yearly seasonality terms for Meridian; and for 0.13, rolling holdouts labelled by how much spend changed, recovery on the user's own data, "what changed since the last fit" and reports in French. [The 0.12.1 release notes](docs/release/v0.12.1.md) are now the ones published with 0.12.1.post1.
 
 ## [0.12.1.post1] - 2026-12-22
 

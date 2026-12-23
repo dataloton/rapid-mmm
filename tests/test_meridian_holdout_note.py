@@ -252,8 +252,8 @@ def test_the_business_f_driver_writes_the_file_before_it_exports(tmp_path, monke
         seen.update(json.loads((Path(args.out) / "train_only_scaling.json").read_text(encoding="utf-8")))
     monkeypatch.setattr(mx, "_export", export)
     assert driver.run(Namespace(label="trial", leaky=leaky, knots=None, export_only=None,
-                                target_accept=0.95, tune=None)) == 0
-    assert seen["leaky"] is leaky and "scaling" in seen
+                                target_accept=0.95, tune=None, seasonal_controls=2)) == 0
+    assert seen["leaky"] is leaky and "scaling" in seen and seen["seasonal_controls"] == 2
     assert seen["sampling"] == {**driver.load_config()["sampling"], "target_accept": 0.95}
     final = json.loads((out / "train_only_scaling.json").read_text(encoding="utf-8"))
     assert final["export"] == "written" and final["scaling"] == seen["scaling"]
@@ -265,7 +265,8 @@ def test_a_re_export_of_a_model_the_file_isnt_about_is_refused(tmp_path, monkeyp
     """The driver patches the scaling before it loads a model, so on a
     re-export every model scales like the file, a leaky one included: only
     the model's fingerprint tells whose file it is."""
-    run = Namespace(label="trial", leaky=False, knots=None, export_only=None, target_accept=None, tune=None)
+    run = Namespace(label="trial", leaky=False, knots=None, export_only=None, target_accept=None, tune=None,
+                    seasonal_controls=None)
     assert driver.run(run) == 0
     file, model_path = tmp_path / "trial" / "train_only_scaling.json", tmp_path / "trial" / "model.binpb"
     exported = []

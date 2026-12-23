@@ -22,10 +22,16 @@ See docs/engines.md, "Fit and export with Meridian".
 from __future__ import annotations
 
 import argparse
+import csv
+import datetime
+import io
 import json
+import math
 import sys
+import tempfile
 from collections import defaultdict
 from collections.abc import Mapping
+from contextlib import contextmanager
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
@@ -932,6 +938,7 @@ def fit(config: dict):
     optional ``model_spec`` (simple ModelSpec keyword arguments, e.g.
     ``max_lag``, ``knots``), ``sampling`` (``n_prior``, ``n_chains``,
     ``n_adapt``, ``n_burnin``, ``n_keep``, ``seed``, ``target_accept``),
+    ``seasonal_controls`` (yearly Fourier pairs added as controls),
     ``holdout`` (see parse_holdout) and ``calibration`` (lift tests; see
     parse_calibration). Without ``target_accept`` Meridian uses its own, 0.85.
     """
@@ -953,6 +960,66 @@ def fit(config: dict):
     return mmm
 
 
+WEEKS_PER_YEAR = 52.18
+MAX_SEASONAL_PAIRS = 26          # a 27th pair would repeat faster than every two weeks
+
+
+@contextmanager
+def seasonal_controls(config: dict):
+    """(CSV path, coord_to_columns) with the config's yearly Fourier pairs added.
+
+    ``seasonal_controls: k`` adds season_sin1, season_cos1 … up to k as control
+    columns, from the weeks since the file's first date, so held-out weeks have
+    them too. They go to a temporary copy: the export's fingerprint and its data
+    note stay about ``csv_path``. With 0, or without the key, nothing is added."""
+    k, coords = config.get("seasonal_controls", 0), config["coord_to_columns"]
+    if isinstance(k, bool) or not isinstance(k, int) or not 0 <= k <= MAX_SEASONAL_PAIRS:
+        raise UserValueError(
+            what=f"seasonal_controls must be a whole number from 0 to {MAX_SEASONAL_PAIRS}, got {k!r}.",
+            why="it counts the yearly sine and cosine pairs added as Meridian controls.",
+            next_step="set it to a number such as 2, or to 0 for none.")
+    if not k:
+        yield config["csv_path"], coords
+        return
+    with open(config["csv_path"], encoding="utf-8-sig", newline="") as fh:
+        reader = csv.DictReader(fh)
+        columns, rows = list(reader.fieldnames or []), list(reader)
+    names = [f"season_{f}{i}" for i in range(1, k + 1) for f in ("sin", "cos")]
+    for name in names:
+        if name in columns:
+            raise UserValueError(
+                what=f"{config['csv_path']} already has a {name} column.",
+                why="seasonal_controls adds a column with that name.",
+                next_step="rename the column in the file, or remove seasonal_controls.")
+    if coords["time"] not in columns:
+        raise UserValueError(
+            what=f"{config['csv_path']} has no {coords['time']} column.",
+            why="seasonal_controls counts the weeks from its dates.",
+            next_step="set coord_to_columns.time to the file's date column.")
+    days = []
+    for row in rows:
+        try:
+            days.append(datetime.date.fromisoformat(row[coords["time"]] or ""))
+        except ValueError:
+            raise UserValueError(
+                what=f"{config['csv_path']} has a date that isn't YYYY-MM-DD: {row[coords['time']]!r}.",
+                why="seasonal_controls counts the weeks from the dates.",
+                next_step=f"write every {coords['time']} as YYYY-MM-DD, for example 2024-01-08.") from None
+    start = min(days, default=None)
+    for row, day in zip(rows, days):
+        angle = 2 * math.pi * (day - start).days / 7 / WEEKS_PER_YEAR
+        for i in range(1, k + 1):
+            row[f"season_sin{i}"], row[f"season_cos{i}"] = math.sin(i * angle), math.cos(i * angle)
+    out = io.StringIO(newline="")
+    w = csv.DictWriter(out, [*columns, *names], lineterminator="\n")
+    w.writeheader()
+    w.writerows(rows)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "with_seasonal_controls.csv"
+        write_text(path, out.getvalue())
+        yield str(path), {**coords, "controls": [*(coords.get("controls") or []), *names]}
+
+
 def build_model(config: dict):
     """The Meridian model a fit config describes, before any sampling."""
     require_extra("meridian", "rapid-mmm-fit")
@@ -965,13 +1032,13 @@ def build_model(config: dict):
     mapping_keys = ("media_to_channel", "media_spend_to_channel", "reach_to_channel",
                     "frequency_to_channel", "rf_spend_to_channel",
                     "organic_reach_to_channel", "organic_frequency_to_channel")
-    loader = load.CsvDataLoader(
-        csv_path=config["csv_path"],
-        coord_to_columns=load.CoordToColumns(**config["coord_to_columns"]),
-        kpi_type=config.get("kpi_type", "revenue"),
-        **{k: config[k] for k in mapping_keys if k in config},
-    )
-    data = loader.load()
+    with seasonal_controls(config) as (csv_path, coords):
+        data = load.CsvDataLoader(
+            csv_path=csv_path,
+            coord_to_columns=load.CoordToColumns(**coords),
+            kpi_type=config.get("kpi_type", "revenue"),
+            **{k: config[k] for k in mapping_keys if k in config},
+        ).load()
     spec_kwargs = dict(config.get("model_spec", {}))
     ad_prior = spec_kwargs.pop("adstock_prior", None)
     if config.get("exclude_geo_weeks"):

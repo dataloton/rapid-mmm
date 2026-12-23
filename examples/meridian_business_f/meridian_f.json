@@ -35,6 +35,7 @@
     "search_spend": "search",
     "social_spend": "social"
   },
+  "seasonal_controls": 0,
   "model_spec": {
     "max_lag": 12,
     "knots": [

@@ -391,7 +391,7 @@ def environment() -> dict:
     return env
 
 
-def derivation_note(out: Path, csv_path: Path) -> None:
+def derivation_note(out: Path, csv_path: Path, pairs: int = 0) -> None:
     from rapid_mmm.derived_data import sha256
     from rapid_mmm.textfiles import write_text
 
@@ -401,7 +401,9 @@ def derivation_note(out: Path, csv_path: Path) -> None:
                   "weekly.csv with population = 1 added to every row, every other value "
                   "unchanged. Written beside the export (which is not rewritten); rapid-mmm "
                   "rebuilds the file from weekly.csv and checks both fingerprints before "
-                  "treating this fit as fitted on weekly.csv."),
+                  "treating this fit as fitted on weekly.csv."
+                  + (f" Meridian also got {pairs} yearly Fourier pairs as controls, computed from the "
+                     "dates (seasonal_controls); they aren't in either file." if pairs else "")),
         "date": today,
         "fitted_on": {"file": csv_path.name, "sha256": sha256(csv_path.read_bytes())},
         # From the repository's root, wherever the export goes: a path relative to
@@ -440,6 +442,12 @@ def set_sampling(config: dict, args) -> None:
         s["n_adapt"] = args.tune
 
 
+def set_seasonal_controls(config: dict, args) -> None:
+    """--seasonal-controls over the config's number of yearly Fourier pairs."""
+    if args.seasonal_controls is not None:
+        config["seasonal_controls"] = args.seasonal_controls
+
+
 def run(args) -> int:
     from rapid_mmm import meridian_export as mx
     from rapid_mmm.checkout import require_checkout
@@ -450,6 +458,7 @@ def run(args) -> int:
     csv_path = write_meridian_csv()
     config = load_config()
     set_sampling(config, args)
+    set_seasonal_controls(config, args)
     mask = train_mask(week_dates(csv_path), config["holdout"])
     spec = config.setdefault("model_spec", {})
     if args.knots:
@@ -521,6 +530,7 @@ def run(args) -> int:
         for note in registry_cal["notes"]:
             print(f"Note: {note}")
         record["sampling"] = config["sampling"]
+        record["seasonal_controls"] = config.get("seasonal_controls", 0)
         t0 = time.perf_counter()
         mmm = mx.fit(config)
         record["fit_seconds"] = round(time.perf_counter() - t0, 1)
@@ -545,7 +555,10 @@ def run(args) -> int:
             record["export"] = "failed: see export_error.txt"
             print(traceback.format_exc())
     if record["export"] == "written":
-        derivation_note(out, csv_path)
+        # A re-export doesn't know the config: the fit's own record says how many pairs it had.
+        fit = json.loads((out / "train_only_scaling.json").read_text(encoding="utf-8")) \
+            if (out / "train_only_scaling.json").exists() else {}
+        derivation_note(out, csv_path, fit.get("seasonal_controls") or 0)
         for key, step in (("roi_parity", lambda: roi_parity(mmm, out)),
                           ("baseline_in_holdout", lambda: baseline_in_holdout(mmm, mask))):
             try:
@@ -572,6 +585,9 @@ def main(argv: list[str] | None = None) -> int:
                    help="the sampler's target acceptance rate, between 0 and 1, instead of Meridian's 0.85")
     p.add_argument("--tune", type=int,
                    help="adaptation draws per chain (Meridian's n_adapt), instead of the config's 500")
+    p.add_argument("--seasonal-controls", type=int, metavar="PAIRS",
+                   help="yearly Fourier pairs added as controls, instead of the config's 0 (hb and "
+                        "PyMC-Marketing use 2 on business F)")
     p.add_argument("--export-only", metavar="MODEL",
                    help="re-export a saved model (model.binpb) instead of fitting")
     args = p.parse_args(argv)
@@ -579,8 +595,10 @@ def main(argv: list[str] | None = None) -> int:
         p.error(f"--target-accept must be between 0 and 1, such as 0.95; got {args.target_accept:g}.")
     if args.tune is not None and args.tune < 1:
         p.error(f"--tune must be at least 1; got {args.tune}.")
-    if args.export_only and (args.target_accept is not None or args.tune is not None):
-        p.error("--target-accept and --tune change a fit; --export-only doesn't fit.")
+    if args.seasonal_controls is not None and not 0 <= args.seasonal_controls <= 26:
+        p.error(f"--seasonal-controls must be from 0 to 26; got {args.seasonal_controls}.")
+    if args.export_only and not (args.target_accept is args.tune is args.seasonal_controls is None):
+        p.error("--target-accept, --tune and --seasonal-controls change a fit; --export-only doesn't fit.")
     return run(args)
 
 

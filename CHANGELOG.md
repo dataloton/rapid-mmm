@@ -44,6 +44,11 @@ have the details. All data in the repo is synthetic.
   shows or reads it: its acceptance test failed
   ([DECISIONS.md](docs/DECISIONS.md)). It makes these exports take longer
   (15 to 40 seconds more on the laptop I tried).
+- **`seasonal_controls` in a Meridian fit config** adds that many yearly
+  Fourier pairs as controls, held-out weeks included (default 0: nothing
+  changes). The business F notebook has it as `SEASONAL_CONTROLS`; hb and
+  PyMC-Marketing use 2 pairs there
+  ([README](examples/meridian_business_f/README.md#yearly-seasonality-settings-cell)).
 
 ### Changed
 

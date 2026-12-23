@@ -262,6 +262,13 @@ posterior samplers. If a fit has divergences, raise `sampling`'s
 `target_accept` (Meridian's own default is 0.85; try 0.95) and `n_adapt`
 (500; try 1,000). The fit gets slower.
 
+Meridian has no seasonal term of its own: its knots carry the season, and after
+the last knot the baseline is flat. `"seasonal_controls": 2` adds 2 yearly sine
+and cosine pairs as controls, on every week of the data, held-out weeks included
+(0, the default, adds none). `model_spec.knots` must then be below the number of
+weeks: Meridian refuses a control that is the same in every region when there is
+a knot per week, its default for data with regions.
+
 ```powershell
 rapid-mmm-fit --config fit_config.json --out results --currency CAD
 ```

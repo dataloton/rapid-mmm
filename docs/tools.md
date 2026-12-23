@@ -13,7 +13,7 @@ were fitted. Every field of every answer, with its type and meaning, is in
 | `list_models()` | The models loaded, their kind (`mmm`, `benchmark` or `mta`), engine, period and health verdict; the first MMM is the default |
 | `compare_models(models?, max_change_pct?, objective?, min_prob_gain?)` | Per channel, every model's ROI, mROI and contribution with intervals and an agree / disagree / inconclusive verdict (with three or more models, pairwise verdicts and the outlier); ranking, optimiser directions, holdout fit and a summary; with evidence loaded, what media adds and the MTA cross-check, outside the verdicts |
 | `get_mta_crosscheck(method?, evidence?, models?)` | Per channel, MTA ROAS by attribution method against each MMM's ROI, the ratio, its reading and MTA's caveats; offline channels are "not measurable by MTA" |
-| `list_channels()` | The media channels in the model |
+| `list_channels()` | The model's channel names, as a plain list in alphabetical order |
 | `get_model_health()` | How far to trust the model: a plain-English verdict, warnings, R-hat, in-sample and holdout fit, the model's quality checks and, with a benchmark loaded, what media adds |
 | `get_model_summary(geo?)` | Totals, synergy (with its interval and P(synergy > 0) when estimated), the health verdict and per-channel spend, incremental outcome, ROI and mROI, with intervals |
 | `get_channel_roi(channel, geo?)` | ROI and marginal ROI for one channel, with intervals, P(ROI > 1), whether a lift test calibrated it, any model warnings, a flag if its curve isn't concave and the channel's synergies |

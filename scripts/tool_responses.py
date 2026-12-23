@@ -98,6 +98,10 @@ def calls(work: Path) -> list[Call]:
                                    "fold_strategy": "random"}),
         Call("list_experiments"),
         Call("get_experiment", {"experiment_id": "planned-tv"}),
+        # A test with a result and earlier revisions: business F's registry
+        # has none until analyze_experiment runs, which needs an extra.
+        Call("get_experiment", {"experiment_id": "e-tv-go-dark-atlantic"}, label="on business E's registry",
+             env={"MMM_EXPERIMENTS": str(ROOT / "data" / "business_e" / "experiments")}),
         # The A/A read (0.12.1), before any result: two past weeks stand in
         # for the A/A weeks, which lie after the data. Needs no extra.
         Call("analyze_experiment", {"experiment_id": "planned-tv", "aa": "read",
@@ -323,6 +327,8 @@ def _schema(tool: str, node: Node, path: str, leaf: str, missing: list, describe
             s["required"] = req
     if node.items is not None and node.items.types:
         s["items"] = _schema(tool, node.items, path + "[]", leaf, missing, described=False)
+        if not path and not node.items.props:     # the answer itself is a list of plain values
+            s["items"]["description"] = _describe(tool, "[]", "", missing)
     return s
 
 
@@ -425,9 +431,6 @@ def _section(tool, seen, rows, schema, kept=None) -> str:
     if needs:
         lines += ["", f"Checked against a real answer only where the {', '.join(needs)} extra is "
                   "installed; elsewhere the test keeps the committed schema."]
-    if top == "array" and "items" in schema and "properties" not in schema["items"]:
-        lines += ["", f"Each item is a {schema['items']['type']}. "
-                  + notes.FIELDS.get(tool, {}).get("[]", "")]
     lines += ["", "| Field | Type | Always present | Meaning |", "|---|---|---|---|"]
     for path, types, always, desc in rows:
         p = path.replace("|", "\\|")

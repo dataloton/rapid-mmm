@@ -2,9 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/list_channels.json",
   "title": "list_channels response",
-  "description": "List the media channels in the MMM.",
+  "description": "The names of the media channels in one model, as a plain list in alphabetical order. Use it to get the exact names that other tools' `channel` and `budget` arguments take. For each channel's spend and ROI use `get_model_summary`; for which models are loaded, `list_models`.",
   "type": "array",
   "items": {
-    "type": "string"
+    "type": "string",
+    "description": "One channel's name, exactly as other tools' `channel` and `budget` arguments take it."
   }
 }

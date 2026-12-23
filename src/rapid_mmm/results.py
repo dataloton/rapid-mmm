@@ -1076,6 +1076,7 @@ class MMMResults:
             "holdout_window": h.get("holdout_window"),
             **({"holdout_clean": False, "holdout_caveat": h["holdout_leak"]}
                if h.get("holdout_leak") else {}),
+            **({"kpi_scaling_train_only": True} if h.get("kpi_scaling_train_only") is True else {}),
             "channel_warnings": h.get("channel_warnings", {}),
             "calibrated_channels": sorted(self.calibration),
             **({"calibration_unknown": self.calibration_unknown["reason"]}

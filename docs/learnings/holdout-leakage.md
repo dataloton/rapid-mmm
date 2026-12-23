@@ -50,6 +50,26 @@ Meridian 2.2.2: 5 passed, 1 xfailed (this test), as expected.
   training weeks only, scored by forecasting forward (as the PyMC-Marketing
   exporter already does).
 
+## A file beside an export is checked against the model
+
+*2026-12-22, v0.12.2.* A Meridian fit with train-only KPI scaling writes
+`train_only_scaling.json` beside its export, and the exporter reads it to
+say so (`kpi_scaling_train_only`). The holdout still isn't called clean,
+because Meridian's total-KPI prior inputs use every week. Reading the file
+alone isn't enough:
+
+- **The folder can hold another fit's file.** A plain `rapid-mmm-fit` into
+  a folder with a fixed fit's file would have read as fixed. The exporter
+  compares the model's own KPI mean and standard deviation with the
+  training weeks' in the file, and says in the health notes why a file
+  that is there wasn't accepted.
+- **That comparison proves nothing on a re-export.** The business F driver
+  patches the scaling before it loads the saved model, so a leaky fit's
+  model would match too (found by review, not by a test). The file now
+  records the model's sha256, and the driver refuses any other model.
+- **The file has to exist when the exporter runs.** The driver wrote it
+  after the export; it now writes it before, and completes it at the end.
+
 ## A perturbation test must be able to fail
 
 *2026-12-06, v0.8.* Each new test was checked by

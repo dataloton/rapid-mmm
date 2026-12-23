@@ -108,6 +108,25 @@ class Derivation:
                 f"{src.get('file')} ({str(src.get('sha256', ''))[:12]}) {how}")
 
 
+def source_file(export_dir: str | Path, recorded: str | None) -> Path | None:
+    """The file a note's ``derived_from.path`` names, or None. The path is
+    relative to the export's folder, or to the repository's root, which is one of
+    the folders above the export. An installed wheel ships the repository's
+    ``data/`` as ``sample_data/``, so there the leading ``data/`` is dropped. The
+    caller checks the fingerprint, so a wrong file is never accepted."""
+    if not recorded:
+        return None
+    here = Path(export_dir).resolve()
+    beside = (here / recorded).resolve()
+    if beside.is_file() or ".." in Path(recorded).parts:
+        return beside if beside.is_file() else None
+    for path in (recorded, recorded.removeprefix("data/")):
+        for folder in here.parents:
+            if (folder / path).is_file():
+                return folder / path
+    return None
+
+
 def check(export_dir: str | Path, fingerprint: dict | None) -> Derivation | None:
     """The export's recorded derivation, checked; None when it records none."""
     notes = sorted(Path(export_dir).glob(NOTE_GLOB))
@@ -124,8 +143,8 @@ def check(export_dir: str | Path, fingerprint: dict | None) -> Derivation | None
     if not own or own != fitted.get("sha256"):
         return Derivation(**d, problem=(f"{path.name} describes {str(fitted.get('sha256'))[:12]}, "
                                         f"but the export was fitted on {str(own)[:12]}"))
-    source = (Path(export_dir) / src.get("path", "")).resolve()
-    if not src.get("path") or not source.is_file():
+    source = source_file(export_dir, src.get("path"))
+    if source is None:
         return Derivation(**d, problem=f"the source file {src.get('path')} isn't there to check against")
     raw = source.read_bytes()
     if sha256(raw) != src.get("sha256"):
@@ -182,8 +201,8 @@ def check_preprocessing(export_dir: str | Path, fingerprint: dict | None) -> Pre
     if not own or own != fitted.get("sha256"):
         return Preprocessing(**d, checked=False, problem=(
             f"{path.name} describes {str(fitted.get('sha256'))[:12]}, but the export was fitted on {str(own)[:12]}"))
-    source = (Path(export_dir) / src.get("path", "")).resolve()
-    if not src.get("path") or not source.is_file() or sha256(source.read_bytes()) != src.get("sha256"):
+    source = source_file(export_dir, src.get("path"))
+    if source is None or sha256(source.read_bytes()) != src.get("sha256"):
         return Preprocessing(**d, checked=False, problem=(
             f"the source file {src.get('path')} isn't there, or isn't the one the note names"))
     return Preprocessing(**d, checked=True)

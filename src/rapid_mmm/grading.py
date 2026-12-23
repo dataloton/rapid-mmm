@@ -24,7 +24,7 @@ from typing import Mapping
 
 from . import grades, knowledge, prior_sensitivity, registry
 from .errors import UserFileNotFoundError, UserValueError
-from .health_rules import sampler_checks
+from .health_rules import holdout_label, sampler_checks
 from .textfiles import write_text
 
 RULES = "docs/fitting_plans/phase3_evidence.md (approved 2026-12-10; round 2 decisions 2026-12-10)"
@@ -521,7 +521,7 @@ def predictive_check(r, source: str | None = None) -> dict:
         return na("the export has no national in-sample WMAPE for its training weeks")
     wm = grades.wmape_check(hold, in_sample)
     failed = cov["status"] == "fail" or wm["status"] == "fail"
-    leak = r.health.get("holdout_leak")
+    leak = holdout_label(r.health)
     reason = f"{cov['reason']}; {wm['reason']}" + (f" (labelled holdout: {leak})" if leak else "")
     return {"level": "fail" if failed else "pass", "reason": reason,
             "coverage": {"weeks": n, "covered": k, **{x: cov[x] for x in ("status", "p_low", "p_high")}},

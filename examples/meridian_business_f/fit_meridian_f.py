@@ -30,7 +30,7 @@ What it does, in order:
    weeks included (docs/learnings/holdout-leakage.md). The fix patches the
    transformer's class in this process only: after Meridian computes its two
    numbers, they are replaced by the same numbers over the training weeks.
-   The exporter isn't changed.
+   The exporter reads the record of it (step 7) and says it was applied.
 4. Checks the fix before any sampling, and stops if a check fails:
    a. without the fix, numpy reproduces Meridian's own mean and stdev, so
       the patch replaces the right numbers;
@@ -49,7 +49,8 @@ What it does, in order:
    weeks. Neither stops the run; both are recorded.
 7. Writes two files beside the export. data_derivation_<date>.json lets the
    export count as fitted on weekly.csv. train_only_scaling.json records
-   what the fix changed and every check's result.
+   what the fix changed and every check's result; it is first written before
+   the export, which reads it, and completed here.
 
 The export folder isn't added to models.json. That is done by hand when the
 outputs are brought back.
@@ -65,6 +66,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import inspect
 import io
 import json
@@ -402,10 +404,10 @@ def derivation_note(out: Path, csv_path: Path) -> None:
                   "treating this fit as fitted on weekly.csv."),
         "date": today,
         "fitted_on": {"file": csv_path.name, "sha256": sha256(csv_path.read_bytes())},
-        # Relative to the export's own folder, as derived_data.check resolves it:
-        # ../weekly.csv from data/business_f/meridian_fit/.
+        # From the repository's root, wherever the export goes: a path relative to
+        # `out` can't be written when the two are on different Windows drives.
         "derived_from": {"file": "weekly.csv",
-                         "path": Path(os.path.relpath(F / "weekly.csv", out)).as_posix(),
+                         "path": (F / "weekly.csv").relative_to(ROOT).as_posix(),
                          "sha256": sha256((F / "weekly.csv").read_bytes())},
         "step": POPULATION,
         "script": ("examples/meridian_business_f/fit_meridian_f.py (write_meridian_csv), "
@@ -423,6 +425,21 @@ def _export_args(out: Path, model_name: str):
 
 # ------------------------------------------------------------ fit and export
 
+def file_sha256(path) -> str:
+    """Of the raw bytes: a saved model is binary (derived_data.sha256 is for text)."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def set_sampling(config: dict, args) -> None:
+    """--target-accept and --tune over the config's sampling settings; one
+    that isn't given leaves the config as it is."""
+    s = config.setdefault("sampling", {})
+    if args.target_accept is not None:
+        s["target_accept"] = args.target_accept
+    if args.tune is not None:
+        s["n_adapt"] = args.tune
+
+
 def run(args) -> int:
     from rapid_mmm import meridian_export as mx
     from rapid_mmm.checkout import require_checkout
@@ -432,6 +449,7 @@ def run(args) -> int:
     require_checkout(CONFIG)
     csv_path = write_meridian_csv()
     config = load_config()
+    set_sampling(config, args)
     mask = train_mask(week_dates(csv_path), config["holdout"])
     spec = config.setdefault("model_spec", {})
     if args.knots:
@@ -459,6 +477,13 @@ def run(args) -> int:
                     f"{args.label} was fitted {'without' if was_leaky else 'with'} the train-only "
                     f"scaling fix; re-export it {'with --leaky' if was_leaky else 'without --leaky'}, "
                     "or its posterior is read on the other scale.")
+            # The fix is installed before the model loads, so any model then
+            # scales like the file says: only the fingerprint tells them apart.
+            if json.loads(fitted.read_text(encoding="utf-8")).get("model_sha256") != file_sha256(args.export_only):
+                raise SystemExit(
+                    f"{args.export_only} isn't known to be the model {fitted.name} in {args.label} is about: "
+                    "its fingerprint isn't the model_sha256 recorded there, so its scaling can't be told. "
+                    "Pass the model saved by that fit, or refit.")
     if args.leaky:
         record["scaling"] = ("Meridian's own KPI scaling, over every week: held-out weeks "
                              "included (the leak), for comparison with the fixed fit.")
@@ -495,10 +520,16 @@ def run(args) -> int:
         config, registry_cal = mx.pull_for_fit("meridian", config, CONFIG, out)
         for note in registry_cal["notes"]:
             print(f"Note: {note}")
+        record["sampling"] = config["sampling"]
         t0 = time.perf_counter()
         mmm = mx.fit(config)
         record["fit_seconds"] = round(time.perf_counter() - t0, 1)
         saved = mx.save_model(mmm, out)           # before the export, so a failed export keeps the fit
+        record["model_sha256"] = file_sha256(saved)
+        # Before the export, which reads it to say how the KPI was scaled;
+        # it also replaces an earlier fit's file. Completed at the end.
+        write_text(out / "train_only_scaling.json",
+                   json.dumps({**record, "export": "not finished"}, indent=2, default=str) + "\n")
         print(f"Saved fitted model to {saved}")
         try:
             mx._export(mmm, _export_args(out, model_name),
@@ -537,9 +568,20 @@ def main(argv: list[str] | None = None) -> int:
                    help="leave Meridian's scaling as it is (held-out weeks included), for comparison")
     p.add_argument("--knots", type=int,
                    help="this many baseline knots over the training weeks, instead of the config's 13")
+    p.add_argument("--target-accept", type=float,
+                   help="the sampler's target acceptance rate, between 0 and 1, instead of Meridian's 0.85")
+    p.add_argument("--tune", type=int,
+                   help="adaptation draws per chain (Meridian's n_adapt), instead of the config's 500")
     p.add_argument("--export-only", metavar="MODEL",
                    help="re-export a saved model (model.binpb) instead of fitting")
-    return run(p.parse_args(argv))
+    args = p.parse_args(argv)
+    if args.target_accept is not None and not 0 < args.target_accept < 1:
+        p.error(f"--target-accept must be between 0 and 1, such as 0.95; got {args.target_accept:g}.")
+    if args.tune is not None and args.tune < 1:
+        p.error(f"--tune must be at least 1; got {args.tune}.")
+    if args.export_only and (args.target_accept is not None or args.tune is not None):
+        p.error("--target-accept and --tune change a fit; --export-only doesn't fit.")
+    return run(args)
 
 
 if __name__ == "__main__":

@@ -86,6 +86,17 @@ _METRICS = {"R_Squared": "r_squared", "MAPE": "mape", "wMAPE": "wmape"}
 HOLDOUT_LEAK = ("Not a clean holdout: Meridian's KPI scaling includes the held-out weeks "
                 "(its holdout masks only the likelihood), so the held-out fit is "
                 "somewhat optimistic.")
+# A fit whose KPI scaling was patched to the training weeks
+# (examples/meridian_business_f/fit_meridian_f.py) records the patch and its
+# checks in this file, beside the export.
+TRAIN_ONLY_FILE = "train_only_scaling.json"
+TRAIN_ONLY_CHECKS = ("a_numpy_reproduces_meridian", "b_training_weeks_only",
+                     "c_holdout_revenue_ignored", "d_forward_and_inverse",
+                     "e_same_held_out_weeks_as_meridian")
+# Still a holdout_leak: the scaling is fixed, the prior inputs aren't, so no
+# tool may read the holdout as clean.
+TRAIN_ONLY_HOLDOUT = ("Train-only KPI scaling applied: no held-out revenue in the KPI scaling. "
+                      "Meridian's total-KPI prior inputs still use every week.")
 
 _EVAL_SETS = {"All Data": "all", "Train": "train", "Test": "test"}
 
@@ -356,8 +367,13 @@ def extract(
     calibration_tests: list[dict] | None = None,
     include_health: bool = True,
     include_prior: bool = True,
+    out_dir: str | Path | None = None,
 ) -> dict:
     """Turn a fitted Meridian model into plain Python data for write_export.
+
+    ``out_dir`` is the export's folder: a train_only_scaling.json there says
+    whether the KPI scaling used the training weeks only. The holdout is
+    labelled not clean either way.
 
     ``calibration_tests`` are the parsed lift tests the model was fitted with
     (from the fit config). Without them, calibration is read from the model's
@@ -451,7 +467,7 @@ def extract(
     model_info["chains"] = meridian_chains(mmm, channels, by_mult[1.0], spend)
     preds = None
     if include_health:
-        health = extract_health(mmm, seed=seed)
+        health = extract_health(mmm, seed=seed, out_dir=out_dir)
         preds = health.pop("holdout_predictions", None)
         model_info["health"] = health
     out = {
@@ -624,8 +640,65 @@ def divergence_count(sample_stats) -> dict | None:
             "divergence_field": field}
 
 
-def extract_health(mmm, seed: int = 0) -> dict:
+def train_only_scaling(mmm, out_dir: str | Path | None) -> tuple[bool, str | None]:
+    """Whether ``mmm`` was scaled on the training weeks only, from the
+    train_only_scaling.json beside the export, and why not when the file is
+    there but doesn't show it.
+
+    The file must record a fixed fit with every check passed, and the
+    model's own KPI scaling must be the training weeks' numbers in it: a
+    file left in the folder by another fit doesn't describe this one. A
+    caller that patches the scaling and then loads a saved model must check
+    that the model is the file's own (the business F driver compares its
+    fingerprint): the patch gives any model the file's scaling.
+    """
+    import math
+
+    path = Path(out_dir) / TRAIN_ONLY_FILE if out_dir is not None else None
+    if path is None or not path.is_file():
+        return False, None
+
+    def no(why: str) -> tuple[bool, str]:
+        return False, f"{TRAIN_ONLY_FILE} is beside this export, but {why}, so train-only KPI scaling isn't confirmed."
+
+    try:
+        record = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        record = None
+    if not isinstance(record, dict):
+        return no("it can't be read")
+    if record.get("leaky") is True:
+        return False, None                 # fitted without the fix on purpose: the label says it all
+    if record.get("leaky") is not False:
+        return no("it doesn't say whether the fit had the fix")
+    scaling = record.get("scaling")
+    checks = scaling.get("checks") if isinstance(scaling, dict) else None
+    if not isinstance(checks, dict):
+        return no("it records no checks")
+    failed = [k for k in dict.fromkeys((*TRAIN_ONLY_CHECKS, *checks))
+              if not isinstance(checks.get(k), dict) or checks[k].get("passed") is not True]
+    if failed:
+        return no(f"these checks failed or are missing: {', '.join(failed)}")
+    try:
+        kt = getattr(mmm, "kpi_transformer", None)
+        if kt is None:
+            kt = mmm.model_context.kpi_transformer
+        model = (float(kt.population_scaled_mean), float(kt.population_scaled_stdev))
+        train = (float(scaling["training_weeks"]["mean"]), float(scaling["training_weeks"]["stdev"]))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return no("its training-week scaling can't be compared with this model's")
+    # 1e-6, as the fit's own check: Meridian may compute in float32.
+    if not all(math.isclose(m, t, rel_tol=1e-6) for m, t in zip(model, train)):
+        return no("this model's KPI scaling isn't the training weeks' scaling it records (the file is "
+                  "another fit's, or a saved model was loaded without the fix it was fitted with)")
+    return True, None
+
+
+def extract_health(mmm, seed: int = 0, out_dir: str | Path | None = None) -> dict:
     """Fit diagnostics for model_info.json's ``health`` block.
+
+    ``out_dir`` is the export's folder, where a fit with train-only KPI
+    scaling leaves its record (``train_only_scaling``).
 
     Runs Meridian's ModelReviewer (convergence, baseline, posterior
     predictive, goodness of fit and per-channel ROI checks) and
@@ -644,7 +717,13 @@ def extract_health(mmm, seed: int = 0) -> dict:
         window = holdout_window_from_model(mmm)
         if window:
             health["holdout_window"] = window
-            health["holdout_leak"] = HOLDOUT_LEAK
+            health["holdout_leak"] = HOLDOUT_LEAK      # first: a check that crashes leaves it
+            train_only, why_not = train_only_scaling(mmm, out_dir)
+            if train_only:
+                health["holdout_leak"] = TRAIN_ONLY_HOLDOUT
+                health["kpi_scaling_train_only"] = True
+            if why_not:
+                notes.append(why_not)
         masked = masked_geo_weeks_from_model(mmm)
         if masked:
             health["masked_geo_weeks"] = masked
@@ -852,15 +931,25 @@ def fit(config: dict):
     meridian.data.load.CoordToColumns), the ``*_to_channel`` mappings,
     optional ``model_spec`` (simple ModelSpec keyword arguments, e.g.
     ``max_lag``, ``knots``), ``sampling`` (``n_prior``, ``n_chains``,
-    ``n_adapt``, ``n_burnin``, ``n_keep``, ``seed``), ``holdout`` (see
-    parse_holdout) and ``calibration`` (lift tests; see parse_calibration).
+    ``n_adapt``, ``n_burnin``, ``n_keep``, ``seed``, ``target_accept``),
+    ``holdout`` (see parse_holdout) and ``calibration`` (lift tests; see
+    parse_calibration). Without ``target_accept`` Meridian uses its own, 0.85.
     """
-    mmm = build_model(config)
     s = {"n_prior": 500, "n_chains": 4, "n_adapt": 500, "n_burnin": 500,
          "n_keep": 1000, "seed": 0, **config.get("sampling", {})}
+    # Meridian has no argument of its own for the target acceptance rate.
+    rate, accept = s.get("target_accept"), {}
+    if rate is not None:
+        if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not 0 < rate < 1:
+            raise UserValueError(
+                what=f"sampling.target_accept must be a number between 0 and 1, got {rate!r}.",
+                why="it is the share of the sampler's proposals to accept, not a percentage.",
+                next_step="set it to a value such as 0.95, or leave it out for Meridian's 0.85.")
+        accept = {"dual_averaging_kwargs": {"target_accept_prob": rate}}
+    mmm = build_model(config)
     mmm.sample_prior(s["n_prior"], seed=s["seed"])
     mmm.sample_posterior(n_chains=s["n_chains"], n_adapt=s["n_adapt"],
-                         n_burnin=s["n_burnin"], n_keep=s["n_keep"], seed=s["seed"])
+                         n_burnin=s["n_burnin"], n_keep=s["n_keep"], seed=s["seed"], **accept)
     return mmm
 
 
@@ -1198,7 +1287,8 @@ def _common_args(p: argparse.ArgumentParser) -> None:
 def _export(mmm, args, calibration_tests: list[dict] | None = None) -> None:
     export = extract(mmm, n_draws=args.draws, multipliers=tuple(args.multipliers),
                      ci_level=args.ci_level, currency=args.currency,
-                     model_name=args.model_name, calibration_tests=calibration_tests)
+                     model_name=args.model_name, calibration_tests=calibration_tests,
+                     out_dir=args.out)
     out = write_export(export, args.out, interactions=args.interactions)
     print(f"Wrote rapid-mmm export to {out}")
 

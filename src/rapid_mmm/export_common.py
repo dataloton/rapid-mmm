@@ -340,7 +340,9 @@ def regrade_status(export_dir: str | Path, *, date: str, reason: str = STATUS_RE
 
 
 def read_info(out_dir: str | Path) -> dict | None:
-    """The model_info.json already in an export folder, if any."""
+    """The model_info.json already in an export folder, if any: the last
+    finished export's, once ``finish_restore`` has put it back."""
+    finish_restore(out_dir)
     path = Path(out_dir) / "model_info.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
@@ -570,32 +572,106 @@ def restored_on_failure(out_dir: str | Path):
     (a table open in Excel, Ctrl-C), so a failed export never leaves one
     model's tables under another's model_info.json. A re-export holds it
     until ``carry_forward`` has run: a retry compares the model_info.json in
-    the folder with the saved model, and only the old one has the fit's record."""
+    the folder with the saved model, and only the old one has the fit's record.
+
+    A file another program holds open can't be put back: its old contents
+    stay beside it as ``<name>.before``, and the next export into the folder
+    puts them back first (``finish_restore``). Held twice for one folder
+    (write_export inside a re-export), only the outer one acts."""
     out = Path(out_dir)
-    names = ("model_info.json", "channel_summary.csv", "response_curves.csv", *OPTIONAL_FILES)
-    before = {n: (out / n).read_bytes() for n in names if (out / n).is_file()}
+    key = out.resolve()
+    if key in _restoring:
+        yield
+        return
+    finish_restore(out)
+    before = {n: (out / n).read_bytes() for n in EXPORT_FILES if (out / n).is_file()}
+    _restoring.add(key)
     try:
         yield
     except BaseException:
         stuck = []
-        for name in names:                     # model_info.json first: it is what a retry compares
-            path, tmp = out / name, out / (name + ".part")
+        for name in EXPORT_FILES:              # model_info.json first: it is what a retry compares
+            path = out / name
             try:
                 if name not in before:
                     _unless_busy(lambda path=path: path.unlink(missing_ok=True))
-                elif not path.is_file() or path.read_bytes() != before[name]:
-                    tmp.write_bytes(before[name])
-                    _unless_busy(lambda tmp=tmp, path=path: os.replace(tmp, path))
-            except OSError:
-                saved = name in before and tmp.is_file() and tmp.stat().st_size == len(before[name])
-                stuck.append(f"{name} (its old contents are in {tmp.name}: rename it back)" if saved else
-                             f"{name} (its old contents are lost)" if name in before else
-                             f"{name} (new: delete it)")
+                elif not _holds(path, before[name]):
+                    _put_back(path, before[name])
+            except (OSError, KeyboardInterrupt):   # Ctrl-C again: still see to this file and the others
+                if name not in before:
+                    if os.path.lexists(path):
+                        stuck.append(f"{name} (new: delete it)")
+                elif not _holds(path, before[name]):
+                    kept = _holds(_before(path), before[name]) or _done(_save_copy, path, before[name])
+                    if kept or not _done(path.write_bytes, before[name]):  # no copy allowed: write over it
+                        stuck.append(name if kept else f"{name} (its old contents are lost)")
         if stuck:
             with contextlib.suppress(OSError, ValueError):     # a closed pipe mustn't hide the error itself
                 print("Note: the export failed, and these files in its folder couldn't be put back as they "
-                      f"were: {'; '.join(stuck)}. Put them right before you export into it again.")
+                      f"were: {', '.join(stuck)}. Don't use the folder yet: the old contents are kept "
+                      "beside each file as <name>.before unless it says otherwise, and the next export "
+                      "into the folder puts them back first. If you replace the folder's files yourself, "
+                      "delete the .before files.")
         raise
+    finally:
+        _restoring.discard(key)
+
+
+EXPORT_FILES = ("model_info.json", "channel_summary.csv", "response_curves.csv", *OPTIONAL_FILES)
+_restoring: set[Path] = set()                  # the folders restored_on_failure holds now
+
+
+def _before(path: Path) -> Path:
+    return path.with_name(path.name + ".before")
+
+
+def _holds(path: Path, contents: bytes) -> bool:
+    try:
+        return path.read_bytes() == contents
+    except OSError:
+        return False
+
+
+def _done(change, *args) -> bool:
+    try:
+        change(*args)
+    except OSError:
+        return False
+    return True
+
+
+def _put_back(path: Path, contents: bytes) -> None:
+    _save_copy(path, contents)
+    _swap_in(path)
+
+
+def _save_copy(path: Path, contents: bytes) -> None:
+    try:
+        _before(path).write_bytes(contents)
+    except BaseException:                      # a full disk: half a copy must never be put back
+        with contextlib.suppress(OSError):
+            _before(path).unlink(missing_ok=True)
+        raise
+
+
+def _swap_in(path: Path) -> None:
+    kept = _before(path)
+    try:
+        _unless_busy(lambda: os.replace(kept, path))
+    except PermissionError:                    # held by a program that still lets others write to it
+        path.write_bytes(kept.read_bytes())
+        _unless_busy(kept.unlink)
+
+
+def finish_restore(out_dir: str | Path) -> None:
+    """Put back what an earlier failed export couldn't, and say so. If a file
+    is still held open this raises, before anything new is written."""
+    names = [n for n in EXPORT_FILES if _before(Path(out_dir) / n).is_file()]
+    for name in names:
+        _swap_in(Path(out_dir) / name)
+    if names:
+        print(f"Note: an earlier export into {out_dir} failed; put back its old {', '.join(names)} "
+              "from the .before copies first.")
 
 
 def _unless_busy(change) -> None:

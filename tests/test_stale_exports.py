@@ -178,45 +178,270 @@ def test_a_fits_export_that_fails_leaves_the_old_export_whole(tmp_path, monkeypa
     assert _files(tmp_path) == before
 
 
-def test_a_file_that_cant_be_put_back_is_named_and_its_old_copy_kept(tmp_path, monkeypatch, capsys):
+@pytest.fixture
+def held(monkeypatch):
+    """The names of the files another program holds open: Windows then
+    refuses to replace or rewrite them."""
     from rapid_mmm import export_common
+    names, replace, write = set(), export_common.os.replace, Path.write_bytes
+
+    def refuse(path):
+        if Path(path).name in names:
+            raise PermissionError(13, "Permission denied", str(path))
     monkeypatch.setattr(export_common.time, "sleep", lambda s: None)
-    (tmp_path / "channel_summary.csv").write_text("old", encoding="utf-8")
+    monkeypatch.setattr(export_common.os, "replace", lambda src, dest: (refuse(dest), replace(src, dest))[1])
+    monkeypatch.setattr(Path, "write_bytes", lambda self, data: (refuse(self), write(self, data))[1])
+    return names
+
+
+def _fail_an_export(folder, held, *names, text="new"):
+    """An export that writes ``names`` and is stopped, with some files then held open."""
+    from rapid_mmm import export_common
+    locked = set(held)
+    held.clear()
+    with pytest.raises(KeyboardInterrupt), export_common.restored_on_failure(folder):
+        for name in names:
+            (folder / name).write_text(text, encoding="utf-8")
+        held.update(locked)
+        raise KeyboardInterrupt
+
+
+def test_a_file_that_cant_be_put_back_keeps_its_old_contents_for_the_next_export(tmp_path, held, capsys):
+    """However many exports fail in between, the last finished one's
+    model_info.json is what the retry reads."""
+    from rapid_mmm import export_common
+    for name in ("channel_summary.csv", "model_info.json"):
+        (tmp_path / name).write_text('"old"', encoding="utf-8")
+    held.add("model_info.json")
+    _fail_an_export(tmp_path, held, "channel_summary.csv", "model_info.json", "interactions.csv")
+    assert _files(tmp_path) == {"channel_summary.csv": b'"old"', "model_info.json": b"new",
+                                "model_info.json.before": b'"old"'}
+    said = capsys.readouterr().out
+    assert said.count("couldn't be put back as they were: model_info.json. Don't use the folder yet") == 1
+
+    with pytest.raises(PermissionError):       # still held: stopped before anything is written
+        export_common.read_info(tmp_path)
+    with pytest.raises(PermissionError), export_common.restored_on_failure(tmp_path):
+        pytest.fail("the old contents go back first")
+    assert (tmp_path / "model_info.json.before").read_bytes() == b'"old"'
+
+    held.clear()
+    _fail_an_export(tmp_path, held, "model_info.json", text="newer")
+    assert _files(tmp_path) == {"channel_summary.csv": b'"old"', "model_info.json": b'"old"'}
+
+
+def test_read_info_reads_the_last_finished_export(tmp_path, capsys):
+    from rapid_mmm.export_common import read_info
+    (tmp_path / "model_info.json").write_text('{"of": "the failed export"}', encoding="utf-8")
+    (tmp_path / "model_info.json.before").write_text('{"of": "the finished one"}', encoding="utf-8")
+    assert read_info(tmp_path) == {"of": "the finished one"}
+    assert list(_files(tmp_path)) == ["model_info.json"]
+    assert "put back its old model_info.json" in capsys.readouterr().out
+
+
+def test_a_file_held_for_a_moment_is_put_back_without_a_note(tmp_path, monkeypatch, capsys):
+    """write_export inside a re-export: only the outer one restores, so a
+    file that comes free in between isn't reported as stuck."""
+    from rapid_mmm import export_common
+    replace, waits = export_common.os.replace, []
     (tmp_path / "model_info.json").write_text("old", encoding="utf-8")
-    replace, busy = export_common.os.replace, [True, True]
 
     def refused(src, dest):
-        # The table stays locked; model_info.json is only held for a moment.
-        if Path(dest).name == "channel_summary.csv" or (busy and busy.pop()):
+        if len(waits) < 3:
             raise PermissionError(13, "Permission denied")
         replace(src, dest)
+    monkeypatch.setattr(export_common.time, "sleep", waits.append)
     monkeypatch.setattr(export_common.os, "replace", refused)
     with pytest.raises(KeyboardInterrupt), export_common.restored_on_failure(tmp_path):
-        for name in ("channel_summary.csv", "model_info.json", "interactions.csv"):
-            (tmp_path / name).write_text("new", encoding="utf-8")
+        with export_common.restored_on_failure(tmp_path):
+            (tmp_path / "model_info.json").write_text("new", encoding="utf-8")
+            raise KeyboardInterrupt
+    assert _files(tmp_path) == {"model_info.json": b"old"} and len(waits) == 3
+    assert capsys.readouterr().out == ""
+
+
+def test_the_inner_hold_leaves_the_restore_to_the_outer_one(tmp_path):
+    from rapid_mmm import export_common
+    (tmp_path / "model_info.json").write_text("old", encoding="utf-8")
+    with export_common.restored_on_failure(tmp_path):
+        with pytest.raises(KeyboardInterrupt), export_common.restored_on_failure(tmp_path):
+            (tmp_path / "model_info.json").write_text("new", encoding="utf-8")
+            raise KeyboardInterrupt
+        assert _files(tmp_path) == {"model_info.json": b"new"}
+    assert export_common._restoring == set()                       # and the folder is let go afterwards
+
+
+def test_a_file_held_only_for_reading_is_rewritten_in_place(tmp_path, monkeypatch, capsys):
+    from rapid_mmm import export_common
+    (tmp_path / "model_info.json").write_text("old", encoding="utf-8")
+
+    def refused(src, dest):
+        raise PermissionError(13, "Permission denied")
+    monkeypatch.setattr(export_common.time, "sleep", lambda s: None)
+    monkeypatch.setattr(export_common.os, "replace", refused)
+    with pytest.raises(KeyboardInterrupt), export_common.restored_on_failure(tmp_path):
+        (tmp_path / "model_info.json").write_text("new", encoding="utf-8")
         raise KeyboardInterrupt
-    assert _files(tmp_path) == {"channel_summary.csv": b"new", "channel_summary.csv.part": b"old",
-                                "model_info.json": b"old"}
+    assert _files(tmp_path) == {"model_info.json": b"old"} and capsys.readouterr().out == ""
+
+
+def test_ctrl_c_again_while_waiting_still_saves_every_file(tmp_path, held, monkeypatch, capsys):
+    from rapid_mmm import export_common
+    for name in ("channel_summary.csv", "model_info.json"):
+        (tmp_path / name).write_text("old", encoding="utf-8")
+
+    def again(s):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(export_common.time, "sleep", again)
+    held.add("model_info.json")
+    _fail_an_export(tmp_path, held, "channel_summary.csv", "model_info.json")
+    assert _files(tmp_path) == {"channel_summary.csv": b"old", "model_info.json": b"new",
+                                "model_info.json.before": b"old"}
+    assert "model_info.json. Don't use the folder yet" in capsys.readouterr().out
+
+
+def test_the_note_names_only_what_is_wrong(tmp_path, held, monkeypatch, capsys):
+    """Old contents that couldn't be saved are called lost, a new file that
+    can't be removed is named, and a file that never existed isn't."""
+    from rapid_mmm import export_common
+    (tmp_path / "model_info.json").write_text("old", encoding="utf-8")
+    unlink = Path.unlink
+
+    def refused(self, missing_ok=False):
+        if self.name in ("interactions.csv", "creative_summary.csv"):
+            raise PermissionError(13, "Permission denied")
+        unlink(self, missing_ok=missing_ok)
+    monkeypatch.setattr(Path, "unlink", refused)
+    held.update({"model_info.json", "model_info.json.before"})        # a full disk refuses the copy too
+    _fail_an_export(tmp_path, held, "model_info.json", "interactions.csv")
     said = capsys.readouterr().out
-    assert "were: channel_summary.csv (its old contents are in channel_summary.csv.part: rename it back)." in said
+    assert ("as they were: model_info.json (its old contents are lost), interactions.csv (new: delete it). "
+            in said)
+    assert export_common._restoring == set()
+
+
+def _once_then(real, error, when, first=lambda *a: None):
+    """``real``, but the first call that ``when`` picks runs ``first`` and raises ``error``."""
+    calls = []
+
+    def call(*a, **k):
+        if not calls and when(*a):
+            calls.append(a)
+            first(*a)
+            raise error
+        return real(*a, **k)
+    return call
+
+
+def test_ctrl_c_while_the_old_contents_are_being_saved_doesnt_lose_them(tmp_path, monkeypatch, capsys):
+    from rapid_mmm import export_common
+    (tmp_path / "model_info.json").write_text("old", encoding="utf-8")
+    write = Path.write_bytes
+    monkeypatch.setattr(Path, "write_bytes", _once_then(
+        write, KeyboardInterrupt(), lambda p, data: p.name.endswith(".before"), lambda p, data: write(p, data[:1])))
+    with pytest.raises(KeyboardInterrupt), export_common.restored_on_failure(tmp_path):
+        (tmp_path / "model_info.json").write_text("new", encoding="utf-8")
+        raise KeyboardInterrupt
+    assert _files(tmp_path) == {"model_info.json": b"new", "model_info.json.before": b"old"}
+    assert "as they were: model_info.json. Don't use" in capsys.readouterr().out
+
+
+def test_a_file_that_was_put_back_is_never_reported(tmp_path, monkeypatch, capsys):
+    """Ctrl-C just after the file went back: nothing is wrong with it."""
+    from rapid_mmm import export_common
+    (tmp_path / "model_info.json").write_text("old", encoding="utf-8")
+    replace = export_common.os.replace
+    monkeypatch.setattr(export_common.os, "replace",
+                        _once_then(replace, KeyboardInterrupt(), lambda *a: True, replace))
+    with pytest.raises(KeyboardInterrupt), export_common.restored_on_failure(tmp_path):
+        (tmp_path / "model_info.json").write_text("new", encoding="utf-8")
+        raise KeyboardInterrupt
+    assert _files(tmp_path) == {"model_info.json": b"old"} and capsys.readouterr().out == ""
+
+
+def test_a_folder_that_takes_no_new_files_is_restored_in_place(tmp_path, held, capsys):
+    (tmp_path / "model_info.json").write_text("old", encoding="utf-8")
+    held.add("model_info.json.before")
+    _fail_an_export(tmp_path, held, "model_info.json")
+    assert _files(tmp_path) == {"model_info.json": b"old"} and capsys.readouterr().out == ""
+
+
+def test_half_a_copy_is_never_put_back(tmp_path, held, monkeypatch, capsys):
+    """A full disk: the copy stops part-way, and so does writing over the file."""
+    (tmp_path / "model_info.json").write_text("old", encoding="utf-8")
+    write = Path.write_bytes
+
+    def full(path, data):
+        write(path, data[:1])
+        raise OSError(28, "No space left on device")
+    monkeypatch.setattr(Path, "write_bytes", full)
+    _fail_an_export(tmp_path, held, "model_info.json")
+    assert not (tmp_path / "model_info.json.before").exists()
+    assert "model_info.json (its old contents are lost)" in capsys.readouterr().out
+
+
+def test_a_held_job_file_doesnt_cost_the_robyn_model_its_record(tmp_path, held, monkeypatch):
+    from rapid_mmm.export_common import read_identity
+    folder = _model(tmp_path)
+
+    def run(*a, **k):
+        held.add("job.json")
+        raise KeyboardInterrupt
+    _robyn_run(folder, monkeypatch, run)
+    with pytest.raises(KeyboardInterrupt):
+        rx.fit(ROBYN_CONFIG, folder)
+    assert read_identity(folder) == IDENT
+
+
+ROBYN_CONFIG = {"date_column": "d", "target_column": "y", "channel_columns": {}}
+
+
+def _robyn_run(folder, monkeypatch, run):
+    """rx.fit over ``folder`` with R stood in for by ``run``."""
+    monkeypatch.setattr(rx, "read_national", lambda config: ([], []))
+    monkeypatch.setattr(rx, "build_job", lambda *a: ({"model_dir": str(folder), "of": "the new fit",
+                                                      "out_json": str(folder / "robyn_raw.json")}, {}))
+    monkeypatch.setattr(rx, "find_rscript", lambda rscript: "Rscript")
+    monkeypatch.setattr(rx.subprocess, "run", run)
+
+
+@pytest.mark.parametrize("why", ["no_r", "missing_package", "ctrl_c"])
+def test_a_robyn_run_that_never_replaced_the_model_keeps_its_record(tmp_path, monkeypatch, why):
+    """R writes the model after the whole search, so a run that fails before
+    that leaves the old model, which must not lose its calibration."""
+    from types import SimpleNamespace
+
+    from rapid_mmm.export_common import read_identity
+    folder = _model(tmp_path)
+    before = _files(folder)
+    during = []
+
+    def run(*a, **k):
+        during.append(read_identity(folder))
+        if why == "ctrl_c":
+            raise KeyboardInterrupt
+        return SimpleNamespace(returncode=5, stdout="", stderr="RAPID_MMM_ERROR: no nevergrad\n")
+    _robyn_run(folder, monkeypatch, run)
+    if why == "no_r":
+        def missing(rscript):
+            raise rx.RobynNotAvailable(what="no R.", why="w", next_step="n")
+        monkeypatch.setattr(rx, "find_rscript", missing)
+    with pytest.raises((rx.RobynNotAvailable, KeyboardInterrupt)):
+        rx.fit(ROBYN_CONFIG, folder)
+    after = _files(folder)
+    assert during == ([] if why == "no_r" else [None])               # gone while R could write
+    for ours in ("robyn_input.csv", "robyn_log.txt"):                # the run's own, no re-export reads them
+        before.pop(ours, None), after.pop(ours, None)
+    assert after == before and read_identity(folder) == IDENT
 
 
 def _refit_robyn(folder, monkeypatch):
-    from rapid_mmm.export_common import read_identity
-    monkeypatch.setattr(rx, "read_national", lambda config: ([], []))
-    monkeypatch.setattr(rx, "build_job", lambda *a: ({"model_dir": str(folder)}, {}))
-
-    def stopped(*a, **k):
+    def run(*a, **k):
+        (folder / "robyn_raw.json").write_text('{"of": "the new fit"}', encoding="utf-8")
         raise RuntimeError("stopped here")
-    config = {"date_column": "d", "target_column": "y", "channel_columns": {}}
-    monkeypatch.setattr(rx, "find_rscript", stopped)
+    _robyn_run(folder, monkeypatch, run)
     with pytest.raises(RuntimeError, match="stopped here"):
-        rx.fit(config, folder)
-    assert read_identity(folder) == IDENT      # no R: the old model is still there, and so is its record
-    monkeypatch.setattr(rx, "find_rscript", lambda rscript: "Rscript")
-    monkeypatch.setattr(rx.subprocess, "run", stopped)
-    with pytest.raises(RuntimeError, match="stopped here"):
-        rx.fit(config, folder)
+        rx.fit(ROBYN_CONFIG, folder)
 
 
 def _refit_hb(folder, monkeypatch):

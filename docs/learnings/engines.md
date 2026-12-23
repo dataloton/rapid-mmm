@@ -845,8 +845,11 @@ model as uncalibrated. Now the `--interactions` file and the config's data
 file are read before anything is overwritten, and a failure after that
 (a table open in Excel, Ctrl-C) puts the old files back
 (`restored_on_failure`, held until `carry_forward` has run). A file another
-program holds open can't be put back: its old contents stay beside it as
-`<name>.part`, and the message says to rename it. A killed process, a power
+program won't let go of can't be put back: its old contents stay beside it
+as `<name>.before`, and the next export puts them back before it reads or
+writes anything (`finish_restore`). My first version asked the reader to
+rename the file; an ordinary retry that failed too then overwrote the only
+good copy. A killed process, a power
 cut or a full disk can still leave a half-written folder. So can a refit
 that fails after its export was written: that export has replaced the old
 one, as a refit is meant to.
@@ -857,7 +860,9 @@ fit's tables under another's `model_info.json`. It also met an older gap:
 hb and Robyn kept the old fit's record in the model folder until the new
 fit's export finished, so a refit whose export failed could be re-exported
 with the old fit's calibration, as "the same fit". A fit now removes that
-record before it replaces the model (`forget_identity`). And my first test
+record before it replaces the model (`forget_identity`). R writes Robyn's
+model only after the whole search, so a run that fails before that puts
+the record back with the old model's `job.json`. And my first test
 said hb had the data-file case, because it stubbed the loader that reads
 the data; check that a stand-in doesn't remove the step that already
 protects you.

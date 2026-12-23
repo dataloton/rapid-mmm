@@ -1297,6 +1297,23 @@ What I learned writing it:
   yet (`grading.experiment_component`). The script grades before
   registering a test, and the fix is left to the work on grading.
 
+*Added 2026-12-22, v0.12.2,* from rewriting four tools' descriptions:
+
+- **A list answer's output schema says only "Result".** The SDK wraps a
+  list as `{"result": [...]}`. Annotating the return type
+  (`server.ChannelNames`) gives the list and its items a description, and
+  the answer stays the same.
+- **A meaning shared by field name can be wrong in one tool.**
+  `incremental_outcome` is what switching a channel off would lose in
+  `get_channel_roi`, and the channel's own effect without synergy in
+  `get_channel_contribution`; the page gave both the first meaning. The
+  script checks that a field has a meaning, not that the meaning is right,
+  so read the code for each tool that returns the name.
+- **One sample's "always present" hid a test's result.** `get_experiment`
+  was documented only on a planned test, so `lift` and `history` weren't on
+  the page and `design` was "always present". It is now also called on
+  business E's registry.
+
 ## An installed package can still fail to import
 
 ArviZ 1.4 (released 2026-12-21) moved `compute_ecdf` out of

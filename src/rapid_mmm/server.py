@@ -17,8 +17,10 @@ from __future__ import annotations
 import os
 from functools import lru_cache
 from pathlib import Path
+from typing import Annotated
 
 from mcp.server.mcpserver import MCPServer
+from pydantic import Field
 
 from . import __version__
 from .compare import compare_models as _compare
@@ -44,6 +46,14 @@ def tool():
         mcp.add_tool(mcp_guard(fn), name=fn.__name__, description=fn.__doc__)
         return fn
     return register
+
+
+# The SDK wraps a list answer as {"result": [...]} and would describe it only
+# as "Result": this is the output schema a client reads for list_channels.
+ChannelNames = Annotated[
+    list[Annotated[str, Field(description="One channel's name, exactly as other tools' `channel` and "
+                                          "`budget` arguments take it.")]],
+    Field(title="Channels", description="The model's media channels, one name each, in alphabetical order.")]
 
 
 @lru_cache(maxsize=1)
@@ -95,8 +105,15 @@ def list_models() -> list[dict]:
 
 
 @tool()
-def list_channels(model: str | None = None) -> list[str]:
-    """List the media channels in the MMM."""
+def list_channels(model: str | None = None) -> ChannelNames:
+    """The names of the media channels in one model, as a plain list in
+    alphabetical order. Use it to get the exact names that other tools'
+    `channel` and `budget` arguments take. For each channel's spend and ROI
+    use `get_model_summary`; for which models are loaded, `list_models`.
+
+    Each item is one channel's name, such as "tv". There are no figures and
+    no baseline. `model`: a loaded model's name; the default is the first.
+    """
     return get_results(model).list_channels()
 
 
@@ -144,10 +161,23 @@ def get_model_health(model: str | None = None) -> dict:
 @tool()
 def get_channel_contribution(channel: str | None = None, model: str | None = None,
                              geo: str | None = None) -> dict:
-    """Share of total outcome driven by each channel, and by baseline.
+    """How the total outcome splits into baseline, each channel and the
+    synergies between channels, which together add up to the total. Use it
+    for "what share of revenue comes from TV?". For return on spend use
+    `get_channel_roi`; for totals, spend and ROI in one answer,
+    `get_model_summary`; for what a change in spend would do,
+    `run_budget_scenario`.
 
-    Pass `channel` for one channel; leave it out for all channels. `geo`:
-    shares within that geo, for a geo-level model.
+    Main fields: `total_outcome`; `baseline_outcome` and `baseline_share`;
+    `channels`, a row per channel with `incremental_outcome` and
+    `share_of_total` (0.14 is 14%); `interactions`, a row per synergy;
+    `uncertainty`, what the intervals are. The intervals (at `ci_level`) are
+    there only when the model has draws. A channel's figure is its own
+    effect without synergy, so it can differ from `get_channel_roi`'s, which
+    is what switching the channel off would lose.
+
+    `channel`: only that channel's row, without the total, baseline and
+    synergies. `geo`: shares within that geo, for a geo-level model.
     """
     return _tag(get_results(model, geo).channel_contribution(channel), model, geo)
 
@@ -389,8 +419,25 @@ def list_experiments(channel: str | None = None) -> dict:
 
 @tool()
 def get_experiment(experiment_id: str) -> dict:
-    """One registered test in full: its design, reliability report, both
-    analysis methods' results, the registered lift, and earlier revisions."""
+    """One registered geo test in full: the whole record behind a row of
+    `list_experiments`. Use `list_experiments` first to find the id or to
+    look across tests. This tool only reads the record: `design_experiment`
+    plans a new test, and `analyze_experiment` measures a finished one.
+
+    Main fields: `design_type`, `channel`, `start_date`, `end_date` and
+    `weeks`; `geos`, by name in each group; `spend`, the weekly spend before
+    (`x`) and its change (`delta_x`) per treated geo; `source` (planned, real
+    or simulated). Once there is a result: `lift` (for a factorial test,
+    `interaction`), the total change in outcome over the treated geos and
+    measured weeks, with `se` and `ci`, negative when spend was cut; and
+    `analysis`, each method's result, when it was analysed here. A test
+    planned here also has `design` and `reliability` (its false positive
+    rate and assurance). `history` holds every earlier revision. A planned
+    test has no `lift` yet: that means not measured, not zero.
+
+    `experiment_id`: the test's id; an unknown one is an error that lists
+    the registered ids.
+    """
     from . import registry
     return registry.get(registry.registry_dir(workspace=_workspace()), experiment_id)
 
@@ -605,15 +652,31 @@ def _spend_change(value) -> dict | None:
 def recommend_next_measurement(weeks: int = 8, objective: str = "disagreement",
                                channels: list[str] | None = None,
                                fixed_cost: float = 0.0, fold_strategy: str = "all") -> dict:
-    """Which test to run next: candidate geo tests ranked by how much they'd
-    cut the models' disagreement (objective "disagreement") or uncertainty
-    ("uncertainty") about ROI, per unit of cost (net outcome given up, plus
-    `fixed_cost` per test). Each candidate comes from design_experiment,
-    with its assurance and false positive rate and the effective windows
-    that rate rests on. `fold_strategy` "random" (6 random placebo windows
-    per candidate instead of every window) reproduces v0.9's designs.
-    On the bundled sample the result starts with `sample_data_note`: tell
-    the user it, so a sample ranking isn't taken as advice.
+    """Which geo test to run next: candidate tests for the loaded models,
+    ranked by how much each should cut the models' disagreement or
+    uncertainty about ROI per unit of cost. Use it when the channel to test
+    is still open. Once it is chosen, `design_experiment` gives the full
+    design (which geos, balance, warnings) and can register it;
+    `compare_models` shows where the models disagree now, and
+    `list_experiments` the tests already registered. Nothing is registered
+    here.
+
+    Main fields: `summary`, the recommendation in words; `candidates`, best
+    first, each with its `rank`, `test`, `channel`, `weeks`, `assurance` (how
+    often it would detect the expected effect), `false_positive_rate` and the
+    `effective_windows` that rate rests on, `cost` (net outcome given up plus
+    `fixed_cost`), `disagreement_roi` and `uncertainty_roi` before and after,
+    and `reduction_per_1000_cost`, which sets the rank; `bias_checks`,
+    channels where the models may share a bias the ranking can't see;
+    `models_left_out`, with reasons; `notes`, including channels with no
+    candidate.
+
+    `objective`: "disagreement" (the default; needs two models) or
+    "uncertainty". `weeks`: each test's length. `channels`: only these.
+    `fold_strategy`: "random" (6 random placebo windows per candidate instead
+    of every window) reproduces v0.9's designs. On a bundled sample the
+    answer starts with `sample_note` or `sample_data_note`: tell the user, so
+    a sample ranking isn't taken as advice.
     """
     _check_fold_strategy(fold_strategy)
     from . import registry

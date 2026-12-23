@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/get_channel_contribution.json",
   "title": "get_channel_contribution response",
-  "description": "Share of total outcome driven by each channel, and by baseline.",
+  "description": "How the total outcome splits into baseline, each channel and the synergies between channels, which together add up to the total. Use it for \"what share of revenue comes from TV?\". For return on spend use `get_channel_roi`; for totals, spend and ROI in one answer, `get_model_summary`; for what a change in spend would do, `run_budget_scenario`.",
   "type": "object",
   "properties": {
     "sample_note": {
@@ -45,7 +45,7 @@
           },
           "incremental_outcome": {
             "type": "number",
-            "description": "The outcome the channel added over the period: what would be lost if it were switched off."
+            "description": "The channel's own effect over the period, without synergy (which is in interactions)."
           },
           "share_of_total": {
             "type": "number",
@@ -93,7 +93,7 @@
     },
     "incremental_outcome": {
       "type": "number",
-      "description": "The outcome the channel added over the period: what would be lost if it were switched off."
+      "description": "The channel's own effect over the period, without synergy."
     },
     "share_of_total": {
       "type": "number",

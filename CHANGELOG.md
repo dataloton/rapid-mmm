@@ -28,6 +28,10 @@ have the details. All data in the repo is synthetic.
 
 - **`rapid-mmm connect` and `rapid-mmm init` run by a script with no input on Windows** say which flags to give (`--yes`, `--print-only` or `--config` for connect; the column roles for init), instead of reporting a bug in rapid-mmm.
 
+### Changed
+
+- **Clearer descriptions for four tools:** `list_channels`, `get_channel_contribution`, `get_experiment` and `recommend_next_measurement` say what they return, when to use them rather than a neighbouring tool, and their main fields; `list_channels`' output schema describes its list of names instead of a bare "result" (the answers are unchanged). [The response pages](docs/tool_responses.md) now also show a test with a result, and correct four meanings: a contribution's outcome leaves synergy out, a test's spend is weekly, and the ranking's disagreement and uncertainty are a gap between models and a standard deviation.
+
 ## [0.12.1.post1] - 2026-12-22
 
 ### Fixed

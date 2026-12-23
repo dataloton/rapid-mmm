@@ -130,14 +130,13 @@ Answer: an array ([schema](schemas/list_models.json)). Seen in: `list_models()`.
 
 ## `list_channels`
 
-List the media channels in the MMM.
+The names of the media channels in one model, as a plain list in alphabetical order. Use it to get the exact names that other tools' `channel` and `budget` arguments take. For each channel's spend and ROI use `get_model_summary`; for which models are loaded, `list_models`.
 
 Answer: an array ([schema](schemas/list_channels.json)). Seen in: `list_channels()`.
 
-Each item is a string. A channel's name, as other tools take it.
-
 | Field | Type | Always present | Meaning |
 |---|---|---|---|
+| `[]` | string | yes | One channel's name, exactly as other tools' `channel` and `budget` arguments take it. |
 
 ## `get_model_summary`
 
@@ -275,7 +274,7 @@ Answer: an object ([schema](schemas/get_model_health.json)). Seen in: `get_model
 
 ## `get_channel_contribution`
 
-Share of total outcome driven by each channel, and by baseline.
+How the total outcome splits into baseline, each channel and the synergies between channels, which together add up to the total. Use it for "what share of revenue comes from TV?". For return on spend use `get_channel_roi`; for totals, spend and ROI in one answer, `get_model_summary`; for what a change in spend would do, `run_budget_scenario`.
 
 Answer: an object ([schema](schemas/get_channel_contribution.json)). Seen in: `get_channel_contribution()`; `get_channel_contribution(channel="tv")`.
 
@@ -290,7 +289,7 @@ Answer: an object ([schema](schemas/get_channel_contribution.json)). Seen in: `g
 | `baseline_share` | number | no | The baseline's share of the total outcome. |
 | `channels` | array | no | One row per channel (when no channel is named). |
 | `channels[].channel` | string | yes | The media channel's name. |
-| `channels[].incremental_outcome` | number | yes | The outcome the channel added over the period: what would be lost if it were switched off. |
+| `channels[].incremental_outcome` | number | yes | The channel's own effect over the period, without synergy (which is in interactions). |
 | `channels[].share_of_total` | number | yes | The channel's share of the total outcome. |
 | `channels[].incremental_outcome_ci` | array | yes | The interval for incremental_outcome. |
 | `channels[].share_of_total_ci` | array | yes | The interval for share_of_total. |
@@ -298,7 +297,7 @@ Answer: an object ([schema](schemas/get_channel_contribution.json)). Seen in: `g
 | `ci_level` | number | yes | The level of every interval in the answer, such as 0.9 for 90%. |
 | `uncertainty` | string | yes | What the intervals are, in words (credible intervals from posterior draws, or a range across models). |
 | `channel` | string | no | The media channel's name. |
-| `incremental_outcome` | number | no | The outcome the channel added over the period: what would be lost if it were switched off. |
+| `incremental_outcome` | number | no | The channel's own effect over the period, without synergy. |
 | `share_of_total` | number | no | The channel's share of the total outcome. |
 | `incremental_outcome_ci` | array | no | The interval for incremental_outcome. |
 | `share_of_total_ci` | array | no | The interval for share_of_total. |
@@ -696,9 +695,9 @@ Answer: an object ([schema](schemas/list_experiments.json)). Seen in: `list_expe
 
 ## `get_experiment`
 
-One registered test in full: its design, reliability report, both analysis methods' results, the registered lift, and earlier revisions.
+One registered geo test in full: the whole record behind a row of `list_experiments`. Use `list_experiments` first to find the id or to look across tests. This tool only reads the record: `design_experiment` plans a new test, and `analyze_experiment` measures a finished one.
 
-Answer: an object ([schema](schemas/get_experiment.json)). Seen in: `get_experiment(experiment_id="planned-tv")`.
+Answer: an object ([schema](schemas/get_experiment.json)). Seen in: `get_experiment(experiment_id="planned-tv")`; `get_experiment(experiment_id="e-tv-go-dark-atlantic")` on business E's registry.
 
 | Field | Type | Always present | Meaning |
 |---|---|---|---|
@@ -711,15 +710,15 @@ Answer: an object ([schema](schemas/get_experiment.json)). Seen in: `get_experim
 | `end_date` | string | yes | The last day of the test, YYYY-MM-DD. |
 | `weeks` | number | yes | The test's length in weeks. |
 | `geos` | object | yes | The geos in each group. |
-| `geos.treatment` | array | yes | The treated geos. |
-| `geos.control` | array | yes | The control geos. |
+| `geos.treatment` | array | no | The treated geos. |
+| `geos.control` | array | no | The control geos. |
 | `spend` | object | yes | The spend the test changes, per treated geo. |
-| `spend.x` | object | yes | Per geo, the spend over the test weeks before the change. |
-| `spend.delta_x` | object | yes | Per geo, the change in spend (negative for a cut). |
+| `spend.x` | object | no | Per treated geo, the weekly spend before the change. |
+| `spend.delta_x` | object | no | Per treated geo, the weekly change in spend (negative for a cut). |
 | `outcome` | string | yes | The outcome the test measures. |
 | `source` | string | yes | Where the record came from: planned, real or simulated. |
-| `channel` | string | yes | The media channel's name. |
-| `reliability` | object | yes | The design check behind the test. |
+| `channel` | string | no | The media channel's name. |
+| `reliability` | object | no | The design check behind the test. |
 | `reliability.operating_characteristics` | object | yes | How the test behaves in simulation. |
 | `reliability.operating_characteristics.false_positive_rate` | number | yes | How often a test with no true effect would still be called an effect (simulated). |
 | `reliability.operating_characteristics.assurance` | number | yes | How often the test would detect the expected effect (simulated). |
@@ -740,7 +739,7 @@ Answer: an object ([schema](schemas/get_experiment.json)). Seen in: `get_experim
 | `reliability.null_model.tau.ci90` | array | yes | The 90% interval of the draws. |
 | `reliability.null_model.prior_scale` | number | yes | The scale of the null model's priors. |
 | `reliability.estimator` | string | yes | The estimator the check simulated, in words. |
-| `design` | object | yes | The design the test was planned with. |
+| `design` | object | no | The design the test was planned with. |
 | `design.matching` | object | yes | How treated and control geos were paired. |
 | `design.matching.pairs` | array | yes | The matched pairs of geos, treated first. |
 | `design.matching.quads` | array or null | yes | For a factorial test, the matched groups of four geos (null otherwise). |
@@ -787,6 +786,23 @@ Answer: an object ([schema](schemas/get_experiment.json)). Seen in: `get_experim
 | `design.aa_period.note` | string | yes | What to do and what it checks, in words. |
 | `design.weeks` | number | yes | The weeks spend was designed to change. |
 | `design.measured_weeks` | number | yes | The weeks the test was designed to measure, cool-down included; a shorter read gets an early-read warning. |
+| `currency` | string | no | The currency money is reported in. |
+| `measured_weeks` | number | no | The weeks the lift covers, any cool-down after the spend change included. |
+| `lift` | object | no | The measured change in outcome; left out until the test has a result. |
+| `lift.estimate` | number | yes | The total change over the treated geos and measured weeks (negative when spend was cut). |
+| `lift.se` | number | yes | The estimate's standard error. |
+| `lift.ci` | array | no | The interval for the estimate. |
+| `lift.ci_level` | number | no | The level of every interval in the answer, such as 0.9 for 90%. |
+| `lift.method` | string | yes | How the lift was estimated, in words. |
+| `lift.pct` | object | no | The lift as a percentage of what the treated geos would have sold without the test. |
+| `lift.pct.estimate` | number | yes | The lift in percent (-4.1 is a 4.1% loss). |
+| `lift.pct.ci` | array | yes | The interval for the percentage. |
+| `lift.pct.test_sales` | number | yes | What the treated geos sold over the measured weeks. |
+| `notes` | array | no | What to know about the test, in words. |
+| `pre_period` | object | no | The weeks before the test the result was compared with. |
+| `pre_period.start_date` | string | yes | The first week of the pre-period. |
+| `pre_period.end_date` | string | yes | The last week of the pre-period. |
+| `history` | array | no | Every earlier revision: its number, when it was saved and the record as it was. |
 
 ## `design_experiment`
 
@@ -977,7 +993,7 @@ Answer: an object ([schema](schemas/design_experiment.json)). Seen in: `design_e
 
 ## `recommend_next_measurement`
 
-Which test to run next: candidate geo tests ranked by how much they'd cut the models' disagreement (objective "disagreement") or uncertainty ("uncertainty") about ROI, per unit of cost (net outcome given up, plus `fixed_cost` per test). Each candidate comes from design_experiment, with its assurance and false positive rate and the effective windows that rate rests on. `fold_strategy` "random" (6 random placebo windows per candidate instead of every window) reproduces v0.9's designs. On the bundled sample the result starts with `sample_data_note`: tell the user it, so a sample ranking isn't taken as advice.
+Which geo test to run next: candidate tests for the loaded models, ranked by how much each should cut the models' disagreement or uncertainty about ROI per unit of cost. Use it when the channel to test is still open. Once it is chosen, `design_experiment` gives the full design (which geos, balance, warnings) and can register it; `compare_models` shows where the models disagree now, and `list_experiments` the tests already registered. Nothing is registered here.
 
 Answer: an object ([schema](schemas/recommend_next_measurement.json)). Seen in: `recommend_next_measurement(fold_strategy="random")`.
 
@@ -999,10 +1015,10 @@ Answer: an object ([schema](schemas/recommend_next_measurement.json)). Seen in: 
 | `candidates[].effective_windows` | number | yes | How many independent placebo windows the false positive rate rests on. |
 | `candidates[].fpr_can_tell_target` | boolean | yes | False when the windows are too few to tell a 5% false positive rate from 10%. |
 | `candidates[].test_se_per_unit_spend` | number | yes | The test's standard error per unit of spend changed. |
-| `candidates[].disagreement_roi` | object | yes | The spread between models' ROI before and after the test. |
+| `candidates[].disagreement_roi` | object | yes | The highest model's ROI minus the lowest's, before and after the test. |
 | `candidates[].disagreement_roi.before` | number | yes | Before the test. |
 | `candidates[].disagreement_roi.after` | number | yes | Expected after the test. |
-| `candidates[].uncertainty_roi` | object | yes | The width of the ROI interval before and after the test. |
+| `candidates[].uncertainty_roi` | object | yes | The models' average standard deviation of the ROI, before and after the test. |
 | `candidates[].uncertainty_roi.before` | number | yes | Before the test. |
 | `candidates[].uncertainty_roi.after` | number | yes | Expected after the test. |
 | `candidates[].cost` | number | yes | The test's cost: outcome forgone plus any fixed cost. |

@@ -102,6 +102,84 @@ def test_the_committed_docs_and_schemas_are_current(generated):
     assert stale == [], f"out of date (run python scripts/tool_responses.py): {stale}"
 
 
+def _server_tools() -> dict:
+    import asyncio
+
+    from rapid_mmm import server
+    return {t.name: t for t in asyncio.run(server.mcp.list_tools())}
+
+
+def _field_names(schema: dict) -> set[str]:
+    """Every field name anywhere in a schema."""
+    found = set(schema.get("properties", {}))
+    for child in [*schema.get("properties", {}).values(), schema.get("items"), schema.get("additionalProperties")]:
+        if isinstance(child, dict):
+            found |= _field_names(child)
+    return found
+
+
+# The neighbours each description must tell its tool apart from.
+NEIGHBOURS = {
+    "list_channels": {"list_models", "get_model_summary"},
+    "get_channel_contribution": {"get_channel_roi", "get_model_summary", "run_budget_scenario"},
+    "get_experiment": {"list_experiments", "analyze_experiment", "design_experiment"},
+    "recommend_next_measurement": {"design_experiment", "compare_models", "list_experiments"},
+}
+# In code only in some cases the documented calls don't reach (named in the
+# registry's record format and in server._with_sample_note).
+NOT_ON_THE_SAMPLE = {"get_experiment": {"interaction", "analysis"},
+                     "recommend_next_measurement": {"sample_data_note"}}
+
+
+@pytest.mark.parametrize("name", NEIGHBOURS)
+def test_a_description_names_its_neighbours_and_only_real_fields(name):
+    """Every word in backticks is a tool, one of the tool's arguments or a
+    field of its published schema, so a renamed field can't stay behind."""
+    import re
+    tools = _server_tools()
+    text = tools[name].description
+    quoted = set(re.findall(r"`([^`]+)`", text))
+    assert NEIGHBOURS[name] <= quoted & set(tools)
+    fields = _field_names(_committed_schema(name)) | NOT_ON_THE_SAMPLE.get(name, set())
+    known = set(tools) | set(tools[name].input_schema["properties"]) | fields
+    if name == "list_channels":      # a plain list has no fields; it names the arguments its names go into
+        known |= {"channel", "budget"}
+        assert "channel" in tools["get_channel_roi"].input_schema["properties"]
+        assert "budget" in tools["run_budget_scenario"].input_schema["properties"]
+    else:
+        assert len(quoted & fields) >= 5
+    assert quoted - known == set()
+
+
+def test_list_channels_output_is_described_not_just_named_result(generated):
+    """The SDK wraps a list as {"result": [...]}; the schema a client reads
+    says what the list and each item are, as the published pages do, and the
+    answer itself is still the plain list."""
+    gen, answers, _ = generated
+    out = _server_tools()["list_channels"].output_schema["properties"]["result"]
+    assert out["title"] == "Channels" and "alphabetical order" in out["description"]
+    item = out["items"]
+    assert item["type"] == "string" and item["description"]
+    assert _committed_schema("list_channels")["items"] == item
+    assert f"| `[]` | string | yes | {item['description']} |" in DOC.read_text(encoding="utf-8")
+    assert next(c for c in answers if c.tool == "list_channels").answer == ["olv", "search", "social", "tv"]
+
+
+def test_a_contribution_leaves_synergy_out_and_the_docs_say_so():
+    """Its incremental_outcome is the channel's own effect; get_channel_roi's
+    is what switching the channel off would lose, synergy included."""
+    from rapid_mmm.results import MMMResults
+    r = MMMResults.load(ROOT / "data" / "hb" / "hb_sample")
+    out = r.channel_contribution()
+    own = {c["channel"]: c["incremental_outcome"] for c in out["channels"]}
+    synergy = out["interactions"][0]["incremental_outcome"]
+    assert synergy and r.channel_roi("tv")["incremental_outcome"] == pytest.approx(own["tv"] + synergy)
+    assert (out["baseline_outcome"] + sum(own.values()) + synergy) == pytest.approx(out["total_outcome"])
+    schema = _committed_schema("get_channel_contribution")["properties"]
+    for field in (schema["incremental_outcome"], schema["channels"]["items"]["properties"]["incremental_outcome"]):
+        assert "switched off" not in field["description"] and "synergy" in field["description"]
+
+
 def test_every_tool_was_called_or_says_why_not(generated):
     gen, answers, _ = generated
     called = {c.tool for c in answers if not c.skipped}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/dataloton/rapid-mmm/blob/main/docs/schemas/recommend_next_measurement.json",
   "title": "recommend_next_measurement response",
-  "description": "Which test to run next: candidate geo tests ranked by how much they'd cut the models' disagreement (objective \"disagreement\") or uncertainty (\"uncertainty\") about ROI, per unit of cost (net outcome given up, plus `fixed_cost` per test). Each candidate comes from design_experiment, with its assurance and false positive rate and the effective windows that rate rests on. `fold_strategy` \"random\" (6 random placebo windows per candidate instead of every window) reproduces v0.9's designs. On the bundled sample the result starts with `sample_data_note`: tell the user it, so a sample ranking isn't taken as advice.",
+  "description": "Which geo test to run next: candidate tests for the loaded models, ranked by how much each should cut the models' disagreement or uncertainty about ROI per unit of cost. Use it when the channel to test is still open. Once it is chosen, `design_experiment` gives the full design (which geos, balance, warnings) and can register it; `compare_models` shows where the models disagree now, and `list_experiments` the tests already registered. Nothing is registered here.",
   "type": "object",
   "properties": {
     "sample_note": {
@@ -82,7 +82,7 @@
           },
           "disagreement_roi": {
             "type": "object",
-            "description": "The spread between models' ROI before and after the test.",
+            "description": "The highest model's ROI minus the lowest's, before and after the test.",
             "properties": {
               "before": {
                 "type": "number",
@@ -100,7 +100,7 @@
           },
           "uncertainty_roi": {
             "type": "object",
-            "description": "The width of the ROI interval before and after the test.",
+            "description": "The models' average standard deviation of the ROI, before and after the test.",
             "properties": {
               "before": {
                 "type": "number",

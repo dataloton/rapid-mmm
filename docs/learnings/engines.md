@@ -579,6 +579,35 @@ Fourier terms: with 4 knots (51.7 weeks) R² is at most 0.12, while with 9
 knots (19.4 weeks) it is still 0.89–0.91 on the first pair. Proposed for
 both plans (business D point 11A, business E point 8), not built.
 
+## A baseline that fits the season doesn't forecast it
+
+*2026-12-23, v0.12.2.* Meridian's first business F fit had a training
+WMAPE of 1.3% and a holdout WMAPE of 7.5%, too low in all 12 held-out
+weeks (October to December). It has no seasonal term: 13 knots follow the
+year where there are training weeks, and after the last one the baseline
+stays flat. hb and PyMC-Marketing carry 2 yearly Fourier pairs forward
+and miss by 1.3–1.4%.
+
+A linear regression shows the same thing without Meridian: region
+intercepts, the 13 knots, price, holiday and adstocked spend, fitted on the
+144 training weeks. Its holdout WMAPE is about 7%, all too low, and 1–2%
+with 2 pairs. Two versions with different adstocks agreed on that much, not
+on the decimals.
+
+Business F is a best case: its generator makes the season from these same
+terms (period 52.18 weeks, one yearly and one half-yearly wave). A better
+holdout there doesn't show that 2 pairs suffice on real data. The number
+is hb's and PyMC-Marketing's, which have the same advantage.
+
+So the pairs should help with the 13 knots kept. The two still compete in
+the training weeks (the section above), so check R-hat and effective
+sample size on the real fit before reading its holdout.
+
+`seasonal_controls` in the Meridian fit config adds the pairs. They go to
+a temporary copy of the CSV, because the export's fingerprint and its
+derivation note (`derived_data`) are about the file in `csv_path`: new
+columns there would make the fit count as fitted on other data.
+
 ## Meridian's baseline absorbs a control that moves nationally
 
 *Superseded 2026-12-09 by* [the level trade-off](#a-level-trade-off-between-the-national-baseline-and-the-regions): in the saved model distribution's coefficient agrees across chains (0.25–0.29). The measurements below stand; the explanation was wrong.

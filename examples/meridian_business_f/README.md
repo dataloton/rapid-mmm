@@ -92,6 +92,30 @@ that file with the model: without it, a re-export is labelled "Not a clean holdo
   `KNOTS_26_ON` changes the version), to see whether channel ROIs depend
   on the knot count.
 
+## Yearly seasonality (settings cell)
+
+`SEASONAL_CONTROLS` is 0 by default. A number k adds k yearly Fourier pairs (a sine and a cosine
+each, period 52.18 weeks) as Meridian controls, in every fit. **Use 2:** hb and PyMC-Marketing
+both have `yearly_seasonality: 2` on business F. The terms are counted from the first week, so
+they go on through the held-out weeks, where Meridian's last knot stays flat.
+
+- **Why:** the first run (below) under-predicted all 12 held-out weeks. A linear stand-in for
+  Meridian with the same 13 knots misses them by about 7% (WMAPE), all too low; with 2 pairs it
+  misses by 1–2%. That isn't a Meridian fit.
+- **A best case:** business F is simulated, and its season is made of these same terms (one yearly
+  and one half-yearly wave, period 52.18 weeks). A better holdout here doesn't show that 2 pairs
+  are enough for real sales. hb and PyMC-Marketing have the same advantage, so comparing the
+  engines stays fair.
+- **What to watch:** 13 knots already follow the year inside the training weeks (R² 0.99 on the
+  first pair, over F's 144), so the knots and the pairs compete there. Look at R-hat and effective
+  sample size first. If they get worse, fewer knots is the next thing to try, not more tuning.
+- **Not the same as hb's:** Meridian gives each region its own coefficient for a control, where hb
+  has one yearly curve for every region.
+
+The pairs go to a temporary copy of the data, so the export still counts as fitted on
+`weekly.csv`. `fit_meridian_f.py` takes them as `--seasonal-controls`, the config as
+`seasonal_controls`, and `train_only_scaling.json` records the number.
+
 ## Sampler settings (settings cell)
 
 `TARGET_ACCEPT` and `TUNE` are `None` by default, which keeps Meridian's target acceptance rate

@@ -339,6 +339,37 @@ def test_a_reexport_without_config_keeps_only_the_same_fits_check(tmp_path, monk
         assert "prior_check.json not written" in said and "The one in this folder is removed" in said
 
 
+@pytest.mark.parametrize("fails_in", ["_export", "write_prior_check"])
+def test_a_reexport_that_fails_part_way_leaves_the_fits_own_check(tmp_path, monkeypatch, fails_in):
+    """write_export has cleared the file by then (a mistyped --interactions
+    path, --config run from the wrong folder), and only the fit could write
+    its record again: the retry must still find it."""
+    from rapid_mmm import pymc_export as px
+    monkeypatch.setenv("MMM_RUNS", "off")
+    export = tmp_path / "pymc"
+    shutil.copytree(F / "pymc_fit", export, ignore=shutil.ignore_patterns("*.nc"))
+    check = export / "prior_check.json"
+    old = json.dumps(json.loads(check.read_text(encoding="utf-8")) | {"fit_identity": IDENT})
+    check.write_text(old, encoding="utf-8")
+    (tmp_path / "m.nc.fit_identity.json").write_text(json.dumps(IDENT), encoding="utf-8")
+
+    def broken(*a):
+        assert not check.exists()                                  # the export did clear it
+        raise FileNotFoundError("no such file")
+
+    def exports(mmm, args, fit_seed=None):
+        _small_export(Path(args.out))
+        if fails_in == "_export":
+            broken()
+    monkeypatch.setattr(px, "load_model", lambda path: None)
+    monkeypatch.setattr(px, "_export", exports)
+    monkeypatch.setattr(px, "write_prior_check", broken)
+    config = ["--config", str(F / "configs" / "pymc.json")] if fails_in == "write_prior_check" else []
+    with pytest.raises(FileNotFoundError):
+        px.main_export([*config, "--model", str(tmp_path / "m.nc"), "--out", str(export)])
+    assert check.read_text(encoding="utf-8") == old
+
+
 def test_a_fit_writes_its_record_into_its_check(tmp_path):
     from rapid_mmm import export_common
     (tmp_path / "model_info.json").write_text(json.dumps({"data_fingerprint": IDENT["data_fingerprint"]}),
@@ -362,11 +393,21 @@ def test_every_command_records_the_trial_last(tmp_path, monkeypatch, engine, com
     monkeypatch.setattr(mod, "pull_for_fit", lambda engine, config, *a: (config, {"notes": []}))
     for where, name, value in ((export_common, "carry_forward", ([], "")), (export_common, "register_export", ""),
                                (export_common, "record_fit_identity", None), (mod, "_export", None),
-                               (mod, "fit", None), (mod, "record_run", None), (priors, "record_trial", None)):
+                               (mod, "fit", None), (mod, "record_run", None)):
         monkeypatch.setattr(where, name, note(name, value))
+    trials = []
+
+    def record_trial(out, compute):
+        done.append("record_trial")
+        trials.append(compute())                                   # what the command simulates from
+    monkeypatch.setattr(priors, "record_trial", record_trial)
     if engine == "hb":
         monkeypatch.setattr(mod, "require_extra", note("require_extra"))
+        monkeypatch.setattr(mod, "load_saved", lambda path: ("the fit's data", "posterior", "meta", "spec"))
+        monkeypatch.setattr(mod, "prior_sales", lambda data: data)
     else:
+        monkeypatch.setattr(mod, "_read_frame", lambda config: ("the fit's data", "channels"))
+        monkeypatch.setattr(mod, "prior_sales", lambda df, config, channels: df)
         for name in ("load_model", "write_prior_check", "stamp", "stamp_fingerprint", "stamp_spend_range",
                      "save_model", "record_fit_identity"):
             monkeypatch.setattr(mod, name, note(name))
@@ -375,6 +416,9 @@ def test_every_command_records_the_trial_last(tmp_path, monkeypatch, engine, com
     model = ["--model", str(tmp_path / "m")] if command == "export" else []
     getattr(mod, f"main_{command}")([*config, *model, "--out", str(tmp_path / "out")])
     assert done.count("record_trial") == 1 and done[-1] == "record_trial", done
+    assert trials == ["the fit's data"]
+    if command == "fit":                                           # the check is on disk before the fit's record goes in it
+        assert done.index("write_prior_check" if engine == "pymc" else "_export") < done.index("record_fit_identity")
     assert {"_export", "register_export"} <= set(done)
 
 
@@ -385,12 +429,17 @@ def test_a_trial_that_fails_leaves_the_media_share_check(tmp_path, monkeypatch):
     f = tmp_path / "prior_check.json"
     f.write_text('{"gate": {"passed": true}}', encoding="utf-8")
 
-    def broken(*a):
+    def broken(*a, **k):
         raise PermissionError("locked")
     with monkeypatch.context() as m:
         m.setattr(os, "replace", broken)
         priors.record_trial(tmp_path, lambda: {"result": "pass"})
         assert f.read_text(encoding="utf-8") == '{"gate": {"passed": true}}' and list(tmp_path.iterdir()) == [f]
+    with monkeypatch.context() as m:                               # and the leftover can't be removed either
+        m.setattr(os, "replace", broken)
+        m.setattr(Path, "unlink", broken)
+        priors.record_trial(tmp_path, lambda: {"result": "pass"})
+        assert f.read_text(encoding="utf-8") == '{"gate": {"passed": true}}'
     priors.record_trial(tmp_path, broken)
     got = json.loads(f.read_text(encoding="utf-8"))
     assert got["gate"] == {"passed": True} and got["prior_predictive_trial"]["result"] == "not assessed"

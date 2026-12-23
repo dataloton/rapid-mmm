@@ -801,4 +801,6 @@ PyMC-Marketing re-export puts it back only for the same fit
 (`same_fit_prior_check`): clearing it always would have lifted a D cap by
 exporting again. The fit's record is inside the file: my first version
 trusted `model_info.json` beside it, which 0.12.1 could have stamped with
-the new fit's record while leaving the old fit's file.
+the new fit's record while leaving the old fit's file. What a command
+clears before it can fail, it puts back when it does: a mistyped
+`--interactions` path lost the file, and the retry couldn't restore it.

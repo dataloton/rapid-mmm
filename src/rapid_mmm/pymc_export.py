@@ -1550,17 +1550,22 @@ def main_export(argv: list[str] | None = None) -> None:
     if args.config:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
         fit_seed = (cfg.get("sampling") or {}).get("seed", 0)
-    _export(load_model(args.model), args, fit_seed)
-    if cfg is not None:
-        write_prior_check(cfg, args.out)
-    elif kept_check is not None:
-        write_text(Path(args.out) / "prior_check.json", kept_check)
-        print("Kept prior_check.json from the previous export (the same fit).")
-    else:
-        print("Note: prior_check.json not written: the prior check needs the fit's config; "
-              "pass --config to write it."
-              + (" The one in this folder is removed: it has no record that it came from this fit."
-                 if had_check else ""))
+    try:
+        _export(load_model(args.model), args, fit_seed)
+        if cfg is not None:
+            write_prior_check(cfg, args.out)
+        elif kept_check is not None:
+            write_text(Path(args.out) / "prior_check.json", kept_check)
+            print("Kept prior_check.json from the previous export (the same fit).")
+        else:
+            print("Note: prior_check.json not written: the prior check needs the fit's config; "
+                  "pass --config to write it."
+                  + (" The one in this folder is removed: it has no record that it came from this fit."
+                     if had_check else ""))
+    except BaseException:       # a mistyped path, Ctrl-C: the retry needs the fit's own check
+        if kept_check is not None:
+            write_text(Path(args.out) / "prior_check.json", kept_check)
+        raise
     say(carry_forward(args.out, previous, args.model)[1])
     record_run(args.out, engine="pymc", action="export")
     say(register_export(args.out))

@@ -429,6 +429,7 @@ def record_trial(export, compute) -> None:
     the fit, its export and the media-share check are all on disk. A failed
     simulation is recorded; a file that can't be read or replaced is left
     as it is, without the block. Neither stops a finished fit."""
+    import contextlib
     import json
     import os
     from pathlib import Path
@@ -449,7 +450,8 @@ def record_trial(export, compute) -> None:
         write_text(part, json.dumps(report, indent=1) + "\n")
         os.replace(part, path)
     except OSError:
-        part.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):           # the leftover can be locked too
+            part.unlink(missing_ok=True)
 
 
 def prior_vs_posterior(prior: Mapping[str, Sequence[float]],

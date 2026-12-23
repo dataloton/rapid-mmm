@@ -1324,6 +1324,13 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Not yet true:** Meridian's setup hasn't been run for real (this laptop's CPU lacks AVX2), nor any engine's on macOS or Linux.
 - **Where:** `cli/engine_setup.py`, `cli/doctor.engine_check`, [commands.md](commands.md#setup).
 
+### Three design notes: what is settled (2026-12-23)
+- **The prior predictive check** ships as a trial shown nowhere until the PyMC-Marketing priors are fixed ([design](design/prior_predictive_check.md); the rule and its result are in the next entry).
+- **Recovery on the user's own data (0.13)** may cap question 2 ("Can the data separate this channel?") at C, for "Can't tell" and "Not recovered", if its acceptance test passes (cases 1 and 2 in the [design](design/recovery_on_own_data.md#acceptance-test)). If the test fails, it caps nothing. A pass never raises an answer.
+- **The fingerprint secret** is copied by hand across machines ([design](design/data_changes_since_last_fit.md#the-secret)). It travels apart from the exports, since whoever has both can test guesses. Rejected: building anything to share or sync it.
+- **Still open:** the choices marked **Decision** in the recovery, data-changes and [rolling holdouts](design/rolling_holdouts.md) designs.
+- **Where:** the designs only; recovery and the fingerprints aren't built yet.
+
 ### Can the priors produce sales like yours? The rule, fixed before any result (2026-12-23)
 - **Decision:** 2026-12-23: every hb and PyMC-Marketing export also simulates sales histories from its priors and compares them with the observed one. I wrote this rule down before scoring any business with it, and it doesn't change after a result.
   - **Draws:** 1,000 histories, seed 0 (always, whatever the fit's seed), over the weeks the exported fit is fitted on (hb: without the holdout; PyMC-Marketing: every week, since its exported fit is the one on every week), each including the model's own weekly noise, summed to the national week and divided by the observed mean of those weeks.

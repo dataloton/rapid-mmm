@@ -354,6 +354,22 @@ def read_identity(model: str | Path) -> dict | None:
     return d if isinstance(d, dict) and d.get("config_sha256") and d.get("data_fingerprint") else None
 
 
+def same_fit_prior_check(out_dir: str | Path, model: str | Path) -> str | None:
+    """The prior_check.json already in an export folder, when the fit record
+    inside it (``record_fit_identity``) is ``model``'s: same config, so same
+    priors, and same data. Else None: model_info.json beside it can't vouch
+    for it, since 0.12.1 left another fit's file there. Read it before
+    write_export, which clears the file."""
+    path, ident = Path(out_dir) / "prior_check.json", read_identity(model)
+    try:
+        text = path.read_text(encoding="utf-8")
+        report = json.loads(text)
+    except (OSError, ValueError):
+        return None
+    same = ident is not None and isinstance(report, dict) and report.get("fit_identity") == ident
+    return text if same else None
+
+
 def config_sha256(config: dict) -> str:
     """A fit config's hash in a fit record: its JSON with sorted keys, so
     another prior or seed gives another hash."""
@@ -362,7 +378,8 @@ def config_sha256(config: dict) -> str:
 
 def record_fit_identity(out_dir: str | Path, model: str | Path, config: dict) -> dict | None:
     """After a fit: what the fit was (its config, as fitted, and its data's
-    fingerprint), saved beside the model and in the export, so a later
+    fingerprint), saved beside the model and in the export (its
+    prior_check.json too, when the fit wrote one), so a later
     re-export can tell whether the export it replaces came from this fit.
     None when the export has no data fingerprint to record."""
     info_path = Path(out_dir) / "model_info.json"
@@ -374,6 +391,10 @@ def record_fit_identity(out_dir: str | Path, model: str | Path, config: dict) ->
     write_text(identity_path(model), json.dumps(ident, indent=2) + "\n")
     info["fit_identity"] = ident
     write_text(info_path, json.dumps(info, indent=2) + "\n")
+    check = Path(out_dir) / "prior_check.json"
+    if check.is_file():
+        report = json.loads(check.read_text(encoding="utf-8")) | {"fit_identity": ident}
+        write_text(check, json.dumps(report, indent=1) + "\n")
     return ident
 
 
@@ -514,9 +535,12 @@ def _num(v) -> float | None:
 
 
 # The files write_export writes only when the export has them, all read by
-# MMMResults.load when present.
+# MMMResults.load when present. prior_check.json is written after it, by the
+# hb and PyMC-Marketing exporters, and only where the check covers the model
+# (0.12.2: another fit's file used to survive a re-export that writes none).
 OPTIONAL_FILES = ("holdout_predictions.csv", "response_curve_draws.csv", "interactions.csv",
-                  "interaction_draws.csv", "creative_summary.csv", "creative_attributes_effects.csv")
+                  "interaction_draws.csv", "creative_summary.csv", "creative_attributes_effects.csv",
+                  "prior_check.json")
 
 
 def write_export(export: dict, out_dir: str | Path,

@@ -479,6 +479,34 @@ model raised before this was caught by its test). Grading adds the
 per-model `prior_check` and the not-assessed line only where they apply,
 so grades with no such file stay byte-identical.
 
+## A sensible media share doesn't make sensible sales
+
+*2026-12-23, v0.12.2.* The gate above looks at media's share of revenue
+only. Simulating whole sales histories from the same priors tells another
+story: business F's PyMC-Marketing config puts 49% of its simulated
+region-weeks below zero, and business D's plan config, whose media share
+passes the gate, 41%. hb's are far closer (4.7% and 7.7%), though on F
+they too swing more than the business does. On F, PyMC-Marketing's below-zero
+share doesn't come from its weekly noise (49.2% with it and without it).
+The intercept is part of it (31.6% with the intercept held at the observed
+level); the rest isn't isolated yet. The noise is what makes the simulated
+weeks jump. Until that is diagnosed the check is a trial: the numbers go
+into `prior_check.json` and nothing shows them, since a warning on every
+model says little about any of them.
+
+Two things followed for the check itself:
+
+- An observed value can fail a range from below as well as from above, and
+  the two mean different things: "the priors allow far more movement than
+  this business has" against "the priors can't reach this". The block
+  records which (`observed_is`). A planted tenfold December failed hb from above, but
+  PyMC-Marketing from below (7.88 against 9.96–38.67): priors that loose
+  can't flag a wild history.
+- The thresholds, seed and exact configs were written into
+  [DECISIONS.md](../DECISIONS.md) before any business was scored, so the
+  failed acceptance test is recorded as a failure instead of being tuned
+  away.
+
 ## The ROI-scaled prior is exact in hb, approximate in PyMC-Marketing
 
 *2026-12-09, v0.10.* hb's prior is on the effect at reference spend, so
@@ -764,3 +792,15 @@ calibrated: the same caps, and readouts never counted as independent.
 The tests run Robyn's real re-export from the committed fixture (no R
 needed). Each failed on the old code: a planted `creative_summary.csv`
 survived, and another fit's calibration and spend range were carried.
+
+*2026-12-23, v0.12.2:* `prior_check.json`, added in 0.12.1, is written
+after `write_export` and wasn't in `OPTIONAL_FILES`. A PyMC-Marketing
+re-export without `--config`, or a model the check doesn't cover, kept the
+old fit's file, and grading read it. `write_export` clears it now, and the
+PyMC-Marketing re-export puts it back only for the same fit
+(`same_fit_prior_check`): clearing it always would have lifted a D cap by
+exporting again. The fit's record is inside the file: my first version
+trusted `model_info.json` beside it, which 0.12.1 could have stamped with
+the new fit's record while leaving the old fit's file. What a command
+clears before it can fail, it puts back when it does: a mistyped
+`--interactions` path lost the file, and the retry couldn't restore it.

@@ -2102,6 +2102,52 @@ def roi_draws_of(data: dict, params: dict, meta: dict, spec: dict, n_draws: int,
         return {c: res.roi_draws(c) for c in res.channels}
 
 
+def prior_params(data: dict, n_draws: int, seed: int) -> dict:
+    """``n_draws`` draws of every parameter from the fit's own priors
+    (draws first), sampled on the model's graph."""
+    pm, _ = check_pymc()
+    model = build_model(data)
+    names = [k for k in POSTERIOR_VARS if k in model.named_vars]
+    with model:
+        pr = pm.sample_prior_predictive(draws=n_draws, var_names=names, random_seed=seed).prior
+    return {k: pr[k].values.reshape(-1, *pr[k].shape[2:]) for k in names}
+
+
+def simulate_sales(data: dict, params: dict, seed: int):
+    """Sales histories (draws, geos, training weeks) in the outcome's units:
+    each draw's model mean plus its own weekly noise, as ``holdout_band``
+    adds it, on a random stream of its own."""
+    import numpy as np
+
+    rng = np.random.default_rng([int(seed), 2])
+    train = data["train"]
+    n = len(params["sigma"])
+    sims = np.empty((n, len(data["geos"]), int(train.sum())))
+    for i in range(n):
+        p = _draw_params(params, i)
+        sd = np.asarray(p["sigma"], dtype=float)[:, None] * data["ymean"][:, None]
+        mu = _predict(np, data, p)[:, train]
+        sims[i] = mu + sd * rng.standard_normal(mu.shape)
+    return sims
+
+
+def prior_sales(data: dict) -> dict:
+    """prior_check.json's trial block (0.12.2, priors.SALES_KEY): can the
+    priors produce a sales history like the training weeks'? Recorded only:
+    a simulation that can't run is "not assessed" with its reason and never
+    stops the export."""
+    from .priors import SALES_DRAWS, SALES_SEED, sales_check, sales_not_assessed
+
+    try:
+        sims = simulate_sales(data, prior_params(data, SALES_DRAWS, SALES_SEED), SALES_SEED)
+        train = data["train"]
+        return sales_check(sims, data["y"][:, train], data["obs_mask"][:, train]) | {"seed": SALES_SEED}
+    except PyMCNotAvailable as e:
+        return sales_not_assessed(e.what)
+    except Exception as e:
+        return sales_not_assessed(f"simulating sales failed ({type(e).__name__}: {e})")
+
+
 def write_prior_check(data: dict, spec: dict, out) -> Path | None:
     """The prior predictive check beside the export (prior_check.json), so
     grading runs priors-imply-absurd-media-share (0.12.1). It is the fit
@@ -2173,6 +2219,8 @@ def main_fit(argv: list[str] | None = None) -> None:
     print(f"Saved the posterior to {model_dir}")
     record_run(args.out, engine="hb", config=config, action="fit")
     say(register_export(args.out))
+    from .priors import record_trial
+    record_trial(args.out, lambda: prior_sales(load_saved(model_dir)[0]))
 
 
 def main_export(argv: list[str] | None = None) -> None:
@@ -2187,6 +2235,8 @@ def main_export(argv: list[str] | None = None) -> None:
     say(carry_forward(args.out, previous, args.model)[1])
     record_run(args.out, engine="hb", action="export")
     say(register_export(args.out))
+    from .priors import record_trial
+    record_trial(args.out, lambda: prior_sales(load_saved(args.model)[0]))
 
 
 if __name__ == "__main__":

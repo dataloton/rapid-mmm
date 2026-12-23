@@ -645,8 +645,16 @@ and priors only (no posterior, no refit). Grading reads it to run the
 when it fires. An hb model the check doesn't cover writes none, and nor
 does a PyMC-Marketing model that isn't geo-pooled geometric/logistic or
 whose export isn't given `--config`; grading then lists the check as not
-assessed. Meridian's exporter writes none: its prior draws need a Meridian
+assessed. From 0.12.2 an export removes an older file it doesn't replace,
+except that a PyMC-Marketing re-export without `--config` keeps the one
+its own fit wrote. Meridian's exporter writes none: its prior draws need a Meridian
 run, which needs AVX2 (off this laptop).
+
+From 0.12.2 the same file also holds `prior_predictive_trial`, a check I'm
+still working on: 1,000 sales histories simulated from the priors, against
+the observed one. No tool, grade, page or fit reads it, and its result
+isn't one to act on: it fails on normal configs, and the reasons are being
+diagnosed ([DECISIONS](DECISIONS.md#can-the-priors-produce-sales-like-yours-the-rule-fixed-before-any-result-2026-12-23)).
 
 **The export** has the usual national files (so an hb model joins
 `compare_models` and the benchmark like any other), plus a `geo` column on

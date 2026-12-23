@@ -15,6 +15,10 @@
   1% to 30%. It also reports each channel's implied ROI prior after the
   conversion (R23 c3; reported, not a gate), from prior draws through the
   engine's own curve.
+- **Simulated sales** (0.12.2, a trial): can the priors produce a sales
+  history like the observed one? Written to prior_check.json under
+  SALES_KEY and read by nothing: its acceptance test failed
+  (docs/DECISIONS.md, 2026-12-23), so no tool, grade or page shows it.
 - **Prior vs posterior** per channel (R23 c4).
 
 numpy is imported inside functions: the server never imports this module.
@@ -322,6 +326,132 @@ def enforce(report: Mapping) -> None:
                        "prior; valid values are \"default\" and \"roi\"), and read "
                        "prior_check.json for each channel's implied ROI. The options are "
                        f"explained at {PRIORS_DOCS}"))
+
+
+# ---------------------------------------------- simulated sales (0.12.2)
+
+# Fixed in docs/DECISIONS.md before any business was scored; never adjusted
+# to a result. A trial: record_trial writes SALES_KEY and nothing in the
+# package may read it back (tests/test_prior_sales.py).
+SALES_KEY = "prior_predictive_trial"
+SALES_DRAWS = 1000
+SALES_SEED = 0
+SALES_REACH = (0.01, 0.99)              # the observed fact must sit inside the middle 98%
+SALES_MAX_BELOW_ZERO = 0.05             # share of simulated region-weeks below zero
+SALES_TOO_HIGH = 3.0                    # a history averaging over this many times the observed sales
+SALES_MAX_TOO_HIGH = 0.05               # share of such histories
+SALES_DRIFT_WEEKS = 52
+SALES_FACTS = {"swing": "standard deviation of weekly sales",
+               "week_to_week": "median absolute change between weeks",
+               "peak": "highest week minus the median week",
+               "drift": "mean of the last 52 weeks minus the first 52"}
+
+
+def sales_facts(lines) -> dict:
+    """The four facts of each national sales line (n, weeks): an array per
+    fact, or None for the drift with under two years of weeks."""
+    import numpy as np
+
+    lines = np.asarray(lines, float)
+    k = SALES_DRIFT_WEEKS
+    return {"swing": lines.std(axis=1),
+            "week_to_week": np.median(np.abs(np.diff(lines, axis=1)), axis=1),
+            "peak": lines.max(axis=1) - np.median(lines, axis=1),
+            "drift": lines[:, -k:].mean(axis=1) - lines[:, :k].mean(axis=1)
+            if lines.shape[1] >= 2 * k else None}
+
+
+def sales_not_assessed(reason: str) -> dict:
+    return {"result": "not assessed", "reason": reason}
+
+
+def sales_check(sims, observed, keep=None) -> dict:
+    """The SALES_KEY block of prior_check.json: simulated sales (draws,
+    regions, weeks) from the priors, noise included, against the observed
+    (regions, weeks), both in the outcome's units. ``keep``: False for the
+    region-weeks the fit excludes, which leave both sides. A "pass" says
+    only that the priors can produce sales like yours."""
+    import numpy as np
+
+    sims, observed = np.asarray(sims, float), np.asarray(observed, float)
+    keep = np.ones(observed.shape, bool) if keep is None else np.asarray(keep, bool)
+    if not keep.any():
+        return sales_not_assessed("no region-week is left to compare")
+    if not np.isfinite(observed[keep]).all():
+        return sales_not_assessed("the observed sales have missing values")
+    if not np.isfinite(sims[:, keep]).all():
+        return sales_not_assessed("some simulated sales aren't finite numbers")
+    weeks = keep.any(axis=0)                   # a week no region keeps is left out, not a zero week
+    if weeks.sum() < 2:
+        return sales_not_assessed("the check needs at least two weeks of sales")
+    obs = np.where(keep, observed, 0.0).sum(axis=0)[weeks]
+    level = float(obs.mean())
+    if level <= 0:
+        return sales_not_assessed("the average observed sales aren't positive")
+    lines = np.where(keep[None], sims, 0.0).sum(axis=1)[:, weeks] / level
+    simulated, own = sales_facts(lines), sales_facts(obs[None] / level)
+    facts = {}
+    for name in SALES_FACTS:
+        if own[name] is None:
+            facts[name] = {"passed": None, "reason": f"needs {2 * SALES_DRIFT_WEEKS} weeks; "
+                                                     f"there are {int(weeks.sum())}"}
+            continue
+        lo, mid, hi = (_q(simulated[name], p) for p in (SALES_REACH[0], 0.5, SALES_REACH[1]))
+        v = float(own[name][0])
+        where = "above" if v > hi else "below" if v < lo else "inside"
+        facts[name] = {"observed": v, "simulated": [lo, mid, hi], "observed_is": where,
+                       "passed": where == "inside"}
+    below = float((sims[:, keep] < 0).mean())
+    high = float((lines.mean(axis=1) > SALES_TOO_HIGH).mean())
+    sense = {"below_zero": {"share": below, "limit": SALES_MAX_BELOW_ZERO,
+                            "passed": below <= SALES_MAX_BELOW_ZERO},
+             "too_high": {"share": high, "limit": SALES_MAX_TOO_HIGH, "times": SALES_TOO_HIGH,
+                          "passed": high <= SALES_MAX_TOO_HIGH}}
+    reach_ok = all(f["passed"] is not False for f in facts.values())
+    sense_ok = sense["below_zero"]["passed"] and sense["too_high"]["passed"]
+    return {"result": "pass" if reach_ok and sense_ok else "fail",
+            "rule": (f"each fact of the observed national line inside the {SALES_REACH[0]:.0%} to "
+                     f"{SALES_REACH[1]:.0%} range of the simulated ones; at most "
+                     f"{SALES_MAX_BELOW_ZERO:.0%} of simulated region-weeks below zero and "
+                     f"{SALES_MAX_TOO_HIGH:.0%} of simulated histories averaging over "
+                     f"{SALES_TOO_HIGH:g} times the observed sales (fixed before any run; a trial, "
+                     "no tool or grade reads it)"),
+            "fact_meanings": dict(SALES_FACTS),
+            "draws": int(sims.shape[0]), "weeks": int(weeks.sum()), "regions": int(keep.any(axis=1).sum()),
+            "observed_mean_week": level, "unit": "facts are shares of the observed mean week",
+            "reach": {"passed": reach_ok, "facts": facts},
+            "sense": {"passed": sense_ok, **sense}}
+
+
+def record_trial(export, compute) -> None:
+    """Add ``compute()``'s block to the export's prior_check.json, when it
+    has one. The exporters' last step: simulating takes a while, so by then
+    the fit, its export and the media-share check are all on disk. A failed
+    simulation is recorded; a file that can't be read or replaced is left
+    as it is, without the block. Neither stops a finished fit."""
+    import contextlib
+    import json
+    import os
+    from pathlib import Path
+
+    from .textfiles import write_text
+
+    path = Path(export) / "prior_check.json"
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    try:
+        report[SALES_KEY] = compute()
+    except Exception as e:
+        report[SALES_KEY] = sales_not_assessed(f"simulating sales failed ({type(e).__name__}: {e})")
+    part = path.with_name(path.name + ".part")       # swapped in whole, so the check is never half-written
+    try:
+        write_text(part, json.dumps(report, indent=1) + "\n")
+        os.replace(part, path)
+    except OSError:
+        with contextlib.suppress(OSError):           # the leftover can be locked too
+            part.unlink(missing_ok=True)
 
 
 def prior_vs_posterior(prior: Mapping[str, Sequence[float]],

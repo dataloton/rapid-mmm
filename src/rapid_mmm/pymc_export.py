@@ -1107,6 +1107,63 @@ def pymc_prior_check_for(frame, config: dict, channels: list[str], n: int = 1000
                             seed=int((config.get("sampling") or {}).get("seed", 0)))
 
 
+def prior_model(frame, config: dict, channels: list[str]):
+    """The config's model built on ``frame`` as ``fit`` builds it (controls
+    standardised on these rows, indicator controls for excluded and event
+    geo-weeks), without its lift tests: the priors alone."""
+    target = config.get("target_column", "y")
+    frame, names = add_geo_week_indicators(frame, config)
+    controls = list(config.get("control_columns") or [])
+    config = {**config, "control_columns": controls + [n for n in names if n not in controls]}
+    if (config.get("model_spec") or {}).get("control_scaling") and config["control_columns"]:
+        frame = apply_control_scaling(frame, control_scaling(frame, config["control_columns"]))
+    mmm = _build(config, channels, frame)
+    mmm.build_model(frame.drop(columns=[target]), frame[target])
+    return mmm
+
+
+def simulate_sales(mmm, frame, config: dict, channels: list[str], n_draws: int, seed: int) -> tuple:
+    """(simulated sales, observed sales, geos): the first as (draws, geos,
+    weeks) from the model's priors, its own weekly noise included, both in
+    the outcome's units and with geos and weeks in the same order."""
+    import pandas as pd
+    import pymc as pm
+
+    _, observed, geos, dates = _panel(frame, config, channels)
+    with mmm.model:
+        y = pm.sample_prior_predictive(draws=n_draws, var_names=["y"],
+                                       random_seed=seed).prior_predictive["y"]
+    y = y * mmm.get_scales_as_xarray()["target_scale"]
+    geo = config.get("geo_column")
+    if geo:
+        y = y.assign_coords({geo: [str(g) for g in y[geo].values]}).sel({geo: geos})
+    else:
+        y = y.expand_dims("_g")
+    y = y.assign_coords(date=pd.to_datetime(y["date"].values)).sel(date=pd.to_datetime(dates))
+    return (y.isel(chain=0).transpose("draw", geo or "_g", "date").values, observed, geos)
+
+
+def prior_sales(frame, config: dict, channels: list[str]) -> dict:
+    """prior_check.json's trial block (0.12.2, priors.SALES_KEY) on the rows
+    the exported fit sees. Recorded only: a simulation that can't run is
+    "not assessed" with its reason and never stops the export."""
+    import numpy as np
+
+    from .hb_export import _geo_weeks
+    from .priors import SALES_DRAWS, SALES_SEED, sales_check, sales_not_assessed
+
+    try:
+        sims, observed, geos = simulate_sales(prior_model(frame, config, channels), frame, config,
+                                              channels, SALES_DRAWS, SALES_SEED)
+        dates = [str(d)[:10] for d in _panel(frame, config, channels)[3]]
+        keep = np.ones(observed.shape, bool)
+        for g, d in _geo_weeks(config, "exclude_geo_weeks"):
+            keep[geos.index(g), dates.index(d)] = False
+        return sales_check(sims, observed, keep) | {"seed": SALES_SEED}
+    except Exception as e:
+        return sales_not_assessed(f"simulating sales failed ({type(e).__name__}: {e})")
+
+
 def write_prior_check(config: dict, out) -> Path | None:
     """The prior predictive check beside the export (prior_check.json), so
     grading runs priors-imply-absurd-media-share (0.12.1). It is the fit
@@ -1485,21 +1542,45 @@ def main_export(argv: list[str] | None = None) -> None:
                                     "(prior_check.json)")
     _common_args(p)
     args = p.parse_args(argv)
-    from .export_common import carry_forward, read_info
+    from .export_common import carry_forward, read_info, same_fit_prior_check
     previous = read_info(args.out)
+    had_check = (Path(args.out) / "prior_check.json").exists()
+    kept_check = same_fit_prior_check(args.out, args.model)     # before write_export clears it
     fit_seed = cfg = None
     if args.config:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
         fit_seed = (cfg.get("sampling") or {}).get("seed", 0)
-    _export(load_model(args.model), args, fit_seed)
-    if cfg is not None:
-        write_prior_check(cfg, args.out)
-    else:
-        print("Note: prior_check.json not written: the prior check needs the fit's config; "
-              "pass --config to write it.")
+    try:
+        _export(load_model(args.model), args, fit_seed)
+        if cfg is not None:
+            write_prior_check(cfg, args.out)
+        elif kept_check is not None:
+            write_text(Path(args.out) / "prior_check.json", kept_check)
+            print("Kept prior_check.json from the previous export (the same fit).")
+        else:
+            print("Note: prior_check.json not written: the prior check needs the fit's config; "
+                  "pass --config to write it."
+                  + (" The one in this folder is removed: it has no record that it came from this fit."
+                     if had_check else ""))
+    except BaseException:       # a mistyped path, Ctrl-C: the retry needs the fit's own check
+        if kept_check is not None:
+            write_text(Path(args.out) / "prior_check.json", kept_check)
+        raise
     say(carry_forward(args.out, previous, args.model)[1])
     record_run(args.out, engine="pymc", action="export")
     say(register_export(args.out))
+    if cfg is not None:
+        _record_trial(cfg, args.out)
+
+
+def _record_trial(config: dict, out) -> None:
+    from .priors import record_trial
+    record_trial(out, lambda: _trial_block(config))
+
+
+def _trial_block(config: dict) -> dict:
+    df, channels = _read_frame(config)
+    return prior_sales(df, config, channels)
 
 
 def main_fit(argv: list[str] | None = None) -> None:
@@ -1532,6 +1613,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     print(f"Saved fitted model to {saved}")
     record_run(args.out, engine="pymc", config=config, action="fit")
     say(register_export(args.out))
+    _record_trial(config, args.out)
 
 
 if __name__ == "__main__":

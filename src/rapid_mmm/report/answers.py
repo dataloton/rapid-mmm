@@ -94,7 +94,7 @@ def _ranges(ctx: Ctx, sep: str = " against ", per_dollar: bool = True) -> str:
     for m in ctx.models:
         ci = ctx.entries[m].get("roi_ci")
         if ci:
-            out.append(f"{ctx.engine.get(m, m)} {fmt.ratio_range(*ci)}" + (" per $1" if per_dollar and not out else ""))
+            out.append(f"{ctx.engine.get(m, m)} {fmt.ratio_interval(*ci)}" + (" per $1" if per_dollar and not out else ""))
     return sep.join(out)
 
 

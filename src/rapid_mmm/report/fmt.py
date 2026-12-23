@@ -6,7 +6,7 @@ made here, never its own."""
 from __future__ import annotations
 
 import math
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
 
 DASH = "–"  # ranges: 1.94–2.70
 MINUS = "−"  # negatives: −4.1%, never the hyphen "-"
@@ -60,13 +60,18 @@ def unit(currency: str | None) -> str:
     return f" ({currency})" if currency else ""
 
 
-def _range(lo: float, hi: float, text: str) -> str:
-    """A range, or n/a when either end can't be computed."""
-    return text if math.isfinite(lo) and math.isfinite(hi) else NA
+def _range(lo: float, hi: float, a: str, b: str, collapse: bool = True) -> str:
+    """A range "a–b", or n/a when either end can't be computed. A span
+    across models shows one value when both ends read the same ("16%", never
+    "16%–16%"; v0.12.2); an interval (``collapse=False``) always shows both
+    ends, so it never reads as a single, certain figure."""
+    if not (math.isfinite(lo) and math.isfinite(hi)):
+        return NA
+    return b if collapse and a == b else f"{a}{DASH}{b}"
 
 
 def money_range(lo: float, hi: float) -> str:
-    return _range(lo, hi, f"{compact(lo)}{DASH}{compact(hi)}")
+    return _range(lo, hi, compact(lo), compact(hi))
 
 
 def ratio(v: float, nd: int = 2) -> str:
@@ -77,7 +82,32 @@ def ratio(v: float, nd: int = 2) -> str:
 
 
 def ratio_range(lo: float, hi: float, nd: int = 2) -> str:
-    return _range(lo, hi, f"{ratio(lo, nd)}{DASH}{ratio(hi, nd)}")
+    return _range(lo, hi, ratio(lo, nd), ratio(hi, nd))
+
+
+def ratio_interval(lo: float, hi: float, nd: int = 2) -> str:
+    """One model's interval (its 90% range): both ends always shown."""
+    return _range(lo, hi, ratio(lo, nd), ratio(hi, nd), collapse=False)
+
+
+def about_per_dollar(lo: float, hi: float) -> str:
+    """The headline's "about $2.40" for every $1: each end rounded to one
+    decimal and shown in cents, so it matches the range of returns beside it
+    (2.41–2.43 read "about $2" before; v0.12.2). When the ends round to
+    different tenths, the range is rounded inward (low end up, high end down),
+    so it never claims more than the range shown (0.61–4.36 reads "about
+    $0.70–4.30", not "$0.60–4.40"); if that leaves no room, one value."""
+    if not (math.isfinite(lo) and math.isfinite(hi)):
+        return f"about ${NA}"
+    near_lo, near_hi = half_up(lo, 1), half_up(hi, 1)
+    if near_lo == near_hi:
+        return f"about ${_fixed(near_lo, 2)}"
+    tenth = Decimal("0.1")
+    a = float(Decimal(repr(float(lo))).quantize(tenth, rounding=ROUND_CEILING))
+    b = float(Decimal(repr(float(hi))).quantize(tenth, rounding=ROUND_FLOOR))
+    if a >= b:
+        return f"about ${_fixed(a if a == b else half_up((lo + hi) / 2, 1), 2)}"
+    return f"about ${_fixed(a, 2)}{DASH}{_fixed(b, 2)}"
 
 
 def pct(share: float, nd: int = 0) -> str:
@@ -87,7 +117,7 @@ def pct(share: float, nd: int = 0) -> str:
 
 
 def pct_range(lo: float, hi: float, nd: int = 0) -> str:
-    return _range(lo, hi, f"{_fixed(lo * 100, nd)}%{DASH}{pct(hi, nd)}")
+    return _range(lo, hi, pct(lo, nd), pct(hi, nd))
 
 
 def _signed(s: str) -> str:
@@ -117,14 +147,25 @@ def times(v: float) -> str:
 
 
 def dollars_or_cents(v: float) -> str:
-    """The next dollar returns about $5 / about 43 cents."""
+    """The next dollar returns about $2.60 / about 43 cents. Dollars are
+    rounded to one decimal and shown in cents, so the figure matches the
+    two-decimal range beside it (2.52–2.67 read "about $3" before; v0.12.2);
+    a value that rounds to 100 cents is "$1.00"."""
     if not math.isfinite(v):
         return NA
-    if v >= 1:
-        return f"about ${_fixed(v, 0)}"
+    if half_up(v * 100) >= 100:
+        return f"about ${_fixed(half_up(v, 1), 2)}"
     return f"about {_fixed(v * 100, 0)} cents"
 
 
 def count_word(n: int) -> str:
     words = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
     return words[n] if 0 <= n < len(words) else str(n)
+
+
+def all_count(n: int, noun: str) -> str:
+    """Every one of n things, from the singular noun: "the model", "both
+    models", "all three models" (never "all two models"; v0.12.2)."""
+    if n == 1:
+        return f"the {noun}"
+    return f"both {noun}s" if n == 2 else f"all {count_word(n)} {noun}s"

@@ -337,7 +337,9 @@ def scenarios_overview(f: Facts) -> Slide:
     if n_more:
         regs = f"region{'s' if n_more != 1 else ''}"
         if f.inp.weekly is not None:
-            notes.append(f"{'The other' if data.get('table') else 'All'} {fmt.count_word(n_more)} {regs} "
+            every = (f"The other {fmt.count_word(n_more)} {regs}" if data.get("table")
+                     else fmt.all_count(n_more, "region").capitalize())   # never "All two" (v0.12.2)
+            notes.append(f"{every} "
                          f"{'are' if n_more != 1 else 'is'} in the appendix, on a page of "
                          f"{'their' if n_more != 1 else 'its'} own or in the regional summary.")
         else:
@@ -760,7 +762,7 @@ def _other_regions(f: Facts, hb, rf: dict, runs: dict, rest: list, n_paged: int)
     worst = min(rest, key=lambda g: rf[g]["roi"])
     n = len(rest)
     lead = (f"The other {fmt.count_word(n)} regions hold {fmt.pct(share)} of revenue" if n_paged else
-            f"All {fmt.count_word(n)} regions, {fmt.pct(share)} of revenue")
+            f"{fmt.all_count(n, 'region').capitalize()}, {fmt.pct(share)} of revenue")
     head = (f"{lead}; {f.inp.region_label(best)} gets the most from each media dollar "
             f"({fmt.ratio(rf[best]['roi'])}) and {f.inp.region_label(worst)} the least "
             f"({fmt.ratio(rf[worst]['roi'])})." if n > 1 else
@@ -1148,7 +1150,7 @@ def deep_dives(f: Facts) -> list[Slide]:
                  "middle of the models" if f.n > 1 else ""],
                 ["Weeks on air", f"{weeks_on[0]} / {weeks_on[1]}" if weeks_on else "–",
                  f"{levels} distinct spend levels" if levels else ""]]
-        by_model = [[_ename(m), f"{fmt.ratio(ch.roi)}" + (f" ({fmt.ratio_range(*ch.roi_ci)})" if ch.roi_ci else ""),
+        by_model = [[_ename(m), f"{fmt.ratio(ch.roi)}" + (f" ({fmt.ratio_interval(*ch.roi_ci)})" if ch.roi_ci else ""),
                      ENGINE_COLOUR.get(m.engine, "#0B1F33")] for m, ch in rois]
         act = f.action(c)
         # Client wording: one sentence per reason (grades.CLIENT_WORDS).
@@ -1691,7 +1693,7 @@ def health(f: Facts) -> Slide:
                                                                 "tone": "up" if m.status == "PASS" else "warn"},
                                {"t": verdict}, {"t": _rhat_cell(m.engine, rh)},
                                {"t": str(h.get("divergences", "–"))},
-                               {"t": fmt.ratio(m.roi) + (f" ({fmt.ratio_range(*m.roi_ci)})" if m.roi_ci else "")}]})
+                               {"t": fmt.ratio(m.roi) + (f" ({fmt.ratio_interval(*m.roi_ci)})" if m.roi_ci else "")}]})
     for key, lo in inp.left_out_health.items():
         h = lo["health"]
         st = lo.get("status", "FAIL")

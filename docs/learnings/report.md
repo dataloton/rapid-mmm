@@ -525,3 +525,53 @@ own row's line. On the earlier code it fails on business E, on that word.
 The rule: whatever moves or styles a text when it is drawn must be in the
 measurement too, from one shared constant, and a layout check reads the
 laid-out page.
+
+## Read the wording on the run with the fewest items
+
+*2026-12-23 · v0.12.2.* The report's sentences were written on runs with
+three or four models and channels at C or D. Business F, the default
+sample since 0.12, has two models, every channel graded B, and models that
+agree closely, and its report showed five faults no other run could:
+
+- "TV clears profit breakeven in all two models" and "Re-fit all two models
+  with the test". Counts of every one of something now go through
+  `fmt.all_count` ("the model", "both models", "all three models"), in the
+  business section and in the two appendix notes that said "All N regions".
+- "16%–16% of all revenue": both models put media at 16%. `fmt._range`
+  shows one value when the two ends read the same after rounding, for
+  money, ratios and percentages alike. That is right for a span across
+  models (the lowest and highest model's figure), not for one model's 90%
+  interval, where one value would read as certain: the review of this
+  change found the deep dive's by-model column, A17 and the grade answers
+  printing intervals through the same formatter. Those use
+  `fmt.ratio_interval`, which always shows both ends.
+- "Act on TV, paid search, paid social and online video; test the rest."
+  with no channel left. The decision now names the channels left over
+  ("hold X until the evidence is in", summarised past three) and drops the
+  clause when there are none. It says "hold", not "test": some of those
+  channels need spend variation or a grade, not a test, and the steps
+  below the decision say which.
+- "Aim: TV B → B". A test on a channel already at A or B raises no grade, so
+  the aim says what it settles ("Aim: confirm TV's return"); "D → B" stays
+  for a channel the test can raise, and a channel with no grade reads "TV
+  graded", never "– → B".
+- "Media earned about $2 for every $1" beside 2.41–2.43. The headline
+  rounded to whole dollars. `fmt.about_per_dollar` rounds to one decimal
+  and shows cents ("about $2.40"). Rounding each end to the nearest tenth
+  put business C's range outside the one shown ("about $0.60–4.40" beside
+  0.61–4.36), so a two-ended range is rounded inward ("about $0.70–4.30").
+  A single value stays at the nearest tenth: F's $2.40 is just below 2.41,
+  and no one-decimal figure sits inside 2.41–2.43.
+- Slide 12's "the next dollar of paid search still returns about $3"
+  beside 2.52–2.67: the same rounding in `fmt.dollars_or_cents`, which now
+  gives "about $2.60" ("about $1.00" where cents would say 100).
+
+The five slide-model snapshots changed in the two headlines only.
+`tests/test_report_wording.py` has one test per rule, each checking the
+formatter or builder and business F's whole deck; each failed on the
+earlier code. A scan of F and C compared every "about $N" with the range
+shown beside it.
+
+The rule: read a new run's generated text for the small cases (one or two
+models, nothing left over, a grade already reached) as well as the large
+ones, and give each counted or ranged phrase one formatter.

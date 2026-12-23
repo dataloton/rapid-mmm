@@ -389,7 +389,7 @@ def _finding_above(f: Facts, skip):
     lo = min(f.roi_lo[c] for c in cs)
     hi = max(f.roi_hi[c] for c in cs)
     clause = rules.grade_clause([(f.lab(c), f.grade[c]) for c in cs], ("clears", "clear"),
-                                f"profit breakeven in all {fmt.count_word(f.n)} models")
+                                f"profit breakeven in {fmt.all_count(f.n, 'model')}")
     head = f"{clause[0].upper()}{clause[1:]} ({fmt.ratio_range(lo, hi, 1)} per $1)."
     g = max(f.grade[c] for c in cs)          # NOT_GRADED sorts after D: never an invented C (v0.12)
     return cs, g, head, f.why(cs[0])
@@ -429,8 +429,7 @@ def _finding_unreadable(f: Facts):
 def executive(f: Facts) -> Slide:
     inp = f.inp
     lo_r, hi_r = min(f.total_roi()), max(f.total_roi())
-    a, b = fmt.half_up(lo_r), fmt.half_up(hi_r)
-    about = f"about ${int(a)}" if a == b else f"about ${int(a)}–{int(b)}"
+    about = fmt.about_per_dollar(lo_r, hi_r)
     if f.ab():
         tail = f"{f.lows(f.ab(), cap=True)} {'is' if len(f.ab()) == 1 else 'are'} graded high enough to act on."
     elif not f.graded:
@@ -487,7 +486,13 @@ def executive(f: Facts) -> Slide:
     else:
         steps.append("Re-run the models when the next quarter's data is in.")
     if f.ab():
-        decision = {"value": f"Act on {f.lows(f.ab())}; test the rest.",
+        # Name the channels left over, or say nothing when every channel is
+        # graded A or B (v0.12.2: "test the rest" stood with no rest). They
+        # are held, not all tested: some need spend variation, some no grade
+        # yet; the steps below say which.
+        rest = [c for c in f.channels if c not in f.ab()]
+        decision = {"value": f"Act on {f.lows(f.ab())}"
+                    + (f"; hold {f.lows(rest, most=3)} until the evidence is in." if rest else "."),
                     "note": "Only channels graded A or B carry budget moves."}
     elif not f.graded:
         decision = {"value": "Hold the channel split this quarter.",
@@ -1297,7 +1302,7 @@ def roadmap(f: Facts) -> Slide:
     if nv:
         s1.append(f"Planned spend bursts in {f.lows(nv)}")
     s1.append("Confirm the product margin")
-    s2.append(f"Re-fit all {fmt.count_word(f.n)} models with the test")
+    s2.append(f"Re-fit {fmt.all_count(f.n, 'model')} with the test")
     if off_peak:
         s2.append(f"{f.lows(off_peak, cap=True)} in off-peak weeks")
     second = [c for c in tests if c != nt][:1]
@@ -1313,7 +1318,13 @@ def roadmap(f: Facts) -> Slide:
     if not f.graded:
         first = "Aim: every channel graded" + ("; first test read" if nt else "")
     else:
-        first = ((f"Aim: {f.low(nt)} {f.grade[nt]} → B" if nt else "Aim: first test read")
+        # A test on a channel already at A or B settles its return; it
+        # raises no grade (v0.12.2: "Aim: TV B → B"). A channel with no
+        # grade gets one, never "– → B".
+        g_nt = f.grade[nt] if nt else None
+        first = ((f"Aim: {f.low(nt)} {g_nt} → B" if g_nt in ("C", "D")
+                  else f"Aim: confirm {f.low(nt)}'s return" if g_nt in ("A", "B")
+                  else f"Aim: {f.low(nt)} graded" if nt else "Aim: first test read")
                  + (f"; {fmt.count_word(d_)} channel{'s' if d_ != 1 else ''} D → C" if d_ else ""))
     aims = [first,
             "Aim: budget decisions on the tested channels",

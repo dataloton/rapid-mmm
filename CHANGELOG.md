@@ -96,6 +96,15 @@ have the details. All data in the repo is synthetic.
   changes). The business F notebook has it as `SEASONAL_CONTROLS`; hb and
   PyMC-Marketing use 2 pairs there
   ([README](examples/meridian_business_f/README.md#yearly-seasonality-settings-cell)).
+- **Every fit writes `data_profile.json`:** a keyed fingerprint per week
+  and channel for spend, per week for the outcome, and one for all other
+  columns, so a later version can say which weeks changed. It holds no
+  figure. The key is a secret made by the first fit and kept in
+  rapid-mmm's user folder, never in an export. Nothing reads the profile
+  yet ([engines.md](docs/engines.md#the-data-profile-and-its-secret)).
+- **Grades say when they were made:** `grades.json` and `grade_models`'
+  answer have `graded_at` (UTC), and the summary shows it. No grade
+  depends on it, and older files get no date.
 
 ### Changed
 

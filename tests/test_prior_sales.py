@@ -215,6 +215,7 @@ def _shown(f: Path, out: Path, capsys, monkeypatch) -> dict[str, str]:
     from rapid_mmm.models import ModelSet
     (f / "models.json").write_text('{"hb_fit": "hb_fit", "pymc_fit": "pymc_fit"}', encoding="utf-8")
     monkeypatch.setenv("MMM_DATA_DIR", str(f))
+    monkeypatch.setattr(grading, "utc_now", lambda: "2026-12-23T00:00:00Z")   # graded_at (0.12.2): the time differs
     shutil.rmtree(out, ignore_errors=True)
     got = {"grade_models": json.dumps(grading.grade_models(dataset=str(f), out_dir=str(out / "g")), sort_keys=True)}
     got |= {p.name: p.read_text(encoding="utf-8") for p in sorted((out / "g").iterdir())}

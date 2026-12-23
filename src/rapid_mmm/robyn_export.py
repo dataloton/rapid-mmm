@@ -42,6 +42,7 @@ from datetime import date
 from pathlib import Path, PureWindowsPath
 
 from .calibrate import pull_for_fit, stamp
+from .data_changes import PROFILE, read_data, write_profile
 from .errors import UserFacingError, UserFileNotFoundError, UserRuntimeError, UserValueError
 from .health_rules import not_assessed_check
 from .history import record_run
@@ -876,6 +877,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     for note in registry_cal["notes"]:
         print(f"Note: {note}")
     model_dir = Path(args.model_dir or Path(args.out) / "robyn_model")
+    data = read_data(config)
     raw, job, extras = fit(config, model_dir, tuple(args.multipliers), args.outcome,
                            args.rscript, args.python)
     _write(raw, job, extras, args)
@@ -884,6 +886,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     stamp_fingerprint(args.out, config["csv_path"])
     stamp_spend_range(args.out, config)
     record_fit_identity(args.out, model_dir, config)
+    write_profile(args.out, config, data)
     print(f"Saved Robyn output to {model_dir}")
     record_run(args.out, engine="robyn", config=config, action="fit")
     say(register_export(args.out))
@@ -896,11 +899,12 @@ def main_export(argv: list[str] | None = None) -> None:
     _common_args(p)
     args = p.parse_args(argv)
     raw, job, extras = load_saved(args.model)
-    from .export_common import carry_forward, read_info, restored_on_failure
+    from .export_common import carry_forward, read_info, restored_on_failure, same_fit_file
     previous = read_info(args.out)
+    profile = same_fit_file(args.out, args.model, PROFILE)      # before write_export clears it
     with restored_on_failure(args.out):
         _write(raw, job, extras, args)
-        say(carry_forward(args.out, previous, args.model)[1])
+        say(carry_forward(args.out, previous, args.model, profile=profile)[1])
         stamp_carryover(args.out, robyn_carryover(args.model, extras["channel_names"]))
     record_run(args.out, engine="robyn", action="export")
     say(register_export(args.out))

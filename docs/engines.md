@@ -65,6 +65,7 @@ example of each.
 | `interactions.csv` | no | `channel_a,channel_b,lift[,source]`: extra outcome the pair produces together at current spend; `source` is `estimated` (by the model) or `input` (the default) |
 | `interaction_draws.csv` | no | `channel_a,channel_b,draw,lift`: the lift on each posterior draw (hb), so its uncertainty enters scenarios, the optimiser and P(gain) |
 | `creative_summary.csv`, `creative_attributes_effects.csv` | no | Creative effectiveness and attribute effects (hb) |
+| `data_profile.json` | no | Keyed fingerprints of the data per week and channel ([below](#the-data-profile-and-its-secret)); nothing reads it yet |
 
 Any CSV may have a `geo` column: rows with an empty geo are national, the
 rest load as one sub-model per geo (the tools' `geo` argument).
@@ -89,6 +90,47 @@ the model as calibrated on those tests, and the tools and dashboard say
 file (holdout predictions, curve draws, interactions, creative tables)
 that an export doesn't write is removed, so none survives from the export
 it replaces.
+
+### The data profile and its secret
+
+From 0.12.2 every fit writes `data_profile.json` beside its export, so a
+later version can say which weeks and channels of the data have changed
+since. **Nothing reads it yet.**
+
+- **What it holds:** a fingerprint of each channel's spend per week, of
+  the outcome per week (both over every region), and one of all the file's
+  other columns together. With them, the names of the weeks, regions,
+  channels and columns. No spend, sales or other figure.
+- **What the fingerprints ignore:** the order of the rows, line endings,
+  and how a number is written (`0.00` is `0`). An empty cell isn't zero.
+- **The secret:** a plain fingerprint of one number can be guessed by
+  trying likely amounts. So each is made with 32 random bytes kept in
+  `fingerprint_secret.txt` in
+  [rapid-mmm's user folder](../README.md#where-rapid-mmm-keeps-your-files).
+  The first fit makes the file; one secret serves all your datasets. It is
+  never written to an export or printed. The profile holds a short label
+  that tells whether two profiles used the same secret.
+- **A re-export** into the fit's own folder keeps the profile, and only
+  when it came from the same fit. Exported into another folder, the model
+  has no profile there: copy the file across yourself. Exports from before
+  0.12.2 have none, and re-exporting doesn't add one.
+- **If the data file changes while the model is being fitted,** the fit
+  finishes without a profile and says so: fit again.
+- **If the secret can't be read or written,** the fit still finishes. It
+  writes no profile and says why. A damaged file is never replaced.
+
+**Using two computers** (or a cloud machine for the fits): each makes its
+own secret, and profiles made with different secrets can't be compared
+week by week. To share one, copy `fingerprint_secret.txt` by hand into the
+other computer's user folder **before its first fit**. If it has made its
+own already, replacing it means profiles made with the old one can't be
+compared with later data. rapid-mmm has no command for this.
+
+**Send the secret apart from the exports.** Anyone who has both can test
+guesses against the fingerprints. On a shared computer, anyone who can
+read your user folder can read the secret. Back it up as you would a
+password. If it is lost, the next fit makes a new one: only the
+week-by-week comparison with older fits is gone.
 
 **models.json writes itself (v0.12).** Every fit and re-export adds its
 folder to the `models.json` in the folder above it, creating the file if
@@ -747,6 +789,7 @@ src/rapid_mmm/
   dashboard_assets/           page template, CSS, app and scenario maths (mmm.js)
   server.py                   MCP tool definitions
   export_common.py            config parsing and file writer shared by exporters
+  data_changes.py             keyed fingerprints of a fit's data (data_profile.json) and their secret
   meridian_export.py          fit Meridian and export (optional extra)
   pymc_export.py              fit PyMC-Marketing and export (optional extra)
   robyn_export.py             fit Robyn via Rscript and export (needs R)

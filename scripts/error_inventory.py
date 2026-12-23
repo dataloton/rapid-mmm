@@ -86,6 +86,7 @@ SURFACES = [
     ("converted_prior.py", "fit command (Meridian calibration)"),
     ("experiment_config.py", "fit-pymc, fit-hb commands"),
     ("export_common.py", "fit and export commands (all engines)"),
+    ("data_changes.py", "fit commands (all engines), as a note: the fit still finishes"),
     ("history.py", "fit and export commands"),
     ("checkout.py", "fit commands"),
     ("speed.py", "fit-hb, fit-pymc commands"),

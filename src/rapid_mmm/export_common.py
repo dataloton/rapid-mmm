@@ -165,8 +165,13 @@ def data_fingerprint(path: str | Path) -> dict:
     """A hash of the input data file, line endings normalised, so exports
     and benchmarks can tell whether they were fitted on the same data."""
     p = Path(path)
-    raw = p.read_bytes().replace(bytes((13, 10)), bytes((10,)))
-    return {"sha256": hashlib.sha256(raw).hexdigest(), "file": p.name}
+    return fingerprint_bytes(p.read_bytes(), p.name)
+
+
+def fingerprint_bytes(raw: bytes, name: str) -> dict:
+    """``data_fingerprint`` of a file already read."""
+    raw = raw.replace(bytes((13, 10)), bytes((10,)))
+    return {"sha256": hashlib.sha256(raw).hexdigest(), "file": name}
 
 
 def stamp_fingerprint(out_dir: str | Path, csv_path: str | Path) -> None:
@@ -383,7 +388,13 @@ def same_fit_prior_check(out_dir: str | Path, model: str | Path) -> str | None:
     priors, and same data. Else None: model_info.json beside it can't vouch
     for it, since 0.12.1 left another fit's file there. Read it before
     write_export, which clears the file."""
-    path, ident = Path(out_dir) / "prior_check.json", read_identity(model)
+    return same_fit_file(out_dir, model, "prior_check.json")
+
+
+def same_fit_file(out_dir: str | Path, model: str | Path, name: str) -> str | None:
+    """The text of a JSON file in an export folder, when the fit record
+    inside it is ``model``'s; else None (see ``same_fit_prior_check``)."""
+    path, ident = Path(out_dir) / name, read_identity(model)
     try:
         text = path.read_text(encoding="utf-8")
         report = json.loads(text)
@@ -432,7 +443,7 @@ def calibration_tests(value) -> dict:
 
 
 def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path, *,
-                  same_data: bool = False) -> tuple[list[str], str]:
+                  same_data: bool = False, profile: str | None = None) -> tuple[list[str], str]:
     """After re-exporting the saved ``model`` into ``out_dir``, keep the
     fields of the export it replaced that only the fit knew (CARRY_FORWARD):
     the calibration record (written from the fit config's tests, which a
@@ -446,8 +457,12 @@ def carry_forward(out_dir: str | Path, previous: dict | None, model: str | Path,
     (``same_data``: Meridian's ``--config``). Otherwise nothing is carried,
     so another fit's calibration or fingerprint never describes this one.
     The fit record and its data fingerprint are written
-    into the export either way. Returns the keys kept and a sentence for
-    the user."""
+    into the export either way. ``profile``: the replaced export's
+    data_profile.json when it is this fit's (``same_fit_file``, read before
+    write_export cleared it), put back as it was. Returns the keys kept and
+    a sentence for the user."""
+    if profile is not None:
+        write_text(Path(out_dir) / "data_profile.json", profile)
     ident = read_identity(model)
     info_path = Path(out_dir) / "model_info.json"
     info = json.loads(info_path.read_text(encoding="utf-8"))
@@ -561,9 +576,11 @@ def _num(v) -> float | None:
 # MMMResults.load when present. prior_check.json is written after it, by the
 # hb and PyMC-Marketing exporters, and only where the check covers the model
 # (0.12.2: another fit's file used to survive a re-export that writes none).
+# data_profile.json is written after it too, by the fit commands
+# (data_changes.write_profile); nothing loads it yet.
 OPTIONAL_FILES = ("holdout_predictions.csv", "response_curve_draws.csv", "interactions.csv",
                   "interaction_draws.csv", "creative_summary.csv", "creative_attributes_effects.csv",
-                  "prior_check.json")
+                  "prior_check.json", "data_profile.json")
 
 
 @contextlib.contextmanager

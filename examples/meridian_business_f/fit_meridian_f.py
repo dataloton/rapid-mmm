@@ -513,12 +513,13 @@ def run(args) -> int:
         if previous and mx.fingerprints_differ(previous.get("data_fingerprint"), new_fp):
             raise SystemExit(f"{config['csv_path']} isn't the data the export in {out} was fitted "
                              "on (its fingerprint differs); nothing was written.")
+        profile = mx.same_fit_file(out, args.export_only, mx.PROFILE)      # before the export clears it
         t0 = time.perf_counter()
         mmm = mx.load_model(args.export_only)
         mx._export(mmm, _export_args(out, model_name))
         old_fp = (previous or {}).get("data_fingerprint") or {}
         same_data = bool(old_fp.get("sha256") and old_fp["sha256"] == new_fp["sha256"])
-        mx.say(mx.carry_forward(out, previous, args.export_only, same_data=same_data)[1])
+        mx.say(mx.carry_forward(out, previous, args.export_only, same_data=same_data, profile=profile)[1])
         if not (mx.read_info(out) or {}).get("data_fingerprint"):
             mx.stamp_fingerprint(out, config["csv_path"])
         mx.stamp_spend_range(out, config)
@@ -531,6 +532,7 @@ def run(args) -> int:
             print(f"Note: {note}")
         record["sampling"] = config["sampling"]
         record["seasonal_controls"] = config.get("seasonal_controls", 0)
+        data = mx.read_data(config)
         t0 = time.perf_counter()
         mmm = mx.fit(config)
         record["fit_seconds"] = round(time.perf_counter() - t0, 1)
@@ -548,6 +550,7 @@ def run(args) -> int:
             mx.stamp_fingerprint(out, config["csv_path"])
             mx.stamp_spend_range(out, config)
             mx.record_fit_identity(out, saved, config)
+            mx.write_profile(out, config, data)
             mx.record_run(out, engine="meridian", config=config, action="fit")
             record["export"] = "written"
         except Exception:                                      # noqa: BLE001

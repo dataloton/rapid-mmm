@@ -258,7 +258,9 @@ is documented field by field, with a JSON Schema per tool, in
 
 Rapid MMM never writes inside its own installed package, which an
 upgrade would erase. Its own files (the experiment registry when you use
-the bundled samples, and error logs) go in a user folder:
+the bundled samples, error logs, and
+[the secret for the data fingerprints](docs/engines.md#the-data-profile-and-its-secret))
+go in a user folder:
 
 | System | Folder |
 |---|---|
@@ -286,9 +288,11 @@ prints, or set `RAPID_MMM_HOME` to a folder you choose.
   `docker run --mount type=volume,src=rapid-mmm-data,dst=/data -e RAPID_MMM_HOME=/data ...`.
 - **Colab:** mount Google Drive and point `RAPID_MMM_HOME` at a folder on
   it. Run this before Rapid MMM is first imported or started in the
-  notebook; without it, the registry and logs are lost when the Colab
-  session ends. (It follows the standard Drive mount; Colab's own page
-  needs a sign-in to read.)
+  notebook; without it, the registry, the logs and the secret for the data
+  fingerprints are lost when the Colab session ends. Don't share that
+  folder with anyone who gets your exports: it holds the secret. (It
+  follows the standard Drive mount; Colab's own page needs a sign-in to
+  read.)
 
   ```python
   from google.colab import drive

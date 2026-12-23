@@ -50,6 +50,7 @@ from collections import defaultdict
 from pathlib import Path, PureWindowsPath
 
 from .calibrate import pull_for_fit, stamp
+from .data_changes import PROFILE, read_data, write_profile
 from .errors import (
     InternalError,
     MissingExtra,
@@ -2214,10 +2215,12 @@ def main_fit(argv: list[str] | None = None) -> None:
         print(f"Note: {note}")
     config["calibration_experiments"] = registry_cal
     model_dir = Path(args.model_dir or Path(args.out) / "hb_model")
+    data = read_data(config, cfg_path.parent)
     fit(config, model_dir, cfg_path.parent)
     _export(model_dir, args)
     from .export_common import record_fit_identity, register_export, say
     record_fit_identity(args.out, model_dir, config)
+    write_profile(args.out, config, data)
     print(f"Saved the posterior to {model_dir}")
     record_run(args.out, engine="hb", config=config, action="fit")
     say(register_export(args.out))
@@ -2231,11 +2234,13 @@ def main_export(argv: list[str] | None = None) -> None:
     _common(p)
     args = p.parse_args(argv)
     require_extra("hb", "rapid-mmm-export-hb")      # before numpy loads
-    from .export_common import carry_forward, read_info, register_export, restored_on_failure, say
+    from .export_common import (carry_forward, read_info, register_export, restored_on_failure,
+                                same_fit_file, say)
     previous = read_info(args.out)
+    profile = same_fit_file(args.out, args.model, PROFILE)      # before write_export clears it
     with restored_on_failure(args.out):
         _export(args.model, args)
-        say(carry_forward(args.out, previous, args.model)[1])
+        say(carry_forward(args.out, previous, args.model, profile=profile)[1])
     record_run(args.out, engine="hb", action="export")
     say(register_export(args.out))
     from .priors import record_trial

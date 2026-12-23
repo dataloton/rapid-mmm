@@ -35,6 +35,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
+from .data_changes import PROFILE, read_data, write_profile
 from .errors import UserValueError, require_extra, user_message
 from .health_rules import apply_standard, posterior_sampler_numbers
 from .history import record_run
@@ -57,6 +58,7 @@ from .export_common import (  # noqa: F401  (re-exported for existing imports)
     data_fingerprint,
     fingerprints_differ,
     read_info,
+    same_fit_file,
     write_export,
     CONTRACTION_DRAWS,
     POSTERIOR_ROI_METHOD,
@@ -1386,10 +1388,11 @@ def main_export(argv: list[str] | None = None) -> None:
     # would have shown (with the config hash).
     old_fp = (previous or {}).get("data_fingerprint") or {}
     same_data = bool(new_fp and old_fp.get("sha256") and old_fp["sha256"] == new_fp["sha256"])
+    profile = same_fit_file(args.out, args.model, PROFILE)     # before write_export clears it
     mmm = load_model(args.model)
     with restored_on_failure(args.out):
         _export(mmm, args)
-        say(carry_forward(args.out, previous, args.model, same_data=same_data)[1])
+        say(carry_forward(args.out, previous, args.model, same_data=same_data, profile=profile)[1])
         if config:
             if not (read_info(args.out) or {}).get("data_fingerprint"):
                 stamp_fingerprint(args.out, config["csv_path"])
@@ -1414,6 +1417,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     config, registry_cal = pull_for_fit("meridian", config, Path(args.config), Path(args.out))
     for note in registry_cal["notes"]:
         print(f"Note: {note}")
+    data = read_data(config)
     mmm = fit(config)
     _export(mmm, args, calibration_tests=parse_calibration(config.get("calibration")))
     stamp(args.out, registry_cal)
@@ -1421,6 +1425,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     stamp_spend_range(args.out, config)
     saved = save_model(mmm, args.out)
     record_fit_identity(args.out, saved, config)
+    write_profile(args.out, config, data)
     print(f"Saved fitted model to {saved}")
     record_run(args.out, engine="meridian", config=config, action="fit")
     say(register_export(args.out))

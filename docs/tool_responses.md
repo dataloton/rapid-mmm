@@ -1198,6 +1198,7 @@ Answer: an object ([schema](schemas/grade_models.json)). Seen in: `grade_models(
 |---|---|---|---|
 | `sample_note` | string | no | Says the answer is about a bundled sample business, not the user's own, so its numbers aren't to be acted on. |
 | `summary` | string | yes | The grades as a Markdown report. |
+| `graded_at` | string | yes | When grading ran, in UTC (2026-12-22T21:14:05Z). No grade depends on it. |
 | `not_graded_yet` | string | no | Registered tests with no result yet (planned, not analysed), named and left out of the grades. |
 | `where_to_start` | array | yes | Channels in order of spend, with their grade and the steps that would raise it. |
 | `where_to_start[].channel` | string | yes | The media channel's name. |

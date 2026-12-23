@@ -30,6 +30,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .calibrate import pull_for_fit, stamp
+from .data_changes import PROFILE, read_data, write_profile
 from .errors import InternalError, UserValueError, require_extra, user_message
 from .experiment_config import (  # noqa: F401  (calibration_record: re-exported)
     calibration_record,
@@ -1554,10 +1555,12 @@ def main_export(argv: list[str] | None = None) -> None:
                                     "(prior_check.json)")
     _common_args(p)
     args = p.parse_args(argv)
-    from .export_common import carry_forward, read_info, restored_on_failure, same_fit_prior_check
+    from .export_common import (carry_forward, read_info, restored_on_failure, same_fit_file,
+                                same_fit_prior_check)
     previous = read_info(args.out)
     had_check = (Path(args.out) / "prior_check.json").exists()
     kept_check = same_fit_prior_check(args.out, args.model)     # before write_export clears it
+    profile = same_fit_file(args.out, args.model, PROFILE)
     fit_seed = cfg = report = None
     if args.config:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
@@ -1576,7 +1579,7 @@ def main_export(argv: list[str] | None = None) -> None:
                   "pass --config to write it."
                   + (" The one in this folder is removed: it has no record that it came from this fit."
                      if had_check else ""))
-        say(carry_forward(args.out, previous, args.model)[1])
+        say(carry_forward(args.out, previous, args.model, profile=profile)[1])
     record_run(args.out, engine="pymc", action="export")
     say(register_export(args.out))
     if cfg is not None:
@@ -1612,6 +1615,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     config, registry_cal = pull_for_fit("pymc", config, Path(args.config), Path(args.out))
     for note in registry_cal["notes"]:
         print(f"Note: {note}")
+    data = read_data(config)
     mmm = fit(config)
     _export(mmm, args)
     write_prior_check(config, args.out)
@@ -1620,6 +1624,7 @@ def main_fit(argv: list[str] | None = None) -> None:
     stamp_spend_range(args.out, config)
     saved = save_model(mmm, args.out)
     record_fit_identity(args.out, saved, config)
+    write_profile(args.out, config, data)
     print(f"Saved fitted model to {saved}")
     record_run(args.out, engine="pymc", config=config, action="fit")
     say(register_export(args.out))

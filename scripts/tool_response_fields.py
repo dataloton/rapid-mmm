@@ -830,6 +830,7 @@ FIELDS: dict[str, dict[str, str]] = {
     },
     "grade_models": {
         "summary": "The grades as a Markdown report.",
+        "graded_at": "When grading ran, in UTC (2026-12-22T21:14:05Z). No grade depends on it.",
         "not_graded_yet": "Registered tests with no result yet (planned, not analysed), named and left out of the grades.",
         "where_to_start": "Channels in order of spend, with their grade and the steps that would raise it.",
         "where_to_start[].spend_share": "The channel's share of total spend.",

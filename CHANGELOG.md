@@ -89,6 +89,16 @@ have the details. All data in the repo is synthetic.
   lines, and scatters with log axes); range rows and heatmaps stay shapes.
   The fonts are named, not embedded: install Inter for the deck to look
   like the PDF. `python-pptx` joins the `report` extra.
+- **`rapid-mmm schedule`** sets up, lists and removes a recurring refresh:
+  monthly by default, or weekly, quarterly or on a cron expression, with
+  Task Scheduler on Windows and cron on macOS and Linux. A refresh fits
+  the models again when the data file has changed, then rebuilds the
+  report and the dashboard. It shows the exact task or crontab lines and
+  asks first (`--yes`, `--print-only`). Every run leaves a log and a short
+  summary, and one that fails leaves the models, grades, report and
+  dashboard as they were
+  ([commands.md](docs/commands.md#schedule)). I haven't run it from a live
+  scheduler yet.
 - **`rapid-mmm setup <engine>`** installs Meridian, PyMC-Marketing, Robyn's
   Python side or hb in its own environment (`.venv-<engine>` in the current
   folder, or `--env PATH`) and checks that it imports. It shows the

@@ -1405,6 +1405,16 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
   - Slide 10 (the return map): bubble labels overlap their bubbles. `draw_map`'s label placement checks labels against labels and the two region labels, never against the bubbles.
 - **Where:** `src/rapid_mmm/report/powerpoint.py`, `layout.Canvas` (`chart`, `marks`, the paragraph notes on text), `draw.py` and `draw_appendix.py` (chart records), `cli/wrappers.py` (`REPORT_FORMATS`); tests `tests/test_report_pptx.py`.
 
+### `rapid-mmm schedule`: the system's own scheduler, and all or nothing (2026-12-23)
+- **Decision:** 2026-12-23: `rapid-mmm schedule` gives Task Scheduler (Windows) or cron (macOS, Linux) one command, `python -P -m rapid_mmm.cli.schedule run <schedule.json>`. What a refresh does is in that file, in the user folder. Every frequency is kept as a cron expression; on Windows it becomes the triggers of one task, given to `schtasks` as XML.
+- **Decision:** a refresh keeps everything or nothing. Fits run in work folders beside the exports, the report and dashboard are built apart, and each change to a live file is written to `undo.json` before it is made. Replacing that file with one that says the changes stand is the single moment a refresh counts; stopped before it, the old files are put back, by the failure or by the next refresh. A test stops a refresh at every step in turn and checks this. Finished fits are kept for the next try.
+- **Decision:** the data's fingerprint alone decides whether to fit. A changed config is reported, and `--force` fits.
+- **Why:** XML, because `schtasks /TR` takes at most 261 characters and can't ask for a missed start to be made up. All or nothing, because a report built half on new models and half on old ones looks finished and is wrong. Data only, because a refresh nobody watches shouldn't start hours of fitting over an edit in progress.
+- **Rejected:** a program of rapid-mmm's own that stays running; launchd on macOS, one more format to test for the same result; running while logged off on Windows, which needs the account's password kept; carrying on without a model that failed, since its old export would sit beside new ones; a message when a refresh fails, which needs an account to send from.
+- **Depends on:** `cli/refresh.csv_path` repeats how each engine reads a relative `csv_path` today (hb from the config's folder, the others from the working folder). It changes with "One reading of `csv_path` for all four engines" below.
+- **Not yet true:** no live scheduler has started a refresh. The Windows XML passed Task Scheduler's own validate-only check, which registers nothing; cron was only stubbed. No refresh has run a real fit; the real report, dashboard and grading ran on business F's committed exports.
+- **Where:** `cli/schedule.py`, `cli/schedulers.py`, `cli/refresh.py`, [commands.md](commands.md#schedule); tests `tests/test_cli_schedule.py`, `tests/test_cli_refresh.py`.
+
 ## Open (no decision yet)
 
 - **One reading of `csv_path` for all four engines (2026-12-23):** from the config's folder, as hb does, with the working folder as a fallback so committed configs still fit; then `init` can write relative paths. Starts after `v0.12.2-reexport-inputs` is merged (same exporters). See "Business C's bundled configs name their data from their own folder".

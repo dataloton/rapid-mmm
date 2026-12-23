@@ -1546,3 +1546,55 @@ test holds every `force-include` entry to a file. Another plants
 which files the wheel and the sdist would hold (no archive is built). On
 main's pyproject it lists `pymc_sample/model_info.json.before`. hatchling
 is now in the `dev` extra, so CI runs the test.
+
+## A scheduled program starts with nothing from the terminal
+
+*2026-12-23 · v0.12.2.* Task Scheduler and cron start a program without
+the variables a terminal has, and cron gives it a short `PATH`. So
+`rapid-mmm schedule add` starts the Python it is about to schedule once,
+without `PYTHONPATH`, and refuses if that Python can't find this version
+of rapid-mmm. It also keeps the few variables rapid-mmm reads, by name,
+so nothing else from the terminal is written to disk.
+
+On Windows the task runs `pythonw.exe`, which has no window and whose
+`sys.stdout` is None. One real run under it showed what the tests, which
+always have an output, couldn't: that the log is written there too. The
+same run had a fit program that didn't exist, which came out as "this is a
+bug" until it had its own message.
+
+`schtasks` has no dry run, but the COM interface does:
+`Schedule.Service`'s `RegisterTask` with flag 1 (`TASK_VALIDATE_ONLY`)
+checks the XML and registers nothing. It accepted ten generated schedules
+and refused one with a made-up month.
+
+A refresh fits in a work folder, so a failure can't touch the live export.
+The registry (`"experiments": "auto"`) and the run history are looked for
+beside the output folder, which is then the wrong one: `MMM_EXPERIMENTS`
+and `MMM_RUNS` are set for each fit, and a test holds the registry to the
+live one. The work folder is a level down (`refresh-work/fits/<name>`):
+right beside the export, the fit would add it to the user's own
+`models.json`, and the run history would name it. hb's saved model names
+its config's folder relative to its own, so that one path is rewritten.
+
+Of the tests written before the code, 20 passed on an empty module: they
+asked only for a message with three parts, and "rapid-mmm has no command
+called 'schedule'" is one.
+
+## All or nothing is tested by stopping at every step
+
+*2026-12-23 · v0.12.2.* A refresh replaces models, grades, a report and a
+dashboard, and must leave all of them old or all of them new. My first
+version noted each change before making it, and its test stopped one
+refresh, between the swap and the report. That passed. A review then
+stopped it during the clean-up, after the note was deleted and before the
+old models' backups were: the next refresh took the leftover backup for
+its own, and every later one failed. Ctrl+C at the same place put a
+half-deleted backup over a good model.
+
+Now one file, `undo.json`, says either "put these back" or "these stand",
+and is only ever replaced whole. The refresh's own record of what it
+fitted is one of the changes it covers. Each backup gets a folder no
+earlier one used. The test makes every write, rename and folder removal in
+turn the last thing that happens, before it and after it, with removals
+left half done. It then asks for one whole version and two working
+refreshes.

@@ -15,6 +15,7 @@ rapid-mmm check           check a fit config's data before modelling
 rapid-mmm health          how far to trust each loaded model
 rapid-mmm report          the client report (HTML, PDF, PowerPoint) from a run file
 rapid-mmm dashboard       a static dashboard, one page, from model exports
+rapid-mmm schedule        refit on new data and rebuild the report and dashboard, on a schedule
 rapid-mmm server          the server an AI app starts
 rapid-mmm --version
 ```
@@ -443,6 +444,86 @@ The static dashboard, one page that opens from disk with no server:
 `--out`, default `site`; `--title`; `--link TEXT HREF`). Without a source
 it builds the bundled sample's page (about half a minute).
 [dashboard.md](dashboard.md) describes the page.
+
+## schedule
+
+```powershell
+rapid-mmm schedule add --run report.json
+```
+
+Sets up a recurring refresh of a project whose models you have fitted
+once. Run it from the project's folder. Each refresh fits the models again
+if the data file has changed, then rebuilds the client report and the
+dashboard. Windows Task Scheduler starts it on Windows, cron on macOS and
+Linux.
+
+```
+rapid-mmm schedule add            set one up, or change it
+rapid-mmm schedule list           each one, when it runs and how the last run ended
+rapid-mmm schedule remove NAME    stop one; your models, report, dashboard and logs are kept
+rapid-mmm schedule run NAME       one refresh now (--force fits even if the data hasn't changed)
+```
+
+`add` and `remove` first show the task or the crontab lines as they are
+now and as they would be, with the command that changes them, and ask.
+`--print-only` stops after showing; `--yes` doesn't ask.
+
+| `add` takes | |
+|---|---|
+| `--every` | `monthly` (the default, on day 1), `weekly` (Mondays) or `quarterly` (day 1 of January, April, July and October) |
+| `--at HH:MM` | the time, by the computer's clock (default 06:00) |
+| `--cron EXPR` | instead of those two, a five-field cron expression, on Windows too: `"0 6 * * 1-5"` |
+| `--run FILE` | the report's run file, as [report](#report) takes it; without one, only the dashboard is rebuilt |
+| `--models FOLDER` | the folder `rapid-mmm init` made (default `rapid-mmm-models`); every engine fitted in it is refreshed |
+| `--fit ENGINE CONFIG OUT` | a fit to repeat, for exports laid out another way; once for each |
+| `--fit-args "ENGINE=ARGS"` | flags you gave the fit command: `"hb=--draws 1000"` |
+| `--env ENGINE=FOLDER` | an engine's environment, if it isn't `.venv-<engine>` in this folder or beside the models folder |
+| `--out FOLDER` | where `report/` and `dashboard/` go (default `results`) |
+| `--name` | the schedule's name (default: the folder's name) |
+| `--skip-check` | fit without running the [data check](#check) first |
+
+What one refresh does:
+
+- **Compares the data** with the last refresh that worked, by the file's
+  fingerprint (line endings don't count as a change). The first refresh
+  has nothing to compare with, so it fits every model. A changed config
+  alone doesn't refit; the summary says so, and `run NAME --force` does it.
+- **Rebuilds the copies `init` made** from your data (Meridian's
+  population column, a file without its byte-order mark), then runs the
+  data check. Data that isn't ready stops the refresh before any fit.
+- **Fits in a work folder**, with the outcome, currency and model name of
+  the last export. Your models are replaced only when every fit has
+  worked. If the run file has `grades`, the new models are graded again
+  from the `grading.json` beside the grades.
+- **Builds the report and dashboard** apart, then puts them in place.
+
+If anything fails, the models, grades, report and dashboard stay as they
+were, or are put back. A refresh cut off by a shutdown is put back at the
+start of the next one. Fits that finished are kept, so running it again on
+the same data continues from there.
+
+Each run has its own folder, `schedules/<name>/runs/<time>/` in the
+[user folder](#doctor), with `summary.txt` (what refreshed, each model's
+health, or what stopped it) and `log.txt` (everything the commands
+printed). Nothing sends you a message when a refresh fails:
+`rapid-mmm schedule list` shows how the last one ended, and says if one
+was cut off and is waiting to be put back.
+
+Good to know:
+
+- **Windows** runs it while you are logged on, and makes up a start missed
+  because the computer was off. **cron** doesn't make up missed starts. On
+  macOS, cron may need Full Disk Access (System Settings, Privacy &
+  Security) to read a project in Documents, Desktop or Downloads.
+- **Dates in your files don't move.** A holdout or analysis period given
+  as dates in a fit config, and text you typed into the run file (a period
+  label, notes), stay as they are. Update them when the data grows.
+- **Flags aren't all recorded in an export.** Give any others you used,
+  such as `--draws` or `--interactions`, with `--fit-args`.
+- **The settings are kept when you run `add`**: the paths of the programs,
+  the fits and their flags, and rapid-mmm's own environment variables
+  (such as `MMM_EXPERIMENTS`; on macOS and Linux also `PATH`). Run `add`
+  again after moving the project or an environment.
 
 ## server
 

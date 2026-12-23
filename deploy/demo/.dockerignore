@@ -1,0 +1,4 @@
+# The build sends only these two files; the pages are built inside the image.
+*
+!serve.py
+!label.py

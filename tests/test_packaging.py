@@ -2,10 +2,11 @@
 
 A wheel installed from PyPI has no checkout around it: the server's
 default models must come from inside the package, nothing may write
-there, and the README must read on PyPI, which resolves no relative link,
-adds no heading ids and draws no Mermaid. The publish workflow builds the
-wheel and smoke-tests it in a fresh environment; these tests keep the
-configuration that build reads in step with the repository.
+there, and the PyPI description (docs/pypi_description.md) must read on
+PyPI, which resolves no relative link, adds no heading ids and draws no
+Mermaid. The publish workflow builds the wheel and smoke-tests it in a
+fresh environment; these tests keep the configuration that build reads
+in step with the repository.
 """
 import json
 import re
@@ -70,7 +71,8 @@ def test_the_sdist_holds_only_what_the_wheel_is_built_from():
     """Exactly the source, the samples the wheel copies in, and the top
     files: no .claude/, .github/, tests, docs or synthetic businesses."""
     include = set(HATCH["build"]["targets"]["sdist"]["only-include"])
-    top = {"/src", "/README.md", "/LICENSE", "/THIRD_PARTY_NOTICES.md", "/CHANGELOG.md", "/CITATION.cff"}
+    top = {"/src", "/README.md", "/docs/pypi_description.md", "/LICENSE", "/THIRD_PARTY_NOTICES.md",
+           "/CHANGELOG.md", "/CITATION.cff"}
     assert include == top | {"/" + s for s in sample_sources()}
     for f in PYPROJECT["project"]["license-files"]:
         assert "/" + f in include or any(f.startswith(i.lstrip("/") + "/") for i in include), f
@@ -302,13 +304,37 @@ def test_the_move_message_reaches_the_cli_and_the_mcp_result(tmp_path, monkeypat
     assert "moved" not in capsys.readouterr().err, "printed once"
 
 
-def pypi_readme() -> str:
-    """README.md after the build's substitutions (hatch-fancy-pypi-readme
-    applies them in order with re.sub)."""
-    text = (ROOT / "README.md").read_text(encoding="utf-8")
-    for s in HATCH["metadata"]["hooks"]["fancy-pypi-readme"]["substitutions"]:
+FANCY = HATCH["metadata"]["hooks"]["fancy-pypi-readme"]
+PYPI_DESCRIPTION = "docs/pypi_description.md"
+
+
+def apply_substitutions(text: str) -> str:
+    """The build's substitutions (hatch-fancy-pypi-readme applies them in
+    order with re.sub)."""
+    for s in FANCY.get("substitutions", []):
         text = re.sub(s["pattern"], s["replacement"], text)
     return text
+
+
+def pypi_readme() -> str:
+    """The PyPI page: the one fragment, after the build's substitutions."""
+    return apply_substitutions((ROOT / PYPI_DESCRIPTION).read_text(encoding="utf-8"))
+
+
+def test_the_pypi_page_is_its_own_short_description():
+    """From 0.12.1.post1 the PyPI page is docs/pypi_description.md, not the
+    README: TestPyPI's firewall refused the full README (25,551 characters)
+    with a bare 406, though every part of it uploaded alone, and the short
+    description (about 2,600) uploaded. The limit here is a guard against
+    the page growing back towards the README, not the firewall's (which
+    isn't published): 8,000 is about three times the description."""
+    assert [f["path"] for f in FANCY["fragments"]] == [PYPI_DESCRIPTION]
+    text = pypi_readme()
+    assert len(text) < 8000, len(text)
+    blocks = re.findall(r"(?ms)^```[^\n]*\n(.*?)^```", text)
+    assert blocks, "no code block found: the pattern is broken"
+    assert [b for b in blocks if re.search(r"docker|[A-Z]{2,}_[A-Z_]+=|\$env:|[A-Za-z]:\\|~/|\./", b)] == [], \
+        "a code block with a path, Docker or an environment variable"
 
 
 def test_the_pypi_readme_has_only_absolute_links_and_no_mermaid():
@@ -319,8 +345,44 @@ def test_the_pypi_readme_has_only_absolute_links_and_no_mermaid():
     assert re.findall(r"^\[[^\]]+\]:\s*(?!https?://)\S+", text, re.M) == [], "reference-style relative link"
     assert re.findall(r'(?:href|src)="(?!https?://)', text) == [], "relative HTML link"
     assert "```mermaid" not in text
-    tag = "v" + PYPROJECT["project"]["version"]
-    assert f"https://raw.githubusercontent.com/dataloton/rapid-mmm/{tag}/docs/images/" in text
+
+
+MCP_NAME = "io.github.dataloton/rapid-mmm"
+
+
+def registry_finds(description: str, name: str) -> bool:
+    """The MCP Registry's PyPI check (mcpname.go on its main branch): the
+    token "mcp-name: <name>" anywhere in the description, followed by the
+    end of the text, a character that can't be part of a name, or "-->"
+    / "--!>" (the end of an HTML comment)."""
+    token = "mcp-name: " + name
+    start = 0
+    while (i := description.find(token, start)) >= 0:
+        rest = description[i + len(token):]
+        if (not rest or not re.match(r"[A-Za-z0-9._/-]", rest[0])
+                or rest.startswith(("-->", "--!>"))):
+            return True
+        start = i + 1
+    return False
+
+
+def test_the_registry_finds_the_mcp_name_in_the_pypi_description():
+    """The MCP Registry reads only the PyPI description, so the line lives
+    there, on its own, and names server.json's server."""
+    server = json.loads((ROOT / "server.json").read_text(encoding="utf-8"))
+    assert server["name"] == MCP_NAME
+    text = pypi_readme()
+    assert registry_finds(text, MCP_NAME)
+    assert f"\nmcp-name: {MCP_NAME}\n" in text, "a line of its own"
+
+
+def test_the_registry_match_needs_a_boundary_after_the_name():
+    assert registry_finds("x\nmcp-name: a/b\n", "a/b")
+    assert registry_finds("mcp-name: a/b", "a/b")
+    assert registry_finds("<!-- mcp-name: a/b-->", "a/b")
+    assert not registry_finds("mcp-name: a/bc\n", "a/b")
+    assert not registry_finds("mcp-name: a/b-c\n", "a/b")
+    assert not registry_finds("mcp-name a/b\n", "a/b")
 
 
 REPO_URL = re.compile(r"https://(?:raw\.githubusercontent\.com|github\.com)/dataloton/rapid-mmm\b([^)\s\"']*)")
@@ -342,15 +404,14 @@ def repo_refs(text: str) -> list[str]:
 
 
 def test_every_pypi_link_into_the_repository_is_pinned_to_the_release_tag():
-    """The PyPI page shows its own release's images and files: every link
-    into the repository names the tag v<version>, and the tag in each
-    substitution equals the package version (bump them together)."""
+    """The PyPI page shows its own release's files: every link into the
+    repository names the tag v<version>, written in
+    docs/pypi_description.md and bumped with the version. No substitution
+    may write a link, so none can name another tag."""
     version = PYPROJECT["project"]["version"]
     from rapid_mmm import __version__
     assert __version__ == version
-    subs = HATCH["metadata"]["hooks"]["fancy-pypi-readme"]["substitutions"]
-    tags = {t for s in subs for t in re.findall(r"/(?:blob/)?(v\d[^/]*)/", s["replacement"])}
-    assert tags == {f"v{version}"}, tags
+    assert [s["replacement"] for s in FANCY.get("substitutions", []) if "github" in s["replacement"]] == []
     refs = repo_refs(pypi_readme())
     assert refs and set(refs) == {f"v{version}"}, sorted(set(refs))
 
@@ -413,8 +474,11 @@ def test_the_docs_the_readme_links_to_escape_their_dollars():
 def test_every_dollar_on_the_pypi_page_reaches_mathjax_escaped():
     """Markdown turns \\$ into a bare $, which MathJax would still pair; the
     build's substitution writes \\\\$, so the page holds \\$ and MathJax
-    shows a plain dollar."""
-    lines = prose(pypi_readme())
-    dollars = [x for _, x in lines if "$" in x]
-    assert dollars, "no dollars on the PyPI page: the check is vacuous"
+    shows a plain dollar. The description has no dollar today, so the
+    substitution is checked on a sample line as well as on the page."""
+    sample = apply_substitutions("Move \\$50k from TV to search, \\$20k to social.")
+    assert sample == "Move \\\\$50k from TV to search, \\\\$20k to social."
+    source = (ROOT / PYPI_DESCRIPTION).read_text(encoding="utf-8")
+    assert [(n, x) for n, x in prose(source) if unescaped_dollars(x)] == [], "write a dollar as \\$"
+    dollars = [x for _, x in prose(pypi_readme()) if "$" in x]
     assert [x for x in dollars if "$" in x.replace("\\\\$", "")] == []

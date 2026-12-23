@@ -14,6 +14,23 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+## [0.12.1.post1] - 2026-12-22
+
+### Fixed
+
+- 0.12.1 couldn't be uploaded: TestPyPI's firewall refused the full
+  README as the package description; the package now has its own short
+  description. TestPyPI answered with a bare 406. Every part of the README
+  uploaded on its own, so the firewall scores the description as a whole,
+  and no single line can be removed to get under it. The PyPI page is now
+  [docs/pypi_description.md](docs/pypi_description.md) (about 60 lines:
+  what Rapid MMM is, the quick start, what's new in 0.12.1, and links to
+  the README and docs on GitHub, pinned to the release's tag). It ends
+  with the `mcp-name` line the MCP Registry checks. The README on GitHub
+  is unchanged. The sdist now includes the description file, which the
+  wheel's metadata is built from. Nothing else changed: the code is
+  0.12.1's.
+
 ## [0.12.1] - 2026-12-22
 
 ### Added

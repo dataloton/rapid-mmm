@@ -1,14 +1,14 @@
 [build-system]
 # hatchling 1.27 reads PEP 639 licence fields; hatch-fancy-pypi-readme
-# rewrites the README's relative links for the PyPI page.
+# builds the PyPI page from docs/pypi_description.md.
 requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme>=24.1"]
 build-backend = "hatchling.build"
 
 [project]
 name = "rapid-mmm"
-version = "0.12.1"
+version = "0.12.1.post1"
 description = "Marketing mix modelling toolkit and local MCP server: data checks, model comparison, evidence grades and experiment design across Meridian, PyMC-Marketing, Robyn and its own Bayesian engine"
-# The README, with relative links made absolute for PyPI (below).
+# The PyPI page: docs/pypi_description.md (below).
 dynamic = ["readme"]
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md", "src/rapid_mmm/report/fonts/OFL.txt"]
@@ -208,6 +208,8 @@ packages = ["src/rapid_mmm", "src/meridian_mcp"]
 
 # The sdist holds what the wheel is built from, and the notices; not the
 # synthetic businesses (about 80 MB), tests, docs or repository tooling.
+# The one file from docs/ is the PyPI description, which the wheel's
+# metadata is built from.
 # No tests: most of them read the synthetic businesses, docs/ or scripts/,
 # so the suite runs from a checkout. Hatchling always adds the root
 # .gitignore (so a wheel built from the sdist ignores the same files);
@@ -277,49 +279,31 @@ only-include = [
     "/data/arima_sample",
     "/data/mta_sample",
     "/README.md",
+    "/docs/pypi_description.md",
     "/LICENSE",
     "/THIRD_PARTY_NOTICES.md",
     "/CHANGELOG.md",
     "/CITATION.cff",
 ]
 
-# PyPI shows the README but resolves no relative link and no #anchor (it
-# adds no heading ids): images point at raw files, other links at GitHub.
-# Links follow main, so a page can be newer than the release.
+# The PyPI page is its own short description, not the README: from
+# 0.12.1.post1, because TestPyPI's firewall refused the full README (a
+# bare 406; every part of it passed alone, so it scores the whole text).
+# PyPI resolves no relative link, so every link in it is absolute and
+# names the release's tag (v + the version above); tests/test_packaging.py
+# checks the tag equals the version, and docs/RELEASING.md (step 2) bumps
+# them together. Until the tag is pushed these links don't resolve.
 [tool.hatch.metadata.hooks.fancy-pypi-readme]
 content-type = "text/markdown"
 
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.fragments]]
-path = "README.md"
-
-# Every image and link points at the release's tag (v + the version above),
-# so a PyPI page shows the files of its own release, not whatever main holds
-# later. tests/test_packaging.py checks the tag equals the version; bump them
-# together (docs/RELEASING.md, step 2). Until the tag is pushed these URLs
-# don't resolve, so a local preview of the PyPI README before tagging shows
-# broken images.
-# PyPI doesn't draw Mermaid: link to the diagram on GitHub instead.
-[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
-pattern = '(?s)```mermaid\n.*?\n```'
-replacement = '*The diagram of how it works is in the [README on GitHub](https://github.com/dataloton/rapid-mmm/blob/v0.12.1/README.md#how-it-works).*'
-
-[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
-pattern = '!\[([^\]]*)\]\((?!https?://)([^)\s]+)\)'
-replacement = '![\1](https://raw.githubusercontent.com/dataloton/rapid-mmm/v0.12.1/\2)'
-
-[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
-pattern = '\]\(#([^)\s]+)\)'
-replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.1/README.md#\1)'
-
-[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
-pattern = '\]\((?!https?://|mailto:)([^)\s]+)\)'
-replacement = '](https://github.com/dataloton/rapid-mmm/blob/v0.12.1/\1)'
+path = "docs/pypi_description.md"
 
 # PyPI runs MathJax over the rendered page, so two dollar signs in one
-# paragraph become maths. The README writes every dollar as \$ (a dollar
-# on GitHub); Markdown turns \$ into a bare $, which MathJax would still
-# pair, so PyPI gets \\$: Markdown leaves \$ in the page and MathJax
-# shows it as a plain dollar.
+# paragraph become maths. A dollar is written as \$ (a dollar on GitHub);
+# Markdown turns \$ into a bare $, which MathJax would still pair, so PyPI
+# gets \\$: Markdown leaves \$ in the page and MathJax shows it as a plain
+# dollar.
 [[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
 pattern = '\\\$'
 replacement = '\\\\$'

@@ -70,17 +70,19 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   fails when the latest dated CHANGELOG heading and the three version
   fields differ (v0.11.0 was tagged at 0.10.1), and when `server.json`
   names another version.
-  In the same commit, set the tag in `pyproject.toml`'s README
-  substitutions to `v` + the new version: the PyPI page's images and
-  links point at the release's tag, and `tests/test_packaging.py` fails
-  when that tag and the version differ. The tag exists before PyPI shows
-  the page, because `publish.yml` builds only once the GitHub release is
-  published. Before tagging, those URLs don't resolve, so a local preview
-  of the PyPI README shows broken images; that is expected:
+  In the same commit, set the tag in every link in
+  `docs/pypi_description.md` (the PyPI page, not the README, since
+  0.12.1.post1) to `v` + the new version: the PyPI page's links point at
+  the release's tag, and `tests/test_packaging.py` fails when a link names
+  another tag. Update its "New in" list for the release too. The tag
+  exists before PyPI shows the page, because `publish.yml` builds only
+  once the GitHub release is published. Before tagging, those URLs don't
+  resolve; that is expected:
 
   ```powershell
   Select-String -Path pyproject.toml, src\rapid_mmm\__init__.py, CITATION.cff -Pattern '^(version|__version__)( =|:)'
   Select-String -Path server.json -Pattern '"version":'
+  Select-String -Path docs\pypi_description.md -Pattern 'rapid-mmm/(blob|tree)/[^/]+'
   Select-String -Path CHANGELOG.md -Pattern '^## \[' | Select-Object -First 2
   ```
 - [ ] `docs/LEARNINGS.md` has a line for every fix, root cause and
@@ -387,7 +389,8 @@ pushes, merges, tags or publishes. `$gh` is set as in section 5, and
    commit, or that release doesn't publish.
 8. [ ] **Publish to the official MCP Registry** once the version is on
    PyPI: the registry checks the PyPI package, whose description must
-   carry the README's `mcp-name` line. Install `mcp-publisher` once
+   carry the `mcp-name` line at the end of `docs/pypi_description.md`.
+   Install `mcp-publisher` once
    ([adoption checklist](design/adoption_checklist.md#3-official-mcp-registry),
    step 1), then from the repository root at the tag:
 
@@ -415,7 +418,7 @@ pushes, merges, tags or publishes. `$gh` is set as in section 5, and
    ```
 
    The lookup must list version X.Y.Z. "Registry validation failed for
-   package" means PyPI's README lacks the `mcp-name` line; "You do not
+   package" means PyPI's description lacks the `mcp-name` line; "You do not
    have permission" means the name doesn't start with the logged-in
    account's namespace.
 9. [ ] **After the release:** update anything outside the repo that

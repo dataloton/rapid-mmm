@@ -97,6 +97,12 @@ def test_tools_default_to_first_model_and_accept_model(monkeypatch):
         server.get_model_health(model="lightweight")
 
 
+def test_models_a_test_loaded_dont_reach_the_next_one():
+    """The test above leaves sample A in the server's cache; tests/conftest.py empties it."""
+    from rapid_mmm import server
+    assert server.get_models.cache_info().currsize == 0
+
+
 def test_single_model_answers_have_no_model_field(monkeypatch):
     from rapid_mmm import server
 

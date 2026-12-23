@@ -1218,7 +1218,9 @@ def fit(config: dict, model_dir: str | Path, base_dir: str | Path | None = None)
     model = build_model(data)
     stats: dict = {}
     arrays, diag = sample(model, spec["sampling"], stats)
+    from .export_common import forget_identity
     out.mkdir(parents=True, exist_ok=True)
+    forget_identity(out)
     np.savez_compressed(out / "posterior.npz", **arrays)
     np.savez_compressed(out / "sample_stats.npz", **stats)
     meta = {"engine": _engine(), "config": config,
@@ -2229,10 +2231,11 @@ def main_export(argv: list[str] | None = None) -> None:
     _common(p)
     args = p.parse_args(argv)
     require_extra("hb", "rapid-mmm-export-hb")      # before numpy loads
-    from .export_common import carry_forward, read_info, register_export, say
+    from .export_common import carry_forward, read_info, register_export, restored_on_failure, say
     previous = read_info(args.out)
-    _export(args.model, args)
-    say(carry_forward(args.out, previous, args.model)[1])
+    with restored_on_failure(args.out):
+        _export(args.model, args)
+        say(carry_forward(args.out, previous, args.model)[1])
     record_run(args.out, engine="hb", action="export")
     say(register_export(args.out))
     from .priors import record_trial

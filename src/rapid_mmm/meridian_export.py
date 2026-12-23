@@ -48,7 +48,9 @@ from .export_common import (  # noqa: F401  (re-exported for existing imports)
     parse_holdout,
     record_fit_identity,
     register_export,
+    restored_on_failure,
     say,
+    spend_range_fields,
     stamp_fingerprint,
     stamp_spend_range,
     carry_forward,
@@ -1378,17 +1380,20 @@ def main_export(argv: list[str] | None = None) -> None:
             why="a re-export must describe the data the saved model was fitted on.",
             next_step=("pass --config with the fit config the model was fitted from, pointing "
                        "at the same data file, or refit on the new data.")))
-    _export(load_model(args.model), args)
+    spend = spend_range_fields(config) if config else None     # read before anything is written
     # A model saved before v0.12 has no fit record; --config checked its data
     # against the replaced export's fingerprint, which is what that record
     # would have shown (with the config hash).
     old_fp = (previous or {}).get("data_fingerprint") or {}
     same_data = bool(new_fp and old_fp.get("sha256") and old_fp["sha256"] == new_fp["sha256"])
-    say(carry_forward(args.out, previous, args.model, same_data=same_data)[1])
-    if config:
-        if not (read_info(args.out) or {}).get("data_fingerprint"):
-            stamp_fingerprint(args.out, config["csv_path"])
-        stamp_spend_range(args.out, config)
+    mmm = load_model(args.model)
+    with restored_on_failure(args.out):
+        _export(mmm, args)
+        say(carry_forward(args.out, previous, args.model, same_data=same_data)[1])
+        if config:
+            if not (read_info(args.out) or {}).get("data_fingerprint"):
+                stamp_fingerprint(args.out, config["csv_path"])
+            stamp_spend_range(args.out, config, fields=spend)
     record_run(args.out, engine="meridian", action="export")
     say(register_export(args.out))
 

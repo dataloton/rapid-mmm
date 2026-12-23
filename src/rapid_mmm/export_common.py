@@ -3,14 +3,18 @@ modelling library, and the writer for the files the server reads."""
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import datetime
 import hashlib
 import json
 import math
+import os
+import time
 from pathlib import Path
 
 from .errors import InternalError, UserValueError
+from .number_columns import is_number
 from .textfiles import open_text, write_text
 
 DEFAULT_MULTIPLIERS = (0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
@@ -226,10 +230,10 @@ def spend_range(csv_path: str | Path, date_col: str, columns: dict[str, str],
     return out
 
 
-def stamp_spend_range(out_dir: str | Path, config: dict,
-                      base_dir: str | Path | None = None) -> None:
-    """Record the training weeks' weekly spend range in an export's
-    model_info.json (``spend_range``, and ``spend_range_geo`` per geo)."""
+def spend_range_fields(config: dict, base_dir: str | Path | None = None) -> dict:
+    """The model_info.json fields ``stamp_spend_range`` writes, read from the
+    config's data file. A re-export calls it before it overwrites anything,
+    so a data file that can't be read leaves the old export as it was."""
     date_col, columns = spend_columns(config)
     csv_path = Path(config["csv_path"])
     if base_dir is not None and not csv_path.is_absolute():
@@ -238,13 +242,22 @@ def stamp_spend_range(out_dir: str | Path, config: dict,
     exclude = holdout["dates"] if holdout and "dates" in holdout else []
     geo_col = config.get("geo_column") or (config.get("coord_to_columns") or {}).get("geo")
     rng = spend_range(csv_path, date_col, columns, geo_col, exclude)
-    info_path = Path(out_dir) / "model_info.json"
-    info = json.loads(info_path.read_text(encoding="utf-8"))
-    info["spend_range"] = rng["national"]
+    fields = {"spend_range": rng["national"]}
     if rng.get("geo"):
-        info["spend_range_geo"] = rng["geo"]
-    info["spend_range_weeks"] = ("training weeks only (holdout excluded)" if exclude
-                                 else "every week of the data")
+        fields["spend_range_geo"] = rng["geo"]
+    fields["spend_range_weeks"] = ("training weeks only (holdout excluded)" if exclude
+                                   else "every week of the data")
+    return fields
+
+
+def stamp_spend_range(out_dir: str | Path, config: dict, base_dir: str | Path | None = None,
+                      fields: dict | None = None) -> None:
+    """Record the training weeks' weekly spend range in an export's
+    model_info.json (``spend_range``, and ``spend_range_geo`` per geo).
+    ``fields``: what ``spend_range_fields`` already read, if it was called."""
+    fields = fields or spend_range_fields(config, base_dir)
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8")) | fields
     write_text(info_path, json.dumps(info, indent=2) + "\n")
 
 
@@ -341,6 +354,14 @@ def identity_path(model: str | Path) -> Path:
     (PyMC-Marketing, Meridian)."""
     m = Path(model)
     return m / FIT_IDENTITY if m.is_dir() else m.with_name(m.name + "." + FIT_IDENTITY)
+
+
+def forget_identity(model_dir: str | Path) -> None:
+    """Remove a model folder's fit record just before a new fit replaces the
+    model in it. If that fit's export then fails, the old record would pass
+    the new model off as the old fit, and a re-export would give it the old
+    fit's calibration. ``record_fit_identity`` writes the new one."""
+    _unless_busy(lambda: (Path(model_dir) / FIT_IDENTITY).unlink(missing_ok=True))
 
 
 def read_identity(model: str | Path) -> dict | None:
@@ -543,6 +564,51 @@ OPTIONAL_FILES = ("holdout_predictions.csv", "response_curve_draws.csv", "intera
                   "prior_check.json")
 
 
+@contextlib.contextmanager
+def restored_on_failure(out_dir: str | Path):
+    """Put an export folder's files back as they were if the block raises
+    (a table open in Excel, Ctrl-C), so a failed export never leaves one
+    model's tables under another's model_info.json. A re-export holds it
+    until ``carry_forward`` has run: a retry compares the model_info.json in
+    the folder with the saved model, and only the old one has the fit's record."""
+    out = Path(out_dir)
+    names = ("model_info.json", "channel_summary.csv", "response_curves.csv", *OPTIONAL_FILES)
+    before = {n: (out / n).read_bytes() for n in names if (out / n).is_file()}
+    try:
+        yield
+    except BaseException:
+        stuck = []
+        for name in names:                     # model_info.json first: it is what a retry compares
+            path, tmp = out / name, out / (name + ".part")
+            try:
+                if name not in before:
+                    _unless_busy(lambda path=path: path.unlink(missing_ok=True))
+                elif not path.is_file() or path.read_bytes() != before[name]:
+                    tmp.write_bytes(before[name])
+                    _unless_busy(lambda tmp=tmp, path=path: os.replace(tmp, path))
+            except OSError:
+                saved = name in before and tmp.is_file() and tmp.stat().st_size == len(before[name])
+                stuck.append(f"{name} (its old contents are in {tmp.name}: rename it back)" if saved else
+                             f"{name} (its old contents are lost)" if name in before else
+                             f"{name} (new: delete it)")
+        if stuck:
+            with contextlib.suppress(OSError, ValueError):     # a closed pipe mustn't hide the error itself
+                print("Note: the export failed, and these files in its folder couldn't be put back as they "
+                      f"were: {'; '.join(stuck)}. Put them right before you export into it again.")
+        raise
+
+
+def _unless_busy(change) -> None:
+    """Run one file change, trying again for about a second when Windows
+    refuses it: a virus scanner or a sync client can hold a new file briefly."""
+    for _ in range(5):
+        try:
+            return change()
+        except PermissionError:
+            time.sleep(0.2)
+    change()
+
+
 def write_export(export: dict, out_dir: str | Path,
                  interactions: str | Path | None = None) -> Path:
     """Write the files the MCP server reads into ``out_dir``.
@@ -550,8 +616,26 @@ def write_export(export: dict, out_dir: str | Path,
     Rows may carry a ``geo``: a geo-level model writes its national rows
     (no geo) and one set per geo in the same files, with a ``geo`` column
     that is empty on the national rows.
+
+    ``interactions`` is read before anything is written, and a failure after
+    that puts the folder's files back as they were (``restored_on_failure``).
     """
-    out = Path(out_dir)
+    info = dict(export["model_info"])
+    supplied = None
+    if interactions and not export.get("interactions"):
+        # Meridian, PyMC-Marketing and Robyn don't estimate interactions; a
+        # lift file from elsewhere (an experiment, another model) is copied in.
+        supplied = _read_interactions(Path(interactions))
+        info["baseline_outcome"] = info["baseline_outcome"] - sum(float(r["lift"]) for r in supplied)
+        info["notes"] = {**(info.get("notes") or {}), "interactions": (
+            "Interaction lift supplied separately; not estimated by the model. "
+            "Baseline reduced by the same amount so totals still add up.")}
+    with restored_on_failure(out_dir):
+        return _write_files(export, info, supplied, Path(out_dir), interactions)
+
+
+def _write_files(export: dict, info: dict, supplied: list[dict] | None, out: Path,
+                 interactions: str | Path | None) -> Path:
     out.mkdir(parents=True, exist_ok=True)
     # v0.12: an optional file this export doesn't write must not survive
     # from the export it replaces, or MMMResults.load reads another fit's data.
@@ -559,7 +643,6 @@ def write_export(export: dict, out_dir: str | Path,
     for name in OPTIONAL_FILES:
         if (out / name).resolve() != keep:
             (out / name).unlink(missing_ok=True)
-    write_text(out / "model_info.json", json.dumps(export["model_info"], indent=2) + "\n")
     summary_cols = ["channel", "spend", "incremental_outcome", "roi", "mroi"]
     if any("switch_off_roi" in r for r in export["channel_summary"]):
         summary_cols += SWITCH_OFF_COLUMNS
@@ -584,12 +667,8 @@ def write_export(export: dict, out_dir: str | Path,
         if export.get("interaction_draws"):
             _write_rows(out / "interaction_draws.csv",
                         ["channel_a", "channel_b", "draw", "lift"], export["interaction_draws"])
-    elif interactions:
-        # Meridian and PyMC-Marketing are additive and don't estimate
-        # interactions; a lift file from elsewhere (an experiment, another
-        # model) is copied in.
-        _copy_interactions(Path(interactions), out / "interactions.csv")
-        _adjust_baseline_for_interactions(out)
+    elif supplied is not None:
+        _write_rows(out / "interactions.csv", [*INTERACTION_COLUMNS, "source"], supplied)
     if export.get("creative_summary"):
         _write_rows(out / "creative_summary.csv", [
             "creative", "channel", "spend", "incremental_outcome", "roi", "relative_effect",
@@ -599,28 +678,35 @@ def write_export(export: dict, out_dir: str | Path,
         _write_rows(out / "creative_attributes_effects.csv", [
             "attribute", "level", "reference", "effect", "effect_low", "effect_high",
             "probability_above_1"], export["creative_attribute_effects"])
+    write_text(out / "model_info.json", json.dumps(info, indent=2) + "\n")
     return out
 
 
-def _copy_interactions(src: Path, dest: Path) -> None:
-    """Copy a supplied interactions file, marking each row's source as input."""
+INTERACTION_COLUMNS = ("channel_a", "channel_b", "lift")
+
+
+def _read_interactions(src: Path) -> list[dict]:
+    """A supplied interactions file's rows, each one's source marked as
+    input, or the reason it can't be used."""
     with src.open(newline="", encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
-    for r in rows:
+        reader = csv.DictReader(f)
+        rows = [(reader.line_num, r) for r in reader]          # blank lines are skipped, but counted
+        header = reader.fieldnames or []
+    missing = [c for c in INTERACTION_COLUMNS if c not in header]
+    if missing:
+        raise UserValueError(
+            what=f"{src} has no column {', '.join(missing)}; no export was written.",
+            why="an interactions file needs the columns channel_a, channel_b and lift.",
+            next_step="add the missing column, with those names in the first row, then run this again.")
+    for n, r in rows:
+        if not (str(r["lift"] or "").strip() and is_number(r["lift"]) and math.isfinite(float(r["lift"]))):
+            raise UserValueError(
+                what=(f"{src}: the lift column's value in row {n} (counting the header as row 1) isn't a "
+                      f"plain number: \"{r['lift'] or ''}\"; no export was written."),
+                why="each pair's lift is taken off the baseline, so it must be a number.",
+                next_step="write it like 1234.50 (no thousands separators or symbols), then run this again.")
         r["source"] = r.get("source") or "input"
-    _write_rows(dest, ["channel_a", "channel_b", "lift", "source"], rows)
-
-
-def _adjust_baseline_for_interactions(out: Path) -> None:
-    info_path = out / "model_info.json"
-    info = json.loads(info_path.read_text(encoding="utf-8"))
-    with (out / "interactions.csv").open(newline="", encoding="utf-8") as f:
-        lift = sum(float(r["lift"]) for r in csv.DictReader(f))
-    info["baseline_outcome"] = info["baseline_outcome"] - lift
-    info.setdefault("notes", {})["interactions"] = (
-        "Interaction lift supplied separately; not estimated by the model. "
-        "Baseline reduced by the same amount so totals still add up.")
-    write_text(info_path, json.dumps(info, indent=2) + "\n")
+    return [r for _, r in rows]
 
 
 OPTIONAL = {"geo", "source", "flags", "estimated_from", "switch_off_outcome",

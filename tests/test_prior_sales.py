@@ -339,11 +339,11 @@ def test_a_reexport_without_config_keeps_only_the_same_fits_check(tmp_path, monk
         assert "prior_check.json not written" in said and "The one in this folder is removed" in said
 
 
-@pytest.mark.parametrize("fails_in", ["_export", "write_prior_check"])
+@pytest.mark.parametrize("fails_in", ["_export", "_save_prior_check"])
 def test_a_reexport_that_fails_part_way_leaves_the_fits_own_check(tmp_path, monkeypatch, fails_in):
-    """write_export has cleared the file by then (a mistyped --interactions
-    path, --config run from the wrong folder), and only the fit could write
-    its record again: the retry must still find it."""
+    """write_export has cleared the file by then (a table open in Excel,
+    Ctrl-C), and only the fit could write its record again: the retry must
+    still find it."""
     from rapid_mmm import pymc_export as px
     monkeypatch.setenv("MMM_RUNS", "off")
     export = tmp_path / "pymc"
@@ -363,8 +363,9 @@ def test_a_reexport_that_fails_part_way_leaves_the_fits_own_check(tmp_path, monk
             broken()
     monkeypatch.setattr(px, "load_model", lambda path: None)
     monkeypatch.setattr(px, "_export", exports)
-    monkeypatch.setattr(px, "write_prior_check", broken)
-    config = ["--config", str(F / "configs" / "pymc.json")] if fails_in == "write_prior_check" else []
+    monkeypatch.setattr(px, "prior_check_report", lambda config: {})
+    monkeypatch.setattr(px, "_save_prior_check", broken)
+    config = ["--config", str(F / "configs" / "pymc.json")] if fails_in == "_save_prior_check" else []
     with pytest.raises(FileNotFoundError):
         px.main_export([*config, "--model", str(tmp_path / "m.nc"), "--out", str(export)])
     assert check.read_text(encoding="utf-8") == old
@@ -408,8 +409,8 @@ def test_every_command_records_the_trial_last(tmp_path, monkeypatch, engine, com
     else:
         monkeypatch.setattr(mod, "_read_frame", lambda config: ("the fit's data", "channels"))
         monkeypatch.setattr(mod, "prior_sales", lambda df, config, channels: df)
-        for name in ("load_model", "write_prior_check", "stamp", "stamp_fingerprint", "stamp_spend_range",
-                     "save_model", "record_fit_identity"):
+        for name in ("load_model", "write_prior_check", "prior_check_report", "stamp", "stamp_fingerprint",
+                     "stamp_spend_range", "save_model", "record_fit_identity"):
             monkeypatch.setattr(mod, name, note(name))
         monkeypatch.setattr(mod, "register_export", note("register_export", ""))
     config = ["--config", str(F / "configs" / f"{engine}.json")] if (engine, command) != ("hb", "export") else []

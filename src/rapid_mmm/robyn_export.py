@@ -465,9 +465,11 @@ ERROR_HINTS = {
 
 
 def run_robyn(job: dict, rscript: str | None = None, timeout: float | None = None) -> dict:
+    from .export_common import forget_identity
     exe = find_rscript(rscript)
     model_dir = Path(job["model_dir"])
     job_path = model_dir / "job.json"
+    forget_identity(model_dir)             # from here on, the run writes over the saved model
     write_text(job_path, json.dumps(job, indent=2))
     proc = subprocess.run([exe, str(R_SCRIPT), str(job_path)], capture_output=True,
                           text=True, encoding="utf-8", errors="replace", timeout=timeout)
@@ -867,11 +869,12 @@ def main_export(argv: list[str] | None = None) -> None:
     _common_args(p)
     args = p.parse_args(argv)
     raw, job, extras = load_saved(args.model)
-    from .export_common import carry_forward, read_info
+    from .export_common import carry_forward, read_info, restored_on_failure
     previous = read_info(args.out)
-    _write(raw, job, extras, args)
-    say(carry_forward(args.out, previous, args.model)[1])
-    stamp_carryover(args.out, robyn_carryover(args.model, extras["channel_names"]))
+    with restored_on_failure(args.out):
+        _write(raw, job, extras, args)
+        say(carry_forward(args.out, previous, args.model)[1])
+        stamp_carryover(args.out, robyn_carryover(args.model, extras["channel_names"]))
     record_run(args.out, engine="robyn", action="export")
     say(register_export(args.out))
 

@@ -299,3 +299,34 @@ describes the case ("an awareness measure that builds over months"). A
 test runs the check on business C and fails on any other business named.
 
 Tests: `tests/test_diagnose.py` (four tests at its end).
+
+## A hash of a figure doesn't hide it
+
+*2026-12-23, v0.12.2.* Exports should say which weeks of the data have
+changed since a fit without holding any weekly figure. A plain SHA-256 of
+each figure would look safe and isn't: spend has two decimals and a
+likely range, so anyone with the export can hash every amount in it until
+one matches. With one national region that is a few million tries.
+
+- **Key the hash.** `data_profile.json` uses HMAC-SHA256 with 32 random
+  bytes kept in the user folder. Without them a guess can't be tested.
+- **Hash the week and the channel with the figure.** Otherwise every week
+  a channel was off has the same fingerprint, and the export shows its
+  flighting.
+- **Hash the number, not the text** (`0.00` is `0`), and give an empty
+  cell a mark of its own.
+- **Pin the hashed text in a test, built by hand.** A later version has to
+  work out the same fingerprints from new data. A tidy-up of the format
+  would make every week look changed, and a test that calls the code on
+  both sides wouldn't notice.
+- **Put the weeks, regions and columns inside the hashed text.** New weeks
+  always change the one fingerprint over all other columns, so new data
+  has to be cut to the old profile's weeks and regions before it is hashed
+  again.
+- **Read the file before the fit, not after.** Every engine takes the
+  export's own fingerprint after the sampling. My first check compared
+  the file with that, both read after the fit, so a file rewritten during
+  a long fit agreed with itself. The test had written the mismatch by
+  hand and passed; it now changes the file inside each engine's fit.
+
+Tests: `tests/test_data_changes.py`.

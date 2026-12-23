@@ -111,6 +111,8 @@ def _cap_level(reason: str) -> str | None:
 
 
 def check(name: str, fresh: dict, committed: dict) -> None:
+    # 0.12.2: graded_at is when grading ran, not what it found.
+    fresh, committed = ({k: v for k, v in g.items() if k != "graded_at"} for g in (fresh, committed))
     # No grade changes.
     for m, mv in committed["models"].items():
         for ch, c in mv["channels"].items():

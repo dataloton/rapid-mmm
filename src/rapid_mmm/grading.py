@@ -19,6 +19,7 @@ import json
 import math
 import os
 import re
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Mapping
 
@@ -1202,6 +1203,11 @@ def models_from_exports(exports: list[str], configs: list[str],
     return models
 
 
+def utc_now() -> str:
+    """The date and time in UTC, to the second: 2026-12-22T21:14:05Z."""
+    return datetime.now(timezone.utc).strftime(grades.GRADED_AT)
+
+
 def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], out_dir: str | Path, *,
                  root: str | Path | None = None, dataset_label: str | None = None,
                  experiments: str | Path | None = None, exclude: Mapping | None = None) -> tuple[dict, str]:
@@ -1209,8 +1215,10 @@ def write_grades(diagnosis_config: str | Path, models: Mapping[str, Mapping], ou
     return (the grades as written, the summary). The summary is
     ``grades.summary_markdown`` of the file's own text, so the file, the
     summary and the tool's answer can't disagree. Paths are written relative
-    to ``root`` when inside it."""
+    to ``root`` when inside it. ``graded_at`` says when it ran (0.12.2); no
+    rule reads it."""
     res = grade_dataset(diagnosis_config, models, experiments=experiments, exclude=exclude)
+    res["graded_at"] = utc_now()
     res["dataset"] = dataset_label or _label(Path(diagnosis_config).parent.parent, root)
     for m in res["models"].values():
         m["export"] = _label(m["export"], root)
@@ -1293,6 +1301,7 @@ def grade_models(dataset: str | None = None, exports: list[str] | None = None,
     planned = written["not_assessed"].get("planned_tests")
     four = ("questions", "grade_words", "next_step", "buying", "excluded", "original")
     return {"summary": summary,
+            "graded_at": written["graded_at"],
             **({"not_graded_yet": planned} if planned else {}),
             "where_to_start": written["raise_ranking"],
             "headline": {c: {"roi_grade": h.get("roi_grade"), "curve_grade": h.get("curve_grade"),

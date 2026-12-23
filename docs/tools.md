@@ -782,6 +782,9 @@ file:** grades must be computable for a real client.
 - the summary: the same text as `grades_summary.md`, made by one
   function from the file's own data, so the answer, the file and the
   summary can't disagree;
+- `graded_at`: when grading ran, in UTC to the second
+  (`2026-12-22T21:14:05Z`), also in both files. No grade depends on it. A
+  `grades.json` from before 0.12.2 has none, and its summary gives no date;
 - `where_to_start`: channels by spend share, each with the step to start
   with (`action`, the headline's `next_step`) and the other steps it
   takes to raise the grade (`also_needed`), all from the weakest answers'

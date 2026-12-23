@@ -1329,7 +1329,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Recovery on the user's own data (0.13)** may cap question 2 ("Can the data separate this channel?") at C, for "Can't tell" and "Not recovered", if its acceptance test passes (cases 1 and 2 in the [design](design/recovery_on_own_data.md#acceptance-test)). If the test fails, it caps nothing. A pass never raises an answer.
 - **The fingerprint secret** is copied by hand across machines ([design](design/data_changes_since_last_fit.md#the-secret)). It travels apart from the exports, since whoever has both can test guesses. Rejected: building anything to share or sync it.
 - **Still open:** the choices marked **Decision** in the recovery, data-changes and [rolling holdouts](design/rolling_holdouts.md) designs.
-- **Where:** the designs only; recovery and the fingerprints aren't built yet.
+- **Where:** recovery is a design only. The fingerprints are built: see "Exports hold keyed fingerprints of the data, not figures" below.
 
 ### Can the priors produce sales like yours? The rule, fixed before any result (2026-12-23)
 - **Decision:** 2026-12-23: every hb and PyMC-Marketing export also simulates sales histories from its priors and compares them with the observed one. I wrote this rule down before scoring any business with it, and it doesn't change after a result.
@@ -1372,6 +1372,14 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Not shipped:** `meridian_weekly.csv` is rebuilt from `weekly.csv` (its derivation note), not committed or packaged, so `check` on `meridian_before.json` still says the file isn't there, now naming the folder it belongs in.
 - **Rejected:** making every engine read a relative path from the config's folder in this change. That is the "one reading of `csv_path` for all four engines" follow-up in "`rapid-mmm init` writes configs only" above, moved from v0.12.1. It waits until the re-export PR (`v0.12.2-reexport-inputs`) is merged, since that PR changes the same exporters.
 - **Where:** the three configs, `scripts/numpyro_timing.py`, `cli/common.missing_csv` (prints the path without `..`); tests `tests/test_cli_wrappers.py` (`test_check_reads_business_cs_bundled_configs_from_an_installed_package`).
+
+### Exports hold keyed fingerprints of the data, not figures (2026-12-23)
+- **Decision:** 2026-12-22: every fit records its data in `data_profile.json` as fingerprints only: per week and channel for spend, per week for the outcome, and one for all other columns. They are HMAC-SHA256 (Krawczyk, Bellare and Canetti 1997; RFC 2104) with a 32-byte secret kept in the user folder, for every dataset. `grades.json` records `graded_at`. 2026-12-23: the secret is copied by hand between computers; the docs say how, and nothing in rapid-mmm moves it.
+- **Why:** a later version should say which weeks changed since a fit, and that can't be recovered from the one hash of the file. A plain hash of one number can be guessed by trying likely amounts, most easily with one national region.
+- **Rejected:** weekly totals in exports, which are client figures; 4-week blocks for data with one region, which lose the week; replacing a damaged secret, which older profiles need.
+- **Choices made in implementing it (mine):** a fit whose file changed while it ran gets no profile, since the profile would describe other data than the export; a re-export keeps the profile only from the same fit; fingerprints are cut to 128 bits, which RFC 2104 allows; a channel spread over several columns is fingerprinted column by column, so a move between them shows.
+- **Not built:** the comparison itself, for 0.13 ([design](design/data_changes_since_last_fit.md)).
+- **Where:** `rapid_mmm.data_changes`, `export_common.same_fit_file`, `export_common.carry_forward`, `grading.write_grades`, `grades.graded_at_text`. Tests: `tests/test_data_changes.py`, `tests/test_grade_models.py`.
 
 ## Open (no decision yet)
 

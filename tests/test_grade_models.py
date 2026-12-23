@@ -6,6 +6,7 @@ import json
 import pathlib
 import re
 import shutil
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -89,6 +90,39 @@ def test_the_tool_the_file_and_the_summary_agree(run_without_truth):
     assert out["summary"] == text == summary_markdown(written)
     assert out["where_to_start"] == written["raise_ranking"]
     assert "## Where to start" in out["summary"]
+
+
+def test_the_file_the_summary_and_the_answer_say_when_grading_ran(run_without_truth):
+    """0.12.2: UTC, to the second."""
+    out, dataset, _ = run_without_truth
+    written = json.loads((dataset / OUT / "grades.json").read_text(encoding="utf-8"))
+    at = datetime.strptime(written["graded_at"], "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc)
+    assert abs((datetime.now(timezone.utc) - at).total_seconds()) < 3600
+    assert out["graded_at"] == written["graded_at"]
+    assert f"Graded {at:%Y-%m-%d %H:%M:%S} UTC." in out["summary"].splitlines()
+
+
+def test_grading_twice_differs_only_in_when_it_ran(tmp_path, monkeypatch):
+    f = ROOT / "data" / "business_f"
+    cfg, models = grading.load_manifest(f)
+    files = []
+    for when in ("2026-12-22T21:14:05Z", "2027-01-05T08:00:00Z"):
+        monkeypatch.setattr(grading, "utc_now", lambda when=when: when)
+        grading.write_grades(cfg, models, tmp_path, root=f)
+        files.append((tmp_path / "grades.json").read_text(encoding="utf-8"))
+        assert json.loads(files[-1])["graded_at"] == when
+    assert files[0] != files[1]
+    assert files[0].replace("2026-12-22T21:14:05Z", "2027-01-05T08:00:00Z") == files[1]
+
+
+@pytest.mark.parametrize("when", [None, "", "last week", 5])
+def test_grades_without_a_usable_date_read_without_one(when):
+    """Every grades.json written before 0.12.2. No date is made up."""
+    old = json.loads((D / "grades.json").read_text(encoding="utf-8"))
+    old.pop("graded_at", None)                                     # a regrade adds it
+    before = summary_markdown(old)
+    assert not [line for line in before.splitlines() if line.startswith("Graded ")]
+    assert summary_markdown(old | {"graded_at": when}) == before
 
 
 def test_no_absolute_local_path_in_the_answer_or_the_files(run_without_truth):

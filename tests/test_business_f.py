@@ -49,8 +49,9 @@ def test_every_data_check_passes():
 
 def test_the_committed_grades_are_a_fresh_grading():
     committed = json.loads((F / "grades.json").read_text(encoding="utf-8"))
+    committed.pop("graded_at", None)               # when it ran, not what it found (a regrade adds it, 0.12.2)
     cfg, models = grading.load_manifest(F)
-    fresh = json.loads(json.dumps(grading.grade_dataset(cfg, models), default=float))
+    fresh =json.loads(json.dumps(grading.grade_dataset(cfg, models), default=float))
     fresh["dataset"] = committed["dataset"]
     for m, v in fresh["models"].items():
         v["export"] = committed["models"][m]["export"]

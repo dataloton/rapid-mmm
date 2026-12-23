@@ -260,6 +260,31 @@ def test_the_business_f_driver_writes_the_file_before_it_exports(tmp_path, monke
     assert final["model_sha256"] == seen["model_sha256"] == hashlib.sha256(b"this fit\r\n").hexdigest()
 
 
+def test_the_business_f_driver_writes_and_keeps_the_data_profile(tmp_path, monkeypatch, driver):
+    """It runs the fit command's steps itself, so a step added there is easy
+    to miss here (0.12.2: data_profile.json)."""
+    done = []
+    monkeypatch.setattr(mx, "record_fit_identity", lambda *a: done.append("identity"))
+    monkeypatch.setattr(mx, "fit", lambda config: done.append("fit"))
+    monkeypatch.setattr(mx, "read_data", lambda config: (done.append("read"), b"the data")[1])
+    monkeypatch.setattr(mx, "write_profile", lambda out, config, raw: done.append((Path(out), raw)))
+    run = Namespace(label="trial", leaky=False, knots=None, export_only=None, target_accept=None, tune=None,
+                    seasonal_controls=None)
+    out = tmp_path / "trial"
+    assert driver.run(run) == 0
+    assert done == ["read", "fit", "identity", (out, b"the data")]
+
+    run.export_only = str(out / "model.binpb")
+    ident = {"config_sha256": "a", "data_fingerprint": {"sha256": "b"}}
+    (out / "model.binpb.fit_identity.json").write_text(json.dumps(ident), encoding="utf-8")
+    mine = json.dumps({"fit_identity": ident})
+    (out / "data_profile.json").write_text(mine, encoding="utf-8")
+    monkeypatch.setattr(mx, "_export", lambda *a, **k: (out / "data_profile.json").unlink())   # as write_export does
+    kept = []
+    monkeypatch.setattr(mx, "carry_forward", lambda *a, **k: (kept.append(k["profile"]), ([], ""))[1])
+    assert driver.run(run) == 0 and kept == [mine]
+
+
 @pytest.mark.parametrize("case", ["another model", "a file with no model recorded"])
 def test_a_re_export_of_a_model_the_file_isnt_about_is_refused(tmp_path, monkeypatch, driver, case):
     """The driver patches the scaling before it loads a model, so on a

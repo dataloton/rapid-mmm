@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 import random
 import re
+from datetime import datetime
 from typing import Iterable, Mapping, Sequence
 
 from .errors import InternalError
@@ -963,11 +964,24 @@ def questions_markdown(g: Mapping) -> list[str]:
     return lines
 
 
+GRADED_AT = "%Y-%m-%dT%H:%M:%SZ"          # grades.json's graded_at, in UTC
+
+
+def graded_at_text(g: Mapping) -> str:
+    """When grading ran, or "" for a grades.json that doesn't say (written
+    before 0.12.2): no date is made up."""
+    try:
+        return f"Graded {datetime.strptime(g.get('graded_at'), GRADED_AT):%Y-%m-%d %H:%M:%S} UTC."
+    except (TypeError, ValueError):
+        return ""
+
+
 def summary_markdown(g: Mapping) -> str:
     """The plain-language summary of a grades.json, built only from its
     data: grades_summary.md is this text, and the grades tool returns it."""
     head = g.get("headline") or {}
-    lines = [f"# Evidence grades: {g.get('dataset', '')}", "",
+    when = graded_at_text(g)
+    lines = [f"# Evidence grades: {g.get('dataset', '')}", "", *([when, ""] if when else []),
              f"Rules: {g.get('rules', '')}. Grades never read the truth.", ""]
     if g.get("data_blocked"):
         lines += ["## The data check blocks", "",

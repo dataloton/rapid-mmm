@@ -13,6 +13,10 @@
       "type": "string",
       "description": "The grades as a Markdown report."
     },
+    "graded_at": {
+      "type": "string",
+      "description": "When grading ran, in UTC (2026-12-22T21:14:05Z). No grade depends on it."
+    },
     "not_graded_yet": {
       "type": "string",
       "description": "Registered tests with no result yet (planned, not analysed), named and left out of the grades."
@@ -291,6 +295,7 @@
   },
   "required": [
     "summary",
+    "graded_at",
     "where_to_start",
     "headline",
     "buying_limits",

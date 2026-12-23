@@ -258,7 +258,9 @@ pip install -e ".[meridian]"
 [`examples/fit_config.example.json`](../examples/fit_config.example.json) shows
 the shape. Column mappings are passed straight to Meridian's
 `CsvDataLoader`, `model_spec` to `ModelSpec` and `sampling` to the prior and
-posterior samplers.
+posterior samplers. If a fit has divergences, raise `sampling`'s
+`target_accept` (Meridian's own default is 0.85; try 0.95) and `n_adapt`
+(500; try 1,000). The fit gets slower.
 
 ```powershell
 rapid-mmm-fit --config fit_config.json --out results --currency CAD
@@ -682,6 +684,10 @@ test split) as the holdout: `holdout_window` is those weeks and
 `configured_holdout` the full window. Against the benchmark, the benchmark
 is rescored on the same weeks. Robyn's and Meridian's holdouts are also
 labelled not clean (`holdout_leak`); see [Holdout leakage](validation.md#holdout-leakage).
+A Meridian fit with train-only KPI scaling, whose record (`train_only_scaling.json`,
+beside the export) passed its checks and matches the model, says so
+(`kpi_scaling_train_only`). It is still labelled not clean, because Meridian's
+total-KPI prior inputs use every week.
 
 All three are verified against real fits: `pytest -m pymc`, `pytest -m robyn`
 and `pytest -m meridian` (Meridian 2.2.2) check each exporter's file. The

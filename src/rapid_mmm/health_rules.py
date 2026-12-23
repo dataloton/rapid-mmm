@@ -33,6 +33,16 @@ STANDARD = (f"R-hat <= {RHAT_PASS} pass, <= {RHAT_REVIEW} review, above fail; di
             f"bulk ESS >= {ESS_PASS} pass, >= {ESS_REVIEW} review, below fail.")
 
 
+def holdout_label(health: dict) -> str | None:
+    """The export's ``holdout_leak`` as compare and grading print it. The
+    train-only sentence says what was fixed and reads as good news on its
+    own, so the verdict goes before it; every other label already says it."""
+    leak = health.get("holdout_leak")
+    if leak and health.get("kpi_scaling_train_only") is True:
+        return f"Not a clean holdout. {leak}"
+    return leak
+
+
 def rhat_summary(arrays: dict) -> dict:
     """The largest R-hat over sampled parameters, element by element, from
     ``{name: array with chain and draw as its first two axes}``. Shared by

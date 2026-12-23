@@ -179,6 +179,23 @@ def test_a_labelled_holdout_is_assessed_with_its_label(tmp_path):
     c = check(export_with_holdout(tmp_path, [100.0] * 13, [95.0] * 13, [106.0] * 13,
                                   leak="the KPI scaling includes the held-out weeks"))
     assert c["level"] == "pass" and "labelled holdout: the KPI scaling" in c["reason"]
+    assert "Not a clean holdout" not in c["reason"]          # added only to the train-only sentence
+
+
+def test_a_train_only_fit_is_graded_as_not_a_clean_holdout(tmp_path):
+    """The train-only sentence reads as good news on its own, so grading puts
+    the verdict before it, as compare_models does."""
+    from rapid_mmm import meridian_export as mx
+
+    p = export_with_holdout(tmp_path, [100.0] * 13, [95.0] * 13, [106.0] * 13, leak=mx.TRAIN_ONLY_HOLDOUT)
+    info = json.loads((p / "model_info.json").read_text(encoding="utf-8"))
+    info["health"]["kpi_scaling_train_only"] = True
+    (p / "model_info.json").write_text(json.dumps(info), encoding="utf-8")
+    c = check(p)
+    says = ("Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. "
+            "Meridian's total-KPI prior inputs still use every week.")
+    assert c["level"] == "pass" and c["reason"].endswith(f"(labelled holdout: {says})"), c["reason"]
+    assert c["labelled"] == says
 
 
 def test_a_backtest_must_be_a_refit_of_the_graded_export(tmp_path):

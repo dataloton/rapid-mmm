@@ -77,7 +77,9 @@ are clean. Robyn and Meridian leak inside the engines themselves (Robyn's
 Prophet terms and penalty range, Meridian's KPI scaling use every week),
 so their holdout figures are labelled "not a clean holdout" wherever they
 appear, and Robyn's are reported on its test weeks only; strict xfail
-tests fail once an engine stops leaking. Details in
+tests fail once an engine stops leaking. A Meridian fit with train-only KPI
+scaling says so, and still isn't called clean, because Meridian's
+total-KPI prior inputs use every week. Details in
 [`learnings/holdout-leakage.md`](learnings/holdout-leakage.md).
 
 ## Parameter recovery

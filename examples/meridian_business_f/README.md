@@ -1,10 +1,11 @@
 # Meridian 2.2 and 2.3 on business F (Colab)
 
-**Experimental: this notebook hasn't been run end to end yet. Results and fixes will follow in 0.12.2.**
+**Experimental: the first full Colab run finished, but its fits fail the health check and aren't
+committed ([below](#first-colab-run-2026-12-22)).**
 
 For 0.12.2. [`meridian_business_f.ipynb`](meridian_business_f.ipynb) fits Google Meridian on
 business F twice, with Meridian 2.2.2 and with the latest 2.3. It exports each fit with
-rapid-mmm's Meridian exporter (`rapid_mmm.meridian_export`, unchanged), so Meridian can sit
+rapid-mmm's Meridian exporter (`rapid_mmm.meridian_export`), so Meridian can sit
 beside hb and PyMC-Marketing on the default sample. Meridian needs a CPU with AVX2, which
 this laptop lacks, so the fits run on Colab. A default run is 2 fits.
 
@@ -63,8 +64,10 @@ it checks that:
 5. the weeks the fix treats as held out are the weeks Meridian's own holdout masks.
 
 A failed check stops that fit before sampling. The results go in `train_only_scaling.json`
-beside the export. The exporter isn't changed, so the export still carries the "Not a clean
-holdout" line. Whether a fixed fit drops it is a decision for the exporter.
+beside the export, before the export is made. The exporter reads it: when every check passed
+and the model's own scaling is the training weeks' numbers in the file, the export says
+"Train-only KPI scaling applied" and that Meridian's total-KPI prior inputs still use every
+week (so `holdout_clean` stays false). Otherwise it keeps the "Not a clean holdout" line.
 
 Only the KPI's scaling is fixed. Meridian still scales media and controls over all 156 weeks,
 where hb and PyMC-Marketing scale on the training weeks. That uses no held-out revenue. On
@@ -74,7 +77,9 @@ training weeks', and its mean 0.04% below.
 A model must be re-exported with the scaling it was fitted with, for example:
 `python examples/meridian_business_f/fit_meridian_f.py --label meridian_fit --export-only data/business_f/meridian_fit/model.binpb`
 (add `--leaky` for a leaky fit). The driver refuses a mismatch, because Meridian rebuilds the
-transformer from the data when it loads a model.
+transformer from the data when it loads a model. It also refuses a model that isn't the one
+`train_only_scaling.json` records (`model_sha256`), including when the file records none. Keep
+that file with the model: without it, a re-export is labelled "Not a clean holdout".
 
 ## Flags (settings cell, both off)
 
@@ -87,7 +92,29 @@ transformer from the data when it loads a model.
   `KNOTS_26_ON` changes the version), to see whether channel ROIs depend
   on the knot count.
 
-## Run time (rough, not timed on Colab)
+## Sampler settings (settings cell)
+
+`TARGET_ACCEPT` and `TUNE` are `None` by default, which keeps Meridian's target acceptance rate
+(0.85) and the config's 500 adaptation draws per chain. They apply to every fit in the run. Raise
+them if a fit has divergences. Try 0.95 and 1,000; each makes the fit slower. `fit_meridian_f.py`
+takes them as `--target-accept` and `--tune`. `train_only_scaling.json` records the settings used
+under `sampling`.
+
+## First Colab run (2026-12-22)
+
+On a CPU runtime with the default settings, each fit took about 8 minutes, export included.
+Meridian 2.2.2 and 2.3.0 gave the same numbers to every digit.
+
+- **Health: FAIL**, from Meridian's posterior predictive check (p-value 0.00). Divergences (26,
+  0.7% of draws) and effective sample size (319) are at REVIEW, and R-hat (1.008) passes.
+- **Holdout:** R² 0.44 and WMAPE 7.5%, against 1.3–1.4% for hb and PyMC-Marketing. Meridian
+  under-predicts all 12 held-out weeks, and its baseline is flat across them.
+
+`TARGET_ACCEPT` and `TUNE` are for the divergences. I don't expect them to fix the posterior
+predictive check or the holdout. Models from this run have no `model_sha256` on record, so the
+driver won't re-export them: the new holdout label needs a new fit.
+
+## Run time (an estimate from before the first run)
 
 The repository records two Meridian 2.2.2 fits on a Linux machine:
 - 12 minutes for business C (16 regions, 104 weeks, 3 channels);
@@ -100,8 +127,8 @@ runtime (`USE_GPU = True`) should be faster. The free tier disconnects an idle t
 
 ## What you upload
 
-- **Nothing,** if the branch is on GitHub: set `SOURCE = "github"` in the settings cell.
-- **Otherwise `rapid-mmm-meridian-f.zip`,** made from the committed branch:
+- **Nothing,** to run the code on `main`: set `SOURCE = "github"` in the settings cell.
+- **Otherwise `rapid-mmm-meridian-f.zip`,** made from a committed branch:
 
   ```powershell
   git -C '<worktree>' archive --format=zip -o '<Downloads>\rapid-mmm-meridian-f.zip' HEAD
@@ -138,14 +165,12 @@ The fit doesn't add itself to `models.json`. Add `meridian_fit` by hand once it'
   13 knots sit in the training weeks, so none falls in the holdout. I rejected knots over all
   156 weeks: then the last knot falls in the holdout, where mostly the prior sets it.
 - **The scaling fix is a patch on Meridian's `KpiTransformer`,** checked before sampling. It
-  keeps one fit per version, and the exporter stays unchanged. I rejected the v0.11 plan's
+  keeps one fit per version, and the exporter only reads its record. I rejected the v0.11 plan's
   second fit on the training weeks only, scored by forecasting forward (phase 1 item 5),
   because it needs Meridian to predict weeks it wasn't fitted on, which hasn't been probed.
 - **The 2.2 fit is the committed one,** because the package's `meridian` extra installs below
   2.3. The leak comparison runs on 2.3.
 - **Left open:**
-  - The exporter still writes `HOLDOUT_LEAK` on a fixed fit, so grading can't tell a fixed fit
-    from a leaky one yet; only `train_only_scaling.json` says which it is.
   - Media and controls are still scaled over all 156 weeks.
   - Meridian 2.3's export isn't validated.
 

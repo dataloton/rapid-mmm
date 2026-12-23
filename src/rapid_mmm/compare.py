@@ -13,6 +13,7 @@ from itertools import combinations
 
 from .errors import InternalError, UserValueError
 from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short
+from .health_rules import holdout_label
 from .results import ROI_DEFINITION, MMMResults
 
 # Intervals "overlap substantially" when the overlap covers at least this
@@ -359,7 +360,7 @@ def _fit_comparison(models: dict[str, MMMResults]) -> tuple[dict, list[str]]:
             if h.get("configured_holdout") and h.get("holdout_window") != h["configured_holdout"]:
                 why.append(f"Its holdout figures cover only {_window_text(h['holdout_window'])}.")
             if h.get("holdout_leak"):
-                why.append(h["holdout_leak"])
+                why.append(holdout_label(h))
             if why:
                 caveats[m] = " ".join(why)
         if caveats:

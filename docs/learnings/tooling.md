@@ -1479,3 +1479,27 @@ edit could tip it again. So the package has its own short description,
 - A 406 with no message gives nothing to read: change one thing per
   upload, on a dev version (`X.Y.Z.devN`, which TestPyPI accepts once per
   version), and keep each build's folder.
+
+## A notebook's environment reaches the fits it starts
+
+The business F Meridian notebook's Colab run of 2026-12-22 failed in two
+places that no local test covered.
+
+- **`nvidia-smi` isn't there at all on a CPU runtime.** The GPU check read
+  its exit code, but `subprocess.run` raises `FileNotFoundError` for a
+  missing program. It is caught, and the cell prints "No GPU".
+- **Colab sets `MPLBACKEND` to its inline backend.** Each fit runs in its
+  own environment, made with uv, and inherited the variable from
+  `os.environ`. The backend's package isn't installed there, so
+  matplotlib refused to start. The notebook now passes `MPLBACKEND=Agg`.
+
+`tests/test_meridian_notebook.py` runs the notebook's own cells with
+stand-ins for the machine and the fits, so both cases are covered without
+Colab.
+
+The 2.2 fit had 26 divergences. `sample_posterior` in Meridian 2.2.2 and
+2.3.0 has no argument for the target acceptance rate: it goes in
+`dual_averaging_kwargs` as `target_accept_prob` (0.85 when it isn't
+given), which I read in their source. A fit config's
+`sampling.target_accept` now does that; without it the call is exactly
+what it was. I haven't run a fit with a raised value yet.

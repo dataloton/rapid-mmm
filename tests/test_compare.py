@@ -64,6 +64,50 @@ def test_agree_and_disagree():
     assert channel_verdict(none)["verdict"] == "disagree"
 
 
+def test_the_summary_gives_each_inconclusive_channels_own_reason():
+    """The summary said every inconclusive channel's ranges "overlap by less
+    than half, or one is wider than its ROI" (business F's slide F2): it names
+    the one that applies, and the overlap it measured."""
+    from rapid_mmm.compare import _summary
+    rows = {"tv": {"a": {"roi": 2.0, "roi_ci": [1.6, 2.4]}, "b": {"roi": 2.6, "roi_ci": [2.3, 3.0]}},
+            "social": {"a": {"roi": 1.0, "roi_ci": [0.2, 1.9]}, "b": {"roi": 1.1, "roi_ci": [0.6, 1.5]}},
+            "search": {"a": {"roi": 0.5, "roi_ci": [0.1, 1.2]}, "b": {"roi": 0.6, "roi_ci": [0.1, 1.3]}}}
+    channels = [{"channel": ch, "models": r, **channel_verdict(r)} for ch, r in rows.items()]
+    assert [c["verdict"] for c in channels] == ["inconclusive"] * 3
+    rank = {"same_order": True, "by_roi": {}}
+    s = _summary({"a": None, "b": None}, channels, rank, {"channels": []})
+    assert "or one is wider" not in s
+    assert ("tv is inconclusive: the models' ROI ranges overlap by 14% of the narrower one, "
+            "less than 50%.") in s
+    assert ("social and search are inconclusive: an ROI range is wider than the ROI itself "
+            "(social in a; search in a and b).") in s
+    one = _summary({"a": None, "b": None}, channels[1:2], rank, {"channels": []})
+    assert "social is inconclusive: its ROI range in a is wider than the ROI itself." in one
+    both = _summary({"a": None, "b": None}, channels[2:3], rank, {"channels": []})
+    assert "search is inconclusive: its ROI ranges in a and b are each wider than the ROI itself." in both
+    # An overlap just under the bar doesn't print as the bar.
+    near = {"a": {"roi": 2.0, "roi_ci": [1.0, 2.0]}, "b": {"roi": 2.4, "roi_ci": [1.504, 3.0]}}
+    c = {"channel": "display", "models": near, **channel_verdict(near)}
+    assert c["verdict"] == "inconclusive" and 0.495 <= c["roi_overlap"] < 0.5, c
+    s = _summary({"a": None, "b": None}, [c], rank, {"channels": []})
+    assert "overlap by just under 50% of the narrower one, less than 50%." in s
+    assert c["reason"] == "ROI intervals overlap by just under 50% of the narrower one (less than 50%)."
+    # Both reasons hold (wide in a, overlap under half): the width is the one
+    # channel_verdict gives, so the summary gives it too.
+    both_ways = {"a": {"roi": 1.0, "roi_ci": [0.1, 1.4]}, "b": {"roi": 2.0, "roi_ci": [1.3, 2.6]}}
+    c = {"channel": "radio", "models": both_ways, **channel_verdict(both_ways)}
+    assert c["roi_overlap"] < 0.5 and "too uncertain in a" in c["reason"], c
+    s = _summary({"a": None, "b": None}, [c], rank, {"channels": []})
+    assert "radio is inconclusive: its ROI range in a is wider than the ROI itself." in s
+    assert "overlap by" not in s
+    # Three models: the smallest overlap is between two of them.
+    three = {**rows["tv"], "c": {"roi": 2.2, "roi_ci": [1.9, 2.5]}}
+    c = {"channel": "tv", "models": three, **channel_verdict(three)}
+    assert c["verdict"] == "inconclusive", c
+    s = _summary({"a": None, "b": None, "c": None}, [c], rank, {"channels": []})
+    assert "tv is inconclusive: two of the models' ROI ranges overlap by 14%" in s
+
+
 def test_three_models_need_every_pair_to_agree():
     rows = {"a": {"roi": 2.0, "roi_ci": [1.6, 2.4]}, "b": {"roi": 2.1, "roi_ci": [1.8, 2.5]},
             "c": {"roi": 2.8, "roi_ci": [2.4, 3.2]}}

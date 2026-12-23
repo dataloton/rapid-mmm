@@ -1,5 +1,5 @@
 {
-  "csv_path": "data/business_c/meridian_weekly.csv",
+  "csv_path": "../meridian_weekly.csv",
   "kpi_type": "revenue",
   "coord_to_columns": {
     "time": "date",

@@ -8,7 +8,7 @@ rapid-mmm                 the list of subcommands ("New here? Run: rapid-mmm sta
 rapid-mmm start           a first look: this computer, the sample models, what to do next
 rapid-mmm doctor          what's installed, what works here, and what to fix
 rapid-mmm setup           one engine in its own environment: installed, then checked that it imports
-rapid-mmm sample          the sample's four engines compared and graded, with no fitting
+rapid-mmm sample          the sample's models compared and graded, with no fitting
 rapid-mmm init            from one CSV and its column roles, the four engine configs and models.json
 rapid-mmm connect         register the server in Claude Desktop, Claude Code or Cursor
 rapid-mmm check           check a fit config's data before modelling
@@ -72,8 +72,8 @@ results, through the same functions as the `compare_models` and
 `grade_models` tools. It always shows the sample, whatever `MMM_DATA_DIR`
 or `MMM_MODELS` point at.
 
-The grades need numpy and pandas (the `diagnose` extra) and take about
-15 seconds. Without the extra, `sample` and `start` still show the
+The grades need numpy and pandas (the `diagnose` extra) and take under a
+minute (17 to 19 seconds on my laptop). Without the extra, `sample` and `start` still show the
 comparison, then say in the usual three parts (what happened, why, what
 to do) that the grades need the `diagnose` extra, with the install
 command for the way rapid-mmm was installed here; the exit status is

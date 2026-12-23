@@ -20,6 +20,10 @@ from ..textfiles import write_text
 SCHEMA_VERSION = 1
 FILE_NAME = "readiness.json"
 
+
+def unknown_questions(ids: list[str]) -> str:
+    return f"{'unknown question' if len(ids) == 1 else 'unknown questions'}: {', '.join(ids)}"
+
 # (id, the question, what the answer feeds). The order is the order asked.
 QUESTIONS = (
     ("kpi", "Which column is the KPI the model explains, and in what currency is money recorded? "
@@ -126,7 +130,9 @@ def _dated(r: Readiness, qid: str, items, weeks: set[str], geos: set[str], sourc
         g = e.get("geos", "all")
         g = "all" if g in (None, "all") else ([g] if isinstance(g, str) else list(g))
         if g != "all" and set(g) - geos:
-            r.problems.append(f"{qid}[{i}] ({e['what']}): geo(s) {', '.join(sorted(set(g) - geos))} not in the data")
+            absent = sorted(set(g) - geos)
+            r.problems.append(f"{qid}[{i}] ({e['what']}): {'geo' if len(absent) == 1 else 'geos'} "
+                              f"{', '.join(absent)} not in the data")
         first, last = e.get("first_week"), e.get("last_week") or e.get("first_week")
         if first is None:
             r.undated.append({"what": e["what"], "source": source})
@@ -157,7 +163,7 @@ def apply(path: str | Path | None, *, columns: list[str], channels: list[str], c
     a = r.answers = raw["answers"]
     unknown = sorted(set(a) - set(IDS))
     if unknown:
-        r.problems.append(f"unknown question(s): {', '.join(unknown)}")
+        r.problems.append(unknown_questions(unknown))
     r.unanswered = [q for q in IDS if a.get(q) in (None, "", [], {})]
     cols, wk, gs = set(columns), set(weeks), set(geos)
 
@@ -301,7 +307,7 @@ def session(config: str | Path, answers: dict | None = None, *, group: str | Non
                 "note": None if nxt else "Every question is answered; pass answers to change one."}
     unknown = sorted(set(answers) - set(IDS))
     if unknown:
-        return {"status": "rejected", "file": path.name, "problems": [f"unknown question(s): {', '.join(unknown)}"],
+        return {"status": "rejected", "file": path.name, "problems": [unknown_questions(unknown)],
                 "questions": ask([q for q in IDS if q in answers]), **progress(stored)}
     merged = {**stored, **answers}
     p = ck.load(config)                     # the data's columns, weeks and geos

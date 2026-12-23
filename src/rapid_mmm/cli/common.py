@@ -8,6 +8,7 @@ Standard library only.
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 from ..errors import UserValueError
@@ -62,7 +63,9 @@ def missing_csv(config: str | Path) -> Path | None:
         return None
     path = Path(named)
     tries = [path] if path.is_absolute() else [config.parent / path, Path.cwd() / path]
-    return None if any(t.is_file() for t in tries) else tries[0]
+    # "configs/../weekly.csv" is named as the folder it means (normpath, not
+    # resolve, so no link or drive mapping is rewritten).
+    return None if any(t.is_file() for t in tries) else Path(os.path.normpath(tries[0]))
 
 
 def end_block(made: list[tuple[str, str | Path]], next_step: str, *, nothing: str = "nothing",

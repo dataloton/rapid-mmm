@@ -140,6 +140,46 @@ def test_check_says_plainly_when_the_configs_data_file_is_gone(capsys, monkeypat
     assert "rapid-mmm init" in text and "--force" in text and "csv_path" in text
 
 
+def installed_business_c(tmp_path: Path) -> Path:
+    """Business C's configs and weekly data laid out as the wheel ships them
+    (rapid_mmm/sample_data/business_c/, pyproject's force-include), away from
+    the checkout."""
+    c = tmp_path / "site-packages" / "rapid_mmm" / "sample_data" / "business_c"
+    (c / "configs").mkdir(parents=True)
+    shutil.copy2(BUSINESS_C / "weekly.csv", c / "weekly.csv")
+    for name in ("pymc_before", "robyn_before", "meridian_before"):
+        shutil.copy2(BUSINESS_C / "configs" / f"{name}.json", c / "configs" / f"{name}.json")
+    return c
+
+
+@pytest.mark.parametrize("name", ["pymc_before", "robyn_before"])
+def test_check_reads_business_cs_bundled_configs_from_an_installed_package(
+        capsys, monkeypatch, tmp_path, diagnose_extra, name):
+    """Their csv_path was a checkout path (data/business_c/weekly.csv), found
+    only from the repository root; now it is relative to the config, as the
+    diagnosis config's is."""
+    c = installed_business_c(tmp_path)
+    elsewhere = tmp_path / "somewhere else"
+    elsewhere.mkdir()
+    monkeypatch.chdir(elsewhere)
+    code, out, err = run(capsys, "check", c / "configs" / f"{name}.json")
+    assert "is no longer there" not in out + err
+    assert code == 0 and "The data can be modelled with caution" in out, out + err
+
+
+def test_check_on_business_cs_meridian_config_names_the_file_meridian_read(capsys, monkeypatch, tmp_path,
+                                                                           diagnose_extra):
+    """Meridian read meridian_weekly.csv, weekly.csv with population = 1 added,
+    which is rebuilt rather than shipped: the check says it isn't there, where
+    the config's own folder puts it, in three parts."""
+    c = installed_business_c(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    code, out, err = run(capsys, "check", c / "configs" / "meridian_before.json")
+    assert code == 1
+    three_parts(out + err)
+    assert "is no longer there" in out + err and str(c / "meridian_weekly.csv") in out + err
+
+
 def test_check_on_a_config_that_isnt_there(capsys, monkeypatch, tmp_path):
     monkeypatch.setattr(cli, "require_extra", lambda *a, **k: None)
     code, out, err = run(capsys, "check", tmp_path / "nothing.json")

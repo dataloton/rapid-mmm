@@ -25,7 +25,9 @@ def _user_folder_in_tmp(tmp_path_factory, monkeypatch):
         registry.take_move_notes()         # a notice left by an earlier test never leaks into this one
 
 
-OPT_IN = ("robyn", "arima", "hb", "pyfixest", "causalpy", "pymc_fit")
+OPT_IN = ("robyn", "arima", "hb", "pyfixest", "causalpy", "pymc_fit", "timing")
+# Why each is opt-in, as its skip says; a real fit unless named here.
+NOT_A_FIT = {"timing": "a wall-clock check, which a slow runner can fail"}
 
 # REQUIRE_CORE=1 (CI, every Python): the core tests must run, so a skip fails
 # unless its reason is one of these: an engine or optional extra that isn't
@@ -37,6 +39,7 @@ import re
 
 ALLOWED_SKIPS = re.compile("|".join([
     r"real \w+ fit; run with pytest -m",
+    r"a wall-clock check, which a slow runner can fail; run with pytest -m timing",
     r"needs (PyMC|PyMC-Marketing|pymc-marketing|xarray|arviz)\b",
     r"could not import '(pymc|pymc_marketing|meridian|arviz|pytensor|pytensor\.tensor|xarray|openpyxl"
     r"|tensorflow|jax|statsmodels|pyfixest|causalpy)'",
@@ -70,7 +73,8 @@ def pytest_collection_modifyitems(config, items):
     for marker in OPT_IN:
         if marker in selected:
             continue
-        skip = pytest.mark.skip(reason=f"real {marker} fit; run with pytest -m {marker}")
+        what = NOT_A_FIT.get(marker, f"real {marker} fit")
+        skip = pytest.mark.skip(reason=f"{what}; run with pytest -m {marker}")
         for item in items:
             if item.get_closest_marker(marker):
                 item.add_marker(skip)

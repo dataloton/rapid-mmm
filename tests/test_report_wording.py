@@ -84,11 +84,73 @@ def test_a_models_interval_on_a_slide_keeps_both_ends(f_facts):
     assert shown and all("(2.41–2.41)" in t for t in shown), shown
 
 
-def test_the_exec_decision_names_what_is_left_to_test(f_facts):
+def test_the_exec_decision_says_which_way_to_move_each_channel(f_facts):
+    """F's decision read "Act on TV, paid search, paid social and online
+    video", though paid social and online video are below profit breakeven
+    in every model: it says add or cut, and holds a channel whose models
+    put it on both sides of breakeven (it can't be called either). "Add"
+    needs the next dollar above breakeven: TV pays back on average (2.64-2.68
+    against 2.50) but its marginal ROI is 2.07-2.10, so TV is held."""
     f = f_facts
     assert set(f.ab()) == set(f.channels)                   # F: every channel graded A or B
+    assert (f.above_be_everywhere(), f.below_be_everywhere()) == (["tv", "search"], ["social", "olv"])
+    assert (f.add_to(), f.margin_holds()) == (["search"], ["tv"])
+    assert max(f.inp.per_model("tv", "mroi")) < f.be < min(f.inp.per_model("search", "mroi"))
+    tv_held = "hold TV (it pays back on average, but its next dollar returns less than breakeven)"
     value = _slide(f, "executive").data["decision"]["value"]
-    assert value == f"Act on {f.lows(f.ab())}.", value
+    assert value == f"Add to paid search; cut paid social and online video; {tv_held}.", value
+    # Paid search with one model below breakeven and one above: held.
+    old = f.roi_lo["search"]
+    f.roi_lo["search"] = f.be - 0.5
+    try:
+        value = _slide(f, "executive").data["decision"]["value"]
+    finally:
+        f.roi_lo["search"] = old
+    assert value == (f"Cut paid social and online video; {tv_held}; hold paid search "
+                     "(its models put it on both sides of profit breakeven)."), value
+    # A model without paid search's next-dollar return (or one exactly at
+    # breakeven): held, without claiming it returns less than breakeven.
+    unclear = ("hold paid search (it pays back on average, but not every model shows its next "
+               "dollar clearing breakeven)")
+    real = f.inp.per_model
+    for fake in (lambda c, a: real(c, a)[:1] if (c, a) == ("search", "mroi") else real(c, a),
+                 lambda c, a: [f.be, *real(c, a)[1:]] if (c, a) == ("search", "mroi") else real(c, a)):
+        f.inp.per_model = fake
+        try:
+            assert (f.add_to(), f.margin_holds(), f.margin_unclear()) == ([], ["tv"], ["search"])
+            value = _slide(f, "executive").data["decision"]["value"]
+        finally:
+            del f.inp.per_model
+        assert value == f"Cut paid social and online video; {tv_held}; {unclear}.", value
+    # Neither add nor cut: the sentence starts with the hold.
+    lo, hi = dict(f.roi_lo), dict(f.roi_hi)
+    for c in f.channels:
+        f.roi_lo[c], f.roi_hi[c] = f.be - 0.1, f.be + 0.1
+    try:
+        value = _slide(f, "executive").data["decision"]["value"]
+    finally:
+        f.roi_lo.update(lo)
+        f.roi_hi.update(hi)
+    assert value == (f"Hold {f.lows(f.channels)} (their models put them on both sides of "
+                     "profit breakeven)."), value
+
+
+def test_no_slide_says_act_on_without_a_direction(f_texts):
+    assert [t for _, t in f_texts if re.search(r"\bAct on\b", t)] == []
+
+
+def test_the_more_budget_answer_uses_the_decisions_rule(f_facts):
+    """The questions slide said TV deserves more budget ("above profit
+    breakeven in every model") while the decision holds it."""
+    q = next(x for x in _slide(f_facts, "questions").data["questions"]
+             if x["q"] == "Which channels deserve more budget?")
+    assert q["text"] == ("Paid search: the next dollar returns more than profit breakeven in every "
+                         "model, graded B. TV pays back on average, but its next dollar returns less "
+                         "than breakeven."), q
+
+
+def test_the_exec_decision_names_what_is_left_to_test(f_facts):
+    f = f_facts
     # One channel graded C: it is named as the one to test.
     c = f.channels[-1]
     old = f.grade[c]
@@ -97,8 +159,10 @@ def test_the_exec_decision_names_what_is_left_to_test(f_facts):
         value = _slide(f, "executive").data["decision"]["value"]
     finally:
         f.grade[c] = old
-    rest = [x for x in f.channels if x != c]
-    assert value == f"Act on {f.lows(rest)}; hold {f.low(c)} until the evidence is in.", value
+    assert c == "olv"
+    assert value == ("Add to paid search; cut paid social; hold TV (it pays back on average, but its "
+                     "next dollar returns less than breakeven); hold online video until the evidence "
+                     "is in."), value
     assert "the rest" not in value
     # A long list left over is summarised, not listed in full.
     old = dict(f.grade)

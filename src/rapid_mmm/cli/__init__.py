@@ -36,7 +36,7 @@ SUBCOMMANDS: dict[str, Sub] = {
     "setup": Sub("cli.engine_setup", "main", None,
                  "one engine in its own environment: installed, then checked that it imports"),
     "sample": Sub("cli.sample", "main", None,
-                  "the sample's four engines compared and graded, with no fitting"),
+                  "the sample's models compared and graded, with no fitting"),
     "init": Sub("cli.init", "main", None,
                 "from one CSV and its column roles, the four engine configs and models.json"),
     "connect": Sub("cli.connect", "main", None,

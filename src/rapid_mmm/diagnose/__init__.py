@@ -22,13 +22,19 @@ def verdict(checks: list[dict]) -> str:
     return "not ready" if "block" in st else "ready with caution" if "warn" in st else "ready"
 
 
+def count(n: int, word: str, many: str | None = None) -> str:
+    """"1 finding", "4 findings": a count with its noun in the singular or
+    plural (``many`` when the plural isn't the word plus s)."""
+    return f"{n} {word if n == 1 else many or word + 's'}"
+
+
 def summary(v: str, checks: list[dict]) -> list[str]:
     block = [c for c in checks if c["status"] == "block"]
     warn = [c for c in checks if c["status"] == "warn"]
     head = {"ready": "The data are ready to model: no check found a problem.",
-            "ready with caution": (f"The data can be modelled with caution: {len(warn)} finding(s) to "
+            "ready with caution": (f"The data can be modelled with caution: {count(len(warn), 'finding')} to "
                                    "weigh, none blocking."),
-            "not ready": (f"The data are not ready to model: {len(block)} blocking finding(s) to fix "
+            "not ready": (f"The data are not ready to model: {count(len(block), 'blocking finding')} to fix "
                           "first" + (f", and {len(warn)} to weigh." if warn else "."))}[v]
     shown = (block + warn)[:MAX_SUMMARY_FINDINGS]
     lines = [head] + [c["finding"] for c in shown]

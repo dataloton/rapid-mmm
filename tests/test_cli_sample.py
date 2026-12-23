@@ -12,6 +12,7 @@ import contextlib
 import io
 import re
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -35,9 +36,9 @@ def call(*argv) -> tuple[int, str]:
 
 @pytest.fixture(scope="module")
 def shown(tmp_path_factory):
-    """One real `rapid-mmm sample` (grading takes about 15 s), with the user
-    folder in a temporary place and the model setting pointed elsewhere, to
-    show the sample doesn't follow it."""
+    """One real `rapid-mmm sample` (grading takes under a minute), with the
+    user folder in a temporary place and the model setting pointed
+    elsewhere, to show the sample doesn't follow it."""
     home = tmp_path_factory.mktemp("sample-home")
     with pytest.MonkeyPatch.context() as mp:
         mp.setenv("RAPID_MMM_HOME", str(home))
@@ -56,7 +57,7 @@ def sample_files() -> list[tuple[str, int]]:
 
 @pytest.fixture
 def no_grading(monkeypatch):
-    """Skip the 15 s of grading where a test is about something else."""
+    """Skip the grading where a test is about something else."""
     monkeypatch.setattr(sample, "grade", lambda: (
         {"headline": {"tv": {"roi_grade": "D", "curve_grade": "D"}},
          "where_to_start": [{"channel": "tv", "spend_share": 0.37, "roi_grade": "D",
@@ -76,6 +77,64 @@ def test_sample_shows_each_models_roi_as_the_comparison_tool_gives_it(shown):
     assert want["summary"] in shown["out"]
     assert "Healthy" in shown["out"] and "Usable with caution" not in shown["out"]
     assert "Robyn" not in shown["out"]               # no Robyn model, so no Robyn wording
+
+
+COUNT_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+COUNT = re.compile(r"\b(one|two|three|four|five|six|\d+) (?:engines?|models?)\b")
+
+
+def help_text(*argv) -> str:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.suppress(SystemExit):
+        cli.main(list(argv))
+    return out.getvalue()
+
+
+def test_the_sample_help_counts_only_the_models_the_sample_has():
+    """0.12.1 said "the sample's four engines compared" in both helps; the
+    sample has two models. A count is allowed only if it is the sample's."""
+    n = len(ModelSet.load(read_models_json(DEFAULT_DATA_DIR / "models.json")).names)
+    top = [line for line in help_text("--help").splitlines() if line.strip().startswith("rapid-mmm sample")]
+    assert len(top) == 1, top
+    texts = {"rapid-mmm --help": top[0], "rapid-mmm sample --help": help_text("sample", "--help")}
+    assert "compared" in texts["rapid-mmm sample --help"], "the help text wasn't found"
+    claims = {where: [COUNT_WORDS.get(m.group(1), m.group(1)) for m in COUNT.finditer(t)]
+              for where, t in texts.items()}
+    assert {where: [c for c in found if int(c) != n] for where, found in claims.items()} == \
+        {where: [] for where in texts}, (n, claims)
+
+
+def grading_line(out: str) -> str:
+    return next(x for x in out.splitlines() if x.startswith("Grading the sample"))
+
+
+def test_the_grading_line_claims_no_more_than_under_a_minute(shown):
+    """The line said "about 15 seconds"; on my laptop grading takes 17 to
+    19 s, and a slower machine takes longer. It promises only "under a
+    minute": no figure in seconds, no "about"."""
+    line = grading_line(shown["out"])
+    assert line == "Grading the sample (under a minute)...", line
+    assert not re.search(r"\d|\babout\b|\bseconds?\b", line), line
+
+
+@pytest.mark.timing
+def test_the_grading_run_keeps_its_under_a_minute(tmp_path, monkeypatch):
+    """Opt-in (pytest -m timing): a wall-clock bound fails on a slow runner
+    for reasons that aren't the code's, so the default suite never times."""
+    monkeypatch.setenv("RAPID_MMM_HOME", str(tmp_path))
+    seconds, real_grade = [], sample.grade
+
+    def timed_grade():
+        start = time.perf_counter()
+        try:
+            return real_grade()
+        finally:
+            seconds.append(time.perf_counter() - start)
+
+    monkeypatch.setattr(sample, "grade", timed_grade)
+    code, out = call("sample")
+    assert code == 0 and "under a minute" in grading_line(out)
+    assert seconds and seconds[0] < 60, seconds
 
 
 def test_sample_says_what_it_is_and_that_nothing_is_fitted(shown):

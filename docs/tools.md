@@ -724,10 +724,10 @@ Answering the first two groups at once:
 {"status": "saved", "verdict": "ready with caution",
  "next": {"group": "media and tests", "questions": ["..."]},
  "questionnaire_check": {"status": "warn",
-   "finding": "Unanswered: media buying, experiments, seasonality, competitor data, data quirks. Used: brand metrics Awareness declared as mediators; known drivers Distribution ACV declared; 1 dated event(s) expected; decision: next year's budget split."},
- "summary": ["The data can be modelled with caution: 9 finding(s) to weigh, none blocking.",
+   "finding": "Unanswered: media buying, experiments, seasonality, competitor data, data quirks. Used: brand metrics Awareness declared as mediators; known drivers Distribution ACV declared; 1 dated event expected; decision: next year's budget split."},
+ "summary": ["The data can be modelled with caution: 9 findings to weigh, none blocking.",
              "...",
-             "2 anomalous event(s) the known drivers don't explain: ab_calgary 2025-07-07 (high, +44%); on_southwest 2024-09-02 to 2024-09-16 (low, -42%; expected: store systems outage). ..."]}
+             "2 anomalous events the known drivers don't explain: ab_calgary 2025-07-07 (high, +44%); on_southwest 2024-09-02 to 2024-09-16 (low, -42%; expected: store systems outage). ..."]}
 ```
 
 The summary is shortened here.

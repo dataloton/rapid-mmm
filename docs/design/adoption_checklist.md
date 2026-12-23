@@ -6,12 +6,14 @@ site was checked against its own page on 2026-12-21. A step marked
 depends on a listing not made yet: check it on the site before doing
 it, and don't take it from this page.
 
-Order matters. The official MCP Registry reads a line in the README of
-the PyPI release it points to, and PulseMCP and Glama pick servers up
+Order matters. The official MCP Registry reads a line in the description
+of the PyPI release it points to, and PulseMCP and Glama pick servers up
 from that registry. The line and the registry's `server.json` were added
-to the repository with this page, so steps 3 and 4 wait for the 0.12.1
-release on PyPI, the first whose README has the line, and for
-`server.json` to be bumped to it.
+to the repository with this page, so steps 3 and 4 wait for the first
+release on PyPI whose description has the line, and for `server.json` to
+be bumped to it. That is 0.12.1.post1: 0.12.1 never reached PyPI, because
+TestPyPI's firewall refused the full README as its description, and from
+0.12.1.post1 the PyPI description is `docs/pypi_description.md`.
 
 ## 1. GitHub topics
 
@@ -115,22 +117,25 @@ Requirements for a PyPI server:
 - The name is `io.github.dataloton/rapid-mmm`: logging in with GitHub
   gives the `io.github.<username>/` namespace, and `dataloton` is a user
   account.
-- The README published to PyPI holds the name as `mcp-name:`, which may
-  be an HTML comment. The name must match `server.json` exactly and be
+- The description published to PyPI holds the name as `mcp-name:`, which
+  may be an HTML comment. The name must match `server.json` exactly and be
   followed by a space, a newline, a tag or `-->`.
 - `description` is at most 100 characters.
 - The PyPI version named in `server.json` must already be on pypi.org.
 
 What is already in the repository (added 2026-12-21):
-- `README.md`, under the title:
+- [`docs/pypi_description.md`](../pypi_description.md), the PyPI
+  description from 0.12.1.post1, ends with the line as plain text:
 
   ```markdown
-  <!-- mcp-name: io.github.dataloton/rapid-mmm -->
+  mcp-name: io.github.dataloton/rapid-mmm
   ```
 
-  It survives the build: a `uv build` on 2026-12-21 had the line in the
-  sdist's `README.md`, its `PKG-INFO` and the wheel's `METADATA`, so it
-  is in the description PyPI stores. The registry's PyPI check
+  The wheel's `METADATA` holds it: 0.12.1.dev18, built with this file,
+  uploaded to TestPyPI on 2026-12-22, and `tests/test_packaging.py` runs
+  the registry's match on it. The README still carries the line as an
+  HTML comment under the title (added 2026-12-21), but PyPI no longer
+  shows the README. The registry's PyPI check
   ([`pypi.go`](https://github.com/modelcontextprotocol/registry/blob/main/internal/validators/registries/pypi.go))
   fetches `https://pypi.org/pypi/rapid-mmm/<version>/json` and searches
   `info.description`, the raw Markdown, not the rendered page, so a
@@ -177,7 +182,7 @@ Steps, after 0.12.1 is on PyPI and `server.json` on `main` says 0.12.1:
 2. Check the published description has the line (it should print 1):
 
    ```powershell
-   (Invoke-RestMethod https://pypi.org/pypi/rapid-mmm/0.12.1/json).info.description -split "`n" | Select-String -SimpleMatch "mcp-name: io.github.dataloton/rapid-mmm" | Measure-Object | Select-Object -ExpandProperty Count
+   (Invoke-RestMethod https://pypi.org/pypi/rapid-mmm/0.12.1.post1/json).info.description -split "`n" | Select-String -SimpleMatch "mcp-name: io.github.dataloton/rapid-mmm" | Measure-Object | Select-Object -ExpandProperty Count
    ```
 
 3. From the repository root (where `server.json` is), check, log in,
@@ -201,9 +206,9 @@ Steps, after 0.12.1 is on PyPI and `server.json` on `main` says 0.12.1:
    curl.exe "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.dataloton/rapid-mmm"
    ```
 
-If `publish` says "Registry validation failed for package", PyPI's README
-lacks the `mcp-name` line. "You do not have permission" means the name
-doesn't start with the logged-in account's namespace.
+If `publish` says "Registry validation failed for package", PyPI's
+description lacks the `mcp-name` line. "You do not have permission"
+means the name doesn't start with the logged-in account's namespace.
 
 Later, a GitHub workflow can publish each tagged release with
 `mcp-publisher login github-oidc` ([GitHub Actions page](https://modelcontextprotocol.io/registry/github-actions)).

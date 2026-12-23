@@ -37,4 +37,4 @@ body:
     id: version
     attributes:
       label: Rapid MMM version
-      placeholder: "0.12.1"
+      placeholder: "0.12.1.post1"

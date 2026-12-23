@@ -1389,3 +1389,49 @@ without the unreleased 0.12.1 work. Main carries the same pins.
   would have failed it. On the hotfix branch it now accepts `.postN`, with
   a test, and main does too from 0.12.1, whose CHANGELOG carries the
   0.12.0.post1 section.
+
+## TestPyPI's firewall scores the whole description
+
+The 0.12.1 wheel was refused by TestPyPI with a bare `406 Not Acceptable`
+and no message, while 0.12.0.post1, whose README differs in about 110
+lines, had uploaded the day before. I found the cause by uploading dev
+builds of 0.12.1 that differed only in the description, each checked
+against the released wheel's metadata (same headers, same files):
+
+- Removing the `mcp-name` comment, or writing it as plain text: refused.
+  So the MCP Registry line wasn't the cause.
+- A one-line description: accepted. So it was the description, not the
+  token, twine, the files or the other metadata.
+- Halving the README: the first half (lines 1–252) was accepted and the
+  second half (253–505) refused, and still refused without its code
+  blocks. Within it, lines 379–505 were accepted and lines 253–378
+  refused. But both halves of those lines' prose (253–313 and 314–378),
+  and both halves of the first of them (253–279 and 280–313), were
+  accepted.
+
+Every part passed alone, so the firewall scores the description as a
+whole. Length alone isn't the score: lines 379–505 (7,300 characters)
+were accepted and lines 253–378 (6,000) refused. No single line triggers
+it, and bisection stops working once the parts are under the score.
+Removing lines until it passes would be guessing, and the next README
+edit could tip it again. So the package has its own short description,
+`docs/pypi_description.md` (about 2,600 characters against the README's
+25,500), which uploaded on the first try.
+
+- The fragment in `pyproject.toml` names that file, and the sdist must
+  include it: `publish.yml` runs `python -m build`, which builds the wheel
+  from the sdist, and the sdist lists no other file from `docs/`.
+  `uv build --wheel` builds from the checkout, so it wouldn't have shown
+  the missing file.
+- Its links are absolute and name the release tag, because PyPI resolves
+  no relative link. A relative link written from `docs/` would also land
+  on the wrong path after a substitution that pins links to the
+  repository root. `tests/test_packaging.py` checks that every link names
+  `v` + the version, and RELEASING.md's bump step lists the file.
+- It keeps the plain `mcp-name: io.github.dataloton/rapid-mmm` line, which
+  the MCP Registry looks for in the PyPI description. The registry's check
+  (`mcpname.go` on its main branch) is a substring match with a boundary
+  after the name, so a line of its own, followed by a line break, matches.
+- A 406 with no message gives nothing to read: change one thing per
+  upload, on a dev version (`X.Y.Z.devN`, which TestPyPI accepts once per
+  version), and keep each build's folder.

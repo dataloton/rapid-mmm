@@ -103,7 +103,7 @@ def test_unusable_answers_are_refused_and_nothing_is_written(config):
     assert [x["id"] for x in res["questions"]] == ["kpi", "brand_metrics"]
     assert (config.parent / "readiness.json").read_bytes() == before
     unknown = server.readiness_questionnaire(str(config), answers={"budget": 1})
-    assert unknown["status"] == "rejected" and "unknown question(s): budget" in unknown["problems"][0]
+    assert unknown["status"] == "rejected" and "unknown question: budget" in unknown["problems"][0]
 
 
 def test_an_earlier_bad_answer_does_not_block_a_new_good_one(config):

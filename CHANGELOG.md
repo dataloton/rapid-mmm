@@ -16,6 +16,31 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **The report's decision says which way to move each channel.** "Act on
+  TV, paid search, paid social and online video" now reads "Add to paid
+  search; cut paid social and online video; hold TV (it pays back on
+  average, but its next dollar returns less than breakeven)": add where
+  every model's next dollar returns more than profit breakeven, cut where
+  every model's average return is below it, and hold the rest, including a
+  channel the models put on both sides. "Which channels deserve more
+  budget?" uses the same rule.
+- **The comparison names each inconclusive channel's own reason**: an ROI
+  range wider than the ROI in a named model, or the overlap it measured,
+  instead of "overlap by less than half, or one is wider than its ROI".
+- **`rapid-mmm check` reads business C's bundled PyMC-Marketing, Robyn and
+  Meridian configs from an installed package**: they name their data from
+  their own folder (`../weekly.csv`), as the diagnosis config does.
+- **Smaller wording fixes:** the data check counts in the singular and
+  plural ("1 finding", "4 findings"), never "finding(s)"; its readiness
+  finding no longer names another sample business; `rapid-mmm sample`'s
+  help no longer says "four engines" (the sample has two models); and its
+  progress line says grading takes under a minute, not "about 15 seconds"
+  (17 to 19 seconds on my laptop).
+- **An export's `.before` copies never ship.** The wheel listed five sample
+  folders whole, which copies every file in them, so a `<name>.before` copy
+  an export left beside a file it couldn't replace would have been
+  packaged. `*.before` is git-ignored and excluded from the wheel and the
+  sdist, and the samples are listed file by file.
 - **A re-export no longer keeps another fit's `prior_check.json`.** An
   export that writes none (a PyMC-Marketing re-export without `--config`, a
   model the check doesn't cover, Meridian or Robyn) left the old file in

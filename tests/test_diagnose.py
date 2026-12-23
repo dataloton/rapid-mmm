@@ -6,6 +6,7 @@ scripts still write the committed outputs unchanged."""
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -462,3 +463,57 @@ def test_design_warns_when_d_outage_falls_in_what_it_leans_on():
     assert pre == {"ab_calgary"}
     none = design_experiment(models, panel, **{**kw, "anomalies": None})
     assert none["anomalies_in_design"] == []
+
+
+# ------------------------------------------------------------- wording (0.12.2)
+BC = ROOT / "data" / "business_c"
+
+
+def test_business_cs_findings_name_no_other_business():
+    """A finding on business C said "business D's awareness" (the readiness
+    check's reason, written from D's miss): a reader's own data check names
+    no other sample."""
+    res = dg.diagnose(BC / "diagnosis" / "config.json")
+    readiness = [c for c in res["checks"] if c["check"] == "readiness.questionnaire"]
+    assert readiness and ck.NO_QUESTIONNAIRE in readiness[0]["finding"]   # the text that named D
+    named = [(c["check"], m) for c in res["checks"]
+             for m in re.findall(r"\b[Bb]usiness [A-Z]\b|\bsample [A-Z]\b", c["finding"])
+             if not m.endswith(" C")]
+    assert named == []
+
+
+def warn(n: int) -> list[dict]:
+    return [{"status": "warn", "finding": f"warning {i}."} for i in range(n)]
+
+
+def block(n: int) -> list[dict]:
+    return [{"status": "block", "finding": f"block {i}."} for i in range(n)]
+
+
+def test_the_summary_counts_findings_in_the_singular_and_plural():
+    assert dg.summary("ready with caution", warn(1))[0] == \
+        "The data can be modelled with caution: 1 finding to weigh, none blocking."
+    assert dg.summary("ready with caution", warn(4))[0] == \
+        "The data can be modelled with caution: 4 findings to weigh, none blocking."
+    assert dg.summary("not ready", block(1))[0] == "The data are not ready to model: 1 blocking finding to fix first."
+    assert dg.summary("not ready", block(2) + warn(1))[0] == \
+        "The data are not ready to model: 2 blocking findings to fix first, and 1 to weigh."
+
+
+def test_no_data_check_text_writes_a_plural_as_s_in_brackets():
+    """"4 finding(s)": every count in the data check's text takes its own
+    singular or plural (diagnose.count). Only string literals are read, f-string
+    parts included, so code such as len(s) isn't counted."""
+    import ast
+    found = []
+    for p in sorted((ROOT / "src" / "rapid_mmm" / "diagnose").glob("*.py")):
+        for node in ast.walk(ast.parse(p.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str) and re.search(r"[a-z]\(s\)", node.value):
+                found.append((p.name, node.lineno, node.value[:60]))
+    assert found == []
+    assert re.search(r"[a-z]\(s\)", "4 finding(s) to weigh"), "the pattern is broken"
+
+
+def test_count_says_one_and_many():
+    assert ck.count(1, "event") == "1 event" and ck.count(3, "event") == "3 events"
+    assert ck.count(1, "geo-week row") == "1 geo-week row" and ck.count(0, "geo") == "0 geos"

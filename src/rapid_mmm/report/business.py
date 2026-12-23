@@ -141,6 +141,28 @@ class Facts:
     def ab(self):
         return [c for c in self.channels if self.grade[c] in ("A", "B")]
 
+    def add_to(self):
+        """A or B channels whose next dollar pays back in profit: every model
+        has a marginal ROI and each is above breakeven. Average ROI above
+        breakeven isn't enough: business F's TV earns 2.64-2.68 per $1 on
+        average against 2.50, but its next dollar returns 2.07-2.10."""
+        return [c for c in self.ab() if c in self.above_be_everywhere()
+                and len(m := self.inp.per_model(c, "mroi")) == self.n and min(m) > self.be]
+
+    def margin_holds(self):
+        """A or B channels above breakeven on average in every model whose
+        next dollar returns less than breakeven in at least one model (every
+        model giving one): held, not added to."""
+        return [c for c in self.ab() if c in self.above_be_everywhere()
+                and len(m := self.inp.per_model(c, "mroi")) == self.n and min(m) < self.be]
+
+    def margin_unclear(self):
+        """The rest of those above breakeven on average: a model gives no
+        next-dollar return, or one sits exactly at breakeven. Held, with that
+        reason, never "returns less than breakeven", which no model showed."""
+        return [c for c in self.ab() if c in self.above_be_everywhere()
+                and c not in self.add_to() and c not in self.margin_holds()]
+
     def action(self, c) -> str:
         return (self.inp.headline(c).get("raise_grade") or {}).get("action") or ""
 
@@ -491,9 +513,29 @@ def executive(f: Facts) -> Slide:
         # are held, not all tested: some need spend variation, some no grade
         # yet; the steps below say which.
         rest = [c for c in f.channels if c not in f.ab()]
-        decision = {"value": f"Act on {f.lows(f.ab())}"
-                    + (f"; hold {f.lows(rest, most=3)} until the evidence is in." if rest else "."),
-                    "note": "Only channels graded A or B carry budget moves."}
+        # Which way (v0.12.2: "Act on" named channels below breakeven beside
+        # those above): add where the next dollar clears profit breakeven in
+        # every model, cut where the average return is below it in every
+        # model (then the next dollar is too), and hold the rest: above on
+        # average but not at the margin, or on both sides of breakeven.
+        add, margin, unclear = f.add_to(), f.margin_holds(), f.margin_unclear()
+        cut = [c for c in f.ab() if c in f.below_be_everywhere()]
+        mid = [c for c in f.ab() if c not in add + cut + margin + unclear]
+        m1, u1, one = len(margin) == 1, len(unclear) == 1, len(mid) == 1
+        moves = ([f"add to {f.lows(add)}"] if add else []) + ([f"cut {f.lows(cut)}"] if cut else []) \
+            + ([f"hold {f.lows(margin)} ({'it pays' if m1 else 'they pay'} back on average, but "
+                f"{'its' if m1 else 'their'} next dollar returns less than breakeven)"] if margin else []) \
+            + ([f"hold {f.lows(unclear)} ({'it pays' if u1 else 'they pay'} back on average, but not "
+                f"every model shows {'its' if u1 else 'their'} next dollar clearing breakeven)"]
+               if unclear else []) \
+            + ([f"hold {f.lows(mid)} ({'its' if one else 'their'} models put {'it' if one else 'them'} "
+                "on both sides of profit breakeven)"] if mid else []) \
+            + ([f"hold {f.lows(rest, most=3)} until the evidence is in"] if rest else [])
+        value = "; ".join(moves) + "."
+        decision = {"value": value[:1].upper() + value[1:],
+                    "note": f"Only channels graded A or B carry budget moves: add where every model's next "
+                            f"dollar returns more than profit breakeven ({fmt.ratio(f.be)} per $1), cut where "
+                            "every model's average return is below it."}
     elif not f.graded:
         decision = {"value": "Hold the channel split this quarter.",
                     "note": "The channels aren't graded yet, so no budget move has evidence behind it."}
@@ -545,7 +587,8 @@ def questions(f: Facts) -> Slide:
                    "path": "Confirm the margin, then one channel test narrows the range."})
     # 3. More budget?
     strong = [c for c in f.above_be_everywhere()] or [f.strongest()]
-    good = [c for c in f.ab() if c in f.above_be_everywhere()]
+    good = f.add_to()            # the decision's "add to" (next dollar above breakeven)
+    margin, unclear = f.margin_holds(), f.margin_unclear()
     nt, nv = f.next_test(), f.need_variation()
     route = []
     if nt:
@@ -553,10 +596,21 @@ def questions(f: Facts) -> Slide:
     if nv:
         route.append(f"planned spend variation on {f.lows(nv)}")
     path_b = f"Next steps to a B: {rules.join(route)}." if route else None
+    m1 = len(margin) == 1
+    u1 = len(unclear) == 1
+    held = (f" {f.lows(margin, cap=True)} {'pays' if m1 else 'pay'} back on average, but "
+            f"{'its' if m1 else 'their'} next dollar returns less than breakeven." if margin else "") \
+        + (f" {f.lows(unclear, cap=True)} {'pays' if u1 else 'pay'} back on average, but not every model "
+           f"shows {'its' if u1 else 'their'} next dollar clearing breakeven." if unclear else "")
     if good:
         qs.append({"q": "Which channels deserve more budget?", "a": "Yes",
-                   "text": f"{f.lows(good, cap=True)}: above profit breakeven in every model and graded "
-                           f"{rules.join(sorted({f.grade[c] for c in good}))}.", "path": None})
+                   "text": f"{f.lows(good, cap=True)}: the next dollar returns more than profit breakeven in "
+                           f"every model, graded {rules.join(sorted({f.grade[c] for c in good}))}." + held,
+                   "path": None})
+    elif margin or unclear:
+        qs.append({"q": "Which channels deserve more budget?", "a": "Not yet",
+                   "text": held.strip(), "path": "Hold their spend; the budget scenarios show where a dollar "
+                                                 "moved earns more."})
     elif not f.graded:
         qs.append({"q": "Which channels deserve more budget?", "a": "Not yet",
                    "text": f"{f.lows(strong, cap=True)} look{'s' if len(strong) == 1 else ''} strongest, "

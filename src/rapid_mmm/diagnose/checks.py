@@ -17,7 +17,7 @@ import pandas as pd
 from .. import number_columns
 from ..errors import UserValueError
 from ..knowledge import signals
-from . import anomalies, panel, questionnaire, readout
+from . import anomalies, count, panel, questionnaire, readout
 
 # ------------------------------------------------------------- thresholds
 HISTORY_BLOCK, HISTORY_RECOMMENDED, HISTORY_IDEAL = 52, 104, 156   # given in the request
@@ -250,7 +250,8 @@ def structure(p: Panel) -> list[dict]:
     if dup.any():
         rows = df.loc[dup, [p.geo, p.date]].astype(str).agg(" ".join, axis=1).tolist()
         out.append(_c("structure.duplicates", "block",
-                      f"{int(dup.sum())} repeated geo-week row(s), e.g. {', '.join(rows[:3])}.", rows=rows[:20]))
+                      f"{count(int(dup.sum()), 'repeated geo-week row')}, e.g. {', '.join(rows[:3])}.",
+                      rows=rows[:20]))
     else:
         out.append(_c("structure.duplicates", "pass", "No repeated geo-weeks."))
 
@@ -258,7 +259,7 @@ def structure(p: Panel) -> list[dict]:
     missing = {g: int(n - k) for g, k in have.items() if k < n}
     if missing:
         out.append(_c("structure.gaps", "block",
-                      f"{sum(missing.values())} missing geo-week(s) in {len(missing)} geo(s): every geo "
+                      f"{count(sum(missing.values()), 'missing geo-week')} in {count(len(missing), 'geo')}: every geo "
                       "needs every week.", missing_weeks=missing))
     else:
         out.append(_c("structure.gaps", "pass", "Every geo has every week."))
@@ -280,7 +281,7 @@ def structure(p: Panel) -> list[dict]:
     if nan or neg or bad_y:
         parts = ([f"empty values in {', '.join(_where(c, k) for c, k in nan.items())}"] if nan else []) + \
                 ([f"negative spend in {', '.join(f'{_label(c)} ({k})' for c, k in neg.items())}"] if neg else []) + \
-                ([f"{bad_y} row(s) with zero or negative {p.outcome}"] if bad_y else [])
+                ([f"{count(bad_y, 'row')} with zero or negative {p.outcome}"] if bad_y else [])
         out.append(_c("structure.values", "block", "Bad values: " + "; ".join(parts) + ".",
                       empty=nan, empty_columns=parts_of, negative_spend=neg,
                       outcome_not_positive=bad_y))
@@ -345,7 +346,7 @@ def anomaly_check(p: Panel) -> list[dict]:
     if empty or bad_y:
         named = ", ".join(f"{_label(c)} ({k} empty)" for c, k in empty.items())
         reason = "; ".join(([f"empty values in {named}"] if empty else [])
-                           + ([f"{bad_y} row(s) with zero or negative {p.outcome}"] if bad_y else []))
+                           + ([f"{count(bad_y, 'row')} with zero or negative {p.outcome}"] if bad_y else []))
         details = dict(ran=False, reason=reason, empty=empty, outcome_not_positive=bad_y)
         only_drivers = [c for c in empty if c != p.outcome and c not in p.controls]
         if not bad_y and len(only_drivers) == len(empty):
@@ -386,8 +387,9 @@ def anomaly_check(p: Panel) -> list[dict]:
     without = (f" It ran without {', '.join(absent)}, which the config declares as a driver and the data "
                "don't have: correct the name and run it again." if absent else "")
     if not flagged:
-        note = (f" {len(explained)} event(s) fall in weeks where a known driver is at its lowest "
-                "and are explained by it." if explained else "")
+        one = len(explained) == 1
+        note = (f" {count(len(explained), 'event')} {'falls' if one else 'fall'} in weeks where a known "
+                f"driver is at its lowest and {'is' if one else 'are'} explained by it." if explained else "")
         return [_c("anomalies", "warn" if absent else "pass",
                    "No unexplained anomalous geo-weeks." + note + without, entries, **details)]
     words = "; ".join(f"{e['geo']} {e['first_week']}"
@@ -400,7 +402,7 @@ def anomaly_check(p: Panel) -> list[dict]:
               "geo-weeks" if n_exp < len(flagged) else
               "The readiness questionnaire expected every one: mask those geo-weeks")
     return [_c("anomalies", "warn",
-               f"{len(flagged)} anomalous event(s) the known drivers don't explain: {words}. {advice} "
+               f"{count(len(flagged), 'anomalous event')} the known drivers don't explain: {words}. {advice} "
                "(exclude_geo_weeks) rather than let the model explain them with media." + without,
                entries, expected=n_exp, **details)]
 
@@ -519,7 +521,7 @@ def collinearity(p: Panel, dc: dict) -> list[dict]:
     more = len(pairs) - MAX_PAIRS_NAMED
     out.append(_c("collinearity.pairs", "warn" if pairs else "pass",
                   ("Pairs the data may not separate: " + "; ".join(map(say, pairs[:MAX_PAIRS_NAMED]))
-                   + (f"; and {more} more pair(s)" if more > 0 else "")
+                   + (f"; and {count(more, 'more pair')}" if more > 0 else "")
                    + f". Options: {OPTIONS}.") if pairs
                   else "No pair of channels moves together, raw or after carryover.",
                   entries, pairs=pairs, adstock_decay=ADSTOCK_DECAY))
@@ -764,7 +766,8 @@ def experiments(p: Panel) -> list[dict]:
 
 NO_QUESTIONNAIRE = ("No readiness questionnaire (readiness.json next to the config): the metrics the marketing "
                     "aims to move are not declared. The automatic mediator rule misses slow brand stocks "
-                    "(business D's awareness), so a silent mediator check isn't a clean bill. Answer the "
+                    "(an awareness measure that builds over months), so a silent mediator check isn't a "
+                    "clean bill. Answer the "
                     "questionnaire, at least its brand metrics, known drivers and business events.")
 
 
@@ -799,9 +802,9 @@ def readiness_check(p: Panel) -> list[dict]:
     if rd.drivers:
         used.append(f"known drivers {', '.join(map(_label, rd.drivers))} declared")
     if rd.expected:
-        used.append(f"{len(rd.expected)} dated event(s) expected")
+        used.append(f"{count(len(rd.expected), 'dated event')} expected")
     if rd.records:
-        used.append(f"{len(rd.records)} experiment(s) read")
+        used.append(f"{count(len(rd.records), 'experiment')} read")
     if rd.answers.get("decision"):
         used.append(f"decision: {rd.answers['decision']}")
     finding = ". ".join(parts) if parts else "Every question is answered and usable."

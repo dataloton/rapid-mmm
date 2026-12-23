@@ -1503,3 +1503,46 @@ The 2.2 fit had 26 divergences. `sample_posterior` in Meridian 2.2.2 and
 given), which I read in their source. A fit config's
 `sampling.target_accept` now does that; without it the call is exactly
 what it was. I haven't run a fit with a raised value yet.
+
+## A bundled config names its data from its own folder
+
+*2026-12-23 · v0.12.2.* Business C's `pymc_before.json`, `robyn_before.json`
+and `meridian_before.json` said `"csv_path": "data/business_c/weekly.csv"`,
+a path from the checkout's root. The wheel ships them under
+`rapid_mmm/sample_data/business_c/`, where `rapid-mmm check` said the data
+file was gone. They now say `../weekly.csv`, as `diagnosis/config.json`
+did; `check` and `doctor` look in the config's folder first. The engine
+readers are unchanged: PyMC-Marketing, Meridian and Robyn still read a
+relative path from the working folder, so `scripts/numpyro_timing.py`
+resolves it first. One reading for all four engines waits for the
+re-export PR (DECISIONS.md). `meridian_weekly.csv` is rebuilt, not
+shipped, so `check` on Meridian's config names the folder it belongs in.
+A test copies the configs into a folder laid out as the wheel's and runs
+`check` from another working folder.
+
+Two more lines that were true only somewhere: `rapid-mmm sample`'s help
+said "the sample's four engines" (it has two models), and its progress
+line said grading takes "about 15 seconds" (17 to 19 s here). The help no
+longer counts, and a test fails on any count that isn't the sample's
+models.json. The progress line promises only "under a minute", and a
+test fails on any figure in seconds or "about" in it. The suite doesn't
+time the run: a wall-clock bound fails on a slow runner for reasons that
+aren't the code's. The timed check is opt-in, `pytest -m timing`, like
+the real fits.
+
+## An export's .before copies never ship
+
+*2026-12-23 · v0.12.2.* A re-export that can't replace a file (open in
+Excel, say) keeps the old one beside it as `<name>.before` until the next
+export puts it back (pull request #67). In a sample folder such a
+copy would have shipped: the wheel's `force-include` listed five sample
+folders whole, and hatchling 1.33 copies a listed folder with everything
+in it, `.before` and git-ignored files included; the target's `exclude`
+doesn't reach `force-include`. I checked this on a scratch project with a
+planted copy, then on main's pyproject. `*.before` is now git-ignored and
+excluded from both targets, and every sample is named file by file. One
+test holds every `force-include` entry to a file. Another plants
+`.before` copies in sample folders of a copied project and asks hatchling
+which files the wheel and the sdist would hold (no archive is built). On
+main's pyproject it lists `pymc_sample/model_info.json.before`. hatchling
+is now in the `dev` extra, so CI runs the test.

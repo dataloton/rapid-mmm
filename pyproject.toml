@@ -44,8 +44,9 @@ Issues = "https://github.com/dataloton/rapid-mmm/issues"
 [project.optional-dependencies]
 # numpy: test_shape_identification, test_carryover, test_experiments and
 # test_health import it (the server itself never does); pandas: the data
-# diagnosis tests (test_diagnose).
-dev = ["pytest>=8", "numpy", "pandas>=2"]
+# diagnosis tests (test_diagnose); hatchling: test_packaging lists what the
+# wheel and sdist would hold.
+dev = ["pytest>=8", "numpy", "pandas>=2", "hatchling>=1.27"]
 # Only for diagnose_data and rapid-mmm-diagnose (the data-readiness checks);
 # the server imports them inside the tool.
 diagnose = ["numpy", "pandas>=2"]
@@ -128,6 +129,12 @@ conflicts = [
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rapid_mmm", "src/meridian_mcp"]
+# An export's <name>.before copies (files it couldn't replace) never ship.
+# This reaches the packages above; it doesn't reach force-include, which
+# copies a listed folder whole, .before files and .gitignore'd files
+# included (checked with hatchling 1.33). So every sample below is named
+# file by file, never as a folder.
+exclude = ["*.before"]
 
 # The sample models the server and dashboard load with no configuration
 # (data/models.json and the folders it lists), as rapid_mmm/sample_data,
@@ -135,7 +142,7 @@ packages = ["src/rapid_mmm", "src/meridian_mcp"]
 # wheel alone, and the weekly geo history test design needs
 # (data/workspace.json and the one CSV it names: business C's simulated
 # history, 74 KB). tests/test_packaging.py checks this list against
-# data/models.json and data/workspace.json.
+# data/models.json and data/workspace.json, and that every entry is one file.
 [tool.hatch.build.targets.wheel.force-include]
 "data/models.json" = "rapid_mmm/sample_data/models.json"
 "data/report.json" = "rapid_mmm/sample_data/report.json"
@@ -200,11 +207,26 @@ packages = ["src/rapid_mmm", "src/meridian_mcp"]
 "data/business_c/hb_tuned_2026-12-13/response_curve_draws.csv" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/response_curve_draws.csv"
 "data/business_c/hb_tuned_2026-12-13/interactions.csv" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/interactions.csv"
 "data/business_c/hb_tuned_2026-12-13/interaction_draws.csv" = "rapid_mmm/sample_data/business_c/hb_tuned_2026-12-13/interaction_draws.csv"
-"data/meridian_sample" = "rapid_mmm/sample_data/meridian_sample"
-"data/pymc_sample" = "rapid_mmm/sample_data/pymc_sample"
-"data/robyn_sample" = "rapid_mmm/sample_data/robyn_sample"
-"data/arima_sample" = "rapid_mmm/sample_data/arima_sample"
-"data/mta_sample" = "rapid_mmm/sample_data/mta_sample"
+"data/meridian_sample/channel_summary.csv" = "rapid_mmm/sample_data/meridian_sample/channel_summary.csv"
+"data/meridian_sample/holdout_predictions.csv" = "rapid_mmm/sample_data/meridian_sample/holdout_predictions.csv"
+"data/meridian_sample/interactions.csv" = "rapid_mmm/sample_data/meridian_sample/interactions.csv"
+"data/meridian_sample/model_info.json" = "rapid_mmm/sample_data/meridian_sample/model_info.json"
+"data/meridian_sample/response_curve_draws.csv" = "rapid_mmm/sample_data/meridian_sample/response_curve_draws.csv"
+"data/meridian_sample/response_curves.csv" = "rapid_mmm/sample_data/meridian_sample/response_curves.csv"
+"data/pymc_sample/channel_summary.csv" = "rapid_mmm/sample_data/pymc_sample/channel_summary.csv"
+"data/pymc_sample/holdout_predictions.csv" = "rapid_mmm/sample_data/pymc_sample/holdout_predictions.csv"
+"data/pymc_sample/model_info.json" = "rapid_mmm/sample_data/pymc_sample/model_info.json"
+"data/pymc_sample/response_curve_draws.csv" = "rapid_mmm/sample_data/pymc_sample/response_curve_draws.csv"
+"data/pymc_sample/response_curves.csv" = "rapid_mmm/sample_data/pymc_sample/response_curves.csv"
+"data/robyn_sample/channel_summary.csv" = "rapid_mmm/sample_data/robyn_sample/channel_summary.csv"
+"data/robyn_sample/holdout_predictions.csv" = "rapid_mmm/sample_data/robyn_sample/holdout_predictions.csv"
+"data/robyn_sample/model_info.json" = "rapid_mmm/sample_data/robyn_sample/model_info.json"
+"data/robyn_sample/response_curve_draws.csv" = "rapid_mmm/sample_data/robyn_sample/response_curve_draws.csv"
+"data/robyn_sample/response_curves.csv" = "rapid_mmm/sample_data/robyn_sample/response_curves.csv"
+"data/arima_sample/holdout_forecast.csv" = "rapid_mmm/sample_data/arima_sample/holdout_forecast.csv"
+"data/arima_sample/model_info.json" = "rapid_mmm/sample_data/arima_sample/model_info.json"
+"data/mta_sample/attribution.csv" = "rapid_mmm/sample_data/mta_sample/attribution.csv"
+"data/mta_sample/model_info.json" = "rapid_mmm/sample_data/mta_sample/model_info.json"
 
 # The sdist holds what the wheel is built from, and the notices; not the
 # synthetic businesses (about 80 MB), tests, docs or repository tooling.
@@ -215,6 +237,8 @@ packages = ["src/rapid_mmm", "src/meridian_mcp"]
 # .gitignore (so a wheel built from the sdist ignores the same files);
 # only-include can't remove it.
 [tool.hatch.build.targets.sdist]
+# As for the wheel; .gitignore drops them from the sdist as well.
+exclude = ["*.before"]
 only-include = [
     "/src",
     "/data/models.json",
@@ -273,11 +297,26 @@ only-include = [
     "/data/business_c/hb_tuned_2026-12-13/response_curve_draws.csv",
     "/data/business_c/hb_tuned_2026-12-13/interactions.csv",
     "/data/business_c/hb_tuned_2026-12-13/interaction_draws.csv",
-    "/data/meridian_sample",
-    "/data/pymc_sample",
-    "/data/robyn_sample",
-    "/data/arima_sample",
-    "/data/mta_sample",
+    "/data/meridian_sample/channel_summary.csv",
+    "/data/meridian_sample/holdout_predictions.csv",
+    "/data/meridian_sample/interactions.csv",
+    "/data/meridian_sample/model_info.json",
+    "/data/meridian_sample/response_curve_draws.csv",
+    "/data/meridian_sample/response_curves.csv",
+    "/data/pymc_sample/channel_summary.csv",
+    "/data/pymc_sample/holdout_predictions.csv",
+    "/data/pymc_sample/model_info.json",
+    "/data/pymc_sample/response_curve_draws.csv",
+    "/data/pymc_sample/response_curves.csv",
+    "/data/robyn_sample/channel_summary.csv",
+    "/data/robyn_sample/holdout_predictions.csv",
+    "/data/robyn_sample/model_info.json",
+    "/data/robyn_sample/response_curve_draws.csv",
+    "/data/robyn_sample/response_curves.csv",
+    "/data/arima_sample/holdout_forecast.csv",
+    "/data/arima_sample/model_info.json",
+    "/data/mta_sample/attribution.csv",
+    "/data/mta_sample/model_info.json",
     "/README.md",
     "/docs/pypi_description.md",
     "/LICENSE",
@@ -319,4 +358,5 @@ markers = [
     "arima: needs statsmodels; runs a real ARIMA benchmark fit (pytest -m arima)",
     "pyfixest: needs PyFixest (here or RAPID_MMM_PYFIXEST_PYTHON); runs the real DiD (pytest -m pyfixest)",
     "causalpy: needs CausalPy (here or RAPID_MMM_CAUSALPY_PYTHON); runs a real synthetic control fit (pytest -m causalpy)",
+    "timing: wall-clock checks against a time the tools print, skipped by default (pytest -m timing)",
 ]

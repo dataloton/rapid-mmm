@@ -469,7 +469,7 @@ CHECK_ROLES = ["--date", "date", "--outcome", "revenue", "--geo", "geo",
 
 
 @pytest.mark.parametrize("name, finding", [
-    ("duplicate_dates", "8 repeated geo-week row(s)"),
+    ("duplicate_dates", "8 repeated geo-week rows"),
     ("missing_weeks", "Dates are not weekly"),
     ("short_history", "12 weeks of history: too short"),
 ])
@@ -488,7 +488,7 @@ def test_a_file_the_data_check_blocks_is_said_to_be_not_ready(real_check, tmp_pa
 def test_a_file_that_passes_says_so_with_the_verdict(real_check, data, tmp_path):
     code, text = call("init", data, *CHECK_ROLES, "--out", tmp_path / "models")
     assert code == 0
-    assert "Data check: The data can be modelled with caution: 4 finding(s) to weigh, none blocking." in text
+    assert "Data check: The data can be modelled with caution: 4 findings to weigh, none blocking." in text
     assert "not ready" not in text
     assert "rapid-mmm check" in text.strip().splitlines()[-1]     # where each finding is
 

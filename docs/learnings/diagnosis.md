@@ -282,3 +282,20 @@ and found nothing. Each is now a finding that counts in the verdict, and
 the anomaly check says it didn't run.
 
 Tests: `tests/test_diagnose_silent.py` (19 of 24 failed before).
+
+## A count takes its noun in the right number, and a finding names only the business checked
+
+*2026-12-23 · v0.12.2.* The data check said "4 finding(s) to weigh" and
+"1 repeated geo-week row(s)". Every count in the `diagnose` package now
+goes through `diagnose.count(n, word)` ("1 finding", "4 findings"), with
+the verb agreeing where one follows ("1 event falls"). A test reads every
+string literal in the package (through `ast`, so code such as `len(s)`
+isn't counted) and fails on "(s)".
+
+The readiness check's reason, written from business D's missed awareness
+measure, said "(business D's awareness)" on every business's data, so a
+reader checking business C was told about another sample. It now
+describes the case ("an awareness measure that builds over months"). A
+test runs the check on business C and fails on any other business named.
+
+Tests: `tests/test_diagnose.py` (four tests at its end).

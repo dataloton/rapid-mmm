@@ -575,3 +575,58 @@ shown beside it.
 The rule: read a new run's generated text for the small cases (one or two
 models, nothing left over, a grade already reached) as well as the large
 ones, and give each counted or ranged phrase one formatter.
+
+## A decision says which way, and a summary says which reason
+
+*2026-12-23 · v0.12.2.* Business F's executive decision read "Act on TV,
+paid search, paid social and online video": every channel is graded B,
+so all four were "graded high enough to act on", but paid social and
+online video are below profit breakeven in every model and the budget
+scenarios slide cuts them. "Act on" let a reader add to them. The
+decision now splits the A and B channels: "cut" those below profit
+breakeven on average in every model, "add to" those whose next dollar
+clears it in every model (marginal ROI, with the average above too), and
+"hold" the rest: one whose models put it on both sides, which can't
+honestly be called either, and one that pays back on average but not at
+the margin. Channels below B keep "hold … until the evidence is in".
+
+My first version added where the average ROI was above breakeven, and
+the review of it found that wrong on F itself: TV earns 2.64–2.68 per $1
+on average against 2.50, but its next dollar returns 2.07–2.10, so adding
+to TV loses profit. Slide 13's best plan, the 20% budget cut, trims TV by
+5%, and the 20% increase loses 462k a year. F now reads "Add to paid
+search; cut paid social and online video; hold TV (it pays back on
+average, but its next dollar returns less than breakeven)." "Cut" can stay
+on the average: below breakeven on average means the next dollar is below
+too, on a concave curve. The questions slide's "Which channels deserve
+more budget?" used the same average rule and named TV; both now take the
+channels from `Facts.add_to` and `Facts.margin_holds`. A channel with no
+next-dollar return in some model, or one exactly at breakeven, is held
+with its own reason ("not every model shows its next dollar clearing
+breakeven", `Facts.margin_unclear`), since "returns less than breakeven"
+would claim what no model showed (found by the second review). On F the decision
+agrees with slide 13's headline plan and the roadmap's TV test. A7 still
+says the same-budget plan moves money from paid social and online video to
+TV and paid search, which is true of that plan: a dollar moved out of a
+channel returning about 1.0 earns more in TV, even though new money in TV
+doesn't pay back.
+
+The comparison summary had the same fault in another form: every
+inconclusive channel was "inconclusive: the ranges overlap by less than
+half, or one is wider than its ROI", two reasons joined by "or" where only
+one applied. It now gives each channel the reason `channel_verdict` gave
+it: an ROI range wider than the ROI in a named model (checked first), or
+the overlap it measured ("overlap by 42% of the narrower one, less than
+50%"). An overlap that rounds onto the bar reads "just under 50%", as
+R-hat's does (`health_rules.rhat_text`).
+
+The rule: a sentence that tells someone what to do says which way, judged
+on the figure the move depends on (the next dollar, for adding), and one
+that explains a verdict gives the reason that applies, with its number;
+"X, or Y" is a list of possible reasons, not an explanation.
+
+Tests: `tests/test_report_wording.py`
+(`test_the_exec_decision_says_which_way_to_move_each_channel`,
+`test_no_slide_says_act_on_without_a_direction`,
+`test_the_more_budget_answer_uses_the_decisions_rule`) and `tests/test_compare.py`
+(`test_the_summary_gives_each_inconclusive_channels_own_reason`).

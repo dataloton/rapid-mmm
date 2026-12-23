@@ -1,4 +1,5 @@
-"""What the published package needs, checked without building it.
+"""What the published package needs, checked without building an archive
+(the .before test asks hatchling for the file lists only).
 
 A wheel installed from PyPI has no checkout around it: the server's
 default models must come from inside the package, nothing may write
@@ -31,8 +32,14 @@ def sample_sources() -> set[str]:
     assert {m["export"] for m in run["models"].values()} <= set(listed.values())
     geo = json.loads((ROOT / "data" / "workspace.json").read_text(encoding="utf-8"))["geo_data"]["csv"]
     return ({"data/models.json", "data/report.json", "data/workspace.json", f"data/{geo}"}
-            | {f"data/{folder}" for folder in listed.values()}
+            | {f"data/{folder}/{f.name}" for folder in listed.values() for f in shipped(ROOT / "data" / folder)}
             | business_sources("business_f") | business_sources("business_c"))
+
+
+def shipped(folder: Path) -> list[Path]:
+    """An export folder's own files, without an export's <name>.before
+    copies of files it couldn't replace (git-ignored, never packaged)."""
+    return [f for f in folder.iterdir() if f.is_file() and not f.name.endswith(".before")]
 
 
 def business_sources(name: str) -> set[str]:
@@ -55,7 +62,7 @@ def business_sources(name: str) -> set[str]:
     out |= {rel(c / m["config"]) for m in grading["models"].values()}
     assert {m["export"] for m in grading["models"].values()} == set(listed.values())
     for folder in listed.values():
-        out |= {rel(f) for f in (c / folder).iterdir() if f.is_file()}
+        out |= {rel(f) for f in shipped(c / folder)}
     return out
 
 
@@ -76,6 +83,56 @@ def test_the_sdist_holds_only_what_the_wheel_is_built_from():
     assert include == top | {"/" + s for s in sample_sources()}
     for f in PYPROJECT["project"]["license-files"]:
         assert "/" + f in include or any(f.startswith(i.lstrip("/") + "/") for i in include), f
+
+
+def built_paths(project: Path) -> dict[str, set[str]]:
+    """The files hatchling puts in each distribution, listed without
+    building an archive."""
+    from hatchling.builders.sdist import SdistBuilder
+    from hatchling.builders.wheel import WheelBuilder
+    return {name: {Path(f.distribution_path).as_posix() for f in B(str(project)).recurse_included_files()}
+            for name, B in (("wheel", WheelBuilder), ("sdist", SdistBuilder))}
+
+
+def copy_for_build(pyproject: str, to: Path) -> Path:
+    """What the build reads, copied: pyproject, .gitignore, the packages and
+    every file the targets name."""
+    import shutil
+    to.mkdir()
+    (to / "pyproject.toml").write_text(pyproject, encoding="utf-8")
+    shutil.copy(ROOT / ".gitignore", to / ".gitignore")
+    for pkg in HATCH["build"]["targets"]["wheel"]["packages"]:
+        shutil.copytree(ROOT / pkg, to / pkg, ignore=shutil.ignore_patterns("__pycache__", "*.before"))
+    for src in HATCH["build"]["targets"]["sdist"]["only-include"]:
+        src = src.lstrip("/")
+        if not src.startswith("src"):
+            (to / src).parent.mkdir(parents=True, exist_ok=True)
+            (shutil.copytree if (ROOT / src).is_dir() else shutil.copy)(ROOT / src, to / src)
+    return to
+
+
+def test_every_sample_is_named_file_by_file():
+    """force-include copies a listed folder whole, .before copies and
+    git-ignored files included, and the wheel's exclude doesn't reach it."""
+    for src in HATCH["build"]["targets"]["wheel"]["force-include"]:
+        assert (ROOT / src).is_file(), f"{src} is a folder: name its files"
+    for target in ("wheel", "sdist"):
+        assert "*.before" in HATCH["build"]["targets"][target]["exclude"], target
+
+
+def test_a_before_copy_in_a_sample_folder_isnt_packaged(tmp_path):
+    """An export that couldn't replace a file (open in Excel, say) leaves a
+    <name>.before copy beside it. In a sample folder it must not ship."""
+    pytest.importorskip("hatchling")
+    project = copy_for_build((ROOT / "pyproject.toml").read_text(encoding="utf-8"), tmp_path / "p")
+    for sample in ("pymc_sample", "business_f/hb_fit", "business_c/configs"):
+        (project / "data" / sample / "model_info.json.before").write_text("{}", encoding="utf-8")
+    (project / "src" / "rapid_mmm" / "models.py.before").write_text("", encoding="utf-8")
+    paths = built_paths(project)
+    assert "rapid_mmm/sample_data/pymc_sample/model_info.json" in paths["wheel"]
+    assert "data/pymc_sample/model_info.json" in paths["sdist"]
+    for name, files in paths.items():
+        assert not [f for f in files if f.endswith(".before")], name
 
 
 def test_default_data_dir_prefers_the_packaged_samples(tmp_path):

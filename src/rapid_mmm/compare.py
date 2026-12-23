@@ -68,6 +68,13 @@ def overlap_share(a: list[float], b: list[float]) -> float:
     return min((hi - lo) / narrow, 1.0)
 
 
+def overlap_text(x: float) -> str:
+    """An overlap below the bar, rounded as shown everywhere but never onto
+    the bar (0.496 would read "50% (less than 50%)")."""
+    shown = f"{x:.0%}"
+    return f"just under {shown}" if shown == f"{OVERLAP_AGREE:.0%}" and x < OVERLAP_AGREE else shown
+
+
 def is_inconclusive(roi: float, roi_ci: list[float] | None) -> bool:
     """An ROI whose interval is wider than the ROI itself says little."""
     return roi_ci is not None and (roi_ci[1] - roi_ci[0]) > roi
@@ -110,7 +117,7 @@ def channel_verdict(rows: dict[str, dict]) -> dict:
     elif method == "intervals":
         agree = out["roi_overlap"] >= OVERLAP_AGREE
         out["verdict"] = "agree" if agree else "inconclusive"
-        out["reason"] = (f"ROI intervals overlap by {out['roi_overlap']:.0%} of the "
+        out["reason"] = (f"ROI intervals overlap by {overlap_text(out['roi_overlap'])} of the "
                          f"narrower one ({'at least' if agree else 'less than'} "
                          f"{OVERLAP_AGREE:.0%}).")
     else:
@@ -663,10 +670,34 @@ def _summary(models, channels, rank, opt) -> str:
                              f"outlier ({rois}).")
             else:
                 parts.append(f"They disagree on {c['channel']}'s ROI ({rois}).")
-    if by["inconclusive"]:
-        parts.append(f"{_join(by['inconclusive'])} "
-                     f"{'is' if len(by['inconclusive']) == 1 else 'are'} inconclusive: the "
-                     "ranges overlap by less than half, or one is wider than its ROI.")
+    # Each inconclusive channel by the reason channel_verdict gave it: an ROI
+    # range wider than the ROI (checked first there), else too little overlap.
+    vague, low = {}, []
+    for c in channels:
+        if c["verdict"] == "inconclusive":
+            wide = [m for m in names if is_inconclusive(c["models"][m]["roi"], c["models"][m].get("roi_ci"))]
+            if wide:
+                vague[c["channel"]] = wide
+            else:
+                low.append(c)
+    if low:
+        one = len(low) == 1
+        laps = (overlap_text(low[0]["roi_overlap"]) if one else
+                ", ".join(f"{c['channel']} {overlap_text(c['roi_overlap'])}" for c in low))
+        # roi_overlap is the smallest pairwise overlap: with three or more
+        # models it is two of them, not all.
+        who = "the models'" if len(names) == 2 else "two of the models'"
+        parts.append(f"{_join([c['channel'] for c in low])} {'is' if one else 'are'} inconclusive: "
+                     f"{who} ROI ranges overlap by {laps} of the narrower one, "
+                     f"less than {OVERLAP_AGREE:.0%}.")
+    if len(vague) == 1:
+        (ch, wide), = vague.items()
+        parts.append(f"{ch} is inconclusive: its ROI range in {_join(wide)} is wider than the ROI itself."
+                     if len(wide) == 1 else
+                     f"{ch} is inconclusive: its ROI ranges in {_join(wide)} are each wider than the ROI itself.")
+    elif vague:
+        parts.append(f"{_join(list(vague))} are inconclusive: an ROI range is wider than the ROI "
+                     "itself (" + "; ".join(f"{ch} in {_join(w)}" for ch, w in vague.items()) + ").")
     unsettled = set(by["disagree"]) | set(by["inconclusive"])
     knock_on = []
     for r in opt["channels"]:

@@ -109,7 +109,10 @@ def show() -> tuple[list[tuple[str, Path]], list[str]]:
     made, left_out = [], []
     try:
         require_extra("diagnose", "the sample's evidence grades")
-        print("Grading the sample (about 15 seconds)...", flush=True)
+        # Measured 2026-12-23: 17 to 19 s on my laptop. Promise only "under a
+        # minute"; tests/test_cli_sample.py checks the wording, and times the
+        # run only under pytest -m timing.
+        print("Grading the sample (under a minute)...", flush=True)
         result, out_dir = grade()
     except ImportError as exc:
         missing = errors.from_exception(exc, "the sample's evidence grades")
@@ -128,7 +131,7 @@ def show() -> tuple[list[tuple[str, Path]], list[str]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    p = parser("sample", "The bundled sample's four engines compared, and its evidence grades. "
+    p = parser("sample", "The bundled sample's models compared, and its evidence grades. "
                          "Nothing is fitted.", "rapid-mmm sample")
     p.parse_args(argv)
     made, left_out = show()

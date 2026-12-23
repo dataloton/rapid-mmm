@@ -75,6 +75,9 @@ if engine == "hb":
 else:
     import os
     os.chdir(ROOT)
+    # The config's csv_path is relative to its own folder (as hb reads it);
+    # PyMC-Marketing reads it from the working folder, so pass it resolved.
+    cfg["csv_path"] = str((cfg_path.parent / cfg["csv_path"]).resolve())
     from rapid_mmm import pymc_export as px
     mmm = px.fit(cfg)
     import numpy as np

@@ -1,5 +1,5 @@
 {
-  "csv_path": "data/business_c/weekly.csv",
+  "csv_path": "../weekly.csv",
   "date_column": "date",
   "target_column": "revenue",
   "geo_column": "geo",

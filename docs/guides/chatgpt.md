@@ -49,7 +49,7 @@ codex mcp add rapid-mmm --env MMM_DATA_DIR=/path/to/rapid-mmm-models -- rapid-mm
 
 ## Recommended: allow more time
 
-Rapid MMM's grading takes about 15 seconds on the built-in sample, and some tools take longer on large models. The defaults allow 10 seconds to start and 60 seconds per tool call. Raise them in `~/.codex/config.toml` (on Windows, `%USERPROFILE%\.codex\config.toml`):
+Rapid MMM's grading takes under a minute on the built-in sample (17 to 19 seconds on my laptop), and some tools take longer on large models. The defaults allow 10 seconds to start and 60 seconds per tool call. Raise them in `~/.codex/config.toml` (on Windows, `%USERPROFILE%\.codex\config.toml`):
 
 ```toml
 [mcp_servers.rapid-mmm]

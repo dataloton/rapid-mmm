@@ -404,10 +404,10 @@ def derivation_note(out: Path, csv_path: Path) -> None:
                   "treating this fit as fitted on weekly.csv."),
         "date": today,
         "fitted_on": {"file": csv_path.name, "sha256": sha256(csv_path.read_bytes())},
-        # Relative to the export's own folder, as derived_data.check resolves it:
-        # ../weekly.csv from data/business_f/meridian_fit/.
+        # From the repository's root, wherever the export goes: a path relative to
+        # `out` can't be written when the two are on different Windows drives.
         "derived_from": {"file": "weekly.csv",
-                         "path": Path(os.path.relpath(F / "weekly.csv", out)).as_posix(),
+                         "path": (F / "weekly.csv").relative_to(ROOT).as_posix(),
                          "sha256": sha256((F / "weekly.csv").read_bytes())},
         "step": POPULATION,
         "script": ("examples/meridian_business_f/fit_meridian_f.py (write_meridian_csv), "

@@ -228,6 +228,17 @@ def driver(tmp_path, monkeypatch):
     return driver
 
 
+@pytest.mark.parametrize("folder", ["trial", "elsewhere/deeper/trial"])
+def test_the_data_note_names_the_source_from_the_repositorys_root(tmp_path, driver, folder):
+    """Never relative to the output folder: that raises when the two are on
+    different drives, as on GitHub's Windows runners (repository on D:, temp on C:)."""
+    out = tmp_path / folder
+    out.mkdir(parents=True)
+    driver.derivation_note(out, ROOT / "data" / "business_f" / "weekly.csv")
+    note = json.loads(next(out.glob("data_derivation_*.json")).read_text(encoding="utf-8"))
+    assert note["derived_from"]["path"] == "data/business_f/weekly.csv"
+
+
 @pytest.mark.parametrize("leaky", [False, True])
 def test_the_business_f_driver_writes_the_file_before_it_exports(tmp_path, monkeypatch, driver, leaky):
     """The exporter can only read the file if it is there by then, and an

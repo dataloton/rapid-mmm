@@ -456,6 +456,15 @@ Before pushing a new test, look for shell quoting, path separators,
 `os.name` skips and text encodings, and run it on Linux. Ubuntu under WSL
 with `.[dev,report]` reproduced the CI failure exactly.
 
+*2026-12-23, v0.12.2.* GitHub's Windows runners differ from this laptop
+too: the repository is on D: and the temp folder on C:, and
+`os.path.relpath` between two drives raises. Business F's Meridian driver
+wrote its data note's path relative to the export folder, so four tests
+passed here and on Ubuntu and failed on every Windows job. The note now
+names the file from the repository's root, and `derived_data.source_file`
+finds it from the export's folder upwards (without the leading `data/` in
+an installed wheel, which ships `data/` as `sample_data/`).
+
 ## A schema built from some of a tool's calls drops the others' fields
 
 *2026-12-21 · v0.12.1*

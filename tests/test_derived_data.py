@@ -127,6 +127,25 @@ def test_a_missing_source_is_refused(c_copy):
     assert "isn't there to check against" in _refused(c_copy)
 
 
+@pytest.mark.parametrize("export, source", [
+    ("data/business_c/meridian_before", "data/business_c/weekly.csv"),            # a checkout
+    ("examples/c/outputs/trial", "data/business_c/weekly.csv"),                   # its git-ignored outputs
+    ("sample_data/business_c/meridian_before", "sample_data/business_c/weekly.csv")])   # an installed wheel
+def test_a_path_from_the_repositorys_root_is_found(tmp_path, export, source):
+    folder = tmp_path / export
+    shutil.copytree(C / "meridian_before", folder)
+    note = next(folder.glob("data_derivation_*.json"))
+    rec = json.loads(note.read_text(encoding="utf-8"))
+    rec["derived_from"]["path"] = "data/business_c/weekly.csv"
+    note.write_text(json.dumps(rec), encoding="utf-8")
+    fingerprint = {"sha256": MERIDIAN_WEEKLY_SHA}
+    assert "isn't there to check against" in derived_data.check(folder, fingerprint).problem
+    (tmp_path / source).parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(C / "weekly.csv", tmp_path / source)
+    checked = derived_data.check(folder, fingerprint)
+    assert checked.problem is None and checked.source["sha256"] == WEEKLY_SHA
+
+
 def test_a_note_for_another_file_is_refused(c_copy):
     _set_fingerprint(c_copy / "meridian_before", "0" * 64)
     assert "but the export was fitted on" in _refused(c_copy)

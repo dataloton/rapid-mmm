@@ -113,7 +113,7 @@
    "kind": "exec",
    "section": "business",
    "kicker": "EXECUTIVE SUMMARY",
-   "headline": "Media earned about $3–4 for every $1 spent. Don't move budget between channels yet; test first.",
+   "headline": "Media earned about $3.00–3.60 for every $1 spent. Don't move budget between channels yet; test first.",
    "headline_rule": "exec.roi_range_and_grades",
    "data": {
     "kpis": [
@@ -1803,7 +1803,7 @@
    "kind": "curves",
    "section": "business",
    "kicker": "DIMINISHING RETURNS",
-   "headline": "The next dollar of paid search still returns about $14; the next dollar of TV returns about 33 cents.",
+   "headline": "The next dollar of paid search still returns about $14.40; the next dollar of TV returns about 33 cents.",
    "headline_rule": "curves.next_dollar",
    "data": {
     "panels": [

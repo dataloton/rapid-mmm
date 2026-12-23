@@ -412,6 +412,9 @@ the price slide stays illustrative and the report says why.
    the validated export says.
 2. **Executive headline:** "Media earned about $2 for every $1" rounds
    down 1.94, 2.63 and 2.70. The rule would give "about $2–3".
+   *Since v0.12.2 the headline rounds to one decimal, a range inward
+   ("about $2.00–2.70"), so it never claims more than the range shown
+   beside it.*
 3. **Channel returns headline:** "TV and radio & print clear profit
    breakeven in every model" states a D channel (TV) plainly. Under the
    sentence-strength rule it becomes "Radio & print likely clears profit

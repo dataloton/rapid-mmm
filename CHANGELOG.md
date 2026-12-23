@@ -14,6 +14,21 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Fixed
+
+- **A re-export no longer keeps another fit's `prior_check.json`.** An
+  export that writes none (a PyMC-Marketing re-export without `--config`, a
+  model the check doesn't cover, Meridian or Robyn) left the old file in
+  the folder, and grading read its media share as the new model's. That
+  could cap a model's grades at D, or clear it, on another fit's priors.
+  The check now reads "not assessed" for such an export; for
+  PyMC-Marketing, export again with `--config` to get it. Such a
+  re-export keeps the file only when the fit itself wrote it, from this
+  version on, and otherwise says it removed it.
+- **`rapid-mmm connect` and `rapid-mmm init` run by a script with no input on Windows** say which flags to give (`--yes`, `--print-only` or `--config` for connect; the column roles for init), instead of reporting a bug in rapid-mmm.
+- **A Meridian fit with train-only KPI scaling says so:** the exporter reads the fit's `train_only_scaling.json`, checks it against the model, and says that no held-out revenue is in the KPI scaling and that Meridian's total-KPI prior inputs still use every week (`kpi_scaling_train_only: true`; `holdout_clean` stays false). Comparisons and grades put "Not a clean holdout." before it. Without the file, the label is unchanged.
+- **The business F Meridian notebook runs on a Colab CPU runtime:** its GPU check prints "No GPU" instead of stopping when `nvidia-smi` is missing, and the fits no longer inherit Colab's inline plotting backend, which their environments don't have. New `TARGET_ACCEPT` and `TUNE` settings (defaults unchanged) reach every fit, and a Meridian fit config's `sampling` takes `target_accept`.
+
 ### Added
 
 - **`rapid-mmm setup <engine>`** installs Meridian, PyMC-Marketing, Robyn's
@@ -23,12 +38,12 @@ have the details. All data in the repo is synthetic.
   rapid-mmm you run it from, and ends with the full path of the engine's
   fit command. R and its Robyn package are checked, not installed
   ([commands.md](docs/commands.md#setup)).
-
-### Fixed
-
-- **`rapid-mmm connect` and `rapid-mmm init` run by a script with no input on Windows** say which flags to give (`--yes`, `--print-only` or `--config` for connect; the column roles for init), instead of reporting a bug in rapid-mmm.
-- **A Meridian fit with train-only KPI scaling says so:** the exporter reads the fit's `train_only_scaling.json`, checks it against the model, and says that no held-out revenue is in the KPI scaling and that Meridian's total-KPI prior inputs still use every week (`kpi_scaling_train_only: true`; `holdout_clean` stays false). Comparisons and grades put "Not a clean holdout." before it. Without the file, the label is unchanged.
-- **The business F Meridian notebook runs on a Colab CPU runtime:** its GPU check prints "No GPU" instead of stopping when `nvidia-smi` is missing, and the fits no longer inherit Colab's inline plotting backend, which their environments don't have. New `TARGET_ACCEPT` and `TUNE` settings (defaults unchanged) reach every fit, and a Meridian fit config's `sampling` takes `target_accept`.
+- **A trial block in `prior_check.json`:** hb and PyMC-Marketing exports
+  that write the file also record 1,000 sales histories simulated from the
+  priors against the observed one, under `prior_predictive_trial`. Nothing
+  shows or reads it: its acceptance test failed
+  ([DECISIONS.md](docs/DECISIONS.md)). It makes these exports take longer
+  (15 to 40 seconds more on the laptop I tried).
 
 ### Changed
 

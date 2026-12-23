@@ -1164,6 +1164,18 @@ def prior_sales(frame, config: dict, channels: list[str]) -> dict:
         return sales_not_assessed(f"simulating sales failed ({type(e).__name__}: {e})")
 
 
+def prior_check_report(config: dict) -> dict | None:
+    """What ``write_prior_check`` writes, or None (saying why) for a
+    model_spec the check can't read. It opens the config's data file, so a
+    re-export calls it before it overwrites anything."""
+    df, channels = _read_frame(config)
+    try:
+        return pymc_prior_check_for(df, config, channels)
+    except UserValueError as e:
+        print(f"Note: prior_check.json not written: {e.what} {e.why}")
+        return None
+
+
 def write_prior_check(config: dict, out) -> Path | None:
     """The prior predictive check beside the export (prior_check.json), so
     grading runs priors-imply-absurd-media-share (0.12.1). It is the fit
@@ -1171,11 +1183,11 @@ def write_prior_check(config: dict, out) -> Path | None:
     posterior is read and nothing is refitted. A model_spec the check can't
     read (only geo-pooled geometric/logistic models) writes nothing, and
     says why; grading then lists the check as not assessed."""
-    df, channels = _read_frame(config)
-    try:
-        report = pymc_prior_check_for(df, config, channels)
-    except UserValueError as e:
-        print(f"Note: prior_check.json not written: {e.what} {e.why}")
+    return _save_prior_check(prior_check_report(config), out)
+
+
+def _save_prior_check(report: dict | None, out) -> Path | None:
+    if report is None:
         return None
     path = Path(out) / "prior_check.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1542,18 +1554,20 @@ def main_export(argv: list[str] | None = None) -> None:
                                     "(prior_check.json)")
     _common_args(p)
     args = p.parse_args(argv)
-    from .export_common import carry_forward, read_info, same_fit_prior_check
+    from .export_common import carry_forward, read_info, restored_on_failure, same_fit_prior_check
     previous = read_info(args.out)
     had_check = (Path(args.out) / "prior_check.json").exists()
     kept_check = same_fit_prior_check(args.out, args.model)     # before write_export clears it
-    fit_seed = cfg = None
+    fit_seed = cfg = report = None
     if args.config:
         cfg = json.loads(Path(args.config).read_text(encoding="utf-8"))
         fit_seed = (cfg.get("sampling") or {}).get("seed", 0)
-    try:
-        _export(load_model(args.model), args, fit_seed)
+        report = prior_check_report(cfg)       # reads the data file: before anything is written
+    mmm = load_model(args.model)
+    with restored_on_failure(args.out):
+        _export(mmm, args, fit_seed)
         if cfg is not None:
-            write_prior_check(cfg, args.out)
+            _save_prior_check(report, args.out)
         elif kept_check is not None:
             write_text(Path(args.out) / "prior_check.json", kept_check)
             print("Kept prior_check.json from the previous export (the same fit).")
@@ -1562,11 +1576,7 @@ def main_export(argv: list[str] | None = None) -> None:
                   "pass --config to write it."
                   + (" The one in this folder is removed: it has no record that it came from this fit."
                      if had_check else ""))
-    except BaseException:       # a mistyped path, Ctrl-C: the retry needs the fit's own check
-        if kept_check is not None:
-            write_text(Path(args.out) / "prior_check.json", kept_check)
-        raise
-    say(carry_forward(args.out, previous, args.model)[1])
+        say(carry_forward(args.out, previous, args.model)[1])
     record_run(args.out, engine="pymc", action="export")
     say(register_export(args.out))
     if cfg is not None:

@@ -29,6 +29,7 @@ What the export means, briefly (see docs/engines.md):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import glob
 import json
@@ -738,10 +739,38 @@ def fit(config: dict, model_dir: str | Path, multipliers=DEFAULT_MULTIPLIERS,
         for r in rows:
             w.writerow([r[c] for c in cols])
     extras["geo_note"] = notes[0] if notes else None
-    raw = run_robyn(job, rscript)
+    with _record_kept_with_its_model(model_dir):
+        raw = run_robyn(job, rscript)
     write_text(model_dir / "extras.json", json.dumps(extras, indent=2, default=str))
     scrub_local_paths(model_dir)
     return raw, job, extras
+
+
+@contextlib.contextmanager
+def _record_kept_with_its_model(model_dir: Path):
+    """Around a Robyn run: the old fit's record is out of the model folder
+    while R can write over the model (``forget_identity``), and goes back if
+    the run fails before R wrote a result, with the old model's job.json. R
+    writes only after the whole search, so a missing package, a rejected
+    setting or Ctrl-C usually leaves the old model as it was."""
+    from .export_common import FIT_IDENTITY, _unless_busy, forget_identity
+
+    def model() -> dict:
+        found = [model_dir / "robyn_raw.json", *model_dir.glob("RobynModel-*.json")]
+        return {p.name: p.read_bytes() for p in found if p.is_file()}
+    ours = (model_dir / "job.json", model_dir / FIT_IDENTITY)
+    saved = {p: p.read_bytes() for p in ours if p.is_file()}
+    before = model()
+    forget_identity(model_dir)
+    try:
+        yield
+    except BaseException:
+        with contextlib.suppress(OSError):     # the run's own error is the one to show
+            untouched = model() == before
+            for path, contents in saved.items() if untouched else ():
+                with contextlib.suppress(OSError):         # a held job.json mustn't cost the record
+                    _unless_busy(lambda path=path, contents=contents: path.write_bytes(contents))
+        raise
 
 
 def scrub_local_paths(model_dir: str | Path) -> None:
@@ -867,11 +896,12 @@ def main_export(argv: list[str] | None = None) -> None:
     _common_args(p)
     args = p.parse_args(argv)
     raw, job, extras = load_saved(args.model)
-    from .export_common import carry_forward, read_info
+    from .export_common import carry_forward, read_info, restored_on_failure
     previous = read_info(args.out)
-    _write(raw, job, extras, args)
-    say(carry_forward(args.out, previous, args.model)[1])
-    stamp_carryover(args.out, robyn_carryover(args.model, extras["channel_names"]))
+    with restored_on_failure(args.out):
+        _write(raw, job, extras, args)
+        say(carry_forward(args.out, previous, args.model)[1])
+        stamp_carryover(args.out, robyn_carryover(args.model, extras["channel_names"]))
     record_run(args.out, engine="robyn", action="export")
     say(register_export(args.out))
 

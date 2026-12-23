@@ -25,6 +25,27 @@ have the details. All data in the repo is synthetic.
   PyMC-Marketing, export again with `--config` to get it. Such a
   re-export keeps the file only when the fit itself wrote it, from this
   version on, and otherwise says it removed it.
+- **A re-export that fails no longer costs the model its calibration
+  record.** With a mistyped `--interactions` path (Robyn, Meridian,
+  PyMC-Marketing), a config whose data file wasn't found (PyMC-Marketing)
+  or a table open in Excel (all three; hb keeps the record with its saved
+  model), the command failed after overwriting `model_info.json`. Running
+  it again then dropped the calibration record and the spend range as
+  another fit's, so a calibrated model could be graded as uncalibrated.
+  A re-export now reads its interactions and data files before it
+  overwrites anything, and one that fails or is stopped puts the old
+  export's files back. If another program won't let go of a file, the
+  message names it, its old contents are kept beside it as
+  `<name>.before`, and the next export puts them back first. An
+  interactions file with a missing column, or a lift that isn't a plain
+  number, is refused with the reason. An export
+  that already lost its record doesn't get it back: restore the folder
+  from a backup or git, or fit again.
+- **A refit whose export fails can't pass for the old fit** (hb, Robyn).
+  The old fit's record stayed in the model folder until the new fit's
+  export finished, so a re-export after a failure could give the new model
+  the old fit's calibration. The fit now removes it before it replaces the
+  model; a Robyn run that fails before R writes a result puts it back.
 - **`rapid-mmm connect` and `rapid-mmm init` run by a script with no input on Windows** say which flags to give (`--yes`, `--print-only` or `--config` for connect; the column roles for init), instead of reporting a bug in rapid-mmm.
 - **A Meridian fit with train-only KPI scaling says so:** the exporter reads the fit's `train_only_scaling.json`, checks it against the model, and says that no held-out revenue is in the KPI scaling and that Meridian's total-KPI prior inputs still use every week (`kpi_scaling_train_only: true`; `holdout_clean` stays false). Comparisons and grades put "Not a clean holdout." before it. Without the file, the label is unchanged.
 - **The business F Meridian notebook runs on a Colab CPU runtime:** its GPU check prints "No GPU" instead of stopping when `nvidia-smi` is missing, and the fits no longer inherit Colab's inline plotting backend, which their environments don't have. New `TARGET_ACCEPT` and `TUNE` settings (defaults unchanged) reach every fit, and a Meridian fit config's `sampling` takes `target_accept`.

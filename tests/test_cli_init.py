@@ -16,7 +16,10 @@ import contextlib
 import csv
 import io
 import json
+import os
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -367,6 +370,37 @@ def test_without_roles_and_without_a_terminal_it_says_which_flags_to_give(data, 
     e = refusal("init", data, "--out", tmp_path / "models")
     assert "--date" in e.next_step and "--outcome" in e.next_step and "--channels" in e.next_step
     assert "tv_spend" in e.next_step                       # the file's own columns
+
+
+def test_a_script_with_no_input_is_told_which_flags_to_give(data, tmp_path):
+    """The real command with the null device as its input. Windows calls
+    that device a terminal, so init gets as far as its first question there."""
+    out = tmp_path / "models"
+    code = ("import sys; from rapid_mmm import commands; "
+            f"sys.argv = ['rapid-mmm', 'init', {str(data)!r}, '--out', {str(out)!r}]; "
+            "sys.exit(commands.rapid_mmm())")
+    env = {**os.environ, "PYTHONPATH": str(Path(init.__file__).resolve().parents[2])}
+    got = subprocess.run([sys.executable, "-c", code], stdin=subprocess.DEVNULL, capture_output=True,
+                         text=True, encoding="utf-8", errors="replace", env=env, timeout=60)
+    said = got.stdout + got.stderr
+    assert got.returncode == 1
+    assert "This is a bug" not in said and "What happened:" in said and "--channels SPEND1" in said, said
+    assert not out.exists()
+
+
+@pytest.mark.parametrize("answered", [0, 4])
+def test_an_input_that_ends_at_any_question_writes_nothing(data, tmp_path, monkeypatch, answered):
+    left = [""] * answered
+
+    def ask(question):
+        if not left:
+            raise EOFError("EOF when reading a line")
+        return left.pop()
+    monkeypatch.setattr(init, "interactive", lambda: True)
+    monkeypatch.setattr(init, "ask", ask)
+    e = refusal("init", data, "--out", tmp_path / "models")
+    assert not left and "--date" in e.next_step and "--channels" in e.next_step and "tv_spend" in e.next_step
+    assert not (tmp_path / "models").exists()
 
 
 def test_in_a_terminal_it_asks_for_each_role_and_offers_its_guess(data, tmp_path, monkeypatch):

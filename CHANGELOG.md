@@ -14,6 +14,16 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Added
+
+- **`rapid-mmm setup <engine>`** installs Meridian, PyMC-Marketing, Robyn's
+  Python side or hb in its own environment (`.venv-<engine>` in the current
+  folder, or `--env PATH`) and checks that it imports. It shows the
+  commands and asks first (`--yes`, `--print-only`), never changes the
+  rapid-mmm you run it from, and ends with the full path of the engine's
+  fit command. R and its Robyn package are checked, not installed
+  ([commands.md](docs/commands.md#setup)).
+
 ## [0.12.1.post1] - 2026-12-22
 
 ### Fixed

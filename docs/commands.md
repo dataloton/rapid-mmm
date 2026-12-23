@@ -7,6 +7,7 @@ One command, with a subcommand for each thing to do. Back to the
 rapid-mmm                 the list of subcommands ("New here? Run: rapid-mmm start")
 rapid-mmm start           a first look: this computer, the sample models, what to do next
 rapid-mmm doctor          what's installed, what works here, and what to fix
+rapid-mmm setup           one engine in its own environment: installed, then checked that it imports
 rapid-mmm sample          the sample's four engines compared and graded, with no fitting
 rapid-mmm init            from one CSV and its column roles, the four engine configs and models.json
 rapid-mmm connect         register the server in Claude Desktop, Claude Code or Cursor
@@ -119,6 +120,51 @@ folder paths from your computer, so read it before sending it.
 When rapid-mmm runs from a source checkout that isn't installed in the
 Python running it, there is no installed metadata to read. doctor says so
 and looks for each extra's packages instead.
+
+## setup
+
+```powershell
+rapid-mmm setup pymc
+```
+
+Installs one engine (`meridian`, `pymc`, `robyn` or `hb`) in its own
+environment, `.venv-<engine>` in the current folder, and checks that it
+imports there. The rapid-mmm you run it from isn't changed.
+
+| Flag | What it does |
+| --- | --- |
+| `--env PATH` | make the environment in another folder |
+| `--print-only` | show the commands and change nothing |
+| `--yes` | run them without asking |
+
+It shows the folder, the Python version and the exact commands, and asks
+before it changes anything. An install by uv (`uv tool` or `uv pip`) uses
+`uv venv` and `uv pip install`; one by pip or pipx uses `python -m venv`
+and that environment's pip. Both install the version of rapid-mmm you run
+it from.
+
+- **Python:** the one rapid-mmm runs on if the engine supports it, else
+  the newest the engine supports. uv downloads it if it isn't there; with
+  pip, setup looks for it and gives the steps if it isn't found.
+- **The check** is `doctor`'s own, run by the new environment's Python,
+  and waits up to 300 seconds, since a first import is slow. An engine
+  that doesn't import, or that couldn't be checked in time, is never
+  called ready.
+- **An environment that is already there:** if the engine works in it,
+  setup says so and changes nothing. If it doesn't, setup reinstalls
+  only in an environment it made itself (it leaves
+  `rapid-mmm-setup.json` in each) and refuses any other folder. It never
+  deletes an environment and never stops another program.
+- **Meridian** on a CPU without AVX2 stops before anything is made, with
+  the ways round it.
+- **Robyn** also needs R and its Robyn package. setup checks for them and
+  says what to install in R, but doesn't install them.
+- **From a source checkout** it stops and gives the commands that install
+  that checkout, because that version may not be on PyPI.
+
+It ends with the full path of the engine's fit command, so there is no
+environment to activate. The exit status is 0 when the engine is ready,
+with `--print-only`, or when you answer no, and 1 otherwise.
 
 ## init
 

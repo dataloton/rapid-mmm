@@ -56,7 +56,11 @@ ROUTES = {"uv-tool": "as a uv tool (uv tool install)", "pipx": "as a pipx app",
           "uv": "with uv pip", "pip": "with pip"}
 # An engine that is installed is imported in a child process (seconds, so
 # not in this one): an installed package can still fail to import.
-IMPORTS = {"pymc": "pymc_marketing"}
+ENGINE_IMPORTS = {"meridian": "meridian.model.model, meridian.analysis.analyzer",
+                  "pymc": "pymc_marketing", "robyn": "nevergrad", "hb": "pymc, arviz"}
+# doctor itself tries only the engine known to have broken this way, since
+# each import takes seconds; rapid-mmm setup tries the one it installed.
+IMPORTS = {"pymc": ENGINE_IMPORTS["pymc"]}
 # Seconds; a longer import is reported as not checked. A first import of
 # PyMC-Marketing in a new environment took 47 s on a laptop (2026-12-22).
 IMPORT_TIMEOUT = 120
@@ -172,44 +176,59 @@ def _extras() -> list[dict]:
     """Each extra as ready, missing or unavailable, with what to do."""
     cant = errors.engines_this_python_cant_run()
     installed = set(errors.installed_extras())
-    out = []
-    for extra, purpose in errors.EXTRA_PURPOSE.items():
-        row = {"extra": extra, "purpose": purpose, "engine": extra in ENGINES}
-        if extra in cant:
-            row.update(state="unavailable", reason=cant[extra])
-        elif not errors.extra_available_here(extra):
-            row.update(state="unavailable", reason=errors.missing_extra(extra, purpose).message)
-        elif errors._extra_requirements(extra):
-            ready = extra in installed
-            row.update(state="ready" if ready else "missing")
+    return [_extra(extra, cant, installed, IMPORTS.get(extra), IMPORT_TIMEOUT)
+            for extra in errors.EXTRA_PURPOSE]
+
+
+def _extra(extra: str, cant: dict[str, str], installed: set[str], modules: str | None,
+           timeout: int) -> dict:
+    """One extra as ready, missing, unavailable, broken or unchecked, with
+    what to do. An installed one is imported (`modules`) when any are named."""
+    purpose = errors.EXTRA_PURPOSE[extra]
+    row = {"extra": extra, "purpose": purpose, "engine": extra in ENGINES}
+    if extra in cant:
+        row.update(state="unavailable", reason=cant[extra])
+    elif not errors.extra_available_here(extra):
+        row.update(state="unavailable", reason=errors.missing_extra(extra, purpose).message)
+    elif errors._extra_requirements(extra):
+        row.update(state="ready" if extra in installed else "missing")
+    else:
+        # No installed metadata (a checkout on the Python path): look for
+        # the extra's packages instead of calling everything missing.
+        packages = [m for m, e in errors.MODULE_EXTRAS.items() if e == extra]
+        row.update(state="ready" if packages and all(map(_found, packages)) else "missing",
+                   guessed=True)
+    if row["state"] == "ready" and modules:
+        # The one line doctor prints while it gathers: the import takes seconds.
+        print(f"Checking {ENGINE_NAMES.get(extra, purpose)}…", flush=True)
+        try:
+            failed = _import_error(modules, timeout)
+        except subprocess.TimeoutExpired:
+            row.update(_unchecked(modules, timeout))
         else:
-            # No installed metadata (a checkout on the Python path): look for
-            # the extra's packages instead of calling everything missing.
-            modules = [m for m, e in errors.MODULE_EXTRAS.items() if e == extra]
-            row.update(state="ready" if modules and all(map(_found, modules)) else "missing",
-                       guessed=True)
-        if row["state"] == "ready" and extra in IMPORTS:
-            # The one line doctor prints while it gathers: the import takes seconds.
-            print(f"Checking {ENGINE_NAMES.get(extra, purpose)}…", flush=True)
-            try:
-                failed = _import_error(IMPORTS[extra])
-            except subprocess.TimeoutExpired:
-                row.update(_unchecked(IMPORTS[extra]))
-            else:
-                if failed:
-                    row.update(_broken(extra, failed))
-        if row["state"] == "missing":
-            row["fix"] = errors.install_command(extra)
-        out.append(row)
-    return out
+            if failed:
+                row.update(_broken(extra, failed))
+    if row["state"] == "missing":
+        row["fix"] = errors.install_command(extra)
+    return row
 
 
-def _import_error(module: str) -> str | None:
+def engine_check(engine: str, timeout: int = IMPORT_TIMEOUT) -> dict:
+    """What doctor says about one engine in the Python running this, with
+    its import tried whichever engine it is, and rapid-mmm's version here.
+    `rapid-mmm setup` runs it with the Python of the environment it made,
+    so versions and commands in the answer are that environment's."""
+    row = _extra(engine, errors.engines_this_python_cant_run(), set(errors.installed_extras()),
+                 ENGINE_IMPORTS[engine], timeout)
+    return {**row, "version": __version__}
+
+
+def _import_error(module: str, timeout: int = IMPORT_TIMEOUT) -> str | None:
     """The last line of the error from importing `module` in this Python, or
-    None if it imports. Raises subprocess.TimeoutExpired after IMPORT_TIMEOUT."""
+    None if it imports. Raises subprocess.TimeoutExpired after `timeout` seconds."""
     try:
         got = subprocess.run([sys.executable, "-c", f"import {module}"],
-                             capture_output=True, text=True, timeout=IMPORT_TIMEOUT)
+                             capture_output=True, text=True, timeout=timeout)
     except OSError as exc:
         return f"couldn't start {sys.executable}: {exc}"
     if got.returncode == 0:
@@ -218,12 +237,12 @@ def _import_error(module: str) -> str | None:
     return lines[-1].strip() if lines else f"exit status {got.returncode}"
 
 
-def _unchecked(module: str) -> dict:
+def _unchecked(module: str, timeout: int) -> dict:
     """An installed extra whose import didn't finish in time: not known to work or to fail."""
-    return {"state": "unchecked",
-            "reason": f"importing {module} took more than {IMPORT_TIMEOUT} seconds, so doctor stopped waiting",
-            "fix": ("run the import by hand to see whether it works: "
-                    f'{errors.program(sys.executable)} -c "import {module}"')}
+    by_hand = f'{errors.program(sys.executable)} -c "import {module}"'
+    return {"state": "unchecked", "by_hand": by_hand,
+            "reason": f"importing {module} took more than {timeout} seconds, so doctor stopped waiting",
+            "fix": f"run the import by hand to see whether it works: {by_hand}"}
 
 
 def _broken(extra: str, error: str) -> dict:

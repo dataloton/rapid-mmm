@@ -1355,6 +1355,33 @@ differently:
 Doctor can't see an upgrade's output, so on Windows it prints this advice
 beside the upgrade command.
 
+## Setup installs each engine in its own environment
+
+*2026-12-22, v0.12.2.* `rapid-mmm setup <engine>` never installs into the
+environment it runs from, for the reason measured in the section above.
+What I found running it for real (Windows 10, Python 3.13, a folder with
+a space in its name, a wheel built from the branch):
+
+- PyMC-Marketing and Robyn's Python side through uv, and hb through pip,
+  each installed and passed the check. Meridian stopped before anything
+  was made, since this laptop's CPU lacks AVX2. macOS and Linux weren't
+  run.
+- With a Python from the environment holding numpy's DLL, the reinstall
+  stopped with "os error 5", half-way through deleting packages. setup
+  gave the held-files message, and rapid-mmm's own install still worked.
+- Held files are found by number ("os error 5", "WinError 32"), only on
+  Windows: the words are in Windows' own language, and error 5 on Linux is
+  a disk error.
+- `sys.stdin.isatty()` is true for Windows' null device, so a script
+  reached the question and `input()` raised `EOFError`, which was reported
+  as a bug. setup now treats the end of input as nobody to ask.
+- uv's environments have no pip, so the marker file records which
+  installer made the environment, and a repeat run uses the same one.
+- The check runs without `PYTHONPATH`, or it would import the rapid-mmm
+  that started it instead of the new one.
+- PyMC-Marketing 1.6.1 imports beside ArviZ 1.4.0; 1.6.0 doesn't. The
+  pins stay: `pymc` allows 1.5 and later.
+
 ## An upstream release breaks a released extra
 
 ArviZ 1.4.0 came out on 2026-12-21. A fresh install of the released

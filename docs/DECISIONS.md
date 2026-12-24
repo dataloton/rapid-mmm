@@ -870,7 +870,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Where:** [design/backtesting.md](design/backtesting.md); not built yet.
 
 ### Python 3.12 to 3.15, with engine extras that say where they install (2026-12-13)
-- **Decision:** `requires-python = ">=3.12"`. Meridian's extra carries `python_version < '3.14'`, and PyMC-Marketing's and CausalPy's carry `< '3.15'` (CausalPy's numba build fails on 3.15). `[standard]` installs everything that installs on the running Python. An extra that can't install there gives the reason and the exact commands for a supported Python, by install route (uv tool, uv environment, pip on Windows or POSIX).
+- **Decision:** `requires-python = ">=3.12"`. Meridian's extra carries `python_version < '3.14'`, and PyMC-Marketing's and CausalPy's carry `< '3.15'` (CausalPy's numba build fails on 3.15). ~~`[standard]` installs everything that installs on the running Python.~~ *Superseded 2026-12-24 by* "The default install is hb and PyMC-Marketing" below. An extra that can't install there gives the reason and the exact commands for a supported Python, by install route (uv tool, uv environment, pip on Windows or POSIX).
 - **Why:** 3.14 and 3.15 are what people have (G02), and a refusal with no route forward is a dead end.
 - **Rejected:** capping the package below 3.14 for every user because some engines are.
 - **Where:** `pyproject.toml`, `errors.missing_extra`, `errors.other_python_steps`; `tests/test_install_command.py`.
@@ -1457,6 +1457,28 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
   - Longer tests than 26 weeks: the history then holds too few separate past weeks to check them against, and the false-alarm rate rises (13% at 39 weeks for business F's TV).
 - **Limits:** the false-alarm rates of long designs rest on few separate past windows (6 at 16 weeks and 4 at 26, on 156 weeks), too few to tell 5% from 10% by the tool's own rule of thumb. The slide says how many. Trying several designs and taking the first that passes also favours a lucky one. The person running the test should run `design_experiment` again before funding it.
 - **Where:** `report/next_test.py`, `Facts.next_test` and the slides that name a test in `report/business.py`, `grades.test_raises`; tests `tests/test_next_test.py`.
+
+### Two engines are the minimum for more than Likely (2026-12-23)
+- **Decision:** with fewer than two engines fitted, no channel's grade goes above Likely (B). Wherever a grade is shown, the report, the PowerPoint and the dashboard say "One model: agreement not checked", in the page's language.
+- **Engines, not models:** the agreement check counts engines whose model passes its health checks. Two fits of one engine share its assumptions, so their agreement says nothing about them: it is not assessed, and the label reads "One engine: agreement not checked". They can't outvote another engine either: one model "stands apart" (C) only when the models that agree against it are two engines or more, otherwise it is a disagreement (D).
+- **Channel by channel:** where only some channels rest on one engine (an analyst left the other out, or its export lacks the channel), the label names the channel, or counts them. Where several engines were fitted and none could be compared, it says so.
+- **Older grades:** a `grades.json` that counted fits of one engine as agreeing no longer sets the optimiser's limits; the answer asks for the models to be graded again.
+- **The stricter cap stays:** since 2026-12-13 an agreement that can't be assessed caps at C (see "A check that can't be done never raises a grade"). One engine alone therefore grades Unclear (C) at best today, below this rule's ceiling. If that C is ever loosened, B is as far as it can go.
+- **Why:** before this, hb alone on business F graded C on every channel, and only 8 of the 23 slides that show a grade said there was one model. The same hb fit listed twice graded B on every channel, with "the models' ranges agree".
+- **Confirmed 2026-12-24:** one engine stays at C.
+- **The optimiser too (2026-12-24):** `optimize_budget` and `compare_models` show each channel's grade as its limit, so their `limit_note` carries the same label. With an explicit `max_change_pct` no grade is shown, and neither is the label.
+- **Rejected:** loosening one engine's cap from C to B in the same change (it would raise grades nobody has checked against a known answer); counting models rather than engines; refusing to grade one engine.
+- **Effect:** none on the committed grades: businesses C, D, E and F each have at least two healthy engines.
+- **Where:** `grades.engine_family`, `grades.agreement_cap`, `grades.one_engine_note`, `grades.one_engine_agreed`, `grade_limits.grades_check`, `grade_limits.from_grades`, `results._limit_note`, `grading.grade_dataset`, `report/business._footer`, `report/draw.frame`, `dashboard.grades_payload`, `dashboard_assets/app.js`; tests `tests/test_two_engines.py`.
+
+### The default install is hb and PyMC-Marketing (2026-12-24)
+- **Decision:** `rapid-mmm[standard]` is `diagnose`, `hb`, `pymc` and `report`, and the README tells everyone to install it. Meridian has its own setup (`rapid-mmm setup meridian`). This is a breaking change, and the CHANGELOG says so with the command that gets Meridian back. It replaces the `[standard]` of "Python 3.12 to 3.15, with engine extras that say where they install" above.
+- **Why:** two engines are the minimum for agreement, and these two need only Python and no particular processor. Meridian needs AVX2 and can't share an environment with PyMC-Marketing (ArviZ below 0.20 against 1.2 or later).
+- **Left out with Meridian:** `arima`, `pyfixest` and `robyn` (Robyn's Python side, no use without R). Each can still be added by name.
+- **Memory:** 8 GB is the minimum, fitting one engine at a time with other apps closed, and 16 GB is recommended: PyMC-Marketing's fit of business F peaked at 3.4 GB on an 8 GB laptop and left 0.36 GB free.
+- **Rejected:** PyMC-Marketing as a core dependency (about 0.5 GB for someone who only reads results, and Meridian could then never be installed beside the server); a new name for the new set (two defaults to explain).
+- **Messages:** where an installed extra can't share an environment with the one asked for, the message gives the command for a separate environment (`errors.CLASHES`, held equal to `[tool.uv] conflicts` by a test).
+- **Where:** `pyproject.toml`, `errors.clashes_here`, `errors.own_environment`, [requirements.md](requirements.md); tests `tests/test_install_command.py`.
 
 ## The 0.12.2 release PR's checklist
 

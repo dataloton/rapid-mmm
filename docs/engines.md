@@ -204,11 +204,12 @@ engine's extra, and some engines can't share an environment:
 | `pymc` and `causalpy` | **No: separate environments** | PyMC-Marketing 1.5 needs PyMC 6.4 or later; CausalPy 0.9 needs PyMC below 6 |
 | `pymc`, `hb`, `pyfixest`, `diagnose`, `dev` | Yes | |
 | `causalpy` with `hb` or `pyfixest` | Yes | hb runs on PyMC 5 or 6 |
+| `standard` with `meridian` or `causalpy` | **No: separate environments** | `standard` is `diagnose`, `hb`, `pymc` and `report`, so it has `pymc`'s two conflicts |
 
 **With pip,** installing a conflicting pair fails with
 `ResolutionImpossible`, so it can't happen by accident.
 
-**With uv,** both pairs are declared under `[tool.uv] conflicts` in
+**With uv,** these pairs are declared under `[tool.uv] conflicts` in
 `pyproject.toml`:
 - `uv sync` and `uv sync --extra pymc` (or `--extra meridian`, or
   `--extra causalpy`) work;
@@ -284,7 +285,8 @@ and `.venv-…/bin/` instead of `py -3.13` and `.venv-…\Scripts\`):
 7. Point the server at it: `MMM_DATA_DIR` set to `results`, in
    `claude mcp add` or the Desktop config.
 
-PyMC-Marketing and hb run without a C compiler, slowly. Without AVX2
+PyMC-Marketing and hb need no C compiler: PyTensor 3 compiles with Numba,
+which pip installs ([requirements](requirements.md)). Without AVX2
 (some laptops), run step 1's Meridian fit on Colab or a Linux machine and
 copy the export folder back.
 
@@ -332,7 +334,9 @@ systems the program is stopped outright. So `rapid-mmm-fit`,
 first: Windows through the system's processor-feature query, Linux
 through `/proc/cpuinfo`, macOS through `sysctl`. If AVX2 is missing they
 stop with a message before loading Meridian. Apple Silicon Macs aren't
-checked: Meridian's ARM builds don't use AVX2.
+checked: Meridian's ARM builds don't use AVX2. An older jaxlib needs less
+than that, but Rapid MMM doesn't support it yet
+([what I tested](requirements.md#processor)).
 
 Without AVX2 you still have two routes:
 - use PyMC-Marketing, Robyn or hb on this computer;
@@ -493,8 +497,9 @@ pip install -e ".[pymc,dev]"
 pytest -m pymc
 ```
 
-On Windows without a C compiler PyMC runs in slow pure-Python mode. That's
-fine for this test, but use Colab or Linux for real fits.
+PyMC prints "g++ not available" on a computer without a C compiler. It
+changes nothing here: PyTensor 3 compiles with Numba instead. Real fits run
+on Windows; [requirements](requirements.md) has their times.
 
 ### Fit and export with Robyn
 

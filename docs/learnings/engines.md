@@ -749,6 +749,45 @@ three-part message, exit code 1, and no Meridian, JAX or TensorFlow
 module loaded. `tests/test_avx2.py` stubs the CPU and runs every route.
 In two rounds of fail-once, sixteen tests failed across seven mutations.
 
+*Corrected 2026-12-24:* TensorFlow's failure above wasn't about AVX2; see
+the next section. The check itself is unchanged.
+
+## Meridian ran without AVX2: the jaxlib version and the C++ runtime
+
+*2026-12-24, v0.12.2.* On the same FX-9590 (AVX, no AVX2; Windows 10,
+Python 3.13), each library loaded in its own process:
+
+| | Microsoft C++ runtime 14.22 (2019, this laptop's) | 14.51 |
+|---|---|---|
+| jaxlib 0.7.2, 0.11.1, 0.11.2 | "DLL initialization routine failed" | loads, multiplies matrices correctly |
+| jaxlib 0.12.2 | not tried | its AVX2 guard stops it |
+| TensorFlow 2.21.0 | the same "DLL" error; its hint names both the CPU and the runtime | loads |
+
+TensorFlow Lite also needs `VCRUNTIME140_THREADS.dll`, which 14.22 doesn't
+have ("the specified module could not be found"). The 14.51 files came
+from PyPI's `msvc-runtime` in a scratch environment and were loaded first;
+nothing on the laptop was changed.
+
+Meridian 2.2.2 with jaxlib 0.11.2 then fitted business F, with our own
+AVX2 check skipped:
+
+| | This laptop | The Colab export (branch `v0.12.2-meridian-business-f`) |
+|---|---|---|
+| ROI: TV, online video, search, social | 2.807, 1.796, 5.315, 1.538 | 2.806, 1.795, 5.302, 1.540 |
+| Health | REVIEW, 5 divergences | REVIEW, 12 divergences |
+| R-hat, bulk ESS | 1.006, 987 | 1.009, 1,201 |
+| Holdout R² | 0.982 | 0.982 |
+| Fitting time | 1,014 s | 841 s |
+
+- **Before blaming the CPU for a DLL that won't load on Windows, check the
+  C++ runtime's version.** An old runtime gives nearly the same message.
+- **Compare two fits only on the same settings.** A first run used the
+  example's defaults (500 tuning steps, no seasonal controls) and failed
+  the posterior predictive check. So did Colab's first run on those
+  defaults: it was the settings, not the laptop.
+- The product still asks for AVX2. Allowing `jaxlib<0.12` with AVX is a
+  proposal for 0.13, not a change made here.
+
 ## hb on business C: more tuning moves it from FAIL to REVIEW
 
 *2026-12-13, v0.12.* A refit of business C's hb with the v0.8 settings

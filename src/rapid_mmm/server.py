@@ -270,7 +270,9 @@ def optimize_budget(
     "none" removes it. Any total
     budget stays reachable; the limit sets how far the mix shifts. Always
     tell the user `optimizer.limit_note`: it states the limit and names the
-    channels held at it, where the model would go further. When an
+    channels held at it, where the model would go further. When the grades
+    rest on one engine it also says "One model: agreement not checked"
+    (`optimizer.max_change.agreement_unchecked`). When an
     explicit limit with `min_spend`, `max_spend` or the curves' ends can't
     reach `total_budget`, `optimizer.budget_reachable` is false, the plan is
     the closest one inside them, and `warning` says so: say that first.

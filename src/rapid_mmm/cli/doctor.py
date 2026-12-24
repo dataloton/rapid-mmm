@@ -16,7 +16,10 @@ It reports, each with the exact command for any gap:
   the files) and the command that repairs the install;
 - where the models come from, and whether they load;
 - rapid-mmm's user folder and the experiment registry, and whether they
-  can be written to.
+  can be written to;
+- last, the engines in short: "Ready: …" and "Not installed: …", each with
+  its reason and fix, and a warning when fewer than two are ready. An
+  engine in an environment `rapid-mmm setup` made in this folder counts.
 
 A gap never stops it. The exit status is 1 only when the core can't work:
 an unsupported Python, models that don't load, or a user folder that can't
@@ -377,6 +380,23 @@ def _folders(models_ok: bool) -> list[dict]:
     return rows
 
 
+def _own_environments(extras: list[dict]) -> dict[str, dict]:
+    """The engines `rapid-mmm setup` put in an environment of their own in
+    this folder (.venv-<engine>, with setup's marker file), each checked by
+    that environment's own Python. Engines ready here are left out."""
+    from . import engine_setup
+    out = {}
+    for e in extras:
+        env = Path.cwd() / f".venv-{e['extra']}"
+        python = engine_setup.env_python(env)
+        if (not e["engine"] or e["state"] == "ready" or not python.is_file()
+                or (engine_setup.marker(env) or {}).get("engine") != e["extra"]):
+            continue
+        print(f"Checking {ENGINE_NAMES[e['extra']]} in {env.name}…", flush=True)
+        out[e["extra"]] = {**engine_setup.check(python, e["extra"]), "env": env.name}
+    return out
+
+
 def gather() -> dict:
     """Everything doctor reports, as plain data."""
     install = _install()
@@ -384,7 +404,7 @@ def gather() -> dict:
     extras = _extras()
     robyn = next(e for e in extras if e["extra"] == "robyn")
     return {"version": __version__, "python": _python(), "install": install,
-            "command": _command(install["mode"]), "extras": extras,
+            "command": _command(install["mode"]), "extras": extras, "own": _own_environments(extras),
             "r": _r_for_robyn() if robyn["state"] != "unavailable" else None,
             "models": models, "configs": _configs(models), "apps": _apps(),
             "folders": _folders("problem" not in models)}
@@ -403,6 +423,76 @@ def _indent(text: str, by: str = "         ") -> str:
 
 def _line(mark: str, text: str) -> str:
     return f"  {mark:<4} {text}"
+
+
+SHORT_NAMES = {**ENGINE_NAMES, "hb": "hb"}
+# The order the summary names engines in: the two that need only Python first.
+SUMMARY_ORDER = ("hb", "pymc", "meridian", "robyn")
+
+
+def engine_summary(facts: dict) -> tuple[dict[str, str], dict[str, str]]:
+    """({engine: its name} for those that can fit, {engine: why not and the
+    fix} for the rest). An engine counts when it imports here or in an
+    environment setup made in this folder; Robyn also needs R's Robyn."""
+    from . import engine_setup
+    # setup refuses to run from a source checkout: name the install command there.
+    checkout = engine_setup.source_checkout() is not None
+    rows = {e["extra"]: e for e in facts["extras"] if e["engine"]}
+    own, r = facts.get("own") or {}, facts.get("r") or {}
+    ready, gaps = {}, {}
+    for engine in SUMMARY_ORDER:
+        e, there = rows[engine], own.get(engine)
+        name, why, fixes = SHORT_NAMES[engine], [], []
+        add = errors.install_command(engine) if checkout else f"rapid-mmm setup {engine}"
+        if e["state"] != "ready" and (there or {}).get("state") == "ready":
+            name += f" (in {there['env']})"
+        elif e["state"] != "ready":
+            if e["state"] == "unavailable" and engine in errors.CPU_NEEDS_AVX2 and "AVX2" in e["reason"]:
+                gaps[engine] = f"needs AVX2, or use the Colab notebook. How: {errors.AVX2_DOCS}"
+                continue
+            if there:
+                why.append(f"in {there['env']}, but " + ("it couldn't be checked" if there["state"] == "unchecked"
+                                                         else "it doesn't import"))
+                fixes.append(add)
+            elif e["state"] in ("broken", "unchecked"):
+                why.append("installed, but " + ("it couldn't be checked" if e["state"] == "unchecked"
+                                                else "it doesn't import"))
+                fixes.append(e["fix"])
+            elif e["state"] == "unavailable":          # setup makes an environment with a Python it runs on
+                why.append(f"doesn't run on Python {facts['python']['version']}")
+                fixes.append(errors.other_python_steps(engine, "3.13").rstrip(".") if checkout else add)
+            else:
+                why.append("its Python package isn't installed" if engine == "robyn" else "not installed")
+                fixes.append(add)
+        if engine == "robyn" and facts.get("r") is not None and not r.get("robyn"):
+            why.append("R has no Robyn package" if r.get("rscript") else "R not found")
+            fixes.append(r.get("fix") or f"install R from {R_DOWNLOAD}")
+        if why:
+            gaps[engine] = f"{'; '.join(why)}. Fix: {'; '.join(fixes)}"
+        else:
+            ready[engine] = name
+    return ready, gaps
+
+
+def summary_lines(facts: dict) -> list[str]:
+    """doctor's last words: what is ready, what isn't with its fix, and a
+    warning when fewer than two engines are (docs/DECISIONS.md, 2026-12-23)."""
+    from .. import grades
+    ready, gaps = engine_summary(facts)
+    out = ["Engines, in short", f"  Ready: {', '.join(ready.values()) or 'none'}"]
+    there = [e for e, why in gaps.items() if ", but it " in why]        # installed, and not usable
+    for label, names in (("Not installed", [e for e in gaps if e not in there]), ("Installed, not ready", there)):
+        if names:
+            out.append(f"  {label}: {', '.join(SHORT_NAMES[e] for e in names)}")
+            out += [f"    {SHORT_NAMES[e]}: {gaps[e]}" for e in names]
+    if len(ready) < 2:
+        add = [e for e in ("hb", "pymc") if e in gaps][:2 - len(ready)]
+        steps = ", then ".join(gaps[e].split("Fix: ", 1)[1] for e in add)
+        verb = "Fix" if set(add) & set(there) else "Add"
+        out.append(f"  Warning: {'1 engine is' if ready else 'no engine is'} ready. With fewer than two, agreement "
+                   f"isn't checked and no grade goes above {grades.GRADE_WORDS[grades.agreement_cap()]}."
+                   + (f" {verb} {' and '.join(SHORT_NAMES[e] for e in add)}: {steps}" if add else ""))
+    return out
 
 
 def render(facts: dict) -> tuple[str, list[str]]:
@@ -551,6 +641,7 @@ def render(facts: dict) -> tuple[str, list[str]]:
     if fixes:
         out += ["", f"To fix ({len(fixes)}):"]
         out += [f"  {i}. {fix}" for i, fix in enumerate(fixes, 1)]
+    out += ["", *summary_lines(facts)]
     return "\n".join(out), fixes
 
 
@@ -569,7 +660,12 @@ def brief(facts: dict) -> tuple[str, list[str]]:
                                      "unchecked": []}
     for e in facts["extras"]:
         if e["engine"]:
-            by_state[e["state"]].append(ENGINE_NAMES[e["extra"]].split(",")[0])
+            there = (facts.get("own") or {}).get(e["extra"]) or {}       # in an environment setup made
+            name = ENGINE_NAMES[e["extra"]].split(",")[0]
+            if there.get("state") == "ready":
+                by_state["ready"].append(f"{name} (in {there['env']})")
+            else:
+                by_state[e["state"]].append(name)
     words = [f"{label}: {', '.join(names)}" for label, names in (
         ("ready to fit", by_state["ready"]), ("installed but not importing", by_state["broken"]),
         ("installed, import not checked", by_state["unchecked"]),

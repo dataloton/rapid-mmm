@@ -172,8 +172,13 @@ def check(python: Path, engine: str) -> dict:
         last = f"couldn't start {python}: {exc}"
     else:
         lines = [line.strip() for line in got.stdout.splitlines() if line.strip()]
-        if got.returncode == 0 and lines:
-            return json.loads(lines[-1])
+        for line in reversed(lines if got.returncode == 0 else []):
+            try:                              # a library may print at exit, after the answer
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict) and "state" in row:
+                return row
         said = [line.strip() for line in got.stderr.splitlines() if line.strip()]
         last = said[-1] if said else f"exit status {got.returncode}"
     return {"state": "broken", "reason": last, "fix": "fix what it names"}

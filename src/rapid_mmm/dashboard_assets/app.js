@@ -645,11 +645,17 @@
     makeChart("chart-contrib", contributionConfig);
   }
 
+  // "One model: agreement not checked", beside the grades it is about.
+  function aloneNote() {
+    return DATA.grades && DATA.grades.one_engine
+      ? h("p", { class: "note warn", text: S(DATA.grades.one_engine) }) : null;
+  }
+
   // What the grades beside the numbers mean, or that there are none.
   function gradeNote() {
-    return h("p", { class: "note", text: DATA.grades && DATA.grades.graded
+    return [aloneNote(), h("p", { class: "note", text: DATA.grades && DATA.grades.graded
       ? T("page.channels.graded") + L.format.between_sentences + S(DATA.grades.standing)
-      : T("page.channels.not_graded") });
+      : T("page.channels.not_graded") })];
   }
 
   function synergyCard() {
@@ -779,7 +785,8 @@
     var G = DATA.grades;
     append(panel, [
       h("h2", { text: tabTitle("grades") }),
-      h("p", { class: "lede", text: S(G.standing) + L.format.between_sentences + T("page.grades.lede") })
+      h("p", { class: "lede", text: S(G.standing) + L.format.between_sentences + T("page.grades.lede") }),
+      aloneNote()
     ].concat(graded().map(function (c) {
       var g = G.channels[c];
       var rows = g.questions.map(function (a) {
@@ -1491,6 +1498,10 @@
   document.getElementById("subtitle").textContent = (HEALTH_ONLY ? T("page.subtitle.none")
     : T("page.subtitle.models", { n: MODELS.length, names: commas(MODELS.map(ML)) })) +
     (GEO ? " · " + T("page.subtitle.geo", { geo: GL(GEO) }) : GEOS.length ? " · " + T("page.level.national") : "");
+  // 0.12.2: grades resting on one engine say so above every tab.
+  if (!HEALTH_ONLY && DATA.grades && DATA.grades.one_engine) {
+    append(document.getElementById("subtitle"), [" · ", h("strong", { class: "alone", text: S(DATA.grades.one_engine) })]);
+  }
   // Links to other pages (--link), under the subtitle; none by default.
   (function () {
     var box = document.getElementById("links");

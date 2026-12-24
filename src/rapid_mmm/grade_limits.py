@@ -22,7 +22,9 @@ import os
 from pathlib import Path
 from typing import Mapping
 
+from . import i18n
 from .errors import UserValueError
+from .grades import one_engine_agreed, one_engine_note
 
 GRADES_FILE = "grades.json"
 WEAKEST = "D"
@@ -34,7 +36,8 @@ def from_grades(grades: Mapping | None, limits: Mapping, grades_file: str | None
     channel the grades list to its grade and limit in percent; a listed
     channel without a grade gets D's limit, with ``not_graded`` saying why.
     Channels the grades don't list are left out, so the optimiser gives
-    them the flat default."""
+    them the flat default. ``agreement_unchecked`` is the label that goes
+    wherever these grades are shown, when no second engine was compared."""
     table = dict(limits["limits"])
     head = (grades or {}).get("headline") or {}
     if not isinstance(head, Mapping) or not all(isinstance(h, Mapping) for h in head.values()):
@@ -51,8 +54,11 @@ def from_grades(grades: Mapping | None, limits: Mapping, grades_file: str | None
         else:
             by[c] = {"grade": None, "limit_pct": table[WEAKEST],
                      "not_graded": str(h.get("note") or "no grade in the grades file")}
+    with i18n.use(i18n.DEFAULT):           # the optimiser answers in English; the dashboard translates it
+        alone = one_engine_note(grades) if by else None
     return {"by_channel": by, "limits": table, "limits_from": limits["from"],
-            "grades_file": grades_file if grades is not None else None}
+            "grades_file": grades_file if grades is not None else None,
+            **({"agreement_unchecked": alone} if alone else {})}
 
 
 def default_grades_dir(folder: str | Path) -> Path:
@@ -169,6 +175,9 @@ def grades_check(grades: Mapping, grades_file: Path, loaded: Mapping) -> tuple[s
                               f"since {'it was' if one else 'they were'} graded")
     if unknown:
         return UNCONFIRMED, f"no data fingerprint to compare for {', '.join(unknown)}"
+    if one_engine_agreed(grades):
+        return UNCONFIRMED, ("they count fits of one engine as models that agree "
+                             "(written before 0.12.2; grade the models again)")
     return None
 
 

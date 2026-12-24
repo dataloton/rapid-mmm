@@ -92,6 +92,12 @@ meridian` runs for v0.7 and v0.8 were in a Linux test environment
 pure Python (about 0.2 ms per gradient step on the hb model, after
 vectorising the shared maths). It works, slowly.
 
+*Superseded 2026-12-23, v0.12.2.* That held for PyTensor 2. From 3.0
+(2026-05-04) the default linker, `auto`, is Numba, which compiles the model
+itself and comes with pip. The message "g++ not available" is still
+printed, and is only a message. I didn't time a fit with a compiler: there
+is none here, and the default wouldn't use it.
+
 ## Windows
 
 *2026-12-06, v0.8.*
@@ -703,7 +709,9 @@ commands for the user's install route:
 The new environment is named after the extra (`.venv-meridian`), so an
 existing `.venv` is never reused.
 
-`[standard]` installs the engines that can share one environment. It
+*Superseded 2026-12-24 by*
+[A default install that clashes with another extra](#a-default-install-that-clashes-with-another-extra):
+`[standard]` installed the engines that can share one environment. It
 installed cleanly on 3.12, 3.13, 3.14 and 3.15 (uv, from the built
 wheel), with Meridian only on 3.12 and 3.13. There is no `[all]`:
 PyMC-Marketing and CausalPy each need their own environment, so a name
@@ -1598,3 +1606,18 @@ earlier one used. The test makes every write, rename and folder removal in
 turn the last thing that happens, before it and after it, with removals
 left half done. It then asks for one whole version and two working
 refreshes.
+
+## A default install that clashes with another extra
+
+*2026-12-24 · v0.12.2.* `[standard]` became hb, PyMC-Marketing and the
+report. `errors.install_command` adds the extra asked for to those a uv
+tool or pipx app already has, so everyone on the new default who asked for
+Meridian would have been told to install `rapid-mmm[meridian,standard]`,
+which can't resolve. The same fault was there for `[pymc]`, and nobody had
+met it, because `[pymc]` wasn't the default.
+
+`errors.CLASHES` lists the pairs, a test holds it equal to `[tool.uv]
+conflicts`, and the message for a clashing extra gives a separate
+environment: `rapid-mmm setup meridian`, or the commands for CausalPy,
+which setup doesn't make. When a default changes, run every message that
+builds an install command from it.

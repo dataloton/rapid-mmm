@@ -57,9 +57,10 @@ You don't need to know any engine's code to ask the questions below.
 [Meridian](https://github.com/google/meridian),
 [PyMC-Marketing](https://github.com/pymc-labs/pymc-marketing), Meta's
 [Robyn](https://github.com/facebookexperimental/Robyn), or Rapid MMM's
-own hierarchical Bayesian engine (hb). Each needs its own setup:
-Meridian runs on Python 3.12 or 3.13 with a CPU that has AVX2,
-PyMC-Marketing needs its own Python environment, and Robyn needs R.
+own hierarchical Bayesian engine (hb). The [default install](#quick-start)
+brings hb and PyMC-Marketing. The other two need their own setup:
+Meridian runs on Python 3.12 or 3.13 with a CPU that has AVX2, in its own
+environment, and Robyn needs R.
 [Engines](docs/engines.md#all-four-engines-in-one-comparison-step-by-step)
 walks through it. Each fit command exports to one shared format, which
 the tools then read.
@@ -115,6 +116,24 @@ each of the model's posterior draws, which is where the intervals come
 from. Everything runs on your machine: no account, no hosted service.
 More in [Engines](docs/engines.md#how-it-works).
 
+## What you need
+
+- **To read results:** Python 3.12 or later on Windows, macOS or Linux.
+- **To fit models: two engines,** so that Rapid MMM can check whether they
+  agree. With one, no grade goes above "Unclear" (C), and the report says
+  why.
+- **Start with hb and PyMC-Marketing.** They need only Python, and the
+  install below brings both.
+- **Memory: 8 GB is the minimum, 16 GB is recommended.** With 8 GB, fit one
+  engine at a time with other apps closed: PyMC-Marketing's fit of the
+  sample business used 3.4 GB at its peak.
+- **Add Meridian or Robyn if you want them.** Meridian needs a processor
+  with AVX2, or Google Colab. Robyn needs R.
+
+`rapid-mmm doctor` says which engines are ready on your computer and how to
+add the others. [Requirements](docs/requirements.md) has the details:
+memory, disk, fit times, and what each system supports.
+
 ## Quick start
 
 **Requires Python 3.12 or later** (tested on 3.12 to 3.15). The server,
@@ -129,19 +148,28 @@ don't need to install Python yourself. Install
 PowerShell or a terminal:
 
 ```powershell
-uv tool install --python 3.13 "rapid-mmm[diagnose]"
+uv tool install --python 3.13 "rapid-mmm[standard]"
 rapid-mmm doctor
 rapid-mmm start
 rapid-mmm connect claude-desktop
 ```
 
-`doctor` says what is installed and what this computer can't run,
-`start` shows the bundled sample, and `connect` adds the server to
-Claude Desktop after showing you the change. Python 3.13 is the newest
+`[standard]` brings hb, PyMC-Marketing, the data check, the grades and the
+client report. `doctor` says what is installed and what this computer
+can't run, `start` shows the bundled sample, and `connect` adds the server
+to Claude Desktop after showing you the change. Python 3.13 is the newest
 version on which every engine's extra installs.
 
+- **Only reading results?** `"rapid-mmm[diagnose]"` is much smaller, and
+  fits no models.
+- **Meridian too?** Run `rapid-mmm setup meridian`. It makes a separate
+  environment, because Meridian and PyMC-Marketing need different versions
+  of the same library.
+- **Robyn too?** Install R first, then run `rapid-mmm setup robyn`
+  ([steps](docs/requirements.md#robyn)).
+
 **Or with a virtual environment.** The steps below make a 3.12
-environment, where every engine installs too.
+environment.
 
 On Windows (with the [Python install manager](https://www.python.org/downloads/)
 or the `py` launcher, and Python 3.12 installed), in PowerShell:
@@ -149,7 +177,7 @@ or the `py` launcher, and Python 3.12 installed), in PowerShell:
 ```powershell
 py -3.12 -m venv .venv
 & .venv\Scripts\python.exe --version
-& .venv\Scripts\python.exe -m pip install rapid-mmm
+& .venv\Scripts\python.exe -m pip install "rapid-mmm[standard]"
 ```
 
 These call the environment's own `python.exe`, so nothing needs
@@ -165,16 +193,15 @@ Homebrew, your package manager or pyenv):
 python3.12 -m venv .venv
 source .venv/bin/activate
 python --version
-pip install rapid-mmm
+pip install "rapid-mmm[standard]"
 ```
 
 The version check should print 3.12 before you install.
 
-The server needs nothing more. To fit models yourself, install an
-engine's extra, for example `pip install "rapid-mmm[hb]"`; the PDF
-report needs `rapid-mmm[report]`. Meridian and PyMC-Marketing need
-separate environments, and so do CausalPy and PyMC-Marketing: pip and uv
-both refuse to install those pairs together
+The server alone needs only `rapid-mmm`, and each part can be added by
+name, for example `"rapid-mmm[hb]"`. Never add Meridian or CausalPy to an
+environment that has PyMC-Marketing: they need different versions of the
+same libraries
 ([which extras can share one](docs/engines.md#which-extras-can-share-an-environment)).
 
 **Connect it to Claude Code:**
@@ -246,9 +273,10 @@ work: [Claude Desktop](docs/guides/claude-desktop.md) ·
 [Claude Code](docs/guides/claude-code.md) ·
 [ChatGPT desktop and Codex](docs/guides/chatgpt.md) ·
 [Gemini tools (Antigravity)](docs/guides/gemini.md) ·
-[Grok Build](docs/guides/grok.md). The guides install
-`rapid-mmm[diagnose]`, which adds the evidence grades and the data check
-to the server's tools.
+[Grok Build](docs/guides/grok.md). The guides install the smaller
+`rapid-mmm[diagnose]`, which is enough to read results: it adds the
+evidence grades and the data check to the server's tools. If you already
+installed `[standard]`, skip that step.
 
 Building an app, dashboard or script on the server? Every tool's answer
 is documented field by field, with a JSON Schema per tool, in
@@ -369,9 +397,10 @@ there, give the full path.
 2. **Check it.** Ask *"Is my data ready?"* with the path to your
    `config.json`, then answer the questionnaire. Fix anything marked
    blocking before you fit.
-3. **Fit and export.** Install the engine you want (for example
-   `pip install "rapid-mmm[hb]"`) and run its fit command;
-   [Engines](docs/engines.md) gives the config and command for each.
+3. **Fit and export.** Run the fit commands for hb and PyMC-Marketing,
+   which `[standard]` installed, one at a time;
+   [Engines](docs/engines.md) gives the config and command for each
+   engine.
 4. **Point the server at the exports.** Set `MMM_DATA_DIR` to the
    export folder, for example
    `rapid-mmm connect claude-code --models C:\path\to\results` (or

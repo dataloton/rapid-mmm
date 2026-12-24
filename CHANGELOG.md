@@ -14,6 +14,43 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Added
+
+- **[Requirements](docs/requirements.md): what Rapid MMM needs,** engine by
+  engine and system by system: processor, memory, disk, fit times, Python,
+  R, and what works offline. Measured where it could be, and marked
+  "untested" where it wasn't. The README has the short version.
+- **`rapid-mmm doctor` ends with the engines in short:** "Ready: …", "Not
+  installed: …" with the reason and the fix for each, and a warning when
+  fewer than two are ready. An engine that `rapid-mmm setup` put in its own
+  environment in the current folder counts.
+- **"One model: agreement not checked"** at the foot of every report and
+  PowerPoint slide, at the top of the dashboard and beside its grades, and
+  in `grades_summary.md`, when the grades rest on one engine. In English
+  and French (the French is a draft that needs a native speaker).
+
+### Breaking
+
+- **`rapid-mmm[standard]` no longer includes Meridian.** It is now hb,
+  PyMC-Marketing, the data check, the grades and the client report, and it
+  is the README's default install. Those two engines need only Python, so
+  almost any computer can fit both and check whether they agree. Meridian
+  and PyMC-Marketing can't share an environment.
+  - **To get Meridian back,** run this; it makes a separate environment,
+    `.venv-meridian`:
+
+    ```
+    rapid-mmm setup meridian
+    ```
+
+  - **If you installed with `uv tool`,** upgrading `[standard]` takes
+    Meridian out of that install.
+  - **If you installed with pip,** put the new `[standard]` in a new
+    environment. Adding it to one that has Meridian would break Meridian.
+  - **ARIMA, PyFixest and Robyn's Python side also left `[standard]`.** To
+    keep the first two: `uv tool install --python 3.13
+    "rapid-mmm[standard,arima,pyfixest]"`. For Robyn: `rapid-mmm setup robyn`.
+
 ### Changed
 
 - **The report names a test that can give a clear answer.** It used to name
@@ -32,6 +69,18 @@ have the details. All data in the repo is synthetic.
   year, not as if it were on air every week.
 - **"A test is the only way to raise its grade" is written only when it is
   true.** When a refit comes first, the slide says so.
+- **`optimize_budget` and `compare_models` say "One model: agreement not
+  checked"** when they set limits from grades that rest on one engine: in
+  `limit_note`, and as `max_change.agreement_unchecked`. The dashboard's
+  optimiser shows the same note, in English and French.
+- **Install messages keep clashing engines apart.** Asking for Meridian or
+  CausalPy where PyMC-Marketing is installed gives the command for a
+  separate environment, not one that can't be installed.
+- **Two engines are the minimum for a grade above Likely (B).** Two fits of
+  the same engine no longer count as models that agree: the same hb fit
+  listed twice graded B on every channel of business F, and now grades C.
+  One engine alone still grades C at best, as before. No committed sample
+  changes grade.
 
 ### Fixed
 
@@ -46,6 +95,8 @@ have the details. All data in the repo is synthetic.
   budget", not "agree on four channels", which read as agreement on their
   returns. Channels moved the same way by different amounts are in the
   count.
+- **A report on one model says "across one model",** not "across one
+  models".
 - **The report's decision says which way to move each channel.** "Act on
   TV, paid search, paid social and online video" now reads "Add to paid
   search; cut paid social and online video; hold TV (it pays back on

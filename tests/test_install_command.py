@@ -127,6 +127,65 @@ def test_meridian_on_3_15_in_a_uv_environment(on_python_3_15, monkeypatch):
            '"rapid-mmm[meridian]"' in text, text
 
 
+# ---------------------------------------------------------------- engines that can't share an environment
+
+def _pyproject() -> dict:
+    import tomllib
+    from pathlib import Path
+    return tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+
+
+def test_standard_is_the_two_python_engines_and_the_report():
+    """Decision 2026-12-24: hb and PyMC-Marketing, the pair that needs only
+    Python and lets agreement be checked. Meridian has its own setup."""
+    extras = _pyproject()["project"]["optional-dependencies"]
+    assert extras["standard"] == ["rapid-mmm[diagnose,hb,pymc,report]"]
+
+
+def test_the_pairs_that_clash_are_the_same_for_uv_and_for_the_messages():
+    declared = {frozenset(e["extra"] for e in pair) for pair in _pyproject()["tool"]["uv"]["conflicts"]}
+    assert declared == {frozenset((a, b)) for a, others in errors.CLASHES.items() for b in others}
+    assert frozenset(("standard", "meridian")) in declared and frozenset(("standard", "causalpy")) in declared
+
+
+@pytest.mark.parametrize("marker, text", [
+    ("uv-receipt.toml", receipt(["standard"])), ("uv-receipt.toml", receipt(["diagnose", "pymc"])),
+    ("pipx_metadata.json", pipx_meta("rapid-mmm[standard]"))])
+def test_meridian_beside_standard_gets_its_own_environment(prefix, marker, text):
+    """uv and pipx would be asked for rapid-mmm[meridian,standard], which
+    can't resolve: setup makes a separate environment instead."""
+    (prefix / marker).write_text(text, encoding="utf-8")
+    assert errors.install_command("meridian") == "rapid-mmm setup meridian"
+    assert "install it with: rapid-mmm setup meridian" in errors.missing_extra("meridian", "rapid-mmm-fit").message \
+        or not errors.extra_available_here("meridian")
+    assert "standard" in errors.install_command("arima") or "pymc" in errors.install_command("arima")
+
+
+def test_with_pip_an_installed_pymc_marketing_is_never_downgraded(prefix, monkeypatch):
+    """pip would install Meridian over it and move ArviZ below 1.2."""
+    monkeypatch.setattr(errors, "install_mode", lambda: "pip")
+    monkeypatch.setattr(errors, "installed_extras", lambda: ["hb", "pymc"])
+    assert errors.install_command("meridian") == "rapid-mmm setup meridian"
+    monkeypatch.setattr(errors, "installed_extras", lambda: ["hb"])
+    assert errors.install_command("meridian").endswith('"rapid-mmm[meridian]"')
+
+
+def test_on_a_python_without_meridian_a_standard_tool_isnt_told_to_mix_them(on_python_3_15, monkeypatch):
+    (on_python_3_15 / "uv-receipt.toml").write_text(receipt(["standard"]), encoding="utf-8")
+    monkeypatch.setattr(errors, "install_mode", lambda: "uv-tool")
+    text = _meridian_message()
+    _common(text)
+    assert "rapid-mmm setup meridian" in text and "[meridian,standard]" not in text, text
+
+
+def test_causalpy_beside_standard_gets_the_steps_for_its_own_environment(prefix, monkeypatch):
+    """setup doesn't make CausalPy's, so the message gives both commands."""
+    (prefix / "uv-receipt.toml").write_text(receipt(["standard"]), encoding="utf-8")
+    cmd = errors.install_command("causalpy")
+    assert "uv venv --python" in cmd and ".venv-causalpy" in cmd and '"rapid-mmm[causalpy]"' in cmd
+    assert "standard" not in cmd
+
+
 def test_the_hb_fit_command_names_the_hb_extra_before_any_fitting(tmp_path, monkeypatch):
     """v0.12: rapid-mmm-fit-hb checks the checkout and the data gate first
     (they need no hb packages) and the hb extra at the start of the fit,

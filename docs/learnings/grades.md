@@ -922,3 +922,28 @@ missing record counts as a refit) and the fallback test failed, then the
 piece went back. A refit with the same config and seed still reads as the
 same fit; Meridian isn't seed-reproducible on CPU, so its refits can differ
 without the hash showing it.
+
+## Agreement needs two engines
+
+*2026-12-23, v0.12.2.* The check compared healthy models, and never asked
+whether they were different engines. I listed business F's hb fit twice:
+its ranges agreed with themselves, and all four channels went from C to B.
+Two fits of one engine share its priors, its baseline and its curve shape,
+so they can be wrong together.
+
+`grades.engine_family` reads the engine from `model_info.engine`, without
+the version. Per channel, `grading.grade_dataset` asks for a verdict only
+when two families have a healthy model with that channel. Otherwise the
+agreement is "not assessed", which caps at C as any check that couldn't be
+done does. `ONE_ENGINE_CEILING` (B) is a second limit above it.
+
+Counting engines at the door wasn't enough. With PyMC-Marketing added to
+the two hb fits, `channel_verdict` still counted models, so hb outvoted it:
+a disagreement (D) read as one model standing apart (C). An outlier now
+needs two engine families among the models that agree against it. The first
+ceiling test couldn't fail either, since the stricter C hid the B; the one
+that replaced it loosens the C first.
+
+The words matter as much as the cap. With hb alone, 23 slides showed a
+grade and 8 of them said there was one model. The label now goes in the
+footer that every slide draws, so no slide can be missed.

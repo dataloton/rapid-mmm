@@ -14,9 +14,9 @@ PyMC.
     # Or export a model you already fitted and saved with mmm.save()
     rapid-mmm-export-pymc --model model.nc --out results/
 
-Written against PyMC-Marketing 1.5 (pymc_marketing.mmm.MMM). On Windows
-without a C compiler PyMC falls back to slow pure-Python mode; use Colab or
-Linux for real fits. See docs/engines.md, "Fit and export with PyMC-Marketing".
+Written against PyMC-Marketing 1.5 (pymc_marketing.mmm.MMM). No C
+compiler is needed: PyTensor 3 compiles with Numba (docs/requirements.md).
+See docs/engines.md, "Fit and export with PyMC-Marketing".
 """
 
 from __future__ import annotations

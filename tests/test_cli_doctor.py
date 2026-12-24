@@ -381,3 +381,134 @@ def test_report_writes_one_file_with_the_last_error_log(capsys):
     text = made[0].read_text(encoding="utf-8")
     assert f"rapid-mmm {__version__}" in text and "Boom" in text
     assert b"\r\n" not in made[0].read_bytes()
+
+
+# ---------------------------------------------------------------- the summary (0.12.2)
+
+NO_AVX2 = {"meridian": errors.no_avx2("the meridian engine").message}
+
+
+def summary(capsys, monkeypatch, tmp_path, installed=(), unavailable=None, r=None, checkout=None) -> list[str]:
+    """The lines between "Engines, in short" and the end block, for an
+    installed rapid-mmm (``checkout``: the source checkout it runs from)."""
+    from rapid_mmm.cli import engine_setup
+    monkeypatch.setattr(engine_setup, "source_checkout", lambda: checkout)
+    monkeypatch.chdir(tmp_path)                   # setup's environments are looked for in this folder
+    fake_extras(monkeypatch, installed=installed, unavailable=unavailable)
+    if r:
+        monkeypatch.setattr(doctor, "_r_for_robyn", lambda: r)
+    code, out = run(capsys, "doctor")
+    assert code == 0, out                         # a missing engine is a gap, not a failure
+    lines = [line.rstrip() for line in out.splitlines()]
+    after = lines[lines.index("Engines, in short") + 1:]
+    end = next(i for i, line in enumerate(after) if line.startswith("Made:"))
+    assert after[-1].startswith("Next:")
+    return [line.strip() for line in after[:end] if line.strip()]
+
+
+def test_doctor_ends_with_what_is_ready_and_what_is_not(capsys, monkeypatch, tmp_path):
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb", "pymc"], unavailable=NO_AVX2)
+    assert got[0] == "Ready: hb, PyMC-Marketing"
+    assert got[1] == "Not installed: Google Meridian, Robyn"
+    assert got[2] == f"Google Meridian: needs AVX2, or use the Colab notebook. How: {errors.AVX2_DOCS}"
+    assert got[3] == ("Robyn: its Python package isn't installed; R not found. Fix: rapid-mmm setup robyn; "
+                      "install R")
+    assert not [line for line in got if line.startswith("Warning")]
+
+
+def test_fewer_than_two_ready_engines_is_a_warning(capsys, monkeypatch, tmp_path):
+    from rapid_mmm import grades
+    word = grades.GRADE_WORDS[grades.NOT_ASSESSED_CAP["agreement"]]
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb"], unavailable=NO_AVX2)
+    assert got[0] == "Ready: hb"
+    assert got[-1] == (f"Warning: 1 engine is ready. With fewer than two, agreement isn't checked and no grade goes "
+                       f"above {word}. Add PyMC-Marketing: rapid-mmm setup pymc")
+    got = summary(capsys, monkeypatch, tmp_path, installed=[], unavailable=NO_AVX2)
+    assert got[0] == "Ready: none"
+    assert got[-1].startswith("Warning: no engine is ready.")
+    assert got[-1].endswith("Add hb and PyMC-Marketing: rapid-mmm setup hb, then rapid-mmm setup pymc")
+
+
+@pytest.mark.parametrize("r, ready, why", [
+    ({"rscript": None, "fix": "install R"}, False, "R not found. Fix: install R"),
+    ({"rscript": "/usr/bin/Rscript", "robyn": None, "fix": "add Robyn"}, False,
+     "R has no Robyn package. Fix: add Robyn"),
+    ({"rscript": "/usr/bin/Rscript", "robyn": "3.12.1"}, True, None)])
+def test_robyn_is_ready_only_with_r_and_its_robyn_package(capsys, monkeypatch, tmp_path, r, ready, why):
+    """The extra is only nevergrad: installed, it can't fit without R."""
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb", "robyn"], r=r)
+    assert ("Robyn" in got[0]) is ready
+    if not ready:
+        assert f"Robyn: {why}" in got
+        assert any(line.startswith("Warning: 1 engine") for line in got)
+
+
+def test_an_installed_engine_that_doesnt_import_is_not_ready(capsys, monkeypatch, tmp_path):
+    monkeypatch.setattr(doctor, "_import_error",
+                        lambda module, timeout: COMPUTE_ECDF if module == "pymc_marketing" else None)
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb", "pymc"])
+    assert got[0] == "Ready: hb"
+    line = next(line for line in got if line.startswith("PyMC-Marketing: "))
+    assert line.startswith("PyMC-Marketing: installed, but it doesn't import. Fix: ")
+    assert "Installed, not ready: PyMC-Marketing" in got
+    assert "PyMC-Marketing" not in next(line for line in got if line.startswith("Not installed: "))
+    assert ". Fix PyMC-Marketing: " in got[-1]
+    assert any(line.startswith("Warning: 1 engine") for line in got)
+
+
+def test_an_engine_in_setups_own_environment_counts(capsys, monkeypatch, tmp_path):
+    """`rapid-mmm setup pymc` makes .venv-pymc in this folder: doctor finds it
+    there, and says ready only when that environment's own check does."""
+    from rapid_mmm.cli import engine_setup
+    env = tmp_path / ".venv-pymc"
+    python = engine_setup.env_python(env)
+    python.parent.mkdir(parents=True)
+    python.write_text("", encoding="utf-8")
+    (env / engine_setup.MARKER).write_text('{"engine": "pymc"}', encoding="utf-8")
+    asked = []
+    state = {"state": "ready"}
+    monkeypatch.setattr(engine_setup, "check", lambda p, engine: asked.append((p, engine)) or dict(state))
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb"])
+    assert got[0] == "Ready: hb, PyMC-Marketing (in .venv-pymc)"
+    assert asked == [(python, "pymc")]
+    assert not [line for line in got if line.startswith("Warning")]
+    state.update(state="broken", reason="ImportError: x", fix="fix what it names")
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb"])
+    assert got[0] == "Ready: hb"
+    assert "PyMC-Marketing: in .venv-pymc, but it doesn't import. Fix: rapid-mmm setup pymc" in got
+    (env / engine_setup.MARKER).unlink()              # not one setup made: never run
+    asked.clear()
+    assert summary(capsys, monkeypatch, tmp_path, installed=["hb"])[0] == "Ready: hb"
+    assert asked == []
+
+
+def test_a_checkout_names_pip_not_setup(capsys, monkeypatch, tmp_path):
+    """setup refuses to run from a source checkout, so doctor doesn't send anyone there."""
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb"], checkout=tmp_path)
+    assert not [line for line in got if "rapid-mmm setup" in line]
+    assert f"PyMC-Marketing: not installed. Fix: {errors.install_command('pymc')}" in got
+    # On a Python the engine doesn't run on, installing it there would do nothing.
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb"], checkout=tmp_path,
+                  unavailable={"meridian": "doesn't run on this Python"})
+    line = next(line for line in got if line.startswith("Google Meridian: doesn't run on Python"))
+    assert line.endswith("Fix: " + errors.other_python_steps("meridian", "3.13").rstrip("."))
+
+
+def test_start_counts_an_engine_in_setups_environment():
+    facts = doctor.gather()
+    for e in facts["extras"]:
+        if e["engine"]:
+            e.update(state="missing", fix="install it")
+    facts["own"] = {"pymc": {"state": "ready", "env": ".venv-pymc"}}
+    text = doctor.brief(facts)[0]
+    assert "ready to fit: PyMC-Marketing (in .venv-pymc)" in text
+
+
+@pytest.mark.parametrize("said, state", [
+    ('{"state": "ready"}\nsome library: goodbye\n', "ready"), ("only words\n", "broken")])
+def test_an_environments_answer_survives_a_library_that_prints_at_exit(monkeypatch, tmp_path, said, state):
+    import subprocess
+    from rapid_mmm.cli import engine_setup
+    monkeypatch.setattr(engine_setup.subprocess, "run",
+                        lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=said, stderr=""))
+    assert engine_setup.check(tmp_path / "python", "pymc")["state"] == state

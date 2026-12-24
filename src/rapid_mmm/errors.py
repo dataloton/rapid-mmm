@@ -249,6 +249,44 @@ def install_mode() -> str:
     return "pip"
 
 
+# Extras that can't share an environment, as pyproject's [tool.uv] conflicts
+# (a test holds the two equal). `standard` holds pymc (decision 2026-12-24).
+CLASHES = {"pymc": ("meridian", "causalpy"), "standard": ("meridian", "causalpy"),
+           "meridian": ("pymc", "standard"), "causalpy": ("pymc", "standard")}
+
+
+def clashes_here(extra: str) -> bool:
+    """Whether this installation already has an extra that `extra` can't share
+    an environment with. A uv tool or pipx app says which extras it was asked
+    for; elsewhere the installed packages do."""
+    others = CLASHES.get(extra)
+    if not others:
+        return False
+    prefix = Path(sys.prefix)
+    have = _uv_tool_extras(prefix)
+    have = _pipx_extras(prefix) if have is None else have
+    return bool(set(installed_extras() if have is None else have) & set(others))
+
+
+def own_environment(extra: str) -> str:
+    """The command that gives `extra` an environment of its own: setup for an
+    engine, the installer's own commands for CausalPy, which setup doesn't make."""
+    if extra != "causalpy":
+        return f"rapid-mmm setup {extra}"
+    versions = supported_versions(extra)
+    running = "{}.{}".format(*running_python())
+    version = running if running in versions or not versions else versions[-1]
+    env = f".venv-{extra}"
+    if install_mode() in ("uv", "uv-tool"):
+        return (f'uv venv --python {version} {env}, then uv pip install --python {env} "rapid-mmm[{extra}]", '
+                "then set RAPID_MMM_CAUSALPY_PYTHON to that environment's Python")
+    windows = platform_name() == "win32"
+    make = f"py -{version} -m venv {env}" if windows else f"python{version} -m venv {env}"
+    python = f"{env}\\Scripts\\python.exe" if windows else f"{env}/bin/python"
+    return (f'{make}, then {python} -m pip install "rapid-mmm[{extra}]", '
+            "then set RAPID_MMM_CAUSALPY_PYTHON to that environment's Python")
+
+
 def install_command(extras: list[str] | str) -> str:
     """The exact command that adds `extras` to this installation.
 
@@ -256,11 +294,14 @@ def install_command(extras: list[str] | str) -> str:
     the new spec replaces the recorded one (measured with uv 0.13 and pipx
     1.21, 2026-12-13). uv names this environment's Python, because `--force`
     without it moved a tool to the default Python. Anything unrecognised gets
-    this Python's own pip.
+    this Python's own pip. An extra that can't share this environment gets
+    one of its own instead (``CLASHES``).
     """
     want = [extras] if isinstance(extras, str) else list(extras)
     prefix = Path(sys.prefix)
     mode = install_mode()
+    if len(want) == 1 and clashes_here(want[0]):
+        return own_environment(want[0])
     if mode == "uv-tool":
         keep = ",".join(sorted(set(_uv_tool_extras(prefix) or []) | set(want)))
         py = f"{sys.version_info.major}.{sys.version_info.minor}"
@@ -334,7 +375,8 @@ def missing_extra(extra: str, for_what: str, missing: str | None = None) -> Miss
             what=f"{for_what} needs the {extra} extra ({purpose}), which isn't installed.",
             why=(f"its packages install only on Python {names or 'another version'}, and this "
                  f"rapid-mmm runs on Python {py}."),
-            next_step=other_python_steps(extra, versions[-1] if versions else "3.12"))
+            next_step=(f"give it an environment of its own: {own_environment(extra)}" if clashes_here(extra)
+                       else other_python_steps(extra, versions[-1] if versions else "3.12")))
     pkg = f" (the package {missing} is missing)" if missing else ""
     return MissingExtra(
         extra=extra,

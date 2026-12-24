@@ -487,6 +487,9 @@ def test_a_checkout_names_pip_not_setup(capsys, monkeypatch, tmp_path):
     got = summary(capsys, monkeypatch, tmp_path, installed=["hb"], checkout=tmp_path)
     assert not [line for line in got if "rapid-mmm setup" in line]
     assert f"PyMC-Marketing: not installed. Fix: {errors.install_command('pymc')}" in got
+    # Nor where Meridian can't share the environment with PyMC-Marketing.
+    got = summary(capsys, monkeypatch, tmp_path, installed=["hb", "pymc"], checkout=tmp_path)
+    assert not [line for line in got if "rapid-mmm setup" in line]
     # On a Python the engine doesn't run on, installing it there would do nothing.
     got = summary(capsys, monkeypatch, tmp_path, installed=["hb"], checkout=tmp_path,
                   unavailable={"meridian": "doesn't run on this Python"})

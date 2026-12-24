@@ -26,6 +26,9 @@ means just that: it may work, and I haven't tried it. Checked 2026-12-24.
   uv tool install --python 3.13 "rapid-mmm[standard]"
   ```
 
+  On Python 3.15 this installs hb without PyMC-Marketing, which has no
+  packages for it yet. The `--python 3.13` above avoids that.
+
 - **Memory: 8 GB is the minimum, 16 GB is recommended.** With 8 GB, fit one
   engine at a time with other apps closed ([why](#memory)).
 - **Meridian** needs an AVX2 processor, or Google Colab. **Robyn** needs R.
@@ -45,7 +48,7 @@ A grade says how far to trust a result, and part of that is whether
 independent models agree. With one engine there is nothing to compare, so
 **no grade can go above "Likely" (B)**. Today a separate rule holds it
 lower still, at "Unclear" (C), because a check that couldn't be done never
-helps a grade. The report, dashboard and PowerPoint then say
+helps a grade. The report, dashboard, PowerPoint and budget answers then say
 "One model: agreement not checked" wherever they show a grade. Two fits of
 the same engine count as one ([decision](DECISIONS.md#two-engines-are-the-minimum-for-more-than-likely-2026-12-23)).
 

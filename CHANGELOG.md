@@ -45,6 +45,9 @@ have the details. All data in the repo is synthetic.
 
   - **If you installed with `uv tool`,** upgrading `[standard]` takes
     Meridian out of that install.
+  - **If you named `meridian` or `causalpy` beside `standard`,** the two no
+    longer install together. Install `"rapid-mmm[standard]"` again on its
+    own, and give the other a separate environment.
   - **If you installed with pip,** put the new `[standard]` in a new
     environment. Adding it to one that has Meridian would break Meridian.
   - **ARIMA, PyFixest and Robyn's Python side also left `[standard]`.** To

@@ -294,6 +294,10 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
         # another model has still gets its limit stated.
         shared["by_channel"] = {c: v for p in plans.values()
                                 for c, v in p["optimizer"]["max_change"]["by_channel"].items()}
+        # Likewise the label: for the channels shown here, not the first plan's.
+        from .grade_limits import agreement_label
+        shared.pop("agreement_unchecked", None)
+        shared.update(agreement_label(channel_limits, shared["by_channel"]))
     if shared:
         out_note = (MMMResults._limit_note(shared) + " " + out_note)
     return {

@@ -146,6 +146,18 @@ def test_the_pairs_that_clash_are_the_same_for_uv_and_for_the_messages():
     declared = {frozenset(e["extra"] for e in pair) for pair in _pyproject()["tool"]["uv"]["conflicts"]}
     assert declared == {frozenset((a, b)) for a, others in errors.CLASHES.items() for b in others}
     assert frozenset(("standard", "meridian")) in declared and frozenset(("standard", "causalpy")) in declared
+    for a, others in errors.CLASHES.items():                # asked for from either side
+        assert all(a in errors.CLASHES[b] for b in others), a
+
+
+@pytest.fixture
+def released(monkeypatch):
+    """An installed rapid-mmm, not the source checkout these tests run from."""
+    from rapid_mmm.cli import engine_setup
+    monkeypatch.setattr(engine_setup, "source_checkout", lambda: None)
+
+
+pytestmark = pytest.mark.usefixtures("released")
 
 
 @pytest.mark.parametrize("marker, text", [
@@ -156,18 +168,51 @@ def test_meridian_beside_standard_gets_its_own_environment(prefix, marker, text)
     can't resolve: setup makes a separate environment instead."""
     (prefix / marker).write_text(text, encoding="utf-8")
     assert errors.install_command("meridian") == "rapid-mmm setup meridian"
-    assert "install it with: rapid-mmm setup meridian" in errors.missing_extra("meridian", "rapid-mmm-fit").message \
-        or not errors.extra_available_here("meridian")
-    assert "standard" in errors.install_command("arima") or "pymc" in errors.install_command("arima")
+    assert "rapid-mmm setup meridian" in errors.missing_extra("meridian", "rapid-mmm-fit").message
+    kept = errors.install_command("arima")                  # an extra that fits is added as before
+    assert "arima" in kept and ("standard" in kept or "pymc" in kept) and "setup" not in kept
+    both = errors.install_command(["arima", "meridian"])
+    assert both == f"{kept}; then rapid-mmm setup meridian"
 
 
-def test_with_pip_an_installed_pymc_marketing_is_never_downgraded(prefix, monkeypatch):
-    """pip would install Meridian over it and move ArviZ below 1.2."""
+@pytest.mark.parametrize("there, asked", [("pymc", "meridian"), ("meridian", "pymc"), ("causalpy", "pymc")])
+def test_with_pip_an_engine_is_never_installed_over_one_it_clashes_with(prefix, monkeypatch, there, asked):
     monkeypatch.setattr(errors, "install_mode", lambda: "pip")
-    monkeypatch.setattr(errors, "installed_extras", lambda: ["hb", "pymc"])
-    assert errors.install_command("meridian") == "rapid-mmm setup meridian"
+    monkeypatch.setattr(errors, "installed_extras", lambda: ["hb", there])
+    assert errors.install_command(asked) == f"rapid-mmm setup {asked}"
     monkeypatch.setattr(errors, "installed_extras", lambda: ["hb"])
-    assert errors.install_command("meridian").endswith('"rapid-mmm[meridian]"')
+    assert errors.install_command(asked).endswith(f'"rapid-mmm[{asked}]"')
+
+
+def test_an_engine_that_cant_install_on_this_python_isnt_there(prefix, monkeypatch):
+    """On 3.14 none of Meridian's packages apply, so none was looked for: it
+    isn't installed, and PyMC-Marketing doesn't clash with it."""
+    from importlib import metadata
+    needs = {"meridian": MERIDIAN_ON_3_15, "hb": [("pymc", 'extra == "hb"')],
+             "pymc": [("pymc-marketing", "python_version < \"3.15\" and extra == \"pymc\"")]}
+
+    def version(name):
+        if name in ("pymc-marketing", "google-meridian"):
+            raise metadata.PackageNotFoundError(name)
+        return "1.0"
+    monkeypatch.setattr(metadata, "version", version)
+    monkeypatch.setattr(errors, "_extra_requirements", lambda extra: needs.get(extra, []))
+    monkeypatch.setattr(errors, "running_python", lambda: (3, 14))
+    monkeypatch.setattr(errors, "install_mode", lambda: "pip")
+    assert errors.installed_extras() == ["hb"]
+    assert errors.install_command("pymc").endswith('-m pip install "rapid-mmm[pymc]"')
+
+
+def test_from_a_checkout_the_clash_command_is_one_that_runs(prefix, monkeypatch, tmp_path):
+    """setup refuses to run from a source checkout."""
+    from rapid_mmm.cli import engine_setup
+    root = tmp_path / "checkout"
+    monkeypatch.setattr(engine_setup, "source_checkout", lambda: root)
+    monkeypatch.setattr(errors, "install_mode", lambda: "pip")
+    monkeypatch.setattr(errors, "installed_extras", lambda: ["pymc"])
+    for asked in ("meridian", "causalpy"):
+        cmd = errors.install_command(asked)
+        assert "rapid-mmm setup" not in cmd and f'pip install -e "{root}[{asked}]"' in cmd, cmd
 
 
 def test_on_a_python_without_meridian_a_standard_tool_isnt_told_to_mix_them(on_python_3_15, monkeypatch):
@@ -178,12 +223,24 @@ def test_on_a_python_without_meridian_a_standard_tool_isnt_told_to_mix_them(on_p
     assert "rapid-mmm setup meridian" in text and "[meridian,standard]" not in text, text
 
 
-def test_causalpy_beside_standard_gets_the_steps_for_its_own_environment(prefix, monkeypatch):
-    """setup doesn't make CausalPy's, so the message gives both commands."""
-    (prefix / "uv-receipt.toml").write_text(receipt(["standard"]), encoding="utf-8")
-    cmd = errors.install_command("causalpy")
-    assert "uv venv --python" in cmd and ".venv-causalpy" in cmd and '"rapid-mmm[causalpy]"' in cmd
-    assert "standard" not in cmd
+@pytest.mark.parametrize("marker, text, platform, steps", [
+    ("uv-receipt.toml", receipt(["standard"]), "win32",
+     'uv venv --python 3.14 .venv-causalpy, then uv pip install --python .venv-causalpy "rapid-mmm[causalpy]"'),
+    ("pipx_metadata.json", pipx_meta("rapid-mmm[standard]"), "win32",
+     'py -3.14 -m venv .venv-causalpy, then .venv-causalpy\\Scripts\\python.exe -m pip install "rapid-mmm[causalpy]"'),
+    ("pipx_metadata.json", pipx_meta("rapid-mmm[standard]"), "linux",
+     'python3.14 -m venv .venv-causalpy, then .venv-causalpy/bin/python -m pip install "rapid-mmm[causalpy]"')])
+def test_causalpy_beside_standard_gets_the_steps_for_its_own_environment(prefix, monkeypatch, marker, text,
+                                                                         platform, steps):
+    """setup doesn't make CausalPy's, so the message gives every step, on the
+    newest Python CausalPy installs on."""
+    (prefix / marker).write_text(text, encoding="utf-8")
+    monkeypatch.setattr(errors, "platform_name", lambda: platform)
+    monkeypatch.setattr(errors, "running_python", lambda: (3, 15))
+    monkeypatch.setattr(errors, "_extra_requirements",
+                        lambda extra: [("causalpy", 'python_version < "3.15"')] if extra == "causalpy" else [])
+    assert errors.install_command("causalpy") == (
+        steps + ", then set RAPID_MMM_CAUSALPY_PYTHON to that environment's Python")
 
 
 def test_the_hb_fit_command_names_the_hb_extra_before_any_fitting(tmp_path, monkeypatch):

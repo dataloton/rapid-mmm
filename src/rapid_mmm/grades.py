@@ -1054,14 +1054,29 @@ def one_engine_note(g: Mapping | None, name=str) -> str | None:
     (an analyst left the other engine out, or its export lacks the
     channel). ``name``: a channel's name on the page. None too without a
     healthy model: no grade is shown then."""
+    return unchecked_label(unchecked(g), list((g or {}).get("headline") or {}), name)
+
+
+def unchecked(g: Mapping | None) -> dict:
+    """What `unchecked_label` needs from a grades.json: ``everywhere``, the
+    label's key when one engine stands behind every grade, else the
+    ``channels`` whose agreement wasn't checked."""
     models = (g or {}).get("models") or {}
     healthy = [m for m in (g or {}).get("healthy_models") or [] if m in models]
     if not healthy:
-        return None
+        return {"everywhere": None, "channels": []}
     if len({engine_family(models[m].get("engine")) for m in healthy}) == 1:
-        return t("grade.one_model" if len(healthy) == 1 else "grade.one_engine")
-    channels = list(g.get("headline") or {})
-    alone = [ch for ch in channels if not _agreement_checked(models, healthy, ch)]
+        return {"everywhere": "grade.one_model" if len(healthy) == 1 else "grade.one_engine", "channels": []}
+    return {"everywhere": None,
+            "channels": [ch for ch in g.get("headline") or {} if not _agreement_checked(models, healthy, ch)]}
+
+
+def unchecked_label(found: Mapping, channels: Sequence[str], name=str) -> str | None:
+    """The label for the ``channels`` whose grades are shown, from
+    ``unchecked``: a channel that isn't shown is never named."""
+    if found["everywhere"]:
+        return t(found["everywhere"])
+    alone = [ch for ch in channels if ch in found["channels"]]
     if not alone:
         return None
     if len(alone) == len(channels):

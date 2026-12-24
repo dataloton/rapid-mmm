@@ -24,7 +24,7 @@ from typing import Mapping
 
 from . import i18n
 from .errors import UserValueError
-from .grades import one_engine_agreed, one_engine_note
+from .grades import one_engine_agreed, unchecked, unchecked_label
 
 GRADES_FILE = "grades.json"
 WEAKEST = "D"
@@ -36,8 +36,8 @@ def from_grades(grades: Mapping | None, limits: Mapping, grades_file: str | None
     channel the grades list to its grade and limit in percent; a listed
     channel without a grade gets D's limit, with ``not_graded`` saying why.
     Channels the grades don't list are left out, so the optimiser gives
-    them the flat default. ``agreement_unchecked`` is the label that goes
-    wherever these grades are shown, when no second engine was compared."""
+    them the flat default. ``unchecked``: whose agreement wasn't checked
+    (``grades.unchecked``), for ``agreement_label``."""
     table = dict(limits["limits"])
     head = (grades or {}).get("headline") or {}
     if not isinstance(head, Mapping) or not all(isinstance(h, Mapping) for h in head.values()):
@@ -54,11 +54,20 @@ def from_grades(grades: Mapping | None, limits: Mapping, grades_file: str | None
         else:
             by[c] = {"grade": None, "limit_pct": table[WEAKEST],
                      "not_graded": str(h.get("note") or "no grade in the grades file")}
-    with i18n.use(i18n.DEFAULT):           # the optimiser answers in English; the dashboard translates it
-        alone = one_engine_note(grades) if by else None
     return {"by_channel": by, "limits": table, "limits_from": limits["from"],
-            "grades_file": grades_file if grades is not None else None,
-            **({"agreement_unchecked": alone} if alone else {})}
+            "grades_file": grades_file if grades is not None else None, "unchecked": unchecked(grades)}
+
+
+def agreement_label(channel_limits: Mapping, by_channel: Mapping) -> dict:
+    """{"agreement_unchecked": the label} for an answer that shows the grades
+    in ``by_channel``, or {} when their agreement was checked or it shows no
+    grade. In English, as the optimiser answers; the dashboard translates it."""
+    shown = [c for c, v in by_channel.items() if v.get("grade")]
+    if not shown or not channel_limits.get("unchecked"):
+        return {}
+    with i18n.use(i18n.DEFAULT):
+        label = unchecked_label(channel_limits["unchecked"], shown)
+    return {"agreement_unchecked": label} if label else {}
 
 
 def default_grades_dir(folder: str | Path) -> Path:

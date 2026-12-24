@@ -43,6 +43,7 @@ def _dataset(out, models: dict[str, str]):
         "models": {m: {"export": m, "config": config[src]} for m, src in models.items()}}), encoding="utf-8")
     run = json.loads((F / "report_2026-12-19.json").read_text(encoding="utf-8"))
     run["models"] = {m: {"export": m, "engine": src.split("_")[0]} for m, src in models.items()}
+    run["grades"] = "grades.json"                 # this folder's own
     (out / "report.json").write_text(json.dumps(run), encoding="utf-8")
     grading.grade_models(dataset=str(out), out_dir=str(out))
     return out
@@ -266,10 +267,36 @@ def test_the_optimiser_shows_no_label_without_a_grade_or_with_two_engines(on, hb
     two = tmp_path / "two"
     for name in ("hb_fit", "pymc_fit"):
         shutil.copytree(F / name, two / name, ignore=shutil.ignore_patterns("*.nc"))
-    shutil.copy2(F / "grades.json", two / "grades.json")
+    shutil.copy2(F / "grades_2026-12-19" / "grades.json", two / "grades.json")      # these two models'
     opt = on(two).optimize_budget(model="hb_fit")["optimizer"]
     assert opt["max_change"]["by_channel"]["tv"]["grade"] == "B"
     assert "agreement not checked" not in json.dumps(opt)
+
+
+def _pair_with_one_channel_unchecked(channel):
+    """hb and PyMC-Marketing agree on every channel but one, which only hb has."""
+    checked = {"components": {"agreement": {"level": "B"}}}
+    alone = {"components": {"agreement": {"level": None}}}
+    channels = ("tv", "olv", "search", "social")
+    return {"healthy_models": ["hb_fit", "pymc_fit"], "headline": {c: {"roi_grade": "B"} for c in (*channels, channel)},
+            "models": {"hb_fit": {"engine": "rapid-mmm hb (PyMC 6)",
+                                  "channels": {**{c: checked for c in channels}, channel: alone}},
+                       "pymc_fit": {"engine": "PyMC-Marketing 1.6", "channels": {c: checked for c in channels if c != channel}}}}
+
+
+def test_the_optimiser_never_names_a_channel_its_answer_doesnt_show():
+    """The grades cover crm, which only another model has: this plan doesn't."""
+    from rapid_mmm import grade_limits
+    from rapid_mmm.results import MMMResults
+    r = MMMResults.load(F / "hb_fit")
+    lim = grade_limits.from_grades(_pair_with_one_channel_unchecked("crm"), grades.buying_limits(None))
+    plan = r.optimize_budget(channel_limits=lim)
+    assert "agreement" not in plan["optimizer"]["limit_note"]
+    assert "agreement_unchecked" not in plan["optimizer"]["max_change"]
+    shown = _pair_with_one_channel_unchecked("tv")
+    told = r.optimize_budget(channel_limits=grade_limits.from_grades(shown, grades.buying_limits(None)))
+    assert " tv: agreement not checked." in told["optimizer"]["limit_note"]
+    assert told["channels"] == plan["channels"]             # the label never moves the plan
 
 
 @pytest.mark.parametrize("label, french", [

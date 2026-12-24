@@ -469,7 +469,7 @@ Answer: an object ([schema](schemas/optimize_budget.json)). Seen in: `optimize_b
 | `optimizer.max_change.grades_file` | string or null | no | The grades file the grades came from (null: none was found, so every channel has the flat default). |
 | `optimizer.max_change.at_limit` | object | yes | The channels whose spend stopped at the limit: cut, raise, or held (a limit of 0). |
 | `optimizer.method` | string | yes | The search method, in words. |
-| `optimizer.limit_note` | string | yes | The limits in words, and which channels they held. |
+| `optimizer.limit_note` | string | yes | The limits in words, and which channels they held. When the grades behind them weren't checked against a second engine, it says so, for example "One model: agreement not checked"; the same words are then in optimizer.max_change.agreement_unchecked. |
 | `optimizer.min_prob_gain_reached` | boolean | no | Whether the plan reached min_prob_gain. |
 | `optimizer.step` | number | no | The size of each spend step the search moves. |
 | `optimizer.evaluations` | number | no | How many plans the search scored. |

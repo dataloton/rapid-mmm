@@ -206,8 +206,10 @@ engine's extra, and some engines can't share an environment:
 | `causalpy` with `hb` or `pyfixest` | Yes | hb runs on PyMC 5 or 6 |
 | `standard` with `meridian` or `causalpy` | **No: separate environments** | `standard` is `diagnose`, `hb`, `pymc` and `report`, so it has `pymc`'s two conflicts |
 
-**With pip,** installing a conflicting pair fails with
-`ResolutionImpossible`, so it can't happen by accident.
+**With pip,** naming a conflicting pair in one command fails with
+`ResolutionImpossible`. Adding the second one later doesn't: pip changes
+the shared libraries and only warns, which breaks the first. Give each its
+own environment.
 
 **With uv,** these pairs are declared under `[tool.uv] conflicts` in
 `pyproject.toml`:

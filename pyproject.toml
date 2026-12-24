@@ -81,14 +81,12 @@ causalpy = ["causalpy>=0.9,<0.10; python_version < '3.15'", "numpy<2.4; python_v
 # back, font subsetting for the HTML, the PowerPoint, the weekly data, and
 # scipy's LP for budget plans under business constraints.
 report = ["reportlab>=4.2", "pypdf>=5", "fonttools>=4.47", "python-pptx>=1.0", "pandas>=2", "scipy>=1.11"]
-# Everything that can share one environment, on any supported Python:
-# Meridian only below 3.14, where it installs. Not called "all": PyMC-Marketing
-# and CausalPy each need their own environment (they conflict with Meridian
-# and with each other's PyMC), so nothing can hold every engine.
-standard = [
-    "rapid-mmm[report,diagnose,hb,arima,robyn,pyfixest]",
-    "rapid-mmm[meridian]; python_version < '3.14'",
-]
+# The README's default (decision 2026-12-24): hb and PyMC-Marketing, the two
+# engines that need only Python, so their agreement can be checked, with the
+# data check, the grades and the report. Not called "all": Meridian and
+# CausalPy can't share an environment with PyMC-Marketing, so nothing can
+# hold every engine. rapid-mmm setup meridian makes Meridian's own.
+standard = ["rapid-mmm[diagnose,hb,pymc,report]"]
 
 [project.scripts]
 # Every command goes through rapid_mmm.commands: it checks the extra the
@@ -120,11 +118,14 @@ rapid-mmm-report = "rapid_mmm.commands:report"
 #   needs PyMC < 6.
 # - pymc and meridian: PyMC-Marketing 1.5 needs ArviZ >= 1.2, Meridian
 #   needs ArviZ < 0.20.
+# - standard holds pymc, so it has the same two. errors.CLASHES holds the
+#   same pairs for the messages; a test keeps them equal.
 [tool.uv]
 conflicts = [
     [{ extra = "pymc" }, { extra = "causalpy" }],
     [{ extra = "pymc" }, { extra = "meridian" }],
-    [{ extra = "pymc" }, { extra = "standard" }],
+    [{ extra = "standard" }, { extra = "causalpy" }],
+    [{ extra = "standard" }, { extra = "meridian" }],
 ]
 
 [tool.hatch.build.targets.wheel]

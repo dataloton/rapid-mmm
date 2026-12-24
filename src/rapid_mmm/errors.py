@@ -184,13 +184,14 @@ def extra_available_here(extra: str) -> bool:
 
 
 def installed_extras() -> list[str]:
-    """The extras whose every package is installed."""
+    """The extras whose every package is installed. One whose packages don't
+    install on this Python isn't: none of them was looked for."""
     from importlib import metadata
 
     have = []
     for extra in EXTRA_PURPOSE:
         reqs = _extra_requirements(extra)
-        if not reqs:
+        if not reqs or not extra_available_here(extra):
             continue
         try:
             for name, marker in reqs:
@@ -270,21 +271,24 @@ def clashes_here(extra: str) -> bool:
 
 def own_environment(extra: str) -> str:
     """The command that gives `extra` an environment of its own: setup for an
-    engine, the installer's own commands for CausalPy, which setup doesn't make."""
-    if extra != "causalpy":
+    engine; the installer's own commands for CausalPy, which setup doesn't
+    make, and from a source checkout, where setup refuses to run."""
+    from .cli.engine_setup import source_checkout
+    root = source_checkout()
+    if extra != "causalpy" and root is None:
         return f"rapid-mmm setup {extra}"
     versions = supported_versions(extra)
     running = "{}.{}".format(*running_python())
     version = running if running in versions or not versions else versions[-1]
     env = f".venv-{extra}"
+    spec = f'-e "{root}[{extra}]"' if root else f'"rapid-mmm[{extra}]"'
+    after = ", then set RAPID_MMM_CAUSALPY_PYTHON to that environment's Python" if extra == "causalpy" else ""
     if install_mode() in ("uv", "uv-tool"):
-        return (f'uv venv --python {version} {env}, then uv pip install --python {env} "rapid-mmm[{extra}]", '
-                "then set RAPID_MMM_CAUSALPY_PYTHON to that environment's Python")
+        return f"uv venv --python {version} {env}, then uv pip install --python {env} {spec}{after}"
     windows = platform_name() == "win32"
     make = f"py -{version} -m venv {env}" if windows else f"python{version} -m venv {env}"
     python = f"{env}\\Scripts\\python.exe" if windows else f"{env}/bin/python"
-    return (f'{make}, then {python} -m pip install "rapid-mmm[{extra}]", '
-            "then set RAPID_MMM_CAUSALPY_PYTHON to that environment's Python")
+    return f"{make}, then {python} -m pip install {spec}{after}"
 
 
 def install_command(extras: list[str] | str) -> str:
@@ -300,8 +304,10 @@ def install_command(extras: list[str] | str) -> str:
     want = [extras] if isinstance(extras, str) else list(extras)
     prefix = Path(sys.prefix)
     mode = install_mode()
-    if len(want) == 1 and clashes_here(want[0]):
-        return own_environment(want[0])
+    apart = [e for e in want if clashes_here(e)]
+    if apart:
+        rest = [e for e in want if e not in apart]
+        return "; then ".join([*([install_command(rest)] if rest else []), *map(own_environment, apart)])
     if mode == "uv-tool":
         keep = ",".join(sorted(set(_uv_tool_extras(prefix) or []) | set(want)))
         py = f"{sys.version_info.major}.{sys.version_info.minor}"

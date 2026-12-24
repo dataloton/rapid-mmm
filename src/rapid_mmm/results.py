@@ -1444,6 +1444,7 @@ class MMMResults:
         # grade keeps the flat default.
         by_channel = None
         if by_default and channel_limits is not None:
+            from .grade_limits import agreement_label
             given = channel_limits.get("by_channel") or {}
             by_channel = {n: dict(given[n]) if n in given
                           else {"grade": None, "limit_pct": DEFAULT_MAX_CHANGE_PCT} for n in names}
@@ -1590,8 +1591,7 @@ class MMMResults:
                            **({"by_channel": by_channel, "limits": dict(channel_limits["limits"]),
                                "limits_from": channel_limits["limits_from"],
                                "grades_file": channel_limits["grades_file"],
-                               **({"agreement_unchecked": channel_limits["agreement_unchecked"]}
-                                  if channel_limits.get("agreement_unchecked") else {}),
+                               **agreement_label(channel_limits, by_channel),
                                **({"grades_mismatch": channel_limits["grades_mismatch"]}
                                   if channel_limits.get("grades_mismatch") else {}),
                                **({"grades_unconfirmed": True}

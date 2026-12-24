@@ -1003,6 +1003,12 @@ mark fails two of them.
   result. `connect.keep_settings` now replaces only the command and
   arguments. New models replace the old ones under either name, because
   the server reads `MMM_MODELS` before `MMM_DATA_DIR`.
+- **What an update mustn't keep** (2026-12-24, v0.12.2). `keep_settings`
+  drops the keys that say how a server is reached. Adding Antigravity
+  brought a new one, `serverUrl`, where the other apps use `url`. Its docs
+  allow one transport per entry, so a kept address beside our `command`
+  would be invalid. A kept `"disabled": true` is a valid setting, but the
+  app then never starts the server, so connect says so.
 
 ## Printed commands are run in the real shell
 

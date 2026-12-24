@@ -10,7 +10,7 @@ rapid-mmm doctor          what's installed, what works here, and what to fix
 rapid-mmm setup           one engine in its own environment: installed, then checked that it imports
 rapid-mmm sample          the sample's models compared and graded, with no fitting
 rapid-mmm init            from one CSV and its column roles, the four engine configs and models.json
-rapid-mmm connect         register the server in Claude Desktop, Claude Code or Cursor
+rapid-mmm connect         register the server in Claude Desktop, Claude Code, Cursor or Antigravity
 rapid-mmm check           check a fit config's data before modelling
 rapid-mmm health          how far to trust each loaded model
 rapid-mmm report          the client report (HTML, PDF, PowerPoint) from a run file
@@ -48,8 +48,8 @@ A first look, in two steps and under a minute, with nothing fitted:
 2. **The sample models:** what `rapid-mmm sample` shows.
 
 It ends with the two ways on: connect an AI app
-(`rapid-mmm connect claude-desktop`, `claude-code` or `cursor`) and ask
-it about the models, or set up your own data (`rapid-mmm init`). A
+(`rapid-mmm connect claude-desktop`, `claude-code`, `cursor` or
+`antigravity`) and ask it about the models, or set up your own data (`rapid-mmm init`). A
 doctor finding doesn't stop it; the exit status is doctor's.
 
 ## sample
@@ -101,8 +101,8 @@ Read-only. It reports, each with the exact command for any gap:
 - R for Robyn: where `Rscript` is and Robyn's version, or what to install;
 - where the models come from (`MMM_MODELS`, `MMM_DATA_DIR` or the bundled
   sample) and whether they load;
-- which AI apps (Claude Desktop, Claude Code, Cursor) have the server
-  registered for you and under what name, and the `connect` command for
+- which AI apps (Claude Desktop, Claude Code, Cursor, Antigravity) have
+  the server registered for you and under what name, and the `connect` command for
   each that doesn't;
 - each fit config beside your models (`configs/*.json`, as `init` writes
   them) whose data file is no longer at the path the config names;
@@ -267,7 +267,8 @@ rapid-mmm connect claude-desktop
 ```
 
 Registers the rapid-mmm server in an AI app, so the app can start it and
-use its tools. The app is `claude-desktop`, `claude-code` or `cursor`.
+use its tools. The app is `claude-desktop`, `claude-code`, `cursor` or
+`antigravity`.
 
 | Flag | What it does |
 | --- | --- |
@@ -275,7 +276,7 @@ use its tools. The app is `claude-desktop`, `claude-code` or `cursor`.
 | `--yes` | make the change without asking |
 | `--models PATH` | point the server at your models: the folder of exports (`MMM_DATA_DIR`) or a `models.json` (`MMM_MODELS`). Without it a new entry loads the bundled sample, and an entry being updated keeps the models it has |
 | `--name NAME` | the server's name in the app. Default: `rapid-mmm`, or the name of an entry that already runs the server |
-| `--project` | for `claude-code` and `cursor`: this folder's config (`.mcp.json`, `.cursor/mcp.json`) instead of yours |
+| `--project` | for `claude-code`, `cursor` and `antigravity`: this folder's config (`.mcp.json`, `.cursor/mcp.json`, `.agents/mcp_config.json`) instead of yours |
 | `--config PATH` | the app's config file, when it isn't in the documented place |
 
 What it does, in order:
@@ -313,13 +314,14 @@ bundled sample, remove `MMM_DATA_DIR` or `MMM_MODELS` from the entry.
 file.
 
 Where each app keeps its servers, as its own documentation gave it when
-last read on 2026-12-14:
+last read on 2026-12-14 (Antigravity: 2026-12-24):
 
 | App | Config | Source |
 | --- | --- | --- |
 | Claude Desktop | `claude_desktop_config.json` in `~/Library/Application Support/Claude` (macOS), `%APPDATA%\Claude` (Windows), `~/.config/Claude` (Linux) | [Connect to local MCP servers](https://modelcontextprotocol.io/docs/develop/connect-local-servers) |
 | Claude Code | its own command, `claude mcp add --scope user`, which stores the server in `~/.claude.json`; `.mcp.json` in a project | [Claude Code: MCP](https://code.claude.com/docs/en/mcp) |
 | Cursor | `~/.cursor/mcp.json`; `.cursor/mcp.json` in a project; a local server has `"type": "stdio"` | [Cursor: MCP](https://cursor.com/docs/context/mcp) |
+| Antigravity | `~/.gemini/config/mcp_config.json`, shared by its app, IDE and `agy` command; `.agents/mcp_config.json` in a project | [Antigravity: MCP](https://antigravity.google/docs/mcp) |
 
 - **Claude Desktop from the Microsoft Store** keeps its config in
   `%LOCALAPPDATA%\Claude-Data\claude_<id>\claude_desktop_config.json` and
@@ -355,11 +357,14 @@ last read on 2026-12-14:
   `docs.grok.com/build/agents-window/mcp`, a page titled for "Grok
   Build" that still gives the `~/.cursor/mcp.json` paths; connect uses
   those. Check that page again if Cursor stops seeing the server.
+- **Antigravity:** an entry it has switched off (`"disabled": true`)
+  stays off when it is updated, and connect says so. Antigravity reads a
+  project's config only once you trust the folder.
 
 Afterwards, quit the app completely and start it again, then ask it to
 compare the models. `rapid-mmm doctor` lists which apps are connected.
 
-connect has been tested against config files, not against the three apps
+connect has been tested against config files, not against the four apps
 themselves, and the `claude` command was never run by the tests.
 
 Step-by-step guides, with what to check when it doesn't work:
@@ -367,8 +372,8 @@ Step-by-step guides, with what to check when it doesn't work:
 [Claude Code](guides/claude-code.md) ·
 [ChatGPT desktop and Codex](guides/chatgpt.md) ·
 [Gemini tools (Antigravity)](guides/gemini.md) ·
-[Grok Build](guides/grok.md). connect doesn't set up the last three;
-their guides give the steps.
+[Grok Build](guides/grok.md). connect doesn't set up ChatGPT, Codex or
+Grok Build; their guides give the steps.
 
 ## check
 

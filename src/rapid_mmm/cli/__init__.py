@@ -40,7 +40,7 @@ SUBCOMMANDS: dict[str, Sub] = {
     "init": Sub("cli.init", "main", None,
                 "from one CSV and its column roles, the four engine configs and models.json"),
     "connect": Sub("cli.connect", "main", None,
-                   "register the server in Claude Desktop, Claude Code or Cursor"),
+                   "register the server in Claude Desktop, Claude Code, Cursor or Antigravity"),
     # The existing commands and one tool behind the one name (cli.wrappers).
     "check": Sub("cli.wrappers", "main_check", "diagnose",
                  "check a fit config's data before modelling"),

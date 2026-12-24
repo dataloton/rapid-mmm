@@ -77,6 +77,9 @@ def read(path: Path) -> dict:
     ("cursor", "darwin", "home", (".cursor", "mcp.json")),
     ("cursor", "linux", "home", (".cursor", "mcp.json")),
     ("cursor", "win32", "home", (".cursor", "mcp.json")),
+    ("antigravity", "darwin", "home", (".gemini", "config", "mcp_config.json")),
+    ("antigravity", "linux", "home", (".gemini", "config", "mcp_config.json")),
+    ("antigravity", "win32", "home", (".gemini", "config", "mcp_config.json")),
 ])
 def test_each_apps_documented_config_location(tmp_path, app, platform, below, parts):
     roots = {"home": tmp_path / "someone", "appdata": tmp_path / "elsewhere" / "Roaming"}
@@ -89,12 +92,52 @@ def test_project_configs_are_in_the_working_folder(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     assert connect.config_path("cursor", project=True) == tmp_path / ".cursor" / "mcp.json"
     assert connect.config_path("claude-code", project=True) == tmp_path / ".mcp.json"
+    assert connect.config_path("antigravity", project=True) == tmp_path / ".agents" / "mcp_config.json"
 
 
 def test_an_app_it_doesnt_know_is_refused_with_the_ones_it_does():
     e = refusal("connect", "windsurf")
     assert "windsurf" in e.what
-    assert all(app in e.next_step for app in ("claude-desktop", "claude-code", "cursor"))
+    assert all(app in e.next_step for app in ("claude-desktop", "claude-code", "cursor", "antigravity"))
+
+
+# ---------------------------------------------------------------- Antigravity
+
+def test_antigravity_gets_an_entry_in_the_config_its_app_ide_and_command_share(tmp_path, monkeypatch):
+    monkeypatch.setattr(connect, "home", lambda: tmp_path)
+    path = tmp_path / ".gemini" / "config" / "mcp_config.json"
+    path.parent.mkdir(parents=True)
+    before = {"mcpServers": {"db": {"serverUrl": "https://example.com/mcp"}}, "other": 1}
+    path.write_text(json.dumps(before), encoding="utf-8")
+    models = tmp_path / "results"
+    models.mkdir()
+    code, out = call("connect", "antigravity", "--models", models, "--yes")
+    # No "type": Antigravity's docs list none, and read the transport from "command".
+    ours = {"command": SERVER, "env": {"MMM_DATA_DIR": str(models.resolve())}}
+    assert code == 0 and "quit Antigravity completely" in out
+    assert read(path) == {"mcpServers": {**before["mcpServers"], "rapid-mmm": ours}, "other": 1}
+    backups = [p for p in path.parent.iterdir() if p != path]
+    assert len(backups) == 1 and read(backups[0]) == before
+
+
+def test_antigravity_project_writes_the_folders_own_config(tmp_path, monkeypatch):
+    monkeypatch.setattr(connect, "home", lambda: tmp_path / "home")
+    monkeypatch.chdir(tmp_path)
+    assert call("connect", "antigravity", "--project", "--yes")[0] == 0
+    assert read(tmp_path / ".agents" / "mcp_config.json") == {"mcpServers": {"rapid-mmm": {"command": SERVER}}}
+    assert not (tmp_path / "home").exists()
+
+
+def test_an_update_drops_the_old_address_and_says_when_the_entry_is_switched_off(tmp_path):
+    path = tmp_path / "mcp_config.json"
+    path.write_text(json.dumps({"mcpServers": {"rapid-mmm": {
+        "serverUrl": "http://localhost:8000/mcp", "env": {"MMM_DATA_DIR": str(tmp_path)},
+        "disabled": True, "timeoutSeconds": 600}}}), encoding="utf-8")
+    out = call("connect", "antigravity", "--config", path, "--yes")[1]
+    # An entry names one transport: a serverUrl left beside a command would be two.
+    assert read(path)["mcpServers"]["rapid-mmm"] == {
+        "command": SERVER, "env": {"MMM_DATA_DIR": str(tmp_path)}, "disabled": True, "timeoutSeconds": 600}
+    assert "switched off" in out
 
 
 # ---------------------------------------------------------------- the entry

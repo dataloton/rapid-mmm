@@ -45,25 +45,31 @@ def on(monkeypatch):
     server.get_models.cache_clear()
 
 
-@pytest.mark.parametrize("model", ["hb_fit", "pymc_fit"])
-def test_on_business_f_every_channel_stays_within_its_b_grades_15_percent(on, model):
+# F's grades with Meridian in (2026-12-23): the models disagree on search, so it is C.
+F_LIMITS = {"tv": ("B", 15), "olv": ("B", 15), "search": ("C", 5), "social": ("B", 15)}
+
+
+@pytest.mark.parametrize("model", ["hb_fit", "pymc_fit", "meridian_fit"])
+def test_on_business_f_every_channel_stays_within_its_own_grades_limit(on, model):
     on(F)
     plan = server.optimize_budget(model=model)
     opt = plan["optimizer"]
-    assert all(abs(m) <= 0.15 + TOL for m in moves(plan).values()), moves(plan)
+    assert set(moves(plan)) == set(F_LIMITS)
+    assert all(abs(m) <= F_LIMITS[c][1] / 100 + TOL for c, m in moves(plan).items()), moves(plan)
     assert opt["max_change"]["default"] is True
-    assert opt["max_change"]["by_channel"] == {c: {"grade": "B", "limit_pct": 15}
-                                               for c in ("tv", "olv", "search", "social")}
+    assert opt["max_change"]["by_channel"] == {c: {"grade": g, "limit_pct": pct}
+                                               for c, (g, pct) in F_LIMITS.items()}
     assert opt["limit_note"].startswith(SENTENCE)
     for c, how in opt["max_change"]["at_limit"].items():      # held channels, each with its own limit
-        assert f"{c} ({'cut' if how == 'cut' else 'raised'} 15%, grade B)" in opt["limit_note"]
+        g, pct = F_LIMITS[c]
+        assert f"{c} ({'cut' if how == 'cut' else 'raised'} {pct}%, grade {g})" in opt["limit_note"]
 
 
 def test_business_f_has_a_channel_held_at_its_limit(on):
     """So the naming above is exercised, not vacuous."""
     on(F)
     assert any(server.optimize_budget(model=m)["optimizer"]["max_change"]["at_limit"]
-               for m in ("hb_fit", "pymc_fit"))
+               for m in ("hb_fit", "pymc_fit", "meridian_fit"))
 
 
 def test_an_explicit_limit_still_sets_one_limit_for_every_channel(on):
@@ -199,12 +205,16 @@ def test_a_tighter_grade_limit_changes_the_plan(tmp_path):
 
 def test_the_dashboard_planner_opens_on_the_grade_limits():
     from rapid_mmm.dashboard import build_payload, load_run
-    run = load_run(F / "report_2026-12-19.json")
+    run = load_run(F / "report_2026-12-23.json")
     data = build_payload(run.models, run.labels, run)
     assert data["default_optimizer_limit"] == "grade" and "grade" in data["optimizer_limits"]
+    assert len(data["per_model"]) == 3
+    label = {"TV": "tv", "Online video": "olv", "Paid search": "search", "Paid social": "social"}
     for m, pm in data["per_model"].items():
         plan = pm["optimizer"]["grade"]["mean"]
-        assert all(abs(v) <= 0.15 + TOL for v in moves(plan).values()), (m, moves(plan))
+        shown = {label.get(c, c): v for c, v in moves(plan).items()}
+        assert set(shown) == set(F_LIMITS)
+        assert all(abs(v) <= F_LIMITS[c][1] / 100 + TOL for c, v in shown.items()), (m, shown)
         assert plan["optimizer"]["limit_note"].startswith(SENTENCE)
         assert data["takeaways"]["optimizer"][m]["grade"].startswith("Within each channel's grade limit")
 

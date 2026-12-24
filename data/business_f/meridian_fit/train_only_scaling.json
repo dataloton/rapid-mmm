@@ -1,0 +1,140 @@
+{
+  "label": "meridian_fit",
+  "leaky": false,
+  "config": "examples/meridian_business_f/meridian_f.json",
+  "knots": [
+    0,
+    12,
+    24,
+    36,
+    48,
+    60,
+    72,
+    83,
+    95,
+    107,
+    119,
+    131,
+    143
+  ],
+  "training_weeks": 144,
+  "held_out_weeks": 12,
+  "environment": {
+    "python": "3.13.18",
+    "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "google-meridian": "2.2.2",
+    "tensorflow": "2.21.0",
+    "tensorflow-probability": null,
+    "jax": "0.12.2",
+    "jaxlib": "0.12.2",
+    "arviz": "0.19.0",
+    "numpy": "2.3.5",
+    "pandas": "2.3.3",
+    "rapid-mmm": "0.12.1.post1",
+    "tensorflow_gpus": []
+  },
+  "scaling": {
+    "patched": "meridian.model.transformers.KpiTransformer.__init__",
+    "attributes": {
+      "mean": "_population_scaled_mean",
+      "sd": "_population_scaled_stdev"
+    },
+    "full_data": {
+      "mean": 364283.4736805556,
+      "stdev": 197081.14916909763
+    },
+    "training_weeks": {
+      "mean": 364444.3345833333,
+      "stdev": 195578.13833480928
+    },
+    "checks": {
+      "a_numpy_reproduces_meridian": {
+        "meridian": [
+          364283.4736805556,
+          197081.14916909763
+        ],
+        "numpy": [
+          364283.4736805556,
+          197081.14916909765
+        ],
+        "passed": true
+      },
+      "e_same_held_out_weeks_as_meridian": {
+        "meridian_held_out_weeks": 12,
+        "fix_held_out_weeks": 12,
+        "passed": true
+      },
+      "b_training_weeks_only": {
+        "model": [
+          364444.3345833333,
+          195578.13833480928
+        ],
+        "training_weeks": [
+          364444.3345833333,
+          195578.13833480928
+        ],
+        "passed": true
+      },
+      "c_holdout_revenue_ignored": {
+        "perturbed_by": 1.5,
+        "model": [
+          364444.3345833333,
+          195578.13833480928
+        ],
+        "passed": true
+      },
+      "d_forward_and_inverse": {
+        "forward_max_abs_error": 4.440892098500626e-16,
+        "inverse_round_trip_rel_error": 1.1636690853830653e-16,
+        "passed": true
+      }
+    }
+  },
+  "sampling": {
+    "n_prior": 500,
+    "n_chains": 4,
+    "n_adapt": 2000,
+    "n_burnin": 500,
+    "n_keep": 1000,
+    "seed": 1
+  },
+  "seasonal_controls": 2,
+  "fit_seconds": 841.3,
+  "model_sha256": "f776172f5be14b8d89da5097f45ec65e6a37ae0079709e633ab12ab909cb3294",
+  "export": "written",
+  "roi_parity": {
+    "channels": {
+      "tv": {
+        "meridian": 2.8057550384394827,
+        "exported": 2.8058,
+        "rel_diff": 1.6024763352958885e-05
+      },
+      "olv": {
+        "meridian": 1.7952701566659959,
+        "exported": 1.7953,
+        "rel_diff": 1.6623310922431136e-05
+      },
+      "search": {
+        "meridian": 5.301916196712952,
+        "exported": 5.3019,
+        "rel_diff": 3.0548790948840647e-06
+      },
+      "social": {
+        "meridian": 1.5403529928913606,
+        "exported": 1.5404,
+        "rel_diff": 3.0517101506147068e-05
+      }
+    },
+    "max_rel_diff": 3.0517101506147068e-05,
+    "within_1_percent": true
+  },
+  "baseline_in_holdout": {
+    "mu_t_last_training_week": -0.30340428280347814,
+    "mu_t_held_out_min": -0.30340428280347814,
+    "mu_t_held_out_max": -0.30340428280347814,
+    "max_abs_change_from_last_training_week": 0.0,
+    "training_weeks_sd_of_mu_t": 0.029413330292777335
+  },
+  "health_checks_present": true
+}

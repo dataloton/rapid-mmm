@@ -3,7 +3,8 @@
   "client": "Business F",
   "models": [
    "hb_fit",
-   "pymc_fit"
+   "pymc_fit",
+   "meridian_fit"
   ],
   "left_out": {},
   "margin": 0.4,
@@ -42,7 +43,7 @@
       ]
      ]
     ],
-    "subtitle": "Two independent models, one evidence grade per channel, and the tests that turn unclear answers into decisions.",
+    "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn unclear answers into decisions.",
     "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 12 regions · 4 channels · CAD",
     "footer": [
      "Business F · Marketing mix results · Jan 2023 – Dec 2025",
@@ -112,20 +113,20 @@
    "kind": "exec",
    "section": "business",
    "kicker": "EXECUTIVE SUMMARY",
-   "headline": "Media earned about $2.40 for every $1 spent. TV, paid search, paid social and online video are graded high enough to act on.",
+   "headline": "Media earned about $2.50–2.80 for every $1 spent. TV, paid social and online video are graded high enough to act on.",
    "headline_rule": "exec.roi_range_and_grades",
    "data": {
     "kpis": [
      {
       "label": "Revenue driven by media",
-      "value": "108M–109M",
-      "sub": "16% of all revenue",
+      "value": "108M–128M",
+      "sub": "16%–19% of all revenue",
       "warn": false
      },
      {
       "label": "Revenue per $1 of media",
-      "value": "2.41–2.43",
-      "sub": "across two models",
+      "value": "2.41–2.86",
+      "sub": "across three models",
       "warn": false
      },
      {
@@ -143,18 +144,18 @@
     ],
     "findings": [
      {
-      "grade": "B",
-      "head": "Paid search is the strongest signal: 3.2–3.5 per $1 in every model.",
-      "sub": ""
+      "grade": "C",
+      "head": "Paid search is probably the strongest channel: 3.2–5.1 per $1 in every model.",
+      "sub": "The models disagree on how large its effect is."
      },
      {
       "grade": "B",
-      "head": "TV clears profit breakeven in both models (2.6–2.7 per $1).",
-      "sub": ""
+      "head": "TV clears profit breakeven in all three models (2.6–2.8 per $1).",
+      "sub": "The models disagree on how large its effect is."
      }
     ],
     "decision": {
-     "value": "Add to paid search; cut paid social and online video; hold TV (it pays back on average, but its next dollar returns less than breakeven).",
+     "value": "Cut paid social and online video; hold TV (it pays back on average, but its next dollar returns less than breakeven); hold paid search until the evidence is in.",
      "note": "Only channels graded A or B carry budget moves: add where every model's next dollar returns more than profit breakeven (2.50 per $1), cut where every model's average return is below it.",
      "steps": [
       "Test TV in matched regions.",
@@ -178,27 +179,27 @@
    "kind": "questions",
    "section": "business",
    "kicker": "YOUR QUESTIONS",
-   "headline": "Four of five questions are answered now; the other one has a path to yes.",
+   "headline": "Three of five questions are answered now; the other two have a path to yes.",
    "headline_rule": "questions.count_yes",
    "data": {
     "questions": [
      {
       "q": "Is media driving revenue?",
       "a": "Yes",
-      "text": "Every model puts it at 2.41–2.43 per $1, and no model's 90% range reaches zero.",
+      "text": "Every model puts it at 2.41–2.86 per $1, and no model's 90% range reaches zero.",
       "path": null
      },
      {
       "q": "Does media pay back in profit at a 40% margin?",
       "a": "Partly",
-      "text": "Breakeven is 2.50. No models sit above it, two below.",
+      "text": "Breakeven is 2.50. One model sits above it, two below.",
       "path": "Confirm the margin, then one channel test narrows the range."
      },
      {
       "q": "Which channels deserve more budget?",
-      "a": "Yes",
-      "text": "Paid search: the next dollar returns more than profit breakeven in every model, graded B. TV pays back on average, but its next dollar returns less than breakeven.",
-      "path": null
+      "a": "Not yet",
+      "text": "TV pays back on average, but its next dollar returns less than breakeven.",
+      "path": "Hold their spend; the budget scenarios show where a dollar moved earns more."
      },
      {
       "q": "Which channels should get less?",
@@ -235,20 +236,20 @@
     "findings": [
      {
       "grade": "–",
-      "head": "Media drove 16% of revenue, 2.41–2.43 per $1 across two models.",
+      "head": "Media drove 16%–19% of revenue, 2.41–2.86 per $1 across three models.",
       "sub": "Around profit breakeven at a 40% margin.",
       "n": "01"
      },
      {
-      "grade": "B",
-      "head": "Paid search is the strongest signal: 3.2–3.5 per $1 in every model.",
-      "sub": "",
+      "grade": "C",
+      "head": "Paid search is probably the strongest channel: 3.2–5.1 per $1 in every model.",
+      "sub": "The models disagree on how large its effect is.",
       "n": "02"
      },
      {
       "grade": "B",
-      "head": "TV clears profit breakeven in both models (2.6–2.7 per $1).",
-      "sub": "",
+      "head": "TV clears profit breakeven in all three models (2.6–2.8 per $1).",
+      "sub": "The models disagree on how large its effect is.",
       "n": "03"
      },
      {
@@ -622,7 +623,7 @@
    "kind": "returns",
    "section": "business",
    "kicker": "CHANNEL RETURNS",
-   "headline": "TV and Paid search clear profit breakeven in every model; paid social and online video fall short in every model.",
+   "headline": "TV clears profit breakeven in every model, and Paid search probably clears profit breakeven in every model; paid social and online video fall short in every model.",
    "headline_rule": "returns.breakeven_every_model",
    "data": {
     "chart": "range_rows",
@@ -646,6 +647,13 @@
         "mid": 2.6751973149547332,
         "lo": 2.5897631625963213,
         "hi": 2.7700525008693657
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 2.8087078236899283,
+        "lo": 2.717472811598836,
+        "hi": 2.927342617787097
        }
       ]
      },
@@ -653,7 +661,7 @@
       "channel": "Paid search",
       "share": "19%",
       "share_value": 0.19472067327223863,
-      "grade": "B",
+      "grade": "C",
       "models": [
        {
         "engine": "hb",
@@ -668,6 +676,13 @@
         "mid": 3.1659814361920406,
         "lo": 2.7619853590581642,
         "hi": 3.6157227366791034
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 5.1485368971164815,
+        "lo": 4.210936761560368,
+        "hi": 6.415435475770337
        }
       ]
      },
@@ -690,6 +705,13 @@
         "mid": 1.6415345478312204,
         "lo": 1.4819698541190875,
         "hi": 1.8606004885762746
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 1.547250524345908,
+        "lo": 1.3470360282219627,
+        "hi": 1.7339902744424225
        }
       ]
      },
@@ -712,6 +734,13 @@
         "mid": 1.6005912078551319,
         "lo": 1.4632646864151673,
         "hi": 1.8144329146899778
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "mid": 1.7819344697866275,
+        "lo": 1.6146873412659872,
+        "hi": 1.9911510008048254
        }
       ]
      }
@@ -759,6 +788,10 @@
      [
       "PyMC-Marketing",
       "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
      ]
     ],
     "grade_legend": [
@@ -803,8 +836,8 @@
      {
       "channel": "TV",
       "spend": 20369168.7,
-      "roi": 2.65928724642798,
-      "revenue": 54167470.54425,
+      "roi": 2.6751973149547332,
+      "revenue": 54491545.41409999,
       "grade": "B",
       "label": "TV 2.7",
       "faded": false,
@@ -813,30 +846,30 @@
      {
       "channel": "Paid search",
       "spend": 8744880.38,
-      "roi": 3.3229555866606377,
-      "revenue": 29058849.113400005,
-      "grade": "B",
-      "label": "Paid search 3.3",
-      "faded": false,
+      "roi": 3.4799297371292344,
+      "revenue": 30431569.282,
+      "grade": "C",
+      "label": "Paid search 3.5",
+      "faded": true,
       "dashed": false
      },
      {
       "channel": "Paid social",
       "spend": 8261197.3,
-      "roi": 1.556233353590284,
-      "revenue": 12856350.778849998,
+      "roi": 1.547250524345908,
+      "revenue": 12782141.85415,
       "grade": "B",
-      "label": "Paid social 1.6",
+      "label": "Paid social 1.5",
       "faded": false,
       "dashed": false
      },
      {
       "channel": "Online video",
       "spend": 7534624.94,
-      "roi": 1.639417438507563,
-      "revenue": 12352395.519250002,
+      "roi": 1.678243669159994,
+      "revenue": 12644936.605050001,
       "grade": "B",
-      "label": "Online video 1.6",
+      "label": "Online video 1.7",
       "faded": false,
       "dashed": false
      }
@@ -902,7 +935,7 @@
      ],
      [
       "So what",
-      ""
+      "Paid search sits furthest above the line."
      ]
     ],
     "footer": [
@@ -921,7 +954,7 @@
    "kind": "diverge",
    "section": "business",
    "kicker": "MODELS CROSS-CHECKED",
-   "headline": "The models agree on TV, paid search and online video; on the rest the comparison is inconclusive.",
+   "headline": "Meridian sits apart from the other models on paid search; the models agree on online video.",
    "headline_rule": "diverge.agreement_rule",
    "data": {
     "chart": "dot_log_x",
@@ -929,8 +962,8 @@
      {
       "channel": "TV",
       "tag": [
-       "agree",
-       "#15803D"
+       "inconclusive",
+       "#64748B"
       ],
       "points": [
        {
@@ -942,14 +975,19 @@
         "engine": "pymc",
         "colour": "#6D28D9",
         "value": 2.6751973149547332
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 2.8087078236899283
        }
       ]
      },
      {
       "channel": "Paid search",
       "tag": [
-       "agree",
-       "#15803D"
+       "Meridian apart",
+       "#B45309"
       ],
       "points": [
        {
@@ -961,6 +999,11 @@
         "engine": "pymc",
         "colour": "#6D28D9",
         "value": 3.1659814361920406
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 5.1485368971164815
        }
       ]
      },
@@ -980,6 +1023,11 @@
         "engine": "pymc",
         "colour": "#6D28D9",
         "value": 1.6415345478312204
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 1.547250524345908
        }
       ]
      },
@@ -999,6 +1047,11 @@
         "engine": "pymc",
         "colour": "#6D28D9",
         "value": 1.6005912078551319
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "value": 1.7819344697866275
        }
       ]
      }
@@ -1040,6 +1093,10 @@
      [
       "PyMC-Marketing",
       "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
      ]
     ],
     "side": [
@@ -1059,7 +1116,8 @@
     "page": "11"
    },
    "footnotes": [
-    "Diverge / agree / inconclusive: fixed rules in the grades that check the models' 90% ranges against each other."
+    "Diverge / agree / one model apart / inconclusive: fixed rules in the grades that check the models' 90% ranges against each other.",
+    "Data note: Meridian's input was rebuilt from the same data and checked."
    ],
    "banner": null,
    "dark": false
@@ -1068,14 +1126,14 @@
    "kind": "curves",
    "section": "business",
    "kicker": "DIMINISHING RETURNS",
-   "headline": "The next dollar of paid search still returns about $2.60; the next dollar of TV returns about $2.10.",
+   "headline": "The next dollar of paid search still returns about $2.70; the next dollar of TV returns about $2.10.",
    "headline_rule": "curves.next_dollar",
    "data": {
     "panels": [
      {
       "chart": "line_xy",
       "channel": "Paid search",
-      "grade": "B",
+      "grade": "C",
       "lines": [
        {
         "engine": "hb",
@@ -1256,10 +1314,100 @@
          55043184.97254697,
          55645787.1506
         ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         655866.0285,
+         1311732.057,
+         1967598.0855,
+         2623464.114,
+         3279330.1425,
+         3935196.171,
+         4591062.1995,
+         5246928.228,
+         5902794.2565,
+         6558660.285,
+         7214526.3135,
+         7870392.342,
+         8526258.3705,
+         9182124.399,
+         9837990.4275,
+         10493856.456,
+         11149722.4845,
+         11805588.513,
+         12461454.5415,
+         13117320.57,
+         13773186.598500002,
+         14429052.627,
+         15084918.6555,
+         15740784.684,
+         16396650.7125,
+         17052516.741,
+         17708382.7695,
+         18364248.798,
+         19020114.826500002,
+         19675980.855,
+         20331846.883500002,
+         20987712.912,
+         21643578.9405,
+         22299444.969,
+         22955310.9975,
+         23611177.026,
+         24267043.054500002,
+         24922909.083,
+         25578775.111500002,
+         26234641.14
+        ],
+        "y": [
+         0.0,
+         6378149.586819685,
+         12164215.164104424,
+         17239152.913447738,
+         21554083.01028557,
+         25329112.15009059,
+         28698306.684766386,
+         31777090.023189485,
+         34591400.8784972,
+         37168382.26969294,
+         39551632.5633,
+         41767154.277254306,
+         43826095.25264908,
+         45749771.84074353,
+         47556380.06256399,
+         49252816.39600899,
+         50850546.05355952,
+         52361275.579518594,
+         53790944.58139333,
+         55145920.08225495,
+         56433700.5621,
+         57659637.21700823,
+         58827392.788695656,
+         59941933.075613216,
+         61009856.95215448,
+         62035642.05730553,
+         63012375.66719259,
+         63934544.06495821,
+         64823127.59982051,
+         65685057.48367653,
+         66519614.72917053,
+         67326080.34894687,
+         68103735.35564978,
+         68851860.76192358,
+         69572086.39029048,
+         70271026.69543087,
+         70947913.48951642,
+         71601379.3746466,
+         72230056.95292094,
+         72832578.82643889,
+         73407577.5973
+        ]
        }
       ],
       "xmax": 26234641.14,
-      "ymax": 61046117.284845,
+      "ymax": 77077956.477165,
       "today": 8744880.38,
       "today_label": "today 8.74M",
       "xticks": [
@@ -1282,12 +1430,12 @@
         "0"
        ],
        [
-        30523058.6424225,
-        "30.5M"
+        38538978.2385825,
+        "38.5M"
        ],
        [
-        61046117.284845,
-        "61M"
+        77077956.477165,
+        "77.1M"
        ]
       ],
       "note": [
@@ -1296,11 +1444,11 @@
         false
        ],
        [
-        "2.52–2.67",
+        "2.52–2.77",
         true
        ],
        [
-        " · average $1 returns 3.17–3.48",
+        " · average $1 returns 3.17–5.15",
         false
        ]
       ]
@@ -1489,10 +1637,100 @@
          105023180.34268607,
          106181489.3769
         ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         1527687.6524999999,
+         3055375.3049999997,
+         4583062.9575,
+         6110750.609999999,
+         7638438.2625,
+         9166125.915,
+         10693813.567499999,
+         12221501.219999999,
+         13749188.872499999,
+         15276876.525,
+         16804564.1775,
+         18332251.83,
+         19859939.482499998,
+         21387627.134999998,
+         22915314.787499998,
+         24443002.439999998,
+         25970690.092499997,
+         27498377.744999997,
+         29026065.397499997,
+         30553753.05,
+         32081440.702499997,
+         33609128.355,
+         35136816.0075,
+         36664503.66,
+         38192191.31249999,
+         39719878.964999996,
+         41247566.61749999,
+         42775254.269999996,
+         44302941.9225,
+         45830629.574999996,
+         47358317.2275,
+         48886004.879999995,
+         50413692.53249999,
+         51941380.184999995,
+         53469067.83749999,
+         54996755.489999995,
+         56524443.1425,
+         58052130.794999994,
+         59579818.44749999,
+         61107506.1
+        ],
+        "y": [
+         0.0,
+         5615723.637416072,
+         10983217.889547024,
+         16083290.371161949,
+         20904681.125299547,
+         25479813.34751237,
+         29846248.360120278,
+         34038330.59608575,
+         38058490.33556772,
+         41919558.333715074,
+         45642257.1364,
+         49235234.16069686,
+         52702057.504053295,
+         56055830.73290131,
+         59306483.34911649,
+         62454868.02499437,
+         65509192.22005227,
+         68477869.70041716,
+         71362450.80687673,
+         74167489.2757709,
+         76899391.6022,
+         79561164.59346978,
+         82154733.53871514,
+         84684882.65578,
+         87158213.847051,
+         89578132.13737649,
+         91934428.43008694,
+         94218758.88542259,
+         96456942.57865661,
+         98657310.28542544,
+         100818455.49683179,
+         102938971.70397837,
+         105017452.39796804,
+         107052491.06990345,
+         109045123.10469787,
+         111001986.89684112,
+         112922516.95771492,
+         114805541.67518847,
+         116649889.437131,
+         118454388.63141179,
+         120217867.6459
+        ]
        }
       ],
       "xmax": 61107506.099999994,
-      "ymax": 112710142.00005001,
+      "ymax": 126228761.02819501,
       "today": 20369168.7,
       "today_label": "today 20.4M",
       "xticks": [
@@ -1515,12 +1753,12 @@
         "0"
        ],
        [
-        56355071.000025004,
-        "56.4M"
+        63114380.514097504,
+        "63.1M"
        ],
        [
-        112710142.00005001,
-        "113M"
+        126228761.02819501,
+        "126M"
        ]
       ],
       "note": [
@@ -1529,11 +1767,11 @@
         false
        ],
        [
-        "2.07–2.10",
+        "2.07–2.13",
         true
        ],
        [
-        " · average $1 returns 2.64–2.68",
+        " · average $1 returns 2.64–2.81",
         false
        ]
       ]
@@ -1722,10 +1960,100 @@
          23498475.73232224,
          23761707.6236
         ]
+       },
+       {
+        "engine": "meridian",
+        "colour": "#2563EB",
+        "x": [
+         0.0,
+         565096.8705,
+         1130193.741,
+         1695290.6115,
+         2260387.482,
+         2825484.3525,
+         3390581.223,
+         3955678.0935000004,
+         4520774.964,
+         5085871.8345,
+         5650968.705,
+         6216065.5755,
+         6781162.446,
+         7346259.316500001,
+         7911356.187000001,
+         8476453.057500001,
+         9041549.928,
+         9606646.7985,
+         10171743.669,
+         10736840.5395,
+         11301937.41,
+         11867034.2805,
+         12432131.151,
+         12997228.0215,
+         13562324.892,
+         14127421.7625,
+         14692518.633000001,
+         15257615.5035,
+         15822712.374000002,
+         16387809.2445,
+         16952906.115000002,
+         17518002.9855,
+         18083099.856,
+         18648196.7265,
+         19213293.597,
+         19778390.4675,
+         20343487.338,
+         20908584.2085,
+         21473681.079,
+         22038777.949500002,
+         22603874.82
+        ],
+        "y": [
+         0.0,
+         1446434.2929786423,
+         2809798.87406204,
+         4081299.681171397,
+         5256239.128276549,
+         6349892.209900167,
+         7377290.662995665,
+         8352034.31838697,
+         9275512.589577502,
+         10152079.011844363,
+         10988900.5686,
+         11789207.870533265,
+         12554248.144832507,
+         13288213.299659409,
+         13994348.811640732,
+         14673080.881120153,
+         15326902.421077061,
+         15958372.36613822,
+         16568083.833662298,
+         17157385.87311317,
+         17728137.0378,
+         18281271.350025024,
+         18817377.02811415,
+         19337793.919412028,
+         19844269.15712193,
+         20337695.836677086,
+         20815762.313268736,
+         21276604.39388995,
+         21726453.05256749,
+         22167348.370867815,
+         22599013.588583972,
+         23021171.945509024,
+         23433546.681436,
+         23835861.036157962,
+         24228439.223692685,
+         24612940.10025883,
+         24989199.943619445,
+         25356904.085989192,
+         25715737.859582756,
+         26065386.5966148,
+         26405535.6293
+        ]
        }
       ],
       "xmax": 22603874.82,
-      "ymax": 25749743.64018,
+      "ymax": 27725812.410765,
       "today": 7534624.94,
       "today_label": "today 7.53M",
       "xticks": [
@@ -1748,12 +2076,12 @@
         "0"
        ],
        [
-        12874871.82009,
-        "12.9M"
+        13862906.2053825,
+        "13.9M"
        ],
        [
-        25749743.64018,
-        "25.7M"
+        27725812.410765,
+        "27.7M"
        ]
       ],
       "note": [
@@ -1766,7 +2094,7 @@
         true
        ],
        [
-        " · average $1 returns 1.60–1.68",
+        " · average $1 returns 1.60–1.78",
         false
        ]
       ]
@@ -1781,6 +2109,10 @@
      [
       "PyMC-Marketing",
       "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "#2563EB"
      ]
     ],
     "footer": [
@@ -1799,7 +2131,7 @@
    "kind": "scenarios",
    "section": "business",
    "kicker": "BUDGET SCENARIOS · ALL REGIONS",
-   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+1.23M a year).",
+   "headline": "At a 40% margin not every scenario raises profit; budget cut makes the most (+1.26M a year).",
    "headline_rule": "scenarios.most_profit",
    "data": {
     "cards": [
@@ -1818,14 +2150,14 @@
        ],
        [
         "Revenue change / year",
-        "−4.41M",
-        "90%: −4.68M to −4.14M",
+        "−4.34M",
+        "90%: −4.65M to −3.98M",
         "down"
        ],
        [
         "Profit change at a 40% margin",
-        "+1.23M",
-        "+1.12M to +1.34M",
+        "+1.26M",
+        "+1.14M to +1.40M",
         "up"
        ]
       ],
@@ -1839,6 +2171,11 @@
         "PyMC-Marketing",
         "−4.40M",
         "#6D28D9"
+       ],
+       [
+        "Meridian",
+        "−4.13M",
+        "#2563EB"
        ]
       ],
       "moves": [
@@ -1883,14 +2220,14 @@
        ],
        [
         "Revenue change / year",
-        "+1.49M",
-        "90%: +1.23M to +1.74M",
+        "+1.58M",
+        "90%: +1.26M to +1.94M",
         "up"
        ],
        [
         "Profit change at a 40% margin",
-        "+595k",
-        "+494k to +697k",
+        "+630k",
+        "+503k to +778k",
         "up"
        ]
       ],
@@ -1904,6 +2241,11 @@
         "PyMC-Marketing",
         "+1.46M",
         "#6D28D9"
+       ],
+       [
+        "Meridian",
+        "+1.76M",
+        "#2563EB"
        ]
       ],
       "moves": [
@@ -1955,14 +2297,14 @@
        ],
        [
         "Revenue change / year",
-        "+6.33M",
-        "90%: +6.01M to +6.70M",
+        "+6.38M",
+        "90%: +6.04M to +6.76M",
         "up"
        ],
        [
         "Profit change at a 40% margin",
-        "−462k",
-        "−588k to −315k",
+        "−441k",
+        "−578k to −288k",
         "down"
        ]
       ],
@@ -1976,6 +2318,11 @@
         "PyMC-Marketing",
         "+6.25M",
         "#6D28D9"
+       ],
+       [
+        "Meridian",
+        "+6.48M",
+        "#2563EB"
        ]
       ],
       "moves": [
@@ -2152,7 +2499,7 @@
     "page": "13"
    },
    "footnotes": [
-    "Per year. Plans are built on the average curve across two models and checked against each model's 90% range. Moves graded D are flagged: test first.",
+    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: test first.",
     "Regions: each region optimised on its own Hierarchical Bayesian curves.",
     "The other eight regions are in the appendix, on a page of their own or in the regional summary."
    ],
@@ -2180,7 +2527,7 @@
       "n": "2",
       "when": "3–6 months",
       "items": [
-       "Re-fit both models with the test",
+       "Re-fit all three models with the test",
        "Design the paid search test"
       ],
       "aim": "Aim: budget decisions on the tested channels"
@@ -2229,7 +2576,7 @@
    "kind": "breakdown",
    "section": "appendix",
    "kicker": "A1 · REVENUE BREAKDOWN",
-   "headline": "Most revenue would happen without media; the models put media's share at 16%.",
+   "headline": "Most revenue would happen without media; the models put media's share at 16%–19%.",
    "headline_rule": "a1.media_share_range",
    "data": {
     "chart": "stacked_column_100",
@@ -2247,6 +2594,13 @@
       "media": 0.15851229098693634,
       "media_text": "Media 16%",
       "base_text": "Base 84%"
+     },
+     {
+      "name": "Meridian",
+      "colour": "#2563EB",
+      "media": 0.18812137356390476,
+      "media_text": "Media 19%",
+      "base_text": "Base 81%"
      }
     ],
     "regions": [
@@ -5588,7 +5942,7 @@
    "kind": "heatmap",
    "section": "appendix",
    "kicker": "A6 · RETURN BY REGION",
-   "headline": "Paid search clears profit breakeven in every region.",
+   "headline": "Paid search probably clears profit breakeven in every region.",
    "headline_rule": "a6.every_region_pattern",
    "data": {
     "chart": "heatmap",
@@ -5846,7 +6200,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · AB CALGARY",
-   "headline": "AB Calgary: media drives 16% of revenue at 2.59 per $1; paid search leads and paid social trails.",
+   "headline": "AB Calgary: media drives 16% of revenue at 2.59 per $1; paid search probably leads and paid social trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -6231,7 +6585,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "B",
+       "chip": "C",
        "value": 3.1251,
        "marker": 3.4924,
        "text": "3.13",
@@ -6598,7 +6952,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · AB EDMONTON",
-   "headline": "AB Edmonton: media drives 16% of revenue at 2.30 per $1; paid search leads and paid social trails.",
+   "headline": "AB Edmonton: media drives 16% of revenue at 2.30 per $1; paid search probably leads and paid social trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -6983,7 +7337,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "B",
+       "chip": "C",
        "value": 3.6276,
        "marker": 3.4924,
        "text": "3.63",
@@ -7732,7 +8086,7 @@
       },
       {
        "label": "Paid search",
-       "chip": "B",
+       "chip": "C",
        "value": 3.3086,
        "marker": 3.4924,
        "text": "3.31",
@@ -8077,7 +8431,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · ON OTTAWA",
-   "headline": "ON Ottawa: media drives 16% of revenue at 2.31 per $1; paid search leads and paid social trails.",
+   "headline": "ON Ottawa: media drives 16% of revenue at 2.31 per $1; paid search probably leads and paid social trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -8462,7 +8816,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "B",
+       "chip": "C",
        "value": 3.0326,
        "marker": 3.4924,
        "text": "3.03",
@@ -8822,7 +9176,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · ON TORONTO",
-   "headline": "ON Toronto: media drives 16% of revenue at 2.26 per $1; paid search leads and paid social trails.",
+   "headline": "ON Toronto: media drives 16% of revenue at 2.26 per $1; paid search probably leads and paid social trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -9207,7 +9561,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "B",
+       "chip": "C",
        "value": 3.6157,
        "marker": 3.4924,
        "text": "3.62",
@@ -9567,7 +9921,7 @@
    "kind": "region",
    "section": "appendix",
    "kicker": "REGION · QC MONTREAL",
-   "headline": "QC Montreal: media drives 16% of revenue at 2.54 per $1; paid search leads and paid social trails.",
+   "headline": "QC Montreal: media drives 16% of revenue at 2.54 per $1; paid search probably leads and paid social trails.",
    "headline_rule": "region.leader_and_trailer",
    "data": {
     "chart": "bar",
@@ -9952,7 +10306,7 @@
      "rows": [
       {
        "label": "Paid search",
-       "chip": "B",
+       "chip": "C",
        "value": 4.0372,
        "marker": 3.4924,
        "text": "4.04",
@@ -10644,7 +10998,7 @@
         "plan_kind": "unconstrained"
        },
        {
-        "t": "2.09"
+        "t": "2.10"
        }
       ]
      },
@@ -10652,7 +11006,7 @@
       "cells": [
        {
         "t": "Paid search",
-        "chip": "B",
+        "chip": "C",
         "bold": true
        },
        {
@@ -10686,7 +11040,7 @@
         "plan_kind": "unconstrained"
        },
        {
-        "t": "2.59"
+        "t": "2.67"
        }
       ]
      },
@@ -10728,7 +11082,7 @@
         "plan_kind": "unconstrained"
        },
        {
-        "t": "1.04"
+        "t": "1.02"
        }
       ]
      },
@@ -10770,7 +11124,7 @@
         "plan_kind": "unconstrained"
        },
        {
-        "t": "1.27"
+        "t": "1.25"
        }
       ]
      },
@@ -10818,31 +11172,36 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A7b · DO THE ENGINES AGREE ON THE ALLOCATION?",
-   "headline": "The engines agree on four channels.",
+   "headline": "The engines agree on which way to move four channels' budget.",
    "headline_rule": "a7b.verdict_counts_and_largest_split",
    "data": {
     "columns": [
      {
       "label": "Channel",
-      "w": 0.22222222222222224
+      "w": 0.18823529411764706
      },
      {
       "label": "Hierarchical Bayesian",
-      "w": 0.18055555555555558,
+      "w": 0.15294117647058822,
       "align": "end"
      },
      {
       "label": "PyMC-Marketing",
-      "w": 0.18055555555555558,
+      "w": 0.15294117647058822,
+      "align": "end"
+     },
+     {
+      "label": "Meridian",
+      "w": 0.15294117647058822,
       "align": "end"
      },
      {
       "label": "Verdict",
-      "w": 0.19444444444444448
+      "w": 0.16470588235294117
      },
      {
       "label": "Rank of money added",
-      "w": 0.22222222222222224,
+      "w": 0.18823529411764706,
       "align": "end"
      }
     ],
@@ -10865,12 +11224,17 @@
         "tone": "up"
        },
        {
+        "t": "+705k",
+        "sub": "up",
+        "tone": "up"
+       },
+       {
         "t": "agree",
         "bold": true,
         "tone": "up"
        },
        {
-        "t": "2 / 2"
+        "t": "2 / 2 / 2"
        }
       ]
      },
@@ -10878,7 +11242,7 @@
       "cells": [
        {
         "t": "Paid search",
-        "chip": "B",
+        "chip": "C",
         "bold": true
        },
        {
@@ -10892,12 +11256,17 @@
         "tone": "up"
        },
        {
+        "t": "+874k",
+        "sub": "up",
+        "tone": "up"
+       },
+       {
         "t": "agree",
         "bold": true,
         "tone": "up"
        },
        {
-        "t": "1 / 1"
+        "t": "1 / 1 / 1"
        }
       ]
      },
@@ -10919,12 +11288,17 @@
         "tone": "down"
        },
        {
+        "t": "−826k",
+        "sub": "down",
+        "tone": "down"
+       },
+       {
         "t": "agree",
         "bold": true,
         "tone": "up"
        },
        {
-        "t": "4 / 4"
+        "t": "4 / 4 / 4"
        }
       ]
      },
@@ -10946,12 +11320,17 @@
         "tone": "down"
        },
        {
+        "t": "−753k",
+        "sub": "down",
+        "tone": "down"
+       },
+       {
         "t": "agree",
         "bold": true,
         "tone": "up"
        },
        {
-        "t": "3 / 3"
+        "t": "3 / 3 / 3"
        }
       ]
      }
@@ -10963,11 +11342,15 @@
      ],
      [
       "Hierarchical Bayesian's plan",
-      "Hierarchical Bayesian +1.53M (+1.26M to +1.79M); PyMC-Marketing +1.46M (+1.23M to +1.72M)."
+      "Hierarchical Bayesian +1.53M (+1.26M to +1.79M); PyMC-Marketing +1.46M (+1.23M to +1.72M); Meridian +1.76M (+1.45M to +2.04M)."
      ],
      [
       "PyMC-Marketing's plan",
-      "Hierarchical Bayesian +1.53M (+1.26M to +1.79M); PyMC-Marketing +1.46M (+1.23M to +1.72M)."
+      "Hierarchical Bayesian +1.53M (+1.26M to +1.79M); PyMC-Marketing +1.46M (+1.23M to +1.72M); Meridian +1.76M (+1.45M to +2.04M)."
+     ],
+     [
+      "Meridian's plan",
+      "Hierarchical Bayesian +1.53M (+1.26M to +1.79M); PyMC-Marketing +1.46M (+1.23M to +1.72M); Meridian +1.76M (+1.45M to +2.04M)."
      ]
     ],
     "table_w": 0.62,
@@ -10998,25 +11381,25 @@
        {
         "label": "TV",
         "chip": "B",
-        "value": 54167470.54425,
+        "value": 54491545.41409999,
         "lo": 53843395.674399994,
-        "hi": 54491545.41409999,
-        "text": "53.8M–54.5M",
+        "hi": 57211043.489750005,
+        "text": "53.8M–57.2M",
         "colour": "#0F766E"
        },
        {
         "label": "Paid search",
-        "chip": "B",
-        "value": 29058849.1134,
+        "chip": "C",
+        "value": 30431569.282,
         "lo": 27686128.9448,
-        "hi": 30431569.282,
-        "text": "27.7M–30.4M",
+        "hi": 45023339.2973,
+        "text": "27.7M–45.0M",
         "colour": "#0F766E"
        },
        {
         "label": "Paid social",
         "chip": "B",
-        "value": 12856350.778849998,
+        "value": 12782141.85415,
         "lo": 12151660.783299997,
         "hi": 13561040.7744,
         "text": "12.2M–13.6M",
@@ -11025,14 +11408,14 @@
        {
         "label": "Online video",
         "chip": "B",
-        "value": 12352395.519250002,
+        "value": 12644936.605050001,
         "lo": 12059854.43345,
-        "hi": 12644936.605050001,
-        "text": "12.1M–12.6M",
+        "hi": 13426207.8975,
+        "text": "12.1M–13.4M",
         "colour": "#0F766E"
        }
       ],
-      "xmax": 57216122.68480499,
+      "xmax": 60071595.66423751,
       "label_w": 250,
       "text_w": 170,
       "ticks": [
@@ -11047,6 +11430,10 @@
        [
         40000000,
         "40M"
+       ],
+       [
+        60000000,
+        "60M"
        ]
       ]
      }
@@ -11067,7 +11454,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 1 OF 4",
-   "headline": "TV returns 2.64–2.68 per $1, above profit breakeven in every model; Likely (B).",
+   "headline": "TV returns 2.64–2.81 per $1, above profit breakeven in every model; Likely (B).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -11079,12 +11466,12 @@
      ],
      [
       "Revenue driven",
-      "53.8M–54.5M",
-      "range of the two models"
+      "53.8M–57.2M",
+      "range of the three models"
      ],
      [
       "Next $1 returns",
-      "2.09",
+      "2.10",
       "middle of the models"
      ],
      [
@@ -11103,10 +11490,15 @@
       "PyMC-Marketing",
       "2.68 (2.59–2.77)",
       "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "2.81 (2.72–2.93)",
+      "#2563EB"
      ]
     ],
     "grade": "B",
-    "grade_text": "Likely (B). Next step: run a geo test on TV. It would confirm the return. The next page shows the four questions behind this grade.",
+    "grade_text": "Likely (B). Start with: refit the model and let it settle for longer. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -11514,9 +11906,38 @@
         106181489.3769
        ],
        "sw": 2.2
+      },
+      {
+       "name": "Meridian",
+       "colour": "#2563EB",
+       "x": [
+        0.08333333333333333,
+        0.16666666666666666,
+        0.25,
+        0.3333333333333333,
+        0.41666666666666663,
+        0.5,
+        0.5833333333333334,
+        0.6666666666666666,
+        0.8333333333333333,
+        1.0
+       ],
+       "y": [
+        17720570.2692,
+        32659341.9547,
+        45642257.1364,
+        57150897.7088,
+        67497559.2278,
+        76899391.6022,
+        85514999.3015,
+        93464537.2021,
+        107720940.4109,
+        120217867.6459
+       ],
+       "sw": 2.2
       }
      ],
-     "ymax": 115930431.77148001,
+     "ymax": 129835297.057572,
      "xticks": [
       [
        0.0,
@@ -11556,7 +11977,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 2.09 against an average of 2.66: returns are flattening."
+      "The next dollar returns 2.10 against an average of 2.68: returns are flattening."
      ],
      [
       "DATA",
@@ -11614,16 +12035,16 @@
         "wrap": true
        },
        {
-        "t": "Passed: their estimates settled",
-        "chip": "A",
+        "t": "Review: an estimate hasn't fully settled",
+        "chip": "B",
         "wrap": true
        },
        {
-        "t": "Both models' estimates settled, and each forecast 10 of the 12 weeks it hadn't seen within its range.",
+        "t": "A model's estimate hasn't fully settled.",
         "wrap": true
        },
        {
-        "t": "Nothing needed.",
+        "t": "Refit the model and let it settle for longer.",
         "wrap": true
        }
       ]
@@ -11658,16 +12079,16 @@
         "wrap": true
        },
        {
-        "t": "Agree: their ranges agree",
-        "chip": "A",
+        "t": "Mixed: their ranges only partly overlap",
+        "chip": "B",
         "wrap": true
        },
        {
-        "t": "Hierarchical Bayesian 2.55–2.73 per $1 against PyMC-Marketing 2.59–2.77: the ranges agree.",
+        "t": "Hierarchical Bayesian 2.55–2.73 per $1 against PyMC-Marketing 2.59–2.77 against Meridian 2.72–2.93: they overlap by 5% of the narrower range; agreeing needs half.",
         "wrap": true
        },
        {
-        "t": "Nothing needed.",
+        "t": "Run a geo test on TV.",
         "wrap": true
        }
       ]
@@ -11702,8 +12123,12 @@
       "Move up to 15% per quarter (default), in steps, or run a test to unlock more."
      ],
      [
-      "Next step:",
-      "run a geo test on TV. It would confirm the return."
+      "Start with:",
+      "refit the model and let it settle for longer."
+     ],
+     [
+      "Also needed:",
+      "run a geo test on TV, to settle which model is closer and confirm the return."
      ]
     ],
     "footer": [
@@ -11723,7 +12148,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 2 OF 4",
-   "headline": "Paid search returns 3.17–3.48 per $1, above profit breakeven in every model; Likely (B).",
+   "headline": "Paid search returns 3.17–5.15 per $1, above profit breakeven in every model; Unclear (C).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -11735,12 +12160,12 @@
      ],
      [
       "Revenue driven",
-      "27.7M–30.4M",
-      "range of the two models"
+      "27.7M–45.0M",
+      "range of the three models"
      ],
      [
       "Next $1 returns",
-      "2.59",
+      "2.67",
       "middle of the models"
      ],
      [
@@ -11759,10 +12184,15 @@
       "PyMC-Marketing",
       "3.17 (2.76–3.62)",
       "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "5.15 (4.21–6.42)",
+      "#2563EB"
      ]
     ],
-    "grade": "B",
-    "grade_text": "Likely (B). Next step: run a geo test on paid search. It would confirm the return. The next page shows the four questions behind this grade.",
+    "grade": "C",
+    "grade_text": "Unclear (C). Next step: run a geo test on paid search. It would settle which model is closer. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -12174,9 +12604,38 @@
         55645787.1506
        ],
        "sw": 2.2
+      },
+      {
+       "name": "Meridian",
+       "colour": "#2563EB",
+       "x": [
+        0.08333333333333334,
+        0.16666666666666669,
+        0.25,
+        0.33333333333333337,
+        0.41666666666666663,
+        0.5,
+        0.5833333333333333,
+        0.6666666666666667,
+        0.8333333333333333,
+        1.0
+       ],
+       "y": [
+        18752194.9489,
+        30778711.0037,
+        39551632.5633,
+        46364622.925,
+        51866824.6562,
+        56433700.5621,
+        60302479.1719,
+        63632550.7892,
+        69094549.4945,
+        73407577.5973
+       ],
+       "sw": 2.2
       }
      ],
-     "ymax": 62790292.064412,
+     "ymax": 79280183.805084,
      "xticks": [
       [
        0.0,
@@ -12193,15 +12652,11 @@
      ],
      "yticks": [
       [
-       0.0,
+       0,
        "0"
       ],
       [
-       25000000.0,
-       "25M"
-      ],
-      [
-       50000000.0,
+       50000000,
        "50M"
       ]
      ],
@@ -12216,7 +12671,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 2.59 against an average of 3.32: returns are flattening."
+      "The next dollar returns 2.67 against an average of 3.48: returns are flattening, probably."
      ],
      [
       "DATA",
@@ -12224,7 +12679,7 @@
      ],
      [
       "IMPLICATION",
-      "Move up to 15% per quarter (default), in steps, or run a test to unlock more."
+      "Move spend at most 5% per quarter (default) until the next step is done."
      ]
     ],
     "footer": [
@@ -12244,7 +12699,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 2 OF 4 · THE GRADE",
-   "headline": "Paid search is graded B, Likely: the four questions behind it.",
+   "headline": "Paid search is graded C, Unclear: the four questions behind it.",
    "headline_rule": "deepdive.four_answers",
    "data": {
     "columns": [
@@ -12274,12 +12729,12 @@
         "wrap": true
        },
        {
-        "t": "Passed: their estimates settled",
-        "chip": "A",
+        "t": "Review: an estimate hasn't fully settled",
+        "chip": "B",
         "wrap": true
        },
        {
-        "t": "Both models' estimates settled, and each forecast 10 of the 12 weeks it hadn't seen within its range.",
+        "t": "A model's estimate hasn't fully settled.",
         "wrap": true
        },
        {
@@ -12301,7 +12756,7 @@
         "wrap": true
        },
        {
-        "t": "On air every week; spend varies 73% within a region; the data narrowed the models' starting range by 90–91%.",
+        "t": "On air every week; spend varies 73% within a region; the data narrowed the models' starting range by 85–91%.",
         "wrap": true
        },
        {
@@ -12318,16 +12773,16 @@
         "wrap": true
        },
        {
-        "t": "Agree: their ranges agree",
-        "chip": "A",
+        "t": "Mixed: one model sits apart",
+        "chip": "C",
         "wrap": true
        },
        {
-        "t": "Hierarchical Bayesian 3.01–4.05 per $1 against PyMC-Marketing 2.76–3.62: the ranges agree.",
+        "t": "Hierarchical Bayesian 3.01–4.05 per $1 against PyMC-Marketing 2.76–3.62 against Meridian 4.21–6.42: Meridian sits apart from the others.",
         "wrap": true
        },
        {
-        "t": "Nothing needed.",
+        "t": "Run a geo test on paid search.",
         "wrap": true
        }
       ]
@@ -12349,7 +12804,7 @@
         "wrap": true
        },
        {
-        "t": "Run a geo test on paid search.",
+        "t": "Nothing needed.",
         "wrap": true
        }
       ]
@@ -12358,12 +12813,12 @@
     "size": 14,
     "below": [
      [
-      "Grade B, Likely.",
-      "Move up to 15% per quarter (default), in steps, or run a test to unlock more."
+      "Grade C, Unclear.",
+      "Move spend at most 5% per quarter (default) until the next step is done."
      ],
      [
       "Next step:",
-      "run a geo test on paid search. It would confirm the return."
+      "run a geo test on paid search. It would settle which model is closer."
      ]
     ],
     "footer": [
@@ -12396,11 +12851,11 @@
      [
       "Revenue driven",
       "12.2M–13.6M",
-      "range of the two models"
+      "range of the three models"
      ],
      [
       "Next $1 returns",
-      "1.04",
+      "1.02",
       "middle of the models"
      ],
      [
@@ -12419,10 +12874,15 @@
       "PyMC-Marketing",
       "1.64 (1.48–1.86)",
       "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "1.55 (1.35–1.73)",
+      "#2563EB"
      ]
     ],
     "grade": "B",
-    "grade_text": "Likely (B). Next step: run a geo test on paid social. It would settle which model is closer and confirm the return. The next page shows the four questions behind this grade.",
+    "grade_text": "Likely (B). Start with: refit the model and let it settle for longer. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -12834,9 +13294,38 @@
         22248032.9148
        ],
        "sw": 2.2
+      },
+      {
+       "name": "Meridian",
+       "colour": "#2563EB",
+       "x": [
+        0.08333333333333334,
+        0.16666666666666669,
+        0.25,
+        0.33333333333333337,
+        0.4166666666666667,
+        0.5,
+        0.5833333333333334,
+        0.6666666666666667,
+        0.8333333333333334,
+        1.0
+       ],
+       "y": [
+        4720353.5819,
+        8047623.8323,
+        10624548.1732,
+        12725159.9859,
+        14494727.6187,
+        16020314.0985,
+        17358475.3394,
+        18548123.224,
+        20586528.1565,
+        22285833.4977
+       ],
+       "sw": 2.2
       }
      ],
-     "ymax": 24027875.547984,
+     "ymax": 24068700.177516,
      "xticks": [
       [
        0.0,
@@ -12876,7 +13365,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 1.04 against an average of 1.56: returns are flattening."
+      "The next dollar returns 1.02 against an average of 1.55: returns are flattening."
      ],
      [
       "DATA",
@@ -12934,16 +13423,16 @@
         "wrap": true
        },
        {
-        "t": "Passed: their estimates settled",
-        "chip": "A",
+        "t": "Review: an estimate hasn't fully settled",
+        "chip": "B",
         "wrap": true
        },
        {
-        "t": "Both models' estimates settled, and each forecast 10 of the 12 weeks it hadn't seen within its range.",
+        "t": "A model's estimate hasn't fully settled.",
         "wrap": true
        },
        {
-        "t": "Nothing needed.",
+        "t": "Refit the model and let it settle for longer.",
         "wrap": true
        }
       ]
@@ -12961,7 +13450,7 @@
         "wrap": true
        },
        {
-        "t": "On air every week; spend varies 62% within a region; the data narrowed the models' starting range by 92–93%.",
+        "t": "On air every week; spend varies 62% within a region; the data narrowed the models' starting range by 91–93%.",
         "wrap": true
        },
        {
@@ -12983,7 +13472,7 @@
         "wrap": true
        },
        {
-        "t": "Hierarchical Bayesian 1.27–1.63 per $1 against PyMC-Marketing 1.48–1.86: they overlap by 42% of the narrower range; agreeing needs half.",
+        "t": "Hierarchical Bayesian 1.27–1.63 per $1 against PyMC-Marketing 1.48–1.86 against Meridian 1.35–1.73: they overlap by 42% of the narrower range; agreeing needs half.",
         "wrap": true
        },
        {
@@ -13022,8 +13511,12 @@
       "Move up to 15% per quarter (default), in steps, or run a test to unlock more."
      ],
      [
-      "Next step:",
-      "run a geo test on paid social. It would settle which model is closer and confirm the return."
+      "Start with:",
+      "refit the model and let it settle for longer."
+     ],
+     [
+      "Also needed:",
+      "run a geo test on paid social, to settle which model is closer and confirm the return."
      ]
     ],
     "footer": [
@@ -13043,7 +13536,7 @@
    "kind": "deepdive",
    "section": "appendix",
    "kicker": "CHANNEL DEEP DIVE · 4 OF 4",
-   "headline": "Online video returns 1.60–1.68 per $1, below profit breakeven in every model; Likely (B).",
+   "headline": "Online video returns 1.60–1.78 per $1, below profit breakeven in every model; Likely (B).",
    "headline_rule": "deepdive.range_and_grade",
    "data": {
     "chart": "line_xy",
@@ -13055,12 +13548,12 @@
      ],
      [
       "Revenue driven",
-      "12.1M–12.6M",
-      "range of the two models"
+      "12.1M–13.4M",
+      "range of the three models"
      ],
      [
       "Next $1 returns",
-      "1.27",
+      "1.25",
       "middle of the models"
      ],
      [
@@ -13079,10 +13572,15 @@
       "PyMC-Marketing",
       "1.60 (1.46–1.81)",
       "#6D28D9"
+     ],
+     [
+      "Meridian",
+      "1.78 (1.61–1.99)",
+      "#2563EB"
      ]
     ],
     "grade": "B",
-    "grade_text": "Likely (B). Next step: run a geo test on online video. It would confirm the return. The next page shows the four questions behind this grade.",
+    "grade_text": "Likely (B). Start with: refit the model and let it settle for longer. The next page shows the four questions behind this grade.",
     "regions": [],
     "weekly": {
      "series": [
@@ -13494,9 +13992,38 @@
         23761707.6236
        ],
        "sw": 2.2
+      },
+      {
+       "name": "Meridian",
+       "colour": "#2563EB",
+       "x": [
+        0.08333333333333334,
+        0.16666666666666669,
+        0.25,
+        0.33333333333333337,
+        0.4166666666666667,
+        0.5,
+        0.5833333333333333,
+        0.6666666666666667,
+        0.8333333333333334,
+        1.0
+       ],
+       "y": [
+        4483199.1502,
+        8032544.6348,
+        10988900.5686,
+        13526687.2965,
+        15750278.5504,
+        17728137.0378,
+        19508011.398,
+        21124713.0449,
+        23967682.3457,
+        26405535.6293
+       ],
+       "sw": 2.2
       }
      ],
-     "ymax": 26485450.601328,
+     "ymax": 28517978.479644,
      "xticks": [
       [
        0.0,
@@ -13536,7 +14063,7 @@
      ],
      [
       "SATURATION",
-      "The next dollar returns 1.27 against an average of 1.64: returns are flattening."
+      "The next dollar returns 1.25 against an average of 1.68: returns are flattening."
      ],
      [
       "DATA",
@@ -13594,16 +14121,16 @@
         "wrap": true
        },
        {
-        "t": "Passed: their estimates settled",
-        "chip": "A",
+        "t": "Review: an estimate hasn't fully settled",
+        "chip": "B",
         "wrap": true
        },
        {
-        "t": "Both models' estimates settled, and each forecast 10 of the 12 weeks it hadn't seen within its range.",
+        "t": "A model's estimate hasn't fully settled.",
         "wrap": true
        },
        {
-        "t": "Nothing needed.",
+        "t": "Refit the model and let it settle for longer.",
         "wrap": true
        }
       ]
@@ -13621,7 +14148,7 @@
         "wrap": true
        },
        {
-        "t": "On air every week; spend varies 63% within a region; the data narrowed the models' starting range by 94%.",
+        "t": "On air every week; spend varies 63% within a region; the data narrowed the models' starting range by 93–94%.",
         "wrap": true
        },
        {
@@ -13643,7 +14170,7 @@
         "wrap": true
        },
        {
-        "t": "Hierarchical Bayesian 1.53–1.88 per $1 against PyMC-Marketing 1.46–1.81: the ranges agree.",
+        "t": "Hierarchical Bayesian 1.53–1.88 per $1 against PyMC-Marketing 1.46–1.81 against Meridian 1.61–1.99: the ranges agree.",
         "wrap": true
        },
        {
@@ -13682,8 +14209,12 @@
       "Move up to 15% per quarter (default), in steps, or run a test to unlock more."
      ],
      [
-      "Next step:",
-      "run a geo test on online video. It would confirm the return."
+      "Start with:",
+      "refit the model and let it settle for longer."
+     ],
+     [
+      "Also needed:",
+      "run a geo test on online video, to confirm the return."
      ]
     ],
     "footer": [
@@ -14044,7 +14575,7 @@
        },
        {
         "t": "",
-        "chip": "B"
+        "chip": "C"
        }
       ]
      },
@@ -14122,7 +14653,7 @@
    "kind": "table",
    "section": "appendix",
    "kicker": "A17 · MODEL HEALTH",
-   "headline": "Two models pass the shared health standard.",
+   "headline": "Two of three models pass the shared health standard and the other is usable with caution.",
    "headline_rule": "a17.pass_and_left_out",
    "data": {
     "columns": [
@@ -14202,6 +14733,31 @@
        },
        {
         "t": "2.41 (2.30–2.51)"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "t": "Meridian",
+        "bold": true
+       },
+       {
+        "t": "REVIEW",
+        "bold": true,
+        "tone": "warn"
+       },
+       {
+        "t": "Usable with caution"
+       },
+       {
+        "t": "1.009"
+       },
+       {
+        "t": "12"
+       },
+       {
+        "t": "2.86 (2.66–3.14)"
        }
       ]
      }
@@ -14622,9 +15178,9 @@
    "data": {
     "panels": [
      {
-      "title": "Two models",
+      "title": "Three models",
       "lines": [
-       "Hierarchical Bayesian and PyMC-Marketing fit the same data. Each makes different assumptions, so agreement means something."
+       "Hierarchical Bayesian, PyMC-Marketing and Meridian fit the same data. Each makes different assumptions, so agreement means something."
       ]
      },
      {

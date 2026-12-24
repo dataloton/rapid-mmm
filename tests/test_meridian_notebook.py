@@ -150,3 +150,26 @@ def test_the_fit_hands_target_accept_to_meridians_step_size_adaptation(monkeypat
     monkeypatch.setattr(mx, "build_model", lambda config: model)
     assert mx.fit({"sampling": {"n_adapt": 700, "seed": 1, **asked}}) is model
     assert calls == [{"n_chains": 4, "n_adapt": 700, "n_burnin": 500, "n_keep": 1000, "seed": 1, **passed}]
+
+
+def test_target_accept_works_as_a_static_argument_on_meridians_jax_backend(monkeypatch):
+    """Meridian 2.2.2's JAX backend compiles its sampler with
+    ``dual_averaging_kwargs`` among jax.jit's static arguments, which must be
+    hashable: a plain dict stopped the 2026-12-23 Colab fit. TFP then copies it
+    with ``dict(...)``. The stand-in does both, so it needs no JAX; the real
+    call is in test_meridian_fit.py (pytest -m meridian)."""
+    seen = []
+
+    def sample_posterior(*, dual_averaging_kwargs, **_):
+        hash(dual_averaging_kwargs)                       # jax.jit: static arguments are cache keys
+        seen.append(dual_averaging_kwargs)
+        inner = dict(dual_averaging_kwargs)               # TFP's windowed_adaptive_nuts
+        inner.setdefault("target_accept_prob", 0.85)
+        assert inner == {"target_accept_prob": 0.95}
+
+    model = types.SimpleNamespace(sample_prior=lambda *a, **k: None, sample_posterior=sample_posterior)
+    monkeypatch.setattr(mx, "build_model", lambda config: model)
+    for _ in range(2):
+        mx.fit({"sampling": {"target_accept": 0.95}})
+    first, second = seen
+    assert first == second and hash(first) == hash(second)   # the same setting is the same cache key

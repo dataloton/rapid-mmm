@@ -423,10 +423,11 @@ grades don't list, or every channel when there is no grades file, keeps
 A channel the grades list without a grade (no model passes health) gets D's
 limit, and the note says why. The buying limit is written as a step per
 quarter; the optimiser reads it as how far the plan may move each channel. On
-business F every channel is graded B, so the note reads "Each channel's spend
-stays within its grade's limit of its current share of the budget (A 30%,
-B 15%, C 5%, D 0%; max_change_pct to change it)." and names each held channel
-with its limit and grade, such as "search (raised 15%, grade B)". A D channel
+business F search is graded C and the other three channels B. The note reads
+"Each channel's spend stays within its grade's limit of its current share of
+the budget (A 30%, B 15%, C 5%, D 0%; max_change_pct to change it)." and names
+each held channel with its limit and grade, such as "search (raised 5%, grade
+C)". A D channel
 stays at today's share of the budget. `max_change.by_channel` gives each
 channel's grade and limit, and `share` is the limit when every channel has the
 same one (null when they differ).

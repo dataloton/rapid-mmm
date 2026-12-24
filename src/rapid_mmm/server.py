@@ -454,13 +454,18 @@ SAMPLE_GEO_NOTE = ("Sample data: these are the bundled sample models, and the we
 
 DEFAULT_SAMPLE_NOTE = (
     "Sample data: these are the bundled sample models for business F, a made-up Canadian business "
-    "with 4 channels (TV, online video, search and social), 12 regions and 156 weeks. PyMC-Marketing "
-    "and Rapid MMM's own engine (hb) were each fitted on the same weekly data (checked by "
-    "fingerprint), and both are healthy. Every channel is graded B: the data and the models hold "
-    "up, and no experiment backs them yet. Online video is understated by 11–15% in both "
-    "models, most likely in how each fits the shape of its response curve (the carryover and ROI "
-    "assumptions were ruled out), so their agreement doesn't show it; a geo test on online video "
-    "would. To use your own models, set MMM_DATA_DIR to their folder.")
+    "with 4 channels (TV, online video, search and social), 12 regions and 156 weeks. PyMC-Marketing, "
+    "Rapid MMM's own engine (hb) and Google Meridian were each fitted on the same weekly data (checked "
+    "by fingerprint). PyMC-Marketing and hb are healthy; Meridian is usable with caution, because 12 of "
+    "its 4,000 draws diverged. TV, online video and social are graded B: no experiment backs them yet. "
+    "Search is graded C because the models disagree: Meridian's return is 5.30, above hb's 3.49 and "
+    "PyMC-Marketing's 3.20. The next step is a geo test, but not a short one: on this data even 16 weeks "
+    "would probably not settle it (38% assurance; the target is 80%). This data is simulated, so the "
+    "true returns are known: search is 3.4 and TV 2.6, and Meridian's ranges sit above both (TV 2.81). "
+    "Online video is understated by 11–15% in PyMC-Marketing and hb, most likely in how each fits the "
+    "shape of its response curve (the carryover and ROI assumptions were ruled out), and by 6% in "
+    "Meridian, so the models' agreement doesn't show it; only a test could. To use your "
+    "own models, set MMM_DATA_DIR to their folder.")
 
 
 # On every other answer, where the full note would bury the numbers.

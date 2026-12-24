@@ -148,18 +148,19 @@ exclude = ["*.before"]
 "data/report.json" = "rapid_mmm/sample_data/report.json"
 "data/workspace.json" = "rapid_mmm/sample_data/workspace.json"
 "data/business_c/weekly.csv" = "rapid_mmm/sample_data/business_c/weekly.csv"
-# Business F, the default sample from v0.12: hb and PyMC-Marketing fitted on
-# one data file over the same 156 weeks, both healthy; no truth.json, no
-# saved models or run records.
+# Business F, the default sample from v0.12: hb, PyMC-Marketing and (from
+# v0.12.2) Meridian fitted on one data file over the same 156 weeks; no
+# truth.json, no saved models or run records.
 "data/business_f/weekly.csv" = "rapid_mmm/sample_data/business_f/weekly.csv"
 "data/business_f/models.json" = "rapid_mmm/sample_data/business_f/models.json"
 "data/business_f/workspace.json" = "rapid_mmm/sample_data/business_f/workspace.json"
-"data/business_f/report_2026-12-19.json" = "rapid_mmm/sample_data/business_f/report_2026-12-19.json"
+"data/business_f/report_2026-12-23.json" = "rapid_mmm/sample_data/business_f/report_2026-12-23.json"
 "data/business_f/grades.json" = "rapid_mmm/sample_data/business_f/grades.json"
 "data/business_f/grading.json" = "rapid_mmm/sample_data/business_f/grading.json"
 "data/business_f/diagnosis/config.json" = "rapid_mmm/sample_data/business_f/diagnosis/config.json"
 "data/business_f/configs/hb.json" = "rapid_mmm/sample_data/business_f/configs/hb.json"
 "data/business_f/configs/pymc.json" = "rapid_mmm/sample_data/business_f/configs/pymc.json"
+"data/business_f/configs/meridian.json" = "rapid_mmm/sample_data/business_f/configs/meridian.json"
 "data/business_f/hb_fit/model_info.json" = "rapid_mmm/sample_data/business_f/hb_fit/model_info.json"
 "data/business_f/hb_fit/channel_summary.csv" = "rapid_mmm/sample_data/business_f/hb_fit/channel_summary.csv"
 "data/business_f/hb_fit/response_curves.csv" = "rapid_mmm/sample_data/business_f/hb_fit/response_curves.csv"
@@ -174,6 +175,13 @@ exclude = ["*.before"]
 "data/business_f/pymc_fit/holdout_predictions.csv" = "rapid_mmm/sample_data/business_f/pymc_fit/holdout_predictions.csv"
 "data/business_f/pymc_fit/prior_check.json" = "rapid_mmm/sample_data/business_f/pymc_fit/prior_check.json"
 "data/business_f/pymc_fit/prior_sensitivity.json" = "rapid_mmm/sample_data/business_f/pymc_fit/prior_sensitivity.json"
+"data/business_f/meridian_fit/model_info.json" = "rapid_mmm/sample_data/business_f/meridian_fit/model_info.json"
+"data/business_f/meridian_fit/channel_summary.csv" = "rapid_mmm/sample_data/business_f/meridian_fit/channel_summary.csv"
+"data/business_f/meridian_fit/response_curves.csv" = "rapid_mmm/sample_data/business_f/meridian_fit/response_curves.csv"
+"data/business_f/meridian_fit/response_curve_draws.csv" = "rapid_mmm/sample_data/business_f/meridian_fit/response_curve_draws.csv"
+"data/business_f/meridian_fit/holdout_predictions.csv" = "rapid_mmm/sample_data/business_f/meridian_fit/holdout_predictions.csv"
+"data/business_f/meridian_fit/data_derivation_2026-12-23.json" = "rapid_mmm/sample_data/business_f/meridian_fit/data_derivation_2026-12-23.json"
+"data/business_f/meridian_fit/train_only_scaling.json" = "rapid_mmm/sample_data/business_f/meridian_fit/train_only_scaling.json"
 # Business C, the default before business F and now a named example of messy
 # data: four engines fitted on one data file, checked by fingerprint, each
 # "Usable with caution". hb is the tuned refit; no truth.json, no saved
@@ -247,12 +255,13 @@ only-include = [
     "/data/business_f/weekly.csv",
     "/data/business_f/models.json",
     "/data/business_f/workspace.json",
-    "/data/business_f/report_2026-12-19.json",
+    "/data/business_f/report_2026-12-23.json",
     "/data/business_f/grades.json",
     "/data/business_f/grading.json",
     "/data/business_f/diagnosis/config.json",
     "/data/business_f/configs/hb.json",
     "/data/business_f/configs/pymc.json",
+    "/data/business_f/configs/meridian.json",
     "/data/business_f/hb_fit/model_info.json",
     "/data/business_f/hb_fit/channel_summary.csv",
     "/data/business_f/hb_fit/response_curves.csv",
@@ -267,6 +276,13 @@ only-include = [
     "/data/business_f/pymc_fit/holdout_predictions.csv",
     "/data/business_f/pymc_fit/prior_check.json",
     "/data/business_f/pymc_fit/prior_sensitivity.json",
+    "/data/business_f/meridian_fit/model_info.json",
+    "/data/business_f/meridian_fit/channel_summary.csv",
+    "/data/business_f/meridian_fit/response_curves.csv",
+    "/data/business_f/meridian_fit/response_curve_draws.csv",
+    "/data/business_f/meridian_fit/holdout_predictions.csv",
+    "/data/business_f/meridian_fit/data_derivation_2026-12-23.json",
+    "/data/business_f/meridian_fit/train_only_scaling.json",
     "/data/business_c/weekly.csv",
     "/data/business_c/models.json",
     "/data/business_c/workspace.json",

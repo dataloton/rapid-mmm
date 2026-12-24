@@ -319,20 +319,26 @@ py -3.12 -m venv .venv
 
 With no setup, the server loads sample business F, which comes with
 the package: a made-up Canadian business with 4 channels, 12 regions
-and 156 weeks. Its PyMC-Marketing and hb models were fitted on the same
-weekly data, checked by fingerprint. Both are healthy, every channel is
-graded B, and every answer says it is about sample data. Ask:
+and 156 weeks. Its PyMC-Marketing, hb and Meridian models were fitted on
+the same weekly data, checked by fingerprint. PyMC-Marketing and hb are
+healthy; Meridian is "Usable with caution" (12 of its 4,000 draws
+diverged). TV, online video and social are graded B. Search is graded C,
+because the models disagree on its return. Every answer says it is about
+sample data. Ask:
 
-- *"Do our models agree on TV?"*
-- *"What if we move \$50k from TV to search?"* Both models say revenue
-  rises, from +22,282 (PyMC-Marketing) to +28,171 (hb), and every range
-  stays above zero.
-- *"Design a test for TV."*
+- *"Do our models agree on search?"* No: Meridian puts its return at
+  4.21–6.42, above hb's 3.01–4.05. The next step is a geo test.
+- *"What if we move \$50k from TV to search?"* All three models say
+  revenue rises, from +22,282 (PyMC-Marketing) to +31,844 (Meridian), and
+  every range stays above zero.
+- *"Design a 16-week test for search."* It warns before any money is
+  spent: 38% assurance, so the test probably wouldn't settle it.
 - *"How far can I trust these models?"* (`grade_models`)
 
-Agreement isn't proof. Online video is understated by 11–15% in both
-models, most likely in how each fits the shape of its response curve,
-and their agreement can't show it; a geo test on online video would.
+Agreement isn't proof. Online video is understated by 11–15% in
+PyMC-Marketing and hb, most likely in how each fits the shape of its
+response curve, and by 6% in Meridian. The models' agreement can't show
+it; only a test could.
 
 Two other samples are packaged. Business C, the messy-data example, has
 Meridian, PyMC-Marketing, Robyn and hb models that disagree, each "Usable

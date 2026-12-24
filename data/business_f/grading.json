@@ -8,6 +8,10 @@
     "pymc_fit": {
       "export": "pymc_fit",
       "config": "configs/pymc.json"
+    },
+    "meridian_fit": {
+      "export": "meridian_fit",
+      "config": "configs/meridian.json"
     }
   }
 }

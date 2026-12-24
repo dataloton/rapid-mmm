@@ -15,7 +15,7 @@ stay where they are.
 - **It tells you what to trust.** Every channel gets a grade, and where
   the evidence is weak, it designs the test that would settle it.
 - **A sample comes with it.** The package ships a made-up business with
-  two fitted models, so every tool works before you bring your own data.
+  three fitted models, so every tool works before you bring your own data.
 
 ## Quick start
 

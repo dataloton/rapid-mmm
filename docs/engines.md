@@ -174,8 +174,8 @@ The server looks for models in this order:
 2. `MMM_DATA_DIR`: one export folder (one model, as before), or a folder with
    a `models.json`.
 3. The bundled default sample, business F, in
-   [`data/business_f/`](../data/business_f/models.json): PyMC-Marketing
-   and hb fitted on one data file. Business C
+   [`data/business_f/`](../data/business_f/models.json): PyMC-Marketing,
+   hb and Meridian fitted on one data file. Business C
    ([`data/business_c/`](../data/business_c/models.json), the messy-data
    example with Meridian, PyMC-Marketing, Robyn and hb) and sample A's
    generated models ([`data/models.json`](../data/models.json)) load
@@ -302,7 +302,9 @@ the shape. Column mappings are passed straight to Meridian's
 `CsvDataLoader`, `model_spec` to `ModelSpec` and `sampling` to the prior and
 posterior samplers. If a fit has divergences, raise `sampling`'s
 `target_accept` (Meridian's own default is 0.85; try 0.95) and `n_adapt`
-(500; try 1,000). The fit gets slower.
+(500; try 1,000). The fit gets slower. Up to 0.12.1.post1 `target_accept`
+stopped the fit on Meridian's JAX backend; the fix is checked with a stand-in
+for the sampler, not yet by a real fit.
 
 Meridian has no seasonal term of its own: its knots carry the season, and after
 the last knot the baseline is flat. `"seasonal_controls": 2` adds 2 yearly sine

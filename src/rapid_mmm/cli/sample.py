@@ -31,7 +31,8 @@ SAMPLE = "business_f"
 VERDICTS = {"agree": "the models agree", "disagree": "the models disagree",
             "inconclusive": "the comparison is inconclusive"}
 INTRO = ("The sample is business F, a made-up Canadian business: 4 channels, 12 regions, 156 weeks. "
-         "PyMC-Marketing and hb (Rapid MMM's own engine) were each fitted on the same weekly data. "
+         "PyMC-Marketing, hb (Rapid MMM's own engine) and Google Meridian were each fitted on the same "
+         "weekly data. "
          "Nothing is fitted now: these are their saved results, read from the package.")
 # Each next step, by the subcommand it names: shown only once that
 # subcommand exists, so the screen never sends anyone to a command that

@@ -1,0 +1,49 @@
+{
+  "csv_path": "examples/meridian_business_f/outputs/meridian_weekly.csv",
+  "kpi_type": "revenue",
+  "coord_to_columns": {
+    "time": "date",
+    "geo": "geo",
+    "kpi": "revenue",
+    "population": "population",
+    "controls": ["price", "holiday"],
+    "media": ["tv_spend", "olv_spend", "search_spend", "social_spend"],
+    "media_spend": ["tv_spend", "olv_spend", "search_spend", "social_spend"]
+  },
+  "media_to_channel": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "media_spend_to_channel": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "seasonal_controls": 2,
+  "model_spec": {
+    "max_lag": 12,
+    "knots": [0, 12, 24, 36, 48, 60, 72, 83, 95, 107, 119, 131, 143],
+    "adstock_prior": {
+      "tv": [5.42, 4.31],
+      "olv": [1.0, 8.4],
+      "search": [1.0, 8.4],
+      "social": [1.0, 8.4]
+    }
+  },
+  "sampling": {
+    "n_prior": 500,
+    "n_chains": 4,
+    "n_adapt": 2000,
+    "n_burnin": 500,
+    "n_keep": 1000,
+    "seed": 1
+  },
+  "experiments": false,
+  "holdout": {
+    "dates": [["2025-10-06", "2025-12-22"]]
+  },
+  "kpi_scaling": "training_weeks_only"
+}

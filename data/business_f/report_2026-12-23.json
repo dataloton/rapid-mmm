@@ -1,0 +1,16 @@
+{
+  "about": "Business F's report run from 2026-12-23: the three models the default sample loads and grades (hb, PyMC-Marketing and Meridian on the same 156 weeks), with their evidence grades, grades.json, written by grade_models from grading.json. report_2026-12-19.json is the run before Meridian was added. workspace.json's report_run points here.",
+  "client": "Business F",
+  "footer_note": "Demonstration on synthetic data · Rapid MMM",
+  "white_label": {"agency": "YOUR AGENCY"},
+  "margin": 0.40,
+  "models": {
+    "hb_fit": {"export": "hb_fit", "engine": "hb"},
+    "pymc_fit": {"export": "pymc_fit", "engine": "pymc"},
+    "meridian_fit": {"export": "meridian_fit", "engine": "meridian"}
+  },
+  "grades": "grades.json",
+  "weekly_data": "weekly.csv",
+  "config": "configs/pymc.json",
+  "channel_labels": {"tv": "TV", "olv": "Online video", "search": "Paid search", "social": "Paid social"}
+}

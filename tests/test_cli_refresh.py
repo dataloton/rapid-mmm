@@ -641,6 +641,14 @@ def business_f(tmp_path, monkeypatch):
     source = ROOT / "data" / "business_f"
     folder = tmp_path / "business f"
     shutil.copytree(source, folder, ignore=shutil.ignore_patterns("aa_check", "prior_sensitivity", "truth.json"))
+    # A project of the two models this schedule refits. The sample has had
+    # Meridian too since 2026-12-23; no refit here would give it the new data.
+    pair = ("hb_fit", "pymc_fit")
+    for name, narrowed in (("models.json", lambda d: {m: d[m] for m in pair}),
+                           ("grading.json", lambda d: {**d, "models": {m: d["models"][m] for m in pair}}),
+                           ("report_2026-12-19.json", lambda d: {**d, "grades": "grades.json"})):
+        p = folder / name
+        p.write_text(json.dumps(narrowed(json.loads(p.read_text(encoding="utf-8")))), encoding="utf-8")
     place = home()
     place.mkdir(parents=True)
     fits_ = [{"engine": e, "config": str(folder / "configs" / f"{e}.json"), "out": str(folder / f"{e}_fit"),

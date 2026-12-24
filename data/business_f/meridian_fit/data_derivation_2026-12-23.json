@@ -1,0 +1,19 @@
+{
+  "about": "Meridian needs a population column, so this fit read meridian_weekly.csv: weekly.csv with population = 1 added to every row, every other value unchanged. Written beside the export (which is not rewritten); rapid-mmm rebuilds the file from weekly.csv and checks both fingerprints before treating this fit as fitted on weekly.csv. Meridian also got 2 yearly Fourier pairs as controls, computed from the dates (seasonal_controls); they aren't in either file.",
+  "date": "2026-12-23",
+  "fitted_on": {
+    "file": "meridian_weekly.csv",
+    "sha256": "46830dec86b9f0786021a89783847aa7d4ce365aeddea0b95899c3e729b4274f"
+  },
+  "derived_from": {
+    "file": "weekly.csv",
+    "path": "../weekly.csv",
+    "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69"
+  },
+  "step": {
+    "kind": "add_constant_column",
+    "column": "population",
+    "value": 1
+  },
+  "script": "examples/meridian_business_f/fit_meridian_f.py (write_meridian_csv), through rapid_mmm.derived_data.add_constant_column"
+}

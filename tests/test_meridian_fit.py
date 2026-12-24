@@ -104,6 +104,16 @@ def test_export_loads_and_has_draws(fitted):
     assert r.n_draws == 40
 
 
+def test_a_fit_with_target_accept_samples(tmp_path):
+    """The real sampler takes the setting: on the JAX backend a plain dict
+    stopped the fit ("Non-hashable static arguments are not supported")."""
+    config = tiny_config(tmp_path)
+    config["sampling"] = {**config["sampling"], "n_chains": 1, "n_adapt": 30, "n_burnin": 10, "n_keep": 10,
+                          "target_accept": 0.95}
+    posterior = mx.fit(config).inference_data.posterior
+    assert (posterior.sizes["chain"], posterior.sizes["draw"]) == (1, 10)
+
+
 def test_health_is_exported_with_holdout(fitted):
     _, export, out = fitted
     health = export["model_info"]["health"]

@@ -60,12 +60,12 @@ def test_the_default_samples_report_and_grading_name_the_same_models():
     """The report the sample points to is built from the models the sample
     loads and grades, with their grades."""
     report, grading, loaded = report_and_grading_models()
-    assert report == {("hb", "hb_fit"), ("pymc", "pymc_fit")}
+    assert report == {("hb", "hb_fit"), ("pymc", "pymc_fit"), ("meridian", "meridian_fit")}
     # F names its models by folder (hb_fit), so compare the exports each names.
     exports = {export for _, export in report}
     assert {export for _, export in grading} == {export for _, export in loaded} == exports
     path, run = sample_report_run()
-    assert path.name == "report_2026-12-19.json"
+    assert path.name == "report_2026-12-23.json"          # Meridian added; the 2026-12-19 run is kept
     grades = json.loads((DEFAULT_DATA_DIR / run["grades"]).read_text(encoding="utf-8"))
     # grade_models recorded F's exports as repository paths (data/business_f/hb_fit).
     assert {Path(m["export"]).name for m in grades["models"].values()} == exports
@@ -101,32 +101,46 @@ def test_the_check_catches_a_report_on_other_models(tmp_path):
 
 def test_the_first_output_explains_the_sample(default_sample):
     listed = server.list_models()
-    assert [m["model"] for m in listed] == ["hb_fit", "pymc_fit"]
+    assert [m["model"] for m in listed] == ["hb_fit", "pymc_fit", "meridian_fit"]
     note = listed[0]["sample_note"]
     for part in ("business F", "made-up Canadian business", "4 channels", "12 regions", "156 weeks",
-                 "same weekly data", "both are healthy", "Every channel is graded B",
-                 "Online video is understated by 11–15% in both models",
+                 "same weekly data", "PyMC-Marketing and hb are healthy; Meridian is usable with caution",
+                 "TV, online video and social are graded B", "Search is graded C because the models disagree",
+                 "The next step is a geo test, but not a short one",
+                 "Online video is understated by 11–15% in PyMC-Marketing and hb",
                  "the shape of its response curve",
                  "the carryover and ROI assumptions were ruled out", "MMM_DATA_DIR"):
         assert part in note, part
     assert "short carryover" not in note       # the 0.12.0 reason, withdrawn in #45
     assert all("sample_note" not in m for m in listed[1:])
-    assert all(m["health_verdict"] == "Healthy" for m in listed)
+    assert [m["health_verdict"] for m in listed] == VERDICTS
+
+
+VERDICTS = ["Healthy", "Healthy", "Usable with caution"]       # hb, PyMC-Marketing, Meridian (12 divergences)
+
+
+def test_the_note_says_what_the_design_tool_says_about_a_search_test(default_sample, tmp_path, monkeypatch):
+    """The first draft said a geo test would settle search, while the design
+    tool called the same test unlikely to give a clear answer."""
+    monkeypatch.setenv("MMM_EXPERIMENTS", str(tmp_path))
+    said = server.design_experiment(channel="search", weeks=16)["summary"]
+    assert "unlikely to give a clear answer: only 38% assurance" in said, said
+    assert ("even 16 weeks would probably not settle it (38% assurance; the target is 80%)"
+            in server.DEFAULT_SAMPLE_NOTE)
 
 
 def test_the_note_matches_the_samples_own_grades(default_sample):
-    """"Every channel is graded B" is read from the grades, not assumed."""
+    """The grades the note gives are read from the grades, not assumed."""
     grades = json.loads((DEFAULT_DATA_DIR / "grades.json").read_text(encoding="utf-8"))
-    head = grades["headline"]
-    assert set(head) == {"tv", "olv", "search", "social"}
-    assert {(g["roi_grade"], g["curve_grade"]) for g in head.values()} == {("B", "B")}
+    head = {c: (g["roi_grade"], g["curve_grade"]) for c, g in grades["headline"].items()}
+    assert head == {"tv": ("B", "B"), "olv": ("B", "B"), "search": ("C", "C"), "social": ("B", "B")}
 
 
 def test_compare_and_health_carry_the_note_and_compare_both(default_sample):
     out = server.compare_models()
     assert out["sample_note"] == server.DEFAULT_SAMPLE_NOTE
-    assert [m["model"] for m in out["models"]] == ["hb_fit", "pymc_fit"]
-    assert all(m["health_verdict"] == "Healthy" for m in out["models"])
+    assert [m["model"] for m in out["models"]] == ["hb_fit", "pymc_fit", "meridian_fit"]
+    assert [m["health_verdict"] for m in out["models"]] == VERDICTS
     assert server.get_model_health()["sample_note"] == server.DEFAULT_SAMPLE_NOTE
 
 

@@ -41,16 +41,17 @@ def default_sample(monkeypatch):
 
 
 def test_the_readmes_question_on_the_default_sample_gives_the_figures_it_quotes(default_sample):
-    """README: both engines say revenue rises, +22,282 to +28,171, every
+    """README: all three models say revenue rises, +22,282 to +31,844, every
     range above zero."""
     s = spend(default_sample, "hb_fit")
     out = server.run_budget_scenario({"tv": s["tv"] - 50_000, "search": s["search"] + 50_000})
     every = out["every_model"]
     rows = {r["model"]: r for r in every["models"]}
-    assert every["verdict"] == "agree" and set(rows) == {"hb_fit", "pymc_fit"}
+    assert every["verdict"] == "agree" and set(rows) == {"hb_fit", "pymc_fit", "meridian_fit"}
     assert round(rows["pymc_fit"]["total_change"]) == 22_282 and round(rows["hb_fit"]["total_change"]) == 28_171
+    assert round(rows["meridian_fit"]["total_change"]) == 31_844
     assert all(r["total_change_ci"][0] > 0 for r in rows.values())
-    assert "+22,282 (pymc_fit) to +28,171 (hb_fit)" in every["text"]
+    assert "+22,282 (pymc_fit) to +31,844 (meridian_fit)" in every["text"]
     assert out["sample_note"].startswith("Sample data: this is about business F")
 
 

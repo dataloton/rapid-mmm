@@ -113,11 +113,14 @@ def test_a_pymc_export_of_a_saved_fit_writes_the_prior_check(tmp_path, monkeypat
 # ------------------------------------------------------------------ grading
 
 def _copy_f(dst: Path) -> Path:
-    """Business F's grading inputs, without truth.json or saved models."""
+    """Business F's grading inputs, without truth.json or saved models: the
+    two engines whose exporters write prior_check.json (Meridian's doesn't)."""
     out = dst / "business_f"
     out.mkdir(parents=True)
-    for f in ("grading.json", "weekly.csv"):
-        shutil.copy2(F / f, out / f)
+    shutil.copy2(F / "weekly.csv", out / "weekly.csv")
+    manifest = json.loads((F / "grading.json").read_text(encoding="utf-8"))
+    manifest["models"] = {m: manifest["models"][m] for m in ("hb_fit", "pymc_fit")}
+    (out / "grading.json").write_text(json.dumps(manifest), encoding="utf-8")
     for folder in ("diagnosis", "configs", "hb_fit", "pymc_fit"):
         shutil.copytree(F / folder, out / folder, ignore=shutil.ignore_patterns("prior_check.json"))
     return out

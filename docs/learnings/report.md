@@ -745,3 +745,38 @@ fails on any text box before a chart that meets the chart's frame.
 The rule: a check that reads the file back can't see what a renderer
 does with it. Render the deck before calling it done, and turn each
 rendering fault into a test on the file's structure.
+
+## Say what the engines agree on
+
+*2026-12-23, v0.12.2.* With Meridian in business F, slide 11 said it sits
+apart from the other models on paid search, and A7b said "The engines
+agree on four channels". Both were right: slide 11 compares returns, and
+A7b compares which way each engine would move the budget. A client reads
+them as a contradiction. A7b's headline now names its subject: "The
+engines agree on which way to move four channels' budget."
+
+A channel the engines move the same way by different amounts agrees on the
+way, so it is in that count and named after it. Business E's "agree on six
+channels, move two the same way by different amounts" became "agree on
+which way to move eight channels' budget, two of them by different
+amounts". The verdict column on the slide is unchanged.
+
+## A new model brings new sentences
+
+*2026-12-23, v0.12.2.* The French page had been checked on business F with
+two models. With Meridian added, ten of its lines showed English marked
+"(en anglais)": the sentences of Meridian's own review, its train-only
+KPI scaling label, and the grade reason that quotes the label. The slides
+had none, and the language tests still read the two-model run, so they
+couldn't see it.
+
+Each sentence now has a `tool.*` entry. The label has two sentences, so
+the reason that quotes it has an entry with the label written out: a value
+in a pattern never runs past the end of a sentence. The language tests and
+business F's slide snapshot now read the run the package ships
+(`report_2026-12-23.json`).
+
+The rule: when the default sample gains a model, build its page in every
+language and look for the "in English" mark. Other findings of Meridian's
+review (a failed check, a fit with no holdout) have no entry yet and stay
+marked as English on the pages that show them.

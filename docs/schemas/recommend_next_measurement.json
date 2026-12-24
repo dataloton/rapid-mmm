@@ -212,6 +212,10 @@
             "type": "string",
             "description": "The candidate's design in one paragraph."
           },
+          "split_note": {
+            "type": "string",
+            "description": "Says the models split widely on this channel's return, or on its direction, in words."
+          },
           "rank": {
             "type": "number",
             "description": "The candidate's rank (1 is best)."

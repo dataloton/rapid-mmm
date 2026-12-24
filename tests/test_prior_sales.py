@@ -183,10 +183,13 @@ def _failing_block() -> dict:
 
 
 def _copy_f(dst: Path) -> Path:
+    """Business F with the two engines that write prior_check.json."""
     out = dst / "business_f"
     out.mkdir(parents=True)
-    for f in ("grading.json", "weekly.csv"):
-        shutil.copy2(F / f, out / f)
+    shutil.copy2(F / "weekly.csv", out / "weekly.csv")
+    manifest = json.loads((F / "grading.json").read_text(encoding="utf-8"))
+    manifest["models"] = {m: manifest["models"][m] for m in ("hb_fit", "pymc_fit")}
+    (out / "grading.json").write_text(json.dumps(manifest), encoding="utf-8")
     for folder in ("diagnosis", "configs", "hb_fit", "pymc_fit"):
         shutil.copytree(F / folder, out / folder)
     return out

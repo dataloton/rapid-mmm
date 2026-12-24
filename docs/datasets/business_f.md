@@ -14,12 +14,14 @@ what the models do.
   **SEED 20261215**, fixed before any fit. It writes `weekly.csv` and
   `truth.json` byte for byte on every run.
 - Data: [`data/business_f/`](../../data/business_f/): `weekly.csv`,
-  `truth.json` (never read by grading), `configs/` (hb,
-  PyMC-Marketing and Robyn), `diagnosis/config.json`, `grading.json`, the
-  default sample's two exports (`hb_fit`, `pymc_fit`), `grades.json`,
-  `grades_summary.md`, the prior sensitivity refits' configs
-  (`prior_sensitivity/`), and a Robyn export outside the default sample
-  (`robyn_fit`, [results](#robyns-results-2026-12-23)).
+  `truth.json` (never read by grading), `configs/` (hb, PyMC-Marketing,
+  Meridian and Robyn), `diagnosis/config.json`, `grading.json`, the
+  default sample's three exports (`hb_fit`, `pymc_fit` and, from
+  2026-12-23, `meridian_fit`), `grades.json`, `grades_summary.md`, the
+  grades of the first two models alone (`grades_2026-12-19/`), the prior
+  sensitivity refits' configs (`prior_sensitivity/`), and a Robyn export
+  outside the default sample (`robyn_fit`,
+  [results](#robyns-results-2026-12-23)).
 - Tests: [`tests/test_business_f.py`](../../tests/test_business_f.py).
 
 ## Data checks
@@ -27,6 +29,10 @@ what the models do.
 All 18 pass. The verdict is "ready with caution" only because there's no
 readiness questionnaire (`readiness.json`), and no experiment is
 registered, so the experiment checks don't apply.
+
+The next three sections are about hb and PyMC-Marketing, as fitted and
+graded before Meridian joined them. For the sample as it is now, see
+[Meridian](#meridian-2026-12-23).
 
 ## Fits (2026-12-15)
 
@@ -107,6 +113,59 @@ a grade or a default.
 Before the amendments, the same fits graded C (the WMAPE ratio alone
 failed the predictive check) and social D (agreement). See
 [DECISIONS.md](../DECISIONS.md) for the amendments.
+
+## Meridian (2026-12-23)
+
+The third model is Google Meridian 2.2.2, fitted on Colab with
+[the notebook](../../examples/meridian_business_f/README.md) and
+`configs/meridian.json`: the same 12 held-out weeks, 13 baseline knots in
+the training weeks, 2 yearly Fourier pairs (as in the other two configs),
+Meridian's default ROI prior, LogNormal(0.2, 0.9), and 2,000 adaptation
+draws. Its KPI scaling uses the training weeks only.
+
+| | Meridian |
+|---|---|
+| Health | REVIEW, "Usable with caution": 12 of 4,000 draws diverged (0.3%). R-hat 1.009 and bulk ESS 1,201 pass |
+| In-sample WMAPE (training weeks) | 0.79% |
+| Holdout WMAPE | 1.21% (1.52×) |
+| Weeks inside the 90% interval | 11 of 12 (pass) |
+
+**What changed in the grades.** Grades compare the models, so adding one
+can change every model's grade:
+
+| Channel | Before | Now | Why |
+|---|---|---|---|
+| Search | B | C, in all three models | Meridian's range (4.21–6.42) doesn't overlap hb's (3.01–4.05) or PyMC-Marketing's (2.76–3.62). The next step is a geo test, and the buying limit falls from 15% to 5% per quarter |
+| TV | B | B | Agreement falls from A to B: Meridian's range overlaps the others' by 5% of the narrower one |
+| Online video | B | B | The models agree |
+| Social | B | B | Still inconclusive |
+
+For TV, online video and social the first step is now "Refit with longer
+sampling", for Meridian's divergences; a geo test comes after it.
+
+A search test would need to be long. On this data a go-dark in 6 treated
+regions has 13% assurance at 8 weeks, 38% at 16 and 60% at 26, against a
+target of 80% (`design_experiment`).
+
+`configs/meridian.json` is a record of the fit, unchanged so that its hash
+matches the export's. It isn't ready to run: it names the notebook's
+`meridian_weekly.csv`, which isn't committed, and only the notebook's
+script applies `kpi_scaling`. To fit again, use the notebook.
+
+**Against the truth,** checked by hand; grading never reads it. Meridian's
+ranges miss on two channels, both high:
+
+| Channel | True switch-off ROI | Meridian (90% range) |
+|---|---|---|
+| Search | 3.4 | 5.30 (4.21–6.42) |
+| TV | 2.6 | 2.81 (2.72–2.93) |
+| Online video | 1.90 | 1.80, range holds the truth |
+| Social | 1.6 | 1.54, range holds the truth |
+
+hb and PyMC-Marketing are the closer pair on search, but on real data
+nobody could know that, and the grades say only that the models disagree.
+I shipped the fit as it came: no prior or setting was changed to bring
+search nearer the truth. Why Meridian puts search high isn't diagnosed.
 
 ## Prior sensitivity (2026-12-21)
 
@@ -216,13 +275,15 @@ true ROIs are outside the ranges of the 13 models in its cluster:
   online video (0.284) and social (0.280), both with a limit of 0.3. That
   is weak evidence that the ranges matter: of 12 values, two or three would
   be listed by chance.
-- **Grades, if Robyn were added:** TV, online video and search would go
-  from B to C, and social from B to D. The models' disagreement is enough
-  for each of these. On TV, online video and search, Robyn would also hold
+- **Grades, if Robyn were added** to hb and PyMC-Marketing (worked out
+  before Meridian joined): TV, online video and search would go from B to
+  C, and social from B to D. The models' disagreement is enough for each
+  of these. On TV, online video and search, Robyn would also hold
   the grade at C if it agreed: its results never grade above C, and it has
   no holdout interval to check.
 - **Repeatable:** a first run was interrupted and is not used here. The
   committed run is a second one, and the two gave identical ROIs, curves
   and holdout predictions.
 
-Meridian isn't in this comparison yet.
+Meridian isn't in this comparison yet. Its own results are
+[above](#meridian-2026-12-23).

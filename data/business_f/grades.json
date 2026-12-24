@@ -14,13 +14,15 @@
  },
  "healthy_models": [
   "hb_fit",
-  "pymc_fit"
+  "pymc_fit",
+  "meridian_fit"
  ],
  "not_assessed": {
   "prior_contraction": [],
   "prior_contraction_reason": {},
-  "prior_sensitivity": "hb_fit: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013)",
+  "prior_sensitivity": "hb_fit: the refit loosening the ROI prior stayed at REVIEW after a rerun with more tuning (R-hat 1.016); the refit loosening the carryover prior stayed at REVIEW after a rerun with more tuning (R-hat 1.013); meridian_fit: not run",
   "predictive_check": [],
+  "priors_imply_absurd_media_share": "no prior_check.json beside the export for meridian_fit (the hb and PyMC-Marketing exporters write it from 0.12.1; re-export to add it)",
   "converged_but_wrong": "no registry record usable as a reference (go-darks measure the experiment, not switch-off ROI; the others are excluded from calibration or absent)",
   "experiments": "no experiments folder found (looked in data/business_f/experiments)"
  },
@@ -146,17 +148,19 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 82% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 57% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit"
+         "pymc_fit",
+         "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.2092,
-         "pymc_fit": 0.2177
+         "pymc_fit": 0.2177,
+         "meridian_fit": 0.2097
         }
        }
       },
@@ -198,7 +202,7 @@
        "letter": "A",
        "reason": "the models' ranges agree",
        "found": "The models' ranges agree.",
-       "evidence": "ROI intervals overlap by 82% of the narrower one (at least 50%): hb_fit 1.53\u20131.88 against pymc_fit 1.46\u20131.81.",
+       "evidence": "ROI intervals overlap by 57% of the narrower one (at least 50%): hb_fit 1.53\u20131.88 against pymc_fit 1.46\u20131.81 against meridian_fit 1.61\u20131.99.",
        "fix": "None needed."
       },
       "test": {
@@ -223,12 +227,14 @@
      }
     },
     "search": {
-     "roi_grade": "B",
-     "curve_grade": "B",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
+      "agreement"
+     ],
+     "also_limited_by": [
       "no experiment backing"
      ],
-     "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 3.4924,
@@ -283,18 +289,20 @@
        }
       },
       "agreement": {
-       "level": "A",
-       "reason": "ROI intervals overlap by 71% of the narrower one (at least 50%).",
+       "level": "C",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "agree",
-        "outlier": null,
+        "verdict": "outlier",
+        "outlier": "meridian_fit",
         "models": [
          "hb_fit",
-         "pymc_fit"
+         "pymc_fit",
+         "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.2998,
-         "pymc_fit": 0.2666
+         "pymc_fit": 0.2666,
+         "meridian_fit": 0.4158
         }
        }
       },
@@ -332,12 +340,12 @@
       },
       "agreement": {
        "question": "Do the models agree?",
-       "answer": "Agree",
-       "letter": "A",
-       "reason": "the models' ranges agree",
-       "found": "The models' ranges agree.",
-       "evidence": "ROI intervals overlap by 71% of the narrower one (at least 50%): hb_fit 3.01\u20134.05 against pymc_fit 2.76\u20133.62.",
-       "fix": "None needed."
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "one model is the outlier (meridian_fit)",
+       "found": "One model is the outlier (meridian_fit).",
+       "evidence": "Two models' ROI intervals don't overlap: hb_fit 3.01\u20134.05 against pymc_fit 2.76\u20133.62 against meridian_fit 4.21\u20136.42.",
+       "fix": "A geo test settles which is closer."
       },
       "test": {
        "question": "Has a test confirmed it?",
@@ -429,11 +437,13 @@
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit"
+         "pymc_fit",
+         "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.2461,
-         "pymc_fit": 0.2302
+         "pymc_fit": 0.2302,
+         "meridian_fit": 0.2512
         }
        }
       },
@@ -475,7 +485,7 @@
        "letter": "B",
        "reason": "ranges overlap 42%",
        "found": "Ranges overlap 42%.",
-       "evidence": "ROI intervals overlap by 42% of the narrower one (less than 50%): hb_fit 1.27\u20131.63 against pymc_fit 1.48\u20131.86.",
+       "evidence": "ROI intervals overlap by 42% of the narrower one (less than 50%): hb_fit 1.27\u20131.63 against pymc_fit 1.48\u20131.86 against meridian_fit 1.35\u20131.73.",
        "fix": "A geo test settles which is closer."
       },
       "test": {
@@ -503,6 +513,7 @@
      "roi_grade": "B",
      "curve_grade": "B",
      "set_by": [
+      "agreement",
       "no experiment backing"
      ],
      "also_limited_by": [],
@@ -560,18 +571,20 @@
        }
       },
       "agreement": {
-       "level": "A",
-       "reason": "ROI intervals overlap by 78% of the narrower one (at least 50%).",
+       "level": "B",
+       "reason": "ROI intervals overlap by 5% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "agree",
+        "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit"
+         "pymc_fit",
+         "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.0659,
-         "pymc_fit": 0.0674
+         "pymc_fit": 0.0674,
+         "meridian_fit": 0.0748
         }
        }
       },
@@ -609,12 +622,12 @@
       },
       "agreement": {
        "question": "Do the models agree?",
-       "answer": "Agree",
-       "letter": "A",
-       "reason": "the models' ranges agree",
-       "found": "The models' ranges agree.",
-       "evidence": "ROI intervals overlap by 78% of the narrower one (at least 50%): hb_fit 2.55\u20132.73 against pymc_fit 2.59\u20132.77.",
-       "fix": "None needed."
+       "answer": "Mixed",
+       "letter": "B",
+       "reason": "ranges overlap 5%",
+       "found": "Ranges overlap 5%.",
+       "evidence": "ROI intervals overlap by 5% of the narrower one (less than 50%): hb_fit 2.55\u20132.73 against pymc_fit 2.59\u20132.77 against meridian_fit 2.72\u20132.93.",
+       "fix": "A geo test settles which is closer."
       },
       "test": {
        "question": "Has a test confirmed it?",
@@ -702,6 +715,7 @@
      "roi_grade": "B",
      "curve_grade": "B",
      "set_by": [
+      "agreement",
       "no experiment backing"
      ],
      "also_limited_by": [],
@@ -756,18 +770,20 @@
        }
       },
       "agreement": {
-       "level": "A",
-       "reason": "ROI intervals overlap by 78% of the narrower one (at least 50%).",
+       "level": "B",
+       "reason": "ROI intervals overlap by 5% of the narrower one (less than 50%).",
        "value": {
-        "verdict": "agree",
+        "verdict": "inconclusive",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit"
+         "pymc_fit",
+         "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.0659,
-         "pymc_fit": 0.0674
+         "pymc_fit": 0.0674,
+         "meridian_fit": 0.0748
         }
        }
       },
@@ -805,12 +821,12 @@
       },
       "agreement": {
        "question": "Do the models agree?",
-       "answer": "Agree",
-       "letter": "A",
-       "reason": "the models' ranges agree",
-       "found": "The models' ranges agree.",
-       "evidence": "ROI intervals overlap by 78% of the narrower one (at least 50%): hb_fit 2.55\u20132.73 against pymc_fit 2.59\u20132.77.",
-       "fix": "None needed."
+       "answer": "Mixed",
+       "letter": "B",
+       "reason": "ranges overlap 5%",
+       "found": "Ranges overlap 5%.",
+       "evidence": "ROI intervals overlap by 5% of the narrower one (less than 50%): hb_fit 2.55\u20132.73 against pymc_fit 2.59\u20132.77 against meridian_fit 2.72\u20132.93.",
+       "fix": "A geo test settles which is closer."
       },
       "test": {
        "question": "Has a test confirmed it?",
@@ -892,17 +908,19 @@
       },
       "agreement": {
        "level": "A",
-       "reason": "ROI intervals overlap by 82% of the narrower one (at least 50%).",
+       "reason": "ROI intervals overlap by 57% of the narrower one (at least 50%).",
        "value": {
         "verdict": "agree",
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit"
+         "pymc_fit",
+         "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.2092,
-         "pymc_fit": 0.2177
+         "pymc_fit": 0.2177,
+         "meridian_fit": 0.2097
         }
        }
       },
@@ -944,7 +962,7 @@
        "letter": "A",
        "reason": "the models' ranges agree",
        "found": "The models' ranges agree.",
-       "evidence": "ROI intervals overlap by 82% of the narrower one (at least 50%): hb_fit 1.53\u20131.88 against pymc_fit 1.46\u20131.81.",
+       "evidence": "ROI intervals overlap by 57% of the narrower one (at least 50%): hb_fit 1.53\u20131.88 against pymc_fit 1.46\u20131.81 against meridian_fit 1.61\u20131.99.",
        "fix": "None needed."
       },
       "test": {
@@ -969,12 +987,14 @@
      }
     },
     "search": {
-     "roi_grade": "B",
-     "curve_grade": "B",
+     "roi_grade": "C",
+     "curve_grade": "C",
      "set_by": [
+      "agreement"
+     ],
+     "also_limited_by": [
       "no experiment backing"
      ],
-     "also_limited_by": [],
      "curve_identifiable": true,
      "shared_blind_spot": false,
      "roi": 3.202,
@@ -1026,18 +1046,20 @@
        }
       },
       "agreement": {
-       "level": "A",
-       "reason": "ROI intervals overlap by 71% of the narrower one (at least 50%).",
+       "level": "C",
+       "reason": "Two models' ROI intervals don't overlap.",
        "value": {
-        "verdict": "agree",
-        "outlier": null,
+        "verdict": "outlier",
+        "outlier": "meridian_fit",
         "models": [
          "hb_fit",
-         "pymc_fit"
+         "pymc_fit",
+         "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.2998,
-         "pymc_fit": 0.2666
+         "pymc_fit": 0.2666,
+         "meridian_fit": 0.4158
         }
        }
       },
@@ -1075,12 +1097,12 @@
       },
       "agreement": {
        "question": "Do the models agree?",
-       "answer": "Agree",
-       "letter": "A",
-       "reason": "the models' ranges agree",
-       "found": "The models' ranges agree.",
-       "evidence": "ROI intervals overlap by 71% of the narrower one (at least 50%): hb_fit 3.01\u20134.05 against pymc_fit 2.76\u20133.62.",
-       "fix": "None needed."
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "one model is the outlier (meridian_fit)",
+       "found": "One model is the outlier (meridian_fit).",
+       "evidence": "Two models' ROI intervals don't overlap: hb_fit 3.01\u20134.05 against pymc_fit 2.76\u20133.62 against meridian_fit 4.21\u20136.42.",
+       "fix": "A geo test settles which is closer."
       },
       "test": {
        "question": "Has a test confirmed it?",
@@ -1169,11 +1191,13 @@
         "outlier": null,
         "models": [
          "hb_fit",
-         "pymc_fit"
+         "pymc_fit",
+         "meridian_fit"
         ],
         "relative_widths": {
          "hb_fit": 0.2461,
-         "pymc_fit": 0.2302
+         "pymc_fit": 0.2302,
+         "meridian_fit": 0.2512
         }
        }
       },
@@ -1215,7 +1239,623 @@
        "letter": "B",
        "reason": "ranges overlap 42%",
        "found": "Ranges overlap 42%.",
-       "evidence": "ROI intervals overlap by 42% of the narrower one (less than 50%): hb_fit 1.27\u20131.63 against pymc_fit 1.48\u20131.86.",
+       "evidence": "ROI intervals overlap by 42% of the narrower one (less than 50%): hb_fit 1.27\u20131.63 against pymc_fit 1.48\u20131.86 against meridian_fit 1.35\u20131.73.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on social."
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    }
+   }
+  },
+  "meridian_fit": {
+   "export": "data/business_f/meridian_fit",
+   "engine": "Google Meridian 2.2.2",
+   "data_fingerprint": {
+    "sha256": "46830dec86b9f0786021a89783847aa7d4ce365aeddea0b95899c3e729b4274f",
+    "file": "meridian_weekly.csv"
+   },
+   "fit_identity": {
+    "config_sha256": "0bb6adec1722131bf82c51443c96ecc755c89826fd4f093e0b4fed80b3aec35d",
+    "data_fingerprint": {
+     "sha256": "46830dec86b9f0786021a89783847aa7d4ce365aeddea0b95899c3e729b4274f",
+     "file": "meridian_weekly.csv"
+    }
+   },
+   "health": {
+    "status": "REVIEW",
+    "verdict": "Usable with caution",
+    "failed": false,
+    "unknown": false,
+    "max_r_hat": 1.0088827410004522,
+    "divergences": 12,
+    "draws": 4000,
+    "min_ess_bulk": 1200.7120292212992,
+    "identified_r_hat": {
+     "roi_m": 1.001,
+     "mu_t": 1.0024,
+     "mu_t_plus_tau_g": 1.0025,
+     "method": "split R-hat, max over elements",
+     "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+    },
+    "checks": {
+     "Convergence": "PASS",
+     "Divergences": "REVIEW",
+     "Effective sample size": "PASS"
+    },
+    "summary": "REVIEW on the shared convergence standard (12 divergent transitions (0.3% of draws): the sampler struggled in part of the posterior, so treat intervals with care). The engine's own summary: Passed: No major quality issues were identified."
+   },
+   "predictive_check": {
+    "level": "pass",
+    "reason": "11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.)",
+    "coverage": {
+     "weeks": 12,
+     "covered": 11,
+     "status": "pass",
+     "p_low": 0.7175704635189999,
+     "p_high": 0.6590022517890001
+    },
+    "wmape": {
+     "holdout": 0.012100258524331907,
+     "in_sample": 0.007944336550133527,
+     "status": "pass"
+    },
+    "labelled": "Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week."
+   },
+   "channels": {
+    "tv": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "convergence",
+      "agreement",
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 2.8058,
+     "roi_ci": [
+      2.717472811598836,
+      2.927342617787097
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0088827410004522)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0024,
+         "mu_t_plus_tau_g": 1.0025,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.592,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9754,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 2.807050314445196,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:tv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "B",
+       "reason": "ROI intervals overlap by 5% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.0659,
+         "pymc_fit": 0.0674,
+         "meridian_fit": 0.0748
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "B",
+       "reason": "the sampler needs review",
+       "found": "The sampler needs review.",
+       "evidence": "R-hat 1.009; 12 divergent draws; holdout: 11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.).",
+       "fix": "Refit with longer sampling."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Clear",
+       "letter": "A",
+       "reason": "its spend varies enough to measure",
+       "found": "Its spend varies enough to measure.",
+       "evidence": "On air every week; spend varies 59% within a region; the data narrowed the starting range by 98%.",
+       "fix": "None needed."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "B",
+       "reason": "ranges overlap 5%",
+       "found": "Ranges overlap 5%.",
+       "evidence": "ROI intervals overlap by 5% of the narrower one (less than 50%): hb_fit 2.55\u20132.73 against pymc_fit 2.59\u20132.77 against meridian_fit 2.72\u20132.93.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on tv."
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "olv": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "convergence",
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.7953,
+     "roi_ci": [
+      1.614687341265987,
+      1.9911510008048254
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0088827410004522)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0024,
+         "mu_t_plus_tau_g": 1.0025,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.626,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9291,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.7886899633570161,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:olv",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "A",
+       "reason": "ROI intervals overlap by 57% of the narrower one (at least 50%).",
+       "value": {
+        "verdict": "agree",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2092,
+         "pymc_fit": 0.2177,
+         "meridian_fit": 0.2097
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "B",
+       "reason": "the sampler needs review",
+       "found": "The sampler needs review.",
+       "evidence": "R-hat 1.009; 12 divergent draws; holdout: 11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.).",
+       "fix": "Refit with longer sampling."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Clear",
+       "letter": "A",
+       "reason": "its spend varies enough to measure",
+       "found": "Its spend varies enough to measure.",
+       "evidence": "On air every week; spend varies 63% within a region; the data narrowed the starting range by 93%.",
+       "fix": "None needed."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Agree",
+       "letter": "A",
+       "reason": "the models' ranges agree",
+       "found": "The models' ranges agree.",
+       "evidence": "ROI intervals overlap by 57% of the narrower one (at least 50%): hb_fit 1.53\u20131.88 against pymc_fit 1.46\u20131.81 against meridian_fit 1.61\u20131.99.",
+       "fix": "None needed."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on olv."
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "search": {
+     "roi_grade": "C",
+     "curve_grade": "C",
+     "set_by": [
+      "agreement"
+     ],
+     "also_limited_by": [
+      "no experiment backing"
+     ],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 5.3019,
+     "roi_ci": [
+      4.210936761560367,
+      6.415435475770337
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0088827410004522)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0024,
+         "mu_t_plus_tau_g": 1.0025,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.731,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.8454,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 5.183067014457367,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:search",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "C",
+       "reason": "Two models' ROI intervals don't overlap.",
+       "value": {
+        "verdict": "outlier",
+        "outlier": "meridian_fit",
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2998,
+         "pymc_fit": 0.2666,
+         "meridian_fit": 0.4158
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "B",
+       "reason": "the sampler needs review",
+       "found": "The sampler needs review.",
+       "evidence": "R-hat 1.009; 12 divergent draws; holdout: 11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.).",
+       "fix": "Refit with longer sampling."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Clear",
+       "letter": "A",
+       "reason": "its spend varies enough to measure",
+       "found": "Its spend varies enough to measure.",
+       "evidence": "On air every week; spend varies 73% within a region; the data narrowed the starting range by 85%.",
+       "fix": "None needed."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "C",
+       "reason": "one model is the outlier (meridian_fit)",
+       "found": "One model is the outlier (meridian_fit).",
+       "evidence": "Two models' ROI intervals don't overlap: hb_fit 3.01\u20134.05 against pymc_fit 2.76\u20133.62 against meridian_fit 4.21\u20136.42.",
+       "fix": "A geo test settles which is closer."
+      },
+      "test": {
+       "question": "Has a test confirmed it?",
+       "answer": "None",
+       "letter": "B",
+       "reason": "no test on record",
+       "found": "No test on record.",
+       "evidence": "No experiment on the channel.",
+       "fix": "Run a geo test on search."
+      }
+     },
+     "stability": {
+      "roi_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      },
+      "curve_grade": {
+       "holds": 1.0,
+       "resamples": 1000
+      }
+     }
+    },
+    "social": {
+     "roi_grade": "B",
+     "curve_grade": "B",
+     "set_by": [
+      "convergence",
+      "agreement",
+      "no experiment backing"
+     ],
+     "also_limited_by": [],
+     "curve_identifiable": true,
+     "shared_blind_spot": false,
+     "roi": 1.5404,
+     "roi_ci": [
+      1.3470360282219627,
+      1.7339902744424225
+     ],
+     "components": {
+      "convergence": {
+       "level": "B",
+       "reason": "health REVIEW on the repo's standard (raw R-hat 1.0088827410004522)",
+       "value": {
+        "identified_r_hat": {
+         "roi_m": 1.001,
+         "mu_t": 1.0024,
+         "mu_t_plus_tau_g": 1.0025,
+         "method": "split R-hat, max over elements",
+         "note": "Reported beside the raw parameters' R-hat (business D plan point 11C): split R-hat on quantities the data identify, each channel's ROI (roi_m) and each region's baseline level (mu_t + tau_g). A high raw R-hat with these converged means the chains differ only along a direction the fit can't see, such as a level traded between mu_t and tau_g. The health verdict stays on the raw parameters."
+        }
+       }
+      },
+      "identifiability": {
+       "level": "A",
+       "reason": "lower of the data part and the prior part; prior sensitivity not run",
+       "value": {
+        "on_air_share": 1.0,
+        "within_geo_cv": 0.615,
+        "pairs": [],
+        "data_part": "A",
+        "prior_part": {
+         "level": "A",
+         "contraction": 0.9142,
+         "prior_width_from": "the LogNormal prior's sigma",
+         "prior_90": [
+          0.2779349281047075,
+          5.36753227748061
+         ],
+         "posterior_median": 1.5314048965929126,
+         "posterior_draws": 1000,
+         "prior_draws": 1000,
+         "bootstrap": {
+          "resamples": 1000,
+          "seed": "0:meridian_fit:social",
+          "levels": {
+           "A": 1000
+          }
+         }
+        },
+        "notes": []
+       }
+      },
+      "agreement": {
+       "level": "B",
+       "reason": "ROI intervals overlap by 42% of the narrower one (less than 50%).",
+       "value": {
+        "verdict": "inconclusive",
+        "outlier": null,
+        "models": [
+         "hb_fit",
+         "pymc_fit",
+         "meridian_fit"
+        ],
+        "relative_widths": {
+         "hb_fit": 0.2461,
+         "pymc_fit": 0.2302,
+         "meridian_fit": 0.2512
+        }
+       }
+      },
+      "experiment": {
+       "level": null,
+       "reason": "no experiment on the channel"
+      },
+      "kb": {
+       "level": "A",
+       "reason": "no capping entry fires",
+       "value": {
+        "entries": [],
+        "notes": []
+       }
+      }
+     },
+     "questions": {
+      "checks": {
+       "question": "Did the model pass its checks?",
+       "answer": "Review",
+       "letter": "B",
+       "reason": "the sampler needs review",
+       "found": "The sampler needs review.",
+       "evidence": "R-hat 1.009; 12 divergent draws; holdout: 11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.).",
+       "fix": "Refit with longer sampling."
+      },
+      "data": {
+       "question": "Can the data separate this channel?",
+       "answer": "Clear",
+       "letter": "A",
+       "reason": "its spend varies enough to measure",
+       "found": "Its spend varies enough to measure.",
+       "evidence": "On air every week; spend varies 62% within a region; the data narrowed the starting range by 91%.",
+       "fix": "None needed."
+      },
+      "agreement": {
+       "question": "Do the models agree?",
+       "answer": "Mixed",
+       "letter": "B",
+       "reason": "ranges overlap 42%",
+       "found": "Ranges overlap 42%.",
+       "evidence": "ROI intervals overlap by 42% of the narrower one (less than 50%): hb_fit 1.27\u20131.63 against pymc_fit 1.48\u20131.86 against meridian_fit 1.35\u20131.73.",
        "fix": "A geo test settles which is closer."
       },
       "test": {
@@ -1248,19 +1888,28 @@
    "curve_grade": "B",
    "models": [
     "hb_fit",
-    "pymc_fit"
+    "pymc_fit",
+    "meridian_fit"
    ],
    "set_by": {
     "hb_fit": [
+     "agreement",
      "no experiment backing"
     ],
     "pymc_fit": [
+     "agreement",
+     "no experiment backing"
+    ],
+    "meridian_fit": [
+     "convergence",
+     "agreement",
      "no experiment backing"
     ]
    },
    "also_limited_by": {
     "hb_fit": [],
-    "pymc_fit": []
+    "pymc_fit": [],
+    "meridian_fit": []
    },
    "stability": {
     "roi_grade": {
@@ -1273,21 +1922,23 @@
     }
    },
    "raise_grade": {
-    "action": "Run a geo test on tv.",
-    "also_needed": []
+    "action": "Refit with longer sampling.",
+    "also_needed": [
+     "A geo test settles which is closer.",
+     "Run a geo test on tv."
+    ]
    },
    "questions": {
     "checks": {
      "question": "Did the model pass its checks?",
-     "answer": "Passed",
-     "letter": "A",
-     "reason": "the sampler settled",
-     "found": "The sampler settled.",
-     "evidence": "hb_fit: R-hat 1.009; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; pymc_fit: R-hat 1.007; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome.",
-     "fix": "None needed.",
+     "answer": "Review",
+     "letter": "B",
+     "reason": "the sampler needs review",
+     "found": "The sampler needs review.",
+     "evidence": "hb_fit: R-hat 1.009; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; pymc_fit: R-hat 1.007; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; meridian_fit: R-hat 1.009; 12 divergent draws; holdout: 11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.).",
+     "fix": "Refit with longer sampling.",
      "models": [
-      "hb_fit",
-      "pymc_fit"
+      "meridian_fit"
      ]
     },
     "data": {
@@ -1300,20 +1951,22 @@
      "fix": "None needed.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
      ]
     },
     "agreement": {
      "question": "Do the models agree?",
-     "answer": "Agree",
-     "letter": "A",
-     "reason": "the models' ranges agree",
-     "found": "The models' ranges agree.",
-     "evidence": "ROI intervals overlap by 78% of the narrower one (at least 50%): hb_fit 2.55\u20132.73 against pymc_fit 2.59\u20132.77.",
-     "fix": "None needed.",
+     "answer": "Mixed",
+     "letter": "B",
+     "reason": "ranges overlap 5%",
+     "found": "Ranges overlap 5%.",
+     "evidence": "ROI intervals overlap by 5% of the narrower one (less than 50%): hb_fit 2.55\u20132.73 against pymc_fit 2.59\u20132.77 against meridian_fit 2.72\u20132.93.",
+     "fix": "A geo test settles which is closer.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
      ]
     },
     "test": {
@@ -1326,12 +1979,13 @@
      "fix": "Run a geo test on tv.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
      ]
     }
    },
    "grade_words": "Likely",
-   "next_step": "Run a geo test on tv.",
+   "next_step": "Refit with longer sampling.",
    "buying": {
     "action": "Act, in steps.",
     "limit_pct": 15,
@@ -1343,7 +1997,8 @@
    "curve_grade": "B",
    "models": [
     "hb_fit",
-    "pymc_fit"
+    "pymc_fit",
+    "meridian_fit"
    ],
    "set_by": {
     "hb_fit": [
@@ -1351,11 +2006,16 @@
     ],
     "pymc_fit": [
      "no experiment backing"
+    ],
+    "meridian_fit": [
+     "convergence",
+     "no experiment backing"
     ]
    },
    "also_limited_by": {
     "hb_fit": [],
-    "pymc_fit": []
+    "pymc_fit": [],
+    "meridian_fit": []
    },
    "stability": {
     "roi_grade": {
@@ -1368,21 +2028,22 @@
     }
    },
    "raise_grade": {
-    "action": "Run a geo test on olv.",
-    "also_needed": []
+    "action": "Refit with longer sampling.",
+    "also_needed": [
+     "Run a geo test on olv."
+    ]
    },
    "questions": {
     "checks": {
      "question": "Did the model pass its checks?",
-     "answer": "Passed",
-     "letter": "A",
-     "reason": "the sampler settled",
-     "found": "The sampler settled.",
-     "evidence": "hb_fit: R-hat 1.009; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; pymc_fit: R-hat 1.007; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome.",
-     "fix": "None needed.",
+     "answer": "Review",
+     "letter": "B",
+     "reason": "the sampler needs review",
+     "found": "The sampler needs review.",
+     "evidence": "hb_fit: R-hat 1.009; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; pymc_fit: R-hat 1.007; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; meridian_fit: R-hat 1.009; 12 divergent draws; holdout: 11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.).",
+     "fix": "Refit with longer sampling.",
      "models": [
-      "hb_fit",
-      "pymc_fit"
+      "meridian_fit"
      ]
     },
     "data": {
@@ -1391,11 +2052,12 @@
      "letter": "A",
      "reason": "its spend varies enough to measure",
      "found": "Its spend varies enough to measure.",
-     "evidence": "On air every week; spend varies 63% within a region; the data narrowed the starting range by 94%.",
+     "evidence": "hb_fit: On air every week; spend varies 63% within a region; the data narrowed the starting range by 94%; pymc_fit: On air every week; spend varies 63% within a region; the data narrowed the starting range by 94%; meridian_fit: On air every week; spend varies 63% within a region; the data narrowed the starting range by 93%.",
      "fix": "None needed.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
      ]
     },
     "agreement": {
@@ -1404,11 +2066,12 @@
      "letter": "A",
      "reason": "the models' ranges agree",
      "found": "The models' ranges agree.",
-     "evidence": "ROI intervals overlap by 82% of the narrower one (at least 50%): hb_fit 1.53\u20131.88 against pymc_fit 1.46\u20131.81.",
+     "evidence": "ROI intervals overlap by 57% of the narrower one (at least 50%): hb_fit 1.53\u20131.88 against pymc_fit 1.46\u20131.81 against meridian_fit 1.61\u20131.99.",
      "fix": "None needed.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
      ]
     },
     "test": {
@@ -1421,12 +2084,13 @@
      "fix": "Run a geo test on olv.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
      ]
     }
    },
    "grade_words": "Likely",
-   "next_step": "Run a geo test on olv.",
+   "next_step": "Refit with longer sampling.",
    "buying": {
     "action": "Act, in steps.",
     "limit_pct": 15,
@@ -1434,120 +2098,34 @@
    }
   },
   "search": {
-   "roi_grade": "B",
-   "curve_grade": "B",
+   "roi_grade": "C",
+   "curve_grade": "C",
    "models": [
     "hb_fit",
-    "pymc_fit"
+    "pymc_fit",
+    "meridian_fit"
    ],
    "set_by": {
+    "hb_fit": [
+     "agreement"
+    ],
+    "pymc_fit": [
+     "agreement"
+    ],
+    "meridian_fit": [
+     "agreement"
+    ]
+   },
+   "also_limited_by": {
     "hb_fit": [
      "no experiment backing"
     ],
     "pymc_fit": [
      "no experiment backing"
-    ]
-   },
-   "also_limited_by": {
-    "hb_fit": [],
-    "pymc_fit": []
-   },
-   "stability": {
-    "roi_grade": {
-     "holds": 1.0,
-     "resamples": 1000
-    },
-    "curve_grade": {
-     "holds": 1.0,
-     "resamples": 1000
-    }
-   },
-   "raise_grade": {
-    "action": "Run a geo test on search.",
-    "also_needed": []
-   },
-   "questions": {
-    "checks": {
-     "question": "Did the model pass its checks?",
-     "answer": "Passed",
-     "letter": "A",
-     "reason": "the sampler settled",
-     "found": "The sampler settled.",
-     "evidence": "hb_fit: R-hat 1.009; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; pymc_fit: R-hat 1.007; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome.",
-     "fix": "None needed.",
-     "models": [
-      "hb_fit",
-      "pymc_fit"
-     ]
-    },
-    "data": {
-     "question": "Can the data separate this channel?",
-     "answer": "Clear",
-     "letter": "A",
-     "reason": "its spend varies enough to measure",
-     "found": "Its spend varies enough to measure.",
-     "evidence": "hb_fit: On air every week; spend varies 73% within a region; the data narrowed the starting range by 90%; pymc_fit: On air every week; spend varies 73% within a region; the data narrowed the starting range by 91%.",
-     "fix": "None needed.",
-     "models": [
-      "hb_fit",
-      "pymc_fit"
-     ]
-    },
-    "agreement": {
-     "question": "Do the models agree?",
-     "answer": "Agree",
-     "letter": "A",
-     "reason": "the models' ranges agree",
-     "found": "The models' ranges agree.",
-     "evidence": "ROI intervals overlap by 71% of the narrower one (at least 50%): hb_fit 3.01\u20134.05 against pymc_fit 2.76\u20133.62.",
-     "fix": "None needed.",
-     "models": [
-      "hb_fit",
-      "pymc_fit"
-     ]
-    },
-    "test": {
-     "question": "Has a test confirmed it?",
-     "answer": "None",
-     "letter": "B",
-     "reason": "no test on record",
-     "found": "No test on record.",
-     "evidence": "No experiment on the channel.",
-     "fix": "Run a geo test on search.",
-     "models": [
-      "hb_fit",
-      "pymc_fit"
-     ]
-    }
-   },
-   "grade_words": "Likely",
-   "next_step": "Run a geo test on search.",
-   "buying": {
-    "action": "Act, in steps.",
-    "limit_pct": 15,
-    "text": "Act, in steps. Up to 15% of the channel's current spend per quarter (default)."
-   }
-  },
-  "social": {
-   "roi_grade": "B",
-   "curve_grade": "B",
-   "models": [
-    "hb_fit",
-    "pymc_fit"
-   ],
-   "set_by": {
-    "hb_fit": [
-     "agreement",
-     "no experiment backing"
     ],
-    "pymc_fit": [
-     "agreement",
+    "meridian_fit": [
      "no experiment backing"
     ]
-   },
-   "also_limited_by": {
-    "hb_fit": [],
-    "pymc_fit": []
    },
    "stability": {
     "roi_grade": {
@@ -1561,22 +2139,19 @@
    },
    "raise_grade": {
     "action": "A geo test settles which is closer.",
-    "also_needed": [
-     "Run a geo test on social."
-    ]
+    "also_needed": []
    },
    "questions": {
     "checks": {
      "question": "Did the model pass its checks?",
-     "answer": "Passed",
-     "letter": "A",
-     "reason": "the sampler settled",
-     "found": "The sampler settled.",
-     "evidence": "hb_fit: R-hat 1.009; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; pymc_fit: R-hat 1.007; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome.",
-     "fix": "None needed.",
+     "answer": "Review",
+     "letter": "B",
+     "reason": "the sampler needs review",
+     "found": "The sampler needs review.",
+     "evidence": "hb_fit: R-hat 1.009; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; pymc_fit: R-hat 1.007; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; meridian_fit: R-hat 1.009; 12 divergent draws; holdout: 11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.).",
+     "fix": "Refit with longer sampling.",
      "models": [
-      "hb_fit",
-      "pymc_fit"
+      "meridian_fit"
      ]
     },
     "data": {
@@ -1585,11 +2160,121 @@
      "letter": "A",
      "reason": "its spend varies enough to measure",
      "found": "Its spend varies enough to measure.",
-     "evidence": "hb_fit: On air every week; spend varies 62% within a region; the data narrowed the starting range by 92%; pymc_fit: On air every week; spend varies 62% within a region; the data narrowed the starting range by 93%.",
+     "evidence": "hb_fit: On air every week; spend varies 73% within a region; the data narrowed the starting range by 90%; pymc_fit: On air every week; spend varies 73% within a region; the data narrowed the starting range by 91%; meridian_fit: On air every week; spend varies 73% within a region; the data narrowed the starting range by 85%.",
      "fix": "None needed.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
+     ]
+    },
+    "agreement": {
+     "question": "Do the models agree?",
+     "answer": "Mixed",
+     "letter": "C",
+     "reason": "one model is the outlier (meridian_fit)",
+     "found": "One model is the outlier (meridian_fit).",
+     "evidence": "Two models' ROI intervals don't overlap: hb_fit 3.01\u20134.05 against pymc_fit 2.76\u20133.62 against meridian_fit 4.21\u20136.42.",
+     "fix": "A geo test settles which is closer.",
+     "models": [
+      "hb_fit",
+      "pymc_fit",
+      "meridian_fit"
+     ]
+    },
+    "test": {
+     "question": "Has a test confirmed it?",
+     "answer": "None",
+     "letter": "B",
+     "reason": "no test on record",
+     "found": "No test on record.",
+     "evidence": "No experiment on the channel.",
+     "fix": "Run a geo test on search.",
+     "models": [
+      "hb_fit",
+      "pymc_fit",
+      "meridian_fit"
+     ]
+    }
+   },
+   "grade_words": "Unclear",
+   "next_step": "A geo test settles which is closer.",
+   "buying": {
+    "action": "Hold spend; run the fix before moving it.",
+    "limit_pct": 5,
+    "text": "Hold spend; run the fix before moving it. Up to 5% of the channel's current spend per quarter (default)."
+   }
+  },
+  "social": {
+   "roi_grade": "B",
+   "curve_grade": "B",
+   "models": [
+    "hb_fit",
+    "pymc_fit",
+    "meridian_fit"
+   ],
+   "set_by": {
+    "hb_fit": [
+     "agreement",
+     "no experiment backing"
+    ],
+    "pymc_fit": [
+     "agreement",
+     "no experiment backing"
+    ],
+    "meridian_fit": [
+     "convergence",
+     "agreement",
+     "no experiment backing"
+    ]
+   },
+   "also_limited_by": {
+    "hb_fit": [],
+    "pymc_fit": [],
+    "meridian_fit": []
+   },
+   "stability": {
+    "roi_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    },
+    "curve_grade": {
+     "holds": 1.0,
+     "resamples": 1000
+    }
+   },
+   "raise_grade": {
+    "action": "Refit with longer sampling.",
+    "also_needed": [
+     "A geo test settles which is closer.",
+     "Run a geo test on social."
+    ]
+   },
+   "questions": {
+    "checks": {
+     "question": "Did the model pass its checks?",
+     "answer": "Review",
+     "letter": "B",
+     "reason": "the sampler needs review",
+     "found": "The sampler needs review.",
+     "evidence": "hb_fit: R-hat 1.009; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.013 against in-sample 0.009 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; pymc_fit: R-hat 1.007; no divergent draws; holdout: 10 of 12 weeks covered; holdout WMAPE 0.014 against in-sample 0.008 (limit 1.5x, or 5%); the priors put media at 4% to 25% of the outcome; meridian_fit: R-hat 1.009; 12 divergent draws; holdout: 11 of 12 weeks covered; holdout WMAPE 0.012 against in-sample 0.008 (limit 1.5x, or 5%) (labelled holdout: Not a clean holdout. Train-only KPI scaling applied: no held-out revenue in the KPI scaling. Meridian's total-KPI prior inputs still use every week.).",
+     "fix": "Refit with longer sampling.",
+     "models": [
+      "meridian_fit"
+     ]
+    },
+    "data": {
+     "question": "Can the data separate this channel?",
+     "answer": "Clear",
+     "letter": "A",
+     "reason": "its spend varies enough to measure",
+     "found": "Its spend varies enough to measure.",
+     "evidence": "hb_fit: On air every week; spend varies 62% within a region; the data narrowed the starting range by 92%; pymc_fit: On air every week; spend varies 62% within a region; the data narrowed the starting range by 93%; meridian_fit: On air every week; spend varies 62% within a region; the data narrowed the starting range by 91%.",
+     "fix": "None needed.",
+     "models": [
+      "hb_fit",
+      "pymc_fit",
+      "meridian_fit"
      ]
     },
     "agreement": {
@@ -1598,11 +2283,12 @@
      "letter": "B",
      "reason": "ranges overlap 42%",
      "found": "Ranges overlap 42%.",
-     "evidence": "ROI intervals overlap by 42% of the narrower one (less than 50%): hb_fit 1.27\u20131.63 against pymc_fit 1.48\u20131.86.",
+     "evidence": "ROI intervals overlap by 42% of the narrower one (less than 50%): hb_fit 1.27\u20131.63 against pymc_fit 1.48\u20131.86 against meridian_fit 1.35\u20131.73.",
      "fix": "A geo test settles which is closer.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
      ]
     },
     "test": {
@@ -1615,12 +2301,13 @@
      "fix": "Run a geo test on social.",
      "models": [
       "hb_fit",
-      "pymc_fit"
+      "pymc_fit",
+      "meridian_fit"
      ]
     }
    },
    "grade_words": "Likely",
-   "next_step": "A geo test settles which is closer.",
+   "next_step": "Refit with longer sampling.",
    "buying": {
     "action": "Act, in steps.",
     "limit_pct": 15,
@@ -1633,22 +2320,26 @@
    "channel": "tv",
    "spend_share": 0.4536,
    "roi_grade": "B",
-   "action": "Run a geo test on tv.",
-   "also_needed": []
+   "action": "Refit with longer sampling.",
+   "also_needed": [
+    "A geo test settles which is closer.",
+    "Run a geo test on tv."
+   ]
   },
   {
    "channel": "search",
    "spend_share": 0.1947,
-   "roi_grade": "B",
-   "action": "Run a geo test on search.",
+   "roi_grade": "C",
+   "action": "A geo test settles which is closer.",
    "also_needed": []
   },
   {
    "channel": "social",
    "spend_share": 0.184,
    "roi_grade": "B",
-   "action": "A geo test settles which is closer.",
+   "action": "Refit with longer sampling.",
    "also_needed": [
+    "A geo test settles which is closer.",
     "Run a geo test on social."
    ]
   },
@@ -1656,9 +2347,12 @@
    "channel": "olv",
    "spend_share": 0.1678,
    "roi_grade": "B",
-   "action": "Run a geo test on olv.",
-   "also_needed": []
+   "action": "Refit with longer sampling.",
+   "also_needed": [
+    "Run a geo test on olv."
+   ]
   }
  ],
- "flagged_pairs": []
+ "flagged_pairs": [],
+ "graded_at": "2026-12-24T00:57:42Z"
 }

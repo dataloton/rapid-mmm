@@ -16,6 +16,17 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **`target_accept` in a Meridian fit config is passed in a form
+  Meridian's JAX backend can take.** The fit stopped with "Non-hashable
+  static arguments are not supported": Meridian 2.2.2 compiles its sampler
+  with that setting as a static argument, and a plain dictionary can't be
+  one. Checked with a stand-in for the sampler; no real fit has used it
+  yet.
+- **The slide on whether the engines agree on the budget says what they
+  agree on:** "The engines agree on which way to move four channels'
+  budget", not "agree on four channels", which read as agreement on their
+  returns. Channels moved the same way by different amounts are in the
+  count.
 - **The report's decision says which way to move each channel.** "Act on
   TV, paid search, paid social and online video" now reads "Add to paid
   search; cut paid social and online video; hold TV (it pays back on
@@ -40,7 +51,7 @@ have the details. All data in the repo is synthetic.
 - **Smaller wording fixes:** the data check counts in the singular and
   plural ("1 finding", "4 findings"), never "finding(s)"; its readiness
   finding no longer names another sample business; `rapid-mmm sample`'s
-  help no longer says "four engines" (the sample has two models); and its
+  help no longer says "four engines"; and its
   progress line says grading takes under a minute, not "about 15 seconds"
   (17 to 19 seconds on my laptop).
 - **An export's `.before` copies never ship.** The wheel listed five sample
@@ -155,6 +166,14 @@ have the details. All data in the repo is synthetic.
 
 ### Changed
 
+- **The default sample, business F, has a third model: Google Meridian,**
+  fitted on the same weekly data. It is "Usable with caution" (12 of 4,000
+  draws diverged). It puts search's return above the other two models'
+  ranges, so search is now graded C in every model, with a geo test as its
+  next step and a 5% buying limit (it was B and 15%). TV, online video and
+  social stay B; their first step is now a longer Meridian fit. The data is
+  simulated: Meridian's ranges for search and TV sit above the true
+  returns ([business F](docs/datasets/business_f.md#meridian-2026-12-23)).
 - **Clearer descriptions for four tools:** `list_channels`, `get_channel_contribution`, `get_experiment` and `recommend_next_measurement` say what they return, when to use them rather than a neighbouring tool, and their main fields; `list_channels`' output schema describes its list of names instead of a bare "result" (the answers are unchanged). [The response pages](docs/tool_responses.md) now also show a test with a result, and correct four meanings: a contribution's outcome leaves synergy out, a test's spend is weekly, and the ranking's disagreement and uncertainty are a gap between models and a standard deviation.
 - **Tests don't depend on the order they run in:** the server's cached models are emptied around every test, `scripts/` is on the path for all of them, and a test that starts the server has time limits and shows the server's own error text when it fails. No product code changed.
 - **Plans and notes:** [the 0.12.1 plan](docs/fitting_plans/v0.12.1_plan.md)'s next lists gain, for 0.12.2, a prior predictive check for hb and PyMC-Marketing (a note only), keyed fingerprints per week, `graded_at` in grades.json and yearly seasonality terms for Meridian; and for 0.13, rolling holdouts labelled by how much spend changed, recovery on the user's own data, "what changed since the last fit" and reports in French. [The 0.12.1 release notes](docs/release/v0.12.1.md) are now the ones published with 0.12.1.post1.

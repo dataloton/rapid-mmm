@@ -422,7 +422,8 @@ def test_a_channel_whose_return_moves_with_a_prior_is_capped_at_c_and_its_answer
         assert after["models"]["hb_fit"]["channels"][ch]["components"]["identifiability"]["value"][
             "prior_sensitivity"]["status"] == "passed"
     assert after["not_assessed"]["prior_sensitivity"] == (
-        "hb_fit: the refit loosening the saturation prior didn't run; pymc_fit: not run")
+        "hb_fit: the refit loosening the saturation prior didn't run; pymc_fit: not run; "
+        "meridian_fit: not run")
 
 
 def test_refits_that_fail_to_converge_leave_every_channel_uncapped_and_say_not_assessed(business_f_copy):
@@ -448,7 +449,9 @@ def test_business_f_s_six_refits_are_judged_as_recorded_and_move_no_grade():
     REVIEW after their rerun (not assessed), hb's saturation refit passed on
     its rerun, PyMC-Marketing's three passed; no channel moved more than 7%
     of its range, so online video isn't flagged and the acceptance check
-    failed (2026-12-21). Every grade equals the one before the refits."""
+    failed (2026-12-21). Every grade equals the one before the refits, in
+    the two models' own grades (grades.json has had Meridian in it since
+    2026-12-23, which moved search to C)."""
     hb, pymc = ps.read(F / "hb_fit"), ps.read(F / "pymc_fit")
     assert [hb["refits"][p]["assessed"] for p in ps.PRIORS] == [False, False, True]
     assert [r["status"] for r in hb["refits"]["roi"]["runs"]] == ["REVIEW", "REVIEW"]
@@ -459,7 +462,7 @@ def test_business_f_s_six_refits_are_judged_as_recorded_and_move_no_grade():
     assert len(shares) == 16 and max(shares) < 0.08
     for s in (hb, pymc):
         assert {ps.channel_verdict(s, ch)["status"] for ch in CHANNELS} == {"passed"}
-    g = json.loads((F / "grades.json").read_text(encoding="utf-8"))
+    g = json.loads((F / "grades_2026-12-19" / "grades.json").read_text(encoding="utf-8"))
     before = json.loads((ROOT / "tests/fixtures/grades_before_questions.json").read_text(encoding="utf-8"))
     assert {m: {c: [u["roi_grade"], u["curve_grade"]] for c, u in v["channels"].items()}
             for m, v in g["models"].items()} == before["business_f"]["models"]

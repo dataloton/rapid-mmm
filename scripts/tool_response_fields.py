@@ -105,6 +105,8 @@ keep working; read each tool's own table.
 MAPS: dict[str, str] = {
     "get_run_history:models": "model_name",
     "design_experiment:reliability.separation": "model pair",
+    "compare_models:channels[].pairwise": "model pair",
+    "compare_models:curves_only.channels[].pairwise": "model pair",
     "analyze_experiment:methods": "method",
     "design_experiment:aa_period.ranges": "group",
     "get_experiment:design.aa_period.ranges": "group",
@@ -134,10 +136,12 @@ TYPES: dict[str, list[str]] = {
     "optimize_budget:optimizer.max_change.given": ["number"],
     "compare_models:optimizer.max_change.given": ["number"],
     "compare_models:curves_only.optimizer.max_change.given": ["number"],
-    # Null when the channels' grade limits differ, or with no grades file.
-    **{f"{t}:{p}optimizer.max_change.{f}": ["null"]
+    # Null when the channels' grade limits differ (as on the sample: search is
+    # C, the others B), or with no grades file.
+    **{f"{t}:{p}optimizer.max_change.{f}": types
        for t, p in (("optimize_budget", ""), ("compare_models", ""), ("compare_models", "curves_only."))
-       for f in ("share", "by_channel{channel}.grade", "grades_file")},
+       for f, types in (("share", ["number"]), ("by_channel{channel}.grade", ["null"]),
+                        ("grades_file", ["null"]))},
     "design_experiment:channels": ["array"],
     "design_experiment:creatives": ["object"],
     "design_experiment:matching.quads": ["array"],
@@ -155,11 +159,13 @@ OPTIONAL: dict[str, list[str]] = {
                          "max_r_hat", "max_r_hat_parameter", "fit"],
     # The grade limits' fields are there only when no max_change_pct is given.
     "optimize_budget": [f"optimizer.max_change.{f}" for f in ("by_channel", "limits", "limits_from", "grades_file")],
-    "compare_models": ["fit", "fit.test", "fit.train", "fit.holdout_window",
+    "compare_models": ["fit", "fit.test", "fit.train", "fit.holdout_window", "fit.caveats",
+                       # With three or more models; outlier only when one stands apart.
+                       *[f"{p}channels[].{f}" for p in ("", "curves_only.") for f in ("pairwise", "outlier")],
                        *[f"{p}optimizer.max_change.{f}" for p in ("", "curves_only.")
                          for f in ("by_channel", "limits", "limits_from", "grades_file")]],
     "design_experiment": ["spend.carryover", "spend.extrapolation_after_change", "spend.scaling"],
-    "recommend_next_measurement": ["candidates[].extrapolation_after_change"],
+    "recommend_next_measurement": ["candidates[].extrapolation_after_change", "candidates[].split_note"],
     "grade_models": ["not_graded_yet"],
     # A 2x2 test names its groups and channels differently; analyze_experiment
     # writes no percentage, and a hand-registered lift may have no interval.
@@ -305,6 +311,8 @@ _CHANNELS_COMPARE = {
     "channels[].contribution_overlap": "How much the models' share-of-outcome intervals overlap, as a share of the narrower one.",
     "channels[].verdict": "Whether the models agree on this channel: agree, inconclusive or disagree.",
     "channels[].reason": "Why the verdict is what it is, in words.",
+    "channels[].pairwise": "Per pair of models, their own verdict: agree, inconclusive or disagree (with three or more models).",
+    "channels[].outlier": "The one model that disagrees with every other, when the others all agree with each other.",
     "ranking": "Whether the models rank the channels by ROI in the same order.",
     "ranking.same_order": "True when every model ranks the channels in the same order.",
     "ranking.by_roi": "Per model, its channels from highest ROI to lowest.",
@@ -515,6 +523,7 @@ FIELDS: dict[str, dict[str, str]] = {
         "fit.holdout_window.dates": "Each held-out stretch as a first and last date.",
         "fit.test": "Per model, fit on the held-out weeks.",
         "fit.train": "Per model, fit on the training weeks.",
+        "fit.caveats": "Per model, what limits its holdout figures, in words (only the models with something to say).",
         "summary": "The comparison in one paragraph.",
         "curves_only": "The secondary view: the same comparison on response curves alone, synergy left out (when asked).",
         "curves_only.label": "What this view is, in words.",
@@ -761,6 +770,7 @@ FIELDS: dict[str, dict[str, str]] = {
         "candidates[].reduction": "How much the test is expected to cut the objective.",
         "candidates[].reduction_per_1000_cost": "The reduction per 1,000 of cost.",
         "candidates[].model_roi": "Per model, the ROI of the spend change the test makes.",
+        "candidates[].split_note": "Says the models split widely on this channel's return, or on its direction, in words.",
         "candidates[].extrapolation_after_change": "Per model, whether the spend after the change is outside the range it saw.",
         "candidates[].extrapolation_after_change{model}.note": "The extrapolation in words.",
         "candidates[].other_tests": "Other registered tests in the weeks the design leans on.",

@@ -260,6 +260,29 @@ the default folder as business C's data. They now name business C
 (`models.BUSINESS_C_DIR`), so a later change of default moves only the
 tests about the default.
 
+## A third model regrades the first two
+
+*2026-12-23, v0.12.2.* Grades compare the models, so Meridian joining
+business F moved search from B to C in hb and PyMC-Marketing as well,
+though neither fit changed. Two things follow. `report_2026-12-19.json`
+named the shared `grades.json`, which now grades three models, so the
+report refused it; it has its own grades now
+(`data/business_f/grades_2026-12-19/`), graded again from the same two
+exports and equal to the old ones except for `graded_at`. And tests of
+rules approved on the pair (the four questions, prior sensitivity, the
+report's wording) read that pair, while `tests/test_business_f.py`,
+`test_default_sample.py` and `test_grades_questions.py` hold the grades of
+all three. Changing the expectations to whatever the new grades say would
+have lost the check that the rules leave the old grades alone.
+
+Meridian's export also brought a derivation note (its file is
+`weekly.csv` plus a `population` column), which named the source from the
+repository's root, `data/business_f/weekly.csv`. That is found in the
+repository and in the installed package, but not in a copy of the sample
+folder elsewhere, so grading the copy stopped ("meridian_fit was fitted on
+meridian_weekly.csv"). `test_grading_registry.py` grades such a copy and
+caught it. The note now says `../weekly.csv`.
+
 ## A model's name is part of its grading seed
 
 CI found four more tests that assumed business C after the switch: a

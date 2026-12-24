@@ -890,6 +890,17 @@ def scenarios_by_channel(f: Facts) -> Slide:
                  footnotes=notes + _robyn_note(f) + _no_range_note(f) + _footnotes_for(f))
 
 
+def allocation_agreement(agree: int, same_direction: int, disagree: int) -> str:
+    """A7b's headline, said of which way the budget moves, so it never reads
+    as agreement on returns (a slide earlier can say one model sits apart on
+    them). A channel moved the same way by different amounts agrees on the
+    direction, so it is in the count."""
+    if not agree + same_direction:
+        return t("a7b.disagree_way", n=disagree)
+    return t("a7b.agree_way", n=agree + same_direction, differ=same_direction, disagree=disagree,
+             amounts="same" if not same_direction else "some" if agree else "all")
+
+
 def engine_agreement(f: Facts) -> Slide | None:
     from .scenarios import SIZE_FACTOR
     sc = _scen(f)
@@ -921,13 +932,6 @@ def engine_agreement(f: Facts) -> Slide | None:
         cells.append({"t": " / ".join(str(row["rank"][k]) for k in live)})
         rows.append({"cells": cells})
     dis = [c for c in f.channels if a["channels"][c]["verdict"] == "disagree"]
-    parts = []
-    if counts["agree"]:
-        parts.append(t("a7b.agree_on", n=counts["agree"]))
-    if counts["same direction"]:
-        parts.append(t("a7b.same_on", n=counts["same direction"]))
-    if counts["disagree"]:
-        parts.append(t("a7b.disagree_on", n=counts["disagree"], first=not parts))
     split = {"split": bool(dis)}
     if dis:
         big = max(dis, key=lambda c: max(a["channels"][c]["change"].values()) - min(a["channels"][c]["change"].values()))
@@ -937,7 +941,8 @@ def engine_agreement(f: Facts) -> Slide | None:
                   "tag": f" {rules.grade_tag('D')}" if f.grade[big] == "D" else "",   # beside the channel it is said of
                   "a": _ename(models[kmax]), "a_adds": bool(ch[kmax] >= 0), "a_amount": fmt.compact(abs(ch[kmax])),
                   "b": _ename(models[kmin]), "b_adds": bool(ch[kmin] >= 0), "b_amount": fmt.compact(abs(ch[kmin]))}
-    head = t("a7b.headline", parts=join(parts), **split)
+    head = t("a7b.headline", parts=allocation_agreement(counts["agree"], counts["same direction"],
+                                                        counts["disagree"]), **split)
     side = [[t("a7b.scored"), t("a7b.scored_text", yearly=_yearly(f))]]
     for k in live:
         scores = []
@@ -1564,7 +1569,7 @@ def health(f: Facts) -> Slide:
     n_unknown = len(inp.left_out_health) - n_out
     n_pass = sum(m.status == "PASS" for m in f.models)
     lead = t("a17.lead_all" if n_pass == n_ok else "a17.lead_none" if n_pass == 0 else "a17.lead_some",
-             n=n_ok, passed=n_pass)
+             n=n_ok, passed=n_pass, rest=n_ok - n_pass)
     if n_unknown:
         gone = ([t("a17.fail", n=n_out)] if n_out else []) + [t("a17.unknown", n=n_unknown)]
         head = t("a17.headline_gone", lead=lead, gone=join(gone), n=n_out + n_unknown)

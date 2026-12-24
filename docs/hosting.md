@@ -12,7 +12,8 @@ finished files:
 
 - `/` the dashboard ([dashboard.md](dashboard.md)), from business F's
   report run (`report_2026-12-19.json`, the two models the default sample
-  loads, with their grades), with links to the report;
+  loads in the pinned 0.12.1.post1, with their grades), with links to the
+  report;
 - `/report/report.html` and `/report/report.pdf`, the client report, and
   `/report/report.json`, the slide model the report writes beside them.
 
@@ -152,7 +153,10 @@ the project is a cheap safety net.
 ## Update or remove it
 
 To publish a new release, change `VERSION` in `deploy/demo/Dockerfile` and
-run the same `gcloud run deploy` command again.
+run the same `gcloud run deploy` command again. If that release ships
+another report run for business F, change the run's file name there in the
+same commit: 0.12.2 ships `report_2026-12-23.json`, not
+`report_2026-12-19.json`.
 
 To remove everything:
 

@@ -463,7 +463,7 @@ def test_every_committed_raised_status_says_so_in_its_summary():
         found += 1
         assert h["summary"].startswith(f"{h['status']} on the shared convergence standard"), p
         assert h["engine_summary"] in h["summary"], p
-    assert found == 4
+    assert found == 5                    # business F's Meridian fit is the fifth (v0.12.2)
 
 
 def test_meridian_exporter_status_follows_the_standard(monkeypatch):

@@ -324,6 +324,36 @@ def test_direction_and_verdicts():
     assert S.verdict({"x": 10, "y": 100}, 1000) == "disagree"       # hold vs up
 
 
+@pytest.mark.parametrize("agree, same_direction, disagree, said", [
+    (4, 0, 0, "agree on which way to move four channels' budget"),
+    (1, 0, 0, "agree on which way to move one channel's budget"),
+    (3, 0, 1, "agree on which way to move three channels' budget and disagree on one"),
+    (1, 1, 5, "agree on which way to move two channels' budget, one of them by different amounts, "
+              "and disagree on five"),
+    (3, 2, 0, "agree on which way to move five channels' budget, two of them by different amounts"),
+    (0, 2, 0, "agree on which way to move two channels' budget, but by different amounts"),
+    (0, 1, 3, "agree on which way to move one channel's budget, but by different amounts, and disagree on three"),
+    (0, 0, 1, "disagree on which way to move one channel's budget"),
+    (0, 0, 4, "disagree on which way to move four channels' budget"),
+])
+def test_the_agreement_headline_says_it_is_about_the_budgets_direction(agree, same_direction, disagree, said):
+    """A7b said "The engines agree on four channels" of business F while
+    slide 11 says Meridian sits apart on paid search's return: a client
+    reads a contradiction."""
+    from rapid_mmm.report import appendix
+    assert appendix.allocation_agreement(agree, same_direction, disagree) == said
+
+
+def test_business_fs_two_agreement_headlines_dont_contradict():
+    from rapid_mmm.report import build_report
+    heads = {s.kicker.split(" · ")[0]: s.headline
+             for s in build_report(ROOT / "data" / "business_f" / "report_2026-12-23.json").slides}
+    assert heads["A7b"] == "The engines agree on which way to move four channels' budget."
+    assert [h for h in heads.values() if "sits apart from the other models on paid search" in h], heads
+    assert heads["A17"] == ("Two of three models pass the shared health standard and the other is "
+                            "usable with caution.")
+
+
 def test_agreement_on_business_e(e_scen):
     a = e_scen.agreement
     assert a and set(a["engines"]) == {"hb_fit", "pymc_likelihood", "meridian_fit"}

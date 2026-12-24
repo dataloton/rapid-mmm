@@ -579,6 +579,20 @@ Fourier terms: with 4 knots (51.7 weeks) R² is at most 0.12, while with 9
 knots (19.4 weeks) it is still 0.89–0.91 on the first pair. Proposed for
 both plans (business D point 11A, business E point 8), not built.
 
+## A static argument must be hashable
+
+*2026-12-23, v0.12.2.* A Meridian fit with `target_accept` set stopped on
+Colab with "Non-hashable static arguments are not supported … {'target_accept_prob':
+0.95}". Meridian 2.2.2 takes the target only through
+`sample_posterior(dual_averaging_kwargs=…)`, and its JAX backend compiles
+the sampler with that argument static: JAX uses the value as a cache key,
+so it must be hashable, and a dict isn't. `meridian_export` now passes a
+dict that has a hash (`_HashableKwargs`). TensorFlow Probability copies it
+with `dict(…)`, so nothing after that sees a difference. My earlier test's
+stand-in only recorded the argument, so it passed; the stand-in now hashes
+it, as JAX does. This laptop can't run JAX, so a real fit with the option
+is still to be run (`pytest -m meridian` on a machine with AVX2).
+
 ## A baseline that fits the season doesn't forecast it
 
 *2026-12-23, v0.12.2.* Meridian's first business F fit had a training

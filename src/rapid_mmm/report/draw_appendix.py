@@ -307,13 +307,21 @@ def grouped_bars(c: Canvas, ch: dict, x0, y0, w, h):
         c.text(gx0 - 8, py(t) + 5, lab, 13, "r", MUTED, "end")
     gw = (x0 + w - gx0) / len(cats)
     bw = min(18.0, (gw - 16) / len(ser))
+    cid = None
+    if bw > 2:
+        # Bars bw - 2 wide on a bw pitch: PowerPoint's overlap is the space
+        # between bars as a share of a bar, its gap the space between groups.
+        cid = c.chart("column", (gx0, gy0, x0 + w - gx0, gy1 - gy0), ymin=lo, ymax=hi,
+                      gap=(gw - len(ser) * bw + 2) / (bw - 2) * 100, overlap=-200 / (bw - 2), cats=list(cats),
+                      series=[{"name": se["name"], "values": se["values"], "colour": se["colour"]} for se in ser])
     for i, cat in enumerate(cats):
         cx = gx0 + i * gw + gw / 2
         for j, se in enumerate(ser):
             v = se["values"][i]
             bx = cx - len(ser) * bw / 2 + j * bw
             ya, yb = sorted((py(0), py(v)))
-            c.rect(bx, ya, bw - 2, max(yb - ya, 1), fill=se["colour"])
+            with c.marks(cid):
+                c.rect(bx, ya, bw - 2, max(yb - ya, 1), fill=se["colour"])
         size = _fit(cat, "r", 13, gw - 4, 10)
         c.text(cx, gy1 + 20, cat, size, "r", SLATE, "middle")
 
@@ -342,6 +350,14 @@ def hbars(c: Canvas, p: dict, x0, y0, w, bottom):
         v, lab = p["ref"]
         c.line(px(v), y0 - 4, px(v), gy1, AMBER, 1.5, dash=[6, 4])
         c.text(px(v) + 4, y0 - 6, lab, 12, "r", AMBER)
+    bh = min(20.0, rh * 0.5)
+    # The bars as a native bar chart, below the whiskers and markers drawn
+    # over them (z "first": the chart goes where its first bar is).
+    cid = c.chart("bar", (gx0, y0, gx1 - gx0, gy1 - y0), ymin=0.0, ymax=X, gap=(rh - bh) / bh * 100, z="first",
+                  cats=[r["label"] for r in rows],
+                  series=[{"name": p.get("title", ""), "values": [max(0.0, min(r["value"], X)) for r in rows],
+                           "colours": [r.get("colour", DARK) for r in rows],
+                           "opacities": [r.get("opacity", 1.0) for r in rows]}]) if rows and bh > 0 else None
     for i, r in enumerate(rows):
         y = y0 + i * rh
         mid = y + rh / 2
@@ -351,9 +367,9 @@ def hbars(c: Canvas, p: dict, x0, y0, w, bottom):
             lx += 30
         c.text(lx, mid + 6, r["label"], _fit(r["label"], "sb", 16, gx0 - lx - 8), "sb", INK)
         col = r.get("colour", DARK)
-        bh = min(20.0, rh * 0.5)
-        c.rect(gx0, mid - bh / 2, max(px(r["value"]) - gx0, 1), bh, fill=col, r=3,
-               opacity=r.get("opacity", 1.0))
+        with c.marks(cid):
+            c.rect(gx0, mid - bh / 2, max(px(r["value"]) - gx0, 1), bh, fill=col, r=3,
+                   opacity=r.get("opacity", 1.0))
         if r.get("lo") is not None:
             c.line(px(r["lo"]), mid, px(r["hi"]), mid, INK, 2)
             for v in (r["lo"], r["hi"]):
@@ -422,10 +438,16 @@ def _mini_bars(c: Canvas, x, y, w, h, b):
     n = len(vals)
     bw = min(70.0, w / n - 18)
     gap = (w - n * bw) / (n + 1)
+    cid = None
+    if bw > 0 and gap > 0 and h > 44:
+        cid = c.chart("column", (x + gap / 2, y + 22, n * (bw + gap), h - 44), ymin=0.0, ymax=float(mx),
+                      gap=gap / bw * 100, cats=list(b["labels"]),
+                      series=[{"name": "", "values": vals, "colour": b.get("colour", TEAL)}])
     for i, v in enumerate(vals):
         bx = x + gap + i * (bw + gap)
         bh = (h - 44) * v / mx
-        c.rect(bx, y + h - 22 - bh, bw, bh, fill=b.get("colour", TEAL), r=4)
+        with c.marks(cid):
+            c.rect(bx, y + h - 22 - bh, bw, bh, fill=b.get("colour", TEAL), r=4)
         c.text(bx + bw / 2, y + h - 22 - bh - 6, b["texts"][i], 14, "b", INK, "middle")
         c.text(bx + bw / 2, y + h - 4, b["labels"][i], 13, "r", MUTED, "middle")
 
@@ -467,7 +489,7 @@ def draw_panels(c: Canvas, s: Slide, top: float):
 
 def draw_divider(c: Canvas, s: Slide, top: float):
     c.text(L, 330, s.kicker, 18, "b", "#5EEAD4", ls=0.18)
-    c.para(L, 360, 1200, s.headline, 64, "dxb", "#FFFFFF", lh=1.08)
+    c.para(L, 360, 1200, s.headline, 64, "dxb", "#FFFFFF", lh=1.08, role="title")
     c.para(L, 460, 1200, s.data.get("sub", ""), 24, "r", "#CBD5E1", lh=1.4)
 
 
@@ -494,9 +516,14 @@ def line_chart(c: Canvas, p: dict, x0, y0, w, h):
         c.text(gx0 - 8, py(v) + 5, lab, 13, "r", MUTED, "end")
     for v, lab in p["xticks"]:
         c.text(px(v), gy1 + 20, lab, 13, "r", MUTED, "middle")
+    cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=1.0, ymin=0.0, ymax=Y,
+                  series=[{"name": se.get("name", ""), "x": se["x"], "y": [max(0.0, v) for v in se["y"]],
+                           "colour": se["colour"], "sw": se.get("sw", 2.0), "op": se.get("opacity", 1.0)}
+                          for se in p["series"]])
     for se in p["series"]:
-        c.polyline([(px(a), py(b)) for a, b in zip(se["x"], se["y"])], se["colour"], se.get("sw", 2.0),
-                   opacity=se.get("opacity", 1.0))
+        with c.marks(cid):
+            c.polyline([(px(a), py(b)) for a, b in zip(se["x"], se["y"])], se["colour"], se.get("sw", 2.0),
+                       opacity=se.get("opacity", 1.0))
 
 
 def draw_lines(c: Canvas, s: Slide, top: float):
@@ -637,11 +664,20 @@ def draw_breakdown(c: Canvas, s: Slide, top: float):
     bw = 110.0
     gap = (lw - n * bw) / (n + 1)
     hh = bottom - top - 60
+    cid = None
+    if n and gap > 0:
+        ms = d["models"]
+        cid = c.chart("column", (L + gap / 2, top + 10, n * (bw + gap), hh), ymin=0.0, ymax=1.0,
+                      gap=gap / bw * 100, stacked=True, cats=[m["name"] for m in ms],
+                      series=[{"name": "media", "values": [m["media"] for m in ms],
+                               "colours": [m["colour"] for m in ms]},
+                              {"name": "base", "values": [1 - m["media"] for m in ms], "colour": "#CBD5E1"}])
     for i, m in enumerate(d["models"]):
         bx = L + gap + i * (bw + gap)
         mh = hh * m["media"]
-        c.rect(bx, top + 10, bw, hh - mh, fill="#CBD5E1")
-        c.rect(bx, top + 10 + hh - mh, bw, mh, fill=m["colour"])
+        with c.marks(cid):
+            c.rect(bx, top + 10, bw, hh - mh, fill="#CBD5E1")
+            c.rect(bx, top + 10 + hh - mh, bw, mh, fill=m["colour"])
         c.text(bx + bw / 2, top + 10 + (hh - mh) / 2, m["base_text"], 15, "b", INK, "middle")
         c.text(bx + bw / 2, top + 10 + hh - mh / 2 + 6, m["media_text"], 15, "b", "#FFFFFF", "middle")
         c.text(bx + bw / 2, top + hh + 34, m["name"], _fit(m["name"], "sb", 15, bw + gap - 8), "sb", INK, "middle")

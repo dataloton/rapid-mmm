@@ -52,7 +52,7 @@ def frame(s: Slide) -> tuple[Canvas, float]:
     from .layout import measure_lines
     if measure_lines(s.headline, "db", 38, 1380, -0.01) > 2:
         size = 32
-    bottom = c.para(L, y, 1380, s.headline, size, "db", INK, lh=1.18, ls=-0.01)
+    bottom = c.para(L, y, 1380, s.headline, size, "db", INK, lh=1.18, ls=-0.01, role="title")
     y = bottom + (30 if size == 38 else 20)
     foot = s.data.get("footer") or ["", ""]
     c.line(L, 848, R, 848, LINE, 1)
@@ -102,7 +102,7 @@ def draw_cover(c: Canvas, s: Slide, top: float):
     y += 16 + 22 + 6
     for line in d["title"]:
         runs = [(t, "dxb", "#5EEAD4" if em else "#FFFFFF") for t, em in line]
-        y = c.runs(L, y, 820, runs, 76, lh=1.02, ls=-0.02)
+        y = c.runs(L, y, 820, runs, 76, lh=1.02, ls=-0.02, role="title")
     y += 28
     c.para(L, y, 820, d["subtitle"], 23, "r", "#CBD5E1", lh=1.45)
     # art: three rising curves and a marker (the reference's cover)
@@ -239,10 +239,15 @@ def _bars(c: Canvas, x, y, w, h, panel):
     slot = w / n
     bw = slot * 0.55
     base = y + h - 24
+    colours = [TEAL if i == n - 1 else "#5EEAD4" for i in range(n)]
+    cid = c.chart("column", (x, base - (h - 50), w, h - 50), ymin=0.0, ymax=vmax, gap=(1 - 0.55) / 0.55 * 100,
+                  cats=list(panel["x"]), series=[{"name": panel.get("title", ""), "values": vals,
+                                                  "colours": colours}])
     for i, (v, lab) in enumerate(zip(vals, panel["labels"])):
         bh = (h - 24 - 26) * v / vmax
         cx = x + slot * (i + 0.5)
-        c.rect(cx - bw / 2, base - bh, bw, bh, fill=TEAL if i == n - 1 else "#5EEAD4", r=3)
+        with c.marks(cid):
+            c.rect(cx - bw / 2, base - bh, bw, bh, fill=colours[i], r=3)
         c.text(cx, base - bh - 8, lab, 16, "sb", INK, "middle")
         c.text(cx, base + 18, panel["x"][i], 15, "r", MUTED, "middle")
 
@@ -259,7 +264,11 @@ def _line(c: Canvas, x, y, w, h, panel):
     n = len(vals)
     pts = [(px0 + i / max(n - 1, 1) * (px1 - px0), py1 - (v - lo) / (hi - lo) * (py1 - py0))
            for i, v in enumerate(vals)]
-    c.polyline(pts, TEAL, 2.5)
+    cid = c.chart("xy", (px0, py0, px1 - px0, py1 - py0), xmin=0.0, xmax=float(max(n - 1, 1)), ymin=lo, ymax=hi,
+                  series=[{"name": panel.get("title", ""), "x": list(range(n)), "y": vals, "colour": TEAL,
+                           "sw": 2.5}])
+    with c.marks(cid):
+        c.polyline(pts, TEAL, 2.5)
     for lab, xp in zip(panel["x"], panel["xpos"]):
         c.text(px0 + xp * (px1 - px0), y + h - 4, lab, 15, "r", MUTED, "middle")
 
@@ -311,15 +320,26 @@ def draw_waterfall(c: Canvas, s: Slide, top: float):
         return y1 - 30 - (v - lo) / (hi - lo) * (y1 - 30 - y0)
     slot = (x1 - x0) / len(steps)
     bw = slot * 0.62
+    cols = [DARK if st["kind"] == "total" else "#15803D" if b >= a else "#B91C1C"
+            for st, (a, b) in zip(steps, vals)]
+    cid = None
+    if all(min(a, b) >= 0 for a, b in vals):
+        # A stacked column whose first series has no fill: the step sits on it.
+        cid = c.chart("column", (x0, y0, x1 - x0, y1 - 30 - y0), ymin=lo, ymax=hi, gap=(1 - 0.62) / 0.62 * 100,
+                      stacked=True, cats=[st["label"] for st in steps],
+                      series=[{"name": "base", "values": [0.0 if st["kind"] == "total" else min(a, b)
+                                                          for st, (a, b) in zip(steps, vals)], "colour": None},
+                              {"name": "step", "values": [b if st["kind"] == "total" else abs(b - a)
+                                                          for st, (a, b) in zip(steps, vals)], "colours": cols}])
     for i, (st, (a, b)) in enumerate(zip(steps, vals)):
         cx = x0 + slot * (i + 0.5)
         if st["kind"] == "total":
             top_, bot = py(b), y1 - 30
-            col = DARK
         else:
             top_, bot = py(max(a, b)), py(min(a, b))
-            col = "#15803D" if b >= a else "#B91C1C"
-        c.rect(cx - bw / 2, top_, bw, max(bot - top_, 1), fill=col, r=3)
+        col = cols[i]
+        with c.marks(cid):
+            c.rect(cx - bw / 2, top_, bw, max(bot - top_, 1), fill=col, r=3)
         c.text(cx, top_ - 8, st["text"], 16, "sb", INK, "middle")
         c.para(cx - slot / 2 + 4, y1 - 22, slot - 8, st["label"], 14, "r", MUTED, lh=1.2, anchor="middle")
         if i < len(steps) - 1:
@@ -392,6 +412,12 @@ def draw_investment(c: Canvas, s: Slide, top: float):
     ch_h = 848 - 30 - top - max(30, foot_height(s) + 12)
     bar_w = 78
     gap = (cw * 0.62 - n * bar_w) / max(n, 1)
+    cid = None
+    if gap > 0:
+        cid = c.chart("column", (cx0 + 10 - gap / 2, top, n * (bar_w + gap), ch_h - 30), ymin=0.0, ymax=1.0,
+                      gap=gap / bar_w * 100, stacked=True, border="#FFFFFF", cats=list(st["x"]),
+                      series=[{"name": ser["name"], "values": ser["values"], "colour": ser["colour"]}
+                              for ser in st["series"]])
     for i, yr in enumerate(st["x"]):
         bx = cx0 + 10 + i * (bar_w + gap)
         acc = 0.0
@@ -399,7 +425,8 @@ def draw_investment(c: Canvas, s: Slide, top: float):
             v = ser["values"][i]
             hh = v * (ch_h - 30)
             by = top + (ch_h - 30) - acc - hh
-            c.rect(bx, by, bar_w, hh, fill=ser["colour"], stroke="#FFFFFF", sw=1)
+            with c.marks(cid):
+                c.rect(bx, by, bar_w, hh, fill=ser["colour"], stroke="#FFFFFF", sw=1)
             if v >= 0.05:
                 c.text(bx + bar_w / 2, by + hh / 2 + 5, ser["labels"][i], 13, "b", "#FFFFFF", "middle")
             acc += hh
@@ -494,12 +521,23 @@ def draw_map(c: Canvas, s: Slide, top: float):
               (x0 + 10, py(d["be"]) + 8, x0 + 10 + text_width("BELOW PROFIT BREAKEVEN", "xb", 15, 0.08),
                py(d["be"]) + 26)]
     bubbles = []
-    for p in sorted(d["points"], key=lambda q: -q["revenue"]):
-        r = 8 + 34 * math.sqrt(max(p["revenue"], 0) / rmax)
+    ordered = sorted(d["points"], key=lambda q: -q["revenue"])
+    radius = [8 + 34 * math.sqrt(max(p["revenue"], 0) / rmax) for p in ordered]
+    # A scatter on a log axis whose markers are the bubbles (a bubble chart
+    # sizes by area from the largest; these radii aren't that).
+    cid = c.chart("xy", (x0, y0, x1 - x0, y1 - y0), xmin=0.0, xmax=d["xmax"], ymin=lo, ymax=hi, ylog=True,
+                  series=[{"name": "channels", "x": [p["spend"] for p in ordered],
+                           "y": [max(p["roi"], lo) for p in ordered], "colour": None,
+                           "markers": [{"r": r, "fill": GRADE_COLOUR.get(p["grade"], DARK),
+                                        "op": 0.35 if p["faded"] else 0.85, "sw": 2,
+                                        "dash": [5, 4] if p["dashed"] else None}
+                                       for p, r in zip(ordered, radius)]}])
+    for p, r in zip(ordered, radius):
         col = GRADE_COLOUR.get(p["grade"], DARK)
         cx, cy = px(p["spend"]), py(p["roi"])
-        c.circle(cx, cy, r, fill=col, opacity=0.35 if p["faded"] else 0.85)
-        c.circle(cx, cy, r, stroke=col, sw=2, dash=[5, 4] if p["dashed"] else None)
+        with c.marks(cid):
+            c.circle(cx, cy, r, fill=col, opacity=0.35 if p["faded"] else 0.85)
+            c.circle(cx, cy, r, stroke=col, sw=2, dash=[5, 4] if p["dashed"] else None)
         bubbles.append((p, cx, cy, r))
 
     def clash(b):
@@ -550,6 +588,13 @@ def draw_diverge(c: Canvas, s: Slide, top: float):
     for t, lab in d["xticks"]:
         c.line(px(t), gy0, px(t), gy1, LINE, 1)
         c.text(px(t), gy1 + 22, lab, 15, "r", MUTED, "middle")
+    n = len(rows)
+    # Rows count up from the bottom on the chart's axis: row i sits at n - i - 0.5.
+    pts = [(max(min(p["value"], hi), lo), n - i - 0.5, p["colour"]) for i, r in enumerate(rows) for p in r["points"]]
+    cid = c.chart("xy", (x0, gy0, x1 - x0, gy1 - gy0), xmin=lo, xmax=hi, ymin=0.0, ymax=float(n), xlog=True,
+                  series=[{"name": "models", "x": [a for a, _, _ in pts], "y": [b for _, b, _ in pts],
+                           "colour": None, "markers": [{"r": 8, "fill": col, "line": "#FFFFFF", "sw": 1.5}
+                                                       for _, _, col in pts]}])
     for i, r in enumerate(rows):
         y = gy0 + i * rh + rh / 2
         c.text(L, y + 6, r["channel"], 16, "sb", INK)
@@ -557,7 +602,8 @@ def draw_diverge(c: Canvas, s: Slide, top: float):
         vals = [p["value"] for p in r["points"]]
         c.line(px(min(vals)), y, px(max(vals)), y, "#CBD5E1", 3)
         for p in r["points"]:
-            c.circle(px(p["value"]), y, 8, fill=p["colour"], stroke="#FFFFFF", sw=1.5)
+            with c.marks(cid):
+                c.circle(px(p["value"]), y, 8, fill=p["colour"], stroke="#FFFFFF", sw=1.5)
     c.text((x0 + x1) / 2, gy1 + 48, d["xlabel"], 14, "r", MUTED, "middle")
     sx = L + lw + 36
     sw_ = CW - lw - 36
@@ -601,8 +647,12 @@ def draw_curves(c: Canvas, s: Slide, top: float):
             c.text(gx0 - 6, py(t) + 5, lab, 14, "r", MUTED, "end")
         for t, lab in p["xticks"]:
             c.text(px(t), gy1 + 20, lab, 14, "r", MUTED, "middle")
+        cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=X, ymin=0.0, ymax=Y,
+                      series=[{"name": ln.get("name", ""), "x": ln["x"], "y": ln["y"], "colour": ln["colour"],
+                               "sw": 2.5} for ln in p["lines"]])
         for ln in p["lines"]:
-            c.polyline([(px(a), py(b)) for a, b in zip(ln["x"], ln["y"])], ln["colour"], 2.5)
+            with c.marks(cid):
+                c.polyline([(px(a), py(b)) for a, b in zip(ln["x"], ln["y"])], ln["colour"], 2.5)
         c.text((gx0 + gx1) / 2, gy1 + 42, d["xlabel"], 14, "r", MUTED, "middle")
         c.runs(x + 18, gy1 + 54, w - 36, [(t, "b" if bold else "r", SLATE) for t, bold in p["note"]], 16, lh=1.35)
     foot(c, s)

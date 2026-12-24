@@ -435,7 +435,7 @@ page, built from the same exports and the same code as the tools.
 ## The client report
 
 `rapid-mmm-report` turns the same exports into a slide report for the
-people who own the budget, as HTML and PDF. It covers the executive
+people who own the budget, as HTML, PDF and PowerPoint. It covers the executive
 summary, channel returns with their evidence grades, engine agreement,
 diminishing returns, budget scenarios, the tests to run next, and an
 appendix with regions, channel deep dives and model health. It needs the

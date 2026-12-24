@@ -13,7 +13,7 @@ rapid-mmm init            from one CSV and its column roles, the four engine con
 rapid-mmm connect         register the server in Claude Desktop, Claude Code or Cursor
 rapid-mmm check           check a fit config's data before modelling
 rapid-mmm health          how far to trust each loaded model
-rapid-mmm report          the client report (HTML, PDF) from a run file
+rapid-mmm report          the client report (HTML, PDF, PowerPoint) from a run file
 rapid-mmm dashboard       a static dashboard, one page, from model exports
 rapid-mmm server          the server an AI app starts
 rapid-mmm --version
@@ -420,9 +420,13 @@ rapid-mmm report report.json --out results/report
 
 The client report from a run file: `rapid-mmm-report` under the one
 name, with the same arguments (`--out`, default `results/report`;
-`--formats html,pdf`; `--stem report`; the run file first or as `--run`).
-It needs the `report` extra. It lists each file it wrote with its full
-path, prints the report's notes, and refuses a run file that isn't there
+`--formats html,pdf,pptx`, any of the three; `--stem report`; the run
+file first or as `--run`). It needs the `report` extra. The PowerPoint
+names the Inter fonts without embedding them: install the fonts in the
+package's `report/fonts` folder (Inter, SIL Open Font Licence) on the
+computer that opens the deck, or PowerPoint draws it in another font.
+It lists each file it wrote with its full path, prints the report's
+notes, and refuses a run file that isn't there
 or a format it doesn't write before anything is built. `--stem` is a
 plain file name: the folder goes in `--out`, and a stem with a folder in
 it is refused.

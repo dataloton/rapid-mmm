@@ -1381,6 +1381,30 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Not built:** the comparison itself, for 0.13 ([design](design/data_changes_since_last_fit.md)).
 - **Where:** `rapid_mmm.data_changes`, `export_common.same_fit_file`, `export_common.carry_forward`, `grading.write_grades`, `grades.graded_at_text`. Tests: `tests/test_data_changes.py`, `tests/test_grade_models.py`.
 
+### The PowerPoint is drawn from the laid-out slides, with native charts in the layout's boxes (2026-12-23)
+- **Decision:** stage 3 of the report plan. `report/powerpoint.py` draws each slide from `draw.lay_out`, the primitives the HTML and PDF draw, with python-pptx (in the `report` extra).
+  1. Shapes become native shapes at the same pixels: 1 px is 7,620 EMU and 0.6 pt on a 13.333 × 7.5 in slide.
+  2. Each paragraph is one text box. Its lines are the layout's lines, with wrapping off, so PowerPoint can't break a line where the layout didn't. The headline (the cover's title lines too) goes in the slide's title placeholder.
+  3. A chart whose kind PowerPoint has is a native chart: clustered and stacked columns, horizontal bars, lines as XY scatters, and scatters with log axes for the return map and the model-spread slide. The draw functions record its series in a `{"t": "chart"}` primitive and tag the marks it replaces (`Canvas.chart` and `Canvas.marks`). The chart's plot area is set to the layout's box and its axes to the layout's range, with the axes hidden, so the slide's own tick labels, gridlines and value labels (strings from the slide model) line up with it.
+  4. Range rows' whiskers and heatmaps have no native kind and stay shapes.
+  5. The deck is the same bytes every time: zip times and the chart workbooks' dates are fixed.
+  6. `--formats` takes `pptx`, and `html,pdf,pptx` is the default.
+- **Why:** the plan's number-identity rule is that every number is the same string in every format. Drawing the same primitives gives that by construction, as it did for the PDF. A test now checks it slide by slide against the HTML, with titles, words, fill colours and footers.
+- **Rejected:**
+  - Rebuilding each slide kind in python-pptx from `slide.data`: a second layout, which would drift from the PDF's.
+  - Native axes and data labels: PowerPoint formats numbers itself, so "$1.2m" or "−3%" would no longer be the slide model's string.
+  - A bubble chart for the return map: PowerPoint sizes bubbles by area from the largest, and the map's radii aren't that. Scatter markers carry the radii instead, rounded to whole points (under 1 px off).
+  - One text box per line: still editable, but a paragraph can't be edited as one.
+  - Embedding Inter: python-pptx can't write PowerPoint's embedded-font parts. The deck names the fonts, and the docs say to install them.
+- **Not checked here:** line placement inside a text box assumes PowerPoint puts Inter's ascent share (0.80) of an exactly-spaced line above the baseline. There is no PowerPoint or LibreOffice on my laptop, so the business F and C decks go to a reviewer to render and check by eye. The tests read the decks back with python-pptx.
+- **After the reviewer's render (2026-12-23, all 100 slides of F and C in LibreOffice):** two faults were the deck's own, and both are fixed here with tests.
+  1. Both covers' titles wrapped over the subtitle. The box was exactly as wide as Inter measures the text, and the renderer wrapped it anyway. Text boxes now have 12% room beyond the measured text (`ROOM`), titles run to the slide's right edge, and wrapping stays off.
+  2. A1's Hierarchical Bayesian bar lost its "Base 84%" and "Media 16%" labels. The native chart went in where its last bar was drawn, over labels drawn before it. Text that meets a chart's frame now comes after the chart (`_text_over_charts`), and slide 6's bar values move with it.
+- **Follow-ups, not this PR: the HTML and PDF have the same faults, so each gets its own PR.**
+  - Slide 16 (A1): business F's 12 region tiles don't fit one row: the numbers are clipped ("16'") and the names overlap. `draw_breakdown` divides the row's width by the number of regions, with no cap and no second row.
+  - Slide 10 (the return map): bubble labels overlap their bubbles. `draw_map`'s label placement checks labels against labels and the two region labels, never against the bubbles.
+- **Where:** `src/rapid_mmm/report/powerpoint.py`, `layout.Canvas` (`chart`, `marks`, the paragraph notes on text), `draw.py` and `draw_appendix.py` (chart records), `cli/wrappers.py` (`REPORT_FORMATS`); tests `tests/test_report_pptx.py`.
+
 ## Open (no decision yet)
 
 - **One reading of `csv_path` for all four engines (2026-12-23):** from the config's folder, as hb does, with the working folder as a fallback so committed configs still fit; then `init` can write relative paths. Starts after `v0.12.2-reexport-inputs` is merged (same exporters). See "Business C's bundled configs name their data from their own folder".

@@ -24,7 +24,9 @@ from ..errors import Notice, UserFileNotFoundError, UserValueError
 from ..textfiles import write_text
 from .common import end_block, missing_csv, parser
 
-REPORT_FORMATS = ("html", "pdf")
+# The same as rapid_mmm.report.FORMATS, which this module can't import (it
+# needs the report extra); a test holds the two equal.
+REPORT_FORMATS = ("html", "pdf", "pptx")
 
 
 # ---------------------------------------------------------------- what each one runs
@@ -163,13 +165,14 @@ def _refuse_text_numbers(run: Path) -> None:
 
 
 def main_report(argv: list[str] | None = None) -> int:
-    p = parser("report", "Build the client report (HTML, PDF) from a run file.",
+    p = parser("report", "Build the client report (HTML, PDF, PowerPoint) from a run file.",
                "rapid-mmm report report.json --out results/report", extra="report")
     p.add_argument("run", type=Path, nargs="?", help="the run file (report.json)")
     p.add_argument("--run", dest="run_flag", type=Path, metavar="RUN",
                    help="the run file, as the dashboard takes it (same as the first argument)")
     p.add_argument("--out", type=Path, default=Path("results/report"), help="output folder (default: results/report)")
-    p.add_argument("--formats", default="html,pdf", help="comma-separated: html, pdf (default: both)")
+    p.add_argument("--formats", default="html,pdf,pptx",
+                   help="comma-separated: html, pdf, pptx (default: all three)")
     p.add_argument("--stem", default="report", help="file name without extension (default: report)")
     a = p.parse_args(argv)
     if a.run and a.run_flag and a.run != a.run_flag:
@@ -195,14 +198,14 @@ def main_report(argv: list[str] | None = None) -> int:
     if unknown or not formats:
         raise UserValueError(
             what=f"--formats {a.formats!r} can't be used" + (f": {', '.join(unknown)} isn't a format." if unknown else "."),
-            why=f"the report is written as {' and '.join(REPORT_FORMATS)}.",
-            next_step="give html, pdf or html,pdf (the default).")
+            why=f"the report is written as {', '.join(REPORT_FORMATS[:-1])} and {REPORT_FORMATS[-1]}.",
+            next_step="give one or more of html, pdf and pptx, comma-separated: html,pdf,pptx is the default.")
     stem = a.stem.strip()
     if not stem or stem in (".", "..") or any(c in stem for c in "/\\:"):
         raise UserValueError(
             what=f"--stem {a.stem!r} can't be used.",
-            why="the stem is the report files' name without an extension (report gives report.html "
-                "and report.pdf), so it can't be empty or hold a folder.",
+            why="the stem is the report files' name without an extension (report gives report.html, "
+                "report.pdf and report.pptx), so it can't be empty or hold a folder.",
             next_step="give a plain name with --stem, and the folder with --out, for example: "
                       "rapid-mmm report report.json --out results/q4 --stem q4")
     _refuse_text_numbers(run)

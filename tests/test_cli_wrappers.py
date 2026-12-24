@@ -297,7 +297,7 @@ def test_report_defaults_match_the_old_command(capsys, fake_report, tmp_path, mo
     run_file.write_text("{}", encoding="utf-8")
     assert run(capsys, "report", "--run", run_file)[0] == 0          # --run, as the dashboard spells it
     assert fake_report == {"run": run_file, "out": Path("results/report"),
-                           "formats": ("html", "pdf"), "stem": "report"}
+                           "formats": ("html", "pdf", "pptx"), "stem": "report"}
 
 
 @pytest.mark.parametrize("argv, said", [

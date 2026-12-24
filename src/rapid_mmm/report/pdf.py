@@ -25,7 +25,8 @@ def render_pdf(report: Report, path: str | Path) -> None:
     cv.setAuthor("Rapid MMM")
     for s in report.slides:
         for p in lay_out(s):
-            _draw(cv, p)
+            if p["t"] != "chart":        # a native chart's record, for the PowerPoint only
+                _draw(cv, p)
         cv.showPage()
     cv.save()
 

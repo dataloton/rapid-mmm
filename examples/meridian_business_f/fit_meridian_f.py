@@ -13,8 +13,8 @@ beside this file does that for 2.2 and 2.3.
 
 Where the export goes: ``--label meridian_fit`` (the Meridian 2.2 fit) writes
 to data/business_f/meridian_fit/, beside hb_fit and pymc_fit, to be
-committed. That fit has to be reproducible with the package's meridian
-extra, which installs Meridian below 2.3. Any other label writes to
+committed: install "google-meridian[schema]==2.2.2" for it, since the
+package's meridian extra now installs 2.3. Any other label writes to
 examples/meridian_business_f/outputs/<label>/, which is git-ignored.
 
 What it does, in order:

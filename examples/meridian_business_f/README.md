@@ -11,8 +11,8 @@ beside hb and PyMC-Marketing on the default sample. Meridian needs a CPU with AV
 this laptop lacks, so the fits run on Colab. A default run is 2 fits.
 
 - **The 2.2 fit is the one to commit.** It goes to `data/business_f/meridian_fit/`, beside
-  `hb_fit` and `pymc_fit`. The package's `meridian` extra installs Meridian below 2.3, so the
-  committed export can be reproduced from it.
+  `hb_fit` and `pymc_fit`. The package's `meridian` extra now installs 2.3; to reproduce the
+  committed export, install `"google-meridian[schema]==2.2.2"`.
 - **Everything else** goes to `outputs/` in this folder, which its `.gitignore` covers: the
   2.3 fit, the optional fits, the fit logs and `meridian_weekly.csv`.
 
@@ -42,8 +42,9 @@ this laptop lacks, so the fits run on Colab. A default run is 2 fits.
 - **Controls:** price and holiday. **Sampling:** 4 chains, 500 adaptation, 500 burn-in and
   1,000 kept draws, seed 1. Meridian on CPU isn't reproducible for a seed
   ([reproducibility](../../docs/learnings/reproducibility.md#meridian)).
-- **Meridian 2.3 isn't validated** with this exporter. rapid-mmm caps Meridian below 2.3
-  because 2.3.0 changes the model review results the exporter reads. Each fit records whether
+- **Meridian 2.3 is supported** from 0.12.2: one saved fit exported with 2.2.2 and with 2.3.0
+  gave the same figures and health checks
+  ([how](../../docs/learnings/tooling.md#meridian-23-one-saved-fit-exported-by-both-versions)). Each fit records whether
   the health checks came through (`health_checks_present`). It also compares the exported ROIs
   with Meridian's own `Analyzer.roi()` (`roi_parity`, flagged beyond 1%).
 
@@ -213,11 +214,10 @@ after replacing it, check it, update `configs/meridian.json`, and grade business
   keeps one fit per version, and the exporter only reads its record. I rejected the v0.11 plan's
   second fit on the training weeks only, scored by forecasting forward (phase 1 item 5),
   because it needs Meridian to predict weeks it wasn't fitted on, which hasn't been probed.
-- **The 2.2 fit is the committed one,** because the package's `meridian` extra installs below
-  2.3. The leak comparison runs on 2.3.
+- **The 2.2 fit is the committed one,** because the package's `meridian` extra installed below
+  2.3 when it was chosen. The leak comparison runs on 2.3.
 - **Left open:**
   - Media and controls are still scaled over all 156 weeks.
-  - Meridian 2.3's export isn't validated.
 
   When the results come back, these go to `docs/DECISIONS.md` with the fit. The scaling fix's
   route is recorded there already

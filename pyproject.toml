@@ -53,9 +53,10 @@ diagnose = ["numpy", "pandas>=2"]
 # Only for fitting/exporting with Google Meridian; the server never needs it.
 # Python 3.12 and 3.13 only: no TensorFlow wheels for 3.14, none for
 # matplotlib on 3.15.
-# Below 2.3: tested on 2.2.2, and 2.3.0 changes the model review results
-# that meridian_export.py reads.
-meridian = ["google-meridian[schema]>=2.0,<2.3; python_version < '3.14'"]
+# Below 2.4: tested on 2.2.2 and 2.3.0, whose exports of one saved fit match
+# (docs/learnings/tooling.md, "Meridian 2.3"). Test the exporter on the next
+# minor version before raising it.
+meridian = ["google-meridian[schema]>=2.0,<2.4; python_version < '3.14'"]
 # Only for fitting/exporting with PyMC-Marketing; the server never needs it.
 # Python 3.12 to 3.14: no h5py wheels for 3.15.
 # ArviZ 1.4 (2026-12-21) breaks PyMC-Marketing 1.6's import (compute_ecdf

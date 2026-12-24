@@ -67,6 +67,60 @@ def test_a_channel_flat_before_and_during_the_test_passes(tmp_path):
     assert "changed_from_flat" not in c["details"] and "driver_moved" not in c["details"]["found"]
 
 
+TWO = {"treatment": ["north", "south"], "control": ["east"]}
+
+
+def test_a_test_in_several_regions_is_read_against_its_own_controls(tmp_path):
+    """0.12.2: only a one-region test was read, so the designs
+    design_experiment proposes could never be validated."""
+    c = radio_test(tmp_path / "quiet", with_radio(), geos=TWO)
+    assert c["status"] != "not applicable" and "test in 2 regions" in c["finding"]
+    assert "changed_from_flat" not in c["details"]
+    c = radio_test(tmp_path / "moved", with_radio(on_during=5000.0), geos=TWO)
+    assert c["details"]["changed_from_flat"] == {"radio": 2500.0}       # north's extra, over two regions
+    # West isn't in the test: a change there is no part of the readout.
+    df = with_radio()
+    week = df["date"].map({d: i for i, d in enumerate(DATES)})
+    df.loc[(week >= START) & (df["geo"] == "west"), "radio_spend"] = 9000.0
+    assert "changed_from_flat" not in radio_test(tmp_path / "west", df, geos=TWO)["details"]
+
+
+def test_a_treated_region_the_data_dont_have_isnt_read(tmp_path):
+    c = radio_test(tmp_path, with_radio(), geos={"treatment": ["north", "nowhere"], "control": ["east"]})
+    assert c["status"] == "not applicable" and "don't have them all" in c["finding"]
+
+
+@pytest.mark.parametrize("control", [["zz", "yy"], [], ["east", "zz"]])
+def test_controls_the_data_dont_have_are_never_replaced(tmp_path, control):
+    """It compared with every other region instead, and could pass."""
+    c = radio_test(tmp_path, with_radio(), geos={"treatment": ["north", "south"], "control": control})
+    assert c["status"] == "warn" and "control regions" in c["finding"]
+    assert "driver_z" not in c["details"]
+
+
+@pytest.mark.parametrize("geos,weeks,extra", [
+    (["north"], WEEKS, {}), (["north", "south"], WEEKS, {}),
+    (["north", "south"], WEEKS + 2, {"measured_weeks": WEEKS + 2}),
+    (["north", "south"], WEEKS + 2, {"cooldown_weeks": 2})])         # it left these two weeks out
+def test_the_percentage_lift_is_worked_out_when_the_record_has_only_the_total(tmp_path, geos, weeks, extra):
+    """analyze_experiment records the total lift: its tests read "not
+    applicable" (0.12.2). Every treated region and every measured week."""
+    df = with_radio()
+    week = df["date"].map({d: i for i, d in enumerate(DATES)})
+    seen = df.loc[(week >= START) & (week < START + weeks) & df["geo"].isin(geos), "revenue"].sum()
+    c = radio_test(tmp_path, df, lift={"estimate": -seen / 9, "se": 1.0},      # seen is 90% of what it would be
+                   geos={"treatment": geos, "control": ["east", "west"]}, **extra)
+    assert c["status"] != "not applicable" and c["details"]["lift_pct"] == -10.0
+    assert c["details"]["window"] == {"readout": weeks, "record": weeks}
+    assert len(c["details"]["readout_weeks"]["post"]) == weeks
+
+
+@pytest.mark.parametrize("other", [{"outcome": "orders"}, {"outcome": "revenue", "currency": "EUR"}])
+def test_a_lift_in_other_units_gives_no_percentage(tmp_path, other):
+    c = radio_test(tmp_path, with_radio(), lift={"estimate": -2000.0, "se": 1.0}, **other)
+    assert c["status"] == "not applicable" and "percentage" in c["finding"]
+
+
 def test_rounding_in_a_flat_driver_isnt_a_change():
     """0.1 + 0.2 in one region and 0.3 in the others differ in the last bit."""
     weeks = range(20)

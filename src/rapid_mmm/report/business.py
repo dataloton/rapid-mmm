@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 from statistics import median
 
-from .. import grades, i18n
+from .. import grades, i18n, outcomes
 from ..compare import agreement_clause, agreement_tag, named_verdict
 from ..design import FPR_RESOLUTION_WINDOWS, MAX_FPR, TARGET_ASSURANCE
 from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, client_words, fix_routes,
@@ -49,6 +49,8 @@ def shown_lift(rec: dict, currency: str | None = None) -> dict | None:
         size = fmt.points(abs(est), 1)
     elif lift.get("estimate") is not None:
         est, ci, unit = lift["estimate"], lift.get("ci"), "money"
+        # In the test's own units: its currency, or none for a count (0.12.2).
+        currency = None if outcomes.kind(rec.get("outcome")) == "count" else rec.get("currency") or currency
         cur = f" {currency}" if currency else ""
 
         def text(v):
@@ -59,7 +61,7 @@ def shown_lift(rec: dict, currency: str | None = None) -> dict | None:
     ci = list(ci) if ci and len(ci) == 2 and None not in ci else None
     ends = {"lo": text(ci[0]), "hi": text(ci[1])} if ci else {}
     return {"estimate": est, "ci": ci, "unit": unit, "text": text(est), "size": size,
-            "range": t("lift.range", level=fmt.pct(lift.get("ci_level") or 0.9), **ends) if ci else "",
+            "range": t("lift.range", level=fmt.pct(grades.recorded_level(lift.get("ci_level"))), **ends) if ci else "",
             "span": t("lift.span", **ends) if ci else "",
             "excludes_zero": bool(ci) and (ci[1] < 0 or ci[0] > 0)}
 
@@ -326,21 +328,37 @@ class Facts:
             return []
         return [t("note.point_only", names=join(pts), n=len(pts))]
 
-    def grade_test_ids(self) -> set:
-        """Ids of the registered tests the grades use as evidence."""
-        used = set()
+    def _grade_tests(self) -> tuple[set, set]:
+        """(ids the grades use as evidence, ids with a fault in some model)."""
+        used, faulty = set(), set()
         for m in ((self.inp.grades or {}).get("models") or {}).values():
             for ch in (m.get("channels") or {}).values():
                 e = (ch.get("components") or {}).get("experiment") or {}
                 for r in ((e.get("value") or {}).get("records") or []):
-                    used.add(r["id"])
-        return used
+                    if r.get("cant_count"):
+                        faulty.add(r["id"])
+                    elif r.get("level"):    # as the register: no level, not compared, not used
+                        used.add(r["id"])
+        return used, faulty
+
+    def grade_test_ids(self) -> set:
+        """Ids of the registered tests the grades use as evidence."""
+        return self._grade_tests()[0]
+
+    def cant_count_ids(self) -> set:
+        """Ids of the report's tests a fault stops from counting for every model (0.12.2)."""
+        used, faulty = self._grade_tests()
+        return (faulty - used) & {r["id"] for r in self.inp.experiments}
 
     def test_record(self):
         """The registered test the grades use as evidence, else the latest
         one. Only one-channel tests: a factorial (``channels``, no
-        ``channel``) has no single channel for the slide to name."""
-        one = [r for r in self.inp.experiments if r.get("channel")]
+        ``channel``) has no single channel for the slide to name, and never
+        one that can't count: a slide would show it as proof. Leaving one out
+        never brings up a test a person set aside in its place."""
+        cant = self.cant_count_ids()
+        one = [r for r in self.inp.experiments if r.get("channel") and r["id"] not in cant
+               and not (cant and r.get("exclude_from_calibration"))]
         used = self.grade_test_ids()
         recs = [r for r in one if r["id"] in used]
         if not recs:
@@ -769,13 +787,17 @@ def top10(f: Facts) -> Slide:
         n = len(inp.experiments)
         aside = f.set_aside()
         rec = f.test_record()
+        cant = len(f.cant_count_ids())
         used_n = n - len(aside)
+        if cant:        # counted from the records: the channel's reason names the fault instead
+            aside = [r["id"] for r in inp.experiments if r.get("exclude_from_calibration")]
+            used_n = len({r["id"] for r in inp.experiments} & f.grade_test_ids())
         if f.graded:
             in_grades = rec is not None and rec["id"] in f.grade_test_ids()
+            k = "top.tests_cant" if cant else "top.tests"
             out.append({"grade": None,
-                        "head": t("top.tests", n=n, used=used_n, aside=len(aside)),
-                        "sub": t("top.tests_sub", name=f.lab(rec["channel"])) if in_grades
-                        else t("top.tests_sub_none")})
+                        "head": t(k, n=n, used=used_n, aside=len(aside), **({"cant": cant} if cant else {})),
+                        "sub": t(f"{k}_sub", name=f.lab(rec["channel"])) if in_grades else t(f"{k}_sub_none")})
         else:
             out.append({"grade": None, "head": t("top.tests_ungraded", n=n, aside=len(aside)),
                         "sub": t("top.tests_ungraded_sub")})

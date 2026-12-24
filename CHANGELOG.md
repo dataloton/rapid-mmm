@@ -87,6 +87,49 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **A noisy test no longer confirms a channel (grade A).** A test counted
+  as "Confirmed" when it didn't contradict the model, and a test too noisy
+  to contradict anything always passed. The measured lift's own 90% range
+  must now exclude zero, on the side the model predicts; otherwise the
+  answer is "a test too imprecise to confirm the model" and the grade stays
+  at most B, as with no test. When the model itself predicts no clear
+  effect for the test, the answer says that, at B too. **A channel graded A
+  on a noisy test drops to B.** No grade in this repository changes.
+- **A test is read with its whole error, to confirm (A) and to contradict
+  (D).** Both used the method's standard error alone. They now add the
+  spread between places and weeks, as calibration does, and never use a
+  range narrower than the one on the test's own record. **Some channels at
+  D on a small or noisy test move to B.**
+- **A test with a fault can't confirm or contradict a model.** A test that
+  measured another outcome than the model explains, is in another currency,
+  whose two methods disagree, or whose analysis failed its own checks could
+  give A or D. The channel now reads "a test that can't count", with the
+  reason, **at C** (such a test gives C, not the B of a channel with no
+  test). It never lowers a channel that another valid test confirms. A test
+  that calibration refused because it disagrees with the model still gives
+  D.
+- **Tests in several regions, and tests analysed with
+  `analyze_experiment`, can now reach grade A.** The readout check read only
+  one-region tests with a percentage lift on the record, so the designs
+  `design_experiment` proposes could never be validated. It now reads every
+  treated region against the test's own controls, and works out the
+  percentage from the total lift. Such a test that contradicts the model
+  now gives D too, **and one whose readout is flagged now holds its channel
+  at C, where it was ignored (B) before**, as a one-region test already
+  did. The check flags sound tests often: on business F, 31% to 41% of
+  6-region windows with no test running, and 59% to 65% of one-region ones,
+  on records as `analyze_experiment` writes them. Controls the data don't
+  have are reported, never replaced by other regions. A cool-down recorded
+  only as `cooldown_weeks`, or by a later `end_date`, now counts in the
+  measured weeks.
+- **The report never shows a test that can't count as proof.** The
+  experiments slide and the key findings leave it out, and the count of
+  tests used says how many can't count. A lift is shown in the test's own
+  currency, and a count with none.
+- **The report's experiments register** no longer says a test "raises no
+  grade" when it contradicts or confirms another model, and says why a test
+  that can't count isn't used, for every model or only for some.
+
 - **`target_accept` in a Meridian fit config is passed in a form
   Meridian's JAX backend can take.** The fit stopped with "Non-hashable
   static arguments are not supported": Meridian 2.2.2 compiles its sampler

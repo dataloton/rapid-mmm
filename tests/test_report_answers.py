@@ -204,6 +204,11 @@ def _component_reasons() -> set[tuple[str, str]]:
     exps = [{"level": "A", "value": {"records": [{"used_in_calibration": True}]}, "reason": "x"},
             {"level": "A", "value": {"records": [{}]}, "reason": "x"},
             {"level": "B", "reason": "x"}, {"level": "D", "reason": "x"},
+            {"level": "B", "reason": grading.TOO_IMPRECISE}, {"level": "B", "reason": grading.NO_DIRECTION},
+            *({"level": "B", "reason": grading.NO_DIRECTION, "value": {"records": [{"no_direction": True, k: True}]}}
+              for k in ("used_in_calibration", "calibration_refused")),
+            {"level": "C", "value": {"records": [{}]}, "reason": "; ".join(
+                grading.CANT_COUNT + why for why in grading.TEST_FAULTS.values())},
             {"level": None, "value": {"records": [{}]}, "reason": "a readout that can't count"}]
     for e in exps:
         cases.append(({"experiment": e}, {}))

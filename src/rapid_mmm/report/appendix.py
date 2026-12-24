@@ -666,7 +666,7 @@ def region_slides(f: Facts) -> list[Slide]:
                 lp = shown_lift(rec, f.inp.currency)
                 tests.append(t("region.test", test=_test_name(f, rec), date=rec["start_date"],
                                lift=lp["text"] if lp else t("region.no_estimate"),
-                               used=not rec.get("exclude_from_calibration")))
+                               used=not rec.get("exclude_from_calibration") and rec["id"] not in f.cant_count_ids()))
         xmax = max(max(roi.values()), max(nat_roi.values()))
         cap = min(xmax, max(10.0, sorted(roi.values())[-2] * 1.4 if len(roi) > 1 else xmax))
         bars = {"rows": [{"label": f.lab(c), "chip": f.grade[c], "value": roi[c], "marker": nat_roi[c],
@@ -1380,6 +1380,9 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
     dashboard's Experiments tab, so both say the same."""
     rc = (readout_checks or {}).get("tests") or {}
     flag, graded, calibrated, refused = {}, set(), set(), set()
+    # Per test: whether a model's grade rests on it, why it says nothing about
+    # the others, and the faults that stop it from counting (0.12.2).
+    says, silent, faults = set(), {}, {}
     for m in ((grades or {}).get("models") or {}).values():
         for ch in (m.get("channels") or {}).values():
             e = (ch.get("components") or {}).get("experiment") or {}
@@ -1387,6 +1390,13 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
                 flag[r["id"]] = r.get("readout_check")
                 if r.get("level"):          # the grades gave it an experiment level
                     graded.add(r["id"])
+                nothing = next((k for k in ("too_imprecise", "no_direction") if r.get(k)), None)
+                if nothing:
+                    silent.setdefault(r["id"], []).append(nothing)
+                elif r.get("level"):
+                    says.add(r["id"])
+                for code in r.get("cant_count") or []:
+                    faults.setdefault(r["id"], []).append(code)
                 if r.get("used_in_calibration"):
                     calibrated.add(r["id"])
                 if r.get("calibration_refused"):
@@ -1413,6 +1423,20 @@ def register_entries(experiments: list[dict], readout_checks: dict | None,
             why = t("a15.as_check" if r["id"] in refused - calibrated else "a15.used")
             if flag.get(r["id"]) in ("warn", "fail"):
                 why = seq(why, t("a15.flagged"))
+            elif r["id"] in silent and r["id"] not in says:
+                # Only when it says nothing about every model: it can confirm
+                # or contradict one and be too imprecise for another.
+                about = t("a15.imprecise" if "too_imprecise" in silent[r["id"]] else "a15.no_direction")
+                why = seq(t("a15.adjusted"), about) if r["id"] in calibrated else \
+                    seq(why, about) if r["id"] in refused else about
+            if r["id"] in faults:           # sound for one model, not for another
+                said = r["id"] in silent and r["id"] not in says and flag.get(r["id"]) not in ("warn", "fail")
+                why = seq(why, t("a15.adjusted") if r["id"] in calibrated and not said else "",
+                          t("a15.cant_count_some", why=faults[r["id"]][0]))
+        elif r["id"] in faults:
+            used = False
+            why = seq(t("a15.adjusted") if r["id"] in calibrated else "",
+                      t("a15.cant_count", why=faults[r["id"]][0]))
         else:
             # v0.12: only a test the grades gave a level to is evidence; it said
             # "Used as evidence in the grades" for every record not set aside.

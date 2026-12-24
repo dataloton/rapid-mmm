@@ -95,10 +95,23 @@ def test_contradiction_is_reproducible_from_its_seed():
     assert a["seed"] == 0 and a["draws"] == 4000
 
 
-@pytest.mark.parametrize("validated,contradicts,level", [
-    (True, False, "A"), (True, True, "D"), (False, False, "B"), (False, True, None)])
-def test_experiment_levels(validated, contradicts, level):
-    assert ev.experiment_level(validated=validated, contradicts=contradicts) == level
+@pytest.mark.parametrize("validated,contradicts,clear,level", [
+    (True, False, True, "A"), (True, True, True, "D"), (False, False, True, "B"), (False, True, True, None),
+    # 0.12.2: too imprecise to confirm is B, as with no test; the rest don't change.
+    (True, False, False, "B"), (True, True, False, "D"), (False, False, False, "B"), (False, True, False, None)])
+def test_experiment_levels(validated, contradicts, clear, level):
+    assert ev.experiment_level(validated=validated, contradicts=contradicts, clear=clear) == level
+
+
+@pytest.mark.parametrize("estimate,se,predicted,clear", [
+    # Illustrative: a pause whose error is three quarters of the loss expected.
+    (-1_250_000.0, 950_000.0, -1_250_000.0, False),
+    (0.0, 950_000.0, -1_250_000.0, False),             # the same test, no lift measured: it was an A
+    (-1_250_000.0, 300_000.0, -1_250_000.0, True),
+    (-164.0, 100.0, -200.0, False), (-165.0, 100.0, -200.0, True),    # 1.645 standard errors
+    (500.0, 100.0, 450.0, True), (500.0, 100.0, -450.0, False)])      # clear, but on the wrong side
+def test_a_test_is_clear_when_its_own_interval_excludes_zero_on_the_models_side(estimate, se, predicted, clear):
+    assert ev.lift_is_clear(estimate, se, [predicted] * 5) is clear
 
 
 # --- contraction on the log scale (R33 item 1) --------------------------

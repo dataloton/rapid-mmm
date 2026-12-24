@@ -690,6 +690,31 @@ def _overlaps(start: str, end: str, period: tuple[str, str] | None) -> bool:
     return start >= lo and end <= hi
 
 
+def outcome_mismatch(r: Mapping, model: Mapping) -> str | None:
+    """Why the test measured another outcome than ``model`` explains, or
+    None: the same, or they can't be compared. Shared by calibration, the
+    readout check and the grades (0.12.2); each says what the model explains."""
+    from . import outcomes
+    mine, theirs = r.get("outcome"), model.get("outcome")
+    if outcomes.compare(mine, theirs, model.get("outcome_kind")) != "different":
+        return None
+    return f"measured {mine} and this model explains {theirs}"
+
+
+def _currencies(r: Mapping, model: Mapping) -> tuple[str, str]:
+    cur, want = (str(v or "").strip().upper() for v in (r.get("currency"), model.get("currency")))
+    return cur, want
+
+
+def currency_mismatch(r: Mapping, model: Mapping) -> str | None:
+    """Why the test is in another currency than ``model``, or None. Only
+    three-letter codes are compared: "$" names several currencies."""
+    cur, want = _currencies(r, model)
+    if cur and want and cur != want and all(len(c) == 3 and c.isalpha() for c in (cur, want)):
+        return f"is in {cur} and this model is in {want}"
+    return None
+
+
 def measured_for(r: dict, model: Mapping) -> tuple[str | None, list[str]]:
     """(why a test isn't about what the model explains, or None; what
     couldn't be compared). ``model`` is ``calibrate.model_measures``:
@@ -700,8 +725,7 @@ def measured_for(r: dict, model: Mapping) -> tuple[str | None, list[str]]:
     unsure = []
     mine, theirs = r.get("outcome"), model.get("outcome")
     same = outcomes.compare(mine, theirs, model.get("outcome_kind"))
-    if same == "different":
-        why = f"measured {mine} and this model explains {theirs}"
+    if (why := outcome_mismatch(r, model)):
         if str(mine).strip().lower() == "revenue":
             why += (" (a result registered by a tool before 0.12 says revenue whatever the data held: if "
                     "this one did measure the model's outcome, analyse it again)")
@@ -714,13 +738,12 @@ def measured_for(r: dict, model: Mapping) -> tuple[str | None, list[str]]:
                       + (f"the test says {mine!r}" if mine else "the test names no outcome") + ", "
                       + (f"the model's outcome column is {theirs!r}" if theirs
                          else "the fit config names no outcome column") + ")")
-    cur, want = (str(v or "").strip().upper() for v in (r.get("currency"), model.get("currency")))
+    if (why := currency_mismatch(r, model)):
+        return why, []
+    cur, want = _currencies(r, model)
     if cur and want and cur != want:
-        if not all(len(c) == 3 and c.isalpha() for c in (cur, want)):     # "$" names several currencies
-            unsure.append(f"can't tell whether its currency ({cur}) is the model's ({want}); give both as "
-                          "three-letter codes such as USD")
-        else:
-            return f"is in {cur} and this model is in {want}", []
+        unsure.append(f"can't tell whether its currency ({cur}) is the model's ({want}); give both as "
+                      "three-letter codes such as USD")
     if bool(cur) != bool(want) and outcomes.kind(mine) != "count":
         unsure.append(f"its currency ({cur}) wasn't compared, since the fit config names no currency "
                       "(add \"currency\")" if cur else

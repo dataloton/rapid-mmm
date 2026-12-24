@@ -211,13 +211,21 @@ are "inconclusive" (B). The 50% rule for "agree" is unchanged.
 
 **The test:** the difference, measured − predicted. Measured draws are
 Normal(estimate, se), 4,000 with seed 0, paired with the prediction's draws
-in turn. Its 90% interval is the decision.
+in turn. Its 90% interval is the decision. *From 0.12.2 (2026-12-24) the
+error is the total one calibration uses, sqrt(se² + structural_sd²), and
+never narrower than the range on the test's own record.*
 
 **Levels:**
-- **A:** validated, and the interval includes 0;
+- **A:** validated, and the interval includes 0. *From 0.12.2 (2026-12-24)
+  the measured lift's own 90% interval must also exclude 0, on the side the
+  model predicts; otherwise the test is too imprecise to confirm and gives
+  B ([DECISIONS](../DECISIONS.md#a-test-confirms-a-model-only-when-it-is-precise-enough-to-2026-12-24-written-before-the-code)).*
 - **D:** validated, and the interval excludes 0. This is also a cap on the
   channel, whatever the rest says;
 - **B:** flagged for review, and the interval includes 0;
+- ***C, from 0.12.2:*** *a test that can't count (another outcome or
+  currency than the model's, two methods that disagree, or an analysis that
+  failed its own checks), unless another valid test gives A or D;*
 - ***not assessed*:**
   - no experiment;
   - flagged and the interval excludes 0 (a flagged readout can't

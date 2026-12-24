@@ -267,6 +267,14 @@ EXACT: dict[tuple[str, str], Piece] = {
     ("test", "it was calibrated on that test, so the match isn't independent"): Piece(None, "calibrated", follow=True),
     ("test", "a flagged readout agrees with the model"): Piece("flagged_agrees", "flagged_agrees", "clean_rerun",
                                                               "confirm_it"),
+    ("test", "a test too imprecise to confirm the model"): Piece("imprecise", "imprecise", "precise_rerun",
+                                                                 "confirm_it"),
+    ("test", "the model predicts no clear effect for this test"): Piece("no_direction", "no_direction", "use_test",
+                                                                       "settle_effect"),
+    ("test", "calibrated on this test, the model still predicts no clear effect for it"): Piece(
+        "no_direction", "still_no_direction", "setup"),
+    ("test", "calibration couldn't use this test, and the model predicts no clear effect for it"): Piece(
+        "no_direction", "no_direction", "setup"),
     ("test", "a validated test contradicts the model"): Piece("contradicts", "contradicts", "adjust_or_refit"),
     ("test", "a test is planned, with no result yet"): Piece("planned", "planned", "read_test"),
     ("test", "whether the test moved the estimate wasn't checked"): Piece(

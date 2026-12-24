@@ -1434,6 +1434,30 @@ without the unreleased 0.12.1 work. Main carries the same pins.
   a test, and main does too from 0.12.1, whose CHANGELOG carries the
   0.12.0.post1 section.
 
+## Meridian 2.3: one saved fit, exported by both versions
+
+*2026-12-24, v0.12.2.* The cap below 2.3 was a precaution: 2.3.0 rewrote
+parts of the model review that `meridian_export.py` reads. I checked it on
+Linux with Python 3.13:
+
+- `pytest -m meridian` passes on 2.2.2 and on 2.3.0 with the same result
+  (12 passed, and the strict xfail for the holdout leak still fails as
+  expected, so 2.3.0 still leaks).
+- One business F fit made with 2.2.2 (4 chains, 400 adaptation, 250
+  burn-in, 250 kept: a check, not a fit to use) was saved and exported by
+  each version. Every CSV is identical, and `model_info.json` differs only
+  in the version's name. Meridian's own eight review checks ran and agree.
+- The first try used the test suite's tiny data. Its R-hat was 10, and
+  Meridian's review stops after a failed convergence check, so the match
+  covered none of the checks 2.3.0 changed. Compare on a fit whose review
+  runs to the end.
+
+**What changed in 2.3.0 that we don't reach:** channels with changepoints,
+and a new "not assessed" convergence result for a fit of one chain. The
+exporter's config sets neither changepoints nor reads that case by name.
+Not compared: a review with a lift-test-calibrated channel on a converged
+fit.
+
 ## TestPyPI's firewall scores the whole description
 
 The 0.12.1 wheel was refused by TestPyPI with a bare `406 Not Acceptable`

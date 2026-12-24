@@ -214,10 +214,129 @@ def test_export_health_from_robyns_diagnostics(saved):
     assert h["configured_holdout"] == {"dates": [["2025-11-10", "2025-12-29"]]}
     assert h["holdout_window"] == {"dates": [["2025-12-08", "2025-12-29"]]}
     assert {"all", "train", "validation", "test"} <= set(h["fit"]["national"])
-    assert h["holdout_leak"] == rx.HOLDOUT_LEAK
+    assert h["holdout_leak"].startswith(rx.HOLDOUT_LEAK)
     assert "Not a clean holdout" in checks["Goodness of fit"]["message"]
     assert checks["Goodness of fit"]["status"] in {"REVIEW", "FAIL"}
     assert h["robyn"]["select_model"] == raw["select_model"]
+
+
+def test_the_holdout_message_says_which_weeks_chose_the_model(saved):
+    """Robyn 3.12.1's error_score uses nrmse_test when ts_validation is on, so
+    a model picked by that score was picked on the weeks reported as the test."""
+    raw, job, extras = saved
+
+    def said(raw):
+        """The check's message, and the caveat every other screen prints."""
+        h = rx.extract(raw, job, extras)["model_info"]["health"]
+        return (next(c["message"] for c in h["checks"] if c["name"] == "Goodness of fit"),
+                h["holdout_leak"])
+    message, caveat = said(raw)
+    assert "on the 4 test weeks (2025-12-08 to 2025-12-29)" in message
+    assert ("Robyn's search used the first 4 held-out weeks (validation), so only the last 4 are "
+            "reported. Not a clean holdout") in message
+    for text in (message, caveat):
+        assert text.endswith(
+            "The final model was also picked by Robyn's error_score, which in Robyn 3.12.1 uses the "
+            "error on the weeks reported as the test, so none of the held-out weeks is unseen.")
+    assert caveat.startswith("Not a clean holdout: Robyn fits its Prophet trend")
+    for text in said({**raw, "selection_rule": "named in the config"}):
+        assert "error_score" not in text and text.endswith(rx.HOLDOUT_LEAK)
+
+
+def test_the_final_model_is_picked_on_the_test_weeks(saved):
+    """Today's documented behaviour, not the wanted one. The follow-up
+    "Selecting Robyn's model without its test weeks" in docs/DECISIONS.md
+    will make this fail: then change it, PICKED_ON_TEST and picked_by_score
+    together. (That error_score uses those weeks is checked on the installed
+    Robyn by test_robyn_fit.py, pytest -m robyn.)"""
+    script = rx.R_SCRIPT.read_text(encoding="utf-8")
+    assert "select_model <- as.character(tops$solID[which.min(tops$error_score)])" in script
+    # The two rules it writes are the two picked_by_score tells apart.
+    rule = saved[0]["selection_rule"]
+    assert f'rule <- "{rule}"' in script and 'rule <- "named in the config"' in script
+    assert rx.picked_by_score({"selection_rule": rule})
+    assert not rx.picked_by_score({"selection_rule": "named in the config"})
+
+
+def _with_model(folder, values):
+    """The fixture's saved fit plus a selected model with these values."""
+    import shutil
+    shutil.copytree(FIXTURE, folder)
+    sel = json.loads((folder / "robyn_raw.json").read_text(encoding="utf-8"))["select_model"]
+    (folder / f"RobynModel-{sel}.json").write_text(json.dumps(
+        {"InputCollect": {"adstock": ["geometric"]}, "ExportedModel": {"hyper_values": values}}), encoding="utf-8")
+    return folder
+
+
+def test_values_near_an_end_of_their_range_are_listed(tmp_path):
+    """Within 10% of the range's width, at either end, by the channel's name.
+    The ranges are 0.5-3 (alpha), 0.3-1 (gamma) and 0-0.5 (theta)."""
+    model = _with_model(tmp_path / "m", {
+        "tv_spend_alphas": [1.7], "tv_spend_gammas": [0.996], "tv_spend_thetas": [0.449],
+        "search_spend_alphas": [0.74], "search_spend_gammas": [0.38], "search_spend_thetas": [0.46],
+        "social_spend_alphas": 2.7, "lambda": [5.0], "train_size": [0.846]})
+    raw, job, extras = rx.load_saved(model)
+    notes = rx.limit_notes(model, raw["select_model"], job, extras["channel_names"])
+    assert [n.split(" is at")[0] for n in notes] == [
+        "tv: gamma 0.996", "search: alpha 0.74", "search: theta 0.46"]
+    assert notes[0] == ("tv: gamma 0.996 is at or near 1, an end of its search range (0.3 to 1), "
+                        "so the range may be setting it, not the data.")
+    assert "at or near 0.5, an end of its search range (0.5 to 3)" in notes[1]
+    # A value fixed in the config has no range to be at the end of.
+    fixed = {**job, "hyperparameters": {**job["hyperparameters"], "tv_spend_gammas": [0.996, 0.996]}}
+    assert not any(n.startswith("tv:") for n in rx.limit_notes(
+        model, raw["select_model"], fixed, extras["channel_names"]))
+    assert rx.limit_notes(FIXTURE, raw["select_model"], job, extras["channel_names"]) == []
+
+
+def test_limit_notes_read_the_selected_model_and_each_columns_own_values(tmp_path):
+    """One column's name can start another's, a folder can hold several saved
+    models, and a Weibull adstock has a shape and a scale instead of a theta."""
+    names = {"tv": "TV", "tv_brand": "TV brand"}
+    job = {"hyperparameters": {
+        "tv_gammas": [0.3, 1.0], "tv_brand_gammas": [0.3, 1.0],
+        "tv_shapes": [0.0, 2.0], "tv_brand_scales": [0.0, 0.1]}}
+    for model, brand in (("1_1_1", 0.999), ("2_2_2", 0.6)):
+        (tmp_path / f"RobynModel-{model}.json").write_text(json.dumps({"ExportedModel": {"hyper_values": {
+            "tv_gammas": 0.6, "tv_brand_gammas": brand, "tv_shapes": 1.95, "tv_brand_scales": 0.001}}}),
+            encoding="utf-8")
+
+    def listed(model):
+        return [n.split(" is at")[0] for n in rx.limit_notes(tmp_path, model, job, names)]
+    assert listed("1_1_1") == ["TV: shape 1.95", "TV brand: gamma 0.999", "TV brand: scale 0.001"]
+    assert listed("2_2_2") == ["TV: shape 1.95", "TV brand: scale 0.001"]
+    assert listed(None) == []
+
+
+def test_a_fit_lists_them_too(tmp_path, monkeypatch):
+    model = _with_model(tmp_path / "m", {"tv_spend_gammas": [0.996]})
+    data = tmp_path / "weekly.csv"
+    data.write_text("date,geo,revenue,tv_spend\n2025-01-06,on,1,1\n", encoding="utf-8")
+    config = tmp_path / "fit.json"
+    config.write_text(json.dumps({"csv_path": str(data)}), encoding="utf-8")
+    monkeypatch.setattr("rapid_mmm.checkout.require_checkout", lambda *a: None)
+    monkeypatch.setattr(rx, "pull_for_fit", lambda engine, config, *a: (config, {"notes": []}))
+    monkeypatch.setattr(rx, "read_data", lambda config: None)
+    monkeypatch.setattr(rx, "fit", lambda *a: rx.load_saved(model))
+    for name in ("stamp", "stamp_spend_range", "write_profile", "record_run"):
+        monkeypatch.setattr(rx, name, lambda *a, **k: None)
+    rx.main_fit(["--config", str(config), "--out", str(tmp_path / "out"), "--model-dir", str(model)])
+    notes = MMMResults.load(tmp_path / "out").model_health()["notes"]
+    assert len(notes) == 1 and notes[0].startswith("tv: gamma 0.996 is at or near 1")
+
+
+def test_a_re_export_lists_them_in_the_health_notes_only(tmp_path):
+    quiet = _with_model(tmp_path / "quiet", {"tv_spend_gammas": [0.6]})
+    loud = _with_model(tmp_path / "loud", {"tv_spend_gammas": [0.996]})
+    health = {}
+    for model in (quiet, loud):
+        out = tmp_path / "exports" / model.name
+        for _ in range(2):                       # a second export doesn't list them twice
+            rx.main_export(["--model", str(model), "--out", str(out), "--currency", "USD"])
+        health[model.name] = MMMResults.load(out).model_health()
+    assert "notes" not in health["quiet"]
+    assert len(health["loud"]["notes"]) == 1 and health["loud"]["notes"][0].startswith("tv: gamma 0.996")
+    assert {k: v for k, v in health["loud"].items() if k != "notes"} == health["quiet"]
 
 
 def test_robyn_split_matches_robyns_own_nrmse(saved):

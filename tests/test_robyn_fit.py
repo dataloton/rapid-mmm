@@ -113,10 +113,37 @@ def test_curves_rise_with_spend(fitted):
         assert ys == sorted(ys), ch
 
 
+def test_robyns_error_score_uses_the_test_weeks():
+    """What PICKED_ON_TEST tells the user, asked of the installed Robyn: with
+    ts_validation on, only the error on the test weeks moves the score. If
+    this fails, Robyn changed its score: read errors_scores() again, then
+    correct PICKED_ON_TEST and the DECISIONS follow-up "Selecting Robyn's
+    model without its test weeks"."""
+    import subprocess
+    code = ("f <- Robyn:::errors_scores; "
+            "d <- data.frame(nrmse_train = 1:3, nrmse_val = 1:3, nrmse_test = 1:3, decomp.rssd = 1:3, mape = 0); "
+            "same <- function(col) { e <- d; e[[col]] <- c(3, 1, 2); "
+            "isTRUE(all.equal(f(d, ts_validation = TRUE), f(e, ts_validation = TRUE))) }; "
+            "cat('RESULT', same('nrmse_train'), same('nrmse_val'), same('nrmse_test'))")
+    try:
+        rscript = rx.find_rscript()
+    except rx.RobynNotAvailable as e:
+        pytest.skip(str(e))
+    done = subprocess.run([rscript, "-e", code], capture_output=True, text=True, timeout=300)
+    if "there is no package called" in done.stderr:
+        pytest.skip("Robyn isn't installed in R")
+    assert done.stdout.endswith("RESULT TRUE TRUE FALSE"), done.stdout + done.stderr
+
+
 @pytest.mark.xfail(strict=True, reason=(
     "Robyn's holdout leaks: Prophet's trend and holiday terms and the ridge penalty "
-    "range use every week's outcome, and model choice uses the validation weeks. "
-    "If this starts passing, Robyn stopped leaking: drop HOLDOUT_LEAK."))
+    "range use every week's outcome, its search uses the validation weeks, and the "
+    "error_score that picks the final model uses the test weeks. The follow-up "
+    "'Selecting Robyn's model without its test weeks' in docs/DECISIONS.md fixes only "
+    "the last part, so this should still fail after it; "
+    "test_robyns_error_score_uses_the_test_weeks and test_robyn_export.py's "
+    "test_the_final_model_is_picked_on_the_test_weeks watch that part. If this starts "
+    "passing, Robyn stopped leaking: drop HOLDOUT_LEAK."))
 def test_no_holdout_leakage(fitted, tmp_path):
     """Changing the held-out weeks' outcomes should not change the predictions
     for Robyn's test weeks. Robyn is deterministic for a seed (two fits of the

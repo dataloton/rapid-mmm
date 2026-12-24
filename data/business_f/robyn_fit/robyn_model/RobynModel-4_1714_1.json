@@ -1,0 +1,2014 @@
+{
+  "InputCollect": {
+    "date_var": [
+      "date"
+    ],
+    "dayInterval": [
+      7
+    ],
+    "intervalType": [
+      "week"
+    ],
+    "dep_var": [
+      "revenue"
+    ],
+    "dep_var_type": [
+      "revenue"
+    ],
+    "prophet_vars": [
+      "trend",
+      "season"
+    ],
+    "prophet_signs": [
+      "default",
+      "default"
+    ],
+    "prophet_country": [
+      "US"
+    ],
+    "context_vars": [
+      "price",
+      "holiday"
+    ],
+    "context_signs": [
+      "default",
+      "default"
+    ],
+    "paid_media_vars": [
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend"
+    ],
+    "paid_media_signs": [
+      "positive",
+      "positive",
+      "positive",
+      "positive"
+    ],
+    "paid_media_spends": [
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend"
+    ],
+    "paid_media_selected": [
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend"
+    ],
+    "paid_media_total": [
+      44909871.32
+    ],
+    "exposure_vars": [],
+    "all_media": [
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend"
+    ],
+    "all_ind_vars": [
+      "trend",
+      "season",
+      "price",
+      "holiday",
+      "tv_spend",
+      "olv_spend",
+      "search_spend",
+      "social_spend"
+    ],
+    "unused_vars": [],
+    "window_start": [
+      "2023-01-02"
+    ],
+    "rollingWindowStartWhich": [
+      1
+    ],
+    "window_end": [
+      "2025-12-22"
+    ],
+    "rollingWindowEndWhich": [
+      156
+    ],
+    "rollingWindowLength": [
+      156
+    ],
+    "totalObservations": [
+      156
+    ],
+    "refreshAddedStart": [
+      "2023-01-02"
+    ],
+    "adstock": [
+      "geometric"
+    ],
+    "hyperparameters": {
+      "tv_spend_alphas": [
+        0.5,
+        3
+      ],
+      "tv_spend_gammas": [
+        0.3,
+        1
+      ],
+      "tv_spend_thetas": [
+        0.3,
+        0.8
+      ],
+      "olv_spend_alphas": [
+        0.5,
+        3
+      ],
+      "olv_spend_gammas": [
+        0.3,
+        1
+      ],
+      "olv_spend_thetas": [
+        0,
+        0.3
+      ],
+      "search_spend_alphas": [
+        0.5,
+        3
+      ],
+      "search_spend_gammas": [
+        0.3,
+        1
+      ],
+      "search_spend_thetas": [
+        0,
+        0.3
+      ],
+      "social_spend_alphas": [
+        0.5,
+        3
+      ],
+      "social_spend_gammas": [
+        0.3,
+        1
+      ],
+      "social_spend_thetas": [
+        0,
+        0.3
+      ],
+      "train_size": [
+        0.92307692308,
+        0.92307692308
+      ]
+    },
+    "calibration_input": {},
+    "custom_params": [],
+    "version": [
+      "Robyn (stable) v3.12.1 [R-4.6.2]"
+    ]
+  },
+  "ModelsCollect": {
+    "ts_validation": [
+      true
+    ],
+    "train_timestamp": [
+      "2026-12-23 22:56:41"
+    ],
+    "export_timestamp": [
+      "2026-12-23 23:01:01"
+    ],
+    "run_time": [
+      "16.96 min"
+    ],
+    "outputs_time": [
+      "2.04 min"
+    ],
+    "total_time": [
+      "19 min"
+    ],
+    "total_iters": [
+      10000
+    ],
+    "conv_msg": [
+      "DECOMP.RSSD converged",
+      "NRMSE converged"
+    ],
+    "n_clusters": [
+      7
+    ],
+    "calibration_constraint": [
+      0.1
+    ],
+    "cores": [
+      1
+    ],
+    "iterations": [
+      2000
+    ],
+    "trials": [
+      5
+    ],
+    "intercept": [
+      true
+    ],
+    "intercept_sign": [
+      "non_negative"
+    ],
+    "nevergrad_algo": [
+      "TwoPointsDE"
+    ],
+    "add_penalty_factor": [
+      false
+    ],
+    "seed": [
+      1
+    ],
+    "pareto_fronts": [
+      5
+    ],
+    "hyper_fixed": [
+      false
+    ],
+    "plot_folder": [
+      "Robyn_202612232258_init/"
+    ]
+  },
+  "ExportedModel": {
+    "select_model": [
+      "4_1714_1"
+    ],
+    "performance": [
+      {
+        "solID": "4_1714_1",
+        "metric": "ROAS",
+        "spend": 44909871.32,
+        "response": 45902586.863428935,
+        "performance": 4.0947736062
+      }
+    ],
+    "summary": [
+      {
+        "variable": "(Intercept)",
+        "coef": 5855904.392660247,
+        "decompPer": 1.339838428,
+        "decompAgg": 913521085.2549986
+      },
+      {
+        "variable": "trend",
+        "coef": 0,
+        "decompPer": 0,
+        "decompAgg": 0
+      },
+      {
+        "variable": "season",
+        "coef": 0.93350122863,
+        "decompPer": -6.0677229716e-05,
+        "decompAgg": -41370.6067691035
+      },
+      {
+        "variable": "price",
+        "coef": -444721.1873705618,
+        "decompPer": -0.4068271722,
+        "decompAgg": -277380609.54439205
+      },
+      {
+        "variable": "holiday",
+        "coef": -12488.5517914255,
+        "decompPer": -0.00027474967799,
+        "decompAgg": -187328.2768713824
+      },
+      {
+        "variable": "tv_spend",
+        "coef": 566233.8254030347,
+        "decompPer": 0.030353442196,
+        "decompAgg": 20695412.87652878,
+        "performance": 1.016016568,
+        "mean_response": 132662.9030546717,
+        "mean_spend": 130571.5942307692,
+        "boot_mean": 1.2129394769,
+        "ci_low": 0.81371836829,
+        "ci_up": 1.6068409002
+      },
+      {
+        "variable": "olv_spend",
+        "coef": 102972.9936635191,
+        "decompPer": 0.011199956924,
+        "decompAgg": 7636291.503535514,
+        "performance": 1.0134932481,
+        "mean_response": 48950.5865611251,
+        "mean_spend": 48298.8778205128,
+        "boot_mean": 1.0165183529,
+        "ci_low": 0.70364947177,
+        "ci_up": 1.3357360065
+      },
+      {
+        "variable": "search_spend",
+        "coef": 182921.4933657171,
+        "decompPer": 0.013506001777,
+        "decompAgg": 9208586.007330297,
+        "performance": 1.0530259543,
+        "mean_response": 59029.3974828865,
+        "mean_spend": 56056.9255128205,
+        "boot_mean": 1.1134637466,
+        "ci_low": 0.81741369477,
+        "ci_up": 1.4124182835
+      },
+      {
+        "variable": "social_spend",
+        "coef": 117552.5228667625,
+        "decompPer": 0.01226477018,
+        "decompAgg": 8362296.476034345,
+        "performance": 1.0122378358,
+        "mean_response": 53604.4645899637,
+        "mean_spend": 52956.3929487179,
+        "boot_mean": 1.0415050205,
+        "ci_low": 0.64544966859,
+        "ci_up": 1.4441618676
+      }
+    ],
+    "errors": [
+      {
+        "rsq_train": 0.92780713881,
+        "rsq_val": 0.94630816212,
+        "rsq_test": 0.77086494691,
+        "nrmse_train": 0.05911284985,
+        "nrmse_val": 0.088047743583,
+        "nrmse_test": 0.14482842229,
+        "nrmse": 0.088047743583,
+        "decomp.rssd": 0.0068666821737,
+        "mape": 0
+      }
+    ],
+    "hyper_values": {
+      "lambda": [
+        11460.8701280413
+      ],
+      "olv_spend_alphas": [
+        0.87565593675
+      ],
+      "olv_spend_gammas": [
+        0.48671876972
+      ],
+      "olv_spend_thetas": [
+        0.2837726817
+      ],
+      "search_spend_alphas": [
+        2.2872997445
+      ],
+      "search_spend_gammas": [
+        0.81146598419
+      ],
+      "search_spend_thetas": [
+        0.18429779271
+      ],
+      "social_spend_alphas": [
+        1.4018530433
+      ],
+      "social_spend_gammas": [
+        0.50144809146
+      ],
+      "social_spend_thetas": [
+        0.27993363609
+      ],
+      "train_size": [
+        0.92307692308
+      ],
+      "tv_spend_alphas": [
+        2.125472409
+      ],
+      "tv_spend_gammas": [
+        0.99584195716
+      ],
+      "tv_spend_thetas": [
+        0.7503599453
+      ]
+    },
+    "hyper_updated": {
+      "olv_spend_alphas": [
+        0.5,
+        3
+      ],
+      "olv_spend_gammas": [
+        0.3,
+        1
+      ],
+      "olv_spend_thetas": [
+        0,
+        0.3
+      ],
+      "search_spend_alphas": [
+        0.5,
+        3
+      ],
+      "search_spend_gammas": [
+        0.3,
+        1
+      ],
+      "search_spend_thetas": [
+        0,
+        0.3
+      ],
+      "social_spend_alphas": [
+        0.5,
+        3
+      ],
+      "social_spend_gammas": [
+        0.3,
+        1
+      ],
+      "social_spend_thetas": [
+        0,
+        0.3
+      ],
+      "tv_spend_alphas": [
+        0.5,
+        3
+      ],
+      "tv_spend_gammas": [
+        0.3,
+        1
+      ],
+      "tv_spend_thetas": [
+        0.3,
+        0.8
+      ],
+      "lambda": [
+        0,
+        1
+      ],
+      "train_size": [
+        0.92307692308,
+        0.92307692308
+      ]
+    },
+    "clusters": {
+      "data": [
+        {
+          "solID": "4_1714_1",
+          "cluster": 6,
+          "n": 13
+        }
+      ]
+    }
+  },
+  "Extras": {
+    "raw_data": [
+      {
+        "date": "2023-01-02",
+        "revenue": 4075564.939999999,
+        "tv_spend": 34682.04,
+        "olv_spend": 7210.68,
+        "search_spend": 51445.6,
+        "social_spend": 3337.95,
+        "price": 3.9074166667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-01-09",
+        "revenue": 4151261.8099999996,
+        "tv_spend": 35999.72,
+        "olv_spend": 10000.49,
+        "search_spend": 35295.05,
+        "social_spend": 20980.22,
+        "price": 3.92475,
+        "holiday": 0
+      },
+      {
+        "date": "2023-01-16",
+        "revenue": 4242291.4799999995,
+        "tv_spend": 120373.36,
+        "olv_spend": 8609.79,
+        "search_spend": 37927.77,
+        "social_spend": 66951.38,
+        "price": 3.95075,
+        "holiday": 0
+      },
+      {
+        "date": "2023-01-23",
+        "revenue": 4419850.35,
+        "tv_spend": 163949.04,
+        "olv_spend": 9290.66,
+        "search_spend": 42721.69,
+        "social_spend": 68208.68,
+        "price": 3.97975,
+        "holiday": 0
+      },
+      {
+        "date": "2023-01-30",
+        "revenue": 4442457.62,
+        "tv_spend": 178287.38,
+        "olv_spend": 28149.34,
+        "search_spend": 29157.35,
+        "social_spend": 80400.16,
+        "price": 3.9943333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-02-06",
+        "revenue": 4586986.46,
+        "tv_spend": 210721.01,
+        "olv_spend": 54531.61,
+        "search_spend": 48669.68,
+        "social_spend": 54974.73,
+        "price": 4.0250833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-02-13",
+        "revenue": 4703116.45,
+        "tv_spend": 168576.63,
+        "olv_spend": 61346.92,
+        "search_spend": 60163.53,
+        "social_spend": 37729.24,
+        "price": 4.0750833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-02-20",
+        "revenue": 4638856.149999999,
+        "tv_spend": 96664.17,
+        "olv_spend": 86904.22,
+        "search_spend": 61930.24,
+        "social_spend": 37996.12,
+        "price": 4.0340833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-02-27",
+        "revenue": 4563294.59,
+        "tv_spend": 91496.36,
+        "olv_spend": 73479.88,
+        "search_spend": 73990.17,
+        "social_spend": 43633.53,
+        "price": 4.0416666667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-03-06",
+        "revenue": 4425060.99,
+        "tv_spend": 58150.66,
+        "olv_spend": 72174.76,
+        "search_spend": 59964.91,
+        "social_spend": 86118.88,
+        "price": 4.11725,
+        "holiday": 0
+      },
+      {
+        "date": "2023-03-13",
+        "revenue": 4387326.22,
+        "tv_spend": 106457.94,
+        "olv_spend": 71571.94,
+        "search_spend": 47204.6,
+        "social_spend": 60292.56,
+        "price": 4.0886666667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-03-20",
+        "revenue": 4301132.16,
+        "tv_spend": 128088.92,
+        "olv_spend": 54131.98,
+        "search_spend": 46092.22,
+        "social_spend": 24074.95,
+        "price": 4.0633333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-03-27",
+        "revenue": 4336726.67,
+        "tv_spend": 134721.16,
+        "olv_spend": 40526.75,
+        "search_spend": 48105.53,
+        "social_spend": 16236.45,
+        "price": 4.0821666667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-04-03",
+        "revenue": 4343244.65,
+        "tv_spend": 152081.17,
+        "olv_spend": 35490.57,
+        "search_spend": 53352.42,
+        "social_spend": 30169,
+        "price": 4.0715833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-04-10",
+        "revenue": 4435254.2700000005,
+        "tv_spend": 131037.82,
+        "olv_spend": 48983.7,
+        "search_spend": 62404.55,
+        "social_spend": 41533.15,
+        "price": 4.065,
+        "holiday": 0
+      },
+      {
+        "date": "2023-04-17",
+        "revenue": 4584724.710000001,
+        "tv_spend": 133739.11,
+        "olv_spend": 46657.35,
+        "search_spend": 59817.64,
+        "social_spend": 80707.35,
+        "price": 4.0161666667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-04-24",
+        "revenue": 4614188.55,
+        "tv_spend": 130548.08,
+        "olv_spend": 36103.93,
+        "search_spend": 61243.76,
+        "social_spend": 98584.18,
+        "price": 4.0015833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-05-01",
+        "revenue": 4692796.34,
+        "tv_spend": 79013.11,
+        "olv_spend": 27731.41,
+        "search_spend": 77513.67,
+        "social_spend": 67327.18,
+        "price": 3.9471666667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-05-08",
+        "revenue": 4558769.840000001,
+        "tv_spend": 108593.4,
+        "olv_spend": 24911.44,
+        "search_spend": 69573.16,
+        "social_spend": 71770.1,
+        "price": 3.9473333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-05-15",
+        "revenue": 4669710.16,
+        "tv_spend": 151145.51,
+        "olv_spend": 54325.03,
+        "search_spend": 51864.62,
+        "social_spend": 110913.79,
+        "price": 3.9723333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-05-22",
+        "revenue": 4757557.6,
+        "tv_spend": 159628.44,
+        "olv_spend": 56897.83,
+        "search_spend": 40474.69,
+        "social_spend": 118092.77,
+        "price": 3.9018333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-05-29",
+        "revenue": 4866703.619999999,
+        "tv_spend": 254835.52,
+        "olv_spend": 56157.64,
+        "search_spend": 41509.65,
+        "social_spend": 61512.88,
+        "price": 3.9378333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-06-05",
+        "revenue": 4680924.92,
+        "tv_spend": 209197.28,
+        "olv_spend": 50015.03,
+        "search_spend": 41105.11,
+        "social_spend": 36905.38,
+        "price": 3.9460833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-06-12",
+        "revenue": 4835966.36,
+        "tv_spend": 184029.47,
+        "olv_spend": 61555.42,
+        "search_spend": 52572.87,
+        "social_spend": 38930.94,
+        "price": 3.9299166667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-06-19",
+        "revenue": 4710455.86,
+        "tv_spend": 174258.04,
+        "olv_spend": 47706.02,
+        "search_spend": 55475.36,
+        "social_spend": 56183.24,
+        "price": 3.9290833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-06-26",
+        "revenue": 4577373.55,
+        "tv_spend": 25341.4,
+        "olv_spend": 59748.54,
+        "search_spend": 68752.77,
+        "social_spend": 68376.77,
+        "price": 3.9219166667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-07-03",
+        "revenue": 4531908.27,
+        "tv_spend": 40659.93,
+        "olv_spend": 78196.56,
+        "search_spend": 46271.34,
+        "social_spend": 55182.63,
+        "price": 3.9065,
+        "holiday": 0
+      },
+      {
+        "date": "2023-07-10",
+        "revenue": 4468891.350000001,
+        "tv_spend": 53544.75,
+        "olv_spend": 63798.25,
+        "search_spend": 54620.94,
+        "social_spend": 58693.26,
+        "price": 3.8949166667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-07-17",
+        "revenue": 4457576.3,
+        "tv_spend": 177734.34,
+        "olv_spend": 52920.2,
+        "search_spend": 60914.34,
+        "social_spend": 73059.69,
+        "price": 3.98775,
+        "holiday": 0
+      },
+      {
+        "date": "2023-07-24",
+        "revenue": 4350214.329999999,
+        "tv_spend": 169021.94,
+        "olv_spend": 39649.12,
+        "search_spend": 51988.38,
+        "social_spend": 71790.64,
+        "price": 3.9765833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-07-31",
+        "revenue": 4355926.52,
+        "tv_spend": 174219.88,
+        "olv_spend": 36188.9,
+        "search_spend": 62610.42,
+        "social_spend": 61893.74,
+        "price": 4.00625,
+        "holiday": 0
+      },
+      {
+        "date": "2023-08-07",
+        "revenue": 4161495.079999999,
+        "tv_spend": 215414.94,
+        "olv_spend": 37058.36,
+        "search_spend": 44639.07,
+        "social_spend": 40076.73,
+        "price": 4.0193333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-08-14",
+        "revenue": 4225366.14,
+        "tv_spend": 204043.57,
+        "olv_spend": 37656.31,
+        "search_spend": 37085.58,
+        "social_spend": 12132.76,
+        "price": 4.01175,
+        "holiday": 0
+      },
+      {
+        "date": "2023-08-21",
+        "revenue": 4081999.6300000004,
+        "tv_spend": 159647.56,
+        "olv_spend": 52772.99,
+        "search_spend": 50478.95,
+        "social_spend": 24476.48,
+        "price": 4.071,
+        "holiday": 0
+      },
+      {
+        "date": "2023-08-28",
+        "revenue": 3924892.6000000006,
+        "tv_spend": 69545.62,
+        "olv_spend": 69403.01,
+        "search_spend": 53647.4,
+        "social_spend": 31987.84,
+        "price": 4.0418333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-09-04",
+        "revenue": 3850868.25,
+        "tv_spend": 54659.04,
+        "olv_spend": 58058.41,
+        "search_spend": 56109.87,
+        "social_spend": 68416.2,
+        "price": 4.0453333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-09-11",
+        "revenue": 3811051.5900000003,
+        "tv_spend": 81441.42,
+        "olv_spend": 52933.42,
+        "search_spend": 70669.51,
+        "social_spend": 67316.42,
+        "price": 4.0816666667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-09-18",
+        "revenue": 3656579.84,
+        "tv_spend": 59178.97,
+        "olv_spend": 40512.94,
+        "search_spend": 75726.92,
+        "social_spend": 51078.86,
+        "price": 4.0498333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-09-25",
+        "revenue": 3610467.3299999996,
+        "tv_spend": 109466.83,
+        "olv_spend": 25902.2,
+        "search_spend": 64771.41,
+        "social_spend": 26311.59,
+        "price": 4.0823333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-10-02",
+        "revenue": 3596154.2299999995,
+        "tv_spend": 103807.31,
+        "olv_spend": 22863.86,
+        "search_spend": 75532.17,
+        "social_spend": 25213.92,
+        "price": 4.0545,
+        "holiday": 0
+      },
+      {
+        "date": "2023-10-09",
+        "revenue": 3745111.3299999996,
+        "tv_spend": 198447.84,
+        "olv_spend": 10383.64,
+        "search_spend": 56300.74,
+        "social_spend": 66653.32,
+        "price": 4.0638333333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-10-16",
+        "revenue": 3876287.75,
+        "tv_spend": 213984.89,
+        "olv_spend": 55744.36,
+        "search_spend": 44602.27,
+        "social_spend": 88661.09,
+        "price": 4.0445833333,
+        "holiday": 0
+      },
+      {
+        "date": "2023-10-23",
+        "revenue": 3971496.1199999996,
+        "tv_spend": 179065.18,
+        "olv_spend": 73869.02,
+        "search_spend": 44295.54,
+        "social_spend": 84295.16,
+        "price": 4.0451666667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-10-30",
+        "revenue": 4164426.58,
+        "tv_spend": 229485.98,
+        "olv_spend": 84415.63,
+        "search_spend": 60641.89,
+        "social_spend": 84904.13,
+        "price": 3.968,
+        "holiday": 0
+      },
+      {
+        "date": "2023-11-06",
+        "revenue": 4280162.81,
+        "tv_spend": 270085.87,
+        "olv_spend": 37401.75,
+        "search_spend": 74174.33,
+        "social_spend": 94830.52,
+        "price": 3.98775,
+        "holiday": 0
+      },
+      {
+        "date": "2023-11-13",
+        "revenue": 4242729.569999999,
+        "tv_spend": 116878.82,
+        "olv_spend": 47264.84,
+        "search_spend": 67104.35,
+        "social_spend": 64159.85,
+        "price": 3.9741666667,
+        "holiday": 0
+      },
+      {
+        "date": "2023-11-20",
+        "revenue": 4650232.140000001,
+        "tv_spend": 123268.89,
+        "olv_spend": 55917.31,
+        "search_spend": 58394.95,
+        "social_spend": 54776.56,
+        "price": 3.934,
+        "holiday": 1
+      },
+      {
+        "date": "2023-11-27",
+        "revenue": 4631162.3,
+        "tv_spend": 102589.48,
+        "olv_spend": 39888.01,
+        "search_spend": 60436.98,
+        "social_spend": 26776.16,
+        "price": 3.9483333333,
+        "holiday": 1
+      },
+      {
+        "date": "2023-12-04",
+        "revenue": 4697595.19,
+        "tv_spend": 81564,
+        "olv_spend": 45976.5,
+        "search_spend": 63593.64,
+        "social_spend": 38578.02,
+        "price": 3.9424166667,
+        "holiday": 1
+      },
+      {
+        "date": "2023-12-11",
+        "revenue": 4805794.749999999,
+        "tv_spend": 121189.57,
+        "olv_spend": 29393.79,
+        "search_spend": 68907.43,
+        "social_spend": 51745.34,
+        "price": 3.9141666667,
+        "holiday": 1
+      },
+      {
+        "date": "2023-12-18",
+        "revenue": 4875762.010000001,
+        "tv_spend": 63055.6,
+        "olv_spend": 24422.32,
+        "search_spend": 58618.7,
+        "social_spend": 44156.83,
+        "price": 3.9191666667,
+        "holiday": 1
+      },
+      {
+        "date": "2023-12-25",
+        "revenue": 4194362.1,
+        "tv_spend": 80242.98,
+        "olv_spend": 46295.84,
+        "search_spend": 47065.33,
+        "social_spend": 39495.95,
+        "price": 3.9669166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-01-01",
+        "revenue": 4465875.31,
+        "tv_spend": 140768.31,
+        "olv_spend": 51026.46,
+        "search_spend": 37128.92,
+        "social_spend": 35638.72,
+        "price": 3.9378333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-01-08",
+        "revenue": 4415820.74,
+        "tv_spend": 155546.44,
+        "olv_spend": 46444.33,
+        "search_spend": 45349.96,
+        "social_spend": 36746.01,
+        "price": 4.0269166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-01-15",
+        "revenue": 4565621.53,
+        "tv_spend": 68313.84,
+        "olv_spend": 66313.51,
+        "search_spend": 63233.33,
+        "social_spend": 45819.16,
+        "price": 3.9570833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-01-22",
+        "revenue": 4588798.419999999,
+        "tv_spend": 43407.34,
+        "olv_spend": 61726.12,
+        "search_spend": 61327.78,
+        "social_spend": 53572.31,
+        "price": 3.9523333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-01-29",
+        "revenue": 4422164.859999999,
+        "tv_spend": 66579.88,
+        "olv_spend": 60515.93,
+        "search_spend": 50237.8,
+        "social_spend": 69055.79,
+        "price": 4.01825,
+        "holiday": 0
+      },
+      {
+        "date": "2024-02-05",
+        "revenue": 4444522.48,
+        "tv_spend": 55862.3,
+        "olv_spend": 51672.6,
+        "search_spend": 50793.94,
+        "social_spend": 61591.18,
+        "price": 4.0665833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-02-12",
+        "revenue": 4496579.890000001,
+        "tv_spend": 65387.36,
+        "olv_spend": 48481.03,
+        "search_spend": 76731.89,
+        "social_spend": 46343.68,
+        "price": 4.0095833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-02-19",
+        "revenue": 4545764.319999999,
+        "tv_spend": 65867.84,
+        "olv_spend": 56958.52,
+        "search_spend": 71262.58,
+        "social_spend": 63618.82,
+        "price": 4.0271666667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-02-26",
+        "revenue": 4429993.28,
+        "tv_spend": 68124.18,
+        "olv_spend": 25694.59,
+        "search_spend": 71441.19,
+        "social_spend": 48631.74,
+        "price": 4.0741666667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-03-04",
+        "revenue": 4486269.17,
+        "tv_spend": 72465.16,
+        "olv_spend": 23676.53,
+        "search_spend": 94033.2,
+        "social_spend": 69425.01,
+        "price": 4.0583333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-03-11",
+        "revenue": 4379624.100000001,
+        "tv_spend": 83896.07,
+        "olv_spend": 41249.75,
+        "search_spend": 79241.83,
+        "social_spend": 47563.2,
+        "price": 4.07875,
+        "holiday": 0
+      },
+      {
+        "date": "2024-03-18",
+        "revenue": 4345591.18,
+        "tv_spend": 47957.64,
+        "olv_spend": 46373.91,
+        "search_spend": 74490.86,
+        "social_spend": 43837.33,
+        "price": 4.0918333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-03-25",
+        "revenue": 4383692.01,
+        "tv_spend": 51142.4,
+        "olv_spend": 35205.03,
+        "search_spend": 74095.66,
+        "social_spend": 72570.22,
+        "price": 4.0594166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-04-01",
+        "revenue": 4422676.66,
+        "tv_spend": 78877.6,
+        "olv_spend": 64367.37,
+        "search_spend": 53843.71,
+        "social_spend": 65822.17,
+        "price": 4.0600833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-04-08",
+        "revenue": 4302537.46,
+        "tv_spend": 69268.29,
+        "olv_spend": 61186.36,
+        "search_spend": 48886.56,
+        "social_spend": 87153.11,
+        "price": 4.02425,
+        "holiday": 0
+      },
+      {
+        "date": "2024-04-15",
+        "revenue": 4411871.2,
+        "tv_spend": 120318.65,
+        "olv_spend": 22541.62,
+        "search_spend": 44228.84,
+        "social_spend": 66448.83,
+        "price": 4.01675,
+        "holiday": 0
+      },
+      {
+        "date": "2024-04-22",
+        "revenue": 4411441.16,
+        "tv_spend": 86011.89,
+        "olv_spend": 25209.32,
+        "search_spend": 56501.4,
+        "social_spend": 65873.81,
+        "price": 4.0041666667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-04-29",
+        "revenue": 4412392.579999999,
+        "tv_spend": 61496.13,
+        "olv_spend": 32650.42,
+        "search_spend": 71805.59,
+        "social_spend": 31479.53,
+        "price": 3.9904166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-05-06",
+        "revenue": 4598644.51,
+        "tv_spend": 71344.08,
+        "olv_spend": 33240.47,
+        "search_spend": 47889.62,
+        "social_spend": 78669.35,
+        "price": 3.9315833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-05-13",
+        "revenue": 4657109.430000001,
+        "tv_spend": 164414.1,
+        "olv_spend": 38460.03,
+        "search_spend": 62275.54,
+        "social_spend": 80927.76,
+        "price": 3.9445833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-05-20",
+        "revenue": 4599976.940000001,
+        "tv_spend": 91445.77,
+        "olv_spend": 29658.07,
+        "search_spend": 54645.25,
+        "social_spend": 54442.78,
+        "price": 3.93975,
+        "holiday": 0
+      },
+      {
+        "date": "2024-05-27",
+        "revenue": 4643582.54,
+        "tv_spend": 125093.99,
+        "olv_spend": 22665.96,
+        "search_spend": 44742.41,
+        "social_spend": 71781.44,
+        "price": 3.9405833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-06-03",
+        "revenue": 4680610.869999999,
+        "tv_spend": 130178.17,
+        "olv_spend": 16651.56,
+        "search_spend": 41309.46,
+        "social_spend": 58094.24,
+        "price": 3.88675,
+        "holiday": 0
+      },
+      {
+        "date": "2024-06-10",
+        "revenue": 4566181.97,
+        "tv_spend": 134794.82,
+        "olv_spend": 25580.64,
+        "search_spend": 40715.6,
+        "social_spend": 64938.51,
+        "price": 3.9214166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-06-17",
+        "revenue": 4480122.41,
+        "tv_spend": 74647.71,
+        "olv_spend": 26527.57,
+        "search_spend": 54662.63,
+        "social_spend": 60545.31,
+        "price": 3.91725,
+        "holiday": 0
+      },
+      {
+        "date": "2024-06-24",
+        "revenue": 4610190.95,
+        "tv_spend": 82736.1,
+        "olv_spend": 55953.85,
+        "search_spend": 52947.21,
+        "social_spend": 70386.35,
+        "price": 3.9200833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-07-01",
+        "revenue": 4382235.509999999,
+        "tv_spend": 74002.73,
+        "olv_spend": 47515.57,
+        "search_spend": 63927.17,
+        "social_spend": 48610.21,
+        "price": 3.9743333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-07-08",
+        "revenue": 4317741.180000001,
+        "tv_spend": 31579.7,
+        "olv_spend": 61050.38,
+        "search_spend": 78578.38,
+        "social_spend": 35583.95,
+        "price": 3.9829166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-07-15",
+        "revenue": 4372908.899999999,
+        "tv_spend": 75869.33,
+        "olv_spend": 76059.18,
+        "search_spend": 67607.35,
+        "social_spend": 54685.99,
+        "price": 3.9685833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-07-22",
+        "revenue": 4475088.600000001,
+        "tv_spend": 180833.27,
+        "olv_spend": 57283.33,
+        "search_spend": 54585.4,
+        "social_spend": 54262.22,
+        "price": 3.964,
+        "holiday": 0
+      },
+      {
+        "date": "2024-07-29",
+        "revenue": 4371195.2299999995,
+        "tv_spend": 197934.66,
+        "olv_spend": 73794.18,
+        "search_spend": 51196.66,
+        "social_spend": 46442.5,
+        "price": 4.0016666667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-08-05",
+        "revenue": 4280713.64,
+        "tv_spend": 209275.54,
+        "olv_spend": 57263.25,
+        "search_spend": 49624.77,
+        "social_spend": 38401.35,
+        "price": 4.0234166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-08-12",
+        "revenue": 4134906.96,
+        "tv_spend": 165027.86,
+        "olv_spend": 57140.51,
+        "search_spend": 53596.83,
+        "social_spend": 34615.55,
+        "price": 4.0578333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-08-19",
+        "revenue": 4010706.9099999997,
+        "tv_spend": 248045.87,
+        "olv_spend": 49701.22,
+        "search_spend": 37813.47,
+        "social_spend": 36220.01,
+        "price": 4.0859166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-08-26",
+        "revenue": 4065088.4900000007,
+        "tv_spend": 244191.49,
+        "olv_spend": 57587.41,
+        "search_spend": 44787.42,
+        "social_spend": 55540.6,
+        "price": 4.0363333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-09-02",
+        "revenue": 4123734.4999999995,
+        "tv_spend": 262157.03,
+        "olv_spend": 45675.61,
+        "search_spend": 59465.12,
+        "social_spend": 38885.17,
+        "price": 4.05975,
+        "holiday": 0
+      },
+      {
+        "date": "2024-09-09",
+        "revenue": 4025158.6199999996,
+        "tv_spend": 129074.52,
+        "olv_spend": 34701.75,
+        "search_spend": 103585.82,
+        "social_spend": 36675.98,
+        "price": 4.0516666667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-09-16",
+        "revenue": 3877486.89,
+        "tv_spend": 179043.15,
+        "olv_spend": 48128.87,
+        "search_spend": 82439.12,
+        "social_spend": 13514.7,
+        "price": 4.0798333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-09-23",
+        "revenue": 3892885.6499999994,
+        "tv_spend": 133398.32,
+        "olv_spend": 45410.85,
+        "search_spend": 64997.95,
+        "social_spend": 16474.74,
+        "price": 4.0598333333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-09-30",
+        "revenue": 3774903.25,
+        "tv_spend": 92837.67,
+        "olv_spend": 49914.74,
+        "search_spend": 81787.81,
+        "social_spend": 19956.88,
+        "price": 4.06425,
+        "holiday": 0
+      },
+      {
+        "date": "2024-10-07",
+        "revenue": 3620761.3499999996,
+        "tv_spend": 93983.84,
+        "olv_spend": 31687.32,
+        "search_spend": 54181.4,
+        "social_spend": 19011.58,
+        "price": 4.0725833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-10-14",
+        "revenue": 3753413.31,
+        "tv_spend": 82333.62,
+        "olv_spend": 54995.47,
+        "search_spend": 51911.55,
+        "social_spend": 51509.32,
+        "price": 3.9860833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-10-21",
+        "revenue": 3812205.37,
+        "tv_spend": 86961.14,
+        "olv_spend": 108179.06,
+        "search_spend": 46169.71,
+        "social_spend": 49562.26,
+        "price": 4.0021666667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-10-28",
+        "revenue": 3879592.11,
+        "tv_spend": 104194.35,
+        "olv_spend": 92695.2,
+        "search_spend": 36851.69,
+        "social_spend": 60877.6,
+        "price": 3.9869166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-11-04",
+        "revenue": 4000287.99,
+        "tv_spend": 76430.57,
+        "olv_spend": 47327.98,
+        "search_spend": 53507.85,
+        "social_spend": 78187.07,
+        "price": 3.9904166667,
+        "holiday": 0
+      },
+      {
+        "date": "2024-11-11",
+        "revenue": 4061051.15,
+        "tv_spend": 87850.24,
+        "olv_spend": 47005.2,
+        "search_spend": 58531.82,
+        "social_spend": 98571.5,
+        "price": 3.93475,
+        "holiday": 0
+      },
+      {
+        "date": "2024-11-18",
+        "revenue": 4445208.620000001,
+        "tv_spend": 42219.75,
+        "olv_spend": 29693.78,
+        "search_spend": 51279.53,
+        "social_spend": 113284.72,
+        "price": 3.9441666667,
+        "holiday": 1
+      },
+      {
+        "date": "2024-11-25",
+        "revenue": 4482733.97,
+        "tv_spend": 130336.12,
+        "olv_spend": 26748.26,
+        "search_spend": 60436.41,
+        "social_spend": 56291.58,
+        "price": 3.9245,
+        "holiday": 1
+      },
+      {
+        "date": "2024-12-02",
+        "revenue": 4659577.399999999,
+        "tv_spend": 145735.87,
+        "olv_spend": 28217.64,
+        "search_spend": 47323.54,
+        "social_spend": 42527.73,
+        "price": 3.9150833333,
+        "holiday": 1
+      },
+      {
+        "date": "2024-12-09",
+        "revenue": 4837552.249999999,
+        "tv_spend": 184470.25,
+        "olv_spend": 46258.13,
+        "search_spend": 71224.27,
+        "social_spend": 67791.37,
+        "price": 3.9226666667,
+        "holiday": 1
+      },
+      {
+        "date": "2024-12-16",
+        "revenue": 4956190.130000001,
+        "tv_spend": 183592.22,
+        "olv_spend": 60814.28,
+        "search_spend": 61378.38,
+        "social_spend": 61223.46,
+        "price": 3.924,
+        "holiday": 1
+      },
+      {
+        "date": "2024-12-23",
+        "revenue": 4500588.93,
+        "tv_spend": 170782.71,
+        "olv_spend": 120811.48,
+        "search_spend": 44752.16,
+        "social_spend": 59075.64,
+        "price": 3.9300833333,
+        "holiday": 0
+      },
+      {
+        "date": "2024-12-30",
+        "revenue": 4583122.76,
+        "tv_spend": 69710.47,
+        "olv_spend": 100868.3,
+        "search_spend": 47122.2,
+        "social_spend": 49426.49,
+        "price": 3.963,
+        "holiday": 0
+      },
+      {
+        "date": "2025-01-06",
+        "revenue": 4412781.449999999,
+        "tv_spend": 33408.49,
+        "olv_spend": 32597.67,
+        "search_spend": 58331.28,
+        "social_spend": 42436.89,
+        "price": 3.95225,
+        "holiday": 0
+      },
+      {
+        "date": "2025-01-13",
+        "revenue": 4260031.4399999995,
+        "tv_spend": 6832.41,
+        "olv_spend": 38706.9,
+        "search_spend": 56160.74,
+        "social_spend": 41988.2,
+        "price": 3.99875,
+        "holiday": 0
+      },
+      {
+        "date": "2025-01-20",
+        "revenue": 4387965.28,
+        "tv_spend": 48929.48,
+        "olv_spend": 91672.13,
+        "search_spend": 48967.21,
+        "social_spend": 64330.2,
+        "price": 3.9935833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-01-27",
+        "revenue": 4472064.359999999,
+        "tv_spend": 138908.05,
+        "olv_spend": 74184.75,
+        "search_spend": 61802.44,
+        "social_spend": 32784.04,
+        "price": 4.0280833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-02-03",
+        "revenue": 4538828.03,
+        "tv_spend": 173665.48,
+        "olv_spend": 60897.95,
+        "search_spend": 48492.51,
+        "social_spend": 40262.06,
+        "price": 4.01575,
+        "holiday": 0
+      },
+      {
+        "date": "2025-02-10",
+        "revenue": 4649742.77,
+        "tv_spend": 227485.8,
+        "olv_spend": 64488.48,
+        "search_spend": 53675.48,
+        "social_spend": 49867.08,
+        "price": 4.0539166667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-02-17",
+        "revenue": 4706657.73,
+        "tv_spend": 250119.67,
+        "olv_spend": 61701.18,
+        "search_spend": 63128.21,
+        "social_spend": 46945.59,
+        "price": 4.0285833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-02-24",
+        "revenue": 4725895.340000001,
+        "tv_spend": 293907.32,
+        "olv_spend": 9778.07,
+        "search_spend": 55699.45,
+        "social_spend": 46734.26,
+        "price": 4.0813333333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-03-03",
+        "revenue": 4726244.959999999,
+        "tv_spend": 270493.63,
+        "olv_spend": 14485.06,
+        "search_spend": 48667.56,
+        "social_spend": 71509.53,
+        "price": 4.0896666667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-03-10",
+        "revenue": 4603516.78,
+        "tv_spend": 253403.17,
+        "olv_spend": 41556.25,
+        "search_spend": 59608.86,
+        "social_spend": 52058.71,
+        "price": 4.1101666667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-03-17",
+        "revenue": 4675231.68,
+        "tv_spend": 170402.39,
+        "olv_spend": 75433.6,
+        "search_spend": 57666.35,
+        "social_spend": 41840.7,
+        "price": 4.05525,
+        "holiday": 0
+      },
+      {
+        "date": "2025-03-24",
+        "revenue": 4408750.830000001,
+        "tv_spend": 129504.59,
+        "olv_spend": 71797.75,
+        "search_spend": 49143.23,
+        "social_spend": 25694.16,
+        "price": 4.0911666667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-03-31",
+        "revenue": 4570933.88,
+        "tv_spend": 188420.85,
+        "olv_spend": 80956.4,
+        "search_spend": 58482.04,
+        "social_spend": 40089.7,
+        "price": 4.07775,
+        "holiday": 0
+      },
+      {
+        "date": "2025-04-07",
+        "revenue": 4495850.1,
+        "tv_spend": 75477.78,
+        "olv_spend": 25930.48,
+        "search_spend": 48408.66,
+        "social_spend": 41696.16,
+        "price": 4.0338333333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-04-14",
+        "revenue": 4398378.99,
+        "tv_spend": 103306.95,
+        "olv_spend": 16811.98,
+        "search_spend": 36815.15,
+        "social_spend": 27921.03,
+        "price": 4.03125,
+        "holiday": 0
+      },
+      {
+        "date": "2025-04-21",
+        "revenue": 4375404.34,
+        "tv_spend": 88961.5,
+        "olv_spend": 32284.48,
+        "search_spend": 55506.11,
+        "social_spend": 30108.52,
+        "price": 4.0309166667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-04-28",
+        "revenue": 4535297.71,
+        "tv_spend": 82933.16,
+        "olv_spend": 34091.72,
+        "search_spend": 52228.6,
+        "social_spend": 36712,
+        "price": 3.9868333333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-05-05",
+        "revenue": 4482816.68,
+        "tv_spend": 141157.55,
+        "olv_spend": 33212.13,
+        "search_spend": 57733.23,
+        "social_spend": 28520.76,
+        "price": 3.9889166667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-05-12",
+        "revenue": 4659396.029999999,
+        "tv_spend": 150107.01,
+        "olv_spend": 22478.43,
+        "search_spend": 77123.77,
+        "social_spend": 33679.35,
+        "price": 3.9553333333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-05-19",
+        "revenue": 4737405.66,
+        "tv_spend": 150450.28,
+        "olv_spend": 32464.79,
+        "search_spend": 53308.45,
+        "social_spend": 34316.85,
+        "price": 3.9604166667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-05-26",
+        "revenue": 4721231.16,
+        "tv_spend": 157677.98,
+        "olv_spend": 44931.99,
+        "search_spend": 53629.59,
+        "social_spend": 30078.91,
+        "price": 3.9775833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-06-02",
+        "revenue": 4817193.449999999,
+        "tv_spend": 185450.88,
+        "olv_spend": 62963.59,
+        "search_spend": 52833,
+        "social_spend": 26918.05,
+        "price": 3.91275,
+        "holiday": 0
+      },
+      {
+        "date": "2025-06-09",
+        "revenue": 4656907.359999999,
+        "tv_spend": 142654.49,
+        "olv_spend": 32968.13,
+        "search_spend": 42503.42,
+        "social_spend": 30721.86,
+        "price": 3.92775,
+        "holiday": 0
+      },
+      {
+        "date": "2025-06-16",
+        "revenue": 4579606.749999999,
+        "tv_spend": 100765.48,
+        "olv_spend": 24061.71,
+        "search_spend": 42601.09,
+        "social_spend": 22798.5,
+        "price": 3.9315833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-06-23",
+        "revenue": 4547764.73,
+        "tv_spend": 91538.38,
+        "olv_spend": 37223.08,
+        "search_spend": 53281.67,
+        "social_spend": 25999.97,
+        "price": 3.9265833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-06-30",
+        "revenue": 4493050.66,
+        "tv_spend": 94486.92,
+        "olv_spend": 28114.42,
+        "search_spend": 53782.04,
+        "social_spend": 69369.69,
+        "price": 3.9426666667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-07-07",
+        "revenue": 4520329.300000001,
+        "tv_spend": 94187.91,
+        "olv_spend": 69974.91,
+        "search_spend": 76942.34,
+        "social_spend": 66075.84,
+        "price": 3.9578333333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-07-14",
+        "revenue": 4658407.16,
+        "tv_spend": 179501.78,
+        "olv_spend": 84052.26,
+        "search_spend": 82138.13,
+        "social_spend": 69615.23,
+        "price": 3.937,
+        "holiday": 0
+      },
+      {
+        "date": "2025-07-21",
+        "revenue": 4454283.449999999,
+        "tv_spend": 188427.87,
+        "olv_spend": 69152.52,
+        "search_spend": 57660.27,
+        "social_spend": 64752.12,
+        "price": 3.9738333333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-07-28",
+        "revenue": 4249802.82,
+        "tv_spend": 127510.33,
+        "olv_spend": 37544.34,
+        "search_spend": 56169.27,
+        "social_spend": 27132.31,
+        "price": 4.0079166667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-08-04",
+        "revenue": 4305383.08,
+        "tv_spend": 214376.09,
+        "olv_spend": 23164.01,
+        "search_spend": 52749.65,
+        "social_spend": 40007.08,
+        "price": 4.00575,
+        "holiday": 0
+      },
+      {
+        "date": "2025-08-11",
+        "revenue": 4082598.6699999995,
+        "tv_spend": 211351.23,
+        "olv_spend": 8877.87,
+        "search_spend": 36597.87,
+        "social_spend": 46351.95,
+        "price": 4.0875833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-08-18",
+        "revenue": 4186572.4499999997,
+        "tv_spend": 203163.33,
+        "olv_spend": 62760.06,
+        "search_spend": 37319.17,
+        "social_spend": 60290.41,
+        "price": 4.0499166667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-08-25",
+        "revenue": 4106413.5200000005,
+        "tv_spend": 232630.55,
+        "olv_spend": 69337.55,
+        "search_spend": 45788.32,
+        "social_spend": 65026.61,
+        "price": 4.0876666667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-09-01",
+        "revenue": 4164028.3600000003,
+        "tv_spend": 264591.96,
+        "olv_spend": 87982.47,
+        "search_spend": 61294.67,
+        "social_spend": 57884.41,
+        "price": 4.0620833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-09-08",
+        "revenue": 4074908.96,
+        "tv_spend": 77280.37,
+        "olv_spend": 94155.94,
+        "search_spend": 57267.26,
+        "social_spend": 63952.44,
+        "price": 4.0540833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-09-15",
+        "revenue": 3781286.29,
+        "tv_spend": 54793.45,
+        "olv_spend": 97082.02,
+        "search_spend": 52660.8,
+        "social_spend": 39316.1,
+        "price": 4.0635833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-09-22",
+        "revenue": 3634587.11,
+        "tv_spend": 56243.76,
+        "olv_spend": 43246.16,
+        "search_spend": 61980.28,
+        "social_spend": 30923.57,
+        "price": 4.0593333333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-09-29",
+        "revenue": 3617454.7700000005,
+        "tv_spend": 38025.14,
+        "olv_spend": 52764.92,
+        "search_spend": 61940.29,
+        "social_spend": 38799.75,
+        "price": 4.0730833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-10-06",
+        "revenue": 3597019.59,
+        "tv_spend": 53603.05,
+        "olv_spend": 70834.5,
+        "search_spend": 52747.39,
+        "social_spend": 63677.71,
+        "price": 4.03825,
+        "holiday": 0
+      },
+      {
+        "date": "2025-10-13",
+        "revenue": 3702392.2100000004,
+        "tv_spend": 94177.62,
+        "olv_spend": 36232.62,
+        "search_spend": 52779.49,
+        "social_spend": 86713.59,
+        "price": 4.0560833333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-10-20",
+        "revenue": 3820740.62,
+        "tv_spend": 113027.28,
+        "olv_spend": 23181.53,
+        "search_spend": 42799.03,
+        "social_spend": 106395.69,
+        "price": 4.0498333333,
+        "holiday": 0
+      },
+      {
+        "date": "2025-10-27",
+        "revenue": 4040276.3600000003,
+        "tv_spend": 171347.63,
+        "olv_spend": 44137.56,
+        "search_spend": 43316.59,
+        "social_spend": 67323.34,
+        "price": 4.0031666667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-11-03",
+        "revenue": 4070350.7799999993,
+        "tv_spend": 166654.55,
+        "olv_spend": 52502.71,
+        "search_spend": 45890.56,
+        "social_spend": 66083.06,
+        "price": 3.9791666667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-11-10",
+        "revenue": 4112042.83,
+        "tv_spend": 155110.2,
+        "olv_spend": 66569.15,
+        "search_spend": 35274.29,
+        "social_spend": 70131.29,
+        "price": 3.9146666667,
+        "holiday": 0
+      },
+      {
+        "date": "2025-11-17",
+        "revenue": 4771394.879999999,
+        "tv_spend": 246987.13,
+        "olv_spend": 77343.5,
+        "search_spend": 47829.34,
+        "social_spend": 54993.38,
+        "price": 3.8921666667,
+        "holiday": 1
+      },
+      {
+        "date": "2025-11-24",
+        "revenue": 4665754.640000001,
+        "tv_spend": 219766.14,
+        "olv_spend": 55133.98,
+        "search_spend": 42542.91,
+        "social_spend": 56728.61,
+        "price": 3.9473333333,
+        "holiday": 1
+      },
+      {
+        "date": "2025-12-01",
+        "revenue": 4847851.9,
+        "tv_spend": 225966.17,
+        "olv_spend": 22542.11,
+        "search_spend": 60876.93,
+        "social_spend": 43247.07,
+        "price": 3.9405,
+        "holiday": 1
+      },
+      {
+        "date": "2025-12-08",
+        "revenue": 5010528.849999998,
+        "tv_spend": 256119.46,
+        "olv_spend": 38070.53,
+        "search_spend": 53137.36,
+        "social_spend": 63846.83,
+        "price": 3.90875,
+        "holiday": 1
+      },
+      {
+        "date": "2025-12-15",
+        "revenue": 4954851.78,
+        "tv_spend": 68900.44,
+        "olv_spend": 35852.71,
+        "search_spend": 68063.95,
+        "social_spend": 63034.76,
+        "price": 3.89775,
+        "holiday": 1
+      },
+      {
+        "date": "2025-12-22",
+        "revenue": 4585648.13,
+        "tv_spend": 73295.28,
+        "olv_spend": 36674.92,
+        "search_spend": 69516.48,
+        "social_spend": 36719.58,
+        "price": 3.9150833333,
+        "holiday": 0
+      }
+    ]
+  }
+}

@@ -28,7 +28,7 @@
         ]
       ]
     },
-    "holdout_leak": "Not a clean holdout: Robyn fits its Prophet trend, season and holiday terms, and sets its ridge penalty range, using the outcome of every week, held-out weeks included, so the held-out fit is somewhat optimistic.",
+    "holdout_leak": "Not a clean holdout: Robyn fits its Prophet trend, season and holiday terms, and sets its ridge penalty range, using the outcome of every week, held-out weeks included, so the held-out fit is somewhat optimistic. The final model was also picked by Robyn's error_score, which in Robyn 3.12.1 uses the error on the weeks reported as the test, so none of the held-out weeks is unseen.",
     "fit": {
       "national": {
         "all": {
@@ -57,7 +57,7 @@
       {
         "name": "Goodness of fit",
         "status": "REVIEW",
-        "message": "Holdout R\u00b2 0.85, MAPE 9.0% on the 5 test weeks (2026-06-01 to 2026-06-29); NRMSE train 0.071. Robyn chose models on the first half of the configured holdout (validation), so only the second half is reported. Not a clean holdout: Robyn fits its Prophet trend, season and holiday terms, and sets its ridge penalty range, using the outcome of every week, held-out weeks included, so the held-out fit is somewhat optimistic."
+        "message": "Holdout R\u00b2 0.85, MAPE 9.0% on the 5 test weeks (2026-06-01 to 2026-06-29); NRMSE train 0.071. Robyn's search used the first 4 held-out weeks (validation), so only the last 5 are reported. Not a clean holdout: Robyn fits its Prophet trend, season and holiday terms, and sets its ridge penalty range, using the outcome of every week, held-out weeks included, so the held-out fit is somewhat optimistic. The final model was also picked by Robyn's error_score, which in Robyn 3.12.1 uses the error on the weeks reported as the test, so none of the held-out weeks is unseen."
       },
       {
         "name": "Decomposition (DECOMP.RSSD)",

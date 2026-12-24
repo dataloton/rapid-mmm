@@ -22,7 +22,7 @@ normalisation or statistic use held-out weeks?
 | --- | --- | --- | --- |
 | ARIMA benchmark | Clean | Order search and fit on training weeks only; held-out controls are inputs by design | Perturbation test, exact match |
 | PyMC-Marketing | Clean | The holdout model is fitted on the training rows; PyMC-Marketing takes its scales from the data given to `build_model` (`_compute_scales`, v1.5.0) | Perturbation test, exact match |
-| Robyn 3.12.1 | Leaks (inside Robyn) | Prophet's trend/season/holiday terms are fitted to every week's outcome (`prophet_decomp`); the ridge penalty range uses every week's outcome (`lambda_seq` in `robyn_mmm`); model choice uses the validation half of the holdout | Strict xfail: a perturbed refit changes the test-week predictions |
+| Robyn 3.12.1 | Leaks (inside Robyn) | Prophet's trend/season/holiday terms are fitted to every week's outcome (`prophet_decomp`); the ridge penalty range uses every week's outcome (`lambda_seq` in `robyn_mmm`); the search uses the validation half of the holdout; the `error_score` that picks the final model uses the test half ([found 2026-12-23](#robyns-error_score-uses-the-test-weeks)) | Strict xfail: a perturbed refit changes the test-week predictions |
 | Meridian 2.2.2 | Leaks (inside Meridian) | `KpiTransformer` mean and stdev over every geo and week; total-KPI prior inputs; the holdout masks only the likelihood | Strict xfail on the built model (no sampling) |
 
 Meridian's leak was confirmed by building the model twice with only
@@ -40,7 +40,8 @@ Meridian 2.2.2: 5 passed, 1 xfailed (this test), as expected.
   clean, so a comparison against it slightly favours Robyn and Meridian;
   that is said where they are compared.
 - Robyn reports only its test half (the second half of the configured
-  holdout) as the holdout, because it chooses models on the first half,
+  holdout) as the holdout, because its search uses the first half (the
+  final pick uses the second: [below](#robyns-error_score-uses-the-test-weeks)),
   and its Goodness of fit check is never PASS. The cut is reproduced from
   Robyn's own arithmetic (R's type-7 quantile, then `floor`), checked
   against Robyn's `nrmse_val` and `nrmse_test` to 1e-9.
@@ -49,6 +50,22 @@ Meridian 2.2.2: 5 passed, 1 xfailed (this test), as expected.
 - **Future work:** a clean Meridian holdout needs a second fit on the
   training weeks only, scored by forecasting forward (as the PyMC-Marketing
   exporter already does).
+
+## Robyn's error_score uses the test weeks
+
+*2026-12-23, v0.12.2.* The health message said Robyn chose models on the
+validation half only. That holds for the search, which minimises
+`nrmse_val`. It doesn't hold for the final pick. In the installed 3.12.1,
+`errors_scores()` takes `nrmse_test` when `ts_validation` is on, and the
+score is used twice: `robyn_clusters()` picks each cluster's best model by
+it, and `rapid_mmm_robyn.R` picks between those by it. So none of the
+held-out weeks is unseen, even before Prophet and the penalty range.
+
+The message now says so when the score picked the model, and not when the
+config named it (`select_model`). The selection itself is unchanged:
+picking on training and validation error only is a change of method, so it
+gets its own pull request. To check another version, print
+`Robyn:::errors_scores` in R.
 
 ## A file beside an export is checked against the model
 

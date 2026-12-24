@@ -88,6 +88,18 @@ MIN_CLUSTER_MODELS = 5
 HOLDOUT_LEAK = ("Not a clean holdout: Robyn fits its Prophet trend, season and holiday "
                 "terms, and sets its ridge penalty range, using the outcome of every week, "
                 "held-out weeks included, so the held-out fit is somewhat optimistic.")
+# With ts_validation on, Robyn 3.12.1's errors_scores() takes nrmse_test, not
+# nrmse_val. That score picks each cluster's best model, and rapid_mmm_robyn.R
+# picks between those by the same score, so the test weeks choose the model.
+PICKED_ON_TEST = ("The final model was also picked by Robyn's error_score, which in Robyn 3.12.1 "
+                  "uses the error on the weeks reported as the test, so none of the held-out "
+                  "weeks is unseen.")
+# A selected value this close to an end of its search range, as a share of
+# the range's width, is listed in the health notes. A rule of thumb; it
+# changes no check.
+LIMIT_SHARE = 0.10
+PARAMETER_NAMES = {"alphas": "alpha", "gammas": "gamma", "thetas": "theta",
+                   "shapes": "shape", "scales": "scale"}
 
 ROI_ONLY_WARNING = (
     "{where} ({channel}) gives an ROI instead of delta_y and sigma, so delta_y = roi x "
@@ -515,11 +527,24 @@ def robyn_split(n: int, train_size: float) -> tuple[int, int]:
 
 
 def test_window(raw: dict, holdout: dict) -> dict:
-    """The held-out weeks Robyn did not use to choose models: the second
-    half of the configured holdout (Robyn's test split)."""
+    """The held-out weeks Robyn's search did not use: the second half of the
+    configured holdout (Robyn's test split). The final pick by error_score
+    does use them (``PICKED_ON_TEST``)."""
     ds = [str(d)[:10] for d in raw["fitted"]["ds"]]
     _, val_end = robyn_split(len(ds), holdout["train_size"])
     return {"dates": [[ds[val_end], ds[-1]]]}
+
+
+def picked_by_score(raw: dict) -> bool:
+    """Whether the model was picked by Robyn's error_score, and not named in
+    the config (the two rules rapid_mmm_robyn.R writes)."""
+    return "error_score" in str(raw.get("selection_rule") or "")
+
+
+def holdout_leak(raw: dict) -> str:
+    """Why this fit's holdout isn't clean, as every screen prints it
+    (``health.holdout_leak``)."""
+    return f"{HOLDOUT_LEAK} {PICKED_ON_TEST}" if picked_by_score(raw) else HOLDOUT_LEAK
 
 
 def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
@@ -530,9 +555,10 @@ def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
     fit = {"all": fit_stats(y, yhat)}
     window = None
     if holdout:
-        # Robyn uses the first half of the held-out weeks (validation) to
-        # choose models, so only the second half (test) is reported as the
-        # holdout. Even those weeks are not clean: see HOLDOUT_LEAK.
+        # Robyn's search minimises its error on the first half of the held-out
+        # weeks (validation), so only the second half (test) is reported as
+        # the holdout. Even those weeks are not clean: see HOLDOUT_LEAK and
+        # PICKED_ON_TEST.
         train_end, val_end = robyn_split(len(ds), holdout["train_size"])
         fit["train"] = fit_stats(y[:train_end], yhat[:train_end])
         fit["validation"] = fit_stats(y[train_end:val_end], yhat[train_end:val_end])
@@ -559,9 +585,9 @@ def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
         msg = (f"Holdout R² {test['r_squared']:.2f}, MAPE {test['mape']:.1%} on the "
                f"{len(y) - val_end} test weeks ({window['dates'][0][0]} to "
                f"{window['dates'][0][1]}); NRMSE train {m.get('nrmse_train', float('nan')):.3f}. "
-               "Robyn chose models on the first half of the configured holdout "
-               "(validation), so only the second half is reported. "
-               + HOLDOUT_LEAK)
+               f"Robyn's search used the first {val_end - train_end} held-out weeks "
+               "(validation), so only the last "
+               f"{len(y) - val_end} are reported. " + holdout_leak(raw))
     else:
         st = "PASS"
         msg = (f"In-sample R² {fit['all']['r_squared']:.2f}; no holdout window, so fit "
@@ -614,7 +640,7 @@ def extract_health(raw: dict, holdout: dict | None, engine: str) -> dict:
         "fit": {"national": fit},
         "holdout_window": window,
         **({"configured_holdout": {"dates": holdout["dates"]},
-            "holdout_leak": HOLDOUT_LEAK} if holdout else {}),
+            "holdout_leak": holdout_leak(raw)} if holdout else {}),
         "robyn": {"select_model": raw["select_model"], "cluster_models": n_models,
                   "convergence": list(raw.get("convergence") or []),
                   **{k: _num(v) for k, v in m.items()}},
@@ -846,6 +872,43 @@ def stamp_carryover(out_dir: str | Path, carry: dict) -> None:
     write_text(info_path, json.dumps(info, indent=2) + "\n")
 
 
+def limit_notes(model_dir: str | Path, select_model: str | None, job: dict, names: dict) -> list[str]:
+    """One note for each of the selected model's curve and carryover values
+    within ``LIMIT_SHARE`` of an end of its search range: the range may be
+    setting it. Values fixed in the config have no range and are left out.
+    Empty when the model's saved file isn't there."""
+    path = Path(model_dir) / f"RobynModel-{select_model}.json"
+    if not path.is_file():
+        return []
+    m = json.loads(path.read_text(encoding="utf-8"))
+    values = (m.get("ExportedModel") or {}).get("hyper_values") or {}
+    notes = []
+    for col, name in names.items():
+        for key, ends in (job.get("hyperparameters") or {}).items():
+            param = key[len(col) + 1:]
+            if key != f"{col}_{param}" or param not in PARAMETER_NAMES or key not in values:
+                continue
+            lo, hi = (float(v) for v in ends)
+            v = values[key]
+            v = float(v[0] if isinstance(v, list) else v)
+            if hi <= lo or min(v - lo, hi - v) > LIMIT_SHARE * (hi - lo):
+                continue
+            end = lo if v - lo < hi - v else hi
+            notes.append(f"{name}: {PARAMETER_NAMES[param]} {v:.3g} is at or near {end:g}, an end of its "
+                         f"search range ({lo:g} to {hi:g}), so the range may be setting it, not the data.")
+    return notes
+
+
+def stamp_limit_notes(out_dir: str | Path, notes: list[str]) -> None:
+    if not notes:
+        return
+    info_path = Path(out_dir) / "model_info.json"
+    info = json.loads(info_path.read_text(encoding="utf-8"))
+    health = info["health"]
+    health["notes"] = [*(health.get("notes") or []), *notes]
+    write_text(info_path, json.dumps(info, indent=2) + "\n")
+
+
 def load_saved(model_dir: str | Path) -> tuple[dict, dict, dict]:
     d = Path(model_dir)
     try:
@@ -882,6 +945,7 @@ def main_fit(argv: list[str] | None = None) -> None:
                            args.rscript, args.python)
     _write(raw, job, extras, args)
     stamp_carryover(args.out, robyn_carryover(model_dir, extras["channel_names"]))
+    stamp_limit_notes(args.out, limit_notes(model_dir, raw.get("select_model"), job, extras["channel_names"]))
     stamp(args.out, registry_cal)
     stamp_fingerprint(args.out, config["csv_path"])
     stamp_spend_range(args.out, config)
@@ -906,6 +970,7 @@ def main_export(argv: list[str] | None = None) -> None:
         _write(raw, job, extras, args)
         say(carry_forward(args.out, previous, args.model, profile=profile)[1])
         stamp_carryover(args.out, robyn_carryover(args.model, extras["channel_names"]))
+        stamp_limit_notes(args.out, limit_notes(args.model, raw.get("select_model"), job, extras["channel_names"]))
     record_run(args.out, engine="robyn", action="export")
     say(register_export(args.out))
 

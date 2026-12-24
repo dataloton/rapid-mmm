@@ -14,10 +14,12 @@ what the models do.
   **SEED 20261215**, fixed before any fit. It writes `weekly.csv` and
   `truth.json` byte for byte on every run.
 - Data: [`data/business_f/`](../../data/business_f/): `weekly.csv`,
-  `truth.json` (never read by grading), `configs/` (hb and
-  PyMC-Marketing), `diagnosis/config.json`, `grading.json`, the two
-  exports (`hb_fit`, `pymc_fit`), `grades.json`, `grades_summary.md` and
-  the prior sensitivity refits' configs (`prior_sensitivity/`).
+  `truth.json` (never read by grading), `configs/` (hb,
+  PyMC-Marketing and Robyn), `diagnosis/config.json`, `grading.json`, the
+  default sample's two exports (`hb_fit`, `pymc_fit`), `grades.json`,
+  `grades_summary.md`, the prior sensitivity refits' configs
+  (`prior_sensitivity/`), and a Robyn export outside the default sample
+  (`robyn_fit`, [results](#robyns-results-2026-12-23)).
 - Tests: [`tests/test_business_f.py`](../../tests/test_business_f.py).
 
 ## Data checks
@@ -138,3 +140,89 @@ approved beforehand, the check ships in 0.12.1 as a
 note only: the grades list it and it caps nothing, and nothing was
 retuned. Every grade is unchanged. Online video's shared bias is still
 something only a geo test would show.
+
+## Robyn's config (2026-12-23, written before the fit)
+
+`configs/robyn_f.json` makes the same choices as the hb and PyMC-Marketing
+configs wherever Robyn has the setting: the same 156 weeks, the same four
+channels, price and the holiday flag as controls, seed 1, no experiments,
+and 2025-10-06 to 2025-12-22 held out. The carryover ranges are the ones
+the other engines' priors were built from: 0.3–0.8 for TV and 0–0.3 for
+the rest ([why](../learnings/engines.md#robyns-theta-is-each-engines-alpha-truncated)).
+The curve ranges, 2,000 iterations and 5 trials are rapid-mmm's defaults.
+
+What Robyn can't match:
+
+| | hb and PyMC-Marketing | Robyn 3.12.1 |
+|---|---|---|
+| Regions | 12, partly pooled | One national series: spend and revenue summed, price and the holiday flag averaged. The regions' separate flights are lost |
+| Holdout | All 12 weeks scored | The same 12 weeks held out, but Robyn's search uses the first 5, so only the last 7 are scored |
+| Clean holdout | Yes | No: the trend, the season and the ridge penalty's range use every week's revenue, and the score that picks the final model uses the last 7 weeks ([found after the fit](../learnings/holdout-leakage.md#robyns-error_score-uses-the-test-weeks)) |
+| Yearly season | Two Fourier pairs, fitted with the media | Prophet's yearly season, fitted to revenue before the media |
+| Carryover | A prior, which the data can move past | Hard limits: no channel can go above 0.3 (TV: 0.8). Online video's true carryover is 0.35, so Robyn can't reach it (checked after the fit) |
+| Saturation | Logistic | Hill |
+| Effect size | A prior on ROI | None. Robyn instead favours models whose effect shares are close to the spend shares |
+| Uncertainty | 90% credible interval | The spread over similar models, which isn't an interval |
+
+### Where the config departs from Robyn's published advice
+
+I compared the config with Robyn's
+[feature guide](https://facebookexperimental.github.io/Robyn/docs/features),
+its [demo script](https://github.com/facebookexperimental/Robyn/blob/main/demo/demo.R)
+and its R documentation (read 2026-12-23). The iterations, trials and carryover ranges
+follow them. Three settings don't, and I kept each on purpose. I wrote this
+comparison after seeing a first run's results; the config is unchanged
+since before that run.
+
+| Setting | Robyn's advice | This config | Why |
+|---|---|---|---|
+| `train_size` | Search 0.5–0.8 by default; a fixed value is allowed | Fixed at 0.923 (144 of 156 weeks) | Every engine holds out the same 12 weeks. The cost: 5 weeks to steer the search and 7 to test it |
+| Holidays | Prophet's trend, season and holiday terms for weekly data; an event can be a control instead, if it isn't in both | Trend and season, with the holiday flag as a control | The controls are the same in every engine |
+| Choosing the model | Compare the candidates and pick the one that best reflects the business | The lowest `error_score` among the cluster representatives, picked by code | The choice is repeatable, and made without seeing the truth. The cost: nobody judges whether the model is plausible |
+
+## Robyn's results (2026-12-23)
+
+These are the results of one config on one simulated dataset, not a
+finding about Robyn in general. The export is `robyn_fit/`. It isn't in the
+default sample, and the committed grades don't count it.
+
+On business F with this config, Robyn's selected model (`4_1714_1`, from
+2,000 iterations × 5 trials, seed 1) puts every channel's ROI near 1. The
+true ROIs are outside the ranges of the 13 models in its cluster:
+
+| Channel | True ROI | hb | PyMC-Marketing | Robyn (range over 13 models) |
+|---|---|---|---|---|
+| TV | 2.6 | 2.64 (2.55–2.73) | 2.67 (2.59–2.77) | 1.00 (1.00–1.71) |
+| Online video | 1.9 | 1.68 (1.53–1.88) | 1.61 (1.46–1.81) | 1.05 (0.77–1.34) |
+| Search | 3.4 | 3.49 (3.01–4.05) | 3.20 (2.76–3.62) | 1.06 (0.90–1.48) |
+| Social | 1.6 | 1.47 (1.27–1.63) | 1.65 (1.48–1.86) | 1.06 (0.68–1.32) |
+
+- **The numbers are Robyn's own.** Its decomposition gives 1.02, 1.01, 1.05
+  and 1.01, and a rebuild from the raw spend and the fitted parameters gives
+  the same. The export differs by 0.7% to 4.3% because it reads Robyn's response
+  curve at the average week's spend. TV's lower bound of 1.00 is the
+  selected model itself, the lowest of the 13.
+- **Why they are alike:** the selected model's effect shares almost equal
+  the spend shares (DECOMP.RSSD 0.007), which makes the ROIs nearly equal.
+  It credits media with 6.7% of revenue; the truth is 16.2%. I haven't
+  tested which setting causes this.
+- **Holdout:** R² 0.784 and WMAPE 1.97% on the last 7 weeks. On the same
+  weeks hb has 0.971 and 0.91%, and PyMC-Marketing 0.970 and 0.92%. Robyn's
+  weeks aren't unseen (see the table above), so its figures are, if
+  anything, flattering.
+- **Health:** REVIEW, for the holdout. The search converged on both
+  objectives. Four values are near an end of their search range: TV's gamma
+  (0.996, limit 1) and carryover (0.750, limit 0.8), and the carryover of
+  online video (0.284) and social (0.280), both with a limit of 0.3. That
+  is weak evidence that the ranges matter: of 12 values, two or three would
+  be listed by chance.
+- **Grades, if Robyn were added:** TV, online video and search would go
+  from B to C, and social from B to D. The models' disagreement is enough
+  for each of these. On TV, online video and search, Robyn would also hold
+  the grade at C if it agreed: its results never grade above C, and it has
+  no holdout interval to check.
+- **Repeatable:** a first run was interrupted and is not used here. The
+  committed run is a second one, and the two gave identical ROIs, curves
+  and holdout predictions.
+
+Meridian isn't in this comparison yet.

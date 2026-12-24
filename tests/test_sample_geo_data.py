@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # sha256 of each file as committed at 32ee86d (origin/main before v0.12):
 # the 22 files the packaged sample held, and the business C history it now
-# reuses. None may change.
+# reuses. None may change, except robyn_sample/model_info.json: its holdout
+# wording was corrected on purpose on 2026-12-23 (see REWORDED).
 BEFORE = {
     "data/arima_sample/holdout_forecast.csv": "67208152fd0c5455547357f256e65ff2eacf2c1aa86699c8c27ed959398ee2b7",
     "data/arima_sample/model_info.json": "1d7a117444f1d8395b89723fe6d28f61bedb978caf42b797277f11756411d5ae",
@@ -39,11 +40,21 @@ BEFORE = {
     "data/report.json": "1d952213c648729086165f81186e6ad7c1b148c6eae2e41a45ba5e24364ea761",
     "data/robyn_sample/channel_summary.csv": "f6de52eed3448c24ae603e832257ee5c2015cb53773af8d3dcaa17e270f41162",
     "data/robyn_sample/holdout_predictions.csv": "8160d62deeb1572bf931e9d9ae3390b94a0b9edf3a6eebc00d52f9bde5be78cb",
-    "data/robyn_sample/model_info.json": "52a5b534b6ec8a7e6df55f06902ce55a0b3139521182787c6c597f4a6f38523a",
+    "data/robyn_sample/model_info.json": "663073ab960e1025122862fdc1a3ed5c516609470dae94b2d40b9efebe2fc591",
     "data/robyn_sample/response_curve_draws.csv": "7ef7be882726373f104fd824ab513f62ad3e0e34acde1e1a6de55976e4ae98bb",
     "data/robyn_sample/response_curves.csv": "2a7df45805e4a8d360e100ada44b5cd2805e760c1538911572f3daf279a93e29",
 }
 ADDED = {"data/workspace.json"}
+# robyn_sample/model_info.json at 32ee86d, and each corrected sentence with
+# the one it replaced: Robyn's error_score uses the test weeks too.
+REWORDED = "52a5b534b6ec8a7e6df55f06902ce55a0b3139521182787c6c597f4a6f38523a"
+WORDING = {
+    " The final model was also picked by Robyn's error_score, which in Robyn 3.12.1 uses the error on the "
+    "weeks reported as the test, so none of the held-out weeks is unseen.": ("", 2),
+    "Robyn's search used the first 4 held-out weeks (validation), so only the last 5 are reported.": (
+        "Robyn chose models on the first half of the configured holdout (validation), so only the "
+        "second half is reported.", 1),
+}
 
 
 def _sha(rel: str) -> str:
@@ -66,6 +77,16 @@ def packaged_files() -> set[str]:
 def test_every_file_already_there_keeps_its_hash():
     changed = {rel: _sha(rel) for rel in BEFORE if _sha(rel) != BEFORE[rel]}
     assert changed == {}, f"changed: {sorted(changed)}"
+
+
+def test_only_the_wording_of_the_robyn_sample_changed():
+    """With the old sentences put back it is the old file, byte for byte, so
+    no number moved."""
+    text = (ROOT / "data/robyn_sample/model_info.json").read_bytes().decode("utf-8")
+    for new, (old, times) in WORDING.items():
+        assert text.count(new) == times, new
+        text = text.replace(new, old)
+    assert hashlib.sha256(text.encode("utf-8")).hexdigest() == REWORDED
 
 
 def test_the_sample_only_gains_the_workspace_and_the_reused_history():

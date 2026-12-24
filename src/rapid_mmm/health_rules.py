@@ -286,7 +286,8 @@ def apply_standard(health: dict) -> dict:
     judged = shared + [c for c in health.get("checks") or [] if c.get("name") == ENGINE_REVIEW]
     worst = max(([own] if own else []) + [c["status"] for c in judged], key=lambda s: ORDER.get(s, 0))
     if worst != own:
-        # Not in health["notes"]: those record parts of an export that failed.
+        # Not in health["notes"]: those are the exporter's own (parts that
+        # failed, and Robyn's values near an end of their search range).
         out["engine_status"] = own
         out["status"] = worst
         out["status_standard"] = STANDARD_NOTE

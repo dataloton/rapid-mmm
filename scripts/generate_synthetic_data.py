@@ -63,7 +63,9 @@ WEEKS = [f"2026-{m:02d}-{d:02d}" for m, d in (
     (5, 18), (5, 25), (6, 1), (6, 8), (6, 15), (6, 22), (6, 29))]
 N_TRAIN = WEEKS.index(HOLDOUT_WINDOW["dates"][0][0])
 # Robyn reports only its test split (the second half of the holdout) as the
-# holdout, because it chooses models on the first half: where that starts.
+# holdout, because its search uses the first half: where that starts.
+# The final model is picked by error_score, the exporter's default rule.
+ROBYN_PICK = {"selection_rule": "lowest Robyn error_score among the cluster representatives"}
 _, ROBYN_TEST_START = robyn_export.robyn_split(len(WEEKS), N_TRAIN / len(WEEKS))
 ROBYN_TEST_WINDOW = {"dates": [[WEEKS[ROBYN_TEST_START], WEEKS[-1]]]}
 
@@ -206,7 +208,7 @@ ROBYN = {
         "summary": "Passed with reviews: review the flagged checks.",
         "holdout_window": ROBYN_TEST_WINDOW,
         "configured_holdout": HOLDOUT_WINDOW,
-        "holdout_leak": robyn_export.HOLDOUT_LEAK,
+        "holdout_leak": robyn_export.holdout_leak(ROBYN_PICK),
         "fit": {"national": {
             "all": {"r_squared": 0.92, "mape": 0.058, "wmape": 0.055},
             "train": {"r_squared": 0.93, "mape": 0.054, "wmape": 0.051},
@@ -261,12 +263,13 @@ def write_model(m: dict) -> Path:
     m["health"]["fit"]["national"]["test"] = test
     if "configured_holdout" in m["health"]:   # Robyn: the message from the numbers
         good = next(c for c in m["health"]["checks"] if c["name"] == "Goodness of fit")
+        first = m["health"]["configured_holdout"]["dates"][0][0]
+        searched = sum(first <= d < window[0] for d in WEEKS)
         good["message"] = (
             f"Holdout R² {test['r_squared']:.2f}, MAPE {test['mape']:.1%} on the "
             f"{len(hold)} test weeks ({window[0]} to {window[1]}); NRMSE train 0.071. "
-            "Robyn chose models on the first half of the configured holdout "
-            "(validation), so only the second half is reported. "
-            + robyn_export.HOLDOUT_LEAK)
+            f"Robyn's search used the first {searched} held-out weeks (validation), so only "
+            f"the last {len(hold)} are reported. " + m["health"]["holdout_leak"])
     f, w = _writer(out / "holdout_predictions.csv")
     with f:
         w.writerow(["date", "actual", "predicted"])

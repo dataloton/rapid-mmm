@@ -1,0 +1,21 @@
+{
+  "holdout": {
+    "dates": [
+      [
+        "2025-10-06",
+        "2025-12-22"
+      ]
+    ],
+    "train_size": 0.9230769230769231,
+    "n_holdout": 12
+  },
+  "tests": [],
+  "calibration_notes": [],
+  "channel_names": {
+    "tv_spend": "tv",
+    "olv_spend": "olv",
+    "search_spend": "search",
+    "social_spend": "social"
+  },
+  "geo_note": "Robyn models one national series: the 12 geos in 'geo' were summed (spend and outcome) and averaged (controls) by date."
+}

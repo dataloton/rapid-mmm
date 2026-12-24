@@ -538,15 +538,23 @@ What goes into the export:
   [Tools](tools.md)).
 - **Health** from Robyn's diagnostics: whether each Nevergrad objective
   converged, holdout fit, DECOMP.RSSD, how many models the range rests on,
-  and how close the model came to each lift test (MAPE.LIFT).
+  and how close the model came to each lift test (MAPE.LIFT). Its notes list
+  each of the selected model's alpha, gamma, theta, shape or scale values
+  within 10% of the range's width from an end of its search range, where the
+  range may be setting the value. The two margins cover 20% of each range,
+  so about one value in five would be listed by chance alone, and some ends
+  are natural limits (a theta of 0 is no carryover). The notes change no
+  check and no grade.
 - **Holdout** on the same date window as the other engines. Robyn holds out
   the end of the series, so the window has to end on the last date, and
-  `train_size` is set so that exactly those weeks are held out. Robyn uses
-  the first half of them as validation when choosing models and the second
-  half as test, so the export reports only the test half as the holdout.
-  Even that is not a clean holdout: Robyn fits its Prophet terms and sets
-  its ridge penalty range from every week's outcome. The check says so and
-  is never PASS.
+  `train_size` is set so that exactly those weeks are held out. Robyn's
+  search minimises its error on the first part of them (validation, about
+  half: 5 of 12 weeks on business F), so the export reports only the rest
+  (test) as the holdout. Even that is
+  not a clean holdout: Robyn fits its Prophet terms and sets its ridge
+  penalty range from every week's outcome, and the `error_score` that picks
+  the final model uses the error on the test weeks (`nrmse_test`, in Robyn
+  3.12.1). The check says so and is never PASS.
 - **Lift tests** go into Robyn's `calibration_input`, in the PyMC shape
   (`delta_x`, `delta_y`, `sigma` or `roi`, `standard_error`, dates). Robyn
   compares a test with the channel's whole effect in the window, so the lift
@@ -735,8 +743,8 @@ wMAPE are exactly the holdout `test` metrics in `model_info.json` (a test
 recomputes them from every such file in `data/` and from a real Robyn run).
 The no-media benchmark and the dashboard's evidence chart use it.
 
-Robyn chooses among its models using the first half of the held-out weeks
-(its validation split), so a Robyn export reports only the second half (its
+Robyn's search uses the first half of the held-out weeks (its validation
+split), so a Robyn export reports only the second half (its
 test split) as the holdout: `holdout_window` is those weeks and
 `configured_holdout` the full window. Against the benchmark, the benchmark
 is rescored on the same weeks. Robyn's and Meridian's holdouts are also

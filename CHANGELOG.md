@@ -27,6 +27,13 @@ have the details. All data in the repo is synthetic.
 - **The comparison names each inconclusive channel's own reason**: an ROI
   range wider than the ROI in a named model, or the overlap it measured,
   instead of "overlap by less than half, or one is wider than its ROI".
+- **Robyn's holdout message says which weeks chose the model.** It said
+  Robyn chose models on the first half of the holdout only. Robyn 3.12.1's
+  `error_score`, which picks the final model, also uses its error on the
+  weeks reported as the test, so none of the held-out weeks is unseen. The
+  selection and every number are unchanged. Every screen that prints the
+  caveat now has it. Re-export a Robyn model to get the new message; the
+  bundled sample A has it already.
 - **`rapid-mmm check` reads business C's bundled PyMC-Marketing, Robyn and
   Meridian configs from an installed package**: they name their data from
   their own folder (`../weekly.csv`), as the diagnosis config does.
@@ -78,6 +85,12 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **A Robyn export's health notes list values near an end of their search
+  range** (within 10% of the range's width), where the range may be setting
+  the value. They change no check or grade.
+- **A Robyn fit of business F** (`data/business_f/robyn_fit`, config
+  `configs/robyn_f.json`), with [its results](docs/datasets/business_f.md#robyns-results-2026-12-23).
+  It isn't in the default sample.
 - **The client report and the dashboard in French.** `--lang fr` on
   `rapid-mmm report` and `rapid-mmm dashboard`, or `"language": "fr"` in
   the run file, or `rapid-mmm init --lang fr` once for everything built

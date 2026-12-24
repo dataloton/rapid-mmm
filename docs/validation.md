@@ -74,7 +74,8 @@ the training weeks only, and `test_no_holdout_leakage` refits with the
 held-out outcomes changed and requires identical predictions. The same
 test exists for the PyMC-Marketing exporter and the ARIMA benchmark, which
 are clean. Robyn and Meridian leak inside the engines themselves (Robyn's
-Prophet terms and penalty range, Meridian's KPI scaling use every week),
+Prophet terms and penalty range, Meridian's KPI scaling use every week;
+Robyn's `error_score`, which picks its final model, uses its test weeks),
 so their holdout figures are labelled "not a clean holdout" wherever they
 appear, and Robyn's are reported on its test weeks only; strict xfail
 tests fail once an engine stops leaking. A Meridian fit with train-only KPI
@@ -473,7 +474,7 @@ in the same commit.
 | Meridian | The holdout leaks through its KPI scaling | Its holdout fit is labelled "not clean" |
 | PyMC-Marketing | Its built-in test calibration ignores when the test ran | With `"calibration_method": "experiment_likelihood"`, I simulate the actual test (its regions, weeks and carryover) inside the model, as in hb, and observe the measured lift over its measured weeks |
 | PyMC-Marketing | A precise experiment pins a channel's curve to a thin curved ridge, and the sampler can exceed the divergence limit (1.85% of draws on a planted test at target_accept 0.95) | The health check fails the fit, so its calibrated results aren't graded as reliable: a fit that fails health is graded D and left out of the headline grade. For experiment calibration I recommend hb: on the same planted test it shows the same ridge but stays within the divergence limit at target_accept 0.95 (no divergent draws; REVIEW on R-hat 1.012). I plan a reparameterization in v0.13: 0.12.0 still fits the library's own logistic curve |
-| Robyn | The holdout leaks through Prophet and its penalty range | Its holdout fit is labelled "not clean" |
+| Robyn | The holdout leaks through Prophet, its penalty range and the score that picks the final model | Its holdout fit is labelled "not clean" |
 | Robyn | Its range comes from a few good models, not a posterior | Robyn's results can't grade above C |
 | Robyn | Curves are national only | Per-region results come from the hb engine, the only one whose export carries each region's curves; Meridian and PyMC-Marketing can fit regions but export national results only |
 | Meridian, PyMC-Marketing, Robyn | Assume media effects add up | The hb engine estimates declared pairs; the others use a synergy file |

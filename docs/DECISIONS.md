@@ -1423,8 +1423,17 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Not yet true:** no live scheduler has started a refresh. The Windows XML passed Task Scheduler's own validate-only check, which registers nothing; cron was only stubbed. No refresh has run a real fit; the real report, dashboard and grading ran on business F's committed exports.
 - **Where:** `cli/schedule.py`, `cli/schedulers.py`, `cli/refresh.py`, [commands.md](commands.md#schedule); tests `tests/test_cli_schedule.py`, `tests/test_cli_refresh.py`.
 
+### Business F's Robyn config keeps three departures from Robyn's advice (2026-12-23)
+- **Decision:** `train_size` stays fixed at 0.923, the holiday flag stays a control with Prophet's holiday term off, and the model is the one with the lowest `error_score`, picked by code.
+- **Why:** every engine holds out the same 12 weeks; the controls are the same in every engine; the choice is repeatable and made without seeing the truth.
+- **Also decided:** values near an end of their search range are listed in the health notes (within 10% of the range's width, a rule of thumb; about one value in five would be listed by chance), and change no check or grade. No range is widened.
+- **Rejected:** widening ranges on business F alone, after seeing its results; changing how the model is selected in the same pull request as the wording fix.
+- **Where:** `data/business_f/configs/robyn_f.json`; [the comparison with Robyn's advice](datasets/business_f.md#where-the-config-departs-from-robyns-published-advice); `robyn_export.limit_notes`, `PICKED_ON_TEST`; `tests/test_robyn_export.py`.
+
 ## Open (no decision yet)
 
+- **Robyn's search ranges, one rule for every business (2026-12-23):** on business F the selected model has four of 12 values near an end of their range (two or three would be expected by chance), and online video's true carryover, 0.35, is above its limit of 0.3. To decide: how ranges are chosen, as a rule fixed before any fit and applied to every business, never per dataset after seeing results.
+- **Selecting Robyn's model without its test weeks (2026-12-23), a pull request of its own:** Robyn 3.12.1's `error_score` uses the test weeks ([why](learnings/holdout-leakage.md#robyns-error_score-uses-the-test-weeks)). Proposed: score the Pareto models on training and validation error only, so the test weeks are scored but never used to pick. It changes which model is exported, so existing Robyn exports would need refitting or a note. `test_the_final_model_is_picked_on_the_test_weeks` (`tests/test_robyn_export.py`) holds today's behaviour and fails when this lands. The holdout stays "not clean" after it (Prophet, the penalty range), so `test_no_holdout_leakage` stays an expected failure.
 - **Two faults in the English report's figures (found 2026-12-23), for a pull request of their own after the French one:**
   - A report in euros says "$1" and "about $2.40". French already writes the run's own symbol ("1 €"); the fix is to drop the English exception in `i18n.amount`.
   - A figure that rounds up to the next unit is written in full: 999,500 reads "999500", where "1.00M" was meant. It is the same in French; the fix is in `report.fmt._compact`.

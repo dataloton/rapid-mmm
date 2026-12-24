@@ -93,6 +93,11 @@ record parts of an export that failed, and the Meridian fit test asserts
 there are none. A first version appended it to `notes`. The full suite
 passed (that test is `-m meridian`), but the cloud run would have failed.
 
+*Updated 2026-12-23, v0.12.2.* Robyn's exports now also use
+`health.notes`, to list selected values near an end of their search range.
+I chose the notes because every screen that shows a model's health already
+prints them. Like the others, they change no check, status or grade.
+
 `export_common.regrade_status` re-graded the four lenient exports in place,
 without refitting, and wrote a `health.regraded` note to each.
 `model_health` already applied the standard on load, so no verdict

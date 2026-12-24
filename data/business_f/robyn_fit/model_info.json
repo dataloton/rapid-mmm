@@ -1,0 +1,574 @@
+{
+  "model_name": "robyn-f",
+  "engine": "Robyn 3.12.1 (R 4.6.2)",
+  "outcome": "revenue",
+  "currency": "CAD",
+  "period": "2023-01-02/2025-12-22",
+  "period_weeks": 156,
+  "total_outcome": 681938662.73,
+  "baseline_outcome": 635621235.6330521,
+  "interpolation": "pchip",
+  "uncertainty_kind": "model_selection",
+  "health": {
+    "source": "Robyn 3.12.1 (R 4.6.2)",
+    "status": "REVIEW",
+    "summary": "Passed with reviews: review the flagged checks.",
+    "checks": [
+      {
+        "name": "Convergence",
+        "status": "PASS",
+        "message": "Robyn's Nevergrad search converged on every objective."
+      },
+      {
+        "name": "Goodness of fit",
+        "status": "REVIEW",
+        "message": "Holdout R\u00b2 0.78, MAPE 2.0% on the 7 test weeks (2025-11-10 to 2025-12-22); NRMSE train 0.059. Robyn's search used the first 5 held-out weeks (validation), so only the last 7 are reported. Not a clean holdout: Robyn fits its Prophet trend, season and holiday terms, and sets its ridge penalty range, using the outcome of every week, held-out weeks included, so the held-out fit is somewhat optimistic. The final model was also picked by Robyn's error_score, which in Robyn 3.12.1 uses the error on the weeks reported as the test, so none of the held-out weeks is unseen."
+      },
+      {
+        "name": "Decomposition (DECOMP.RSSD)",
+        "status": "PASS",
+        "message": "DECOMP.RSSD 0.01: effect shares stay close to spend shares."
+      },
+      {
+        "name": "Model-selection spread",
+        "status": "PASS",
+        "message": "13 Pareto-optimal models in the selected cluster give the range (model-selection spread, not a posterior)."
+      }
+    ],
+    "fit": {
+      "national": {
+        "all": {
+          "r_squared": 0.9360497567557118,
+          "mape": 0.014476734917864827,
+          "wmape": 0.014438487537101283
+        },
+        "train": {
+          "r_squared": 0.9318459002713592,
+          "mape": 0.014408867396541205,
+          "wmape": 0.014340366287672218
+        },
+        "validation": {
+          "r_squared": 0.9493119012979404,
+          "mape": 0.008457144764419226,
+          "wmape": 0.008627515271616516
+        },
+        "test": {
+          "r_squared": 0.7836836911402142,
+          "mape": 0.020172574037554784,
+          "wmape": 0.019705634602947893
+        }
+      }
+    },
+    "holdout_window": {
+      "dates": [
+        [
+          "2025-11-10",
+          "2025-12-22"
+        ]
+      ]
+    },
+    "configured_holdout": {
+      "dates": [
+        [
+          "2025-10-06",
+          "2025-12-22"
+        ]
+      ]
+    },
+    "holdout_leak": "Not a clean holdout: Robyn fits its Prophet trend, season and holiday terms, and sets its ridge penalty range, using the outcome of every week, held-out weeks included, so the held-out fit is somewhat optimistic. The final model was also picked by Robyn's error_score, which in Robyn 3.12.1 uses the error on the weeks reported as the test, so none of the held-out weeks is unseen.",
+    "robyn": {
+      "select_model": "4_1714_1",
+      "cluster_models": 13,
+      "convergence": [
+        "DECOMP.RSSD converged: sd@qt.20 0.082 <= 0.21 & |med@qt.20| 0.12 <= 0.32",
+        "NRMSE converged: sd@qt.20 0.11 <= 0.19 & |med@qt.20| 0.085 <= 0.78"
+      ],
+      "rsq_train": 0.927807138805959,
+      "rsq_val": 0.946308162115599,
+      "rsq_test": 0.770864946911487,
+      "nrmse_train": 0.0591128498504918,
+      "nrmse_val": 0.0880477435833953,
+      "nrmse_test": 0.144828422292208,
+      "nrmse": 0.0880477435833953,
+      "decomp.rssd": 0.00686668217374766,
+      "mape": 0.0,
+      "train_size": 0.923076923076923
+    },
+    "notes": [
+      "tv: gamma 0.996 is at or near 1, an end of its search range (0.3 to 1), so the range may be setting it, not the data.",
+      "tv: theta 0.75 is at or near 0.8, an end of its search range (0.3 to 0.8), so the range may be setting it, not the data.",
+      "olv: theta 0.284 is at or near 0.3, an end of its search range (0 to 0.3), so the range may be setting it, not the data.",
+      "social: theta 0.28 is at or near 0.3, an end of its search range (0 to 0.3), so the range may be setting it, not the data."
+    ]
+  },
+  "notes": {
+    "robyn": "Selected model 4_1714_1 (lowest Robyn error_score among the cluster representatives); draws are the 13 Pareto-optimal models in its cluster. 2000 iterations x 5 trials.",
+    "response_function": "Curves come from robyn_response, which evaluates the window's average weekly spend; Robyn's decomposition sums week by week, so its totals differ. Decomposition at current spend: tv 20,695,413; olv 7,636,292; search 9,208,586; social 8,362,296.",
+    "geo": "Robyn models one national series: the 12 geos in 'geo' were summed (spend and outcome) and averaged (controls) by date."
+  },
+  "fit_identity": {
+    "config_sha256": "91bef718af8e2226d783cc01b190923088051c2fb768f61819eea409584c2748",
+    "data_fingerprint": {
+      "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
+      "file": "weekly.csv"
+    }
+  },
+  "data_fingerprint": {
+    "sha256": "3641d40ac9553469a6b3bccb4c15288a87520fb0165e693cb32babaea216da69",
+    "file": "weekly.csv"
+  },
+  "calibration_experiments": {
+    "registry": null,
+    "used": [],
+    "notes": [
+      "Registry calibration is switched off in the fit config."
+    ]
+  },
+  "spend_range": {
+    "tv": {
+      "weeks": 144,
+      "weeks_on": 144,
+      "mean_on_week": 128640.37,
+      "min_on_week": 6832.41,
+      "max_week": 293907.32
+    },
+    "olv": {
+      "weeks": 144,
+      "weeks_on": 144,
+      "mean_on_week": 48441.31,
+      "min_on_week": 7210.68,
+      "max_week": 120811.48
+    },
+    "search": {
+      "weeks": 144,
+      "weeks_on": 144,
+      "mean_on_week": 56459.07,
+      "min_on_week": 29157.35,
+      "max_week": 103585.82
+    },
+    "social": {
+      "weeks": 144,
+      "weeks_on": 144,
+      "mean_on_week": 51960.43,
+      "min_on_week": 3337.95,
+      "max_week": 118092.77
+    }
+  },
+  "spend_range_geo": {
+    "on_toronto": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 75,
+        "mean_on_week": 55566.11,
+        "min_on_week": 17049.06,
+        "max_week": 101446.02
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 68,
+        "mean_on_week": 18755.37,
+        "min_on_week": 4741.99,
+        "max_week": 40217.21
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 10122.69,
+        "min_on_week": 2587.25,
+        "max_week": 55102.96
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 78,
+        "mean_on_week": 16542.26,
+        "min_on_week": 3529.64,
+        "max_week": 35747.23
+      }
+    },
+    "on_ottawa": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 69,
+        "mean_on_week": 18361.64,
+        "min_on_week": 4137.6,
+        "max_week": 41142.37
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 75,
+        "mean_on_week": 7450.81,
+        "min_on_week": 2919.31,
+        "max_week": 17491.2
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 4325.19,
+        "min_on_week": 1142.67,
+        "max_week": 15483.46
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 75,
+        "mean_on_week": 7442.07,
+        "min_on_week": 1550.92,
+        "max_week": 14068.21
+      }
+    },
+    "on_hamilton": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 68,
+        "mean_on_week": 14870.48,
+        "min_on_week": 3179.39,
+        "max_week": 31588.53
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 70,
+        "mean_on_week": 4848.55,
+        "min_on_week": 1335.6,
+        "max_week": 13722.75
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 3098.63,
+        "min_on_week": 926.74,
+        "max_week": 14571.56
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 83,
+        "mean_on_week": 5868.45,
+        "min_on_week": 1167.46,
+        "max_week": 11532.95
+      }
+    },
+    "qc_montreal": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 70,
+        "mean_on_week": 32070.9,
+        "min_on_week": 8041.14,
+        "max_week": 82471.32
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 75,
+        "mean_on_week": 13853.75,
+        "min_on_week": 3406.11,
+        "max_week": 35620.48
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 7439.45,
+        "min_on_week": 2447.94,
+        "max_week": 26610.26
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 76,
+        "mean_on_week": 14527.32,
+        "min_on_week": 2854.26,
+        "max_week": 29460.34
+      }
+    },
+    "qc_quebec_city": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 72,
+        "mean_on_week": 16087.78,
+        "min_on_week": 3120.26,
+        "max_week": 32264.13
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 73,
+        "mean_on_week": 6297.07,
+        "min_on_week": 1360.83,
+        "max_week": 13787.29
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 3275.17,
+        "min_on_week": 797.8,
+        "max_week": 15818.01
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 84,
+        "mean_on_week": 6530.95,
+        "min_on_week": 1149.6,
+        "max_week": 11536.34
+      }
+    },
+    "bc_vancouver": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 70,
+        "mean_on_week": 25266.61,
+        "min_on_week": 6718.79,
+        "max_week": 67298.5
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 63,
+        "mean_on_week": 12570.75,
+        "min_on_week": 2859.99,
+        "max_week": 29683.23
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 7336.4,
+        "min_on_week": 2239.58,
+        "max_week": 38995.6
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 94,
+        "mean_on_week": 12424.73,
+        "min_on_week": 2655.14,
+        "max_week": 23988.15
+      }
+    },
+    "bc_victoria": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 72,
+        "mean_on_week": 12418.92,
+        "min_on_week": 2243.22,
+        "max_week": 23040.9
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 76,
+        "mean_on_week": 4470.37,
+        "min_on_week": 963.48,
+        "max_week": 9246.58
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 2198.67,
+        "min_on_week": 630.62,
+        "max_week": 8246.44
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 79,
+        "mean_on_week": 3719.81,
+        "min_on_week": 792.9,
+        "max_week": 8224.98
+      }
+    },
+    "ab_calgary": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 73,
+        "mean_on_week": 21553.44,
+        "min_on_week": 4597.92,
+        "max_week": 43970.69
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 71,
+        "mean_on_week": 7371.3,
+        "min_on_week": 1982.14,
+        "max_week": 19629.84
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 5374.01,
+        "min_on_week": 1417.92,
+        "max_week": 19790.86
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 86,
+        "mean_on_week": 7020.8,
+        "min_on_week": 1689.97,
+        "max_week": 16150.92
+      }
+    },
+    "ab_edmonton": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 74,
+        "mean_on_week": 23474.41,
+        "min_on_week": 4028.67,
+        "max_week": 41443.98
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 72,
+        "mean_on_week": 6858.26,
+        "min_on_week": 1740.46,
+        "max_week": 17819.25
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 4147.87,
+        "min_on_week": 1147.37,
+        "max_week": 13388.73
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 77,
+        "mean_on_week": 6845.83,
+        "min_on_week": 1431.33,
+        "max_week": 14767.82
+      }
+    },
+    "mb_winnipeg": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 72,
+        "mean_on_week": 16474.27,
+        "min_on_week": 3105.26,
+        "max_week": 31817.36
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 66,
+        "mean_on_week": 7662.86,
+        "min_on_week": 1323.74,
+        "max_week": 13766.06
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 3707.07,
+        "min_on_week": 933.84,
+        "max_week": 13264.26
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 77,
+        "mean_on_week": 5011.69,
+        "min_on_week": 1128.45,
+        "max_week": 11448.07
+      }
+    },
+    "sk_regina": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 74,
+        "mean_on_week": 7167.02,
+        "min_on_week": 2213.64,
+        "max_week": 16554.61
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 81,
+        "mean_on_week": 3651.91,
+        "min_on_week": 972.8,
+        "max_week": 8935.13
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 2383.95,
+        "min_on_week": 634.9,
+        "max_week": 9388.14
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 76,
+        "mean_on_week": 3819.08,
+        "min_on_week": 855.18,
+        "max_week": 8215.13
+      }
+    },
+    "ns_halifax": {
+      "tv": {
+        "weeks": 144,
+        "weeks_on": 81,
+        "mean_on_week": 12166.51,
+        "min_on_week": 2695.42,
+        "max_week": 27389.85
+      },
+      "olv": {
+        "weeks": 144,
+        "weeks_on": 65,
+        "mean_on_week": 5428.34,
+        "min_on_week": 1170.89,
+        "max_week": 8698.93
+      },
+      "search": {
+        "weeks": 144,
+        "weeks_on": 144,
+        "mean_on_week": 3049.98,
+        "min_on_week": 778.73,
+        "max_week": 14490.82
+      },
+      "social": {
+        "weeks": 144,
+        "weeks_on": 81,
+        "mean_on_week": 2780.7,
+        "min_on_week": 960.38,
+        "max_week": 9864.28
+      }
+    }
+  },
+  "spend_range_weeks": "training weeks only (holdout excluded)",
+  "carryover": {
+    "tv": {
+      "convention": "robyn",
+      "decay_function": "geometric",
+      "n_lags": null,
+      "engine_lag_setting": {
+        "lags": "all (recursive)"
+      },
+      "normalised": false,
+      "parameter": "theta",
+      "mean": 0.75036,
+      "point_estimate_only": true,
+      "source": "Robyn selected model RobynModel-4_1714_1: x_t + theta * a_(t-1)"
+    },
+    "olv": {
+      "convention": "robyn",
+      "decay_function": "geometric",
+      "n_lags": null,
+      "engine_lag_setting": {
+        "lags": "all (recursive)"
+      },
+      "normalised": false,
+      "parameter": "theta",
+      "mean": 0.283773,
+      "point_estimate_only": true,
+      "source": "Robyn selected model RobynModel-4_1714_1: x_t + theta * a_(t-1)"
+    },
+    "search": {
+      "convention": "robyn",
+      "decay_function": "geometric",
+      "n_lags": null,
+      "engine_lag_setting": {
+        "lags": "all (recursive)"
+      },
+      "normalised": false,
+      "parameter": "theta",
+      "mean": 0.184298,
+      "point_estimate_only": true,
+      "source": "Robyn selected model RobynModel-4_1714_1: x_t + theta * a_(t-1)"
+    },
+    "social": {
+      "convention": "robyn",
+      "decay_function": "geometric",
+      "n_lags": null,
+      "engine_lag_setting": {
+        "lags": "all (recursive)"
+      },
+      "normalised": false,
+      "parameter": "theta",
+      "mean": 0.279934,
+      "point_estimate_only": true,
+      "source": "Robyn selected model RobynModel-4_1714_1: x_t + theta * a_(t-1)"
+    }
+  }
+}

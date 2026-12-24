@@ -11,6 +11,19 @@ release, decisions in the review notes are moved here
 Entries don't get deleted. A reversed decision is struck through with
 *Superseded YYYY-MM-DD by* and a link to the entry that replaces it.
 
+## How releases work
+
+- **Date:** 2026-12-24
+- **Decision:**
+  - **One focus per release.** Each release has one focus, a module or a component, plus the top one or two bugs from the [issue list](https://github.com/dataloton/rapid-mmm/issues?q=is%3Aissue%20state%3Aopen%20label%3Abug). Every other bug waits its turn there.
+  - **One kind of bug skips the queue.** A bug that puts a false figure or claim in client output gets a `.postN` patch of the published version, unless the next release ships within 7 days. Then it is fixed in that release, as its last pull request.
+- **Severity:** every known bug is a GitHub issue with the label `bug` and one severity label:
+  - `severity: client-facing`: a client sees it in the report or the dashboard. If what they see is a false figure or claim, it skips the queue; an empty box or an unreadable layout doesn't.
+  - `severity: wrong-but-internal`: a method or a result is wrong or unsettled, but no client page states anything false because of it.
+  - `severity: cosmetic`: it looks untidy, and nothing is wrong or unreadable.
+- **Reason:** a release with one focus is easier to review and to describe, and a false figure in a client's hands can't wait long for its fix.
+- **Where:** the issue list; the release steps are in [RELEASING.md](RELEASING.md).
+
 ## Repository hygiene
 
 > **2026-12-10: former v0.10 renumbered to v0.11.** Entries below are kept

@@ -49,6 +49,8 @@ SUBCOMMANDS: dict[str, Sub] = {
                   "the client report (HTML, PDF) from a run file"),
     "dashboard": Sub("cli.wrappers", "main_dashboard", None,
                      "a static dashboard, one page, from model exports"),
+    "schedule": Sub("cli.schedule", "main", None,
+                    "refit on new data and rebuild the report and dashboard, on a schedule"),
     "server": Sub("cli.wrappers", "main_server", None,
                   "the server an AI app starts (register it with rapid-mmm connect)"),
 }

@@ -1198,7 +1198,8 @@ def deep_dives(f: Facts) -> list[Slide]:
                                          [t("dive.data"), data_txt], [t("region.implication"), impl]]},
                          footnotes=foot))
         if block:
-            out.append(answers_slide(block, t("dive.kicker_grade", i=i, n=n)))
+            note = t("dive.test_note", name=f.low(c), no_design=f.no_design(c)) if c in f.next().short else ""
+            out.append(answers_slide(block, t("dive.kicker_grade", i=i, n=n), note))
     return out
 
 
@@ -1235,9 +1236,11 @@ def grade_model_labels(grades: dict | None, run: dict[str, str]) -> dict[str, st
     return out
 
 
-def answers_slide(block: dict, kicker: str) -> Slide:
+def answers_slide(block: dict, kicker: str, test_note: str = "") -> Slide:
     """A deep dive's second page: the four questions, then the grade, the
-    buying line and the next steps (approved 2026-12-21)."""
+    buying line and the next steps (approved 2026-12-21). ``test_note``:
+    that no test design tried can read the channel, so a step here that
+    asks for a test isn't read as one to fund now."""
     cols = [{"label": t("ans.col_question"), "w": 0.19}, {"label": t("ans.col_answer"), "w": 0.23},
             {"label": t("ans.col_found"), "w": 0.36}, {"label": t("ans.col_fix"), "w": 0.22}]
     rows = [{"cells": [{"t": r["question"], "bold": True, "wrap": True},
@@ -1247,7 +1250,7 @@ def answers_slide(block: dict, kicker: str) -> Slide:
     below = [[t("ans.grade_line", grade=block["grade"], word=block["words"]), block["buying"]], *block["steps"]]
     return Slide("table", "appendix", kicker, block["headline"], "deepdive.four_answers",
                  data={"columns": cols, "rows": rows, "size": 14, "below": below},
-                 footnotes=[t("answers.standing"), t("ans.limits")])
+                 footnotes=([test_note] if test_note else []) + [t("answers.standing"), t("ans.limits")])
 
 
 # A10's example values: the driver, its effect and range, the decimals they

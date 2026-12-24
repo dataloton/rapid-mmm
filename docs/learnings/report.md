@@ -780,3 +780,39 @@ The rule: when the default sample gains a model, build its page in every
 language and look for the "in English" mark. Other findings of Meridian's
 review (a failed check, a fit with no holdout) have no entry yet and stay
 marked as English on the pages that show them.
+
+## A recommended test is one the design tool would fund
+
+2026-12-23, v0.12.2. The report named the biggest-spending channel whose
+grade asked for a test, and never sized the test. On business D that was
+online video, whose best design has a 9% chance of a clear answer; on
+business E it was streaming video, at 19%. The design tool would have
+advised against both. The same line said "a test is the only way to raise
+its grade" for channels whose first step is a refit.
+
+`report/next_test.py` now runs `design_experiment` on the report's own
+models and weekly data (the rule is in
+[DECISIONS.md](../DECISIONS.md)). Five things that came up:
+
+- **The tool's warnings.** The first version kept the tool's figures and
+  dropped its warnings. Business E's TV read "91% chance", which assumed TV
+  on air for all 20 weeks. It runs in flights: timed to its best stretch of
+  the last year, 17 weeks are on air and the chance is 83%; on two other
+  stretches it was 71% and 44%. Business D's TV went from 39% to 20%. The
+  report now sizes a flighted channel on its own calendar, and repeats the
+  warnings that change how far to trust a figure. When code reads a tool's
+  answer, read its warnings too.
+- **The page.** The longer answer ran off the questions slide, in English
+  too, and no test looked. The last box now takes the empty column beside
+  it, type steps down only when a page wouldn't fit, and a test checks that
+  the pages naming a test end above the footer in both languages.
+- **Speed.** A report tries up to ten designs a channel. Two channels at
+  the same length share their past windows, so the null model's fit is kept
+  (`placebo._null`), and `rates_only` skips what the report doesn't show.
+  Neither changes a figure; a test compares them with a full design.
+- **Few windows.** A 20-week design on three years of data rests on two to
+  five separate past windows. The slide says how many, and says to size the
+  test again before funding it.
+- **100%.** Business D's paid search design came out at 0.9993, which a
+  slide would round to "100% chance". It is a simulated share, so the
+  report never shows more than 99%.

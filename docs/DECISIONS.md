@@ -1440,6 +1440,24 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **A7b's headline** says the engines "agree on which way to move" a number of channels' budget, so it can't be read as agreement on returns beside slide 11.
 - **Where:** `data/business_f/`, `server.DEFAULT_SAMPLE_NOTE`, `report/appendix.allocation_agreement`, [business F](datasets/business_f.md#meridian-2026-12-23).
 
+### The report's next test: a grade it would raise, a decision it would change, a design that can answer (2026-12-23)
+- **Decision:** the report no longer names the biggest-spending channel that needs a test. The rule, written before the code:
+  1. **Which channels count.** A test must be a step that raises the channel's grade: a fix that is a test, or one a test can stand in for ("vary its spend more, or run a test"). Other steps, such as a refit, may come first; the report then says so. A channel whose data is blocked doesn't count, and neither does one graded A.
+  2. **Which matters most.** First, channels whose budget decision the test would change: those held for evidence (graded C or D), and those graded A or B that are held because the models don't agree on which side of profit breakeven they sit. Second, channels whose move is already decided (add or cut): a better grade only widens how far the budget may move. Last, channels graded A or B that every model holds for the same reason: a test confirms the return. Within each group, the larger share of spend comes first.
+  3. **Which designs count.** `design_experiment` is run on the report's own models and weekly data: the channel paused, then its spend doubled, for 8, 12, 16, 20 and 26 weeks. A design counts when it reaches `TARGET_ASSURANCE` (80%) with a false-alarm rate of at most `MAX_FPR` (5%), the tool's own targets. The first that does is the channel's design: a pause before a heavy-up, a shorter test before a longer one.
+     A channel that runs in flights is sized on its own calendar: the stretch of the last 52 weeks, as long as the test, with the most weeks on air (the latest when several tie). Only its on-air weeks count, so a test timed as well as the channel's own plan allows is what the report quotes. (Added 2026-12-24, before running it: the tool assumes every week on air when it gets no calendar, and warns about it, and the report had dropped the warning. I had seen business E's TV at 71% and 44% on two other stretches, against 91% with every week on air.)
+  4. **What the report names.** The first channel in order 2 with such a design. When a channel ahead of it has none, the report says so, gives the closest design's figures, and says what would help: what the tool gives for a longer test, for doubled spend and for twice as many regions, with the figure when it is still short of a target. When no channel has one, it recommends no test. When the run has no weekly data for at least 4 regions, it names the most important channel and says that its design hasn't been checked.
+  5. **What it says about the grade.** "A test is the only way to raise its grade" is written only when every step is a test. Otherwise the slide names the channel's first step.
+- **Why:** on business F the report said to test TV, its biggest channel, while paid search was the one the models disagreed on (with Meridian added), and it gave no design for either. A test that can't give a clear answer costs sales and settles nothing.
+- **What I had seen:** I scanned designs on businesses C, D, E and F before writing this. So the lengths in 3 were chosen with the results in view. The targets weren't: they are the tool's, from v0.10.0.
+- **Rejected:**
+  - Spend alone (the old rule), and grade alone, which would put a channel with 2% of spend first.
+  - Counting only channels a test raises by itself: one refit pending on every channel, as on business E, would leave nothing to test.
+  - Naming the most important channel whatever its design: that is a recommendation to fund a test the tool advises against.
+  - Longer tests than 26 weeks: the history then holds too few separate past weeks to check them against, and the false-alarm rate rises (13% at 39 weeks for business F's TV).
+- **Limits:** the false-alarm rates of long designs rest on few separate past windows (6 at 16 weeks and 4 at 26, on 156 weeks), too few to tell 5% from 10% by the tool's own rule of thumb. The slide says how many. Trying several designs and taking the first that passes also favours a lucky one. The person running the test should run `design_experiment` again before funding it.
+- **Where:** `report/next_test.py`, `Facts.next_test` and the slides that name a test in `report/business.py`, `grades.test_raises`; tests `tests/test_next_test.py`.
+
 ## The 0.12.2 release PR's checklist
 
 On top of [RELEASING.md](RELEASING.md):

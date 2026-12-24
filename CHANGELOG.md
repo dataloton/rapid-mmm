@@ -14,6 +14,25 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Changed
+
+- **The report names a test that can give a clear answer.** It used to name
+  the biggest-spending channel that needed a test. It now looks for a
+  channel whose grade a test would raise and whose budget decision it would
+  change, the larger share of spend first, and recommends only a design
+  that reaches the design tool's targets (80% assurance, at most 5% false
+  alarms). When the channel that matters most has no such design, the
+  report says so, gives the closest design's figures, says what a longer
+  test, doubled spend or twice as many regions would do, and names the best
+  test that can be read. In the sample reports, business C still names TV
+  (an 8-week pause); D names paid search instead of online video (8 weeks),
+  E names TV instead of streaming video (20 weeks), and F still names TV
+  (20 weeks) but says paid search matters more and can't be read yet. A
+  channel that runs in flights is sized on its best-timed weeks of the last
+  year, not as if it were on air every week.
+- **"A test is the only way to raise its grade" is written only when it is
+  true.** When a refit comes first, the slide says so.
+
 ### Fixed
 
 - **`target_accept` in a Meridian fit config is passed in a form

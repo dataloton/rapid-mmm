@@ -27,6 +27,8 @@ PyMC on the same model. Standard library only.
 
 from __future__ import annotations
 
+import copy
+import functools
 import math
 import random
 from collections.abc import Callable, Sequence
@@ -342,6 +344,14 @@ def calibrated_tail(estimate: float, theta_new: Sequence[float], fold_sds: Seque
             "sd_pred": sd_pred}
 
 
+@functools.lru_cache(maxsize=32)
+def _null(means: tuple, sds: tuple, weight: float, n_sims: int, seed: int) -> tuple:
+    """The null model's fit and its draws. Kept, because designs that differ
+    only in the channel have the same past windows, so the same null."""
+    post = null_posterior(means, sds, weight=weight)
+    return post["mu"], post["tau"], post["prior_scale"], tuple(null_predictive(post, n_sims, seed))
+
+
 def reliability(estimator: Callable[[int, int], tuple[float, float]], n_pre: int, length: int,
                 expected_effect: Sequence[float], rope: float, *,
                 n_folds: int = DEFAULT_FOLDS, threshold: float = DEFAULT_THRESHOLD,
@@ -364,14 +374,13 @@ def reliability(estimator: Callable[[int, int], tuple[float, float]], n_pre: int
     sds = [f["sd"] for f in folds]
     n_sep = windows_available(n_pre, length, min_training_pct, exclude)
     weight = min(1.0, n_sep / len(folds)) if strategy == "all" else 1.0
-    post = null_posterior(means, sds, weight=weight)
-    theta = null_predictive(post, n_sims, seed)
+    mu, tau, prior_scale, theta = _null(tuple(means), tuple(sds), weight, n_sims, seed)
+    mu, tau, theta = copy.deepcopy(mu), copy.deepcopy(tau), list(theta)     # the kept ones stay as they are
     oc = operating_characteristics(theta, sds, expected_effect, rope, threshold, seed,
                                    center_noise=center_noise)
     return {"folds": folds, "strategy": strategy, "n_folds": len(folds),
             "separate_windows": n_sep, "likelihood_weight": weight,
-            "null_model": {"mu": post["mu"], "tau": post["tau"],
-                           "prior_scale": post["prior_scale"]},
+            "null_model": {"mu": dict(mu), "tau": dict(tau), "prior_scale": prior_scale},
             "rope": rope, "threshold": threshold,
             "operating_characteristics": oc,
             "_theta_new": theta, "_fold_sds": sds}

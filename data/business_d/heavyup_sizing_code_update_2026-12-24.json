@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-24",
+  "record": "data/business_d/heavyup_sizing.json",
+  "reason": "0.12.2's next-test rule changed design.py and placebo.py. design.py: design_experiment takes rates_only (skip what the report doesn't show) and geo_multiple (read the rates as if there were more regions), both off by default. placebo.py: the null model's fit and draws are kept between designs with the same past windows, and copied before they are used. No figure in the record depends on either, and the rerun below gives every figure unchanged. The record is historical and was not regenerated.",
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "737d0670f9d9b5a010569b0b8585cfce47f5a4d61a03d68cd9a73b3cd6c0e435",
+    "src/rapid_mmm/placebo.py": "de70f95c12c86f344c00e329317577d8e1e0b3f7a7c5b1c00303448f82066760"
+  },
+  "proof": {
+    "method": "scripts/business_d_heavyup_sizing.py run() with the new code and the record's n_sims (4000), compared field by field with the record (every field except inputs_sha256); rerun on 2026-12-24 on top of commit ff508ad",
+    "rows": 17,
+    "values_compared": 803,
+    "identical": true,
+    "max_relative_difference": 0.0
+  }
+}

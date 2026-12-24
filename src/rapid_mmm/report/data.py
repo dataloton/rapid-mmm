@@ -459,6 +459,19 @@ def check_same_data(run: dict, root: Path, models: dict[str, ModelStats]) -> Non
                            "refit the models on this file.")))
 
 
+def column_names(config: dict, date_column: str = "date") -> dict:
+    """A fit config with the weekly data's columns under one set of names
+    (a Meridian config keeps them in ``coord_to_columns``)."""
+    cfg = dict(config)
+    if "coord_to_columns" in cfg:                       # a Meridian config
+        cc = cfg["coord_to_columns"]
+        cfg.update(date_column=cc.get("time"), geo_column=cc.get("geo"), target_column=cc.get("kpi"),
+                   channel_columns=cfg.get("media_spend_to_channel") or cc.get("media_spend") or [],
+                   control_columns=cc.get("controls") or [])
+    cfg["date_column"] = cfg.get("date_column") or date_column
+    return cfg
+
+
 def check_weekly_data(name: str, weekly, config: dict, date_column: str = "date") -> None:
     """v0.12: diagnose_data's structure checks on the weekly data the report
     reads. A blocking finding (repeated or missing weeks, under a year of
@@ -468,13 +481,8 @@ def check_weekly_data(name: str, weekly, config: dict, date_column: str = "date"
     from .. import number_columns
     from ..diagnose import checks as ck
 
-    cfg = dict(config)
-    if "coord_to_columns" in cfg:                       # a Meridian config
-        cc = cfg["coord_to_columns"]
-        cfg.update(date_column=cc.get("time"), geo_column=cc.get("geo"), target_column=cc.get("kpi"),
-                   channel_columns=cfg.get("media_spend_to_channel") or cc.get("media_spend") or [],
-                   control_columns=cc.get("controls") or [])
-    date, outcome = cfg.get("date_column") or date_column, cfg.get("target_column")
+    cfg = column_names(config, date_column)
+    date, outcome = cfg["date_column"], cfg.get("target_column")
     shown = Path(name).name
     missing = [c for c in (date, outcome) if c not in weekly.columns]
     if missing:     # the checks can't run, so the report doesn't build on unchecked data (v0.12)

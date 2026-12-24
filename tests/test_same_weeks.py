@@ -18,7 +18,8 @@ def _info(model: str) -> dict:
 
 
 def test_business_fs_exports_cover_the_same_weeks():
-    hb, pymc = _info("hb_fit"), _info("pymc_fit")
-    assert hb["health"]["holdout_window"] == pymc["health"]["holdout_window"]   # both hold out weeks
-    assert (hb["period"], hb["period_weeks"]) == (pymc["period"], pymc["period_weeks"])
-    assert hb["period"] == "2023-01-02/2025-12-22" and hb["period_weeks"] == 156
+    listed = json.loads((F / "models.json").read_text(encoding="utf-8"))
+    assert set(listed) == {"hb_fit", "pymc_fit", "meridian_fit"}
+    infos = [_info(folder) for folder in listed.values()]
+    assert all(i["health"]["holdout_window"] == infos[0]["health"]["holdout_window"] for i in infos)
+    assert {(i["period"], i["period_weeks"]) for i in infos} == {("2023-01-02/2025-12-22", 156)}

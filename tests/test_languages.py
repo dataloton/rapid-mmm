@@ -26,7 +26,7 @@ from rapid_mmm.known_text import known
 sys.path.insert(0, str(ROOT / "scripts"))
 import translations  # noqa: E402
 
-RUN_F = ROOT / "data" / "business_f" / "report_2026-12-19.json"
+RUN_F = ROOT / "data" / "business_f" / "report_2026-12-23.json"
 OTHERS = [code for code in i18n.LANGUAGES if code != "en"]
 EN = i18n.catalogue("en")["messages"]
 I18N_JS = Path(dashboard.ASSETS) / "i18n.js"
@@ -385,8 +385,8 @@ def outside(text: str) -> str:
 
 
 # Names, which no language translates: the business's, its regions', the
-# engines' (one with its version) and the product's.
-NAMES = (r"Business F|Rapid MMM|rapid-mmm hb \(PyMC [\d.]+\)|PyMC-Marketing|Meridian|Robyn|CAD|YOUR AGENCY|"
+# engines' (two with their versions) and the product's.
+NAMES = (r"Business F|Rapid MMM|rapid-mmm hb \(PyMC [\d.]+\)|Google Meridian [\d.]+|PyMC-Marketing|Meridian|Robyn|CAD|YOUR AGENCY|"
          r"(?:AB|BC|MB|NS|ON|QC|SK) [A-Z]\w+(?: City)?")
 # Month names and a list's last comma come from the language's format, not
 # from a message.

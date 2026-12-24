@@ -1,6 +1,6 @@
 """`rapid-mmm sample` and `rapid-mmm start`.
 
-sample shows the bundled sample (business F): its two engines compared
+sample shows the bundled sample (business F): its three engines compared
 channel by channel, and its evidence grades. Nothing is fitted: no engine
 is imported. start runs doctor, then sample, then says what to do next:
 connect an AI app, or set up your own data.
@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
 import re
 import sys
 import time
@@ -69,13 +70,14 @@ def test_sample_shows_each_models_roi_as_the_comparison_tool_gives_it(shown):
     assert shown["code"] == 0
     models = ModelSet.load(read_models_json(DEFAULT_DATA_DIR / "models.json"))
     want = compare_models({n: models.get(n) for n in models.names})
-    assert [m["model"] for m in want["models"]] == ["hb_fit", "pymc_fit"]
+    assert [m["model"] for m in want["models"]] == ["hb_fit", "pymc_fit", "meridian_fit"]
     for row in want["channels"]:
         for name, m in row["models"].items():
-            line = f"{name:<9} {m['roi']:.2f}  ({m['roi_ci'][0]:.2f} to {m['roi_ci'][1]:.2f})"
+            line = f"{name:<13} {m['roi']:.2f}  ({m['roi_ci'][0]:.2f} to {m['roi_ci'][1]:.2f})"
             assert line in shown["out"], line
     assert want["summary"] in shown["out"]
-    assert "Healthy" in shown["out"] and "Usable with caution" not in shown["out"]
+    models_block = shown["out"].split("ROI by channel")[0]
+    assert models_block.count("Healthy") == 2 and models_block.count("Usable with caution") == 1
     assert "Robyn" not in shown["out"]               # no Robyn model, so no Robyn wording
 
 
@@ -92,7 +94,7 @@ def help_text(*argv) -> str:
 
 def test_the_sample_help_counts_only_the_models_the_sample_has():
     """0.12.1 said "the sample's four engines compared" in both helps; the
-    sample has two models. A count is allowed only if it is the sample's."""
+    sample had two models (three from 0.12.2). A count is allowed only if it is the sample's."""
     n = len(ModelSet.load(read_models_json(DEFAULT_DATA_DIR / "models.json")).names)
     top = [line for line in help_text("--help").splitlines() if line.strip().startswith("rapid-mmm sample")]
     assert len(top) == 1, top
@@ -147,17 +149,25 @@ def test_sample_says_what_it_is_and_that_nothing_is_fitted(shown):
 def test_sample_shows_the_grades_and_writes_them_to_the_user_folder_only(shown):
     out = shown["out"]
     assert "Evidence grades" in out
-    # F's channels are B, held by a test not yet run: each row's step is a geo test (0.12.1: the
-    # step is the weakest answer's fix, "Run a geo test on tv.", no longer round 2's "run a test").
-    for channel in ("tv", "search", "social"):
-        assert any(line.split()[:1] == [channel] and "geo test" in line for line in out.splitlines())
+    # Each row's step is the first of the weakest answers' fixes. Search (C) is held by the models'
+    # disagreement, so a geo test. The B channels name Meridian's divergences first (0.12.2).
+    for channel, step in (("search", "A geo test settles which is closer."),
+                          ("tv", "Refit with longer sampling."), ("olv", "Refit with longer sampling."),
+                          ("social", "Refit with longer sampling.")):
+        assert any(line.split()[:1] == [channel] and step in line for line in out.splitlines()), channel
     made = [Path(line.split(": ", 1)[1]) for line in out.splitlines()
             if line.startswith("  Grades") or line.startswith("  Grade summary")]
     assert len(made) == 2
     for path in made:
         assert path.is_absolute() and path.is_file()
         assert shown["home"].resolve() in path.resolve().parents
-    assert shown["sample_untouched"]                    # nothing written beside the sample itself
+    # The geo test the B channels' rows named before Meridian isn't lost: it follows the refit.
+    head = json.loads(next(p for p in made if p.suffix == ".json").read_text(encoding="utf-8"))["headline"]
+    closer = "A geo test settles which is closer."
+    assert {c: head[c]["raise_grade"]["also_needed"] for c in ("tv", "olv", "social")} == {
+        "tv": [closer, "Run a geo test on tv."], "olv": ["Run a geo test on olv."],
+        "social": [closer, "Run a geo test on social."]}
+    assert shown["sample_untouched"]                  # nothing written beside the sample itself
     assert out.strip().splitlines()[-1].startswith(("Next:", "      "))
     assert "Next:" in out
 

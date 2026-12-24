@@ -114,7 +114,10 @@
     },
     "warnings": {
       "type": "array",
-      "description": "Things to keep in mind when comparing, in words."
+      "description": "Things to keep in mind when comparing, in words.",
+      "items": {
+        "type": "string"
+      }
     },
     "channels": {
       "type": "array",
@@ -208,6 +211,20 @@
           "reason": {
             "type": "string",
             "description": "Why the verdict is what it is, in words."
+          },
+          "pairwise": {
+            "type": "object",
+            "description": "Per pair of models, their own verdict: agree, inconclusive or disagree (with three or more models).",
+            "propertyNames": {
+              "description": "a model pair name"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "outlier": {
+            "type": "string",
+            "description": "The one model that disagrees with every other, when the others all agree with each other."
           }
         },
         "required": [
@@ -556,6 +573,16 @@
               "wmape"
             ]
           }
+        },
+        "caveats": {
+          "type": "object",
+          "description": "Per model, what limits its holdout figures, in words (only the models with something to say).",
+          "propertyNames": {
+            "description": "a model name"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
         }
       }
     },
@@ -663,6 +690,20 @@
               "reason": {
                 "type": "string",
                 "description": "Why the verdict is what it is, in words."
+              },
+              "pairwise": {
+                "type": "object",
+                "description": "Per pair of models, their own verdict: agree, inconclusive or disagree (with three or more models).",
+                "propertyNames": {
+                  "description": "a model pair name"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "outlier": {
+                "type": "string",
+                "description": "The one model that disagrees with every other, when the others all agree with each other."
               }
             },
             "required": [

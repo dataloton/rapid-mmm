@@ -934,6 +934,18 @@ def calibration_from_model(mmm) -> dict:
 
 # ---------------------------------------------------------------- fit/load
 
+class _HashableKwargs(dict):
+    """Keyword arguments Meridian can use as a jax.jit static argument.
+
+    Meridian 2.2.2's JAX backend lists ``dual_averaging_kwargs`` among its
+    compiled sampler's static arguments, which must be hashable, and a dict
+    isn't. Still a dict, so the TensorFlow backend and TFP's ``dict(...)`` copy
+    read it as before. Not changed after it is made."""
+
+    def __hash__(self) -> int:                    # type: ignore[override]
+        return hash(frozenset(self.items()))
+
+
 def fit(config: dict):
     """Fit a Meridian model from a CSV, as described by a JSON config.
 
@@ -956,7 +968,7 @@ def fit(config: dict):
                 what=f"sampling.target_accept must be a number between 0 and 1, got {rate!r}.",
                 why="it is the share of the sampler's proposals to accept, not a percentage.",
                 next_step="set it to a value such as 0.95, or leave it out for Meridian's 0.85.")
-        accept = {"dual_averaging_kwargs": {"target_accept_prob": rate}}
+        accept = {"dual_averaging_kwargs": _HashableKwargs(target_accept_prob=rate)}
     mmm = build_model(config)
     mmm.sample_prior(s["n_prior"], seed=s["seed"])
     mmm.sample_posterior(n_chains=s["n_chains"], n_adapt=s["n_adapt"],

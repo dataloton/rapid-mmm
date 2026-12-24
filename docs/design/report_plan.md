@@ -292,7 +292,9 @@ Decisions on 2026-12-12 (recorded in DECISIONS):
   - "disagree" otherwise.
 - The thresholds (±5% hold, factor 1.5) were fixed on 2026-12-12 and
   recorded in DECISIONS before any engine's optimum was computed.
-- **Headline rule:** the count of channels in each verdict, and the
+- **Headline rule** (reworded 2026-12-23): how many channels' budget the
+  engines agree on which way to move (with how many of them by different
+  amounts), how many they disagree on, and the
   largest disagreement by money, e.g. "The engines agree on cutting
   streaming video; they disagree on TV, where one would add 4.2M and
   another cut 1.1M". Sentence strength follows the channel's grade, as

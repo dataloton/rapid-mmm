@@ -139,6 +139,21 @@ def test_no_slide_says_act_on_without_a_direction(f_texts):
     assert [t for _, t in f_texts if re.search(r"\bAct on\b", t)] == []
 
 
+def test_the_default_samples_report_with_meridian_in():
+    """The run the package ships (2026-12-23): search is C, so it is held
+    where the two-model run adds to it; the same faults are scanned for."""
+    f = business.Facts(load(ROOT / "data" / "business_f" / "report_2026-12-23.json"))
+    assert f.grade == {"tv": "B", "search": "C", "social": "B", "olv": "B"}
+    assert _slide(f, "executive").data["decision"]["value"] == (
+        "Cut paid social and online video; hold TV (it pays back on average, but its next dollar "
+        "returns less than breakeven); hold paid search until the evidence is in.")
+    said = [t for s in business.build(f.inp)[0] for t in texts(s)]
+    assert any("all three models" in t for t in said)
+    bad = [t for t in said if re.search(r"\b(all (two|2)|both models|Act on)\b", t, re.I) and "act on." not in t
+           or SAME_ENDS.search(t)]
+    assert not bad, bad
+
+
 def test_the_more_budget_answer_uses_the_decisions_rule(f_facts):
     """The questions slide said TV deserves more budget ("above profit
     breakeven in every model") while the decision holds it."""

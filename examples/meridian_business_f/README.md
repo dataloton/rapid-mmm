@@ -1,7 +1,8 @@
 # Meridian 2.2 and 2.3 on business F (Colab)
 
-**Experimental: the first full Colab run finished, but its fits fail the health check and aren't
-committed ([below](#first-colab-run-2026-12-22)).**
+**The Meridian 2.2 fit from the [second Colab run](#second-colab-run-2026-12-23) is committed** as
+`data/business_f/meridian_fit` and is part of the default sample. The 2.3 fit stays experimental, and
+the [first run](#first-colab-run-2026-12-22)'s fits failed the health check and aren't committed.
 
 For 0.12.2. [`meridian_business_f.ipynb`](meridian_business_f.ipynb) fits Google Meridian on
 business F twice, with Meridian 2.2.2 and with the latest 2.3. It exports each fit with
@@ -124,6 +125,10 @@ them if a fit has divergences. Try 0.95 and 1,000; each makes the fit slower. `f
 takes them as `--target-accept` and `--tune`. `train_only_scaling.json` records the settings used
 under `sampling`.
 
+Up to 0.12.1.post1, `TARGET_ACCEPT` stopped the fit on Meridian's JAX backend ("Non-hashable static
+arguments are not supported"). That is fixed on `main` for 0.12.2, checked with a stand-in for the
+sampler; no real fit has used the option yet.
+
 ## First Colab run (2026-12-22)
 
 On a CPU runtime with the default settings, each fit took about 8 minutes, export included.
@@ -137,6 +142,20 @@ Meridian 2.2.2 and 2.3.0 gave the same numbers to every digit.
 `TARGET_ACCEPT` and `TUNE` are for the divergences. I don't expect them to fix the posterior
 predictive check or the holdout. Models from this run have no `model_sha256` on record, so the
 driver won't re-export them: the new holdout label needs a new fit.
+
+## Second Colab run (2026-12-23)
+
+`TUNE` 2,000 and `SEASONAL_CONTROLS` 2, nothing else changed. The 2.2 fit took 14 minutes.
+
+- **Health: REVIEW** ("Usable with caution"), only for 12 divergences in 4,000 draws (0.3%). R-hat
+  (1.009), bulk effective sample size (1,201) and the posterior predictive check pass.
+- **Holdout:** WMAPE 1.2%, with 11 of 12 weeks inside the 90% interval.
+- **Search:** Meridian's ROI is 5.30 (4.21–6.42), above hb's and PyMC-Marketing's ranges, so search
+  is graded C. The true value is 3.4. I committed the fit as it came
+  ([business F](../../docs/datasets/business_f.md#meridian-2026-12-23)).
+
+`data/business_f/configs/meridian.json` is the config this fit ran; `meridian_f.json` here keeps
+the notebook's defaults.
 
 ## Run time (an estimate from before the first run)
 
@@ -181,7 +200,9 @@ runtime (`USE_GPU = True`) should be faster. The free tier disconnects an idle t
   - `meridian_colab_summary.json`: versions, timings, health, holdout R² and WMAPE, ROIs, and
     the parity and baseline checks, beside hb's and PyMC-Marketing's.
 
-The fit doesn't add itself to `models.json`. Add `meridian_fit` by hand once it's checked.
+A new fit doesn't regrade anything. `meridian_fit` is in `models.json` and `grading.json` already;
+after replacing it, check it, update `configs/meridian.json`, and grade business F again
+(`scripts/grade_businesses.py business_f`).
 
 ## Decisions
 

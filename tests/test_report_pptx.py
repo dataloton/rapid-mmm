@@ -31,7 +31,7 @@ from rapid_mmm.report import build_report, render  # noqa: E402
 from rapid_mmm.report.rules import GRADE_COLOUR  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-RUNS = {"business_f": "data/business_f/report_2026-12-19.json",
+RUNS = {"business_f": "data/business_f/report_2026-12-23.json",
         "business_c": "data/business_c/report_2026-12-14.json"}
 # The same pattern test_report.py uses to compare the HTML with the PDF.
 NUM = re.compile(r"[-−+]?\$?\d[\d,]*(?:\.\d+)?(?:[–-]\d[\d,]*(?:\.\d+)?)?(?:%|M|k|×|x)?")

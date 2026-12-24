@@ -38,8 +38,11 @@ def sample_sources() -> set[str]:
 
 def shipped(folder: Path) -> list[Path]:
     """An export folder's own files, without an export's <name>.before
-    copies of files it couldn't replace (git-ignored, never packaged)."""
-    return [f for f in folder.iterdir() if f.is_file() and not f.name.endswith(".before")]
+    copies of files it couldn't replace (git-ignored, never packaged), or a
+    saved Meridian model, which sits in the folder itself (model.binpb,
+    git-ignored, and the fit record beside it, no use without it)."""
+    return [f for f in folder.iterdir() if f.is_file() and not f.name.endswith(".before")
+            and not f.name.startswith("model.binpb")]
 
 
 def business_sources(name: str) -> set[str]:

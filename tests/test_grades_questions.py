@@ -23,11 +23,19 @@ DATASETS = ("business_c", "business_d", "business_e", "business_f")
 F = ROOT / "data" / "business_f"
 
 
+def f_pair() -> tuple[Path, dict]:
+    """Business F's hb and PyMC-Marketing fits, the pair these rules were
+    approved on. Meridian (added 2026-12-23) moves search to C;
+    tests/test_business_f.py holds the grades of all three."""
+    cfg, models = grading.load_manifest(F)
+    return cfg, {m: models[m] for m in ("hb_fit", "pymc_fit")}
+
+
 @pytest.fixture(scope="module")
 def fresh():
     out = {}
     for name in DATASETS:
-        cfg, models = grading.load_manifest(ROOT / "data" / name)
+        cfg, models = f_pair() if name == "business_f" else grading.load_manifest(ROOT / "data" / name)
         out[name] = json.loads(json.dumps(grading.grade_dataset(cfg, models), default=float))
     return out
 
@@ -59,6 +67,8 @@ def test_the_committed_grades_carry_the_four_answers_each_with_its_reason_and_th
     assert units
     for u in units:
         assert list(u["questions"]) == list(grades.QUESTIONS)
+        if u.get("roi_grade"):
+            assert grades.worst(a["letter"] for a in u["questions"].values()) == u["roi_grade"]
         for q, a in u["questions"].items():
             assert a["answer"] == grades.ANSWER_WORDS[q][a["letter"]] or \
                 (q, a["answer"], a["letter"] in "BC") == ("test", grades.SET_ASIDE, True), a
@@ -71,8 +81,22 @@ def test_the_committed_grades_carry_the_four_answers_each_with_its_reason_and_th
             assert grades._cell(grades.answer_text(a)) in summary, (ch, a["answer"])
 
 
+def test_the_2026_12_19_runs_own_grades_are_a_fresh_grading_of_its_pair(fresh):
+    kept = json.loads((F / "grades_2026-12-19" / "grades.json").read_text(encoding="utf-8"))
+    assert kept["headline"] == fresh["business_f"]["headline"]
+
+    # The kept file names each export relative to the repository; a fresh
+    # grading of the pair has the full path. Everything else must match.
+    def graded(g):
+        return {m: {k: v for k, v in g["models"][m].items() if k != "export"} for m in g["models"]}
+    assert graded(kept) == graded(fresh["business_f"])
+    for m, v in kept["models"].items():
+        assert fresh["business_f"]["models"][m]["export"].replace("\\", "/").endswith(v["export"])
+
+
 def test_business_f_social_reads_as_the_approved_example():
-    h = json.loads((F / "grades.json").read_text(encoding="utf-8"))["headline"]["social"]
+    """On the pair it was approved on, in the 2026-12-19 run's own grades."""
+    h = json.loads((F / "grades_2026-12-19" / "grades.json").read_text(encoding="utf-8"))["headline"]["social"]
     q = h["questions"]
     assert [grades.answer_text(q[k]) for k in grades.QUESTIONS] == [
         "Passed: the sampler settled", "Clear: its spend varies enough to measure",
@@ -83,6 +107,25 @@ def test_business_f_social_reads_as_the_approved_example():
     assert q["test"]["fix"] == "Run a geo test on social."
     assert (h["roi_grade"], h["grade_words"], h["buying"]["limit_pct"]) == ("B", "Likely", 15)
     assert h["next_step"] == q["agreement"]["fix"]          # the first of the weakest answers
+
+
+def test_business_f_search_and_social_with_meridian_in():
+    """The committed grades (2026-12-23). Search: Meridian is the outlier, so
+    C and a geo test first. Social: still B, but Meridian's divergences make
+    a refit the first step, with the geo test after it."""
+    head = json.loads((F / "grades.json").read_text(encoding="utf-8"))["headline"]
+    h, q = head["search"], head["search"]["questions"]
+    assert [grades.answer_text(q[k]) for k in grades.QUESTIONS] == [
+        "Review: the sampler needs review", "Clear: its spend varies enough to measure",
+        "Mixed: one model is the outlier (meridian_fit)", "None: no test on record"]
+    assert "hb_fit 3.01–4.05 against pymc_fit 2.76–3.62 against meridian_fit 4.21–6.42" in q["agreement"]["evidence"]
+    assert "12 divergent draws" in q["checks"]["evidence"] and q["checks"]["models"] == ["meridian_fit"]
+    assert (h["roi_grade"], h["grade_words"], h["buying"]["limit_pct"]) == ("C", "Unclear", 5)
+    assert h["next_step"] == q["agreement"]["fix"] == "A geo test settles which is closer."
+    s = head["social"]
+    assert (s["roi_grade"], s["buying"]["limit_pct"]) == ("B", 15)
+    assert s["next_step"] == s["questions"]["checks"]["fix"] == "Refit with longer sampling."
+    assert s["raise_grade"]["also_needed"] == ["A geo test settles which is closer.", "Run a geo test on social."]
 
 
 @pytest.mark.parametrize("source", ["committed", "fresh"])
@@ -233,8 +276,8 @@ def test_buying_limits_default_to_30_15_5_0_and_come_from_one_file(tmp_path):
 
 
 def test_leaving_an_engine_out_needs_a_reason_and_keeps_the_original_grade_in_view(monkeypatch):
-    cfg, models = grading.load_manifest(F)
-    ceilinged = []                       # grading must apply the B ceiling to every channel with an exclusion
+    cfg, models = f_pair()
+    ceilinged = []                      # grading must apply the B ceiling to every channel with an exclusion
     real = grades.exclusion_ceiling
     monkeypatch.setattr(grades, "exclusion_ceiling", lambda h: ceilinged.append(h["models"]) or real(h))
     g = grading.grade_dataset(cfg, models, exclude={"social": {"pymc_fit": "its social spend is mis-mapped"}})

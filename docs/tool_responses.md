@@ -516,6 +516,8 @@ Answer: an object ([schema](schemas/compare_models.json)). Seen in: `compare_mod
 | `channels[].contribution_overlap` | number | yes | How much the models' share-of-outcome intervals overlap, as a share of the narrower one. |
 | `channels[].verdict` | string | yes | Whether the models agree on this channel: agree, inconclusive or disagree. |
 | `channels[].reason` | string | yes | Why the verdict is what it is, in words. |
+| `channels[].pairwise` | object | no | Per pair of models, their own verdict: agree, inconclusive or disagree (with three or more models). |
+| `channels[].outlier` | string | no | The one model that disagrees with every other, when the others all agree with each other. |
 | `ranking` | object | yes | Whether the models rank the channels by ROI in the same order. |
 | `ranking.same_order` | boolean | yes | True when every model ranks the channels in the same order. |
 | `ranking.by_roi` | object | yes | Per model, its channels from highest ROI to lowest. |
@@ -557,6 +559,7 @@ Answer: an object ([schema](schemas/compare_models.json)). Seen in: `compare_mod
 | `fit.train{model}.r_squared` | number | yes | R squared of the model's predictions against the actual outcome. |
 | `fit.train{model}.mape` | number | yes | Mean absolute percentage error of the predictions. |
 | `fit.train{model}.wmape` | number | yes | Weighted mean absolute percentage error: total absolute error divided by the total outcome. |
+| `fit.caveats` | object | no | Per model, what limits its holdout figures, in words (only the models with something to say). |
 | `summary` | string | yes | The comparison in one paragraph. |
 | `curves_only` | object | no | The secondary view: the same comparison on response curves alone, synergy left out (when asked). |
 | `curves_only.label` | string | yes | What this view is, in words. |
@@ -576,6 +579,8 @@ Answer: an object ([schema](schemas/compare_models.json)). Seen in: `compare_mod
 | `curves_only.channels[].contribution_overlap` | number | yes | How much the models' share-of-outcome intervals overlap, as a share of the narrower one. |
 | `curves_only.channels[].verdict` | string | yes | Whether the models agree on this channel: agree, inconclusive or disagree. |
 | `curves_only.channels[].reason` | string | yes | Why the verdict is what it is, in words. |
+| `curves_only.channels[].pairwise` | object | no | Per pair of models, their own verdict: agree, inconclusive or disagree (with three or more models). |
+| `curves_only.channels[].outlier` | string | no | The one model that disagrees with every other, when the others all agree with each other. |
 | `curves_only.ranking` | object | yes | Whether the models rank the channels by ROI in the same order. |
 | `curves_only.ranking.same_order` | boolean | yes | True when every model ranks the channels in the same order. |
 | `curves_only.ranking.by_roi` | object | yes | Per model, its channels from highest ROI to lowest. |
@@ -1037,6 +1042,7 @@ Answer: an object ([schema](schemas/recommend_next_measurement.json)). Seen in: 
 | `candidates[].other_tests.windows_compared_with_test_weeks` | number | yes | Placebo windows whose 26 weeks before overlap another test. |
 | `candidates[].other_tests.in_matching_weeks` | array | yes | Tests inside the weeks used to match geos. |
 | `candidates[].design_summary` | string | yes | The candidate's design in one paragraph. |
+| `candidates[].split_note` | string | no | Says the models split widely on this channel's return, or on its direction, in words. |
 | `candidates[].rank` | number | yes | The candidate's rank (1 is best). |
 | `summary` | string | yes | The recommendation in one paragraph. |
 | `notes` | array | yes | Things to keep in mind, in words. |

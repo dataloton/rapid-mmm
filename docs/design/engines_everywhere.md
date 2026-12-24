@@ -1,6 +1,7 @@
 # Every engine, on any computer (0.13)
 
-Status: **for review. No code is written.** Facts about other people's
+Status: **agreed on 2026-12-24. No code is written.** The answers are in
+[Decisions](#decisions) at the end. Facts about other people's
 software were read on 2026-12-23 from the pages linked beside them. "Not
 measured" and "not confirmed" mean exactly that.
 
@@ -51,8 +52,8 @@ isn't stored in the grades, the report or the dashboard.
 | 1 | B1, the install plan; B2, `rapid-mmm run` | Everything else plugs into `run`'s list of engines and reasons |
 | 2 | B6, Robyn's setup; from B5, Meridian with an older jaxlib | Both work on the user's own computer, and need no account |
 | 3 | B3, the Colab handoff | Reaches Meridian on any computer for free; its bundle and fingerprint check are what B5 reuses |
-| 4 | B4, the image | Needed by B5 |
-| 5 | B5, the remote runner | The most setup for the user, and the fewest people who need it |
+| 4 | B4, the image | Runs every engine and the MCP server without installing them; the remote runner needs it later |
+| After 0.13 | B5, the remote runner | The most setup for the user, and the fewest people who need it |
 
 ## B1. A plan before installing
 
@@ -104,10 +105,9 @@ its saved settings. The rules:
    flag for it, because a flag leaves no record.
 3. **One engine failing doesn't throw the others away.** `run` keeps the
    fits that worked and says which failed. This differs from `schedule
-   run` today, so **you need to decide** whether a scheduled refresh
-   should do the same. I'd keep it all-or-nothing: nobody is watching it,
-   and replacing three models of four would change grades for a reason
-   that isn't in the data.
+   run`, which **stays all-or-nothing** (decided): nobody is watching a
+   scheduled refresh, and replacing three models of four would change
+   grades for a reason that isn't in the data.
 4. **One heavy fit at a time** when memory is under 16 GB.
 5. **Every engine gets a line, in every place the grades are shown.** The
    record goes in `grades.json`:
@@ -260,13 +260,30 @@ would go inside, from clean installs on Windows on 2026-12-24:
 
 So I expect the `all` image to be around 4 GB unpacked, plus the base system,
 and smaller to download. Linux packages differ in size, so treat that as a
-guess. The first piece of 0.13 work on B4 should be a CI job that builds it
-on both kinds of runner and records the size, time and memory, **before**
-deciding to publish. A free runner has 16 GB of memory.
+guess. The first piece of 0.13 work on B4 is a CI job that builds it on both
+kinds of runner and records the size, time and memory, **before** the first
+image is published. A free runner has 16 GB of memory.
 
-**Where it is published:** GitHub's registry, where public images are
+**Where it is published (decided):** GitHub's registry, under `dataloton`,
+where public images are
 [free](https://docs.github.com/en/billing/concepts/product-billing/github-packages),
 with a limit of 10 GB a layer and 10 minutes an upload.
+
+**Only a CI workflow builds and pushes the published images, never a
+laptop (decided).**
+- The workflow builds from a release tag, runs the tests below on the image
+  it built, and pushes that same image only if they pass.
+- It signs in with the token GitHub gives the workflow run. There is no
+  personal registry token to keep on a computer.
+- A pull request can build and test an image. It can't push one.
+
+**Each engine's licence notices are in the image (decided).** The build
+collects the licence and notice files of every installed Python and R
+package, of R and of the base system into `/licenses`, with a list of
+names, versions and licences. It stops if hb's libraries, PyMC-Marketing,
+Meridian, Robyn or R has no notice there, and lists any other package
+without one. The licences' other terms, such as offering R's source under
+the GPL, are read and met before the first push.
 
 **Running it on your own computer**
 
@@ -318,13 +335,16 @@ never be built from the `all` image. A test should check its Dockerfile
 installs no engine.
 
 **Risks:** image size; four sets of security updates (a monthly rebuild);
-licences of what we redistribute (Robyn is MIT; R is GPL, so the image
-needs its notices).
+licences of what we redistribute (Robyn is MIT; R is GPL), which the
+notices above are for.
 
 **Tests:** in CI, per processor type: each engine's `doctor` check passes
 inside the image, a small fit of each on synthetic data exports and
-grades, the MCP handshake works with `--network none`, and the size is
-under a set limit.
+grades, the MCP handshake works with `--network none`, the size is
+under a set limit, and `/licenses` holds a notice for each engine. The build
+fails when one engine's notice is taken out. A test reads the workflow file:
+only the release job may write to the registry, and no pull request starts
+it.
 
 ## B5. Meridian without AVX2
 
@@ -365,7 +385,10 @@ This is one fit on one processor. Linux, Intel processors of that age and
 other jaxlib versions haven't been fitted (0.7.2 and 0.11.1 load and
 multiply matrices correctly here).
 
-**Recommendation: support it.**
+**Decided: support it, as a compatibility route.** The docs, `doctor` and
+`setup meridian` call it that wherever they mention it: it is for processors
+with AVX and no AVX2, it uses an older jaxlib that gets no more fixes, and
+the current jaxlib is the normal route for everyone else.
 - Without AVX2 but with AVX, `setup meridian` adds `jaxlib<0.12` and
   `jax<0.12` to that environment. Everyone else gets the current one.
 - The check becomes: AVX2, or AVX with a jaxlib below 0.12. The jaxlib
@@ -379,8 +402,15 @@ multiply matrices correctly here).
 allowing it. The setup must then say so and offer Colab.
 
 **Tests:** AVX2, AVX only, and neither, each with both jaxlib ranges and
-with an old and a current runtime; the weekly workflow below also fits with
-jaxlib 0.11.2.
+with an old and a current runtime.
+
+**CI check (decided):** the weekly workflow below also fits Meridian on
+business F with `jaxlib<0.12`, as a job of its own, and records the version
+it got. It is held to the same tolerance as the normal fit. This shows that
+Meridian still fits with the older jaxlib. It doesn't show that it runs
+without AVX2, because the workflow's runners have AVX2 (it stops on one that
+doesn't). For that, I repeat the fit on this laptop before a release that
+changes the Meridian or jaxlib version.
 
 For a processor without even AVX there is no official build. JAX says you
 [can still build from source](https://github.com/jax-ml/jax/blob/main/CHANGELOG.md).
@@ -390,12 +420,15 @@ newest), below what Meridian needs. I'd support neither.
 
 ### The routes, in the order the message offers them
 
-1. **An older jaxlib on this computer,** where the processor has AVX.
+1. **An older jaxlib on this computer,** the compatibility route, where the
+   processor has AVX.
 2. **The Colab handoff** (B3). Free, and needs a Google account.
-3. **A remote runner** in the user's own Google Cloud project.
+3. **A remote runner** in the user's own Google Cloud project, after 0.13.
 4. **Not run, with the reason,** when none is set up.
 
 ### The remote runner
+
+**Not in 0.13 (decided).** The design is kept here for later.
 
 `rapid-mmm run --remote cloudrun`, for the engines that can't run here.
 
@@ -457,7 +490,8 @@ key. If `gcloud` isn't installed, the message says so and offers Colab.
 `meridian.yml` already fits Meridian from a committed config when started
 by hand, and stops if the runner lacks AVX2. I'd extend it:
 
-- a weekly run on business F, with the versions the Colab notebook pins;
+- a weekly run on business F, with the versions the Colab notebook pins,
+  and a second job with `jaxlib<0.12` for the compatibility route;
 - it accepts only configs whose data is one of the committed synthetic
   samples, from a list in the workflow. A pull request can't start it;
 - it compares ROIs with the committed export and opens an issue when they
@@ -477,13 +511,14 @@ For a processor without AVX:
 > says Meridian didn't take part. To add it, run: rapid-mmm colab prepare
 > --engine meridian
 
-With AVX and no AVX2, the message offers `rapid-mmm setup meridian` first.
+With AVX and no AVX2, the message offers `rapid-mmm setup meridian` first,
+and calls it the compatibility route.
 
-**Risks:** a surprise bill (the job has one task, no retries and a time
+**Risks of the remote runner:** a surprise bill (the job has one task, no retries and a time
 limit); a changed Google price or default; an organisation that forbids
 service accounts, which leaves Colab.
 
-**Tests**
+**Tests of the remote runner**
 - Every `gcloud` call goes through one function that the tests replace. A
   test checks that nothing is uploaded without a saved project.
 - Results with another fingerprint are refused, through the same tests as
@@ -502,7 +537,7 @@ service accounts, which leaves Colab.
 | apt `r-base` | No, the system's own | Yes | From [4.1.2](https://launchpad.net/ubuntu/+source/r-base) on Ubuntu 22.04 to 4.5.0 on Debian 13 |
 | [rig](https://github.com/r-lib/rig) 0.12.1 (MIT) | **Yes** | Not in [user mode](https://rig.r-lib.org/admin-vs-user-mode.html), which its docs call newer and less tested | One tool for Windows, macOS and Linux, on x86_64 and ARM64 |
 
-**Recommendation: rig, with an exact R version.** The same version
+**Decided: rig, with an exact R version and the user's consent.** The same version
 everywhere is what makes a Robyn fit repeatable, and only rig does that on
 all three. An R that is already installed and new enough (Robyn needs
 [4.0 or later](https://cran.r-project.org/package=Robyn)) is used as it is
@@ -580,14 +615,19 @@ copies of packages for people who already use Robyn.
 - An export from anywhere else is checked by the same function before it
   counts.
 
-## Questions for you
+## Decisions
 
-1. When one engine fails in a scheduled refresh, should the other models
-   still be replaced? I'd say no (B2).
-2. Is rig acceptable as something `setup` installs, with consent (B6)?
-3. Should 0.13 support Meridian with an older jaxlib on processors with AVX
-   and no AVX2? I'd say yes: it fitted here with Colab's results (B5).
-4. If so, can the Cloud Run runner wait until after 0.13? I'd say yes: it
-   then serves only people with neither AVX nor a Google account they can
-   use for Colab, or who want fits off their own computer (B5).
-5. May I publish images on GitHub's registry under `dataloton` (B4)?
+Made on 2026-12-24.
+
+1. **A scheduled refresh stays all-or-nothing.** When one engine fails, the
+   other models aren't replaced (B2).
+2. **`setup` may install rig,** with the user's consent (B6).
+3. **0.13 supports Meridian with an older jaxlib** on processors with AVX and
+   no AVX2, labelled a compatibility route in the docs. A CI check fits
+   Meridian with that jaxlib (B5).
+4. **The Cloud Run runner waits until after 0.13.** With 3 in place it serves
+   only people with neither AVX nor a Google account they can use for Colab,
+   or who want fits off their own computer (B5).
+5. **Images are published on GitHub's registry under `dataloton`,** built and
+   pushed only from a CI workflow, never a laptop, with each engine's licence
+   notices inside (B4).

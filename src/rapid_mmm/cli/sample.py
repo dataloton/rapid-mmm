@@ -39,7 +39,7 @@ INTRO = ("The sample is business F, a made-up Canadian business: 4 channels, 12 
 # isn't there. The second text is what to say until then.
 NEXT = {
     "connect": ("ask an AI app about these models: rapid-mmm connect claude-desktop "
-                "(or claude-code, or cursor)",
+                "(or claude-code, cursor or antigravity)",
                 "ask an AI app about these models: "
                 "https://github.com/dataloton/rapid-mmm#quick-start"),
     "init": ("set up your own data: rapid-mmm init your_data.csv",

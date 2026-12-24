@@ -196,8 +196,8 @@ claude mcp add rapid-mmm -- C:\path\to\.venv\Scripts\rapid-mmm-server.exe
 ```
 
 **Or let Rapid MMM do it:** `rapid-mmm connect claude-desktop` (or
-`claude-code`, or `cursor`) shows the change, asks, backs the app's
-config up and adds the server; `--print-only` changes nothing
+`claude-code`, `cursor` or `antigravity`) shows the change, asks, backs
+the app's config up and adds the server; `--print-only` changes nothing
 ([connect](docs/commands.md#connect)).
 
 ### Troubleshooting
@@ -228,7 +228,7 @@ server at a URL, and Rapid MMM has no hosted version yet.
 | Claude Desktop | Yes, on your computer | [guide](docs/guides/claude-desktop.md), or `rapid-mmm connect claude-desktop` |
 | Claude Code | Yes, on your computer | [guide](docs/guides/claude-code.md), or `rapid-mmm connect claude-code` |
 | ChatGPT desktop app and Codex | Yes, on your computer | [guide](docs/guides/chatgpt.md) |
-| Antigravity (Google's Gemini tools) | Yes, on your computer | [guide](docs/guides/gemini.md) |
+| Antigravity (Google's Gemini tools) | Yes, on your computer | [guide](docs/guides/gemini.md), or `rapid-mmm connect antigravity` |
 | Grok Build (xAI's command-line tool) | Yes, on your computer | [guide](docs/guides/grok.md) |
 | Cursor | Yes, on your computer | `rapid-mmm connect cursor` ([connect](docs/commands.md#connect)) |
 | DeepSeek | Through an MCP client that runs its models, such as OpenCode or Codex | set the server up in that client; the [ChatGPT and Codex guide](docs/guides/chatgpt.md) covers Codex |

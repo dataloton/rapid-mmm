@@ -115,6 +115,12 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **`rapid-mmm connect antigravity`** adds the server to the config that
+  Antigravity's app, IDE and `agy` command share (`--project`:
+  `.agents/mcp_config.json` in this folder), and `rapid-mmm doctor` says
+  whether it is connected. For every app, connect now says when the entry
+  it updates is switched off (`"disabled": true`). Checked against
+  Antigravity's docs, not yet run in the app.
 - **A Robyn export's health notes list values near an end of their search
   range** (within 10% of the range's width), where the range may be setting
   the value. They change no check or grade.

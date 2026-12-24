@@ -1,6 +1,6 @@
 # Connect Rapid MMM to Google's Gemini tools (Antigravity)
 
-Last checked against the platform's docs: 2026-12-14. Not yet tested end to end on a clean machine.
+Last checked against the platform's docs: 2026-12-24. Not yet tested end to end on a clean machine.
 
 ## Which Gemini product
 
@@ -25,11 +25,15 @@ rapid-mmm doctor
 
 `[diagnose]` adds what the evidence grades and the data check need. To fit your own models as well, install `"rapid-mmm[standard]"` instead.
 
-`rapid-mmm connect` doesn't set up Antigravity or Gemini CLI; it covers Claude Desktop, Claude Code and Cursor. Use the steps below.
-
 ## 1. Add Rapid MMM to the shared config
 
-The Antigravity desktop app, IDE and CLI read MCP servers from one file:
+```
+rapid-mmm connect antigravity
+```
+
+It shows the change, asks, backs up the config and adds the server with its full path. To use your own models instead of the built-in sample, add `--models` and the folder that holds your `models.json`. `--print-only` changes nothing, and `--project` writes `.agents/mcp_config.json` in the current folder instead (Antigravity reads it only once you trust that folder). More in [connect](../commands.md#connect).
+
+**Or by hand.** The Antigravity desktop app, IDE and CLI read MCP servers from one file:
 
 - macOS and Linux: `~/.gemini/config/mcp_config.json`
 - Windows: `%USERPROFILE%\.gemini\config\mcp_config.json`
@@ -61,26 +65,28 @@ To use your own models instead of the built-in sample, add the folder that holds
 
 ## 2. Check it works
 
-- Antigravity desktop: **Settings** → **Customizations** → **Installed MCP Servers** → **Refresh**.
-- Antigravity CLI: run `agy`, then type `/mcp`.
+- Antigravity desktop: quit it completely and start it again, then look under **Plugins** → **Installed** → **MCP Servers**. If MCP Servers isn't there, set **Settings** → **General** → **Interface Layout** to Software Engineering.
+- Antigravity IDE: in the agent side panel, **…** → **MCP Servers** → **Manage MCP Servers**.
+- Antigravity CLI: run `agy`, then type `/mcp`, which reads the config again.
 
 Then ask:
 
 > Using Rapid MMM, list the models and compare them on the sample.
 
-With no `MMM_DATA_DIR`, Rapid MMM loads its built-in sample (business C, four engines on the same data).
+With no `MMM_DATA_DIR`, Rapid MMM loads its built-in sample (business F).
 
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
-| The server doesn't appear | Check the JSON is valid, then Refresh (desktop) or restart `agy`. |
+| The server doesn't appear | Check the JSON is valid and the entry doesn't say `"disabled": true`, then restart the app or `agy`. |
+| A tool call stops after 3 minutes | That is Antigravity's own limit. Add `"timeoutSeconds": 600` to the entry; `connect` keeps it. |
 | It fails to start | Run `rapid-mmm-server` in a terminal. If it prints an error, fix that first. Run `rapid-mmm doctor`. |
 | Command not found | Use the full path to `rapid-mmm-server`. |
 
 ## If you still use Gemini CLI
 
-Where Gemini CLI still runs (for example in an organization account), add Rapid MMM for your user:
+`rapid-mmm connect` doesn't set up Gemini CLI. Where it still runs (for example in an organization account), add Rapid MMM for your user:
 
 ```
 gemini mcp add -s user rapid-mmm rapid-mmm-server

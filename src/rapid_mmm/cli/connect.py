@@ -16,6 +16,9 @@ Where each app keeps its servers, as its own documentation gave it on
   connect lists them and asks.
 - **Cursor:** `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project;
   servers under `mcpServers`, a local one with `"type": "stdio"`.
+- **Antigravity** (read 2026-12-24): `~/.gemini/config/mcp_config.json`,
+  which its app, IDE and `agy` command share, or `.agents/mcp_config.json`
+  in a project; servers under `mcpServers`, with no `type`.
 - **Claude Code:** the documented way is its own command, `claude mcp add`,
   which stores a user-scope server in `~/.claude.json`. That file also
   holds the app's own state, so connect runs the command and never edits
@@ -50,7 +53,11 @@ from ..errors import UserFileNotFoundError, UserRuntimeError, UserValueError
 from ..textfiles import write_text
 from .common import end_block, parser
 
-APPS = {"claude-desktop": "Claude Desktop", "claude-code": "Claude Code", "cursor": "Cursor"}
+APPS = {"claude-desktop": "Claude Desktop", "claude-code": "Claude Code", "cursor": "Cursor",
+        "antigravity": "Antigravity"}
+# The config an app reads from a project folder. Claude Desktop has none.
+PROJECT_CONFIGS = {"claude-code": (".mcp.json",), "cursor": (".cursor", "mcp.json"),
+                   "antigravity": (".agents", "mcp_config.json")}
 DEFAULT_NAME = "rapid-mmm"                 # the name the connection guides use (docs/guides/)
 SERVER = "rapid-mmm-server"
 SERVER_COMMANDS = (SERVER, "meridian-mcp")  # meridian-mcp: the command's name before the rename, still installed
@@ -58,6 +65,8 @@ CHECKED = "2026-12-14"                     # when each app's config location was
 # Cursor: https://cursor.com/docs/context/mcp, which on that date redirected to
 # https://docs.grok.com/build/agents-window/mcp ("Grok Build"); that page still
 # gives ~/.cursor/mcp.json and .cursor/mcp.json, and "type": "stdio" as required.
+# Antigravity: https://antigravity.google/docs/mcp, read 2026-12-24. The page
+# writes the user's config as ~/.gemini/config/mcp_config.json for every system.
 FIRST_QUESTION = "\"Compare the models\""
 
 
@@ -198,9 +207,11 @@ def config_path(app: str, *, project: bool = False, platform: str | None = None,
     env = os.environ if env is None else env
     base = home or globals()["home"]()
     if project:
-        return Path.cwd() / (".mcp.json" if app == "claude-code" else Path(".cursor") / "mcp.json")
+        return Path.cwd().joinpath(*PROJECT_CONFIGS[app])
     if app == "cursor":
         return base / ".cursor" / "mcp.json"
+    if app == "antigravity":
+        return base / ".gemini" / "config" / "mcp_config.json"
     if app == "claude-desktop":
         return desktop_configs(platform, env, base)[0]["path"]
     return base / ".claude.json"           # Claude Code's own file: backed up, never edited
@@ -250,11 +261,15 @@ def keep_settings(old, new: dict) -> tuple[dict, list[str]]:
     if any(k in given for k in MODEL_KEYS):      # one or the other, never the old beside the new
         env = {k: v for k, v in env.items() if k not in MODEL_KEYS}
     kept = [k for k in env if k not in given]
-    rest = {k: v for k, v in old.items() if k not in ("type", "command", "args", "env", "url", "headers")}
+    rest = {k: v for k, v in old.items()
+            if k not in ("type", "command", "args", "env", "url", "serverUrl", "headers")}
     out = {**new, **rest}
     if env or given:
         out["env"] = {**env, **given}
     said = []
+    if rest.get("disabled") is True:
+        said.append("Note: this entry is switched off (\"disabled\": true) and stays so. Switch it on in the "
+                    "app's list of servers, or the app won't start it.")
     if kept:
         said.append(f"Settings this entry already had are kept: {', '.join(kept)}.")
     beside = [k for k in ("MMM_EXPERIMENTS", "MMM_GEO_DATA") if k in kept]
@@ -732,10 +747,11 @@ def connect_claude_code(asked: str | None, new: dict, *, print_only: bool, yes: 
 # ---------------------------------------------------------------- the command
 
 def main(argv: list[str] | None = None) -> int:
-    p = parser("connect", "Register the rapid-mmm server in an AI app: Claude Desktop, Claude Code or "
-                          "Cursor. Shows the change and asks before making it; backs the config up first.",
+    p = parser("connect", "Register the rapid-mmm server in an AI app: Claude Desktop, Claude Code, "
+                          "Cursor or Antigravity. Shows the change and asks before making it; backs the "
+                          "config up first.",
                "rapid-mmm connect claude-desktop --print-only")
-    p.add_argument("app", help="claude-desktop, claude-code or cursor")
+    p.add_argument("app", help="claude-desktop, claude-code, cursor or antigravity")
     p.add_argument("--print-only", action="store_true", help="show what would change and change nothing")
     p.add_argument("--yes", action="store_true", help="make the change without asking")
     p.add_argument("--models", metavar="PATH",
@@ -743,20 +759,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--name", help=f"the server's name in the app (default: {DEFAULT_NAME}, or the name of "
                                   "an entry that already runs the server, which is then updated)")
     p.add_argument("--project", action="store_true",
-                   help="for claude-code and cursor: this folder's config (.mcp.json, .cursor/mcp.json), not the user's")
+                   help="for claude-code, cursor and antigravity: this folder's config (.mcp.json, "
+                        ".cursor/mcp.json, .agents/mcp_config.json), not the user's")
     p.add_argument("--config", metavar="PATH", help="the app's config file, when it isn't in the documented place")
     a = p.parse_args(argv)
 
     if a.app not in APPS:
         raise UserValueError(
             what=f"rapid-mmm connect doesn't know the app {a.app!r}.",
-            why="it knows where three apps keep their servers, each checked against the app's own documentation.",
+            why="it knows where four apps keep their servers, each checked against the app's own documentation.",
             next_step=(f"use one of: {', '.join(APPS)}. For another app, rapid-mmm connect claude-desktop "
                        "--print-only shows the entry most apps take under mcpServers."))
-    if a.project and a.app == "claude-desktop":
+    if a.project and a.app not in PROJECT_CONFIGS:
         raise UserValueError(
             what="--project doesn't apply to Claude Desktop.",
-            why="Claude Desktop has one config for the whole computer; only Claude Code and Cursor read one from a project folder.",
+            why=("Claude Desktop has one config for the whole computer; only Claude Code, Cursor and "
+                 "Antigravity read one from a project folder."),
             next_step="leave --project out.")
     new = entry(a.app, Path(a.models) if a.models else None)
     if a.app == "claude-code" and not (a.project or a.config):

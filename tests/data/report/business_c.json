@@ -159,7 +159,7 @@
      "value": "Hold the channel split this quarter.",
      "note": "Moving budget now would rest on numbers no model can yet stand behind.",
      "steps": [
-      "Test TV in matched regions.",
+      "Test TV in matched regions: an 8-week pause.",
       "Re-run the models once the test reads out."
      ]
     },
@@ -211,7 +211,7 @@
      {
       "q": "What should we test next?",
       "a": "Yes",
-      "text": "TV: 37% of spend, graded D, and a test is the only way to raise its grade.",
+      "text": "TV: an 8-week pause in 8 of 16 regions has an 80% chance of a clear answer. It is graded D, and a test is the only way to raise its grade.",
       "path": null
      }
     ],
@@ -223,6 +223,7 @@
    },
    "footnotes": [
     "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades.",
+    "The test's chance of a clear answer is simulated on nine separate past windows. That is few, so size it again before funding it. Timed to its flights, 8 of the 8 weeks are on air.",
     "For Robyn, the range shows how much its candidate models differ, not statistical uncertainty."
    ],
    "banner": null,
@@ -2741,7 +2742,7 @@
       "when": "3–6 months",
       "items": [
        "Re-fit all four models with the test",
-       "Design the paid search test"
+       "Size the paid search test"
       ],
       "aim": "Aim: budget decisions on the tested channels"
      },
@@ -2749,7 +2750,7 @@
       "n": "3",
       "when": "6–12 months",
       "items": [
-       "Run the paid search test",
+       "Run the paid search test if its design reaches the 80% target",
        "Scenario planning on channels graded B or better",
        "Quarterly re-fit"
       ],

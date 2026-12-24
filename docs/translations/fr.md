@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1700 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -104,6 +104,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1700 texts are re
 | draft | `find.largest` | `` {name}, your biggest budget ({share}), {strength, select, likely {probably returns} other {returns}} {range} per {one}, {where, select, below {below profit breakeven in every model} above {above profit breakeven in every model} other {on both sides of profit breakeven, depending on the model}}{strength, select, weak {, but it is {graded}} ungraded { (not graded)} other {}}. `` | `` {name}, votre plus gros budget ({share}), {strength, select, likely {rapporte probablement} other {rapporte}} {range} pour {one}, {where, select, below {sous le seuil de rentabilité dans tous les modèles} above {au-dessus du seuil de rentabilité dans tous les modèles} other {de part et d'autre du seuil de rentabilité selon le modèle}}{strength, select, weak {, mais reste {graded}} ungraded { (sans niveau de preuve)} other {}}. `` |
 | draft | `find.first_test_trim` | `` First in line for a test before it is trimmed. `` | `` À tester en priorité avant toute réduction. `` |
 | draft | `find.first_test` | `` First in line for a test. `` | `` À tester en priorité. `` |
+| draft | `find.no_design` | `` The test that matters most, but no design tried can read it yet. `` | `` Le test qui compte le plus, mais aucune des conceptions essayées ne permet encore de le lire. `` |
 | draft | `find.unreadable` | `` {names, cap} can't be read yet. ``<br>the models can't separate these channels' effects yet | `` {names, cap} : effet encore impossible à lire. `` |
 | draft | `find.unreadable_why` | `` Their budgets moved too little{years, plural, =0 {} other { over {years, spell} years}} to separate; planned variation fixes that. `` | `` Leurs budgets ont trop peu varié{years, plural, =0 {} =1 { en un an} other { en {years, spell} ans}} pour isoler leurs effets ; une variation planifiée y remédie. `` |
 | draft | `exec.kicker` | `` EXECUTIVE SUMMARY `` | `` SYNTHÈSE `` |
@@ -122,7 +123,9 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1700 texts are re
 | draft | `kpi.below` | `` below breakeven ``<br>large, as a key figure | `` sous le seuil `` |
 | draft | `kpi.around` | `` ≈ breakeven ``<br>large, as a key figure | `` ≈ seuil `` |
 | draft | `kpi.breakeven_is` | `` profit breakeven is {be} per {one} `` | `` le seuil de rentabilité est de {be} pour {one} `` |
-| draft | `step.test` | `` Test {name} in matched regions. `` | `` Tester {name} dans des régions appariées. `` |
+| draft | `step.test_design` | `` Test {name} in matched regions: {design}. ``<br>design: a 20-week pause | `` Tester {name} en régions appariées : {design}. `` |
+| draft | `step.size_test` | `` Size {article} {name} test before funding it. ``<br>size: choose its regions and its length; article is English a or an | `` Dimensionner un test {name} avant de le financer. `` |
+| draft | `step.no_test` | `` Don't fund {article} {name} test yet: no design tried can read it. ``<br>article is English a or an | `` Pas encore de test {name} : aucune conception essayée ne peut le lire. `` |
 | draft | `step.vary` | `` Vary {names} budgets in planned bursts. `` | `` Faire varier les budgets par vagues planifiées : {names}. `` |
 | draft | `step.rerun_test` | `` Re-run the models once the test reads out. `` | `` Relancer les modèles une fois le test analysé. `` |
 | draft | `step.rerun_bursts` | `` Re-run the models once the bursts have run. `` | `` Relancer les modèles une fois les vagues terminées. `` |
@@ -174,11 +177,40 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1700 texts are re
 | draft | `q.less_none` | `` No channel is below profit breakeven in every model. `` | `` Aucun canal n'est sous le seuil de rentabilité dans tous les modèles. `` |
 | draft | `q.less_none_path` | `` Channel tests narrow the ranges enough to tell. `` | `` Des tests par canal resserrent assez les intervalles pour trancher. `` |
 | draft | `q.next` | `` What should we test next? `` | `` Que faut-il tester ensuite ? `` |
-| draft | `q.next_yes` | `` {name}: {share} of spend, graded {grade}, and a test is the only way to raise its grade. `` | `` {name} : {share} des dépenses, niveau {grade}, et seul un test peut relever ce niveau. `` |
+| draft | `q.next_design` | `` {name}: {design} in {treated} of {regions} regions has {article} {chance} chance of a clear answer. It is graded {grade}, and {raises}. ``<br>design: a 20-week pause; raises: a test is the only way to raise its grade; article is English a or an | `` {name} : {design} dans {treated} des {regions} régions a {chance} de chances de donner une réponse claire. Son niveau est {grade}, et {raises}. `` |
+| draft | `q.next_confirms` | `` The test would confirm its return, not change the plan to hold it. `` | `` Le test confirmerait son rendement, sans changer la décision de maintenir son budget. `` |
+| draft | `q.next_matters` | `` {name} matters more, but {no_design}. ``<br>no_design: no design tried reaches the 80% target: the closest, a 20-week pause, has 40% | `` {name} compte davantage, mais {no_design}. `` |
+| draft | `q.next_none` | `` {name} matters most, but {no_design}. {others, select, true {No other channel's test gets there either, so none is} other {So no test is}} worth funding yet. `` | `` {name} compte le plus, mais {no_design}. {others, select, true {Les tests des autres canaux n'y parviennent pas non plus : aucun} other {Donc aucun test}} ne mérite encore d'être financé. `` |
+| draft | `q.next_unchecked` | `` {name}: {share} of spend, graded {grade}, and {raises}. Whether a test can read it hasn't been checked: {why}. ``<br>why: the run has no weekly data by region | `` {name} : {share} des dépenses, niveau {grade}, et {raises}. Nul n'a encore vérifié si un test peut le mesurer : {why}. `` |
+| draft | `q.next_unchecked_path` | `` Size the test on weekly data, by enough regions, before funding it. `` | `` Dimensionner le test sur des données hebdomadaires, avec assez de régions, avant de le financer. `` |
+| draft | `q.next_help` | `` WHAT WOULD HELP {name} ``<br>heading: what would make the channel's test readable | `` CE QUI AIDERAIT · {name} `` |
+| draft | `test.design` | `` {article} {weeks}-week {kind, select, pause {pause} other {test at double the spend}} ``<br>a test design, inside a sentence: a 20-week pause of the channel's spend | `` {kind, select, pause {une pause} other {un test à dépenses doublées}} de {weeks} semaines `` |
+| draft | `test.raises.only` | `` a test is the only way to raise its grade ``<br>these five follow: It is graded C, and | `` seul un test peut relever ce niveau `` |
+| draft | `test.raises.step` | `` a test is one of the steps that raise its grade `` | `` un test est l'une des étapes qui relèvent ce niveau `` |
+| draft | `test.raises.first` | `` a test is the first step to raise its grade `` | `` un test est la première étape pour relever ce niveau `` |
+| draft | `test.raises.or` | `` its first step is to {action} ``<br>action: vary its spend more, by region or over time, or run a test | `` voici la première étape : {action} `` |
+| draft | `test.raises.then` | `` its first step is to {action}; the test comes after ``<br>action: refit the model and let it settle for longer | `` voici la première étape : {action} ; le test vient ensuite `` |
+| draft | `test.short.target` | `` no design tried reaches the {target} target{alarmed, select, true { within the {limit} false-alarm limit} other {}}: the closest, {design}, has {chance} ``<br>the target is an 80% chance of a clear answer | `` aucune conception essayée n'atteint l'objectif de {target}{alarmed, select, true { dans la limite de {limit} de fausses alertes} other {}} : la plus proche, {design}, atteint {chance} `` |
+| draft | `test.short.alarms` | `` no design tried stays within the {limit} false-alarm limit: the closest, {design}, has {alarms} `` | `` aucune des conceptions essayées ne respecte la limite de {limit} de fausses alertes : la plus proche, {design}, en a {alarms} `` |
+| draft | `test.short.unchecked` | `` no design tried can be checked against this history `` | `` aucune des conceptions essayées ne peut être vérifiée sur cet historique `` |
+| draft | `test.windows` | `` {n, spell} separate past {n, plural, one {window} other {windows}} ``<br>stretches of past weeks as long as the test, used to simulate it | `` {n, plural, one {une période passée distincte} other {{n, spell} périodes passées distinctes}} `` |
+| draft | `test.few` | `` That is few, so size it again before funding it. `` | `` C'est peu : à redimensionner avant de financer. `` |
+| draft | `test.note` | `` The test's chance of a clear answer is simulated on {windows}. `` | `` Chances de réponse claire simulées sur {windows}. `` |
+| draft | `test.on_air` | `` Timed to its flights, {on} of the {weeks} weeks are on air. `` | `` Calé sur ses vagues, le test compte {on} semaines à l'antenne sur {weeks}. `` |
+| draft | `test.never_off` | `` {name} was never off, so what a pause costs is read from the models' curves. `` | `` {name} n'a jamais été coupé : le coût d'une pause est lu sur les courbes des modèles. `` |
+| draft | `test.past_test` | `` A past test ran in the weeks that match the regions: wait until it is behind them, or leave its regions out. `` | `` Un test passé a eu lieu pendant les semaines qui servent à apparier les régions : attendre qu'elles soient dépassées, ou exclure ses régions. `` |
+| draft | `test.help.regions` | `` Twice as many regions would bring {design} to about {chance}{met, select, true {} other {, still short}}. `` | `` Avec deux fois plus de régions, {design} atteindrait environ {chance}{met, select, true {} other {, ce qui reste insuffisant}}. `` |
+| draft | `test.help.longer` | `` {design, cap} gets {chance}, but with {alarms} false alarms against a limit of {limit}. `` | `` {design, cap} atteint {chance}, mais avec {alarms} de fausses alertes pour une limite de {limit}. `` |
+| draft | `test.help.double` | `` Doubling the spend instead of pausing it gets at most {chance}{over, select, true {, with {alarms} false alarms against a limit of {limit}} other {}}. `` | `` Doubler les dépenses, sans pause, donne au plus {chance}{over, select, true {, avec {alarms} de fausses alertes pour une limite de {limit}} other {}}. `` |
+| draft | `test.help.none` | `` No longer test, doubled spend or larger set of regions tried gets there either. `` | `` Aucun test plus long, à dépenses doublées ou sur plus de régions parmi ceux essayés n'y parvient non plus. `` |
+| draft | `test.why.no_weekly` | `` the run has no weekly data by region `` | `` l'analyse n'a pas de données hebdomadaires par région `` |
+| draft | `test.why.no_spend` | `` the weekly data doesn't hold every channel's spend `` | `` les données hebdomadaires ne contiennent pas les dépenses de tous les canaux `` |
+| draft | `test.why.unreadable` | `` the weekly data can't be read by region `` | `` les données hebdomadaires ne peuvent pas être lues par région `` |
+| draft | `test.why.few_regions` | `` a test needs at least {n, spell} regions `` | `` un test demande au moins {n, spell} régions `` |
 | draft | `q.next_ungraded` | `` The channels aren't graded yet, so no test is ranked. `` | `` Les canaux n'ont pas encore de niveau de preuve : aucun test n'est donc classé. `` |
 | draft | `q.next_ungraded_path` | `` Grading the models ranks the tests. `` | `` Évaluer les modèles permet de classer les tests. `` |
-| draft | `q.next_no` | `` No channel's grade is held down by something only a test can fix. `` | `` Aucun canal n'est freiné par un point que seul un test peut régler. `` |
-| draft | `q.next_no_path` | `` Planned spend variation comes first. `` | `` La variation planifiée des dépenses passe en premier. `` |
+| draft | `q.next_no` | `` No channel's grade is held down by something a test can fix. `` | `` Aucun canal n'est freiné par un point qu'un test peut régler. `` |
+| draft | `q.next_no_path` | `` Each channel's own next step comes first. `` | `` La prochaine étape propre à chaque canal passe en premier. `` |
 | draft | `q.all_answered` | `` All {n, spell} questions are answered now. `` | `` Les {n, spell} questions ont toutes une réponse. `` |
 | draft | `q.count` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now; the other {rest, spell} {rest, plural, =1 {has} other {have}} a path to yes. `` | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell} ; {rest, plural, =1 {l'autre a} other {les {rest, spell} autres ont}} un chemin vers le oui. `` |
 | draft | `q.rules` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles et le niveau de preuve des canaux. `` |
@@ -327,13 +359,16 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1700 texts are re
 | draft | `exp.wide` | `` The range is wide, so it confirms the direction but can't yet pin the return; a larger test would. `` | `` L'intervalle est large : il confirme le sens de l'effet, mais ne fixe pas encore le rendement ; un test plus important le ferait. `` |
 | draft | `exp.no_direction` | `` The range includes zero, so the test doesn't confirm the direction yet; a larger or longer test would. `` | `` L'intervalle contient zéro : le test ne confirme pas encore le sens de l'effet ; un test plus important ou plus long le ferait. `` |
 | draft | `exp.next_title` | `` RECOMMENDED NEXT · {name} `` | `` RECOMMANDÉ ENSUITE · {name} `` |
-| draft | `exp.next_heading` | `` Pause or halve {name} in matched regions `` | `` Suspendre {name} ou réduire son budget de moitié dans des régions appariées `` |
+| draft | `exp.heading_pause` | `` {design, cap} of {name} in matched regions ``<br>design: a 20-week pause | `` {name} : {design} dans des régions appariées `` |
+| draft | `exp.heading_double` | `` Double {name} for {weeks} weeks in matched regions `` | `` {name} : dépenses doublées pendant {weeks} semaines dans des régions appariées `` |
+| draft | `exp.heading_test` | `` Test {name} in matched regions `` | `` Tester {name} dans des régions appariées `` |
 | draft | `exp.why` | `` Why this one: `` | `` Pourquoi celui-ci : `` |
 | draft | `exp.why_text` | `` {share} of spend, graded {grade}, {where, select, below {below profit breakeven in every model} above {above profit breakeven in every model} other {on both sides of profit breakeven}}. `` | `` {share} des dépenses, niveau {grade}, {where, select, below {sous le seuil de rentabilité dans tous les modèles} above {au-dessus du seuil de rentabilité dans tous les modèles} other {de part et d'autre du seuil de rentabilité}}. `` |
 | draft | `exp.how` | `` How: `` | `` Comment : `` |
-| draft | `exp.how_text` | `` Rapid MMM matches regions and sizes the weeks before anything is spent, aiming for {article} {chance} chance of a clear answer. ``<br>article is English a or an | `` Rapid MMM apparie les régions et calcule le nombre de semaines avant toute dépense, en visant {chance} de chances d'obtenir une réponse claire. `` |
-| draft | `exp.unreadable` | `` If it can't be read at realistic spend, `` | `` S'il est illisible à un budget réaliste, `` |
-| draft | `exp.unreadable_text` | `` the tool says so and recommends against funding it. `` | `` l'outil le dit et déconseille de le financer. `` |
+| draft | `exp.how_design` | `` in {treated} of {regions} regions, with {article} {chance} chance of a clear answer and {alarms} false alarms, checked on {windows}. ``<br>windows: five separate past windows; article is English a or an | `` dans {treated} des {regions} régions, avec {chance} de chances d'obtenir une réponse claire et {alarms} de fausses alertes, d'après {windows}. `` |
+| draft | `exp.how_unchecked` | `` its design hasn't been checked: {why}. Size it before funding it. `` | `` sa conception n'a pas été vérifiée : {why}. Le dimensionner avant de le financer. `` |
+| draft | `exp.not_yet` | `` Not yet: `` | `` Pas encore : `` |
+| draft | `exp.first` | `` The grade: `` | `` Le niveau : `` |
 | draft | `exp.if_low` | `` If returns stay below {be} `` | `` Si le rendement reste sous {be} `` |
 | draft | `exp.if_low_text` | `` trim it and re-plan with the updated models `` | `` réduire le budget et replanifier avec les modèles mis à jour `` |
 | draft | `exp.if_high` | `` If returns come back higher `` | `` Si le rendement est plus élevé `` |
@@ -349,13 +384,15 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1700 texts are re
 | draft | `road.kicker` | `` ROADMAP `` | `` FEUILLE DE ROUTE `` |
 | draft | `road.headline` | `` Three steps turn unclear answers into budget decisions within a year. `` | `` Trois étapes pour transformer les réponses incertaines en décisions budgétaires en un an. `` |
 | draft | `road.grade` | `` Grade the models `` | `` Évaluer les modèles `` |
-| draft | `road.test` | `` {name} test in matched regions `` | `` Test {name} dans des régions appariées `` |
+| draft | `road.test` | `` {new, select, true {New } other {}}{name} test in matched regions `` | `` {new, select, true {Nouveau test} other {Test}} {name} dans des régions appariées `` |
 | draft | `road.bursts` | `` Planned spend bursts in {names} `` | `` Vagues de dépenses planifiées : {names} `` |
 | draft | `road.margin` | `` Confirm the product margin `` | `` Confirmer la marge produit `` |
-| draft | `road.refit` | `` Re-fit {models} with the test ``<br>models: the model, both models, all three models | `` Réajuster {models} avec le test `` |
+| draft | `road.refit` | `` Re-fit {models} with the {test, select, true {test} other {new data}} ``<br>models: the model, both models, all three models | `` Réajuster {models} avec {test, select, true {le test} other {les nouvelles données}} `` |
 | draft | `road.off_peak` | `` {names, cap} in off-peak weeks `` | `` {names, cap} hors des semaines de pointe `` |
-| draft | `road.design` | `` Design {new, select, true {a new} other {the}} {name} test `` | `` Concevoir {new, select, true {un nouveau} other {le}} test {name} `` |
-| draft | `road.run` | `` Run the{new, select, true { new} other {}} {name} test `` | `` Lancer le{new, select, true { nouveau} other {}} test {name} `` |
+| draft | `road.design` | `` Size {new, select, true {a new} other {the}} {name} test ``<br>size: choose its regions and its length | `` Dimensionner {new, select, true {un nouveau} other {le}} test {name} `` |
+| draft | `road.run` | `` Run the{new, select, true { new} other {}} {name} test if its design reaches the {target} target `` | `` Lancer le{new, select, true { nouveau} other {}} test {name} si sa conception atteint l'objectif de {target} `` |
+| draft | `road.look` | `` Look for {article} {name} test that can reach the {target} target ``<br>article is English a or an | `` Chercher un test {name} capable d'atteindre l'objectif de {target} `` |
+| draft | `road.run_if` | `` Run the {name} test if a design reaches it ``<br>it: the target in the step before | `` Lancer le test {name} si une conception y parvient `` |
 | draft | `road.second` | `` A second channel test `` | `` Un test sur un deuxième canal `` |
 | draft | `road.scenarios` | `` Scenario planning on channels graded B or better `` | `` Scénarios de budget sur les canaux de niveau B ou mieux `` |
 | draft | `road.scenarios_ungraded` | `` Scenario planning on the channels the grades and tests support `` | `` Scénarios de budget sur les canaux étayés par les niveaux de preuve et les tests `` |
@@ -880,6 +917,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1700 texts are re
 | draft | `dive.many` | `` {n, spell} channels, including {a} and {b} `` | `` {n, spell} canaux, dont {a} et {b} `` |
 | draft | `dive.kicker` | `` CHANNEL DEEP DIVE · {i} OF {n} `` | `` ANALYSE PAR CANAL · {i} SUR {n} `` |
 | draft | `dive.kicker_grade` | `` CHANNEL DEEP DIVE · {i} OF {n} · THE GRADE `` | `` ANALYSE PAR CANAL · {i} SUR {n} · LE NIVEAU DE PREUVE `` |
+| draft | `dive.test_note` | `` For a test of {name}, {no_design}. ``<br>no_design: no design tried reaches the 80% target | `` Pour un test {name}, {no_design}. `` |
 | draft | `dive.headline` | `` {name} returns {range} per {one}, {where, select, above {above profit breakeven in every model} no_revenue {below revenue breakeven in every model} below {below profit breakeven in every model} other {around profit breakeven}}{graded, select, true {; {word} ({grade})} other {}}. ``<br>word: the grade's word, such as Unclear | `` {name} rapporte {range} pour {one}, {where, select, above {au-dessus du seuil de rentabilité dans tous les modèles} no_revenue {moins que son coût en chiffre d'affaires dans tous les modèles} below {sous le seuil de rentabilité dans tous les modèles} other {autour du seuil de rentabilité}}{graded, select, true { ; {word} ({grade})} other {}}. `` |
 | draft | `dive.perf_above` | `` Clears profit breakeven ({be}) in every model. `` | `` Dépasse le seuil de rentabilité ({be}) dans tous les modèles. `` |
 | draft | `dive.perf_no_revenue` | `` Doesn't earn back its cost in revenue in any model. `` | `` Ne récupère son coût en chiffre d'affaires dans aucun modèle. `` |

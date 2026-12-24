@@ -750,6 +750,29 @@ def fix_routes(fixes: Iterable[str | None], channel: str) -> set[str]:
             | ({ROUTE_RETEST} if any(s in retest for s in sentences) else set()))
 
 
+def _steps(raise_grade: Mapping | None) -> list[str]:
+    r = raise_grade or {}
+    return [s for f in [r.get("action"), *(r.get("also_needed") or [])] if f for s in re.split(r"(?<=\.) ", f)]
+
+
+def test_raises(raise_grade: Mapping | None, channel: str) -> bool:
+    """Whether a test is one of the steps that raise the channel's grade: a
+    test, or a fix a test can stand in for ("…, or run a test"). Not while
+    the data blocks it: no test lifts that grade."""
+    steps = _steps(raise_grade)
+    return FIX_DATA not in steps and any(
+        ROUTE_TEST in fix_routes([s], channel) or s.rstrip(".").endswith("or run a test") for s in steps)
+
+
+def only_a_test_raises(raise_grade: Mapping | None, channel: str) -> bool:
+    """Whether every step is a test, so "a test is the only way" is true."""
+    steps = _steps(raise_grade)
+    return bool(steps) and all(ROUTE_TEST in fix_routes([s], channel) for s in steps)
+
+
+test_raises.__test__ = False          # not a test, whatever pytest makes of the name
+
+
 # --- Buying actions per grade ---------------------------------------------
 
 BUYING_LIMITS_FILE = "buying_limits.json"

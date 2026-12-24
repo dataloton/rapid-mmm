@@ -158,7 +158,7 @@
      {
       "grade": "C",
       "head": "Streaming video, your biggest budget (20%), probably returns 0.68–1.11 per $1, below profit breakeven in every model.",
-      "sub": "First in line for a test before it is trimmed."
+      "sub": "The test that matters most, but no design tried can read it yet."
      },
      {
       "grade": "D",
@@ -170,7 +170,8 @@
      "value": "Hold the channel split this quarter.",
      "note": "Moving budget now would rest on numbers no model can yet stand behind.",
      "steps": [
-      "Test streaming video in matched regions.",
+      "Test TV in matched regions: a 20-week pause.",
+      "Don't fund a streaming video test yet: no design tried can read it.",
       "Vary Performance Max, paid search, paid social and CRM budgets in planned bursts.",
       "Re-run the models once the test reads out."
      ]
@@ -212,7 +213,7 @@
       "q": "Which channels deserve more budget?",
       "a": "Not yet",
       "text": "TV and radio & print look strongest, but no channel is graded A or B.",
-      "path": "Next steps to a B: a streaming video test and planned spend variation on Performance Max, paid search, paid social and CRM."
+      "path": "Next steps to a B: a TV test and planned spend variation on Performance Max, paid search, paid social and CRM."
      },
      {
       "q": "Which channels should get less?",
@@ -223,8 +224,9 @@
      {
       "q": "What should we test next?",
       "a": "Yes",
-      "text": "Streaming video: 20% of spend, graded C, and a test is the only way to raise its grade.",
-      "path": null
+      "text": "TV: a 20-week pause in 2 of 4 regions has an 83% chance of a clear answer. It is graded C, and its first step is to refit leaving out the last weeks, and check the forecast for them; the test comes after. Streaming video matters more, but no design tried reaches the 80% target: the closest, a 26-week pause, has 19%.",
+      "path": "Twice as many regions would bring a 26-week pause to about 28%, still short. Doubling the spend instead of pausing it gets at most 28%, with 23.0% false alarms against a limit of 5%.",
+      "path_label": "WHAT WOULD HELP STREAMING VIDEO"
      }
     ],
     "footer": [
@@ -234,7 +236,8 @@
     "page": "4"
    },
    "footnotes": [
-    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades."
+    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades.",
+    "The test's chance of a clear answer is simulated on two separate past windows. That is few, so size it again before funding it. Timed to its flights, 17 of the 20 weeks are on air. A past test ran in the weeks that match the regions: wait until it is behind them, or leave its regions out."
    ],
    "banner": null,
    "dark": false
@@ -3764,20 +3767,20 @@
      "note": "The readout is flagged for review: the regions' revenue drifted 3.1% apart in the weeks before the test. The range is wide, so it confirms the direction but can't yet pin the return; a larger test would."
     },
     "next": {
-     "title": "RECOMMENDED NEXT · STREAMING VIDEO",
-     "heading": "Pause or halve streaming video in matched regions",
+     "title": "RECOMMENDED NEXT · TV",
+     "heading": "A 20-week pause of TV in matched regions",
      "bullets": [
       [
        "Why this one:",
-       "20% of spend, graded C, below profit breakeven in every model."
+       "14% of spend, graded C, above profit breakeven in every model."
       ],
       [
        "How:",
-       "Rapid MMM matches regions and sizes the weeks before anything is spent, aiming for an 80% chance of a clear answer."
+       "in 2 of 4 regions, with an 83% chance of a clear answer and 3.5% false alarms, checked on two separate past windows. That is few, so size it again before funding it."
       ],
       [
-       "If it can't be read at realistic spend,",
-       "the tool says so and recommends against funding it."
+       "Not yet:",
+       "streaming video matters more, but no design tried reaches the 80% target: the closest, a 26-week pause, has 19%."
       ]
      ],
      "ifs": [
@@ -3815,11 +3818,11 @@
       "n": "1",
       "when": "Next 90 days",
       "items": [
-       "Streaming video test in matched regions",
+       "New TV test in matched regions",
        "Planned spend bursts in Performance Max, paid search, paid social and CRM",
        "Confirm the product margin"
       ],
-      "aim": "Aim: streaming video C → B; four channels D → C"
+      "aim": "Aim: TV C → B; four channels D → C"
      },
      {
       "n": "2",
@@ -3827,7 +3830,7 @@
       "items": [
        "Re-fit all three models with the test",
        "Radio & print in off-peak weeks",
-       "Design a new TV test"
+       "Look for a streaming video test that can reach the 80% target"
       ],
       "aim": "Aim: budget decisions on the tested channels"
      },
@@ -3835,7 +3838,7 @@
       "n": "3",
       "when": "6–12 months",
       "items": [
-       "Run the new TV test",
+       "Run the streaming video test if a design reaches it",
        "Scenario planning on channels graded B or better",
        "Quarterly re-fit"
       ],
@@ -16092,6 +16095,7 @@
     "page": "36"
    },
    "footnotes": [
+    "For a test of streaming video, no design tried reaches the 80% target: the closest, a 26-week pause, has 19%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],

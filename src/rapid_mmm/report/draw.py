@@ -14,6 +14,7 @@ from .rules import GRADE_COLOUR
 TEAL, DARK, INK, LINE, MUTED, MUTED2, SLATE = "#0F766E", "#0B1F33", "#0F172A", "#E2E8F0", "#64748B", "#94A3B8", "#334155"
 L, R = 70, 1530          # content edges
 CW = R - L               # 1460
+FOOTER_LINE = 848        # the rule above the page's own footer
 
 
 FOOT_SIZE, FOOT_LH = 14, 1.35
@@ -155,15 +156,20 @@ def draw_exec(c: Canvas, s: Slide, top: float):
         fy = b + 18
     dec = d["decision"]
     inner = rw - 60
-    h = 28 + 17 + 8
     tmp = Canvas()
-    hb = tmp.para(0, 0, inner, dec["value"], 30, "dxb", lh=1.15)
     steps_h = sum(tmp.para(0, 0, inner - 22, st, 18, "r", lh=1.5) for st in dec["steps"])
     note_h = tmp.para(0, 0, inner, dec["note"], 15, "r", lh=1.4)
-    h += hb + 12 + steps_h + 14 + 13 + note_h + 28
+    foot_h = 4 + tmp.para(0, 0, CW, " ".join(s.footnotes), 15, "r", lh=1.4) if s.footnotes else 0
+    # The decision's type steps down only when the box would reach the page's
+    # own footer (business F in French, with a test step more).
+    for size in (30, 27, 24, 22):
+        hb = tmp.para(0, 0, inner, dec["value"], size, "dxb", lh=1.15)
+        h = 28 + 17 + 8 + hb + 12 + steps_h + 14 + 13 + note_h + 28
+        if y + h + foot_h <= FOOTER_LINE:
+            break
     c.rect(rx, y, rw, h, fill=DARK, r=16)
     c.text(rx + 30, y + 28 + 13, t("draw.decision"), 14, "xb", "#5EEAD4", ls=0.16)
-    yy = c.para(rx + 30, y + 28 + 17 + 8, inner, dec["value"], 30, "dxb", "#FFFFFF", lh=1.15) + 12
+    yy = c.para(rx + 30, y + 28 + 17 + 8, inner, dec["value"], size, "dxb", "#FFFFFF", lh=1.15) + 12
     for i, st in enumerate(dec["steps"], 1):
         c.text(rx + 30, yy + 18 * 0.25 / 2 + 18 * 0.8 + 18 * 0.25, f"{i}.", 18, "r", "#FFFFFF")
         yy = c.para(rx + 52, yy, inner - 22, st, 18, "r", "#FFFFFF", lh=1.5)
@@ -177,18 +183,18 @@ def draw_exec(c: Canvas, s: Slide, top: float):
 PILL = {"answer.yes": "#15803D", "answer.partly": "#D97706", "answer.not_yet": "#64748B"}   # by catalogue key
 
 
-def _question_box(c: Canvas, x, y, w, q, draw=True):
+def _question_box(c: Canvas, x, y, w, q, draw=True, size=16):
     cc = c if draw else Canvas()
     inner = w - 48
     b = cc.para(x + 24, y + 22, inner - 96, q["q"], 20, "b", INK, lh=1.3) + 14
-    b = cc.para(x + 24, b, inner, q["text"], 16, "r", SLATE, lh=1.45)
+    b = cc.para(x + 24, b, inner, q["text"], size, "r", SLATE, lh=1.45)
     if q.get("path"):
         tmp = Canvas()
-        ph = tmp.para(0, 0, inner - 28, q["path"], 15, "r", lh=1.4) + 13 + 3
+        ph = tmp.para(0, 0, inner - 28, q["path"], size - 1, "r", lh=1.4) + 13 + 3
         b += 14
         cc.rect(x + 24, b, inner, ph + 24, fill="#F0FDFA", r=10)
-        cc.text(x + 38, b + 12 + 12, t("draw.path"), 13, "b", TEAL, ls=0.1)
-        cc.para(x + 38, b + 12 + 16, inner - 28, q["path"], 15, "r", "#134E4A", lh=1.4)
+        cc.text(x + 38, b + 12 + 12, q.get("path_label") or t("draw.path"), 13, "b", TEAL, ls=0.1)
+        cc.para(x + 38, b + 12 + 16, inner - 28, q["path"], size - 1, "r", "#134E4A", lh=1.4)
         b += ph + 24
     return max(b + 22 - y, 230)
 
@@ -197,16 +203,24 @@ def draw_questions(c: Canvas, s: Slide, top: float):
     qs = s.data["questions"]
     w = (CW - 40) / 3
     y = top
-    for row in range(0, len(qs), 3):
-        items = qs[row:row + 3]
-        h = max(_question_box(c, 0, 0, w, q, draw=False) for q in items)
-        for i, q in enumerate(items):
+    # The last box takes the rest of a short row: the next test's answer is
+    # the longest, and ran off the page in one column.
+    rows = [[(q, w if i < len(items) - 1 else CW - i * (w + 20)) for i, q in enumerate(items)]
+            for items in (qs[r:r + 3] for r in range(0, len(qs), 3))]
+    foot_h = Canvas().para(0, 0, CW, " ".join(s.footnotes), 15, "r", lh=1.4) if s.footnotes else 0
+    # The answers' type steps down only when the page wouldn't fit.
+    for size in (16, 15, 14):
+        heights = [max(_question_box(c, 0, 0, bw, q, draw=False, size=size) for q, bw in items) for items in rows]
+        if top + sum(h + 20 for h in heights) + foot_h <= FOOTER_LINE:
+            break
+    for items, h in zip(rows, heights):
+        for i, (q, bw) in enumerate(items):
             x = L + i * (w + 20)
-            c.rect(x, y, w, h, stroke=LINE, sw=1.5, r=14)
-            _question_box(c, x, y, w, q)
+            c.rect(x, y, bw, h, stroke=LINE, sw=1.5, r=14)
+            _question_box(c, x, y, bw, q, size=size)
             pw = text_width(q["a"], "xb", 14) + 24
-            c.rect(x + w - 20 - pw, y + 20, pw, 28, fill=PILL[q["a"].key], r=14)
-            c.text(x + w - 20 - pw / 2, y + 20 + 19, q["a"], 14, "xb", "#FFFFFF", "middle")
+            c.rect(x + bw - 20 - pw, y + 20, pw, 28, fill=PILL[q["a"].key], r=14)
+            c.text(x + bw - 20 - pw / 2, y + 20 + 19, q["a"], 14, "xb", "#FFFFFF", "middle")
         y += h + 20
     if s.footnotes:
         c.para(L, y, CW, " ".join(s.footnotes), 15, "r", MUTED, lh=1.4)

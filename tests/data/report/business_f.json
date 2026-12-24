@@ -158,7 +158,8 @@
      "value": "Cut paid social and online video; hold TV (it pays back on average, but its next dollar returns less than breakeven); hold paid search until the evidence is in.",
      "note": "Only channels graded A or B carry budget moves: add where every model's next dollar returns more than profit breakeven (2.50 per $1), cut where every model's average return is below it.",
      "steps": [
-      "Test TV in matched regions.",
+      "Test TV in matched regions: a 20-week pause.",
+      "Don't fund a paid search test yet: no design tried can read it.",
       "Re-run the models once the test reads out."
      ]
     },
@@ -210,8 +211,9 @@
      {
       "q": "What should we test next?",
       "a": "Yes",
-      "text": "TV: 45% of spend, graded B, and a test is the only way to raise its grade.",
-      "path": null
+      "text": "TV: a 20-week pause in 6 of 12 regions has an 82% chance of a clear answer. It is graded B, and its first step is to refit the model and let it settle for longer; the test comes after. The test would confirm its return, not change the plan to hold it. Paid search matters more, but no design tried reaches the 80% target: the closest, a 20-week pause, has 49%.",
+      "path": "Twice as many regions would bring a 20-week pause to about 72%, still short. A 26-week pause gets 60%, but with 7.4% false alarms against a limit of 5%. Doubling the spend instead of pausing it gets at most 16%, with 9.6% false alarms against a limit of 5%.",
+      "path_label": "WHAT WOULD HELP PAID SEARCH"
      }
     ],
     "footer": [
@@ -221,7 +223,8 @@
     "page": "4"
    },
    "footnotes": [
-    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades."
+    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades.",
+    "The test's chance of a clear answer is simulated on five separate past windows. That is few, so size it again before funding it. TV was never off, so what a pause costs is read from the models' curves."
    ],
    "banner": null,
    "dark": false
@@ -2528,7 +2531,7 @@
       "when": "3–6 months",
       "items": [
        "Re-fit all three models with the test",
-       "Design the paid search test"
+       "Look for a paid search test that can reach the 80% target"
       ],
       "aim": "Aim: budget decisions on the tested channels"
      },
@@ -2536,7 +2539,7 @@
       "n": "3",
       "when": "6–12 months",
       "items": [
-       "Run the paid search test",
+       "Run the paid search test if a design reaches it",
        "Scenario planning on channels graded B or better",
        "Quarterly re-fit"
       ],
@@ -12828,6 +12831,7 @@
     "page": "41"
    },
    "footnotes": [
+    "For a test of paid search, no design tried reaches the 80% target: the closest, a 20-week pause, has 49%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -13526,6 +13530,7 @@
     "page": "43"
    },
    "footnotes": [
+    "For a test of paid social, no design tried reaches the 80% target: the closest, a 16-week pause, has 8%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -14224,6 +14229,7 @@
     "page": "45"
    },
    "footnotes": [
+    "For a test of online video, no design tried reaches the 80% target: the closest, a 16-week pause, has 10%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],

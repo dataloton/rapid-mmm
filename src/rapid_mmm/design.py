@@ -824,8 +824,16 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                       planned_weekly_spend: Mapping[str, float] | None = None,
                       cooldown_weeks: int = 0,
                       anomalies: Sequence[Mapping] | None = None,
-                      other_tests: Sequence[Mapping] | None = None) -> dict:
+                      other_tests: Sequence[Mapping] | None = None,
+                      rates_only: bool = False, geo_multiple: int = 1) -> dict:
     """Propose a geo test and say how likely it is to give a clear answer.
+
+    ``rates_only``: stop once the assurance and false positive rate are
+    known (no summary, A/A period, assurance by effect or separation), for
+    a caller that tries many designs. The two rates are the same.
+    ``geo_multiple``: read the rates as if there were this many times as
+    many geos, by the suggestions' approximation (noise and structural
+    error scaled by 1/sqrt of it).
 
     ``other_tests`` (registry records): placebo windows that overlap one in
     the design's geos are left out, and one in the matching weeks is named.
@@ -1303,6 +1311,11 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
         rel = placebo.reliability(est, end, measured, alt, rope, n_folds=n_folds,
                                   threshold=threshold, seed=seed, n_sims=n_sims,
                                   strategy=fold_strategy, **kept)
+        if geo_multiple != 1:
+            sd = 1 / math.sqrt(geo_multiple)
+            rel["operating_characteristics"] = placebo.operating_characteristics(
+                [t * sd for t in rel["_theta_new"]], [s * sd for s in rel["_fold_sds"]], alt, rope,
+                threshold, seed)
         oc = rel["operating_characteristics"]
         reliability = {k: v for k, v in rel.items() if not k.startswith("_")}
         reliability["folds"] = [{**f, "start_date": panel.dates[f["start"]]}
@@ -1333,7 +1346,7 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
             f"{'them' if alt else 'it'} as approximate.")
         if not reliability["fpr_can_tell_target"]:
             reliability["caveat"] += " " + reliability["fpr_note"]
-        if alt:
+        if alt and not rates_only:
             reliability["assurance_by_effect"] = _by_effect(rel, alt, rope, threshold, seed)
             reliability["separation"] = _separation(per_model, rel, seed) if len(per_model) > 1 else None
         if suggest and alt and spend_block.get("carryover"):
@@ -1409,6 +1422,8 @@ def design_experiment(models: Mapping, panel: GeoPanel, *, design: str = "go_dar
                         "windows_compared_with_test_weeks": len(after_test),
                         "in_matching_weeks": in_match},
     }
+    if rates_only:
+        return out
     out["aa_period"] = aa_period(panel, groups, end, bal, reliability, pre_weeks, tested, seed,
                                  n_sims)
     out["summary"] = " ".join([_summary(out, verdict_text), *model_warnings])

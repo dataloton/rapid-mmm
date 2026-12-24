@@ -13,12 +13,13 @@ from __future__ import annotations
 import math
 from statistics import median
 
-from .. import i18n
+from .. import grades, i18n
 from ..compare import agreement_clause, agreement_tag, named_verdict
+from ..design import FPR_RESOLUTION_WINDOWS, MAX_FPR, TARGET_ASSURANCE
 from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, client_words, fix_routes,
                       identifiability_reason)
 from ..i18n import capped, emphasis, formats, join, lower_name, plain, sentence, seq, t
-from . import fmt, rules
+from . import fmt, next_test, rules
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
 from .model import Slide
 
@@ -95,6 +96,7 @@ class Facts:
         self.any_ungraded = any(g == rules.NOT_GRADED for g in self.grade.values())
         self.weeks = first.results.period_weeks
         self.years = round(self.weeks / 52) if self.weeks else None
+        self._next = None
 
     def lab(self, c):
         return self.inp.label(c)
@@ -172,21 +174,61 @@ class Facts:
         return ROUTE_TEST in self.routes(c)
 
     def need_variation(self):
-        """Channels whose route up is spend variation, with no test needed anyway."""
-        return [c for c in self.channels if ROUTE_VARIATION in self.routes(c) and not self.needs_test(c)]
+        """Channels whose route up is spend variation, with no test needed
+        anyway, and not the one to test next: a test stands in for it."""
+        return [c for c in self.channels if ROUTE_VARIATION in self.routes(c) and not self.needs_test(c)
+                and c != self.next_test()]
 
     def off_peak(self):
-        """Channels whose route up is flights in off-peak weeks, with no test needed anyway."""
-        return [c for c in self.channels if ROUTE_FLIGHTS in self.routes(c) and not self.needs_test(c)]
+        """Channels whose route up is flights in off-peak weeks, with no test
+        needed anyway, and not the one to test next."""
+        return [c for c in self.channels if ROUTE_FLIGHTS in self.routes(c) and not self.needs_test(c)
+                and c != self.next_test()]
 
-    def tests_by_spend(self):
-        """Channels a test is needed for, in the grades' raise ranking (by spend)."""
-        return [r["channel"] for r in (self.inp.grades or {}).get("raise_ranking") or []
-                if r["channel"] in self.channels and self.needs_test(r["channel"])]
+    def next(self) -> next_test.Choice:
+        """The test to run next, and its design (docs/DECISIONS.md, 2026-12-23)."""
+        if self._next is None:
+            self._next = next_test.choose(self)
+        return self._next
 
     def next_test(self):
-        """First channel in the grades' raise ranking (by spend) that a test is needed for."""
-        return next(iter(self.tests_by_spend()), None)
+        """The channel to test next, or None."""
+        return self.next().channel
+
+    def first_step(self, c):
+        """The action that raises the channel's grade first, as its grade
+        page writes it ("refit the model and let it settle for longer"), or
+        None. A Text: ``raises`` reads its keys, never its words."""
+        from .appendix import four_answers
+        steps = (four_answers(self, c) or {}).get("steps") or []
+        return steps[0][1].params["action"] if steps else None
+
+    def raises(self, c) -> str:
+        """What a test does for the channel's grade, from the grade's own
+        steps: never "the only way" when a refit or varied spend is one."""
+        r = self.inp.headline(c).get("raise_grade")
+        if grades.only_a_test_raises(r, c):
+            return t("test.raises.only")
+        first = self.first_step(c)
+        if not first:
+            return t("test.raises.step")
+        if first.key == "ans.or_test":
+            return t("test.raises.or", action=first)
+        if first.params["items"][0].key in ("ans.act.geo_test", "ans.act.run_test", "ans.act.check_test",
+                                            "ans.act.clean_rerun", "ans.act.set_aside"):
+            return t("test.raises.first")
+        return t("test.raises.then", action=first)
+
+    def no_design(self, c) -> str:
+        """"no design tried reaches the 80% target: the closest, a 20-week
+        pause, has 40%", for a channel whose designs were tried."""
+        d = self.next().short.get(c)
+        if d is None:
+            return t("test.short.unchecked")
+        if d.assurance >= TARGET_ASSURANCE:
+            return t("test.short.alarms", limit=fmt.pct(MAX_FPR), design=d.words, alarms=d.alarms)
+        return t("test.short.target", target=fmt.pct(TARGET_ASSURANCE), design=d.words, chance=d.chance,
+                 alarmed=c in self.next().alarmed, limit=fmt.pct(MAX_FPR))
 
     def reasons(self, c) -> list[str]:
         sb = self.inp.headline(c).get("set_by") or {}
@@ -403,6 +445,27 @@ def _finding_above(f: Facts, skip):
     return cs, g, head, f.why(cs[0])
 
 
+def _windows(d: next_test.Design) -> str:
+    """How much past data the design's two rates rest on."""
+    return t("test.windows", n=d.windows)
+
+
+def _few(d: next_test.Design) -> str:
+    return t("test.few") if d.windows < FPR_RESOLUTION_WINDOWS else ""
+
+
+def _test_note(f: Facts) -> list[str]:
+    """What the design's figures rest on: the design tool's own warnings
+    that change how far to trust them."""
+    d = f.next().design
+    if not d:
+        return []
+    return [seq(t("test.note", windows=_windows(d)), _few(d),
+                t("test.on_air", on=d.on_air, weeks=d.weeks) if d.on_air is not None else
+                t("test.never_off", name=f.lab(f.next_test())) if d.kind == "go_dark" else "",
+                t("test.past_test") if d.tests_in_match else "")]
+
+
 def _finding_largest(f: Facts):
     c = f.largest()
     g = f.grade[c]
@@ -412,7 +475,8 @@ def _finding_largest(f: Facts):
              where="below" if hi < f.be else "above" if f.roi_lo[c] > f.be else "both",
              strength={"C": "likely", "D": "weak", rules.NOT_GRADED: "ungraded"}.get(g, "plain"))
     sub = (t("find.first_test_trim") if c == f.next_test() and hi < f.be
-           else t("find.first_test") if c == f.next_test() else f.why(c))
+           else t("find.first_test") if c == f.next_test()
+           else t("find.no_design") if c in f.next().short and c == f.next().top else f.why(c))
     return c, g, head, sub
 
 
@@ -466,9 +530,13 @@ def executive(f: Facts) -> Slide:
         findings.append({"grade": "D", "head": head, "sub": sub})
     # The decision box.
     steps = []
-    nt = f.next_test()
+    nx = f.next()
+    nt = nx.channel
     if nt:
-        steps.append(t("step.test", name=f.low(nt)))
+        steps.append(t("step.test_design", name=f.low(nt), design=nx.design.words) if nx.design else
+                     t("step.size_test", article=rules.a_or_an(f.low(nt)), name=f.low(nt)))
+    if nx.top != nt:
+        steps.append(t("step.no_test", article=rules.a_or_an(f.low(nx.top)), name=f.low(nx.top)))
     nv = f.need_variation()
     if nv:
         steps.append(t("step.vary", names=f.lows(nv)))
@@ -572,8 +640,25 @@ def questions(f: Facts) -> Slide:
     else:
         ask("q.less", "not_yet", t("q.less_none"), t("q.less_none_path"))
     # 5. Test next?
-    if nt:
-        ask("q.next", "yes", t("q.next_yes", name=f.lab(nt), share=fmt.pct(f.share[nt]), grade=f.grade[nt]))
+    nx = f.next()
+    if nt and not nx.checked:
+        ask("q.next", "partly",
+            t("q.next_unchecked", name=f.lab(nt), share=fmt.pct(f.share[nt]), grade=f.grade[nt],
+              raises=f.raises(nt), why=nx.why_unchecked), t("q.next_unchecked_path"))
+    elif nt:
+        d, waits = nx.design, nx.top != nt
+        ask("q.next", "yes",
+            seq(t("q.next_design", name=f.lab(nt), design=d.words, treated=d.treated, regions=d.regions,
+                  article=d.chance_article, chance=d.chance, grade=f.grade[nt], raises=f.raises(nt)),
+                t("q.next_confirms") if next_test.effect(f, nt) == next_test.CONFIRMS else "",
+                t("q.next_matters", name=f.lab(nx.top), no_design=f.no_design(nx.top)) if waits else ""),
+            seq(*nx.help) if waits and nx.help else None)
+        if qs[-1]["path"]:
+            qs[-1]["path_label"] = t("q.next_help", name=f.lab(nx.top).upper())
+    elif nx.top:
+        ask("q.next", "not_yet", t("q.next_none", name=f.lab(nx.top), no_design=f.no_design(nx.top),
+                                   others=len(nx.short) > 1),
+            seq(*nx.help) if nx.help else None)
     else:
         k = "q.next_no" if f.graded else "q.next_ungraded"
         ask("q.next", "not_yet", t(k), t(f"{k}_path"))
@@ -583,7 +668,7 @@ def questions(f: Facts) -> Slide:
     return Slide("questions", "business", t("q.kicker"), head, "questions.count_yes",
                  data={"questions": qs},
                  footnotes=[t("q.rules" if f.graded else "q.rules_ungraded")]
-                 + f.robyn_note() + f.point_only_note())
+                 + _test_note(f) + f.robyn_note() + f.point_only_note())
 
 
 def _correlated_group(f: Facts):
@@ -1143,16 +1228,24 @@ def experiments(f: Facts) -> Slide | None:
     nt = f.next_test()
     card2 = None
     if nt:
-        from ..design import TARGET_ASSURANCE
-        chance = fmt.pct(TARGET_ASSURANCE)
+        nx = f.next()
+        d_ = nx.design
+        if d_:
+            heading = (t("exp.heading_pause", design=d_.words, name=f.low(nt)) if d_.kind == "go_dark" else
+                       t("exp.heading_double", name=f.low(nt), weeks=d_.weeks))
+            how = seq(t("exp.how_design", treated=d_.treated, regions=d_.regions, article=d_.chance_article,
+                        chance=d_.chance, alarms=d_.alarms, windows=_windows(d_)), _few(d_))
+        else:
+            heading = t("exp.heading_test", name=f.low(nt))
+            how = t("exp.how_unchecked", why=nx.why_unchecked)
+        last = ([t("exp.not_yet"), t("q.next_matters", name=f.low(nx.top), no_design=f.no_design(nx.top))]
+                if nx.top != nt else [t("exp.first"), t("ans.stop", text=f.raises(nt))])
         card2 = {"title": t("exp.next_title", name=f.lab(nt).upper()),
-                 "heading": t("exp.next_heading", name=f.low(nt)),
+                 "heading": heading,
                  "bullets": [[t("exp.why"), t("exp.why_text", share=fmt.pct(f.share[nt]), grade=f.grade[nt],
                                               where="below" if f.roi_hi[nt] < f.be else
                                               "above" if f.roi_lo[nt] > f.be else "both")],
-                             [t("exp.how"), t("exp.how_text", chance=chance,
-                                              article="an" if chance.startswith(("8", "11")) else "a")],
-                             [t("exp.unreadable"), t("exp.unreadable_text")]],
+                             [t("exp.how"), how], last],
                  "ifs": [[t("exp.if_low", be=fmt.ratio(f.be)), t("exp.if_low_text")],
                          [t("exp.if_high"), t("exp.if_high_text")]]}
     from datetime import date
@@ -1177,27 +1270,39 @@ def experiments(f: Facts) -> Slide | None:
 
 
 def roadmap(f: Facts) -> Slide:
-    nt = f.next_test()
+    nx = f.next()
+    nt = nx.channel
     nv = f.need_variation()
-    tests = f.tests_by_spend()
+    tests = next_test.order(f)
     off_peak = f.off_peak()
     s1, s2, s3 = [], [], []
     if not f.graded:
         s1.append(t("road.grade"))
     if nt:
-        s1.append(t("road.test", name=f.lab(nt)))
+        # A channel whose test on record can't count gets a new one.
+        again = ROUTE_RETEST in f.routes(nt)
+        s1.append(t("road.test", new=again, name=f.lab(nt)) if nx.design else
+                  t("road.design", new=again, name=f.low(nt)))
     if nv:
         s1.append(t("road.bursts", names=f.lows(nv)))
     s1.append(t("road.margin"))
-    s2.append(t("road.refit", models=fmt.all_count(f.n, "model")))
+    s2.append(t("road.refit", models=fmt.all_count(f.n, "model"), test=bool(nt)))
     if off_peak:
         s2.append(t("road.off_peak", names=f.lows(off_peak)))
     second = [c for c in tests if c != nt][:1]
     # A channel whose test on record can't count gets a new one (approved 2026-12-22).
     new = bool(second) and ROUTE_RETEST in f.routes(second[0])
-    if second:
+    target = fmt.pct(TARGET_ASSURANCE)
+    if second and second[0] in nx.short:
+        # Tried, and no design reads it: a stronger one comes first.
+        low = f.low(second[0])
+        s2.append(t("road.look", article=rules.a_or_an(low), name=low, target=target))
+        s3.append(t("road.run_if", name=low))
+    elif second:
         s2.append(t("road.design", new=new, name=f.low(second[0])))
-    s3.append(t("road.run", new=new, name=f.low(second[0])) if second else t("road.second"))
+        s3.append(t("road.run", new=new, name=f.low(second[0]), target=target))
+    else:
+        s3.append(t("road.second"))
     s3.append(t("road.scenarios" if f.graded else "road.scenarios_ungraded"))
     s3.append(t("road.quarterly"))
     d_ = sum(f.grade[c] == "D" for c in nv)

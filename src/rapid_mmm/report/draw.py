@@ -726,9 +726,11 @@ def draw_experiments(c: Canvas, s: Slide, top: float):
         hh = 26 + 28 + tmp.para(0, 0, inner, nx["heading"], 19, "b", lh=1.3) + 10
         for lead, txt in nx["bullets"]:
             hh += tmp.runs(0, 0, inner - 20, [(lead + " ", "b", INK), (txt, "r", INK)], 17, lh=1.45) + 8
-        hh += 10
-        ifh = max(tmp.para(0, 0, (inner - 12) / 2 - 28, txt, 15, "r", lh=1.35) for _, txt in nx["ifs"]) + 18 + 24
-        hh += ifh + 26
+        ifh = 0
+        if nx["ifs"]:                 # a card that recommends no test has none
+            ifh = max(tmp.para(0, 0, (inner - 12) / 2 - 28, txt, 15, "r", lh=1.35) for _, txt in nx["ifs"]) + 18 + 24
+            hh += 10 + ifh
+        hh += 26
         c.rect(rx, top, rw, hh, fill="#F8FAFC", stroke=LINE, sw=1.5, r=16)
         c.text(x, yy + 12, nx["title"], 14, "xb", TEAL, ls=0.14)
         yy += 28

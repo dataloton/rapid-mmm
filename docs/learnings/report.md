@@ -816,3 +816,41 @@ models and weekly data (the rule is in
 - **100%.** Business D's paid search design came out at 0.9993, which a
   slide would round to "100% chance". It is a simulated share, so the
   report never shows more than 99%.
+
+## A high chance on unmatched regions isn't a test to recommend
+
+Two of the design tool's warnings still didn't reach the report. Business
+E's slide recommended a 20-week TV pause with an 83% chance of a clear
+answer, on regions 0.78 standard deviations apart in level and 0.37 in
+trend (the tool's limit is 0.25). The chance is simulated, so it doesn't
+show that the two groups weren't alike to begin with.
+
+- **Balance is part of the target now**, not a footnote. The split doesn't
+  depend on the channel, so on business E every design fails.
+- **A remedy is named only if it works on the run's own data.** All six
+  splits of E's four regions fail, on up to 104 weeks of history, so
+  suggesting "another split" or "a longer pre-period" would have been wrong.
+  With every split tried, the number of regions is the limit, and the
+  report says so. With more than 12 regions only some splits are tried, so
+  it doesn't blame their number.
+- **Rule out the other cause before naming one.** The first version blamed
+  the number of regions whenever every split failed. The review showed that
+  one region twenty times the size of eleven others does that too, and
+  leaving it out works. The report now tries that first.
+- **A remedy that changes the regions needs its own figures.** The report
+  said to leave regions out beside a chance worked out on all of them. The
+  chance and the false alarms now come from a run on the remaining regions,
+  and the slide says what share of revenue the test wouldn't cover. The
+  regions are chosen on their balance before the test, never on what the
+  test would find.
+- **Follow a withdrawn recommendation through the whole deck.** With the
+  test gone, the headline still said "test first", two answers leaned on a
+  test, the roadmap aimed at its grade and half of the experiments slide
+  was empty. Search the deck for every text that assumes the thing removed.
+- **A chance with no range behind it.** When no model has draws, each
+  expected effect counts as certain, so the chance figure leaves out how far
+  off the estimate could be: too high for a likely result, too low for an
+  unlikely one. The report says so wherever it prints one.
+- **Speed.** With no design to stop at, E's report tried 105. Few regions
+  give few distinct splits, so `assign_groups` now skips a split it has
+  already scored: the same choice, about a third of the time.

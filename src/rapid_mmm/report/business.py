@@ -197,6 +197,11 @@ class Facts:
         """The channel to test next, or None."""
         return self.next().channel
 
+    def no_test(self) -> bool:
+        """The channels are graded and the report recommends no test, so no
+        text may lean on one."""
+        return self.graded and self.next_test() is None
+
     def first_step(self, c):
         """The action that raises the channel's grade first, as its grade
         page writes it ("refit the model and let it settle for longer"), or
@@ -227,10 +232,19 @@ class Facts:
         d = self.next().short.get(c)
         if d is None:
             return t("test.short.unchecked")
-        if d.assurance >= TARGET_ASSURANCE:
-            return t("test.short.alarms", limit=fmt.pct(MAX_FPR), design=d.words, alarms=d.alarms)
+        if d.assurance >= TARGET_ASSURANCE and d.false_alarm > MAX_FPR:
+            return t("test.short.alarms", limit=fmt.pct(MAX_FPR), design=d.words, alarms=d.alarms,
+                     unmatched=not d.matched, whole=self.next().fewer, regions=d.regions)
         return t("test.short.target", target=fmt.pct(TARGET_ASSURANCE), design=d.words, chance=d.chance,
-                 alarmed=c in self.next().alarmed, limit=fmt.pct(MAX_FPR))
+                 whole=self.next().fewer, regions=d.regions,
+                 alarmed=c in self.next().alarmed, limit=fmt.pct(MAX_FPR), unmatched=not d.matched)
+
+    def chance_note(self, *channels) -> str:
+        """The warning beside a chance of a clear answer that no model's
+        range stands behind, for the test to run or the channels named."""
+        nx = self.next()
+        shown = [nx.short.get(c) for c in channels] or [nx.design, nx.closest]
+        return t("test.no_range") if any(d and d.no_range for d in shown) else ""
 
     def reasons(self, c) -> list[str]:
         sb = self.inp.headline(c).get("set_by") or {}
@@ -515,7 +529,7 @@ def executive(f: Facts) -> Slide:
     if f.ab():
         tail = t("exec.act", names=f.lows(f.ab()), n=len(f.ab()))
     else:
-        tail = t("exec.test_first" if f.graded else "exec.ungraded")
+        tail = t("exec.evidence_first" if f.no_test() else "exec.test_first" if f.graded else "exec.ungraded")
     headline = seq(t("exec.earned", amount=about), tail)
     inc = [m.incremental for m in f.models]
     verdict = f.profit_verdict()
@@ -623,7 +637,8 @@ def questions(f: Facts) -> Slide:
     elif v == "below breakeven":
         ask(q2, "not_yet", t("q.profit_no", be=be), t("q.profit_no_path"))
     else:
-        ask(q2, "partly", t("q.profit_partly", be=be, above=above, below=f.n - above), t("q.profit_partly_path"))
+        ask(q2, "partly", t("q.profit_partly", be=be, above=above, below=f.n - above),
+            t("q.profit_partly_path_no_test" if f.no_test() else "q.profit_partly_path"))
     # 3. More budget?
     strong = [c for c in f.above_be_everywhere()] or [f.strongest()]
     good = f.add_to()            # the decision's "add to" (next dollar above breakeven)
@@ -657,9 +672,10 @@ def questions(f: Facts) -> Slide:
         ask("q.less", "not_yet",
             t("q.less_no", names=f.lows(weak, most=3), n=len(weak), grades="some" if letters else "none",
               letters=join(letters, "or"), some_ungraded=any(f.grade[c] == rules.NOT_GRADED for c in weak)),
-            t("q.less_path" if letters else "q.less_path_ungraded"))
+            t("q.less_path_ungraded" if not letters else "q.less_path_no_test" if f.no_test() else "q.less_path"))
     else:
-        ask("q.less", "not_yet", t("q.less_none"), t("q.less_none_path"))
+        ask("q.less", "not_yet", t("q.less_none"),
+            t("q.less_none_path_no_test" if f.no_test() else "q.less_none_path"))
     # 5. Test next?
     nx = f.next()
     if nt and not nx.checked:
@@ -672,14 +688,17 @@ def questions(f: Facts) -> Slide:
             seq(t("q.next_design", name=f.lab(nt), design=d.words, treated=d.treated, regions=d.regions,
                   article=d.chance_article, chance=d.chance, grade=f.grade[nt], raises=f.raises(nt)),
                 t("q.next_confirms") if next_test.effect(f, nt) == next_test.CONFIRMS else "",
-                t("q.next_matters", name=f.lab(nx.top), no_design=f.no_design(nx.top)) if waits else ""),
+                t("q.next_matters", name=f.lab(nx.top), no_design=f.no_design(nx.top)) if waits else "",
+                f.chance_note()),
             seq(*nx.help) if waits and nx.help else None)
         if qs[-1]["path"]:
             qs[-1]["path_label"] = t("q.next_help", name=f.lab(nx.top).upper())
     elif nx.top:
-        ask("q.next", "not_yet", t("q.next_none", name=f.lab(nx.top), no_design=f.no_design(nx.top),
-                                   others=len(nx.short) > 1),
+        ask("q.next", "not_yet", seq(t("q.next_none", name=f.lab(nx.top), no_design=f.no_design(nx.top),
+                                       others=len(nx.short) > 1), f.chance_note()),
             seq(*nx.help) if nx.help else None)
+        if qs[-1]["path"]:
+            qs[-1]["path_label"] = t("q.next_help", name=f.lab(nx.top).upper())
     else:
         k = "q.next_no" if f.graded else "q.next_ungraded"
         ask("q.next", "not_yet", t(k), t(f"{k}_path"))
@@ -748,7 +767,7 @@ def top10(f: Facts) -> Slide:
         g = max(f.grade[c] for c in weak)       # never an invented C (v0.12)
         out.append({"grade": g,
                     "head": t("top.weak", names=f.lows(weak), n=len(weak)),
-                    "sub": t("top.weak_sub")})
+                    "sub": t("top.weak_sub_no_test" if f.no_test() else "top.weak_sub")})
         used |= set(weak)
     x = _finding_unreadable(f)
     if x:
@@ -1259,7 +1278,7 @@ def experiments(f: Facts) -> Slide | None:
             heading = (t("exp.heading_pause", design=d_.words, name=f.low(nt)) if d_.kind == "go_dark" else
                        t("exp.heading_double", name=f.low(nt), weeks=d_.weeks))
             how = seq(t("exp.how_design", treated=d_.treated, regions=d_.regions, article=d_.chance_article,
-                        chance=d_.chance, alarms=d_.alarms, windows=_windows(d_)), _few(d_))
+                        chance=d_.chance, alarms=d_.alarms, windows=_windows(d_)), _few(d_), f.chance_note())
         else:
             heading = t("exp.heading_test", name=f.low(nt))
             how = t("exp.how_unchecked", why=nx.why_unchecked)
@@ -1273,6 +1292,20 @@ def experiments(f: Facts) -> Slide | None:
                              [t("exp.how"), how], last],
                  "ifs": [[t("exp.if_low", be=fmt.ratio(f.be)), t("exp.if_low_text")],
                          [t("exp.if_high"), t("exp.if_high_text")]]}
+    elif f.graded and f.next().top:
+        nx = f.next()
+        low = f.low(nx.top)
+        bullets = [[t("exp.none_why"), seq(t("ans.stop", text=f.no_design(nx.top)), f.chance_note(nx.top))]]
+        if nx.few:
+            gap, limit, smaller = nx.few
+            bullets += [[t("exp.none_limit"), seq(limit, gap)], [t("exp.none_try"), smaller]]
+            if rest := nx.help[len(nx.few):]:      # what the design tool's figures say
+                bullets.append([t("exp.none_checked"), seq(*rest)])
+        elif nx.help:
+            bullets.append([t("exp.none_help"), seq(*nx.help)])
+        card2 = {"title": t("exp.none_title"),
+                 "heading": t("exp.none_heading", article=rules.a_or_an(low), name=low),
+                 "bullets": bullets, "ifs": []}
     from datetime import date
 
     def d(s):
@@ -1326,7 +1359,7 @@ def roadmap(f: Facts) -> Slide:
     elif second:
         s2.append(t("road.design", new=new, name=f.low(second[0])))
         s3.append(t("road.run", new=new, name=f.low(second[0]), target=target))
-    else:
+    elif not f.no_test():
         s3.append(t("road.second"))
     s3.append(t("road.scenarios" if f.graded else "road.scenarios_ungraded"))
     s3.append(t("road.quarterly"))
@@ -1338,10 +1371,15 @@ def roadmap(f: Facts) -> Slide:
         # raises no grade (v0.12.2: "Aim: TV B → B"). A channel with no
         # grade gets one, never "– → B".
         g_nt = f.grade[nt] if nt else None
-        k = ("grade" if g_nt in ("C", "D") else "confirm" if g_nt in ("A", "B") else "channel" if nt else "read")
-        first = [t(f"road.aim_{k}", name=f.low(nt) if nt else "", grade=g_nt),
+        # With no test to run, no aim names one (2026-12-24: E's read "first
+        # test read").
+        k = "grade" if g_nt in ("C", "D") else "confirm" if g_nt in ("A", "B") else "channel"
+        first = [t(f"road.aim_{k}", name=f.low(nt), grade=g_nt) if nt else
+                 "" if d_ else t("road.aim_margin"),
                  t("road.aim_unlock", n=d_) if d_ else ""]
-    aims = [seq(*first, sep=formats()["clause_break"]), t("road.aim_decisions"), t("road.aim_most")]
+    then = (t("road.aim_design", target=target) if not nt and second else
+            t("road.aim_new_data" if f.no_test() else "road.aim_decisions"))
+    aims = [seq(*first, sep=formats()["clause_break"]), then, t("road.aim_most")]
     return Slide("roadmap", "business", t("road.kicker"), t("road.headline"), "roadmap.fixed_steps",
                  data={"steps": [{"n": str(i), "when": t(f"road.when_{i}"), "items": items,
                                   "aim": t("road.aim", aim=aim)}

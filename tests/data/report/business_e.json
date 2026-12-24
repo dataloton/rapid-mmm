@@ -115,7 +115,7 @@
    "kind": "exec",
    "section": "business",
    "kicker": "EXECUTIVE SUMMARY",
-   "headline": "Media earned about $1.90–2.60 for every $1 spent. Don't move budget between channels yet; test first.",
+   "headline": "Media earned about $1.90–2.60 for every $1 spent. Don't move budget between channels yet; build the evidence first.",
    "headline_rule": "exec.roi_range_and_grades",
    "data": {
     "kpis": [
@@ -170,10 +170,9 @@
      "value": "Hold the channel split this quarter.",
      "note": "Moving budget now would rest on numbers no model can yet stand behind.",
      "steps": [
-      "Test TV in matched regions: a 20-week pause.",
       "Don't fund a streaming video test yet: no design tried can read it.",
       "Vary Performance Max, paid search, paid social and CRM budgets in planned bursts.",
-      "Re-run the models once the test reads out."
+      "Re-run the models once the bursts have run."
      ]
     },
     "footer": [
@@ -193,7 +192,7 @@
    "kind": "questions",
    "section": "business",
    "kicker": "YOUR QUESTIONS",
-   "headline": "Two of five questions are answered now; the other three have a path to yes.",
+   "headline": "One of five questions is answered now; the other four have a path to yes.",
    "headline_rule": "questions.count_yes",
    "data": {
     "questions": [
@@ -207,25 +206,25 @@
       "q": "Does media pay back in profit at a 40% margin?",
       "a": "Partly",
       "text": "Breakeven is 2.50. Two models sit above it, one below.",
-      "path": "Confirm the margin, then one channel test narrows the range."
+      "path": "Confirm the margin, then re-run the models on new data, which can narrow the range."
      },
      {
       "q": "Which channels deserve more budget?",
       "a": "Not yet",
       "text": "TV and radio & print look strongest, but no channel is graded A or B.",
-      "path": "Next steps to a B: a TV test and planned spend variation on Performance Max, paid search, paid social and CRM."
+      "path": "Next steps to a B: planned spend variation on Performance Max, paid search, paid social and CRM."
      },
      {
       "q": "Which channels should get less?",
       "a": "Not yet",
       "text": "Seven channels, including streaming video and Performance Max, sit below profit breakeven in every model, graded C or D.",
-      "path": "Test before trimming: a low C can still turn out to be wrong."
+      "path": "Wait for stronger evidence before trimming: a low C can still turn out to be wrong."
      },
      {
       "q": "What should we test next?",
-      "a": "Yes",
-      "text": "TV: a 20-week pause in 2 of 4 regions has an 83% chance of a clear answer. It is graded C, and its first step is to refit leaving out the last weeks, and check the forecast for them; the test comes after. Streaming video matters more, but no design tried reaches the 80% target: the closest, a 26-week pause, has 19%.",
-      "path": "Twice as many regions would bring a 26-week pause to about 28%, still short. Doubling the spend instead of pausing it gets at most 28%, with 23.0% false alarms against a limit of 5%.",
+      "a": "Not yet",
+      "text": "Streaming video matters most, but no design tried reaches the 80% target with well-matched regions: the closest, a 26-week pause, has 19%. No other channel's test gets there either, so there is no test we can recommend yet.",
+      "path": "Before the test, the test and control regions are 0.78 standard deviations apart in level and 0.37 in trend, against a limit of 0.25. The number of regions is the limit: no even split of these four matches well enough, even on 104 weeks of history. Split the data into smaller regions, such as cities or provinces, which gives more ways to match them. Twice as many regions would bring a 26-week pause to about 28%, still short. Doubling the spend instead of pausing it gets at most 28%, with 23.0% false alarms against a limit of 5%.",
       "path_label": "WHAT WOULD HELP STREAMING VIDEO"
      }
     ],
@@ -236,8 +235,7 @@
     "page": "4"
    },
    "footnotes": [
-    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades.",
-    "The test's chance of a clear answer is simulated on two separate past windows. That is few, so size it again before funding it. Timed to its flights, 17 of the 20 weeks are on air. A past test ran in the weeks that match the regions: wait until it is behind them, or leave its regions out."
+    "Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades."
    ],
    "banner": null,
    "dark": false
@@ -277,7 +275,7 @@
      {
       "grade": "C",
       "head": "Display and out of home return under $1 per $1 in most models.",
-      "sub": "Candidates to trim, after a test.",
+      "sub": "Candidates to trim, once the evidence is stronger.",
       "n": "05"
      },
      {
@@ -3483,7 +3481,7 @@
         "Paid search",
         "+30%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -3548,7 +3546,7 @@
         "Paid search",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ],
        [
         "Radio & print",
@@ -3560,7 +3558,7 @@
         "CRM",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -3725,7 +3723,7 @@
     "page": "13"
    },
    "footnotes": [
-    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: test first.",
+    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: evidence first.",
     "Regions: each region optimised on its own Hierarchical Bayesian curves."
    ],
    "banner": null,
@@ -3767,32 +3765,27 @@
      "note": "The readout is flagged for review: the regions' revenue drifted 3.1% apart in the weeks before the test. The range is wide, so it confirms the direction but can't yet pin the return; a larger test would."
     },
     "next": {
-     "title": "RECOMMENDED NEXT · TV",
-     "heading": "A 20-week pause of TV in matched regions",
+     "title": "NO TEST RECOMMENDED YET",
+     "heading": "A streaming video test matters most, but it is hard to read here",
      "bullets": [
       [
-       "Why this one:",
-       "14% of spend, graded C, above profit breakeven in every model."
+       "Why:",
+       "no design tried reaches the 80% target with well-matched regions: the closest, a 26-week pause, has 19%."
       ],
       [
-       "How:",
-       "in 2 of 4 regions, with an 83% chance of a clear answer and 3.5% false alarms, checked on two separate past windows. That is few, so size it again before funding it."
+       "What holds it back:",
+       "the number of regions is the limit: no even split of these four matches well enough, even on 104 weeks of history. Before the test, the test and control regions are 0.78 standard deviations apart in level and 0.37 in trend, against a limit of 0.25."
       ],
       [
-       "Not yet:",
-       "streaming video matters more, but no design tried reaches the 80% target: the closest, a 26-week pause, has 19%."
+       "Try first:",
+       "split the data into smaller regions, such as cities or provinces, which gives more ways to match them."
+      ],
+      [
+       "Also checked:",
+       "Twice as many regions would bring a 26-week pause to about 28%, still short. Doubling the spend instead of pausing it gets at most 28%, with 23.0% false alarms against a limit of 5%."
       ]
      ],
-     "ifs": [
-      [
-       "If returns stay below 2.50",
-       "trim it and re-plan with the updated models"
-      ],
-      [
-       "If returns come back higher",
-       "keep it; the grade rises with the evidence"
-      ]
-     ]
+     "ifs": []
     },
     "footer": [
      "Business E · Marketing mix results · Jan 2024 – Dec 2026",
@@ -3818,21 +3811,20 @@
       "n": "1",
       "when": "Next 90 days",
       "items": [
-       "New TV test in matched regions",
        "Planned spend bursts in Performance Max, paid search, paid social and CRM",
        "Confirm the product margin"
       ],
-      "aim": "Aim: TV C → B; four channels D → C"
+      "aim": "Aim: four channels D → C"
      },
      {
       "n": "2",
       "when": "3–6 months",
       "items": [
-       "Re-fit all three models with the test",
+       "Re-fit all three models with the new data",
        "Radio & print in off-peak weeks",
        "Look for a streaming video test that can reach the 80% target"
       ],
-      "aim": "Aim: budget decisions on the tested channels"
+      "aim": "Aim: a test design that reaches the 80% target"
      },
      {
       "n": "3",
@@ -10454,13 +10446,13 @@
         "Paid search",
         "+30%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ],
        [
         "Paid social",
         "+30%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -10502,7 +10494,7 @@
         "Paid search",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ],
        [
         "Radio & print",
@@ -10514,7 +10506,7 @@
         "CRM",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ],
        [
         "TV",
@@ -11322,7 +11314,7 @@
         "Paid search",
         "+30%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -11376,13 +11368,13 @@
         "Paid search",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ],
        [
         "CRM",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -12184,7 +12176,7 @@
         "Paid search",
         "+30%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -12232,7 +12224,7 @@
         "Paid search",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ],
        [
         "Radio & print",
@@ -12244,7 +12236,7 @@
         "CRM",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -13042,7 +13034,7 @@
         "Paid search",
         "+30%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -13090,7 +13082,7 @@
         "Paid search",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ],
        [
         "Radio & print",
@@ -13102,7 +13094,7 @@
         "CRM",
         "+50%",
         "up",
-        "D: test first"
+        "D: evidence first"
        ]
       ],
       "move_keys": [
@@ -16095,7 +16087,7 @@
     "page": "36"
    },
    "footnotes": [
-    "For a test of streaming video, no design tried reaches the 80% target: the closest, a 26-week pause, has 19%.",
+    "For a test of streaming video, no design tried reaches the 80% target with well-matched regions: the closest, a 26-week pause, has 19%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -17823,6 +17815,7 @@
     "page": "38"
    },
    "footnotes": [
+    "For a test of TV, no design tried reaches the 80% target with well-matched regions: the closest, a 20-week pause, has 83%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -19541,6 +19534,7 @@
     "page": "40"
    },
    "footnotes": [
+    "For a test of Performance Max, no design tried reaches the 80% target with well-matched regions: the closest, a 16-week pause, has 29%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -21306,6 +21300,7 @@
     "page": "42"
    },
    "footnotes": [
+    "For a test of display, no design tried reaches the 80% target with well-matched regions: the closest, a 12-week test at double the spend, has 25%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -23033,6 +23028,7 @@
     "page": "44"
    },
    "footnotes": [
+    "For a test of paid search, no design tried reaches the 80% target with well-matched regions: the closest, a 16-week pause, has 28%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -24794,6 +24790,7 @@
     "page": "46"
    },
    "footnotes": [
+    "For a test of paid social, no design tried reaches the 80% target with well-matched regions: the closest, a 12-week test at double the spend, has 26%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -26559,6 +26556,7 @@
     "page": "48"
    },
    "footnotes": [
+    "For a test of out of home, no design tried reaches the 80% target with well-matched regions: the closest, a 12-week test at double the spend, has 26%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -28299,6 +28297,7 @@
     "page": "50"
    },
    "footnotes": [
+    "For a test of online video, no design tried reaches the 80% target with well-matched regions: the closest, a 12-week test at double the spend, has 26%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -30060,6 +30059,7 @@
     "page": "52"
    },
    "footnotes": [
+    "For a test of radio & print, no design tried reaches the 80% target with well-matched regions: the closest, a 26-week pause, has 19%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],
@@ -31804,6 +31804,7 @@
     "page": "54"
    },
    "footnotes": [
+    "For a test of CRM, no design tried reaches the 80% target with well-matched regions: the closest, a 12-week test at double the spend, has 32%.",
     "A grade measures the evidence behind a number, not the chance that it's right.",
     "Each limit is a share of the channel's current spend, per quarter."
    ],

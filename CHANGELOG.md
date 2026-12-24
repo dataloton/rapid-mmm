@@ -66,10 +66,23 @@ have the details. All data in the repo is synthetic.
   test, doubled spend or twice as many regions would do, and names the best
   test that can be read. In the sample reports, business C still names TV
   (an 8-week pause); D names paid search instead of online video (8 weeks),
-  E names TV instead of streaming video (20 weeks), and F still names TV
+  E recommends no test yet (see the next entry), and F still names TV
   (20 weeks) but says paid search matters more and can't be read yet. A
   channel that runs in flights is sized on its best-timed weeks of the last
   year, not as if it were on air every week.
+- **A recommended test needs matched regions.** A design whose test and
+  control regions differ by more than 0.25 standard deviations in level or
+  trend before the test no longer counts as reaching the target. When none
+  is left, the report says there is no test it can recommend yet, on a card
+  of its own, and names what would help on that data: another split, a
+  longer history to match on, or, when every split of a few regions fails,
+  splitting the data into smaller ones. When leaving regions out would help,
+  it gives the chance and false alarms worked out on the remaining regions,
+  and says which regions the test wouldn't cover and their share of revenue.
+  The scenario slides then flag weak moves "evidence first", not "test
+  first". Business E, with four regions, is the sample this changes. Where
+  no model gives a range for a test's effect, the report says its chance
+  figure can't be trusted, and why.
 - **"A test is the only way to raise its grade" is written only when it is
   true.** When a refit comes first, the slide says so.
 - **`optimize_budget` and `compare_models` say "One model: agreement not

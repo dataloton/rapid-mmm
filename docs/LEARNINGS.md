@@ -371,6 +371,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-23 · v0.12.2 · Replacing several files as one needs a single moment that counts (one atomic file saying the changes stand), and a test that stops the process at every disk change in turn: one hand-picked stop passed while a kill during the clean-up blocked every later refresh. [→](learnings/tooling.md#all-or-nothing-is-tested-by-stopping-at-every-step)
 - 2026-12-23 · v0.12.2 · A refusal test that checks only for the three parts passes before the command exists, since "no such command" has three parts too (20 did): also assert it isn't that message or the bug report. [→](learnings/tooling.md#a-scheduled-program-starts-with-nothing-from-the-terminal)
 - 2026-12-24 · v0.12.2 · When a default install changes, check every message that builds an install command from it: with PyMC-Marketing in `[standard]`, asking for Meridian would have printed `rapid-mmm[meridian,standard]`, which can't resolve. Clashing extras get a separate environment (`errors.CLASHES`, held equal to `[tool.uv] conflicts`). [→](learnings/tooling.md#a-default-install-that-clashes-with-another-extra)
+- 2026-12-24 · v0.12.2 · Each release has one focus plus the top one or two bugs from the GitHub issue list; only a false figure or claim in client output skips the queue, as a `.postN`, or as the last pull request of a release that ships within 7 days. Every known bug gets an issue with `bug` and one `severity:` label. [→](DECISIONS.md#how-releases-work)
 
 ## Data diagnosis
 

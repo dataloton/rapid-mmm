@@ -8,6 +8,7 @@ import base64
 import io
 from html import escape
 
+from ..i18n import active, t
 from .draw import lay_out
 from .layout import FONT_DIR, FONT_FILES, H, W, font_name, text_width
 from .model import Report
@@ -21,9 +22,6 @@ body{margin:0;background:#E2E8F0}
 .phone{display:none}
 @media screen and (max-width:599.98px){.phone{display:block;margin:0;padding:12px 16px 4px;font:14px/1.5 "Inter-r",sans-serif;color:#334155;text-align:center}}
 @media print{body{background:#fff}.phone{display:none}.slide{width:1600px;height:900px;margin:0;box-shadow:none}.slide svg{width:1600px;height:900px}}"""
-
-# Shown above the slides on screens under 600 px, never in print.
-PHONE_LINE = "Turn your phone sideways or pinch to zoom. The dashboard has a phone layout."
 
 
 def _n(v: float) -> str:
@@ -52,21 +50,21 @@ def _style(p: dict) -> str:
 def _svg(prims: list[dict]) -> str:
     out = []
     for p in prims:
-        t = p["t"]
-        if t == "rect":
+        kind = p["t"]
+        if kind == "rect":
             r = f' rx="{_n(p["r"])}"' if p["r"] else ""
             out.append(f'<rect x="{_n(p["x"])}" y="{_n(p["y"])}" width="{_n(p["w"])}" height="{_n(p["h"])}"{r} '
                        f'{_style(p)}/>')
-        elif t == "line":
+        elif kind == "line":
             cap = ' stroke-linecap="round"' if p["cap"] == "round" else ""
             out.append(f'<line x1="{_n(p["x1"])}" y1="{_n(p["y1"])}" x2="{_n(p["x2"])}" y2="{_n(p["y2"])}"{cap} '
                        f'{_style(dict(p, fill=None))}/>'.replace('fill="none" ', ""))
-        elif t == "circle":
+        elif kind == "circle":
             out.append(f'<circle cx="{_n(p["cx"])}" cy="{_n(p["cy"])}" r="{_n(p["r"])}" {_style(p)}/>')
-        elif t == "path":
+        elif kind == "path":
             d = " ".join(c[0] + " ".join(_n(v) for v in c[1:]) for c in p["d"])
             out.append(f'<path d="{d}" {_style(p)}/>')
-        elif t == "text":
+        elif kind == "text":
             ls = f' letter-spacing="{_n(p["ls"] * p["size"])}"' if p["ls"] else ""
             op = f' opacity="{_n(p["op"])}"' if p.get("op", 1) != 1 else ""
             # Browsers measure Inter about 2% wider than the font's own metrics, which
@@ -101,8 +99,15 @@ def font_faces(chars_by_weight: dict[str, set[str]]) -> str:
 
 
 def render_html(report: Report) -> str:
+    with report.language():
+        return _render(report)
+
+
+def _render(report: Report) -> str:
     laid = [(s, lay_out(s)) for s in report.slides]
-    chars: dict[str, set[str]] = {"r": set(PHONE_LINE)}
+    # Shown above the slides on screens under 600 px, never in print.
+    phone = t("report.phone")
+    chars: dict[str, set[str]] = {"r": set(phone)}
     for _, prims in laid:
         for p in prims:
             if p["t"] == "text":
@@ -112,8 +117,8 @@ def render_html(report: Report) -> str:
         body.append(f'<section class="slide" data-kind="{s.kind}" data-rule="{escape(s.headline_rule)}">'
                     f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
                     f'role="img" aria-label="{escape(s.headline)}">{_svg(prims)}</svg></section>')
-    title = escape(f"{report.meta['client']} · Marketing mix results")
-    return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
+    title = escape(t("report.title", client=report.meta["client"]))
+    return (f'<!doctype html><html lang="{active()}"><head><meta charset="utf-8">'
             f'<meta name="viewport" content="width=device-width, initial-scale=1"><title>{title}</title>'
             f"<style>{font_faces(chars)}\n{CSS}</style></head><body>\n"
-            f'<p class="phone">{PHONE_LINE}</p>\n' + "\n".join(body) + "\n</body></html>\n")
+            f'<p class="phone">{escape(phone)}</p>\n' + "\n".join(body) + "\n</body></html>\n")

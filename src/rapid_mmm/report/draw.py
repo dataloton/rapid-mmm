@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 
+from ..i18n import sentence, t
 from .layout import H, W, Canvas, measure_lines, text_width
 from .model import Slide
 from .rules import GRADE_COLOUR
@@ -93,7 +94,7 @@ def draw_cover(c: Canvas, s: Slide, top: float):
         tw = text_width(d["agency"], "xb", 16, 0.2)
         c.rect(L, 64, tw + 28, 38, stroke="#FFFFFF", sw=2)
         c.text(L + 14, 64 + 25, d["agency"], 16, "xb", "#FFFFFF", ls=0.2)
-    pre = "prepared for "
+    pre = f"{t('draw.prepared_for')} "
     cw = text_width(d["client"], "b", 16)
     c.text(R - cw, 64 + 25, d["client"], 16, "b", "#FFFFFF")
     c.text(R - cw, 64 + 25, pre, 16, "r", MUTED2, "end")
@@ -101,7 +102,7 @@ def draw_cover(c: Canvas, s: Slide, top: float):
     c.text(L, y + 16, d["eyebrow"], 16, "b", "#5EEAD4", ls=0.18)
     y += 16 + 22 + 6
     for line in d["title"]:
-        runs = [(t, "dxb", "#5EEAD4" if em else "#FFFFFF") for t, em in line]
+        runs = [(words, "dxb", "#5EEAD4" if em else "#FFFFFF") for words, em in line]
         y = c.runs(L, y, 820, runs, 76, lh=1.02, ls=-0.02, role="title")
     y += 28
     c.para(L, y, 820, d["subtitle"], 23, "r", "#CBD5E1", lh=1.45)
@@ -161,7 +162,7 @@ def draw_exec(c: Canvas, s: Slide, top: float):
     note_h = tmp.para(0, 0, inner, dec["note"], 15, "r", lh=1.4)
     h += hb + 12 + steps_h + 14 + 13 + note_h + 28
     c.rect(rx, y, rw, h, fill=DARK, r=16)
-    c.text(rx + 30, y + 28 + 13, "THE DECISION", 14, "xb", "#5EEAD4", ls=0.16)
+    c.text(rx + 30, y + 28 + 13, t("draw.decision"), 14, "xb", "#5EEAD4", ls=0.16)
     yy = c.para(rx + 30, y + 28 + 17 + 8, inner, dec["value"], 30, "dxb", "#FFFFFF", lh=1.15) + 12
     for i, st in enumerate(dec["steps"], 1):
         c.text(rx + 30, yy + 18 * 0.25 / 2 + 18 * 0.8 + 18 * 0.25, f"{i}.", 18, "r", "#FFFFFF")
@@ -173,7 +174,7 @@ def draw_exec(c: Canvas, s: Slide, top: float):
         c.para(L, max(fy, y + h) + 4, CW, " ".join(s.footnotes), 15, "r", MUTED, lh=1.4)
 
 
-PILL = {"Yes": "#15803D", "Partly": "#D97706", "Not yet": "#64748B"}
+PILL = {"answer.yes": "#15803D", "answer.partly": "#D97706", "answer.not_yet": "#64748B"}   # by catalogue key
 
 
 def _question_box(c: Canvas, x, y, w, q, draw=True):
@@ -186,7 +187,7 @@ def _question_box(c: Canvas, x, y, w, q, draw=True):
         ph = tmp.para(0, 0, inner - 28, q["path"], 15, "r", lh=1.4) + 13 + 3
         b += 14
         cc.rect(x + 24, b, inner, ph + 24, fill="#F0FDFA", r=10)
-        cc.text(x + 38, b + 12 + 12, "PATH TO YES", 13, "b", TEAL, ls=0.1)
+        cc.text(x + 38, b + 12 + 12, t("draw.path"), 13, "b", TEAL, ls=0.1)
         cc.para(x + 38, b + 12 + 16, inner - 28, q["path"], 15, "r", "#134E4A", lh=1.4)
         b += ph + 24
     return max(b + 22 - y, 230)
@@ -204,7 +205,7 @@ def draw_questions(c: Canvas, s: Slide, top: float):
             c.rect(x, y, w, h, stroke=LINE, sw=1.5, r=14)
             _question_box(c, x, y, w, q)
             pw = text_width(q["a"], "xb", 14) + 24
-            c.rect(x + w - 20 - pw, y + 20, pw, 28, fill=PILL[q["a"]], r=14)
+            c.rect(x + w - 20 - pw, y + 20, pw, 28, fill=PILL[q["a"].key], r=14)
             c.text(x + w - 20 - pw / 2, y + 20 + 19, q["a"], 14, "xb", "#FFFFFF", "middle")
         y += h + 20
     if s.footnotes:
@@ -257,8 +258,8 @@ def _line(c: Canvas, x, y, w, h, panel):
     lo, hi = panel["ymin"], panel["ymax"]
     px0, px1 = x + 44, x + w - 6
     py0, py1 = y + 6, y + h - 24
-    for t, lab in panel["yticks"]:
-        ty = py1 - (t - lo) / (hi - lo) * (py1 - py0)
+    for v, lab in panel["yticks"]:
+        ty = py1 - (v - lo) / (hi - lo) * (py1 - py0)
         c.line(px0, ty, px1, ty, LINE, 1)
         c.text(px0 - 6, ty + 5, lab, 14, "r", MUTED, "end")
     n = len(vals)
@@ -286,13 +287,14 @@ def draw_context(c: Canvas, s: Slide, top: float):
         c.rect(x, y, w, h, stroke=LINE, sw=1.5, r=14)
         c.text(x + 18, y + 16 + 16, p["title"], 18, "b", INK)
         xx = x + 18
-        for j, (t, tone) in enumerate(p["subtitle"]):
+        for j, (words, tone) in enumerate(p["subtitle"]):
             if j:
-                c.text(xx, y + 16 + 22 + 15, " then ", 15, "r", MUTED)
-                xx += text_width(" then ", "r", 15)
+                then = f" {t('context.then')} "
+                c.text(xx, y + 16 + 22 + 15, then, 15, "r", MUTED)
+                xx += text_width(then, "r", 15)
             col = "#15803D" if tone == "up" else "#B91C1C" if tone == "down" else MUTED
-            c.text(xx, y + 16 + 22 + 15, t, 15, "b" if tone else "r", col)
-            xx += text_width(t, "b" if tone else "r", 15)
+            c.text(xx, y + 16 + 22 + 15, words, 15, "b" if tone else "r", col)
+            xx += text_width(words, "b" if tone else "r", 15)
         cy = y + 16 + 22 + 22 + 8
         (_bars if p["type"] == "bars" else _line)(c, x + 18, cy, w - 36, y + h - 8 - cy, p)
     foot(c, s)
@@ -327,9 +329,9 @@ def draw_waterfall(c: Canvas, s: Slide, top: float):
         # A stacked column whose first series has no fill: the step sits on it.
         cid = c.chart("column", (x0, y0, x1 - x0, y1 - 30 - y0), ymin=lo, ymax=hi, gap=(1 - 0.62) / 0.62 * 100,
                       stacked=True, cats=[st["label"] for st in steps],
-                      series=[{"name": "base", "values": [0.0 if st["kind"] == "total" else min(a, b)
+                      series=[{"name": t("draw.series_base"), "values": [0.0 if st["kind"] == "total" else min(a, b)
                                                           for st, (a, b) in zip(steps, vals)], "colour": None},
-                              {"name": "step", "values": [b if st["kind"] == "total" else abs(b - a)
+                              {"name": t("draw.series_step"), "values": [b if st["kind"] == "total" else abs(b - a)
                                                           for st, (a, b) in zip(steps, vals)], "colours": cols}])
     for i, (st, (a, b)) in enumerate(zip(steps, vals)):
         cx = x0 + slot * (i + 0.5)
@@ -370,18 +372,18 @@ def draw_investment(c: Canvas, s: Slide, top: float):
 
     def head_lines(col, width):
         """One line if it fits the column, else two lines split at the most even space."""
-        t = col.upper()
-        if text_width(t, "r", 14, 0.08) <= width - 16 or " " not in t:
-            return [t]
-        words = t.split(" ")
+        label = col.upper()
+        if text_width(label, "r", 14, 0.08) <= width - 16 or " " not in label:
+            return [label]
+        words = label.split(" ")
         k = min(range(1, len(words)), key=lambda i: abs(len(" ".join(words[:i])) - len(" ".join(words[i:]))))
         return [" ".join(words[:k]), " ".join(words[k:])]
     heads = [head_lines(col, widths[j]) for j, col in enumerate(cols)]
     nl = max(len(h) for h in heads)
     for j, lines in enumerate(heads):
-        for k, t in enumerate(lines):
+        for k, words in enumerate(lines):
             yy = y + 9 + 12 + (nl - len(lines) + k) * 18
-            c.text(x + 10 if j == 0 else x + widths[j] - 10, yy, t, 14, "r", MUTED,
+            c.text(x + 10 if j == 0 else x + widths[j] - 10, yy, words, 14, "r", MUTED,
                    "start" if j == 0 else "end", ls=0.08)
         x += widths[j]
     y += 9 + 14 + 9 + (nl - 1) * 18
@@ -454,9 +456,9 @@ def draw_returns(c: Canvas, s: Slide, top: float):
     def px(v):
         return px0 + max(0.0, min(v, xmax)) / xmax * (px1 - px0)
     gy0, gy1 = y0 + 30, y0 + 30 + rh * len(rows)
-    for t, lab in d["xticks"]:
-        c.line(px(t), gy0 - 10, px(t), gy1, LINE, 1)
-        c.text(px(t), gy1 + 26, lab, 15, "r", MUTED, "middle")
+    for v, lab in d["xticks"]:
+        c.line(px(v), gy0 - 10, px(v), gy1, LINE, 1)
+        c.text(px(v), gy1 + 26, lab, 15, "r", MUTED, "middle")
     for v, lab, col, anchor, dx in ((d["revenue_be"][0], d["revenue_be"][1], MUTED, "end", -6),
                                     (d["profit_be"][0], d["profit_be"][1], "#B45309", "start", 6)):
         c.line(px(v), gy0 - 10, px(v), gy1, col, 1.5, dash=[6, 4])
@@ -513,12 +515,13 @@ def draw_map(c: Canvas, s: Slide, top: float):
     c.line(x0, py(d["be"]), x1, py(d["be"]), "#B45309", 1.5, dash=[6, 4])
     for v, lab in d["xticks"]:
         c.text(px(v), y1 + 28, lab, 15, "r", MUTED, "middle")
-    c.text(x1 - 8, y0 + 26, "PAYS BACK", 15, "xb", "#15803D", "end", ls=0.08)
-    c.text(x0 + 10, py(d["be"]) + 22, "BELOW PROFIT BREAKEVEN", 15, "xb", "#B91C1C", ls=0.08)
+    pays, below = t("map.pays_back"), t("map.below")
+    c.text(x1 - 8, y0 + 26, pays, 15, "xb", "#15803D", "end", ls=0.08)
+    c.text(x0 + 10, py(d["be"]) + 22, below, 15, "xb", "#B91C1C", ls=0.08)
     rmax = max(p["revenue"] for p in d["points"])
     # label boxes (x0, y0, x1, y1), to keep labels apart; the two region labels come first
-    placed = [(x1 - 8 - text_width("PAYS BACK", "xb", 15, 0.08), y0 + 12, x1 - 8, y0 + 30),
-              (x0 + 10, py(d["be"]) + 8, x0 + 10 + text_width("BELOW PROFIT BREAKEVEN", "xb", 15, 0.08),
+    placed = [(x1 - 8 - text_width(pays, "xb", 15, 0.08), y0 + 12, x1 - 8, y0 + 30),
+              (x0 + 10, py(d["be"]) + 8, x0 + 10 + text_width(below, "xb", 15, 0.08),
                py(d["be"]) + 26)]
     bubbles = []
     ordered = sorted(d["points"], key=lambda q: -q["revenue"])
@@ -526,7 +529,7 @@ def draw_map(c: Canvas, s: Slide, top: float):
     # A scatter on a log axis whose markers are the bubbles (a bubble chart
     # sizes by area from the largest; these radii aren't that).
     cid = c.chart("xy", (x0, y0, x1 - x0, y1 - y0), xmin=0.0, xmax=d["xmax"], ymin=lo, ymax=hi, ylog=True,
-                  series=[{"name": "channels", "x": [p["spend"] for p in ordered],
+                  series=[{"name": t("draw.series_channels"), "x": [p["spend"] for p in ordered],
                            "y": [max(p["roi"], lo) for p in ordered], "colour": None,
                            "markers": [{"r": r, "fill": GRADE_COLOUR.get(p["grade"], DARK),
                                         "op": 0.35 if p["faded"] else 0.85, "sw": 2,
@@ -542,7 +545,7 @@ def draw_map(c: Canvas, s: Slide, top: float):
 
     def clash(b):
         return any(not (b[2] < q[0] or b[0] > q[2] or b[3] < q[1] or b[1] > q[3]) for q in placed)
-    for p, cx, cy, r in sorted(bubbles, key=lambda t: t[2]):
+    for p, cx, cy, r in sorted(bubbles, key=lambda b: b[2]):
         tw = text_width(p["label"], "sb", 16)
         choice = None
         for dy in (0, 18, -18, 34, -34, 50, -50):
@@ -570,7 +573,7 @@ def draw_map(c: Canvas, s: Slide, top: float):
             c.text(sx, yy + 19, head, 19, "b", INK)
             yy += 19 + 10
         yy = c.para(sx, yy, sw_, txt, 17, "r", SLATE, lh=1.5) + 18
-    c.para(sx, yy, sw_, d["ylabel"] + ". " + " ".join(s.footnotes), 14, "r", MUTED, lh=1.4)
+    c.para(sx, yy, sw_, " ".join([sentence(d["ylabel"]), *s.footnotes]), 14, "r", MUTED, lh=1.4)
 
 
 def draw_diverge(c: Canvas, s: Slide, top: float):
@@ -585,14 +588,14 @@ def draw_diverge(c: Canvas, s: Slide, top: float):
     def px(v):
         return x0 + _log(max(min(v, hi), lo), lo, hi) * (x1 - x0)
     gy0, gy1 = top + 10, top + 10 + rh * len(rows)
-    for t, lab in d["xticks"]:
-        c.line(px(t), gy0, px(t), gy1, LINE, 1)
-        c.text(px(t), gy1 + 22, lab, 15, "r", MUTED, "middle")
+    for v, lab in d["xticks"]:
+        c.line(px(v), gy0, px(v), gy1, LINE, 1)
+        c.text(px(v), gy1 + 22, lab, 15, "r", MUTED, "middle")
     n = len(rows)
     # Rows count up from the bottom on the chart's axis: row i sits at n - i - 0.5.
     pts = [(max(min(p["value"], hi), lo), n - i - 0.5, p["colour"]) for i, r in enumerate(rows) for p in r["points"]]
     cid = c.chart("xy", (x0, gy0, x1 - x0, gy1 - gy0), xmin=lo, xmax=hi, ymin=0.0, ymax=float(n), xlog=True,
-                  series=[{"name": "models", "x": [a for a, _, _ in pts], "y": [b for _, b, _ in pts],
+                  series=[{"name": t("draw.series_models"), "x": [a for a, _, _ in pts], "y": [b for _, b, _ in pts],
                            "colour": None, "markers": [{"r": 8, "fill": col, "line": "#FFFFFF", "sw": 1.5}
                                                        for _, _, col in pts]}])
     for i, r in enumerate(rows):
@@ -642,11 +645,11 @@ def draw_curves(c: Canvas, s: Slide, top: float):
             return gy1 - v / Y * (gy1 - gy0)
         c.rect(px(p["today"]) - 1, gy0, 2, gy1 - gy0, fill="#99F6E4")
         c.text(px(p["today"]) + 6, gy0 + 14, p["today_label"], 14, "r", MUTED)
-        for t, lab in p["yticks"]:
-            c.line(gx0, py(t), gx1, py(t), LINE, 1)
-            c.text(gx0 - 6, py(t) + 5, lab, 14, "r", MUTED, "end")
-        for t, lab in p["xticks"]:
-            c.text(px(t), gy1 + 20, lab, 14, "r", MUTED, "middle")
+        for v, lab in p["yticks"]:
+            c.line(gx0, py(v), gx1, py(v), LINE, 1)
+            c.text(gx0 - 6, py(v) + 5, lab, 14, "r", MUTED, "end")
+        for v, lab in p["xticks"]:
+            c.text(px(v), gy1 + 20, lab, 14, "r", MUTED, "middle")
         cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=X, ymin=0.0, ymax=Y,
                       series=[{"name": ln.get("name", ""), "x": ln["x"], "y": ln["y"], "colour": ln["colour"],
                                "sw": 2.5} for ln in p["lines"]])
@@ -654,7 +657,7 @@ def draw_curves(c: Canvas, s: Slide, top: float):
             with c.marks(cid):
                 c.polyline([(px(a), py(b)) for a, b in zip(ln["x"], ln["y"])], ln["colour"], 2.5)
         c.text((gx0 + gx1) / 2, gy1 + 42, d["xlabel"], 14, "r", MUTED, "middle")
-        c.runs(x + 18, gy1 + 54, w - 36, [(t, "b" if bold else "r", SLATE) for t, bold in p["note"]], 16, lh=1.35)
+        c.runs(x + 18, gy1 + 54, w - 36, [(words, "b" if bold else "r", SLATE) for words, bold in p["note"]], 16, lh=1.35)
     foot(c, s)
 
 
@@ -671,7 +674,7 @@ def draw_experiments(c: Canvas, s: Slide, top: float):
     gw = (inner - 10 * (len(rg) - 1)) / len(rg)
     for i, (name, role) in enumerate(rg):
         bx = x + i * (gw + 10)
-        treat = role != "control"
+        treat = role.key != "exp.control"
         c.rect(bx, y, gw, 62, fill=DARK if treat else LINE, r=10)
         c.text(bx + gw / 2, y + 14 + 15, name, 17, "b", "#FFFFFF" if treat else INK, "middle")
         c.text(bx + gw / 2, y + 14 + 15 + 20, role, 14, "r", "#FBBF24" if treat else "#475569", "middle")
@@ -686,14 +689,13 @@ def draw_experiments(c: Canvas, s: Slide, top: float):
     y += 12 + 20
     lvw = text_width(dn["lift"], "dxb", 52)
     tmp = Canvas()
-    th = tmp.runs(0, 0, inner - 40 - lvw - 20, [(dn["lift_text"] + " ", "r", INK), (dn["range"], "b", INK),
-                                                (": " + dn["range_text"] + ".", "r", INK)], 17, lh=1.45)
+    said = [(dn["lift_text"] + " ", "r", INK), (dn["range"], "b", INK),
+            (t("exp.range_is", side=dn["range_text"]), "r", INK)]
+    th = tmp.runs(0, 0, inner - 40 - lvw - 20, said, 17, lh=1.45)
     bh = max(th, 60) + 32
     c.rect(x, y, inner, bh, fill="#FEF3C7", r=12)
     c.text(x + 20, y + bh / 2 + 18, dn["lift"], 52, "dxb", "#92400E")
-    c.runs(x + 20 + lvw + 20, y + (bh - th) / 2, inner - 40 - lvw - 20,
-           [(dn["lift_text"] + " ", "r", INK), (dn["range"], "b", INK), (": " + dn["range_text"] + ".", "r", INK)],
-           17, lh=1.45)
+    c.runs(x + 20 + lvw + 20, y + (bh - th) / 2, inner - 40 - lvw - 20, said, 17, lh=1.45)
     y += bh + 16
     y = c.para(x, y, inner, dn["note"], 15, "r", "#475569", lh=1.45)
     c.rect(L, top, lw, y + 26 - top, stroke=LINE, sw=1.5, r=16)
@@ -705,7 +707,7 @@ def draw_experiments(c: Canvas, s: Slide, top: float):
         for lead, txt in nx["bullets"]:
             hh += tmp.runs(0, 0, inner - 20, [(lead + " ", "b", INK), (txt, "r", INK)], 17, lh=1.45) + 8
         hh += 10
-        ifh = max(tmp.para(0, 0, (inner - 12) / 2 - 28, t, 15, "r", lh=1.35) for _, t in nx["ifs"]) + 18 + 24
+        ifh = max(tmp.para(0, 0, (inner - 12) / 2 - 28, txt, 15, "r", lh=1.35) for _, txt in nx["ifs"]) + 18 + 24
         hh += ifh + 26
         c.rect(rx, top, rw, hh, fill="#F8FAFC", stroke=LINE, sw=1.5, r=16)
         c.text(x, yy + 12, nx["title"], 14, "xb", TEAL, ls=0.14)

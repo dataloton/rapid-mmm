@@ -260,8 +260,10 @@ def fake_report(monkeypatch, tmp_path):
     class Rep:
         notes = ["one model left out of the cross-check"]
 
-    def build_report(run_file):
+    def build_report(run_file, lang=None):
         calls["run"] = run_file
+        if lang:
+            calls["lang"] = lang
         return Rep()
 
     def render(rep, out, formats, stem):
@@ -338,6 +340,13 @@ def test_a_stem_with_dots_or_spaces_in_the_name_is_fine(capsys, fake_report, tmp
     assert fake_report["stem"] == "q4 2026 v1.2"
 
 
+def test_report_passes_the_language(capsys, fake_report, tmp_path):
+    run_file = tmp_path / "report.json"
+    run_file.write_text("{}", encoding="utf-8")
+    assert run(capsys, "report", run_file, "--out", tmp_path / "out", "--lang", "fr")[0] == 0
+    assert fake_report["lang"] == "fr"
+
+
 def test_the_missing_run_file_hint_points_at_a_file_the_sample_really_has(capsys, fake_report, tmp_path):
     """The hint first said "report.json is beside them"; the packaged sample
     has a dated run file that its workspace.json names."""
@@ -363,8 +372,9 @@ def test_report_without_its_extra_gives_the_install_command(capsys, monkeypatch,
 def test_dashboard_passes_its_arguments_to_the_builder(capsys, monkeypatch, tmp_path):
     seen = {}
 
-    def build(source, out_dir, title, datasets, run=None, links=None):
-        seen.update(source=source, out_dir=out_dir, title=title, datasets=datasets, run=run, links=links)
+    def build(source, out_dir, title, datasets, run=None, links=None, lang=None, langs=None):
+        seen.update(source=source, out_dir=out_dir, title=title, datasets=datasets, run=run, links=links,
+                    lang=lang, langs=langs)
         page = Path(out_dir) / "index.html"
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text("<html>", encoding="utf-8")
@@ -372,17 +382,19 @@ def test_dashboard_passes_its_arguments_to_the_builder(capsys, monkeypatch, tmp_
     monkeypatch.setattr(wrappers, "_dashboard", lambda: build)
     out_dir = tmp_path / "site here"
     code, out, _ = run(capsys, "dashboard", "--models", "a=b", "--out", out_dir, "--title", "T",
-                       "--link", "Business E", "business-e/")
+                       "--link", "Business E", "business-e/", "--lang", "fr", "--langs", "en", "fr")
     assert code == 0
     assert seen == {"source": "a=b", "out_dir": str(out_dir), "title": "T", "datasets": None,
-                    "run": None, "links": [("Business E", "business-e/")]}
+                    "run": None, "links": [("Business E", "business-e/")], "lang": "fr", "langs": ["en", "fr"]}
     assert made(out) == {"Dashboard": (out_dir / "index.html").resolve()}
     assert "Next: open" in out
     # Defaults, and datasets as triples.
     monkeypatch.chdir(tmp_path)
     run(capsys, "dashboard", "--dataset", "c", "Business C", "x", "--dataset", "d", "Business D", "y")
-    assert seen == {"source": None, "out_dir": "site", "title": "Rapid MMM dashboard",
-                    "datasets": [("c", "Business C", "x"), ("d", "Business D", "y")], "run": None, "links": None}
+    # No title given: the builder writes its own, in the page's language.
+    assert seen == {"source": None, "out_dir": "site", "title": None,
+                    "datasets": [("c", "Business C", "x"), ("d", "Business D", "y")], "run": None, "links": None,
+                    "lang": None, "langs": None}
 
 
 def test_dashboard_takes_one_source_of_models(capsys, monkeypatch):

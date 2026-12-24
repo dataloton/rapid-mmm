@@ -11,6 +11,8 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 
+from .. import i18n
+
 
 @dataclass
 class Slide:
@@ -30,9 +32,18 @@ class Report:
     meta: dict
     slides: list[Slide]
     notes: list[str] = field(default_factory=list)   # slides left out, and why
+    lang: str = i18n.DEFAULT
+
+    def language(self):
+        """The report's language and currency, for the renderers: some
+        words are only written when a slide is drawn."""
+        return i18n.use(self.lang, self.meta.get("currency"))
 
     def to_json(self) -> str:
-        return json.dumps({"meta": self.meta, "slides": [asdict(s) for s in self.slides],
+        # An English report's model says nothing about language, as before.
+        meta = self.meta if self.lang == i18n.DEFAULT else {
+            **self.meta, "lang": self.lang, "dir": i18n.direction(self.lang)}
+        return json.dumps({"meta": meta, "slides": [asdict(s) for s in self.slides],
                            "notes": self.notes}, indent=1, ensure_ascii=False) + "\n"
 
 

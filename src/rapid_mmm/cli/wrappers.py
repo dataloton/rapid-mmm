@@ -21,6 +21,7 @@ import sys
 from pathlib import Path
 
 from ..errors import Notice, UserFileNotFoundError, UserValueError
+from ..i18n import LANG_HELP, LANGS_HELP, REPORT_LANG_HELP
 from ..textfiles import write_text
 from .common import end_block, missing_csv, parser
 
@@ -174,6 +175,7 @@ def main_report(argv: list[str] | None = None) -> int:
     p.add_argument("--formats", default="html,pdf,pptx",
                    help="comma-separated: html, pdf, pptx (default: all three)")
     p.add_argument("--stem", default="report", help="file name without extension (default: report)")
+    p.add_argument("--lang", help=REPORT_LANG_HELP)
     a = p.parse_args(argv)
     if a.run and a.run_flag and a.run != a.run_flag:
         raise UserValueError(
@@ -210,7 +212,7 @@ def main_report(argv: list[str] | None = None) -> int:
                       "rapid-mmm report report.json --out results/q4 --stem q4")
     _refuse_text_numbers(run)
     build_report, render = _report()
-    rep = build_report(run)
+    rep = build_report(run, a.lang)
     written = render(rep, a.out, formats=formats, stem=stem)
     for note in rep.notes:
         print(f"Note: {note}")
@@ -231,7 +233,9 @@ def main_dashboard(argv: list[str] | None = None) -> int:
                                     "name=folder pairs (default: MMM_MODELS / MMM_DATA_DIR / the "
                                     "bundled sample)")
     p.add_argument("--out", default="site", help="output folder (default: site)")
-    p.add_argument("--title", default="Rapid MMM dashboard")
+    p.add_argument("--title", help="the page's title (default: Rapid MMM dashboard)")
+    p.add_argument("--lang", help=LANG_HELP)
+    p.add_argument("--langs", nargs="+", metavar="CODE", help=LANGS_HELP)
     p.add_argument("--dataset", nargs=3, action="append", metavar=("ID", "LABEL", "MODELS"),
                    help="add a dataset to a page with a dataset switcher (repeat for each); MODELS as "
                         "for --models. The page opens ?data=ID, default the first")
@@ -248,7 +252,7 @@ def main_dashboard(argv: list[str] | None = None) -> int:
             next_step="use one of --models, --dataset and --run.")
     page = _dashboard()(a.models, a.out, a.title,
                         [tuple(d) for d in a.dataset] if a.dataset else None, run=a.run,
-                        links=[tuple(x) for x in a.link] if a.link else None)
+                        links=[tuple(x) for x in a.link] if a.link else None, lang=a.lang, langs=a.langs)
     print(end_block([("Dashboard", page)],
                     f"open {Path(page).resolve()} in a browser: it is one file and needs no server."))
     return 0

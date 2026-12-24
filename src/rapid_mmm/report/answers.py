@@ -8,6 +8,9 @@ the table below (a piece with no wording stops the report, as
 ``grades.client_words`` does) and fills in the numbers from grades.json's
 own fields, with the report's labels for models and channels. Nothing here
 changes a grade or reads anything but grades.json.
+
+The words themselves are in the catalogue (``ans.short.*``, ``ans.found.*``,
+``ans.act.*``, ``ans.why.*``); the tables name them.
 """
 
 from __future__ import annotations
@@ -18,34 +21,42 @@ from dataclasses import dataclass
 
 from .. import grades, knowledge
 from ..errors import InternalError
+from ..i18n import Text, formats, join, sentence, seq, t
 from . import fmt
 
-STANDING_LINE = "A grade measures the evidence behind a number, not the chance that it's right."
-NOTHING = "Nothing needed."
-LIMITS_NOTE = "Each limit is a share of the channel's current spend, per quarter."
-QUESTION_CLIENT = {"checks": "Did the models pass their checks?",
-                   "data": "Can the data separate this channel?",
-                   "agreement": "Do the models agree?",
-                   "test": "Has a test confirmed it?"}
-TEST_SUFFIX = ", or run a test"
 
-# Actions, written to follow "Next step:" (lower case, no full stop).
-VARY = "vary its spend more, by region or over time" + TEST_SUFFIX
-PROXY = "add a measure of demand to the models" + TEST_SUFFIX
-SETUP = "review the model's setup and refit it"
-GEO = "run a geo test on {low}"
-CHECK_TEST = "check the test's design, then rerun it"
-SET_ASIDE_ACTION = "re-read or rerun the set-aside test, or run a new geo test on {low}"
-SETTLE = "settle which model is closer"
-CONFIRM = "confirm the return"
+def __getattr__(name: str):
+    """Fixed lines in the active language, read like the constants they were."""
+    key = {"STANDING_LINE": "answers.standing", "NOTHING": "ans.nothing", "LIMITS_NOTE": "ans.limits"}.get(name)
+    if key is None:
+        raise AttributeError(name)  # internal: Python's own "no such name"
+    return t(key)
 
 
-REPORT_ANSWER_WORD = {"None": "No test yet"}
+# Actions (catalogue: ``ans.act.<name>``), written to follow "Next step:"
+# (lower case, no full stop). These also say ", or run a test", once, after
+# whatever they are joined to.
+OR_TEST = {"vary", "proxy", "second_model", "bring_back", "off_peak"}
+
+# The answers' words, by the English word grades.json holds. "None" reads
+# as a stray value on a slide: the report says "No test yet"; grades.json
+# and the dashboard keep "None" (decided 2026-12-21).
+ANSWER_KEY = {"Passed": "passed", "Review": "review", "Failed": "failed", "Clear": "clear", "Blurred": "blurred",
+              "Blind": "blind", "Agree": "agree", "Mixed": "mixed", "Disagree": "disagree",
+              "Confirmed": "confirmed", "None": "no_test", "Contradicted": "contradicted",
+              grades.SET_ASIDE: "set_aside"}
+
+
+def answer_word(answer: str) -> str:
+    """grades.json's answer in the report's words."""
+    if answer not in ANSWER_KEY:
+        raise InternalError(f"the answer {answer!r} has no client wording (report.answers)")
+    return t(f"ans.word.{ANSWER_KEY[answer]}")
 
 
 @dataclass(frozen=True)
 class Piece:
-    """One reason, in client words. ``short`` goes beside the answer word
+    """One reason, as catalogue names. ``short`` goes beside the answer word
     (None: say nothing there; ``minor``: only when no other piece speaks),
     ``found`` is a clause of "What we found" (``follow``: joined to the
     one before with ", and "), ``action`` and ``purpose`` make the fix."""
@@ -55,7 +66,7 @@ class Piece:
     purpose: str | None = None
     minor: bool = False
     follow: bool = False
-    alone: str | Callable[["Ctx"], str] | None = None  # ``found`` when nothing precedes it
+    alone: str | None = None                # ``found`` when nothing precedes it
 
 
 @dataclass
@@ -75,78 +86,94 @@ class Ctx:
                 for e in self.entries.values()]
         return [v.get(key) for v in vals]
 
-
-def _models_word(ctx: Ctx) -> str:
-    n = len(ctx.models)
-    return "The model's" if n == 1 else "Both models'" if n == 2 else "All the models'"
+    def name(self, model: str) -> str:
+        return self.engine.get(model, model)
 
 
 def _pct_span(xs) -> str:
     xs = sorted(x for x in xs if x is not None)
-    if not xs:
-        return ""
-    lo, hi = fmt.pct(xs[0]), fmt.pct(xs[-1])
-    return lo if lo == hi else f"{lo[:-1]}–{hi}"
+    return fmt.points_span(xs[0] * 100, xs[-1] * 100, 0) if xs else ""
 
 
-def _ranges(ctx: Ctx, sep: str = " against ", per_dollar: bool = True) -> str:
-    out = []
-    for m in ctx.models:
-        ci = ctx.entries[m].get("roi_ci")
-        if ci:
-            out.append(f"{ctx.engine.get(m, m)} {fmt.ratio_interval(*ci)}" + (" per $1" if per_dollar and not out else ""))
-    return sep.join(out)
+def _digits(v: float) -> int:
+    """The decimals a figure is written with: 33 -> 0, 2.5 -> 1."""
+    return len(f"{v:g}".partition(".")[2])
+
+
+def _model_ranges(ctx: Ctx) -> list[tuple[str, str]]:
+    return [(ctx.name(m), fmt.ratio_interval(*ctx.entries[m]["roi_ci"]))
+            for m in ctx.models if ctx.entries[m].get("roi_ci")]
+
+
+def _ranges(ctx: Ctx) -> str:
+    """"A 1.20–1.90 per $1 against B 0.80–1.10"."""
+    out = None
+    for name, span in _model_ranges(ctx):
+        said = t("ans.model_range", model=name, range=span, unit=out is None)
+        out = said if out is None else t("ans.against", a=out, b=said)
+    return out or ""
+
+
+def _compared(kind: str) -> Callable[[Ctx], str]:
+    return lambda ctx: t(f"ans.found.{kind}", ranges=_ranges(ctx))
 
 
 def _settled(ctx: Ctx) -> str:
-    text = f"{_models_word(ctx)} estimate{'' if len(ctx.models) == 1 else 's'} settled"
     cov = [((ctx.model_info[m].get("predictive_check") or {}).get("coverage") or {}) for m in ctx.models]
+    said = {"seen": "none"}
     if cov and all(c.get("weeks") for c in cov):
         pairs = {(c["covered"], c["weeks"]) for c in cov}
         if len(pairs) == 1:
-            k, n = pairs.pop()
-            who = "it" if len(ctx.models) == 1 else "each"
-            text += f", and {who} forecast {k} of the {n} weeks it hadn't seen within its range"
+            k, weeks = pairs.pop()
+            said = {"seen": "same", "k": k, "weeks": weeks}
         else:
-            text += ", and forecast " + ", ".join(f"{c['covered']} of {c['weeks']} unseen weeks ({ctx.engine.get(m, m)})"
-                                                for m, c in zip(ctx.models, cov)) + " within their ranges"
-    return text
+            said = {"seen": "each", "list": seq(*(t("ans.forecast", k=c["covered"], weeks=c["weeks"], model=ctx.name(m))
+                                                  for m, c in zip(ctx.models, cov)), sep=formats()["list"]["comma"])}
+    return t("ans.found.settled", n=len(ctx.models), **said)
 
 
 def _varies(ctx: Ctx) -> str:
     parts = []
     cv = [x for x in ctx.ident("within_geo_cv") if x is not None]
     if cv:
-        parts.append(f"spend varies {_pct_span(cv)} within a region")
+        parts.append(t("ans.found.varies_by", span=_pct_span(cv)))
     narrowed = [((((e.get("components") or {}).get("identifiability") or {}).get("value") or {})
                  .get("prior_part") or {}).get("contraction") for e in ctx.entries.values()]
     if any(x is not None for x in narrowed):
-        parts.append(f"the data narrowed the models' starting range by {_pct_span(narrowed)}")
-    return "; ".join(parts) or "its spend varies enough to measure"
+        parts.append(t("ans.found.narrowed_by", span=_pct_span(narrowed)))
+    return seq(*parts, sep=formats()["clause_break"]) if parts else t("ans.found.varies")
 
 
-NARROWED = "the data narrowed the starting range by only "
-NOT_NARROWED = "the data didn't narrow the starting range"
+NARROWED, NOT_NARROWED = "ans.found.narrowed", "ans.found.not_narrowed"
+
+
+def narrowed(lo: float, hi: float | None = None, none: bool = False) -> Text:
+    """"the data narrowed the starting range by only 2%", or by a span,
+    "or not at all" (``none``) when a model's data didn't narrow it."""
+    hi = lo if hi is None else hi
+    span = (fmt.points(lo, _digits(lo)) if lo == hi else
+            fmt.points_span(lo, hi, max(_digits(lo), _digits(hi))))
+    return t(NARROWED, span=span, lo=lo, hi=hi, none=none)
 
 
 def _narrowed(ctx: Ctx) -> str:
     # The piece's own figure: another model at the same letter may not have
     # narrowed at all (a negative contraction), which its own piece says.
-    return f"{NARROWED}{ctx.match.group(1)}%"
+    return narrowed(float(ctx.match.group(1)))
 
 
-def _merge_narrowing(clauses: list[str]) -> list[str]:
+def _merge_narrowing(clauses: list[Text]) -> list[Text]:
     """One clause for the models' narrowing: the figures as a span, and
     "or not at all" when a model's data didn't narrow its range."""
-    figs = sorted({float(c[len(NARROWED):-1]) for c in clauses if c.startswith(NARROWED)})
-    none = NOT_NARROWED in clauses
+    def key(c):
+        return getattr(c, "key", None)
+    figs = sorted({c.params["lo"] for c in clauses if key(c) == NARROWED})
     if not figs:
         return clauses
-    span = f"{figs[0]:g}%" if len(figs) == 1 else f"{figs[0]:g}–{figs[-1]:g}%"
-    merged = NARROWED + span + (", or not at all" if none else "")
+    merged = narrowed(figs[0], figs[-1], none=any(key(c) == NOT_NARROWED for c in clauses))
     out, done = [], False
     for c in clauses:
-        if c.startswith(NARROWED) or (none and c == NOT_NARROWED):
+        if key(c) in (NARROWED, NOT_NARROWED):
             if not done:
                 out.append(merged)
                 done = True
@@ -157,12 +184,12 @@ def _merge_narrowing(clauses: list[str]) -> list[str]:
 
 def _pairs(ctx: Ctx) -> str:
     pairs = next((p for p in ctx.ident("pairs") if p), None) or [x.strip() for x in ctx.match.group(1).split(",")]
-    return f"its spend moves with {ctx.lows(pairs)}"
+    return t("ans.found.pairs", names=ctx.lows(pairs))
 
 
 def _on_air_rarely(ctx: Ctx) -> str:
     share = next((x for x in ctx.ident("on_air_share") if x is not None), None)
-    return f"on air in only {fmt.pct(share, 1)} of weeks" if share is not None else "rarely on air"
+    return t("ans.found.rarely_on_air") if share is None else t("ans.found.on_air_only", share=fmt.pct(share, 1))
 
 
 def _wide(ctx: Ctx) -> str:
@@ -171,41 +198,30 @@ def _wide(ctx: Ctx) -> str:
         v = ((ctx.entries[m].get("components") or {}).get("agreement") or {}).get("value") or {}
         widths.update(v.get("relative_widths") or {})
     wide = [m for m in ctx.models if (widths.get(m) or 0) > 1]
-    if not wide or len(wide) == len(ctx.models):
-        who = "Each model's range is wider than its estimate itself"
-    elif len(wide) == 1:
-        who = f"{ctx.engine.get(wide[0], wide[0])}'s range is wider than its estimate itself"
-    else:
-        who = f"The ranges of {_join([ctx.engine.get(m, m) for m in wide])} are wider than their estimates"
-    return f"{who} ({_ranges(ctx, ', ', False)}), so the models are too unsure to compare"
+    who = "each" if not wide or len(wide) == len(ctx.models) else "one" if len(wide) == 1 else "some"
+    ranges = seq(*(t("ans.model_range", model=name, range=span, unit=False) for name, span in _model_ranges(ctx)),
+                 sep=formats()["list"]["comma"])
+    return t("ans.found.wide", who=who, models=join([ctx.name(m) for m in wide]), ranges=ranges)
 
 
 def _overlap(ctx: Ctx) -> str:
-    return (f"{_ranges(ctx)}: they overlap by {ctx.match.group(1)}% of the narrower range; agreeing needs half")
+    return t("ans.found.overlap", ranges=_ranges(ctx), share=fmt.points(float(ctx.match.group(1)), 0))
 
 
 def _outlier(ctx: Ctx) -> str:
-    m = ctx.match.group(1)
-    return f"{_ranges(ctx)}: {ctx.engine.get(m, m)} sits apart from the others"
+    return t("ans.found.outlier", ranges=_ranges(ctx), model=ctx.name(ctx.match.group(1)))
 
 
 def _set_aside(ctx: Ctx) -> str:
-    text = f"Test {ctx.match.group(1)} wasn't used to adjust the models"
-    return text + (". Its result's 90% range includes zero" if ctx.match.group(2) else "")
+    return t("ans.found.set_aside", test=ctx.match.group(1), zero=bool(ctx.match.group(2)))
 
 
-def _unseen(why: str) -> str:
+def _unseen(ctx: Ctx) -> str:
     """Why no holdout check ran, from the rest of grading's reason."""
+    why = ctx.match.group(1)
     if why == "the export has no holdout":
-        return "the models were fitted on every week, so none were left out to check their forecasts"
-    if "predictive interval" in why:
-        return "the models' results don't include a forecast for weeks they didn't see, so their forecasts weren't checked"
-    return "the models' forecasts for weeks they didn't see weren't checked"
-
-
-def _join(items: Sequence[str]) -> str:
-    items = list(items)
-    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+        return t("ans.found.no_holdout")
+    return t("ans.found.no_forecast" if "predictive interval" in why else "ans.found.not_checked")
 
 
 # --- every reason grading gives, worded for a client ---------------------
@@ -214,174 +230,93 @@ def _join(items: Sequence[str]) -> str:
 
 EXACT: dict[tuple[str, str], Piece] = {
     # 1. checks (grading.component_words, grades.CAP_QUESTION)
-    ("checks", "the sampler settled"): Piece("their estimates settled", _settled),
-    ("checks", "the sampler needs review"): Piece(
-        "an estimate hasn't fully settled", "a model's estimate hasn't fully settled",
-        "refit the model and let it settle for longer"),
-    ("checks", "the chains split (a stuck chain or competing modes)"): Piece(
-        "the fit gave two different answers", "the model's fit split between two different answers",
-        SETUP),
-    ("checks", "the sampler failed"): Piece("the fit didn't settle", "the model's estimate didn't settle",
-                                            "refit the model before using it"),
-    ("checks", "the holdout check failed"): Piece(
-        "it forecast unseen weeks poorly", "it didn't forecast weeks the model hadn't seen well",
-        "review the model's baseline and controls, then refit it"),
-    ("checks", "Robyn has no posterior"): Piece(
-        "one model gives no range", "Robyn reports a spread across candidate models rather than a 90% "
-        "range, so its figures can only show direction", "add a model that gives a 90% range"),
-    ("checks", "the model failed its health checks"): Piece(
-        "a model failed its checks", "the model failed its health checks", "fix or refit the model before using it"),
-    ("checks", "the model's health is unknown"): Piece(
-        "a model's checks couldn't be run", "the model's health checks couldn't be run",
-        "rerun the model's health checks"),
+    ("checks", "the sampler settled"): Piece("settled", _settled),
+    ("checks", "the sampler needs review"): Piece("not_settled", "not_settled", "refit_longer"),
+    ("checks", "the chains split (a stuck chain or competing modes)"): Piece("two_answers", "two_answers", "setup"),
+    ("checks", "the sampler failed"): Piece("fit_failed", "fit_failed", "refit"),
+    ("checks", "the holdout check failed"): Piece("poor_forecast", "poor_forecast", "review_baseline"),
+    ("checks", "Robyn has no posterior"): Piece("no_range", "robyn", "add_ranged_model"),
+    ("checks", "the model failed its health checks"): Piece("health_failed", "health_failed", "fix_model"),
+    ("checks", "the model's health is unknown"): Piece("health_unknown", "health_unknown", "rerun_health"),
     # 2. data
-    ("data", "its spend varies enough to measure"): Piece("its spend varies enough to measure", _varies),
-    ("data", "its spend barely varies within regions"): Piece(
-        "its spend barely changes", "its spend barely varies within regions", VARY),
-    ("data", "its spend variation couldn't be measured"): Piece(
-        "its spend changes couldn't be measured", "how much its spend varies couldn't be measured", VARY),
-    ("data", "on air in under 10% of weeks"): Piece("it's rarely on air", _on_air_rarely, VARY),
-    ("data", "the data didn't narrow the starting range"): Piece(
-        "the data say little about it", "the data didn't narrow the starting range", VARY, minor=True),
+    ("data", "its spend varies enough to measure"): Piece("varies", _varies),
+    ("data", "its spend barely varies within regions"): Piece("barely_varies", "barely_varies", "vary"),
+    ("data", "its spend variation couldn't be measured"): Piece("not_measured", "not_measured", "vary"),
+    ("data", "on air in under 10% of weeks"): Piece("rarely_on_air", _on_air_rarely, "vary"),
+    ("data", "the data didn't narrow the starting range"): Piece("data_say_little", "not_narrowed", "vary", minor=True),
     ("data", "how far the data narrowed the starting range wasn't checked"): Piece(
-        "how much the data say wasn't checked", "how far the data narrowed the starting range wasn't checked",
-        "save the models' starting ranges, so this can be checked"),
+        "narrowing_unchecked", "narrowing_unchecked", "save_starting_ranges"),
     ("data", "every model leans on the same assumption here (a shared blind spot)"): Piece(
-        "every model leans on the same assumption", "every model relies on the same assumption here, so "
-        "their agreement doesn't confirm the result", PROXY),
+        "same_assumption", "same_assumption", "proxy"),
     # 3. agreement
-    ("agreement", "the models' ranges agree"): Piece(
-        "their ranges agree", lambda ctx: f"{_ranges(ctx)}: the ranges agree"),
+    ("agreement", "the models' ranges agree"): Piece("ranges_agree", _compared("ranges_agree")),
     ("agreement", "the ranges overlap only partly"): Piece(
-        "their ranges only partly overlap", lambda ctx: f"{_ranges(ctx)}: the ranges overlap only partly",
-        GEO, SETTLE),
-    ("agreement", "a model's range is wider than its estimate"): Piece("too uncertain to compare", _wide, GEO, SETTLE),
-    ("agreement", "the models disagree"): Piece(
-        "their ranges are far apart", lambda ctx: f"{_ranges(ctx)}: the ranges are too far apart to agree",
-        GEO, SETTLE),
-    ("agreement", "only one model compared"): Piece(
-        "only one model compared", "only one model passed its checks, so there was nothing to compare it with",
-        "fit a second kind of model on the same data" + TEST_SUFFIX),
+        "partly_overlap", _compared("partly_overlap"), "geo_test", "settle"),
+    ("agreement", "a model's range is wider than its estimate"): Piece("too_uncertain", _wide, "geo_test", "settle"),
+    ("agreement", "the models disagree"): Piece("far_apart", _compared("far_apart"), "geo_test", "settle"),
+    ("agreement", "only one model compared"): Piece("one_model", "one_model", "second_model"),
     ("agreement", "not compared: the model failed its health checks"): Piece(
-        "a model wasn't compared", "this model failed its health checks, so it wasn't compared with the others",
-        "fix or refit the model before comparing it"),
+        "model_not_compared", "failed_not_compared", "fix_before_comparing"),
     ("agreement", "not compared: the model's health is unknown"): Piece(
-        "a model wasn't compared", "this model's health checks couldn't be run, so it wasn't compared with "
-        "the others", "rerun the model's health checks"),
-    ("agreement", grades.EXCLUSION_WORDS): Piece(
-        "a model was left out", "one model was left out of this channel's grade, so the grade stays at most B",
-        "bring the model back once its reason no longer holds" + TEST_SUFFIX),
+        "model_not_compared", "unknown_not_compared", "rerun_health"),
+    ("agreement", grades.EXCLUSION_WORDS): Piece("model_left_out", "left_out_ceiling", "bring_back"),
     # 4. test
-    ("test", "no test on record"): Piece("no test on record", lambda ctx: f"No test has measured {ctx.low} yet",
-                                         GEO, CONFIRM),
-    ("test", "a validated test agrees with the model"): Piece("a test agrees with the models",
-                                                              "a test agrees with the models"),
-    ("test", "it was calibrated on that test, so the match isn't independent"): Piece(
-        None, "the models were adjusted to that test, so the match isn't independent", follow=True),
-    ("test", "a flagged readout agrees with the model"): Piece(
-        "a flagged test agrees", "a test agrees with the models, but its result was flagged",
-        "rerun the test with a clean design", "confirm it"),
-    ("test", "a validated test contradicts the model"): Piece(
-        "a test contradicts the models", "a validated test contradicts the models, so the test result takes "
-        "precedence", "adjust the models to the test, or refit them, before using this figure"),
-    ("test", "a test is planned, with no result yet"): Piece(
-        "a test is planned", "a test is planned and has no result yet", "read the test when it ends"),
+    ("test", "no test on record"): Piece("no_test", "no_test", "geo_test", "confirm"),
+    ("test", "a validated test agrees with the model"): Piece("test_agrees", "test_agrees"),
+    ("test", "it was calibrated on that test, so the match isn't independent"): Piece(None, "calibrated", follow=True),
+    ("test", "a flagged readout agrees with the model"): Piece("flagged_agrees", "flagged_agrees", "clean_rerun",
+                                                              "confirm_it"),
+    ("test", "a validated test contradicts the model"): Piece("contradicts", "contradicts", "adjust_or_refit"),
+    ("test", "a test is planned, with no result yet"): Piece("planned", "planned", "read_test"),
     ("test", "whether the test moved the estimate wasn't checked"): Piece(
-        "the test's effect wasn't checked", "the models were adjusted to a test, but the version fitted without "
-        "it wasn't available, so we couldn't check whether the test changed the estimate",
-        "compare with the models fitted before the test was used"),
+        "effect_unchecked", "effect_unchecked", "compare_before_test"),
 }
 
 PREFIX: dict[tuple[str, str], Piece] = {
-    ("checks", "the holdout check wasn't run: "): Piece(
-        "not yet checked on unseen weeks", lambda ctx: _unseen(ctx.match.group(1)),
-        "refit leaving out the last weeks, and check the forecast for them"),
-    ("checks", "no sampler checks: "): Piece(
-        "its fitting checks weren't available", "the model's fitting checks weren't available, so we can't "
-        "confirm its estimate settled", "check the model's fit before relying on it"),
-    ("data", "the data check blocks: "): Piece(
-        "the data failed a basic check", "the data failed a basic check (such as repeated or missing weeks, or "
-        "too short a history), so no result can be relied on until the data are fixed and the models refitted",
-        "fix the data and refit the models"),
-    ("agreement", "the models can't be compared: "): Piece(
-        "a model wasn't compared", "one model was fitted on a differently prepared version of the data, so it "
-        "wasn't compared with the others", "fit the models on the same data file"),
+    ("checks", "the holdout check wasn't run: "): Piece("unseen_unchecked", _unseen, "leave_out_weeks"),
+    ("checks", "no sampler checks: "): Piece("no_fit_checks", "no_fit_checks", "check_fit"),
+    ("data", "the data check blocks: "): Piece("data_failed", "data_failed", "fix_data"),
+    ("agreement", "the models can't be compared: "): Piece("model_not_compared", "other_data", "same_file"),
     ("agreement", "left out of this channel by the analyst: "): Piece(
-        "a model was left out", "one model was left out of this channel by the analyst",
-        "bring the model back once the reason no longer holds"),
-    ("test", "a test that can't count: "): Piece(
-        "the test can't count here", "a test was run, but its result can't count here", CHECK_TEST),
+        "model_left_out", "left_out", "bring_back_later"),
+    ("test", "a test that can't count: "): Piece("cant_count", "cant_count", "check_test"),
 }
 
 PATTERN: list[tuple[str, re.Pattern, Piece]] = [
-    ("data", re.compile(r"its spend moves with (.+)$"), Piece("it moves with other media", _pairs, VARY)),
+    ("data", re.compile(r"its spend moves with (.+)$"), Piece("moves_with", _pairs, "vary")),
     ("data", re.compile(r"the data narrowed the starting range by only ([\d.]+)%$"),
-     Piece("the data say little about it", _narrowed, VARY, minor=True)),
-    ("agreement", re.compile(r"ranges overlap (\d+)%$"),
-     Piece("their ranges only partly overlap", _overlap, GEO, SETTLE)),
-    ("agreement", re.compile(r"one model is the outlier \((.+)\)$"), Piece("one model sits apart", _outlier, GEO, SETTLE)),
+     Piece("data_say_little", _narrowed, "vary", minor=True)),
+    ("agreement", re.compile(r"ranges overlap (\d+)%$"), Piece("partly_overlap", _overlap, "geo_test", "settle")),
+    ("agreement", re.compile(r"one model is the outlier \((.+)\)$"), Piece("apart", _outlier, "geo_test", "settle")),
     ("test", re.compile(r"test (\S+) wasn't used to adjust the models(\. Its result's 90% range includes zero)?$"),
      Piece(None, _set_aside)),
 ]
 
 # The knowledge entries' pieces (their titles, lower-cased) by id.
 ENTRY_CLIENT: dict[str, Piece] = {
-    "stuck-chain-or-competing-modes": Piece("the fit gave two different answers",
-                                            "the model's fit split between two different answers", SETUP),
-    "priors-imply-absurd-media-share": Piece(
-        "the model's setup needs review", "the model's starting assumptions would put media at most of revenue",
-        SETUP),
-    "baseline-speed-differs-across-engines": Piece(
-        "the models' baselines differ", "the models' baselines move at different speeds, so they split the "
-        "credit differently", SETUP),
-    "benchmark-prior-pins-carryover": Piece(
-        "the model's setup needs review", "a starting assumption about how long its effect lasts holds the "
-        "estimate at its limit", SETUP),
-    "baseline-level-tradeoff": Piece(
-        "the model's setup needs review", "the model's national baseline and its regions trade a constant "
-        "level, so its estimate isn't settled", SETUP),
-    "indicator-controls-become-region-intercepts": Piece(
-        "the model's setup needs review", "one-region markers in the data act as extra baselines in the model",
-        SETUP),
-    "raw-controls-act-as-a-second-intercept": Piece(
-        "the model's setup needs review", "a control in raw units acts as a second baseline in the model", SETUP),
-    "collinear-channels-swap-a-brand-effect": Piece(
-        "it moves with other media", "channels bought together trade a slow brand effect between them", PROXY),
-    "control-is-a-mediator": Piece(
-        "a control may carry part of its effect", "a control in the models may sit between media and sales, "
-        "taking part of the media's effect", PROXY),
-    "demand-following-channel-over-credited": Piece(
-        "its spend follows demand", "its spend follows demand, so it may be over-credited", PROXY),
-    grades.FLIGHTED: Piece("in high-sales weeks", "its flights fall in high-sales weeks",
-                           "run flights in off-peak weeks" + TEST_SUFFIX),
-    "vif-passes-but-pairs-are-inseparable": Piece(
-        "it moves with other media", "it airs alongside other channels too closely for their effects to be "
-        "separated", VARY),
-    "low-osa-weeks-flagged-as-anomalies": Piece(
-        "stock-out weeks look unusual", "weeks when stock ran out look like unusual weeks to the checks", VARY),
-    "posterior-wider-than-prior": Piece(
-        "the data add little", "the models' range is wider than their starting range", VARY),
-    "calibration-must-target-the-experiment": Piece(
-        "the test was aimed at the wrong figure", "the test was compared with the channel's full switch-off "
-        "return, not with what the test itself measured", "compare the test with each model's prediction of it"),
-    "experiment-readout-confounded": Piece(
-        "the test may have measured more", lambda ctx: f"it may have measured more than {ctx.low}'s own effect",
-        CHECK_TEST, minor=True, follow=True,
-        alone=lambda ctx: f"a test on {ctx.low} may have measured more than {ctx.low}'s own effect"),
-    "go-dark-partial-capture": Piece(
-        "the test caught only part of the effect", "a short pause catches only part of a channel whose effect "
-        "lasts", "measure through a cool-down after the test"),
-    "prior-cant-override-confounded-evidence": Piece(
-        "the test couldn't move the estimate", "the test result couldn't outweigh the models' other evidence",
-        CHECK_TEST),
-    "converged-but-wrong": Piece(
-        "a test shows the model is off", "the model passed its checks, but a test shows it's off",
-        "adjust the models to the test before using this figure"),
-    "placebo-draw-dependent": Piece(
-        "the test's error depends on the weeks chosen", "the test's error depends on which past weeks were "
-        "used to measure it", CHECK_TEST),
+    "stuck-chain-or-competing-modes": Piece("two_answers", "two_answers", "setup"),
+    "priors-imply-absurd-media-share": Piece("setup_review", "absurd_share", "setup"),
+    "baseline-speed-differs-across-engines": Piece("baselines_differ", "baselines_differ", "setup"),
+    "benchmark-prior-pins-carryover": Piece("setup_review", "pinned_carryover", "setup"),
+    "baseline-level-tradeoff": Piece("setup_review", "level_tradeoff", "setup"),
+    "indicator-controls-become-region-intercepts": Piece("setup_review", "region_markers", "setup"),
+    "raw-controls-act-as-a-second-intercept": Piece("setup_review", "raw_control", "setup"),
+    "collinear-channels-swap-a-brand-effect": Piece("moves_with", "swap_brand", "proxy"),
+    "control-is-a-mediator": Piece("mediator", "mediator", "proxy"),
+    "demand-following-channel-over-credited": Piece("follows_demand", "follows_demand", "proxy"),
+    grades.FLIGHTED: Piece("high_weeks", "high_weeks", "off_peak"),
+    "vif-passes-but-pairs-are-inseparable": Piece("moves_with", "alongside", "vary"),
+    "low-osa-weeks-flagged-as-anomalies": Piece("stock_out", "stock_out", "vary"),
+    "posterior-wider-than-prior": Piece("data_add_little", "wider_than_start", "vary"),
+    "calibration-must-target-the-experiment": Piece("wrong_target", "wrong_target", "compare_prediction"),
+    "experiment-readout-confounded": Piece("measured_more", "measured_more", "check_test", minor=True, follow=True,
+                                           alone="measured_more_alone"),
+    "go-dark-partial-capture": Piece("partial_capture", "partial_capture", "cool_down"),
+    "prior-cant-override-confounded-evidence": Piece("couldnt_move", "couldnt_move", "check_test"),
+    "converged-but-wrong": Piece("test_shows_off", "test_shows_off", "adjust_to_test"),
+    "placebo-draw-dependent": Piece("weeks_chosen", "weeks_chosen", "check_test"),
 }
-NOTHING_FOUND = Piece("nothing found against it", "nothing was found against it")
+NOTHING_FOUND = Piece("nothing", "nothing")
 
 
 def _entry_titles() -> dict[str, str]:
@@ -452,39 +387,24 @@ def parse(q: str, reason: str) -> list[Piece]:
     return [p for p, _m in parse_matched(q, reason)]
 
 
-def _cap(s: str) -> str:
-    return s[:1].upper() + s[1:]
-
-
-def _end(s: str) -> str:
-    return s if s.endswith(".") else s + "."
-
-
-def merge_actions(actions: Sequence[str]) -> str:
+def _action(names: Sequence[str], low: str) -> str:
     """One action from several: "A, or run a test" and "B, or run a test"
-    become "A and B, or run a test"; repeats are said once."""
-    acts = list(dict.fromkeys(a for a in actions if a))
-    if not acts:
+    become "A, and B, or run a test"; repeats are said once."""
+    names = list(dict.fromkeys(names))
+    if not names:
         return ""
-    tail = any(a.endswith(TEST_SUFFIX) for a in acts)
-    core = [a[:-len(TEST_SUFFIX)] if a.endswith(TEST_SUFFIX) else a for a in acts]
-    return ", and ".join(core) + (TEST_SUFFIX if tail else "")
+    said = seq(*(t(f"ans.act.{a}", name=low) for a in names), sep=formats()["list"]["clauses"])
+    return t("ans.or_test", action=said) if any(a in OR_TEST for a in names) else said
 
 
 def buying_line(grade: str, limit: float, limits_from: str = "default", *, test_confirmed: bool = False,
                 next_action: str | None = None) -> str:
     """The buying action for a grade (approved 2026-12-21), with its limit
     and where the limit came from."""
-    pct = f"{fmt.index(limit, 0) if float(limit).is_integer() else limit}%"
-    src = "(default)" if limits_from == "default" else "(your limit)"
-    if grade == "A":
-        return f"Move up to {pct} per quarter {src}, in the direction the models agree on."
+    said = {"pct": fmt.points(limit, _digits(limit)), "default": limits_from == "default"}
     if grade == "B":
-        more = next_action if test_confirmed and next_action else "run a test"
-        return f"Move up to {pct} per quarter {src}, in steps, or {more} to unlock more."
-    if grade == "C":
-        return f"Move spend at most {pct} per quarter {src} until the next step is done."
-    return "Don't move spend on this figure: fix the model or the data first."
+        said["more"] = next_action if test_confirmed and next_action else t("ans.act.run_test")
+    return t(f"ans.buy.{grade if grade in ('A', 'B', 'C') else 'D'}", **said)
 
 
 def answer_block(h: Mapping, models: Mapping[str, Mapping], *, channel: str, lab: str, low: str,
@@ -508,55 +428,50 @@ def answer_block(h: Mapping, models: Mapping[str, Mapping], *, channel: str, lab
         shorts = [p.short for p, _ in pieces if p.short and not p.minor]
         if not shorts:
             shorts = [p.short for p, _ in pieces if p.short][:1]
-        shorts = list(dict.fromkeys(shorts))
         aside = a["answer"] == grades.SET_ASIDE
-        # "None" reads as a stray value on a slide: the report says "No test
-        # yet"; grades.json and the dashboard keep "None" (decided 2026-12-21).
-        word = REPORT_ANSWER_WORD.get(a["answer"], a["answer"])
-        answer = word if aside or not shorts else f"{word}: {', '.join(shorts)}"
+        word = answer_word(a["answer"])
+        answer = word if aside or not shorts else t(
+            "ans.answer", word=word, why=seq(*(t(f"ans.short.{s}") for s in dict.fromkeys(shorts)),
+                                             sep=formats()["list"]["comma"]))
         clauses: list[str] = []
-        if q == "data" and not any(p.short in ("it's rarely on air",) for p, _ in pieces):
+        if q == "data" and not any(p.short == "rarely_on_air" for p, _ in pieces):
             share = next((x for x in ctx.ident("on_air_share") if x is not None), None)
             if share is not None:
-                clauses.append("on air every week" if share >= 1 else f"on air in {fmt.pct(share)} of weeks")
+                clauses.append(t("ans.found.on_air_always") if share >= 1 else
+                               t("ans.found.on_air", share=fmt.pct(share)))
         for p, m in pieces:
             ctx.match = m
             found_ = p.alone if p.follow and not clauses and p.alone else p.found
-            text = found_(ctx) if callable(found_) else found_
+            text = found_(ctx) if callable(found_) else t(f"ans.found.{found_}", name=ctx.low)
             if p.follow and clauses:
-                clauses[-1] = clauses[-1] + ", and " + text
+                clauses[-1] = join([clauses[-1], text], "clauses")
             else:
                 clauses.append(text)
         # Several models can give the same piece (D's three "moves with"):
         # say it once, and the narrowing figures as one span.
         clauses = _merge_narrowing(list(dict.fromkeys(clauses)))
-        found = _end(_cap("; ".join(clauses)))
         at_grade = a["letter"] == grade and a["letter"] != "A"
-        if aside:
-            acts, purposes = [SET_ASIDE_ACTION.format(low=low)], []
-        else:
-            acts = [p.action.format(low=low) for p, _ in pieces if p.action]
-            purposes = [p.purpose for p, _ in pieces if p.action and p.purpose]
-        action = merge_actions(acts)
+        action = _action(["set_aside"] if aside else [p.action for p, _ in pieces if p.action], low)
+        purposes = [] if aside else [t(f"ans.why.{p.purpose}") for p, _ in pieces if p.action and p.purpose]
         if at_grade and not action:
             raise InternalError(f"{channel}: the {q} answer holds the grade but has no client fix (report.answers)")
-        fix = _end(_cap(action)) if at_grade else NOTHING
         if at_grade:
             fixes[q] = (action, list(dict.fromkeys(purposes)), a.get("fix"))
-        rows.append({"q": q, "question": QUESTION_CLIENT[q], "answer": answer, "letter": a["letter"],
-                     "found": found, "fix": fix})
+        rows.append({"q": q, "question": t(f"ans.question.{q}"), "answer": answer, "letter": a["letter"],
+                     "found": sentence(*clauses), "fix": sentence(action) if at_grade else t("ans.nothing")})
     steps = next_steps(fixes, h.get("next_step"))
     test_ok = qs["test"]["letter"] == "A"
-    start = fixes and steps[0][1].split(". It would")[0].rstrip(".")
+    start = fixes[_first(fixes, h.get("next_step"))][0] if fixes else None
     buying = buying_line(grade, (h.get("buying") or {}).get("limit_pct", grades.DEFAULT_BUYING_LIMITS[grade]),
-                         limits_from, test_confirmed=test_ok, next_action=start or None)
-    return {"grade": grade, "words": grades.GRADE_WORDS[grade], "rows": rows, "buying": buying,
-            "steps": steps, "headline": f"{lab} is graded {grade}, {grades.GRADE_WORDS[grade]}: "
-                                       "the four questions behind it."}
+                         limits_from, test_confirmed=test_ok, next_action=start)
+    word = t(f"grade.{grade}")
+    return {"grade": grade, "words": word, "rows": rows, "buying": buying, "steps": steps,
+            "headline": t("ans.headline", name=lab, grade=grade, word=word)}
 
 
-def _purpose(ps: Sequence[str]) -> str:
-    return _join(list(ps))
+def _first(fixes: Mapping[str, tuple], next_step: str | None) -> str:
+    """The question to start with: the one grades.json's next_step names."""
+    return next((q for q, f in fixes.items() if f[2] == next_step), next(iter(fixes)))
 
 
 def next_steps(fixes: Mapping[str, tuple], next_step: str | None) -> list[list[str]]:
@@ -567,7 +482,7 @@ def next_steps(fixes: Mapping[str, tuple], next_step: str | None) -> list[list[s
     if not fixes:
         return []
     groups: dict[str, list[str]] = {}
-    first = next((q for q, f in fixes.items() if f[2] == next_step), next(iter(fixes)))
+    first = _first(fixes, next_step)
     order = [first] + [q for q in fixes if q != first]
     for q in order:
         action, purposes, _ = fixes[q]
@@ -575,8 +490,9 @@ def next_steps(fixes: Mapping[str, tuple], next_step: str | None) -> list[list[s
         groups[action] += [p for p in purposes if p not in groups[action]]
     items = list(groups.items())
     a0, p0 = items[0]
-    lead = a0 + (f". It would {_purpose(p0)}" if p0 else "")
+    lead = t("ans.lead", action=a0, why=bool(p0), purposes=join(p0))
     if len(items) == 1:
-        return [["Next step:", _end(lead)]]
-    rest = "; ".join(a + (f", to {_purpose(p)}" if p else "") for a, p in items[1:])
-    return [["Start with:", _end(lead)], ["Also needed:", _end(rest)]]
+        return [[t("ans.next_step"), lead]]
+    rest = seq(*(t("ans.also", action=a, why=bool(p), purposes=join(p)) for a, p in items[1:]),
+               sep=formats()["clause_break"])
+    return [[t("ans.start_with"), lead], [t("ans.also_needed"), t("ans.stop", text=rest)]]

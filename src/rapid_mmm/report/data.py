@@ -11,12 +11,16 @@ from __future__ import annotations
 import json
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .. import i18n
 from ..errors import UserFacingError, UserValueError, require_extra
 from ..health_rules import apply_standard
+from ..i18n import DEFAULT, PSEUDO, resolve, t
 from ..results import MMMResults, quantile
+from . import fmt
 
 TAIL = 0.05  # 90% ranges
 REGION_PAGES = 6  # regions with their own pages unless the run file sets region_pages
@@ -129,8 +133,25 @@ def model_stats(key: str, engine: str, r: MMMResults, status: str) -> ModelStats
 
 
 ENGINE_ORDER = ("hb", "pymc", "meridian", "robyn", "arima")
-ENGINE_LABEL = {"hb": "Hierarchical Bayesian", "pymc": "PyMC-Marketing", "meridian": "Meridian",
-                "robyn": "Robyn", "arima": "ARIMA"}
+
+
+class _EngineLabels(Mapping):
+    """The engines' names. Four are product names; the hierarchical Bayesian
+    model's is a description, so it is in the reader's language."""
+
+    NAMES = {"hb": None, "pymc": "PyMC-Marketing", "meridian": "Meridian", "robyn": "Robyn", "arima": "ARIMA"}
+
+    def __getitem__(self, engine: str) -> str:
+        return self.NAMES[engine] or t(f"engine.{engine}")
+
+    def __iter__(self):
+        return iter(self.NAMES)
+
+    def __len__(self):
+        return len(self.NAMES)
+
+
+ENGINE_LABEL = _EngineLabels()
 ENGINE_COLOUR = {"hb": "#0F766E", "pymc": "#6D28D9", "meridian": "#2563EB", "robyn": "#DB2777",
                  "arima": "#64748B"}
 
@@ -163,8 +184,30 @@ def run_notes(run: dict, channel_labels: dict[str, str]) -> list[str]:
     names = {k: v for k, v in channel_labels.items() if k != v}
     pattern = (re.compile(r"(?<![\w-])(" + "|".join(re.escape(k) for k in sorted(names, key=len, reverse=True))
                           + r")(?![\w-])") if names else None)
-    out = [" ".join(n.split()) for n in notes]
-    return [pattern.sub(lambda m: names[m.group(1)], n) if pattern else n for n in out if n]
+    out = []
+    for n in (" ".join(x.split()) for x in notes):
+        if not n:
+            continue
+        # A note with no translation stays English, its names too, and says so.
+        ours = i18n.has_words(n, run.get("translations"))
+        text = i18n.written(n, run.get("translations"))
+        if pattern:
+            text = pattern.sub(lambda m: names[m.group(1)] if ours else i18n.in_english(names[m.group(1)]), text)
+        out.append(text if ours else i18n.t("dash.own_words", text=text))
+    return out
+
+
+def run_translations(run: dict) -> dict[str, dict[str, str]]:
+    """The run file's ``translations``: per language, its own names and
+    notes in that language, e.g. {"fr": {"Loyalty app": "Appli fidélité"}}."""
+    given = run.get("translations") or {}
+    if not isinstance(given, dict) or not all(
+            isinstance(words, dict) and all(isinstance(v, str) for v in words.values()) for words in given.values()):
+        raise UserValueError(
+            what='the run file\'s "translations" can\'t be read.',
+            why="it must hold, for each language, the run file's texts and what each reads in that language.",
+            next_step='write it as {"fr": {"Loyalty app": "Appli fidélité"}}, or remove it.')
+    return {i18n.resolve(lang): words for lang, words in given.items()}
 
 
 @dataclass
@@ -217,13 +260,24 @@ class Inputs:
 
     def label(self, channel: str) -> str:
         lab = (self.run.get("channel_labels") or {}).get(channel)
-        if lab:
-            return lab
-        return channel.replace("_", " ").capitalize()
+        return self.written(lab or channel.replace("_", " ").capitalize())
+
+    def written(self, text: str) -> str:
+        """The run file's own words, in the report's language when the run
+        file (``translations``) or the catalogue has them."""
+        return i18n.written(text, self.run.get("translations"))
+
+    def left_as_written(self) -> list[str]:
+        """The run file's own texts this report shows untranslated."""
+        run = self.run
+        notes = run.get("notes") or []
+        texts = [*([notes] if isinstance(notes, str) else notes), run.get("footer_note"), run.get("period_as_written"),
+                 *(run.get("channel_labels") or {}).values(), *(run.get("region_labels") or {}).values()]
+        return [x for x in dict.fromkeys(texts) if x and not i18n.has_words(x, run.get("translations"))]
 
     def region_label(self, geo: str) -> str:
         """The run file's label, else the key in words (``region_label``)."""
-        return region_label(self.run.get("region_labels"), geo)
+        return self.written(region_label(self.run.get("region_labels"), geo))
 
     def channels(self) -> list[str]:
         """Channels every healthy model has, by spend (largest first)."""
@@ -244,6 +298,24 @@ class Inputs:
     def per_model(self, channel: str, attr: str) -> list[float]:
         return [getattr(m.channels[channel], attr) for m in self.models.values()
                 if channel in m.channels and getattr(m.channels[channel], attr) is not None]
+
+
+def run_language(run_path: str | Path, lang: str | None = None) -> str:
+    """The language to write a run in: ``lang``, else the run file's
+    ``language``, else the one in the ``workspace.json`` beside it (where
+    ``rapid-mmm init --lang`` puts it), else English."""
+    if lang == PSEUDO:
+        return lang
+    if lang:
+        return resolve(lang)
+    run_path = Path(run_path)
+    workspace = run_path.parent / "workspace.json"
+    for path in (run_path, workspace):
+        # A run file that isn't there is load's to explain.
+        named = read_json(path, run_path.parent).get("language") if path.is_file() else None
+        if named:
+            return resolve(named)
+    return DEFAULT
 
 
 def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
@@ -312,6 +384,16 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         import pandas as pd
         media =pd.read_csv(io.StringIO(rt(root / run["media_detail"])))
     run = dict(run)
+    run["translations"] = run_translations(run)
+    if period and i18n.active() != i18n.DEFAULT:   # the default label written out by hand is still the default
+        with i18n.use(i18n.DEFAULT):
+            by_hand = run.get("period_label") == period_label(period)
+        if by_hand:
+            del run["period_label"]
+    run["period_as_written"] = run.get("period_label")
+    for k in ("period_label", "period_short"):
+        if run.get(k):
+            run[k] = i18n.written(run[k], run["translations"])
     if not run.get("period_label") and period:
         run["period_label"] = period_label(period)
     inp = Inputs(root, run, models, left_out, grades, exps, opt("readout_checks", rj),
@@ -459,4 +541,4 @@ def period_label(period: str) -> str:
         a, b = (date.fromisoformat(x.strip()[:10]) for x in period.replace(" to ", "/").split("/"))
     except ValueError:
         return period
-    return f"{a.strftime('%b')} {a.year} – {b.strftime('%b')} {b.year}"
+    return f"{fmt.month(a)} – {fmt.month(b)}"

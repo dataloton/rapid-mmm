@@ -1381,6 +1381,14 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Not built:** the comparison itself, for 0.13 ([design](design/data_changes_since_last_fit.md)).
 - **Where:** `rapid_mmm.data_changes`, `export_common.same_fit_file`, `export_common.carry_forward`, `grading.write_grades`, `grades.graded_at_text`. Tests: `tests/test_data_changes.py`, `tests/test_grade_models.py`.
 
+### The report and dashboard in 11 languages, English and French first (2026-12-23)
+- **Decision:** 2026-12-23: one catalogue of messages per language (`src/rapid_mmm/locales/<lang>.json`) for the report and the dashboard. English and French now; the other nine in a second PR. The questions I settled first (es-419 and pt-BR, digits and mirroring in Arabic, fonts fetched on first use) are in [the design note](design/report_languages.md#1-decisions).
+- **What never changes with the language:** a figure, a grade, a chart value, the MCP tools' answers, command-line messages and every JSON file. English output is byte for byte what it was, apart from the dashboard's language menu; two faults found in it on the way are listed under Open, for a pull request of their own.
+- **Machine drafts say so:** every translation is "machine draft, needs native review" until a named reviewer signs it, and the footers count what is reviewed. A sentence hedged in English must be hedged in the translation (a test).
+- **Rejected:** gettext with Babel (a build step and a dependency for one plural and one choice syntax); translating finished English sentences by machine at build time (numbers and claims could change unseen); one dashboard page per language.
+- **Changed while building it:** the dashboard maps English sentences to their translation instead of storing keys and values, and a review is recorded with a command, not ticked boxes ([sections 6, 9 and 10](design/report_languages.md#6-the-dashboards-language-switch)).
+- **Where:** `rapid_mmm.i18n`, `known_text`, `dashboard.sentences`, `dashboard_assets/i18n.js`, `scripts/translations.py`, `docs/translations/`. Tests: `tests/test_i18n.py`, `tests/test_languages.py`.
+
 ### The PowerPoint is drawn from the laid-out slides, with native charts in the layout's boxes (2026-12-23)
 - **Decision:** stage 3 of the report plan. `report/powerpoint.py` draws each slide from `draw.lay_out`, the primitives the HTML and PDF draw, with python-pptx (in the `report` extra).
   1. Shapes become native shapes at the same pixels: 1 px is 7,620 EMU and 0.6 pt on a 13.333 × 7.5 in slide.
@@ -1416,6 +1424,15 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Where:** `cli/schedule.py`, `cli/schedulers.py`, `cli/refresh.py`, [commands.md](commands.md#schedule); tests `tests/test_cli_schedule.py`, `tests/test_cli_refresh.py`.
 
 ## Open (no decision yet)
+
+- **Two faults in the English report's figures (found 2026-12-23), for a pull request of their own after the French one:**
+  - A report in euros says "$1" and "about $2.40". French already writes the run's own symbol ("1 €"); the fix is to drop the English exception in `i18n.amount`.
+  - A figure that rounds up to the next unit is written in full: 999,500 reads "999500", where "1.00M" was meant. It is the same in French; the fix is in `report.fmt._compact`.
+- **Three older faults on the report's slides (found 2026-12-23), not fixed:**
+  - Region cards (A1) overlap from about 12 regions up (businesses F and D).
+  - Business F's slide 10 has a "So what" heading with nothing under it.
+  - Business D's slide 6 gives availability as "7806% to 8193%".
+- **When the other nine languages ship, 0.12.2 or 0.13 (2026-12-23):** not decided. That work, and any font download, waits for it.
 
 - **One reading of `csv_path` for all four engines (2026-12-23):** from the config's folder, as hb does, with the working folder as a fallback so committed configs still fit; then `init` can write relative paths. Starts after `v0.12.2-reexport-inputs` is merged (same exporters). See "Business C's bundled configs name their data from their own folder".
 

@@ -6,6 +6,7 @@ the region and channel deep-dive slides have their own."""
 
 from __future__ import annotations
 
+from ..i18n import t
 from .draw import CW, DARK, INK, LINE, MUTED, MUTED2, SLATE, TEAL, L, R, foot, foot_height, legend
 from .layout import Canvas, measure_lines, text_width
 from .model import Slide
@@ -262,7 +263,7 @@ def _card(c: Canvas, x, y, w, card, h_max=None, draw=True):
                 yy = cv.runs(x + pad, yy, inner, [(lead + " ", "b", INK), (txt, "r", TONE.get(tone, SLATE))],
                              14, lh=1.35) + 4
             yy += 4
-        cv.text(x + pad, yy + 15, "Biggest moves", 15, "b", INK)
+        cv.text(x + pad, yy + 15, t("scen.moves"), 15, "b", INK)
         yy += 22
         yy += _moves(cv, x + pad, yy, inner, card["moves"]) + 4
     h = yy - y + 12
@@ -583,9 +584,9 @@ def draw_region(c: Canvas, s: Slide, top: float):
     line_chart(c, d["weekly"], L, y + 22, lw, bottom - y - 22 - (60 if d.get("tests") else 0))
     if d.get("tests"):
         ty = bottom - 52
-        c.text(L, ty + 14, "Tests in this region", 15, "b", INK)
-        for k, t in enumerate(d["tests"][:2]):
-            c.text(L, ty + 36 + k * 20, t, 14, "r", SLATE)
+        c.text(L, ty + 14, t("region.tests"), 15, "b", INK)
+        for k, line in enumerate(d["tests"][:2]):
+            c.text(L, ty + 36 + k * 20, line, 14, "r", SLATE)
     bx = L + lw + 40
     c.text(bx, y + 14, d["bars_title"], 15, "b", INK)
     hbars(c, d["bars"], bx, y + 30, R - bx, bottom)
@@ -604,7 +605,7 @@ def draw_deepdive(c: Canvas, s: Slide, top: float):
     cw = (CW - 2 * 28) / 3
     # column 1: return by model, grade, return by region
     x = L
-    c.text(x, y + 14, "Return per $1 by model", 15, "b", INK)
+    c.text(x, y + 14, t("dive.by_model"), 15, "b", INK)
     yy = y + 26
     for name, val, col in d["by_model"]:
         c.circle(x + 6, yy + 12, 6, fill=col)
@@ -617,7 +618,7 @@ def draw_deepdive(c: Canvas, s: Slide, top: float):
     # an empty or one-line text the heading used to start inside the chip.
     yy = max(yy + 26, c.para(x + 36, yy + 2, cw - 36, d["grade_text"], 14, "r", SLATE, lh=1.35)) + 12
     if d.get("regions"):
-        c.text(x, yy + 14, "Return by region", 15, "b", INK)
+        c.text(x, yy + 14, t("dive.by_region"), 15, "b", INK)
         yy += 24
         rw = cw / len(d["regions"])
         for i, (rg, v, fill) in enumerate(d["regions"]):
@@ -625,7 +626,7 @@ def draw_deepdive(c: Canvas, s: Slide, top: float):
             c.text(x + i * rw + rw / 2, yy + 20, rg, 12, "r", INK, "middle")
             c.text(x + i * rw + rw / 2, yy + 42, v, 16, "b", INK, "middle")
     elif d.get("regions_text"):
-        c.text(x, yy + 14, "Return by region", 15, "b", INK)
+        c.text(x, yy + 14, t("dive.by_region"), 15, "b", INK)
         c.para(x, yy + 24, cw, d["regions_text"], 14, "r", SLATE, lh=1.35)
     # column 2: weekly spend by region, vendors, funnel
     x = L + cw + 28
@@ -644,7 +645,7 @@ def draw_deepdive(c: Canvas, s: Slide, top: float):
         c.text(x, bottom - 6, d["funnel"], 13, "r", SLATE)
     # column 3: response curve
     x = L + 2 * (cw + 28)
-    c.text(x, y + 14, "Response curve", 15, "b", INK)
+    c.text(x, y + 14, t("dive.curve"), 15, "b", INK)
     p = d["curve"]
     line_chart(c, p, x, y + 22, cw, bottom - y - 22 - 60)
     tx = x + 56 + p["today"] * (cw - 66)
@@ -669,9 +670,9 @@ def draw_breakdown(c: Canvas, s: Slide, top: float):
         ms = d["models"]
         cid = c.chart("column", (L + gap / 2, top + 10, n * (bw + gap), hh), ymin=0.0, ymax=1.0,
                       gap=gap / bw * 100, stacked=True, cats=[m["name"] for m in ms],
-                      series=[{"name": "media", "values": [m["media"] for m in ms],
+                      series=[{"name": t("draw.series_media"), "values": [m["media"] for m in ms],
                                "colours": [m["colour"] for m in ms]},
-                              {"name": "base", "values": [1 - m["media"] for m in ms], "colour": "#CBD5E1"}])
+                              {"name": t("draw.series_base"), "values": [1 - m["media"] for m in ms], "colour": "#CBD5E1"}])
     for i, m in enumerate(d["models"]):
         bx = L + gap + i * (bw + gap)
         mh = hh * m["media"]

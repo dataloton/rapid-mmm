@@ -94,15 +94,19 @@ const html = new Element("html");
 const body = html.appendChild(new Element("body"));
 // The template's elements with an id, as app.js finds them.
 for (const m of page.matchAll(/<(\w+)[^>]*\bid="([^"]+)"[^>]*>/g)) {
-  if (m[2] === "mmm-data") continue;
+  if (m[2] === "mmm-data" || m[2] === "mmm-texts") continue;
   const el = body.appendChild(new Element(m[1]));
   el.id = m[2];
   if (/\bhidden\b/.test(m[0])) el.hidden = true;
 }
-const data = new Element("script");
-data.id = "mmm-data";
-data.textContent = /<script type="application\/json" id="mmm-data">([\s\S]*?)<\/script>/.exec(page)[1];
-body.appendChild(data);
+// The page's data, and its texts in each language it carries.
+for (const id of ["mmm-data", "mmm-texts"]) {
+  if (!page.includes('id="' + id + '">')) continue;      // a test's toy page has no texts
+  const block = new Element("script");
+  block.id = id;
+  block.textContent = page.split('<script type="application/json" id="' + id + '">')[1].split("</script>")[0];
+  body.appendChild(block);
+}
 
 const document = {
   documentElement: html,

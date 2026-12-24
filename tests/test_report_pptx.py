@@ -239,6 +239,25 @@ def test_the_deck_is_the_same_bytes_every_time(tmp_path):
     assert a.read_bytes() == b.read_bytes()
 
 
+def test_a_french_deck_is_the_french_page(tmp_path):
+    """The deck's text is the French HTML's, its title and its charts' series
+    names are French, and PowerPoint checks its spelling as French."""
+    rep = build_report(ROOT / RUNS["business_c"], lang="fr")
+    written = render(rep, tmp_path, formats=("html", "pptx"), stem="r")
+    prs = Presentation(str(written["pptx"]))
+    sections = re.findall(r'<section class="slide".*?</section>', written["html"].read_text(encoding="utf-8"), re.S)
+    assert len(prs.slides) == len(sections) > 40
+    names = set()
+    for i, (sl, sec) in enumerate(zip(prs.slides, sections), 1):
+        assert Counter(" ".join(_runs(sl)).split()) == Counter(" ".join(_html_texts(sec)).split()), i
+        langs = re.findall(r'<a:rPr[^>]*?\blang="([^"]*)"', sl._element.xml if hasattr(sl._element, "xml") else "")
+        assert set(langs) == {"fr-FR"}, i
+        names |= {s.name for sh in sl.shapes if sh.has_chart for p in sh.chart.plots for s in p.series}
+    assert prs.core_properties.language == "fr"
+    assert "Marketing mix results" not in prs.core_properties.title
+    assert {"médias", "modèles", "canaux"} <= names and not {"media", "models", "channels", "step"} & names
+
+
 def test_the_font_names_are_the_vendored_fonts():
     """PowerPoint finds a font by its family name: each weight names the
     family its file declares, bold only where the file's style is Bold."""

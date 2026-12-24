@@ -405,7 +405,7 @@ def test_an_input_that_ends_at_any_question_writes_nothing(data, tmp_path, monke
 
 def test_in_a_terminal_it_asks_for_each_role_and_offers_its_guess(data, tmp_path, monkeypatch):
     asked = []
-    answers = iter(["", "", "", "", "tv_spend, search_spend=paid_search, social_spend", "promo"])
+    answers = iter(["", "", "", "", "tv_spend, search_spend=paid_search, social_spend", "promo", "fr"])
 
     def ask(question: str) -> str:
         asked.append(question)
@@ -414,14 +414,16 @@ def test_in_a_terminal_it_asks_for_each_role_and_offers_its_guess(data, tmp_path
     monkeypatch.setattr(init, "ask", ask)
     out = tmp_path / "models"
     assert call("init", data, "--out", out)[0] == 0
-    assert len(asked) == 6 and "[date]" in asked[0] and "[revenue]" in asked[1] and "[geo]" in asked[2]
+    assert len(asked) == 7 and "[date]" in asked[0] and "[revenue]" in asked[1] and "[geo]" in asked[2]
+    assert "language" in asked[6] and "[en]" in asked[6]
+    assert json.loads((out / "workspace.json").read_text(encoding="utf-8")) == {"language": "fr"}
     hb = json.loads((out / "configs" / "hb.json").read_text(encoding="utf-8"))
     assert (hb["date_column"], hb["target_column"], hb["geo_column"]) == ("date", "revenue", "geo")
     assert hb["channel_columns"]["search_spend"] == "paid_search" and hb["control_columns"] == ["promo"]
 
 
 def test_an_answer_that_isnt_a_column_is_asked_again(data, tmp_path, monkeypatch):
-    answers = iter(["wk", "date", "", "none", "", ""])
+    answers = iter(["wk", "date", "", "none", "", "", ""])
     said = []
     monkeypatch.setattr(init, "interactive", lambda: True)
     monkeypatch.setattr(init, "ask", lambda q: (said.append(q), next(answers))[1])
@@ -430,6 +432,23 @@ def test_an_answer_that_isnt_a_column_is_asked_again(data, tmp_path, monkeypatch
     hb = json.loads((out / "configs" / "hb.json").read_text(encoding="utf-8"))
     assert hb["date_column"] == "date" and "geo_column" not in hb
     assert list(hb["channel_columns"]) == ["tv_spend", "search_spend", "social_spend"]   # the guess
+    assert not (out / "workspace.json").exists()     # Enter: English, nothing to record
+
+
+def test_lang_is_written_beside_the_configs_and_keeps_what_is_there(data, tmp_path):
+    out = tmp_path / "models"
+    out.mkdir()
+    (out / "workspace.json").write_text('{"report_run": "r.json"}', encoding="utf-8")
+    assert call("init", data, *ROLES, "--out", out, "--lang", "FR")[0] == 0
+    assert json.loads((out / "workspace.json").read_text(encoding="utf-8")) == {"report_run": "r.json",
+                                                                               "language": "fr"}
+
+
+def test_an_unknown_language_stops_before_anything_is_written(data, tmp_path):
+    out = tmp_path / "models"
+    e = refusal("init", data, *ROLES, "--out", out, "--lang", "klingon")
+    assert "klingon" in e.what and "fr" in e.next_step
+    assert not out.exists()
 
 
 # ---------------------------------------------------------------- doctor

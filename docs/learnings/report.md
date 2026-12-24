@@ -576,6 +576,47 @@ The rule: read a new run's generated text for the small cases (one or two
 models, nothing left over, a grade already reached) as well as the large
 ones, and give each counted or ranged phrase one formatter.
 
+## A second language: numbers once, and read the page
+
+*2026-12-23 · v0.12.2.* What the French report and dashboard taught me.
+
+- **Compute once, write twice.** Building the dashboard once per language
+  would have run the optimiser twice and could have given two answers. The
+  numbers are computed once, the sentences are written per language on
+  them, and the build stops if any value that isn't text differs.
+- **A made-up language finds text outside the catalogue, not English
+  inside it.** Every check passed while the French page said "None", "Also
+  needed" and the optimiser's method in English, and its ROI axes "0.5":
+  the made-up language marks a tool's own sentence as if it were
+  translated, a line with one French word isn't an English line, and
+  Chart.js writes its own axis numbers. I saw them only by opening each
+  tab. Now a test looks for English words inside French lines, and the
+  charts take the page's language.
+- **Hedges are what a translation loses.** "Backs" had become "garantir".
+  The test that every hedged sentence stays hedged, and that no absolute
+  word appears, found it.
+- **"Every model's average" isn't "the average of every model".** The
+  French budget-cut rule read "le rendement moyen de tous les modèles",
+  a looser rule than the one applied. A review found it, not a test; a
+  test now looks for that turn.
+- **Compare figures as sign, value and unit.** My first check compared
+  digits alone, so "+4.1%, 1.5M" equalled "−41 %, 15 k". The new one reads
+  each language's own marks, on businesses D, E and F.
+- **A PowerPoint has words outside its slides' text.** The document's
+  title and the series names in each chart's data sheet were still English
+  in the French deck, and without a proofing language PowerPoint
+  underlines every French word.
+- **Text stored in a finished sentence can't be matched halfway.** A tool's
+  sentence with no pattern stays in English and says so; a half-translated
+  one could change the claim.
+- **A comparison needs both sides to be new.** My script compared a build
+  with its baseline after the build had crashed, so it read the old files
+  and printed "same". It now moves the old output away before building.
+
+Tests: `tests/test_languages.py`
+(`test_no_english_is_left_inside_a_sentence`,
+`test_no_slide_text_bypasses_the_catalogue`), `tests/test_i18n.py`.
+
 ## A decision says which way, and a summary says which reason
 
 *2026-12-23 · v0.12.2.* Business F's executive decision read "Act on TV,

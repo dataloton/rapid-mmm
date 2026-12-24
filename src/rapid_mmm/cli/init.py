@@ -16,6 +16,8 @@ What it writes, in `--out` (default: rapid-mmm-models in this folder):
                                      only when Meridian needs them (below)
     data/<csv> and data/data_derivation_<date>.json
                                      only for a CSV with a byte-order mark
+    workspace.json                   only with a language: the one reports
+                                     and dashboards are written in
 
 - **A byte-order mark** (Excel's "CSV UTF-8" writes one) is taken off in a
   copy, `data/<csv>`, as a recorded derivation with its note beside it, and
@@ -54,6 +56,7 @@ from pathlib import Path
 
 from .. import derived_data, errors, number_columns, outcomes
 from ..errors import UserFileNotFoundError, UserValueError
+from ..i18n import LANGUAGES, resolve
 from ..textfiles import write_text
 from .common import end_block, full_path, parser
 
@@ -191,6 +194,18 @@ def ask_roles(columns: list[str], given: dict) -> dict:
     if roles.get("controls") is None:
         roles["controls"] = several("Which columns are controls (promotions, price, holidays)?", [])
     return roles
+
+
+def ask_language() -> str | None:
+    """The language for the reports and dashboards; None (Enter) for English."""
+    while True:
+        answer = ask(f"Which language should reports and dashboards be in? ({', '.join(LANGUAGES)}) [en]: ")
+        if not answer:
+            return None
+        try:
+            return resolve(answer)
+        except UserValueError as e:
+            print(f"  {e.what}")
 
 
 def check_roles(path: Path, columns: list[str], roles: dict) -> dict:
@@ -371,6 +386,22 @@ def models_json(path: Path) -> str:
     return json.dumps({**listed, **{e: e for e in ENGINES if e not in listed}}, indent=2) + "\n"
 
 
+def workspace_json(path: Path, lang: str) -> str:
+    """workspace.json with the reports' language; everything already there is kept as it is."""
+    held: dict = {}
+    if path.is_file():
+        try:
+            held = json.loads(path.read_text(encoding="utf-8-sig"))
+        except ValueError:
+            held = None
+        if not isinstance(held, dict):
+            raise UserValueError(
+                what=f"{path} is there but isn't a workspace.json rapid-mmm can read.",
+                why="it must be a JSON object, and init adds the language to it, never replaces it.",
+                next_step="fix or move that file, then run rapid-mmm init again.")
+    return json.dumps({**held, "language": lang}, indent=2, ensure_ascii=False) + "\n"
+
+
 # ---------------------------------------------------------------- the command
 
 def _q(path: Path) -> str:
@@ -439,7 +470,10 @@ def main(argv: list[str] | None = None) -> int:
                         "without it, read from the column's name and said")
     p.add_argument("--out", default=DEFAULT_OUT, help=f"the folder to write to (default: {DEFAULT_OUT})")
     p.add_argument("--force", action="store_true", help="replace configs that are already there")
+    p.add_argument("--lang", help=f"the language of the reports and dashboards built from here: {', '.join(LANGUAGES)} "
+                                  "(written to workspace.json; without it they are in English)")
     a = p.parse_args(argv)
+    lang = resolve(a.lang) if a.lang else None       # an unknown code stops before anything is written
 
     csv_path = Path(a.csv).resolve() if Path(a.csv).is_file() else Path(a.csv)
     columns = read_header(csv_path)
@@ -450,6 +484,7 @@ def main(argv: list[str] | None = None) -> int:
         if interactive():
             try:
                 asked = ask_roles(columns, given)
+                lang = lang or ask_language()
             except EOFError:        # Windows calls its null device a terminal
                 print()
         if asked is None:
@@ -472,6 +507,11 @@ def main(argv: list[str] | None = None) -> int:
     files, derived = plan(csv_path, columns, roles, out, kpi_type, today)
     models_path = out / "models.json"
     files[models_path] = models_json(models_path)
+    kept = {models_path}                             # added to, never replaced
+    if lang:
+        workspace = out / "workspace.json"
+        files[workspace] = workspace_json(workspace, lang)
+        kept.add(workspace)
     earlier = managed(out)
     if csv_path.resolve() in {p.resolve() for p in [*files, *earlier]}:
         raise UserValueError(
@@ -480,7 +520,7 @@ def main(argv: list[str] | None = None) -> int:
                  "so this run would overwrite or remove the file it reads."),
             next_step=("give init your original data file, not the copy in the models folder; or keep "
                        "this file and write somewhere else with --out."))
-    there =list(dict.fromkeys([*earlier, *(f for f in files if f.exists() and f != models_path)]))
+    there =list(dict.fromkeys([*earlier, *(f for f in files if f.exists() and f not in kept)]))
     if there and not a.force:
         raise UserValueError(
             what=("rapid-mmm init found files from an earlier run that it would replace or remove: "
@@ -519,7 +559,7 @@ def main(argv: list[str] | None = None) -> int:
     print("\n".join(fit_lines(out, kpi_type)))
     print()
     labels = {**{out / "configs" / f"{e}.json": f"{e} config" for e in ENGINES},
-              models_path: "Model list"}
+              models_path: "Model list", out / "workspace.json": "Language setting"}
     kinds = {"data": "Data without the mark", "meridian": "Meridian's data"}
     made = [(labels.get(path) or (f"Note for {kinds[path.parent.name][0].lower()}{kinds[path.parent.name][1:]}"
                                   if path.name.startswith("data_derivation_") else kinds[path.parent.name]),

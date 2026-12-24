@@ -65,6 +65,15 @@ national and their tabs are hidden at geo level. An estimated synergy gets
 its own card on the Channels tab: its lift, interval, P(synergy > 0) and
 whether it was estimated or supplied.
 
+A **Language** menu in the header writes the page in English or French
+(`?lang=fr`), keeping the tab, dataset and region. The numbers are the
+same in both. What an engine or an analyst wrote in English (Meridian's
+review messages, a note on why a model was left out) stays in English and
+is marked "(en anglais)", as is any sentence of rapid-mmm's own tools that
+the catalogue doesn't have yet. The page opens in the run file's or
+`workspace.json`'s language, or `--lang`'s; `--langs en` carries English
+alone, and then there is no menu.
+
 Build it for your own exports:
 
 ```bash

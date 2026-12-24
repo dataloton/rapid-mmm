@@ -23,12 +23,16 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from dataclasses import dataclass, field
+from functools import partial
 
+from . import i18n
 from .compare import agreement_clause, basis_text, compare_models, data_files, named_verdict
 from .errors import InternalError, UserValueError, user_message
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
-from .grades import ALSO_LABEL, REASON_WORDS, SET_BY_LABEL, action_text, also_limited_by
+from .grades import REASON_WORDS, action_text, also_limited_by
 from .health_rules import RHAT_PASS, RHAT_REVIEW, apply_standard, rhat_text
+from .i18n import capped, formats, marks, seq, sentence, t
+from .known_text import known
 from .models import ModelSet, model_folders, parse_models_spec, read_models_json
 from .results import DEFAULT_MAX_CHANGE_PCT, NO_CHANGE_LIMIT, OBJECTIVES, MMMResults, change_limit, quantile
 from .textfiles import write_text
@@ -59,12 +63,6 @@ def limit_value(key: str) -> float | str:
     if key == GRADE_LIMIT:
         return None
     return NO_CHANGE_LIMIT if key == NO_LIMIT else float(key)
-
-
-def limit_text(key: str) -> str:
-    if key == GRADE_LIMIT:
-        return "Within each channel's grade limit"
-    return "With no limit per channel" if key == NO_LIMIT else         f"Within ±{float(key):.0%} per channel"
 
 
 def optimizer_limits(channel_limits: dict | None) -> list[str]:
@@ -111,7 +109,7 @@ def source_folders(source: str | None) -> tuple[Path, dict]:
 # How names that are usually written in lower case in exports are shown.
 KNOWN_LABELS = {
     "meridian": "Meridian", "pymc": "PyMC", "pymc-marketing": "PyMC-Marketing",
-    "robyn": "Robyn", "hb": "hb (hierarchical Bayes)", "tv": "TV", "ctv": "CTV", "ooh": "OOH", "dooh": "DOOH",
+    "robyn": "Robyn", "tv": "TV", "ctv": "CTV", "ooh": "OOH", "dooh": "DOOH",
     "seo": "SEO", "sem": "SEM", "ppc": "PPC", "crm": "CRM", "sms": "SMS",
 }
 CURVE_POINTS = 41
@@ -124,39 +122,69 @@ def label(name: str) -> str:
     spelling (pymc -> PyMC, tv -> TV), other all-lower-case names a capital
     first letter and spaces for underscores; anything else is left as given.
     Only the page uses labels; the embedded data keeps the export's names."""
-    known = KNOWN_LABELS.get(name.lower())
-    if known:
-        return known
+    if name.lower() == "hb":
+        return t("dash.hb")
+    usual = KNOWN_LABELS.get(name.lower())
+    if usual:
+        return usual
     if name == name.lower() and name.replace("_", "").isalpha():
         words = name.split("_")
-        return " ".join([words[0].capitalize()] + words[1:])
+        return i18n.written(" ".join([words[0].capitalize()] + words[1:]))
     return name
 
 
 def money(v: float | None, currency: str = "") -> str:
-    """Compact money: $1.2M, $54k, $950."""
+    """Compact money: $1.2M, $54k, $950, as the active language writes it
+    (its ``page_units``); ``dashboard_assets/i18n.js`` has the same rules."""
     if v is None or (isinstance(v, float) and math.isnan(v)):
-        return "n/a"
+        return formats()["na"]
     sign = "−" if v < 0 else ""
-    a = abs(v)
-    sym = {"USD": "$", "CAD": "C$", "AUD": "A$", "EUR": "€", "GBP": "£"}.get(currency, "")
-    if a >= 1e6:
-        body = f"{a / 1e6:.2f}M"
-    elif a >= 1e3:
-        body = f"{a / 1e3:.1f}k" if a < 1e4 else f"{a / 1e3:.0f}k"
-    else:
-        body = f"{a:.0f}"
-    return f"{sign}{sym}{body}" if sym else f"{sign}{body}{(' ' + currency) if currency else ''}"
+    body = i18n.page_units(abs(v))
+    sym = i18n.PAGE_SYMBOLS.get(currency)
+    return sign + (i18n.page_amount(body, sym) if sym else body + (f" {currency}" if currency else ""))
 
 
-def _pct(v: float | None) -> str:
+def _pct(v: float | None, digits: int = 0) -> str:
+    if v is None:
+        return formats()["na"]
     # Half up, like the page's JS (Math.round), so text and numbers agree.
-    return "n/a" if v is None else f"{math.floor(v * 100 + 0.5)}%"
+    return i18n.percent(marks(f"{v * 100:.{digits}f}") if digits else str(math.floor(v * 100 + 0.5)))
 
 
-def _join(names: list[str]) -> str:
-    names = list(names)
-    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+def _num(v: float) -> str:
+    return marks(f"{v:.2f}")
+
+
+def _join(names) -> str:
+    return i18n.join(list(names))
+
+
+# --------------------------------------------- sentences the tools write
+
+def say(text: str, labels: dict) -> str:
+    """A tool's or an export's own sentence for the page: its models and
+    channels by their labels, and in another language the sentence itself
+    when the catalogue has it (``known_text``). One it doesn't have (an
+    engine's own prose) stays in English and says so."""
+    shown = minus_signs(relabel(text, labels))
+    if i18n.active() == i18n.DEFAULT or not text:
+        return shown
+    names = {**labels.get("channels", {}), **labels.get("models", {})}
+    if shown in names.values():         # a model's name alone, as a reason
+        return shown
+    said = known(text, {**{v: v for v in names.values()}, **names})
+    if said is not None:
+        return said
+    # English prose keeps English names: "Paid search", not "Recherche payante".
+    english = {kind: {k: i18n.in_english(v) for k, v in named.items()} for kind, named in labels.items()
+               if kind in ("models", "channels")}
+    return t("dash.own_words", text=minus_signs(relabel(text, {**labels, **english})))
+
+
+def word(text: str) -> str:
+    """One word or name a tool gives ("revenue", "Healthy")."""
+    said = known(text or "")
+    return text if said is None else said
 
 
 # ------------------------------------------------------------------ payload
@@ -190,17 +218,17 @@ def band_label(r: MMMResults) -> str | None:
     if not r.n_draws:
         return None
     if r.model_selection:
-        return f"range across {r.n_draws} models (model-selection spread, not a posterior)"
-    return f"{r.ci_level:.0%} credible interval"
+        return t("dash.band_models", n=r.n_draws)
+    return t("dash.band_interval", level=_pct(r.ci_level))
 
 
 def gain_text(o: dict) -> str | None:
     """'a gain in 88% of posterior draws' or 'a gain in 12 of 15 models'."""
     if "models_with_gain" in o:
         k = o["models_with_gain"]
-        return f"a gain in {k['count']} of {k['of']} models"
+        return t("dash.gain_models", count=k["count"], of=k["of"])
     if "probability_change_positive" in o:
-        return f"a gain in {_pct(o['probability_change_positive'])} of posterior draws"
+        return t("dash.gain_draws", share=_pct(o["probability_change_positive"]))
     return None
 
 
@@ -231,17 +259,38 @@ def rhat_line(h: dict | None) -> str | None:
     (Robyn, ARIMA). An undefined R-hat is the Convergence check failing."""
     h = h or {}
     if h.get("r_hat_undefined"):
-        n = len(h["r_hat_undefined"])
-        return (f"undefined for {n} parameter element{'s' if n != 1 else ''}, so the "
-                "Convergence check fails")
+        return t("dash.rhat_undefined", n=len(h["r_hat_undefined"]))
     if h.get("max_r_hat") is None:
         return None
-    where = f" ({h['max_r_hat_parameter']})" if h.get("max_r_hat_parameter") else ""
-    return (f"{rhat_text(h['max_r_hat'])}{where}. Converged at {RHAT_PASS} or below; "
-            f"up to {RHAT_REVIEW} needs a closer look; above {RHAT_REVIEW} fails")
+    return t("dash.rhat", value=marks(rhat_text(h["max_r_hat"])), named=bool(h.get("max_r_hat_parameter")),
+             parameter=h.get("max_r_hat_parameter"), ok=marks(str(RHAT_PASS)), review=marks(str(RHAT_REVIEW)))
 
 
-def model_payload(r: MMMResults, health: dict | None = None, channel_limits: dict | None = None) -> dict:
+def model_payload(r: MMMResults, health: dict | None = None, channel_limits: dict | None = None,
+                  made: "Made | None" = None, key: tuple = ()) -> dict:
+    """One model's section: its numbers, computed once for every language
+    (``made``), and the two lines this module writes beside them."""
+    numbers = (made or Made()).once(("model", *key), lambda: _model_numbers(r, health, channel_limits))
+    return {**numbers, "standard": {"rhat_line": rhat_line(r.health), "status": model_status(r)},
+            "band": band_label(r)}
+
+
+class Made:
+    """The tools' answers behind one page. They are the same in every
+    language, and slow (most of a build is the optimiser), so each is
+    computed once, in English, whatever language is being written."""
+
+    def __init__(self):
+        self._kept: dict[tuple, object] = {}
+
+    def once(self, key: tuple, compute):
+        if key not in self._kept:
+            with i18n.use(i18n.DEFAULT, i18n.currency()):
+                self._kept[key] = compute()
+        return self._kept[key]
+
+
+def _model_numbers(r: MMMResults, health: dict | None, channel_limits: dict | None) -> dict:
     objectives = OBJECTIVES if r.n_draws else ("mean",)
     graded = ({GRADE_LIMIT: {obj: r.optimize_budget(objective=obj, channel_limits=channel_limits)
                              for obj in objectives}}
@@ -252,7 +301,6 @@ def model_payload(r: MMMResults, health: dict | None = None, channel_limits: dic
         "contribution": r.channel_contribution(),
         # The tools' own health, unchanged; the shared standard's wording beside it.
         "health": health or r.model_health(),
-        "standard": {"rhat_line": rhat_line(r.health), "status": model_status(r)},
         # Per limit, the mean plan and (with draws) the cautious one, which
         # maximises the 10th percentile of total outcome across draws; the
         # grade limits first, when there are grades.
@@ -261,7 +309,6 @@ def model_payload(r: MMMResults, health: dict | None = None, channel_limits: dic
                                                               objective=obj)
                                         for obj in objectives}
                          for p in OPTIMIZER_LIMITS}},
-        "band": band_label(r),
         "curves": curve_bands(r),
         "scenario": scenario_inputs(r),
         **({"creatives": r.creative_effectiveness()} if r.creatives else {}),
@@ -290,18 +337,19 @@ def default_limit(optimizer: dict) -> str:
     return key if key in optimizer else NO_LIMIT
 
 
-def evidence_payload(ms: ModelSet, labels: dict) -> dict | None:
+def evidence_payload(ms: ModelSet, labels: dict, made: Made | None = None) -> dict | None:
     """The "Other evidence" tab: each benchmark's holdout forecast against
     every MMM's holdout predictions, and each MTA cross-check. Never part of
     the comparison's verdicts."""
     if not ms.evidence:
         return None
+    made = made or Made()
     out: dict = {"benchmarks": [], "mta": []}
     for name, b in ms.benchmarks.items():
         models = {}
         for m, r in ms.models.items():
-            a = media_adds(m, r, b)
-            models[m] = {**a, **{k: relabel(a[k], labels) for k in
+            a = made.once(("media", name, m), lambda: media_adds(m, r, b))
+            models[m] = {**a, **{k: say(a[k], labels) for k in
                                  ("text", "weeks_compared", "holdout_caveat") if k in a},
                          "predictions": list(r.holdout_predictions)}
         ok = [m for m, a in models.items() if a.get("verdict") == "better"]
@@ -310,34 +358,28 @@ def evidence_payload(ms: ModelSet, labels: dict) -> dict | None:
         # better: it stays in the sentence, and "every" and "both" are said
         # only when every model on the page was compared.
         apart = [m for m, a in models.items() if not a.get("comparable")]
-        lab = [labels["models"].get(m, m) for m in ok]
+        def named(keys):
+            return [labels["models"].get(m, m) for m in keys]
         if ok and not weak:
-            who = (f"{lab[0]} predicts" if len(ok) == 1
-                   else f"{_join(lab)} predict" if apart
-                   else "Every model predicts" if len(ok) > 2 else "Both models predict")
-            line = (who + " the held-out weeks better than a forecast using the same controls "
-                          "but no media: " + ", ".join(
-                              f"{labels['models'].get(m, m)} {_pct(models[m]['mape_improvement'])}"
-                              for m in ok) + " lower MAPE.")
+            who = "one" if len(ok) == 1 else "some" if apart else "all" if len(ok) > 2 else "both"
+            gains = seq(*(t("dash.bench_gain", model=lab, gain=_pct(models[m]["mape_improvement"]))
+                          for m, lab in zip(ok, named(ok))), sep=formats()["list"]["comma"])
+            line = t("dash.bench_better", who=who, models=_join(named(ok)), gains=gains)
         elif weak:
-            line = (f"{_join([labels['models'].get(m, m) for m in weak])} "
-                    f"{'does' if len(weak) == 1 else 'do'} not beat a forecast using the same "
-                    "controls but no media: treat their channel results with caution.")
+            line = t("dash.bench_weak", models=_join(named(weak)), n=len(weak))
         else:
             line = ""
         if apart:
             # The reasons differ by model (other weeks, other data, no
             # holdout error exported) and each model's row gives its own.
-            names = _join([labels["models"].get(m, m) for m in apart])
-            rows = "its row says" if len(apart) == 1 else "their rows say"
-            line = (f"{line} {names} couldn't be compared with it ({rows} why)." if line else
-                    f"{names} couldn't be compared with the benchmark ({rows} why).")
-        out["benchmarks"].append({"name": name, **b.summary(), "forecast": list(b.forecast),
-                                  "models": models, "takeaway": line})
+            line = seq(line, t("dash.bench_apart_too" if line else "dash.bench_apart",
+                               models=_join(named(apart)), n=len(apart)))
+        out["benchmarks"].append({"name": name, **made.once(("bench", name), b.summary),
+                                  "forecast": list(b.forecast), "models": models, "takeaway": line})
     for name, e in ms.mta.items():
-        x = mta_crosscheck(e, ms.models, name=name)
-        x["summary_label"] = relabel(x["summary"], labels)
-        x["warnings_label"] = [relabel(w, labels) for w in x["warnings"]]
+        x = dict(made.once(("mta", name), lambda: mta_crosscheck(e, ms.models, name=name)))
+        x["summary_label"] = say(x["summary"], labels)
+        x["warnings_label"] = [say(w, labels) for w in x["warnings"]]
         out["mta"].append({"name": name, **e.describe(), "crosscheck": x,
                            "thresholds": {"more": MTA_MORE, "less": MTA_LESS}})
     return out
@@ -354,10 +396,9 @@ def failed_model(name: str, r: MMMResults, shown: str) -> dict:
     a result. Matches the report's A17."""
     checks = [{"name": c["name"], "status": c["status"], "message": c.get("message", "")}
               for c in apply_standard(r.health).get("checks", []) if c.get("status") == "FAIL"]
-    names = _join([c["name"].lower() for c in checks]) or "the shared health standard"
-    return {"model": name, "label": shown, "checks": checks,
-            "notice": f"{shown} fails {names}, so none of its results are on this page. "
-                      "Its checks are under Model health."}
+    from .report.rules import low_check
+    names = _join([low_check(c["name"]) for c in checks]) or t("dash.shared_standard")
+    return {"model": name, "label": shown, "checks": checks, "notice": t("dash.failed", model=shown, checks=names)}
 
 
 def _generator() -> str:
@@ -372,13 +413,13 @@ def _run_notes(run: dict, channel_labels: dict) -> list[str]:
     return run_notes(run, channel_labels)
 
 
-def _region_label(region_labels: dict | None, geo: str) -> str:
+def _region_label(region_labels: dict | None, geo: str, inputs: "Run | None" = None) -> str:
     from .report.data import region_label   # imported here, as load_run does
-    return region_label(region_labels, geo)
+    return i18n.written(region_label(region_labels, geo), inputs.translations if inputs else None)
 
 
 def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None" = None,
-                  source: tuple[Path, dict] | None = None) -> dict:
+                  source: tuple[Path, dict] | None = None, made: Made | None = None) -> dict:
     """The page's data. Models failing the shared health standard are taken
     out first, so no card, chart, comparison, optimiser or planner uses them;
     they are listed with their failing checks. With none left, the page is
@@ -386,7 +427,15 @@ def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None"
     ``inputs``: a run file's grades, registry and readout checks;
     ``source``: without a run file, the models folder and the models'
     export folders (``source_folders``), whose grades set the optimiser's
-    default limits, as the server reads and checks them."""
+    default limits, as the server reads and checks them.
+
+    The sentences are in the active language (``i18n.use``); ``made`` keeps
+    the numbers between calls, so a second language costs only its words."""
+    made = made or Made()
+    # The run's own names are written again in the active language; a
+    # caller's own labels stay.
+    if inputs and inputs.engines and labels and labels == inputs.labels:
+        labels = model_names(inputs.engines)
     shown = {m: (labels or {}).get(m) or label(m) for m in ms.names}
     failed = [failed_model(m, r, shown[m]) for m, r in ms.models.items() if model_status(r) == "FAIL"]
     out = {f["model"] for f in failed}
@@ -397,13 +446,12 @@ def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None"
                 "labels": {"models": shown, "channels": {}}, "failed_models": failed}
     if out:
         ms = ModelSet({m: r for m, r in ms.models.items() if m not in out}, ms.evidence)
-    payload = _build_payload(ms, {m: shown[m] for m in ms.names}, inputs, source)
+    payload = _build_payload(ms, {m: shown[m] for m in ms.names}, inputs, source, made)
     payload["failed_models"] = failed
     return payload
 
 
 EXCLUDED = re.compile(r"^experiment (\S+) \(revision \d+\) is excluded from calibration: (.*)$", re.S)
-KIND_TEXT = {"in_model": "in-model", "prior": "as a prior", "objective": "in model selection"}
 
 
 def _cal_kind(r: MMMResults, t: dict) -> str:
@@ -414,7 +462,6 @@ def _cal_kind(r: MMMResults, t: dict) -> str:
     return "objective" if r.calibration_kind == "objective" else "prior"
 
 
-SET_ASIDE = "Set aside in the registry before calibration."
 # Every other reason a fit left a test out, from the notes its export keeps
 # (registry.matching and calibration_for), in the page's words: the notes are
 # the analyst's. The first match wins.
@@ -423,29 +470,28 @@ NOTE_OF = re.compile(r"^experiment ([a-z0-9][a-z0-9_-]*)(?: \(revision \d+\))?(?
 # is used. A later note may still refuse the same test.
 NOT_A_REFUSAL = re.compile(r"has no analysed (?:lift|interaction) yet|is used, but|used as registered|"
                            r"its lift row sits at|calibration as conservative|may look more precise")
+# Words in the note -> the catalogue's ``dash.refused.<name>``.
 REFUSALS = (
-    ("two analysis methods disagree", "Its two analysis methods disagree."),
-    ("only one analysis method ran", "Only one analysis method ran, and calibration needs two that agree."),
-    ("placebo readout", "Its placebo check failed or wasn't complete."),
-    ("synthetic control", "Its synthetic control failed its own checks."),
-    ("gives no spend for", "Its record leaves out part of the spend it changed."),
+    ("two analysis methods disagree", "methods_disagree"),
+    ("only one analysis method ran", "one_method"),
+    ("placebo readout", "placebo"),
+    ("synthetic control", "synthetic_control"),
+    ("gives no spend for", "spend_missing"),
     # True of a planned test too: exports from before 0.12 word one this way.
-    ("outside the data period", "Its weeks aren't all in the period the model was fitted on."),
-    ("geos the model doesn't have", "Its regions aren't all in the model."),
-    ("interaction", "It tested two channels together, which this model can't use."),
-    ("and this model is in", "It is measured in another currency than the model."),
-    ("and this model explains", "It measured something other than what the model explains."),
-    ("own data_source", "It comes from another kind of data than the model."),
-    ("is a go-dark, so it isn't read", "It switched the channel off, which this model can only use through "
-                                       "another calibration method."),
-    ("national weekly spend before the test", "The channel's national spend before the test isn't known."),
-    ("measured / predicted is positive", "Its result and the model's own prediction of it don't agree on "
-                                         "direction often enough."),
+    ("outside the data period", "outside_period"),
+    ("geos the model doesn't have", "other_regions"),
+    ("interaction", "two_channels"),
+    ("and this model is in", "other_currency"),
+    ("and this model explains", "other_outcome"),
+    ("own data_source", "other_data"),
+    ("is a go-dark, so it isn't read", "go_dark"),
+    ("national weekly spend before the test", "national_spend"),
+    ("measured / predicted is positive", "direction"),
 )
 
 
 def _refusal(rest: str) -> str:
-    return next((say for key, say in REFUSALS if key in rest), "This model couldn't use it for calibration.")
+    return t("dash.refused." + next((name for key, name in REFUSALS if key in rest), "other"))
 
 
 def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
@@ -478,13 +524,13 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
     # A config can supply a test's rows itself, whatever the registry says of
     # it: it calibrated the model, so it is never also listed as set aside.
     for ts in r.calibration.values():
-        used_ids |= {t.get("experiment") for t in (ts if isinstance(ts, list) else [ts]) if isinstance(t, dict)}
+        used_ids |= {x.get("experiment") for x in (ts if isinstance(ts, list) else [ts]) if isinstance(x, dict)}
     told = set()
     for note in ce.get("notes") or []:
         m = EXCLUDED.match(note)
         if m:
             test = m.group(1)
-            reason = (why or {}).get(test) or SET_ASIDE
+            reason = (why or {}).get(test) or t("dash.set_aside")
         else:
             # v0.12: a test left out for any other reason was dropped here,
             # and its channel read "not calibrated". ``why`` isn't used: the
@@ -506,27 +552,26 @@ def calibration_payload(r: MMMResults, exp_channel: dict, labels: dict,
         tests = r.calibration.get(c)
         tests = tests if isinstance(tests, list) else [tests] if tests else []
         if tests:
-            kinds = sorted({_cal_kind(r, t) for t in tests})
-            ids = [t.get("experiment") or (f"the lift test of {t['start_date']} to {t['end_date']}"
-                                           if t.get("start_date") and t.get("end_date") else "a lift test")
-                   for t in tests]
+            kinds = sorted({_cal_kind(r, x) for x in tests})
+            ids = [x.get("experiment") or (t("dash.cal.dated_test", start=x["start_date"], end=x["end_date"])
+                                           if x.get("start_date") and x.get("end_date") else t("dash.cal.a_test"))
+                   for x in tests]
             out[c] = {"status": "calibrated", "tests": ids, "kinds": kinds,
-                      "text": f"calibrated by {_join(ids)}, " + " and ".join(KIND_TEXT[k] for k in kinds),
-                      "note": r._calibration_for(c)["note"]}
+                      "text": t("dash.cal.by", tests=_join(ids),
+                                kinds=_join(t(f"dash.cal.{k}") for k in kinds)),
+                      "note": say(r._calibration_for(c)["note"], labels)}
         elif r.calibration_unknown:
             # A re-export that couldn't carry the fit's calibration record:
             # it may be calibrated, so it never reads "not calibrated" (v0.12).
-            out[c] = {"status": "calibration unknown",
-                      "text": "calibration unknown: the record wasn't carried over when the model "
-                              "was re-exported, so it's graded as if calibrated"}
+            out[c] = {"status": "calibration unknown", "text": t("dash.cal.unknown")}
         elif c in refused:
-            out[c] = {"status": "refused", "text": "refused: no usable test", "refused": refused[c]}
+            out[c] = {"status": "refused", "text": t("dash.cal.refused"), "refused": refused[c]}
         elif off:
-            out[c] = {"status": "calibration off", "text": "not calibrated (calibration off for this fit)"}
+            out[c] = {"status": "calibration off", "text": t("dash.cal.off")}
         elif r.calibration_recorded or ce:
-            out[c] = {"status": "not calibrated", "text": "not calibrated"}
+            out[c] = {"status": "not calibrated", "text": t("dash.cal.none")}
         else:
-            out[c] = {"status": "not recorded", "text": "not recorded"}
+            out[c] = {"status": "not recorded", "text": t("dash.cal.not_recorded")}
         if c in refused and "refused" not in out[c]:
             out[c]["refused"] = refused[c]
     return {"channels": out, "set_aside": set_aside,
@@ -555,17 +600,24 @@ def grades_payload(grades: dict | None, channels: list[str], labels: dict | None
         g = head.get(c)
         if g:
             raise_ = (g.get("raise_grade") or {}).get("action")
-            main = [REASON_WORDS.get(s, s) for s in sorted({s for v in (g.get("set_by") or {}).values() for s in v})]
-            also = [REASON_WORDS.get(s, s) for s in also_limited_by(g)]
+
+            def reasons(found):
+                english = i18n.active() == i18n.DEFAULT
+                return seq(*(REASON_WORDS.get(s, s) if english else say(REASON_WORDS.get(s, s), labels)
+                             for s in found), sep=formats()["clause_break"])
+            main = reasons(sorted({s for v in (g.get("set_by") or {}).values() for s in v}))
+            also = reasons(also_limited_by(g))
             out[c] = {"roi": g.get("roi_grade"), "curve": g.get("curve_grade"), "raise": raise_,
-                      "roi_text": f"grade {g.get('roi_grade')}", "curve_text": f"grade {g.get('curve_grade')}",
+                      "roi_text": t("dash.grade", grade=g.get("roi_grade")),
+                      "curve_text": t("dash.grade", grade=g.get("curve_grade")),
                       "raise_text": raise_text(g["raise_grade"], labels) if raise_ else None,
-                      "set_by_text": f"{SET_BY_LABEL}: {'; '.join(main)}" if main else None,
-                      "also_text": f"{ALSO_LABEL}: {'; '.join(also)}" if also else None,
+                      "set_by_text": t("dash.set_by", reasons=main) if main else None,
+                      "also_text": t("dash.also_limited", reasons=also) if also else None,
                       **four_answers_payload(g, grades, labels, engine, c)}
         else:
+            none = t("grade.not_graded")
             out[c] = {"roi": None, "curve": None, "raise": None,
-                      "roi_text": "not graded", "curve_text": "not graded", "raise_text": None,
+                      "roi_text": none, "curve_text": none, "raise_text": None,
                       "set_by_text": None, "also_text": None, "questions": None}
     return {"graded": bool(head), "channels": out, "standing": STANDING_LINE}
 
@@ -573,8 +625,8 @@ def grades_payload(grades: dict | None, channels: list[str], labels: dict | None
 def raise_text(r: dict, labels: dict) -> str:
     """"to raise it: …", grades' steps relabelled (channel names as the page
     shows them), with no closing full stop: the page adds its own."""
-    text = minus_signs(relabel(action_text(r), labels)).rstrip(".")
-    return f"to raise it: {text[:1].lower()}{text[1:]}"
+    text = say(action_text(r), labels).rstrip(formats()["stop"])
+    return t("dash.raise", action=text[:1].lower() + text[1:])
 
 
 def four_answers_payload(h: dict, grades: dict, labels: dict, engine: dict, channel: str) -> dict:
@@ -597,14 +649,14 @@ def four_answers_payload(h: dict, grades: dict, labels: dict, engine: dict, chan
                          limits_from=(grades.get("buying_limits") or {}).get("from", "default"))
 
     def rl(text):
-        return minus_signs(relabel(text or "", labels))
+        return say(text or "", labels)
     rows = []
     for q, r in zip(QUESTIONS, block["rows"]):
         a = qs[q]
-        rows.append({"q": q, "question": a["question"], "answer": a["answer"], "letter": a["letter"],
+        rows.append({"q": q, "question": word(a["question"]), "answer": word(a["answer"]), "letter": a["letter"],
                      "reason": rl(a["reason"]), "found": rl(a["found"]), "evidence": rl(a["evidence"]),
                      "fix": NOTHING if r["fix"] == NOTHING else rl(a["fix"])})
-    return {"questions": rows, "grade_words": h.get("grade_words"),
+    return {"questions": rows, "grade_words": word(h.get("grade_words")),
             "steps": [list(s) for s in block["steps"]], "buying_text": block["buying"]}
 
 
@@ -614,6 +666,7 @@ def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
     was calibrated with the test."""
     from .export_common import calibration_tests
     from .report.appendix import register_entries
+    from .report.appendix import design_name
 
     rows = []
     for e in register_entries(inputs.experiments, inputs.readout_checks, inputs.grades):
@@ -623,28 +676,19 @@ def register_payload(inputs: "Run", ms: ModelSet, labels: dict) -> dict:
               if any(u.get("id") == rec["id"]
                      for u in calibration_tests(r.calibration_experiments).get("used") or [])]
         rows.append({"id": rec["id"], "channel": rec.get("channel"),
-                     "test": f"{inputs.channel_labels.get(rec.get('channel')) or labels['channels'].get(rec.get('channel')) or label(rec.get('channel') or '')} "
-                             f"{(rec.get('design_type') or '').replace('_', ' ')}",
-                     "regions": ", ".join(inputs.region_labels.get(g) or label(g)
-                                          for g in (rec.get("geos") or {}).get("treatment", [])),
+                     "test": t("label.test", names=inputs.channel_label(rec.get("channel") or ""),
+                               type=design_name(rec.get("design_type") or "")),
+                     "regions": seq(*(i18n.written(inputs.region_labels.get(g) or label(g), inputs.translations)
+                                      for g in (rec.get("geos") or {}).get("treatment", [])),
+                                    sep=formats()["list"]["comma"]),
                      "start": rec.get("start_date"), "weeks": rec.get("weeks"),
                      "lift": lift.get("estimate"), "lift_ci": lift.get("ci"), "currency": rec.get("currency"),
                      "lift_pct": e["lift_pct"], "lift_pct_range": e["lift_pct_range"],
                      "status": e["status"], "why": e["why"],
                      "calibrated": [labels["models"].get(m, m) for m in by]})
-    from .report.fmt import count_word
-    used = sum(r["status"] == "used" for r in rows)
-    aside = sum(r["status"] == "set aside" for r in rows)
-    n = len(rows)
-    if any(r["status"] == "not graded" for r in rows):
-        head = (f"{count_word(n).capitalize()} test{'s' if n != 1 else ''} registered: {count_word(aside)} "
-                "set aside, and none used as evidence yet because the channels aren't graded.")
-    else:
-        unused = sum(r["status"] == "not used" for r in rows)
-        head = (f"{count_word(n).capitalize()} test{'s' if n != 1 else ''} registered: "
-                f"{count_word(used)} used as evidence"
-                + (f", {count_word(aside)} set aside and {count_word(unused)} not used." if unused
-                   else f" and {count_word(aside)} set aside."))
+    used, aside, unused = (sum(r["status"] == s for r in rows) for s in ("used", "set aside", "not used"))
+    head = (t("dash.register_ungraded", n=len(rows), aside=aside) if any(r["status"] == "not graded" for r in rows)
+            else t("dash.register", n=len(rows), used=used, aside=aside, unused=unused))
     return {"rows": rows, "headline": head}
 
 
@@ -661,17 +705,14 @@ def left_out_weeks(r) -> set[tuple[str, str]] | None:
     return None
 
 
-_COUNT = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine"}
-
-
 def not_compared_text(split: dict[str, list[str]], labels: dict, models: dict | None = None,
-                      region_labels: dict | None = None, has_notes: bool = False) -> str:
+                      region_labels: dict | None = None, has_notes: bool = False,
+                      inputs: "Run | None" = None) -> str:
     """Why a page shows its models side by side but has no comparison, for a
     client: what differs between the fits, never file names. The weeks a fit
     left out are named when every model records them and one group of fits
     left out more than the rest; otherwise the text says only that the data
     differed (the files' columns aren't recorded in an export)."""
-    see = "; see the data note" if has_notes else ""
     weeks = {m: left_out_weeks(r) for m, r in (models or {}).items()}
     groups = list(split.values())
     if len(groups) == 2 and weeks and all(w is not None for w in weeks.values()):
@@ -681,28 +722,23 @@ def not_compared_text(split: dict[str, list[str]], labels: dict, models: dict | 
             for more, less, who in ((a, b, groups[0]), (b, a, groups[1])):
                 extra = more - less
                 if less < more:
-                    n = len(extra)
-                    places = _join(sorted({_region_label(region_labels, g) for g, _ in extra}))
-                    return (f"{_join([labels.get(m, m) for m in who])} "
-                            f"{'was' if len(who) == 1 else 'were'} fitted with "
-                            f"{_COUNT.get(n, str(n))} more week{'s' if n > 1 else ''} left out "
-                            f"({places}{see}), so {'its' if len(who) == 1 else 'their'} results "
-                            "aren't compared line by line with the other models.")
-    return ("The models were fitted on different data, so their results aren't compared line by line"
-            + (". The data note above says what differs" if has_notes else "")
-            + ". Each model's own numbers stand.")
+                    places = _join(sorted({_region_label(region_labels, g, inputs) for g, _ in extra}))
+                    return t("dash.weeks_apart", models=_join(labels.get(m, m) for m in who), n=len(who),
+                             weeks=len(extra), places=places, notes=bool(has_notes))
+    return t("dash.data_apart", notes=bool(has_notes))
 
 
-def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None,
-                   source: tuple[Path, dict] | None = None) -> dict:
-    limits = page_limits(inputs, ms, source)
-    per_model = {name: model_payload(r, ms.model_health(name), limits)
+def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None", source: tuple[Path, dict] | None,
+                   made: Made) -> dict:
+    limits = made.once(("limits",), lambda: page_limits(inputs, ms, source))
+    per_model = {name: model_payload(r, ms.model_health(name), limits, made, (None, name))
                  for name, r in ms.models.items()}
     # Fits on different data files (business D's Meridian on its own
     # region-masked file) are shown side by side but never compared: no
     # Compare tab, and the overview says why.
     split = data_files(ms.models) if len(ms.names) > 1 else None
-    comparison = (compare_models(ms.models, evidence=ms.evidence, channel_limits=limits)
+    comparison = (made.once(("compare",), lambda: compare_models(ms.models, evidence=ms.evidence,
+                                                                 channel_limits=limits))
                   if len(ms.names) > 1 and not split else None)
     payload = {
         "generator": _generator(),
@@ -714,28 +750,27 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
     }
     payload["default_optimizer_limit"] = default_limit(per_model[ms.default]["optimizer"])
     channels = sorted({c for r in ms.models.values() for c in r.channels})
-    names = inputs.channel_labels if inputs else {}
     payload["labels"] = {"models": dict(model_labels),
-                         "channels": {c: names.get(c) or label(c) for c in channels}}
+                         "channels": {c: inputs.channel_label(c) if inputs else label(c) for c in channels}}
     payload["not_compared"] = (not_compared_text(split, payload["labels"]["models"], ms.models,
                                                  inputs.region_labels if inputs else None,
-                                                 bool(inputs and inputs.notes))
+                                                 bool(inputs and inputs.notes), inputs)
                                if split else None)
-    payload["synthetic"] = inputs.synthetic if inputs else None
-    payload["data_notes"] = (_run_notes({"notes": inputs.notes}, payload["labels"]["channels"])
-                             if inputs else [])
+    payload["synthetic"] = ({**inputs.synthetic, "text": t("dash.synthetic")}
+                            if inputs and inputs.synthetic else None)
+    payload["data_notes"] = (_run_notes({"notes": inputs.notes, "translations": inputs.translations},
+                                        payload["labels"]["channels"]) if inputs else [])
     add_health_text(per_model, payload["labels"])
-    payload["evidence"] = evidence_payload(ms, payload["labels"])
+    payload["evidence"] = evidence_payload(ms, payload["labels"], made)
     if comparison:
         # The intro names the models on this page, by the page's labels. It
         # goes in its own field: payload["compare"] stays the tool's output.
         ml = payload["labels"]["models"]
         bm = comparison["basis_models"]
-        payload["compare_basis"] = basis_text([ml.get(m, m) for m in bm["direct"]],
-                                              [ml.get(m, m) for m in bm["with_synergy"]])
-        payload["compare_summary"] = relabel(comparison["summary"], payload["labels"])
-        payload["compare_warnings"] = [relabel(w, payload["labels"])
-                                       for w in comparison["warnings"]]
+        payload["compare_basis"] = say(basis_text([ml.get(m, m) for m in bm["direct"]],
+                                                  [ml.get(m, m) for m in bm["with_synergy"]]), payload["labels"])
+        payload["compare_summary"] = say(comparison["summary"], payload["labels"])
+        payload["compare_warnings"] = [say(w, payload["labels"]) for w in comparison["warnings"]]
     payload["takeaways"] = takeaways(ms, payload)
     payload["limit_notes"] = limit_notes(per_model, payload["labels"])
     exps = list(inputs.experiments) if inputs else []
@@ -753,20 +788,23 @@ def _build_payload(ms: ModelSet, model_labels: dict, inputs: "Run | None" = None
     if geos:
         payload["geos"] = geos
         # The Geo picker's names: the run file's region names, as in the report.
-        payload["geo_labels"] = {g: _region_label(inputs.region_labels if inputs else None, g)
+        payload["geo_labels"] = {g: _region_label(inputs.region_labels if inputs else None, g, inputs)
                                  for g in geos}
-        payload["geo_payloads"] = {g: geo_payload(ms, g, payload["labels"], limits) for g in geos}
+        payload["geo_payloads"] = {g: geo_payload(ms, g, payload["labels"], limits, made) for g in geos}
     return payload
 
 
-def geo_payload(ms: ModelSet, geo: str, labels: dict, channel_limits: dict | None = None) -> dict:
+def geo_payload(ms: ModelSet, geo: str, labels: dict, channel_limits: dict | None = None,
+                made: Made | None = None) -> dict:
     """The per-model sections and takeaways for one geo, for the page's geo
     selector: each geo-level model's own curves, spend and synergy there.
     Models without that geo are left out; the comparison stays national.
     ``channel_limits``: the grade limits, as on the national page."""
-    sub = ModelSet({m: r.for_geo(geo) for m, r in ms.models.items() if geo in r.geos})
+    made = made or Made()
+    sub = made.once(("geo", geo), lambda: ModelSet({m: r.for_geo(geo) for m, r in ms.models.items()
+                                                    if geo in r.geos}))
     out = {"models": list(sub.models), "labels": labels, "compare": None,
-           "per_model": {m: model_payload(r, ms.model_health(m), channel_limits)
+           "per_model": {m: model_payload(r, ms.model_health(m), channel_limits, made, (geo, m))
                          for m, r in sub.models.items()}}
     add_health_text(out["per_model"], labels)
     out["takeaways"] = takeaways(sub, out)
@@ -777,7 +815,7 @@ def geo_payload(ms: ModelSet, geo: str, labels: dict, channel_limits: dict | Non
 def limit_notes(per_model: dict, labels: dict) -> dict:
     """Each plan's limit note with the page's channel names, by model,
     limit tab and objective; the plans stay as the tools give them."""
-    return {m: {lim: {obj: minus_signs(relabel(plan["optimizer"]["limit_note"], labels))
+    return {m: {lim: {obj: say(plan["optimizer"]["limit_note"], labels)
                       for obj, plan in by_obj.items() if (plan.get("optimizer") or {}).get("limit_note")}
                 for lim, by_obj in pm["optimizer"].items()}
             for m, pm in per_model.items()}
@@ -787,16 +825,13 @@ def add_health_text(per_model: dict, labels: dict) -> None:
     """The health tab's sentences with channel and model names as labels
     (the run file's, else ``label``): warnings, check messages and notes,
     beside the tools' own health block, which stays as the tools give it."""
-    def say(text: str) -> str:
-        return minus_signs(relabel(text, labels))
-
     for pm in per_model.values():
         h = pm["health"]
         pm["health_text"] = {
-            "warnings": [say(w) for w in h.get("warnings") or []],
-            "checks": [say(c.get("message") or "") for c in h.get("checks") or []],
-            "notes": [say(n) for n in ([h["notes"]] if isinstance(h.get("notes"), str)
-                                       else h.get("notes") or [])],
+            "warnings": [say(w, labels) for w in h.get("warnings") or []],
+            "checks": [say(c.get("message") or "", labels) for c in h.get("checks") or []],
+            "notes": [say(n, labels) for n in ([h["notes"]] if isinstance(h.get("notes"), str)
+                                               else h.get("notes") or [])],
         }
 
 
@@ -813,7 +848,7 @@ def minus_signs(text: str) -> str:
 
 def relabel(text: str, labels: dict) -> str:
     """compare_models' summary with model and channel names as labels."""
-    names = {**labels["channels"], **labels["models"]}
+    names = {**labels.get("channels", {}), **labels.get("models", {})}
     if not names:
         return text
     pattern = re.compile(r"(?<![\w-])(" + "|".join(
@@ -823,9 +858,12 @@ def relabel(text: str, labels: dict) -> str:
 
 # ---------------------------------------------------------------- takeaways
 
-def _they(clause: str) -> str:
-    """A shared agreement clause after the sentence has named the models."""
-    return "they " + clause[len("the models "):] if clause.startswith("the models ") else clause
+def _clause(verdict: str, names: str, n: int, who: str | None = None, first: bool = False) -> str:
+    """The report's agreement clause; after the sentence has named the
+    models ("they diverge on TV"), its short form."""
+    if first or verdict in ("outlier", "inconclusive"):
+        return agreement_clause(verdict, names, n, who)
+    return t(f"dash.they.{verdict}", names=names, n=n)
 
 
 def takeaways(ms: ModelSet, payload: dict) -> dict:
@@ -839,31 +877,27 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
 
     def J(items) -> str:
         return _join([L(i) for i in items])
-    t: dict = {"overview": {}, "contribution": {}, "curves": {}, "optimizer": {},
-               "health": {}}
+    def listed(items) -> str:
+        return seq(*items, sep=formats()["clause_break"])
+    tk: dict = {"overview": {}, "contribution": {}, "curves": {}, "optimizer": {},
+                "health": {}}
 
     for m in names:
         s = pm[m]["summary"]
         cur = s["currency"]
-        line = (f"{L(m)}: {money(s['total_spend'], cur)} of media drove "
-                f"{money(s['total_incremental_outcome'], cur)} of incremental "
-                f"{s['outcome']}, {s['total_roi']:.2f} per unit of spend")
-        if s.get("total_roi_ci"):
-            lo, hi = s["total_roi_ci"]
-            line += (f" (range {lo:.2f} to {hi:.2f} across {ms.get(m).n_draws} models)"
-                     if ms.get(m).model_selection else
-                     f" ({s['ci_level']:.0%} interval {lo:.2f} to {hi:.2f})")
-        t["overview"][m] = line + "."
+        lo, hi = s.get("total_roi_ci") or (None, None)
+        given = "none" if lo is None else "models" if ms.get(m).model_selection else "interval"
+        tk["overview"][m] = t(
+            "dash.overview", model=L(m), spend=money(s["total_spend"], cur),
+            change=money(s["total_incremental_outcome"], cur), outcome=word(s["outcome"]), roi=_num(s["total_roi"]),
+            given=given, lo=lo is not None and _num(lo), hi=hi is not None and _num(hi),
+            level=_pct(s.get("ci_level")), n=ms.get(m).n_draws)
 
     tops = {m: max(pm[m]["roi"].values(), key=lambda x: x["roi"])["channel"] for m in names}
     if len(set(tops.values())) == 1:
-        top = next(iter(tops.values()))
-        roi = (f"{L(top)} has the highest ROI in "
-               + ("both models" if len(names) == 2 else "every model" if len(names) > 1
-                  else "the model"))
+        roi = [t("dash.top_same", name=L(next(iter(tops.values()))), n=len(names))]
     else:
-        roi = "The models disagree on the best channel: " + "; ".join(
-            f"{L(m)} says {L(c)}" for m, c in tops.items())
+        roi = [t("dash.top_apart", list=listed(t("dash.top_says", model=L(m), name=L(c)) for m, c in tops.items()))]
     cmp = payload["compare"]
     if cmp:
         # The report's cross-check wording (compare.agreement_clause): a
@@ -877,101 +911,81 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             elif v in by:
                 by[v].append(c["channel"])
         if by["disagree"]:
-            roi += "; " + _they(agreement_clause("disagree", J(by["disagree"]), len(by["disagree"])))
-        for who, chs in apart.items():
-            roi += "; " + agreement_clause("outlier", J(chs), len(chs), who)
+            roi.append(_clause("disagree", J(by["disagree"]), len(by["disagree"])))
+        roi += [_clause("outlier", J(chs), len(chs), who) for who, chs in apart.items()]
         if by["inconclusive"]:
-            roi += "; " + agreement_clause("inconclusive", J(by["inconclusive"]), len(by["inconclusive"]))
-    t["roi"] = roi + "."
+            roi.append(_clause("inconclusive", J(by["inconclusive"]), len(by["inconclusive"])))
+    tk["roi"] = sentence(*roi)
 
     below = {m: sorted(n for n, x in pm[m]["roi"].items()
                        if x["mroi"] is not None and x["mroi"] < 1) for m in names}
     # A channel with no marginal ROI hasn't been shown to pay back: it is
     # named, and "every channel" is said only when every one has a number.
     unknown = {m: sorted(n for n, x in pm[m]["roi"].items() if x["mroi"] is None) for m in names}
-    missing = "; ".join(f"{J(v)} in {L(m)}" for m, v in unknown.items() if v)
-    known = any(x["mroi"] is not None for m in names for x in pm[m]["roi"].values())
+    def where(by_model: dict) -> str:
+        return listed(t("dash.in_model", names=J(v), model=L(m)) for m, v in by_model.items() if v)
+    missing = where(unknown)
+    measured = any(x["mroi"] is not None for m in names for x in pm[m]["roi"].values())
     if any(below.values()):
-        parts = [f"{J(v)} in {L(m)}" for m, v in below.items() if v]
-        t["mroi"] = ("Marginal ROI below 1 means the next unit of spend returns less than "
-                     f"it costs: {'; '.join(parts)}.")
-    elif not known:
-        t["mroi"] = ("No model gives a marginal ROI, so whether the next unit of spend pays "
-                     "back isn't known.")
-    elif missing:
-        t["mroi"] = ("Where a marginal ROI was estimated, the next unit of spend still "
-                     "returns more than it costs.")
+        mroi = t("dash.mroi.below", list=where(below))
+    elif not measured:
+        mroi = t("dash.mroi.unknown")
     else:
-        t["mroi"] = "Every channel's next unit of spend still returns more than it costs."
-    if missing and known:
-        t["mroi"] += f" No marginal ROI for {missing}."
+        mroi = t("dash.mroi.where_estimated" if missing else "dash.mroi.all")
+    tk["mroi"] = seq(mroi, t("dash.mroi.missing", list=missing) if missing and measured else "")
 
     for m in names:
         c = pm[m]["contribution"]
         top = max(c["channels"], key=lambda x: x["incremental_outcome"])
-        line = ((f"In {L(m)}, baseline" if len(names) > 1 else "Baseline")
-                + f" is {_pct(c['baseline_share'])} of {c['outcome']}; "
-                f"{L(top['channel'])} is the largest media contributor at "
-                f"{_pct(top['share_of_total'])}")
-        if c["interactions"]:
-            syn = sum(i["share_of_total"] or 0 for i in c["interactions"])
-            line += f", and synergy adds {_pct(syn)}"
-        t["contribution"][m] = line + "."
+        tk["contribution"][m] = t(
+            "dash.contribution", named=len(names) > 1, model=L(m), share=_pct(c["baseline_share"]),
+            outcome=word(c["outcome"]), name=L(top["channel"]), top=_pct(top["share_of_total"]),
+            synergy=bool(c["interactions"]), extra=_pct(sum(i["share_of_total"] or 0 for i in c["interactions"])))
 
         rois = pm[m]["roi"]
         ratio = {n: x["mroi"] / x["roi"] for n, x in rois.items()
                  if x["mroi"] is not None and x["roi"]}
+        lines = []
         if ratio:
             sat = min(ratio, key=ratio.get)
-            t["curves"][m] = (f"In {L(m)}, {L(sat)} is closest to saturation: its next unit of "
-                              f"spend returns {rois[sat]['mroi']:.2f}, against "
-                              f"{rois[sat]['roi']:.2f} on average.")
+            lines.append(t("dash.saturation", model=L(m), name=L(sat), mroi=_num(rois[sat]["mroi"]),
+                           roi=_num(rois[sat]["roi"])))
         bent = [n for n, x in rois.items() if x.get("curve_shape")
                 and not x["curve_shape"]["concave"]]
         if bent:
-            t["curves"][m] = (t["curves"].get(m, "") + f" {J(bent)}'s curve "
-                              + ("is" if len(bent) == 1 else "are")
-                              + " S-shaped: returns on extra spend rise before they fall, "
-                              "so marginal ROI isn't lowest at the top.").strip()
+            lines.append(t("dash.s_shaped", names=J(bent), n=len(bent)))
+        if lines:
+            tk["curves"][m] = seq(*lines)
 
         cur = pm[m]["summary"]["currency"]
-        t["optimizer"][m] = {}
+        tk["optimizer"][m] = {}
         for key, plans in pm[m]["optimizer"].items():
             o = plans["mean"]
             moves = sorted(o["channels"], key=lambda x: x["scenario_spend"] - x["current_spend"])
             cut, add = moves[0], moves[-1]
             delta = cut["current_spend"] - cut["scenario_spend"]
-            line = (f"{limit_text(key)}, {L(m)} would move about "
-                    f"{money(delta, cur)} out of {L(cut['channel'])} and most into "
-                    f"{L(add['channel'])}, for an expected "
-                    f"{'gain' if o['total_change'] >= 0 else 'change'} of "
-                    f"{money(o['total_change'], cur)}")
-            g = gain_text(o)
-            line += f" ({g})." if g else "."
+            line = t("dash.optimizer", limit=key if key in (GRADE_LIMIT, NO_LIMIT) else "share",
+                     pct=key not in (GRADE_LIMIT, NO_LIMIT) and _pct(float(key)), model=L(m),
+                     moved=money(delta, cur), out_of=L(cut["channel"]), into=L(add["channel"]),
+                     gains=o["total_change"] >= 0, change=money(o["total_change"], cur),
+                     how_sure=bool(gain_text(o)), gain=gain_text(o))
             c = plans.get("p10")
-            if c:
-                same = not plans_differ(plans)
-                if same:
-                    line += " The cautious plan is the same."
-                else:
-                    line += (f" The cautious plan gives up "
-                             f"{money(o['total_change'] - c['total_change'], cur)} of expected "
-                             f"gain to raise the 10th-percentile outcome by "
-                             f"{money(c['optimizer']['scores']['p10_total_outcome'] - o['optimizer']['scores']['p10_total_outcome'], cur)}"
-                             + (f" ({gain_text(c)})." if gain_text(c) else "."))
-            t["optimizer"][m][key] = line
+            if c and not plans_differ(plans):
+                line = seq(line, t("dash.cautious_same"))
+            elif c:
+                raised = c["optimizer"]["scores"]["p10_total_outcome"] - o["optimizer"]["scores"]["p10_total_outcome"]
+                line = seq(line, t("dash.cautious", given_up=money(o["total_change"] - c["total_change"], cur),
+                                   raised=money(raised, cur), how_sure=bool(gain_text(c)), gain=gain_text(c)))
+            tk["optimizer"][m][key] = line
 
         h = pm[m]["health"]
-        n = len(h["warnings"])
-        line = f"{L(m)} is {h['verdict'].lower()}"
-        line += f" with {n} warning{'s' if n != 1 else ''}" if n else ""
         fit = h.get("fit") or {}
         level = "national" if "national" in fit else next(iter(fit), None)
         test = (fit.get(level) or {}).get("test") if level else None
-        if test and test.get("r_squared") is not None and test.get("mape") is not None:
-            line += (f"; on held-out weeks R² is {test['r_squared']:.2f} and the "
-                     f"average error {test['mape']:.1%}")
-        t["health"][m] = line + "."
+        held = bool(test) and test.get("r_squared") is not None and test.get("mape") is not None
+        tk["health"][m] = t("dash.health", model=L(m), verdict=h["verdict"].split()[0].lower(),
+                            n=len(h["warnings"]), held=held, r2=held and _num(test["r_squared"]),
+                            mape=held and _pct(test["mape"], 1))
 
     if cmp:
         # Same verdicts and words as the Channels tab and slide 11.
@@ -983,41 +997,116 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
                 apart2.setdefault(who, []).append(c["channel"])
             elif v in by:
                 by[v].append(c["channel"])
-        parts = [agreement_clause(v, J(by[v]), len(by[v])) for v in ("agree", "disagree") if by[v]]
-        parts += [agreement_clause("outlier", J(chs), len(chs), who) for who, chs in apart2.items()]
+        parts: list[str] = []
+        for v in ("agree", "disagree"):
+            if by[v]:
+                parts.append(_clause(v, J(by[v]), len(by[v]), first=not parts))
+        parts += [_clause("outlier", J(chs), len(chs), who) for who, chs in apart2.items()]
         if by["inconclusive"]:
-            parts.append(agreement_clause("inconclusive", J(by["inconclusive"]), len(by["inconclusive"])))
+            parts.append(_clause("inconclusive", J(by["inconclusive"]), len(by["inconclusive"])))
         conflicts = [c["channel"] for c in cmp["optimizer"]["channels"]
                      if c["verdict"] == "conflict"]
         if conflicts:
-            parts.append(f"the models give opposite budget advice on {J(conflicts)}")
-        if not parts:
-            parts.append("the models have no channels in common")
-        line = "; ".join([parts[0]] + [_they(p) for p in parts[1:]])
-        t["compare"] = line[:1].upper() + line[1:] + "."
-    t["scenario"] = ("Move the sliders to try a budget; the change is against current "
-                     "spend, computed on every posterior draw"
-                     + (" (for Robyn, on each of its Pareto-optimal models)"
-                        if any(ms.get(m).model_selection for m in names) else "") + ".")
-    return t
+            parts.append(t("dash.they.advice" if parts else "dash.advice", names=J(conflicts)))
+        tk["compare"] = sentence(*(parts or [t("dash.nothing_common")]))
+    tk["scenario"] = t("dash.scenario", robyn=any(ms.get(m).model_selection for m in names))
+    return tk
+
+
+# ---------------------------------------------------------------- languages
+
+# Parts of the payload the page never shows as text, or only as numbers:
+# leaving them out keeps a language's list of sentences short.
+UNSEEN = {"curves", "scenario", "forecast", "predictions", "curve_shape_identification", "model_warnings",
+          "regional_note", "channel_warnings", "limit_note", "extrapolation"}
+
+
+def sentences(english: dict, other: dict) -> dict[str, str]:
+    """Each sentence of the page in English -> in the active language, from
+    the same payload built twice. Everything that isn't text must be equal:
+    a language never changes a number. Text both builds hold in English (a
+    tool's own answer) is written here when the catalogue has it."""
+    out: dict[str, str] = {}
+    names = {**english["labels"]["models"], **english["labels"]["channels"]}
+    said = {**other["labels"]["models"], **other["labels"]["channels"]}
+    names = {**{v: said[k] for k, v in names.items()}, **said}
+    tools: list[str] = []
+
+    def walk(a, b, path):
+        if isinstance(a, dict) and isinstance(b, dict) and a.keys() == b.keys():
+            for k in a:
+                if k not in UNSEEN or path[-1:] == ("takeaways",):
+                    walk(a[k], b[k], (*path, k))
+        elif isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)) and len(a) == len(b):
+            for i, (x, y) in enumerate(zip(a, b)):
+                walk(x, y, (*path, i))
+        elif isinstance(a, str) and isinstance(b, str):
+            if a != b:
+                if out.setdefault(a, str(b)) != b:
+                    raise InternalError(f"the page's text {a!r} has two translations: {out[a]!r} and {b!r}")
+            else:
+                tools.append(a)
+        elif a != b and not (a != a and b != b):
+            raise InternalError(f"{path}: {a!r} in English and {b!r} in {i18n.active()}")
+
+    walk(english, other, ())
+    for text in dict.fromkeys(tools):
+        if text not in out:
+            new = names.get(text) or known(text, names)
+            if new is None and text.endswith(".") and text.count(" ") > 3:      # an engine's prose
+                new = t("dash.own_words", text=text)
+            if new is not None and new != text:
+                out[text] = str(new)
+    return out
+
+
+def page_texts(langs, sentences_by_lang: dict[str, dict], opens_in: str,
+               used: dict[str, frozenset[str]] | None = None) -> dict:
+    """What the page needs to write itself in each of ``langs``: the
+    messages app.js uses (``page.*``), the formats, and the payload's
+    sentences (none for English, which the payload holds)."""
+    out = {}
+    for lang in langs:
+        cat = i18n.catalogue(lang)
+        name, direction = i18n.LANGUAGES.get(lang, (lang, "ltr"))
+        with i18n.use(lang):
+            # Counted over the page's own texts and those its sentences used.
+            review = i18n.review_state({k for k in cat["messages"] if k.startswith("page.")}
+                                       | (used or {}).get(lang, frozenset()))
+        out[lang] = {"name": name, "dir": direction, "format": cat["format"], "review": review,
+                     "messages": {k: v["text"] for k, v in cat["messages"].items() if k.startswith("page.")},
+                     "sentences": sentences_by_lang.get(lang, {})}
+    return {"opens_in": opens_in, "languages": out}
 
 
 # --------------------------------------------------------------------- page
 
-def render(payload: dict, title: str = "Rapid MMM dashboard") -> str:
+def _embedded(obj: dict) -> str:
+    """JSON for a <script> block. No "<" at all inside it, so the data can
+    never close the tag or open a comment; the escape is the same character
+    to JSON."""
+    return json.dumps(obj, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
+
+
+def render(payload: dict, title: str | None = None, texts: dict | None = None) -> str:
     template = (ASSETS / "template.html").read_text(encoding="utf-8")
-    data = json.dumps(payload, separators=(",", ":"), allow_nan=False)
-    # No "<" at all inside the <script> block, so the data can never close
-    # the tag or open a comment; "<" is the same character to JSON.
-    data = data.replace("<", "\\u003c")
+    texts = texts or page_texts([i18n.DEFAULT], {}, i18n.DEFAULT)
+    lang = texts["opens_in"]
+    with i18n.use(lang):
+        shown = title or t("page.title")
     parts = {
-        "__TITLE__": _html_escape(title),
+        "__LANG__": lang,
+        "__DIR__": texts["languages"][lang]["dir"],
+        "__TITLE__": _html_escape(shown),
+        "__TITLED__": "" if title else 'data-text="page.title"',
         "__CHART_URL__": CHART_JS_URL,
         "__CHART_SRI__": CHART_JS_SRI,
         "/*__CSS__*/": (ASSETS / "style.css").read_text(encoding="utf-8"),
         "/*__MMM_JS__*/": (ASSETS / "mmm.js").read_text(encoding="utf-8"),
+        "/*__I18N_JS__*/": (ASSETS / "i18n.js").read_text(encoding="utf-8"),
         "/*__APP_JS__*/": (ASSETS / "app.js").read_text(encoding="utf-8"),
-        "__DATA__": data,
+        "__DATA__": _embedded(payload),
+        "__TEXTS__": _embedded(texts),
     }
     for key in parts:
         if key not in template:
@@ -1065,10 +1154,34 @@ class Run:
     # The run file's "notes" on the data, checked at load; the page puts the
     # channel labels in (report.data.run_notes, as the report's A19 does).
     notes: list[str] = field(default_factory=list)
+    # Model -> its engine, for its name in each language (``model_names``).
+    engines: dict[str, str] = field(default_factory=dict)
+    # The run file's own words for its names and notes: {"fr": {"Radio": "Radio"}}.
+    translations: dict[str, dict[str, str]] = field(default_factory=dict)
+
+    def channel_label(self, channel: str) -> str:
+        given = self.channel_labels.get(channel)
+        return i18n.written(given, self.translations) if given else label(channel)
 
 
-SYNTHETIC_NOTE = ("Synthetic business: the true returns are known. "
-                  "The case study shows where these models are wrong.")
+def model_names(engines: dict[str, str]) -> dict[str, str]:
+    """A run's models by their engines' names; a second fit of one engine
+    says which: "Meridian (calibrated)"."""
+    from .report.data import ENGINE_LABEL
+    out: dict[str, str] = {}
+    for key, engine in engines.items():
+        name = ENGINE_LABEL.get(engine) or label(key)
+        if name in out.values():
+            rest = key.removeprefix(engine).strip("_").replace("_", " ") or key
+            name = f"{name} ({word(rest)})"
+        out[key] = name
+    return out
+
+
+def __getattr__(name: str):
+    if name == "SYNTHETIC_NOTE":        # in the active language, as the report's own fixed lines
+        return t("dash.synthetic")
+    raise AttributeError(name)  # internal: Python's own "no such name"
 
 
 def synthetic_flag(run: dict) -> dict | None:
@@ -1082,11 +1195,11 @@ def synthetic_flag(run: dict) -> dict | None:
             what=f'the run file marks the business as synthetic, but its "case_study" link is {link!r}.',
             why='a synthetic run needs an https "case_study" link, so readers can see where the models are wrong.',
             next_step='set "case_study" in the run file to an https:// address, or remove "synthetic": true.')
-    return {"text": SYNTHETIC_NOTE, "case_study": link}
+    return {"text": t("dash.synthetic"), "case_study": link}
 
 
 def load_run(path: str | Path) -> Run:
-    from .report.data import ENGINE_LABEL, read_json as _read, refuse_truth, run_notes
+    from .report.data import read_json as _read, refuse_truth, run_notes, run_translations
 
     path = Path(path)
     root = path.parent
@@ -1095,20 +1208,16 @@ def load_run(path: str | Path) -> Run:
     def read_json(p):
         return _read(p, root)
     run = read_json(path)
-    folders, labels, seen = {}, {}, {}
+    folders, engines = {}, {}
     for key, spec in run["models"].items():
         folder = root / spec["export"]
         refuse_truth(folder, "the dashboard", root=root)
         folders[key] = folder
-        engine = spec.get("engine", "")
-        name = ENGINE_LABEL.get(engine) or label(key)
-        if name in seen.values():       # a second fit of one engine: say which
-            rest = key.removeprefix(engine).strip("_").replace("_", " ") or key
-            name = f"{name} ({rest})"
-        seen[key] = labels[key] = name
+        engines[key] = spec.get("engine", "")
     exps = ([read_json(p) for p in sorted((root / run["experiments"]).glob("*.json"))]
             if run.get("experiments") else [])
-    return Run(ModelSet.load(folders), labels,
+    return Run(ModelSet.load(folders), model_names(engines),
+               engines=engines, translations=run_translations(run),
                grades=read_json(root / run["grades"]) if run.get("grades") else None,
                folder=root, grades_file=run.get("grades"),
                experiments=exps,
@@ -1149,14 +1258,24 @@ def page_links(pairs: list[tuple[str, str]] | None) -> list[dict]:
     return out
 
 
-def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashboard",
+def build(source: str | None, out_dir: str | Path, title: str | None = None,
           datasets: list[tuple[str, str, str]] | None = None, run: str | Path | None = None,
-          links: list[tuple[str, str]] | None = None) -> Path:
+          links: list[tuple[str, str]] | None = None, lang: str | None = None,
+          langs: list[str] | None = None) -> Path:
     """Write the page. ``datasets``: (id, label, source) triples for one page
     with a dataset switcher (the page opens ``?data=<id>``, default the
     first); ``run``: a report run file (models, names, grades, experiments
     and readout checks); otherwise ``source`` alone, as before. ``links``:
-    (text, href) pairs shown under the subtitle (``page_links``)."""
+    (text, href) pairs shown under the subtitle (``page_links``).
+
+    ``langs``: the languages the page carries (default: all), for its
+    language menu; ``lang``: the one it opens in (default: the run file's
+    ``language``, else the one ``rapid-mmm init`` recorded, else English)."""
+    from .report.data import run_language
+    opens_in = (run_language(run, lang) if run is not None else
+                lang if lang == i18n.PSEUDO else i18n.resolve(lang) if lang else i18n.DEFAULT)
+    carried = [x if x == i18n.PSEUDO else i18n.resolve(x) for x in langs or i18n.LANGUAGES]
+    carried = list(dict.fromkeys([*carried, opens_in]))
     extra = page_links(links)
     if datasets:
         ids = [d[0] for d in datasets]
@@ -1165,26 +1284,42 @@ def build(source: str | None, out_dir: str | Path, title: str = "Rapid MMM dashb
                 what=f"two --dataset options share an id: {ids}.",
                 why="dataset ids must be unique: the page opens a dataset by its id (?data=ID).",
                 next_step="give each --dataset a different ID.")
-        payload = {"datasets": [
-            {"id": i, "label": lab,
-             "payload": _clean(build_payload(load_models(src), source=source_folders(src)))}
-            for i, lab, src in datasets]}
+        pages = [partial(build_payload, load_models(src), source=source_folders(src), made=Made())
+                 for _, _, src in datasets]
     elif run is not None:
         r = load_run(run)
-        payload = _clean(build_payload(r.models, r.labels, r))
+        pages = [partial(build_payload, r.models, r.labels, r, made=Made())]
     else:
-        payload = _clean(build_payload(load_models(source), source=source_folders(source)))
+        pages = [partial(build_payload, load_models(source), source=source_folders(source), made=Made())]
+    with i18n.use(i18n.DEFAULT):
+        english = [make() for make in pages]
+    said: dict[str, dict[str, str]] = {}
+    used: dict[str, frozenset[str]] = {}
+    for code in carried:
+        if code == i18n.DEFAULT:
+            continue
+        with i18n.use(code):
+            said[code] = {}
+            for make, first in zip(pages, english):
+                said[code].update(sentences(first, make()))
+            used[code] = i18n.said()
+    if datasets:
+        payload = {"datasets": [{"id": i, "label": lab, "payload": made}
+                                for (i, lab, _), made in zip(datasets, english)]}
+    else:
+        payload = english[0]
     if extra:
         payload["links"] = extra
-    return write_page(payload, out_dir, title)
+    return write_page(payload, out_dir, title, page_texts(carried, said, opens_in, used))
 
 
-def write_page(payload: dict, out_dir: str | Path, title: str = "Rapid MMM dashboard") -> Path:
-    """Write ``payload`` (from build_payload) as ``out_dir/index.html``."""
+def write_page(payload: dict, out_dir: str | Path, title: str | None = None, texts: dict | None = None) -> Path:
+    """Write ``payload`` (from build_payload) as ``out_dir/index.html``.
+    ``texts``: the page's languages (``page_texts``); English without."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     page = out / "index.html"
-    write_text(page, render(_clean(payload), title))
+    write_text(page, render(_clean(payload), title, texts))
     return page
 
 
@@ -1195,7 +1330,9 @@ def main(argv: list[str] | None = None) -> None:
                                     "file, or name=folder pairs (default: MMM_MODELS / "
                                     "MMM_DATA_DIR / the bundled samples)")
     p.add_argument("--out", default="site", help="output folder (default: site)")
-    p.add_argument("--title", default="Rapid MMM dashboard")
+    p.add_argument("--title", help="the page's title (default: Rapid MMM dashboard)")
+    p.add_argument("--lang", help=i18n.LANG_HELP)
+    p.add_argument("--langs", nargs="+", metavar="CODE", help=i18n.LANGS_HELP)
     p.add_argument("--dataset", nargs=3, action="append", metavar=("ID", "LABEL", "MODELS"),
                    help="add a dataset to a page with a dataset switcher (repeat for each); "
                         "MODELS as for --models. The page opens ?data=ID, default the first")
@@ -1212,7 +1349,7 @@ def main(argv: list[str] | None = None) -> None:
             next_step="use one of --models, --dataset and --run."))
     page = build(args.models, args.out, args.title,
                  [tuple(d) for d in args.dataset] if args.dataset else None, run=args.run,
-                 links=[tuple(x) for x in args.link] if args.link else None)
+                 links=[tuple(x) for x in args.link] if args.link else None, lang=args.lang, langs=args.langs)
     print(f"Wrote {page}")
 
 

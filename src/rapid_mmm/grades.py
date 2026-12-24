@@ -16,6 +16,7 @@ import re
 from datetime import datetime
 from typing import Iterable, Mapping, Sequence
 
+from . import i18n
 from .errors import InternalError
 from .i18n import t
 
@@ -361,6 +362,20 @@ HEALTH_UNKNOWN = "the model's health is unknown"
 NOT_ASSESSED_CAP = {"agreement": "C", "convergence": "C", "experiment": "B",
                     "prior_part": "C", "predictive_check": "C", "prior_check": "C"}
 PRIOR_CHECK_NOT_ASSESSED = "prior check not assessed"
+# 0.12.2, two engines are the minimum (docs/DECISIONS.md, 2026-12-23): with
+# fewer, no grade goes above Likely. The not-assessed cap above is stricter
+# and stays; agreement_cap() is the lower of the two, so loosening that cap
+# can't lift an unconfirmed grade past the ceiling.
+ONE_ENGINE_CEILING = "B"
+
+
+def agreement_cap() -> str:
+    """The highest grade while agreement isn't assessed, whatever the reason."""
+    return worst([NOT_ASSESSED_CAP["agreement"], ONE_ENGINE_CEILING])
+
+
+ONE_ENGINE = "one healthy engine"
+SAME_ENGINE = "the healthy models are fits of one engine"
 # v0.12: when diagnose_data blocks, its other checks are "not applicable",
 # so nothing data-based can fire; the blocking findings cap every grade at
 # D (the verdict is "not ready"), with the findings after the colon.
@@ -393,8 +408,8 @@ def grade_channel(components: Mapping[str, str | None], *, contradicted: bool = 
         (contradicted, "D", "a validated experiment contradicts the model"),
         (shared_blind_spot, "C", "a shared blind spot"),
         (components.get("experiment") is None, NOT_ASSESSED_CAP["experiment"], "no experiment backing"),
-        (components.get("agreement") is None, NOT_ASSESSED_CAP["agreement"],
-         "agreement not assessed: " + why.get("agreement", "one healthy engine")),
+        (components.get("agreement") is None, agreement_cap(),
+         "agreement not assessed: " + why.get("agreement", ONE_ENGINE)),
         # Robyn has no posterior: its own cap below says so, at the same level.
         (components.get("convergence") is None and not robyn, NOT_ASSESSED_CAP["convergence"],
          "convergence not assessed: " + why.get("convergence", "no sampler status")),
@@ -520,8 +535,10 @@ CAP_QUESTION = (
     ("a shared blind spot", "data", "C", "every model leans on the same assumption here (a shared blind spot)",
      FIX_PROXY),
     ("no experiment backing", "test", NOT_ASSESSED_CAP["experiment"], "no test on record", FIX_TEST),
-    ("agreement not assessed: one healthy engine", "agreement", NOT_ASSESSED_CAP["agreement"],
+    ("agreement not assessed: " + ONE_ENGINE, "agreement", agreement_cap(),
      "only one model compared", FIX_SECOND_MODEL),
+    ("agreement not assessed: " + SAME_ENGINE, "agreement", agreement_cap(),
+     "every model compared is the same engine", FIX_SECOND_MODEL),
     ("agreement not assessed: the model failed health", "agreement", NOT_ASSESSED_CAP["agreement"],
      "not compared: the model failed its health checks", "Fix or refit the model before comparing it."),
     ("agreement not assessed: " + HEALTH_UNKNOWN, "agreement", NOT_ASSESSED_CAP["agreement"],
@@ -880,7 +897,8 @@ CLIENT_KEYS = {
     "a validated experiment contradicts the model": "contradicted",
     "a shared blind spot": "blind_spot",
     "no experiment backing": "no_test",
-    "agreement not assessed: one healthy engine": "one_model",
+    "agreement not assessed: " + ONE_ENGINE: "one_model",
+    "agreement not assessed: " + SAME_ENGINE: "same_engine",       # 0.12.2, drafted for approval
     "agreement not assessed: the model failed health": "failed_not_compared",
     "the predictive check failed": "prediction_failed",
     "predictive check not assessed: the export has no holdout": "no_holdout",
@@ -993,6 +1011,81 @@ def graded_at_text(g: Mapping) -> str:
         return ""
 
 
+_ENGINE_WORDS = (("pymc-marketing", "pymc"), ("meridian", "meridian"), ("robyn", "robyn"), ("hb", "hb"))
+
+
+def engine_family(engine: str | None) -> str:
+    """The engine behind an export's ``engine`` text, without its version:
+    two fits of one engine are one voice in the agreement check. hb's text
+    names PyMC, the library it runs on, so PyMC-Marketing is matched by its
+    whole name. Exports that record no engine count as one engine, "unknown"
+    (every exporter records it)."""
+    text = (engine or "").strip().lower()
+    for word, family in _ENGINE_WORDS:
+        if re.search(rf"\b{re.escape(word)}\b", text):
+            return family
+    return re.sub(r"[\s(v]*\d[\w.()+\s-]*$", "", text) or "unknown"
+
+
+def _agreement_checked(models: Mapping, healthy: Sequence[str], ch: str) -> bool:
+    """Whether some healthy model's agreement on ``ch`` got a level. True
+    when the grades don't record it, so nothing is claimed about them."""
+    found = [((models[m].get("channels") or {}).get(ch) or {}).get("components", {}).get("agreement")
+             for m in healthy]
+    found = [a for a in found if a is not None]
+    return not found or any(a.get("level") is not None for a in found)
+
+
+def one_engine_agreed(g: Mapping) -> bool:
+    """Whether grades from before 0.12.2 gave fits of one engine a level for
+    agreeing with each other: those grades can be too high."""
+    models = g.get("models") or {}
+    healthy = [m for m in g.get("healthy_models") or [] if m in models]
+    if len(healthy) < 2 or len({engine_family(models[m].get("engine")) for m in healthy}) != 1:
+        return False
+    return any(((c or {}).get("components") or {}).get("agreement", {}).get("level") is not None
+               for m in healthy for c in (models[m].get("channels") or {}).values())
+
+
+def one_engine_note(g: Mapping | None, name=str) -> str | None:
+    """The line shown wherever these grades are, when agreement between
+    engines wasn't checked (in the active language), else None: for every
+    channel (one engine, or models that can't be compared), or for some
+    (an analyst left the other engine out, or its export lacks the
+    channel). ``name``: a channel's name on the page. None too without a
+    healthy model: no grade is shown then."""
+    return unchecked_label(unchecked(g), list((g or {}).get("headline") or {}), name)
+
+
+def unchecked(g: Mapping | None) -> dict:
+    """What `unchecked_label` needs from a grades.json: ``everywhere``, the
+    label's key when one engine stands behind every grade, else the
+    ``channels`` whose agreement wasn't checked."""
+    models = (g or {}).get("models") or {}
+    healthy = [m for m in (g or {}).get("healthy_models") or [] if m in models]
+    if not healthy:
+        return {"everywhere": None, "channels": []}
+    if len({engine_family(models[m].get("engine")) for m in healthy}) == 1:
+        return {"everywhere": "grade.one_model" if len(healthy) == 1 else "grade.one_engine", "channels": []}
+    return {"everywhere": None,
+            "channels": [ch for ch in g.get("headline") or {} if not _agreement_checked(models, healthy, ch)]}
+
+
+def unchecked_label(found: Mapping, channels: Sequence[str], name=str) -> str | None:
+    """The label for the ``channels`` whose grades are shown, from
+    ``unchecked``: a channel that isn't shown is never named."""
+    if found["everywhere"]:
+        return t(found["everywhere"])
+    alone = [ch for ch in channels if ch in found["channels"]]
+    if not alone:
+        return None
+    if len(alone) == len(channels):
+        return t("grade.not_compared")
+    if len(alone) == 1:
+        return t("grade.unchecked_channel", channel=name(alone[0]))
+    return t("grade.unchecked_channels", n=len(alone))
+
+
 def summary_markdown(g: Mapping) -> str:
     """The plain-language summary of a grades.json, built only from its
     data: grades_summary.md is this text, and the grades tool returns it."""
@@ -1000,6 +1093,11 @@ def summary_markdown(g: Mapping) -> str:
     when = graded_at_text(g)
     lines = [f"# Evidence grades: {g.get('dataset', '')}", "", *([when, ""] if when else []),
              f"Rules: {g.get('rules', '')}. Grades never read the truth.", ""]
+    with i18n.use(i18n.DEFAULT):             # the rest of this file is English
+        alone = one_engine_note(g)
+    if alone:
+        lines += [f"**{alone}.** A grade can't go above {GRADE_WORDS[agreement_cap()]} until two engines "
+                  "that pass their health checks are fitted on the same data and compared.", ""]
     if g.get("data_blocked"):
         lines += ["## The data check blocks", "",
                   "Every grade is capped at D until these are fixed and the models refitted:", ""]

@@ -255,6 +255,7 @@ EXACT: dict[tuple[str, str], Piece] = {
     ("agreement", "a model's range is wider than its estimate"): Piece("too_uncertain", _wide, "geo_test", "settle"),
     ("agreement", "the models disagree"): Piece("far_apart", _compared("far_apart"), "geo_test", "settle"),
     ("agreement", "only one model compared"): Piece("one_model", "one_model", "second_model"),
+    ("agreement", "every model compared is the same engine"): Piece("same_engine", "same_engine", "second_model"),
     ("agreement", "not compared: the model failed its health checks"): Piece(
         "model_not_compared", "failed_not_compared", "fix_before_comparing"),
     ("agreement", "not compared: the model's health is unknown"): Piece(

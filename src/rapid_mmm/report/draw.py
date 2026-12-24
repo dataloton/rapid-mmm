@@ -60,10 +60,16 @@ def frame(s: Slide) -> tuple[Canvas, float]:
     c.line(L, 848, R, 848, LINE, 1)
     left_w = text_width(foot[0], "r", 13)
     c.text(L, 873, foot[0], 13, "r", MUTED2)
+    if len(foot) > 2:                 # "One model: agreement not checked", beside every grade
+        c.text(L + left_w + 20, 873, foot[2], 13, "b", "#92400E")
+        left_w += 20 + text_width(foot[2], "b", 13)
     pg = s.data.get("page", "")
     pw = text_width(pg, "b", 13)
     c.text(R, 873, pg, 13, "b", INK, "end")
-    c.text((L + left_w + R - pw) / 2, 873, foot[1], 13, "r", MUTED2, "middle")
+    # A long note (a translation's review state) shrinks rather than run into its neighbours.
+    room = (R - pw) - (L + left_w) - 40
+    small = 13 * min(1, max(room, 1) / max(text_width(foot[1], "r", 13), 1))
+    c.text((L + left_w + R - pw) / 2, 873, foot[1], small, "r", MUTED2, "middle")
     return c, y
 
 

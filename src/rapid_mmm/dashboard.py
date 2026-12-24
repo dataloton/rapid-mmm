@@ -29,7 +29,7 @@ from . import i18n
 from .compare import agreement_clause, basis_text, compare_models, data_files, named_verdict
 from .errors import InternalError, UserValueError, user_message
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
-from .grades import REASON_WORDS, action_text, also_limited_by
+from .grades import REASON_WORDS, action_text, also_limited_by, one_engine_note
 from .health_rules import RHAT_PASS, RHAT_REVIEW, apply_standard, rhat_text
 from .i18n import capped, formats, marks, seq, sentence, t
 from .known_text import known
@@ -619,7 +619,9 @@ def grades_payload(grades: dict | None, channels: list[str], labels: dict | None
             out[c] = {"roi": None, "curve": None, "raise": None,
                       "roi_text": none, "curve_text": none, "raise_text": None,
                       "set_by_text": None, "also_text": None, "questions": None}
-    return {"graded": bool(head), "channels": out, "standing": STANDING_LINE}
+    alone = one_engine_note(grades, lambda c: labels["channels"].get(c, c)) if head else None     # 0.12.2: "One model: agreement not checked"
+    return {"graded": bool(head), "channels": out, "standing": STANDING_LINE,
+            **({"one_engine": alone} if alone else {})}
 
 
 def raise_text(r: dict, labels: dict) -> str:

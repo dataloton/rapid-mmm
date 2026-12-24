@@ -885,31 +885,40 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                           notes=([prior["wider_than_prior"]] if prior.get("wider_than_prior") else [])
                           + ([f"data part not measured: {grades.DATA_BLOCKED}, so its identifiability "
                               "checks weren't run"] if blocked_why else []))
-            pool = [h for h in agreeing if h not in excluded.get(ch, {})]
+            pool = [h for h in agreeing if h not in excluded.get(ch, {}) and ch in loaded[h].channels]
+            # Engines, not models: two fits of one engine share its
+            # assumptions, so they can't confirm each other (0.12.2).
+            engines = {grades.engine_family(loaded[h].engine) for h in pool}
             rows = None
             if m in left_out:
                 agree = _comp(None, left_out[m])
             elif m in excluded.get(ch, {}):
                 agree = _comp(None, ANALYST_LEFT_OUT + excluded[ch][m])
-            elif m in pool and len(pool) >= 2:
-                rows = {h: _channel_row(loaded[h], ch) for h in pool if ch in loaded[h].channels}
-                v = channel_verdict(rows) if len(rows) >= 2 else {}
+            elif m in pool and len(engines) >= 2:
+                rows = {h: _channel_row(loaded[h], ch) for h in pool}
+                v = channel_verdict(rows)
                 verdict = v.get("verdict")
-                if verdict == "disagree" and v.get("outlier"):
+                # One model stands apart only when the others are two engines or
+                # more: two fits of one engine can't outvote another engine.
+                odd = v.get("outlier")
+                if odd and len({grades.engine_family(loaded[h].engine) for h in pool if h != odd}) < 2:
+                    odd = None
+                if verdict == "disagree" and odd:
                     verdict = "outlier"
                 widths = {h: grades.relative_width(x["roi"], x.get("roi_ci")) for h, x in rows.items()}
                 known = [w for w in widths.values() if w is not None]
                 widest = max(known) if known else None
                 lv = grades.agreement_level(verdict, len(rows), max_relative_width=widest)
-                reason = v.get("reason", "one healthy engine")
+                reason = v["reason"]
                 if verdict == "inconclusive" and lv == "C":
                     reason += (" An interval wider than its estimate (relative width above 1) can't "
                                "support B, so the agreement doesn't support the estimate (round 2, R2).")
-                agree = _comp(lv, reason, verdict=verdict, outlier=v.get("outlier"), models=list(rows),
+                agree = _comp(lv, reason, verdict=verdict, outlier=odd, models=list(rows),
                               relative_widths={h: (None if w is None else (round(w, 4) if w != math.inf else "inf"))
                                                for h, w in widths.items()})
             else:
-                agree = _comp(None, "one healthy engine" if m in healthy else
+                agree = _comp(None, grades.SAME_ENGINE if m in pool and len(pool) >= 2 else
+                              grades.ONE_ENGINE if m in healthy else
                               grades.HEALTH_UNKNOWN if health[m]["unknown"] and not health[m]["failed"]
                               else "the model failed health")
             exp, contradicted = experiment_component(r, mi, ch, records, checks, weekly, geo_col, date_col)

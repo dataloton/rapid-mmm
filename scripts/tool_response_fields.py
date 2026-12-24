@@ -503,7 +503,7 @@ FIELDS: dict[str, dict[str, str]] = {
         **_MAX_CHANGE,
         "optimizer.max_change.at_limit": "The channels whose spend stopped at the limit: cut, raise, or held (a limit of 0).",
         "optimizer.method": "The search method, in words.",
-        "optimizer.limit_note": "The limits in words, and which channels they held.",
+        "optimizer.limit_note": "The limits in words, and which channels they held. When the grades behind them weren't checked against a second engine, it says so, for example \"One model: agreement not checked\"; the same words are then in optimizer.max_change.agreement_unchecked.",
         "optimizer.step": "The size of each spend step the search moves.",
         "optimizer.evaluations": "How many plans the search scored.",
     },

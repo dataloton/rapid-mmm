@@ -403,7 +403,7 @@
         },
         "limit_note": {
           "type": "string",
-          "description": "The limits in words, and which channels they held."
+          "description": "The limits in words, and which channels they held. When the grades behind them weren't checked against a second engine, it says so, for example \"One model: agreement not checked\"; the same words are then in optimizer.max_change.agreement_unchecked."
         },
         "min_prob_gain_reached": {
           "type": "boolean",

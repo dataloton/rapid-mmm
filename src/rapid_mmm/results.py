@@ -1444,6 +1444,7 @@ class MMMResults:
         # grade keeps the flat default.
         by_channel = None
         if by_default and channel_limits is not None:
+            from .grade_limits import agreement_label
             given = channel_limits.get("by_channel") or {}
             by_channel = {n: dict(given[n]) if n in given
                           else {"grade": None, "limit_pct": DEFAULT_MAX_CHANGE_PCT} for n in names}
@@ -1590,6 +1591,7 @@ class MMMResults:
                            **({"by_channel": by_channel, "limits": dict(channel_limits["limits"]),
                                "limits_from": channel_limits["limits_from"],
                                "grades_file": channel_limits["grades_file"],
+                               **agreement_label(channel_limits, by_channel),
                                **({"grades_mismatch": channel_limits["grades_mismatch"]}
                                   if channel_limits.get("grades_mismatch") else {}),
                                **({"grades_unconfirmed": True}
@@ -1692,8 +1694,9 @@ class MMMResults:
         sentence for any budget, since the limit is each channel's current
         share of the requested budget (as in Meridian). With limits from
         grades (``by_channel``) it gives the limit per grade, names any
-        channel without a grade, and gives each held channel its own limit;
-        with no grades file it says so."""
+        channel without a grade, says when no second engine was compared
+        ("One model: agreement not checked"), and gives each held channel
+        its own limit; with no grades file it says so."""
         share, by = max_change.get("share"), max_change.get("by_channel")
         at = max_change.get("at_limit") or {}
         if by is None:
@@ -1728,6 +1731,8 @@ class MMMResults:
                     if v["grade"] is None and v.get("not_graded"):
                         note += (f" {n} isn't graded ({v['not_graded'].removeprefix('Not graded: ')}), so it "
                                  f"gets the lowest grade's limit of {v['limit_pct']:g}%.")
+                if max_change.get("agreement_unchecked"):       # said wherever a grade is shown (0.12.2)
+                    note += f" {max_change['agreement_unchecked']}."
             held = []
             for n, s in at.items():
                 g, pct = by[n]["grade"], by[n]["limit_pct"]

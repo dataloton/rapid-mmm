@@ -23,11 +23,15 @@ Install [uv](https://docs.astral.sh/uv/getting-started/installation/),
 then, in PowerShell or a terminal:
 
 ```
-uv tool install --python 3.13 "rapid-mmm[diagnose]"
+uv tool install --python 3.13 "rapid-mmm[standard]"
 rapid-mmm doctor
 rapid-mmm start
 rapid-mmm connect claude-desktop
 ```
+
+`[standard]` brings two engines (hb and PyMC-Marketing) and the client
+report. Fitting needs 8 GB of memory at least; 16 GB is recommended. To
+add Google Meridian, run `rapid-mmm setup meridian`.
 
 `doctor` says what is installed and what this computer can't run, `start`
 shows the bundled sample, and `connect` adds the server to Claude Desktop

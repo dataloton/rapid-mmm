@@ -17,7 +17,7 @@ from .. import grades, i18n
 from ..compare import agreement_clause, agreement_tag, named_verdict
 from ..design import FPR_RESOLUTION_WINDOWS, MAX_FPR, TARGET_ASSURANCE
 from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, client_words, fix_routes,
-                      identifiability_reason)
+                      identifiability_reason, one_engine_note)
 from ..i18n import capped, emphasis, formats, join, lower_name, plain, sentence, seq, t
 from . import fmt, next_test, rules
 from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
@@ -374,15 +374,18 @@ DRAWN_LATER = ("draw.", "map.", "scen.", "dive.", "report.", "context.then", "ex
 
 
 def _footer(inp: Inputs) -> list[str]:
-    """The two texts at the foot of every slide. In a translation the second
-    also says whether a native speaker has reviewed it, counted over the
-    texts this report used, so it is written after the slides."""
+    """The two texts at the foot of every slide, and a third when the grades
+    rest on one engine: "One model: agreement not checked" (0.12.2), on
+    every slide since most show a grade. In a translation the second also
+    says whether a native speaker has reviewed it, counted over the texts
+    this report used, so it is written after the slides."""
     run = inp.run
     line = t("footer.line", client=run["client"], period=run["period_label"])
     note = inp.written(run.get("footer_note") or "Rapid MMM")
+    alone = one_engine_note(inp.grades, inp.label)
     later = {k for k in i18n.catalogue(i18n.active())["messages"] if k.startswith(DRAWN_LATER)}
     review = i18n.review_state(i18n.said() | later)
-    return [line, f"{note} · {review}" if review else note]
+    return [line, f"{note} · {review}" if review else note, *([alone] if alone else [])]
 
 
 # ------------------------------------------------------------------ slides

@@ -421,7 +421,12 @@ models" in the note; grading again adds them. A channel the
 grades don't list, or every channel when there is no grades file, keeps
 ±30%, and `limit_note` says so.
 A channel the grades list without a grade (no model passes health) gets D's
-limit, and the note says why. The buying limit is written as a step per
+limit, and the note says why. When the grades rest on one engine, the note
+also says "One model: agreement not checked", and
+`max_change.agreement_unchecked` holds that label
+([why](DECISIONS.md#two-engines-are-the-minimum-for-more-than-likely-2026-12-23));
+with an explicit `max_change_pct` no grade is shown, so neither is it. The
+buying limit is written as a step per
 quarter; the optimiser reads it as how far the plan may move each channel. On
 business F search is graded C and the other three channels B. The note reads
 "Each channel's spend stays within its grade's limit of its current share of

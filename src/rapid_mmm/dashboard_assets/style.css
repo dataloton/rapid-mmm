@@ -42,6 +42,7 @@ h1 { font-size: 1.5rem; line-height: 1.25; font-weight: 500; margin: 0; }
 h1::before { content: ""; display: inline-block; width: 10px; height: 10px; background: var(--mark);
   margin-right: 10px; vertical-align: .12em; }
 .sub { margin: 4px 0 0; color: var(--muted); font: 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .02em; }
+.sub .alone { color: var(--warn-fg); background: var(--warn-bg); padding: 1px 6px; }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; margin-left: auto; min-width: 0; max-width: 100%; }
 .controls .ctl { font-size: .875rem; color: var(--muted); min-width: 0; max-width: 100%; }
 .controls select { margin-left: 6px; max-width: calc(100% - 6px); }

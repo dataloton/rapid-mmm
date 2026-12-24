@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -46,6 +46,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `reason.contradicted` | `` A validated test contradicts the model, so the test result takes precedence. `` | `` Un test validé contredit le modèle : c'est donc le résultat du test qui prime. `` |
 | draft | `reason.blind_spot` | `` All the models rely on the same assumption here, so their agreement doesn't confirm the result. `` | `` Tous les modèles reposent ici sur la même hypothèse : leur accord ne confirme donc pas le résultat. `` |
 | draft | `reason.no_test` | `` No test has confirmed it yet. `` | `` Aucun test ne l'a encore confirmé. `` |
+| draft | `reason.same_engine` | `` Every model that passed its checks is the same kind of model, so there was nothing independent to compare it with. `` | `` Tous les modèles qui ont passé les contrôles de fiabilité sont du même type : il n'y avait donc aucun modèle indépendant auquel les comparer. `` |
 | draft | `reason.one_model` | `` Only one model passed its health checks, so there was nothing to compare it with. `` | `` Un seul modèle a passé les contrôles de fiabilité : il n'y avait donc rien à quoi le comparer. `` |
 | draft | `reason.failed_not_compared` | `` This model failed its health checks, so it wasn't compared with the others. `` | `` Ce modèle n'a pas passé les contrôles de fiabilité : il n'a donc pas été comparé aux autres. `` |
 | draft | `reason.prediction_failed` | `` It didn't predict weeks the model hadn't seen well. `` | `` Il a mal prédit les semaines qu'il n'avait pas vues. `` |
@@ -115,7 +116,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `kpi.revenue` | `` Revenue driven by media `` | `` Chiffre d'affaires généré par les médias `` |
 | draft | `kpi.of_revenue` | `` {share} of all revenue `` | `` {share} du chiffre d'affaires total `` |
 | draft | `kpi.per_unit` | `` Revenue per {one} of media `` | `` Chiffre d'affaires pour {one} investi `` |
-| draft | `kpi.across` | `` across {n, spell} models `` | `` sur {n, spell} {n, plural, one {modèle} other {modèles}} `` |
+| draft | `kpi.across` | `` across {n, spell} {n, plural, one {model} other {models}} `` | `` sur {n, spell} {n, plural, one {modèle} other {modèles}} `` |
 | draft | `kpi.spend` | `` Media spend `` | `` Dépenses média `` |
 | draft | `kpi.channels` | `` {n} channels{years, plural, =0 {} other {, {years, spell} years}} `` | `` {n} canaux{years, plural, =0 {} =1 {, un an} other {, {years, spell} ans}} `` |
 | draft | `kpi.at_margin` | `` At a {margin} margin `` | `` Avec une marge de {margin} `` |
@@ -216,7 +217,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `q.rules` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges and the channel grades. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles et le niveau de preuve des canaux. `` |
 | draft | `q.rules_ungraded` | `` Yes / Partly / Not yet follow fixed rules on the models' 90% ranges. This report has no channel grades yet. `` | `` Oui / En partie / Pas encore suivent des règles fixes sur les intervalles à 90 % des modèles. Ce rapport n'a pas encore de niveau de preuve par canal. `` |
 | draft | `top.kicker` | `` TOP 10 FINDINGS `` | `` LES 10 CONSTATS CLÉS `` |
-| draft | `top.drove` | `` Media drove {share} of revenue, {range} per {one} across {n, spell} models. `` | `` Les médias ont généré {share} du chiffre d'affaires, soit {range} pour {one}, sur {n, spell} {n, plural, one {modèle} other {modèles}}. `` |
+| draft | `top.drove` | `` Media drove {share} of revenue, {range} per {one} across {n, spell} {n, plural, one {model} other {models}}. `` | `` Les médias ont généré {share} du chiffre d'affaires, soit {range} pour {one}, sur {n, spell} {n, plural, one {modèle} other {modèles}}. `` |
 | draft | `top.drove_sub` | `` {verdict, select, above {Above} below {Below} other {Around}} profit breakeven {margin}. ``<br>margin: at a 40% margin | `` {verdict, select, above {Au-dessus du} below {Sous le} other {Autour du}} seuil de rentabilité {margin}. `` |
 | draft | `top.next_less` | `` The next dollar returns {range} per {one}, less than it costs. `` | `` {one} de plus rapporte {range}, soit moins qu'il ne coûte. `` |
 | draft | `top.next` | `` The next dollar returns {range} per {one}. `` | `` {one} de plus rapporte {range}. `` |
@@ -471,6 +472,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `ans.short.partly_overlap` | `` their ranges only partly overlap `` | `` leurs intervalles ne se recoupent qu'en partie `` |
 | draft | `ans.short.too_uncertain` | `` too uncertain to compare `` | `` trop d'incertitude pour comparer `` |
 | draft | `ans.short.far_apart` | `` their ranges are far apart `` | `` leurs intervalles sont très éloignés `` |
+| draft | `ans.short.same_engine` | `` only one kind of model compared `` | `` un seul type de modèle comparé `` |
 | draft | `ans.short.one_model` | `` only one model compared `` | `` un seul modèle comparé `` |
 | draft | `ans.short.model_not_compared` | `` a model wasn't compared `` | `` un modèle n'a pas été comparé `` |
 | draft | `ans.short.model_left_out` | `` a model was left out `` | `` un modèle a été exclu `` |
@@ -527,6 +529,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `ans.found.wide` | `` {who, select, each {Each model's range is wider than its estimate itself} one {{models}'s range is wider than its estimate itself} other {The ranges of {models} are wider than their estimates}} ({ranges}), so the models are too unsure to compare `` | `` {who, select, each {L'intervalle de chaque modèle est plus large que son estimation} one {L'intervalle de {models} est plus large que son estimation} other {Les intervalles de {models} sont plus larges que leurs estimations}} ({ranges}) : les modèles sont donc trop incertains pour être comparés `` |
 | draft | `ans.found.overlap` | `` {ranges}: they overlap by {share} of the narrower range; agreeing needs half `` | `` {ranges} : ils se recoupent sur {share} de l'intervalle le plus étroit ; il en faut la moitié pour parler d'accord `` |
 | draft | `ans.found.outlier` | `` {ranges}: {model} sits apart from the others `` | `` {ranges} : {model} s'écarte des autres `` |
+| draft | `ans.found.same_engine` | `` every model that passed its checks is the same kind of model, so there was nothing independent to compare it with `` | `` tous les modèles qui ont passé leurs contrôles sont du même type : il n'y avait donc aucun modèle indépendant auquel les comparer `` |
 | draft | `ans.found.one_model` | `` only one model passed its checks, so there was nothing to compare it with `` | `` un seul modèle a passé ses contrôles : il n'y avait donc rien à quoi le comparer `` |
 | draft | `ans.found.failed_not_compared` | `` this model failed its health checks, so it wasn't compared with the others `` | `` ce modèle n'a pas passé ses contrôles de fiabilité : il n'a donc pas été comparé aux autres `` |
 | draft | `ans.found.unknown_not_compared` | `` this model's health checks couldn't be run, so it wasn't compared with the others `` | `` les contrôles de fiabilité de ce modèle n'ont pas pu être effectués : il n'a donc pas été comparé aux autres `` |
@@ -709,6 +712,11 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `grade.not_graded` | `` not graded ``<br>mid-sentence | `` sans niveau de preuve `` |
 | draft | `grade.tag` | `` (graded {word}, {grade}) ``<br>in brackets right after a channel's name | `` (niveau {word}, {grade}) `` |
 | draft | `grade.tag_none` | `` (not graded) `` | `` (sans niveau de preuve) `` |
+| draft | `grade.one_model` | `` One model: agreement not checked ``<br>a label shown wherever grades are, when only one model stands behind them | `` Un seul modèle : accord non vérifié `` |
+| draft | `grade.not_compared` | `` Models not compared: agreement not checked ``<br>the same label when several engines were fitted but none could be compared | `` Modèles non comparés : accord non vérifié `` |
+| draft | `grade.unchecked_channel` | `` {channel}: agreement not checked ``<br>the same label when it is true of one channel only | `` {channel} : accord non vérifié `` |
+| draft | `grade.unchecked_channels` | `` {n} channels: agreement not checked ``<br>the same label for two or more channels, but not all | `` {n} canaux : accord non vérifié `` |
+| draft | `grade.one_engine` | `` One engine: agreement not checked ``<br>the same label when several models stand behind the grades but one engine fitted them all | `` Un seul moteur : accord non vérifié `` |
 | draft | `grade.tagged_claim` | `` {claim} {tag}{stop} ``<br>a sentence, its grade in brackets, then its full stop | `` {claim} {tag}{stop} `` |
 | draft | `grade.not_graded_note` | `` –: not graded. This report has no evidence grades for these channels yet. `` | `` – : sans niveau. Ce rapport n'a pas encore de niveau de preuve pour ces canaux. `` |
 | draft | `grade.not_graded_finding_note` | `` –: not graded. These findings are about media as a whole, the regions or the tests, not one channel, so they carry no evidence grade. `` | `` – : sans niveau. Ces constats portent sur l'ensemble des médias, sur les régions ou sur les tests, et non sur un canal : ils n'ont donc pas de niveau de preuve. `` |
@@ -1567,6 +1575,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `tool.limit.grade` | `` Each channel's spend stays within its grade's limit of its current share of the budget ({limits}; max_change_pct to change it). `` | `` Les dépenses de chaque canal restent dans la limite de son niveau, autour de sa part actuelle du budget ({limits} ; max_change_pct pour modifier). `` |
 | draft | `tool.limit.no_file` | `` No grades file was found, so each channel's spend stays within {pct} of its current share of the budget (max_change_pct to change it). `` | `` Aucun fichier de niveaux n'a été trouvé : les dépenses de chaque canal restent donc à {pct} près de sa part actuelle du budget (max_change_pct pour modifier). `` |
 | draft | `tool.limit.no_grade` | `` {names} {names_n, plural, one {has} other {have}} no grade, so {names_n, plural, one {it stays} other {they stay}} within {pct}. `` | `` Sans niveau : {names}, {names_n, plural, one {maintenu} other {maintenus}} donc à {pct} près. `` |
+| draft | `tool.limit.unchecked_channel` | `` {name}: agreement not checked ``<br>grade.unchecked_channel, as a sentence in the optimiser's note | `` {name} : accord non vérifié `` |
+| draft | `tool.limit.unchecked_channels` | `` {n} channels: agreement not checked ``<br>grade.unchecked_channels, as a sentence in the optimiser's note | `` {n} canaux : accord non vérifié `` |
 | draft | `tool.limit.at` | `` Held at the limit, where the model would go further: {items}. `` | `` Retenus à la limite, là où le modèle irait plus loin : {items}. `` |
 | draft | `tool.limit.moved` | `` {name} ({way, select, cut {cut} other {raised}} {pct}{graded, select, true {, grade {grade}} other {}}) ``<br>one item of tool.limit.at | `` {name} ({way, select, cut {baisse} other {hausse}} de {pct}{graded, select, true {, niveau {grade}} other {}}) `` |
 | draft | `tool.limit.held` | `` {name} (held at {where, select, share {today's share} spend {today's spend} other {its share of the budget}}{graded, select, true {, grade {grade}} other {}}) ``<br>one item of tool.limit.at | `` {name} (maintenu à {where, select, share {sa part actuelle} spend {ses dépenses actuelles} other {sa part du budget}}{graded, select, true {, niveau {grade}} other {}}) `` |
@@ -1650,6 +1660,9 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `tool.found.planned` | `` a test is planned, with no result yet `` | `` un test est prévu, sans résultat pour l'instant `` |
 | draft | `tool.found.nothing` | `` nothing found against it `` | `` rien ne s'y oppose `` |
 | draft | `tool.found.no_test` | `` no test on record `` | `` aucun test enregistré `` |
+| draft | `tool.found.same_engine` | `` every model compared is the same engine `` | `` tous les modèles comparés viennent du même moteur `` |
+| draft | `tool.found.one_healthy` | `` one healthy engine `` | `` un seul moteur fiable `` |
+| draft | `tool.found.fits_of_one` | `` the healthy models are fits of one engine `` | `` les modèles fiables viennent tous d'un seul moteur `` |
 | draft | `tool.found.one_model` | `` only one model compared `` | `` un seul modèle comparé `` |
 | draft | `tool.found.not_compared_failed` | `` not compared: the model failed its health checks `` | `` non comparé : le modèle n'a pas passé ses contrôles de fiabilité `` |
 | draft | `tool.found.not_compared_unknown` | `` not compared: the model's health is unknown `` | `` non comparé : la fiabilité du modèle est inconnue `` |
@@ -1761,6 +1774,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1738 texts are re
 | draft | `tool.reason.contradicts` | `` a validated experiment contradicts the model `` | `` un test validé contredit le modèle `` |
 | draft | `tool.reason.blind_spot` | `` a shared blind spot `` | `` un angle mort commun `` |
 | draft | `tool.reason.no_test` | `` no experiment backing `` | `` aucun test à l'appui `` |
+| draft | `tool.reason.same_engine` | `` agreement not assessed: the healthy models are fits of one engine `` | `` accord non évalué : les modèles fiables viennent tous d'un seul moteur `` |
 | draft | `tool.reason.one` | `` agreement not assessed: one healthy engine `` | `` accord non évalué : un seul moteur fiable `` |
 | draft | `tool.reason.failed` | `` agreement not assessed: the model failed health `` | `` accord non évalué : le modèle n'a pas passé ses contrôles de fiabilité `` |
 | draft | `tool.reason.convergence_unknown` | `` convergence not assessed: {why} `` | `` convergence non évaluée : {why} `` |

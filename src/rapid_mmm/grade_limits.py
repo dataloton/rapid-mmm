@@ -22,7 +22,9 @@ import os
 from pathlib import Path
 from typing import Mapping
 
+from . import i18n
 from .errors import UserValueError
+from .grades import one_engine_agreed, unchecked, unchecked_label
 
 GRADES_FILE = "grades.json"
 WEAKEST = "D"
@@ -34,7 +36,8 @@ def from_grades(grades: Mapping | None, limits: Mapping, grades_file: str | None
     channel the grades list to its grade and limit in percent; a listed
     channel without a grade gets D's limit, with ``not_graded`` saying why.
     Channels the grades don't list are left out, so the optimiser gives
-    them the flat default."""
+    them the flat default. ``unchecked``: whose agreement wasn't checked
+    (``grades.unchecked``), for ``agreement_label``."""
     table = dict(limits["limits"])
     head = (grades or {}).get("headline") or {}
     if not isinstance(head, Mapping) or not all(isinstance(h, Mapping) for h in head.values()):
@@ -52,7 +55,19 @@ def from_grades(grades: Mapping | None, limits: Mapping, grades_file: str | None
             by[c] = {"grade": None, "limit_pct": table[WEAKEST],
                      "not_graded": str(h.get("note") or "no grade in the grades file")}
     return {"by_channel": by, "limits": table, "limits_from": limits["from"],
-            "grades_file": grades_file if grades is not None else None}
+            "grades_file": grades_file if grades is not None else None, "unchecked": unchecked(grades)}
+
+
+def agreement_label(channel_limits: Mapping, by_channel: Mapping) -> dict:
+    """{"agreement_unchecked": the label} for an answer that shows the grades
+    in ``by_channel``, or {} when their agreement was checked or it shows no
+    grade. In English, as the optimiser answers; the dashboard translates it."""
+    shown = [c for c, v in by_channel.items() if v.get("grade")]
+    if not shown or not channel_limits.get("unchecked"):
+        return {}
+    with i18n.use(i18n.DEFAULT):
+        label = unchecked_label(channel_limits["unchecked"], shown)
+    return {"agreement_unchecked": label} if label else {}
 
 
 def default_grades_dir(folder: str | Path) -> Path:
@@ -169,6 +184,9 @@ def grades_check(grades: Mapping, grades_file: Path, loaded: Mapping) -> tuple[s
                               f"since {'it was' if one else 'they were'} graded")
     if unknown:
         return UNCONFIRMED, f"no data fingerprint to compare for {', '.join(unknown)}"
+    if one_engine_agreed(grades):
+        return UNCONFIRMED, ("they count fits of one engine as models that agree "
+                             "(written before 0.12.2; grade the models again)")
     return None
 
 

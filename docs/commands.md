@@ -109,6 +109,25 @@ Read-only. It reports, each with the exact command for any gap:
 - rapid-mmm's user folder, its error logs and the experiment registry,
   and whether each can be written to.
 
+It ends with the engines in short. On a Windows laptop without AVX2,
+with hb installed beside rapid-mmm and nothing else, that reads:
+
+```text
+Engines, in short
+  Ready: hb
+  Not installed: PyMC-Marketing, Google Meridian, Robyn
+    PyMC-Marketing: not installed. Fix: rapid-mmm setup pymc
+    Google Meridian: needs AVX2, or use the Colab notebook. How: https://github.com/dataloton/rapid-mmm/blob/main/docs/engines.md#if-this-computer-lacks-avx2
+    Robyn: its Python package isn't installed; R not found. Fix: rapid-mmm setup robyn; install R
+  Warning: 1 engine is ready. With fewer than two, agreement isn't checked and no grade goes above Unclear. Add PyMC-Marketing: rapid-mmm setup pymc
+```
+
+An engine that `rapid-mmm setup` put in its own environment in the
+current folder counts as ready, with that environment's name beside it.
+One that is installed but doesn't import is listed under "Installed, not
+ready".
+[Requirements](requirements.md) has what each engine needs.
+
 A gap never stops it. The exit status is 1 only when the core can't
 work: an unsupported Python, models that don't load, or a user folder
 that can't be written to.

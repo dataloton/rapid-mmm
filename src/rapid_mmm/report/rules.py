@@ -14,6 +14,9 @@
 
 from __future__ import annotations
 
+import re
+
+from ..i18n import formats, has, join, t  # noqa: F401  (join: the slides' "a, b and c")
 from . import fmt
 
 # v0.12: a channel with no grade (the run has no grades, or they don't cover
@@ -22,14 +25,23 @@ from . import fmt
 NOT_GRADED = "–"
 GRADE_COLOUR = {"A": "#15803D", "B": "#0E7490", "C": "#B45309", "D": "#B91C1C", None: "#0B1F33",
                 NOT_GRADED: "#64748B"}
-# 0.12.1: the four answers' words (grades.GRADE_WORDS), on every slide.
-GRADE_NAME = {"A": "Confident", "B": "Likely", "C": "Unclear", "D": "Unreliable", NOT_GRADED: "Not graded"}
-NOT_GRADED_NOTE = "–: not graded. This report has no evidence grades for these channels yet."
-# v0.12: the top 10 also lists findings that aren't one channel's claim
-# (media as a whole, the regions, the tests). They carry no grade, drawn as
-# NOT_GRADED ("•" before); in a graded run this note explains it (draft).
-NOT_GRADED_FINDING_NOTE = ("–: not graded. These findings are about media as a whole, the regions or "
-                           "the tests, not one channel, so they carry no evidence grade.")
+
+
+def __getattr__(name: str):
+    """Words that follow the active language, read like the constants they
+    were: ``GRADE_NAME`` (0.12.1: the four answers' words, on every slide),
+    ``NOT_GRADED_NOTE``, and ``NOT_GRADED_FINDING_NOTE`` (v0.12: the top 10
+    also lists findings that aren't one channel's claim, drawn as
+    NOT_GRADED; in a graded run this note explains it)."""
+    if name == "GRADE_NAME":
+        return {**{g: t(f"grade.{g}") for g in "ABCD"}, NOT_GRADED: t("grade.none")}
+    if name == "NOT_GRADED_NOTE":
+        return t("grade.not_graded_note")
+    if name == "NOT_GRADED_FINDING_NOTE":
+        return t("grade.not_graded_finding_note")
+    raise AttributeError(name)  # internal: Python's own "no such name"
+
+
 # Never within a sentence that names a D channel (tests/test_report_rules.py).
 ABSOLUTES = ("clearly", "proved", "proves", "definitely", "certainly", "without doubt", "guaranteed")
 # Only in the appendix (stage 1b): the business section must read without them.
@@ -39,18 +51,8 @@ JARGON = ("r-hat", "rhat", "posterior", "adstock", "divergence", "divergent", "e
 PLAIN, LIKELY, WEAK = "AB", "C", "D"
 
 
-def join(names: list[str]) -> str:
-    """a; a and b; a, b and c."""
-    names = list(names)
-    if not names:
-        return ""
-    if len(names) == 1:
-        return names[0]
-    return ", ".join(names[:-1]) + " and " + names[-1]
-
-
 def a_or_an(phrase: str) -> str:
-    """"a" or "an" for the sound the phrase starts with: by its first
+    """English only (a message's optional ``article``): "a" or "an" for the sound the phrase starts with: by its first
     letter, and for a word in capitals (an initialism, "an SMS test") by
     how that letter is said."""
     word = phrase.split()[0] if phrase.split() else ""
@@ -62,19 +64,41 @@ def a_or_an(phrase: str) -> str:
 def graded(grade: str | None) -> str:
     """A channel's grade mid-sentence: "graded Unclear (C)", or "not graded"."""
     if grade in ("A", "B", "C", "D"):
-        return f"graded {GRADE_NAME[grade]} ({grade})"
-    return "not graded"
+        return t("grade.graded", word=t(f"grade.{grade}"), grade=grade)
+    return t("grade.not_graded")
 
 
 def grade_tag(grade: str | None) -> str:
     """The same in brackets after a name: "(graded Unclear, C)"."""
     if grade in ("A", "B", "C", "D"):
-        return f"(graded {GRADE_NAME[grade]}, {grade})"
-    return "(not graded)"
+        return t("grade.tag", word=t(f"grade.{grade}"), grade=grade)
+    return t("grade.tag_none")
+
+
+def check_name(name: str) -> str:
+    """A health check's name in the reader's language: the exports record
+    it in English, and one the catalogue doesn't have stays as recorded."""
+    key = "check." + re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+    return t(key) if has(key) else name
+
+
+def low_check(name: str) -> str:
+    """The same mid-sentence."""
+    return check_name(name).lower() if formats()["lower_names"] else check_name(name)
+
+
+def health_status(status: str) -> str:
+    key = f"health.status.{status}"
+    return t(key) if has(key) else status
+
+
+def health_verdict(status: str) -> str:
+    key = f"health.verdict.{status}"
+    return t(key) if has(key) else status.title()
 
 
 def margin_label(margin: float) -> str:
-    return f"at a {fmt.pct(margin)} margin"
+    return t("rules.at_margin", margin=fmt.pct(margin))
 
 
 def breakeven(margin: float) -> float:
@@ -82,39 +106,26 @@ def breakeven(margin: float) -> float:
     return 1.0 / margin
 
 
-def grade_clause(items: list[tuple[str, str | None]], verb: tuple[str, str], rest: str) -> str:
+def grade_clause(items: list[tuple[str, str | None]], claim: str, **params) -> str:
     """One clause per grade group, strength following the grade.
 
-    ``items``: (label, grade); ``verb``: (singular, plural), e.g. ("clears",
-    "clear"); ``rest``: what follows the verb. Returns e.g. "Radio & print
-    probably clears profit breakeven in every model, and TV does too but is
-    graded Unreliable (D)"."""
-    plain = [n for n, g in items if g and g in PLAIN]
-    likely = [n for n, g in items if g == LIKELY]
-    weak = [n for n, g in items if g == WEAK]
-    ungraded = [n for n, g in items if g not in ("A", "B", "C", "D")]   # never worded as a C (v0.12)
+    ``items``: (label, grade); ``claim``: the catalogue's ``claim.<claim>``,
+    a whole clause that says "probably" only for its "likely" strength.
+    Returns e.g. "Radio & print probably clears profit breakeven in every
+    model, and TV does too but is graded Unreliable (D)"."""
+    groups = [("plain", [n for n, g in items if g and g in PLAIN]),
+              ("likely", [n for n, g in items if g == LIKELY]),
+              # never worded as a C (v0.12)
+              ("ungraded", [n for n, g in items if g not in ("A", "B", "C", "D")]),
+              ("weak", [n for n, g in items if g == WEAK])]
     parts = []
-
-    def v(names):
-        return verb[0] if len(names) == 1 else verb[1]
-
-    if plain:
-        parts.append(f"{join(plain)} {v(plain)} {rest}")
-    if likely:
-        parts.append(f"{join(likely)} probably {v(likely)} {rest}")
-    if ungraded:
-        parts.append(f"{join(ungraded)} {v(ungraded)} {rest} (not graded)")
-    if weak:
-        if parts:
-            do = "does" if len(weak) == 1 else "do"
-            be = "is" if len(weak) == 1 else "are"
-            parts.append(f"{join(weak)} {do} too but {be} {graded('D')}")
-        else:
-            be = "is" if len(weak) == 1 else "are"
-            parts.append(f"{join(weak)} {v(weak)} {rest}, but {be} {graded('D')}")
-    if len(parts) <= 2:
-        return ", and ".join(parts)
-    return ", ".join(parts[:-1]) + ", and " + parts[-1]
+    for strength, names in groups:
+        if not names:
+            continue
+        said = {"names": join(names), "n": len(names), "graded": graded("D")}
+        parts.append(t("claim.weak_too", **said) if strength == "weak" and parts else
+                     t(f"claim.{claim}", strength=strength, **said, **params))
+    return join(parts, "clauses")
 
 
 def say(grade: str | None, plain: str, hedged: str | None = None) -> str:
@@ -123,8 +134,7 @@ def say(grade: str | None, plain: str, hedged: str | None = None) -> str:
     grade marked not graded (v0.12: it was worded as a C)."""
     if grade in ("A", "B"):
         return plain
-    if grade == "D":
-        return f"{plain.rstrip('.')} {grade_tag('D')}" + ("." if plain.endswith(".") else "")
-    if grade != "C":
-        return f"{plain.rstrip('.')} (not graded)" + ("." if plain.endswith(".") else "")
-    return hedged or plain
+    if grade == "C":
+        return hedged or plain
+    return t("grade.tagged_claim", claim=plain.rstrip("."), tag=grade_tag(grade),
+             stop="." if plain.endswith(".") else "")

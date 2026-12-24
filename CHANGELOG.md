@@ -78,6 +78,19 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **The client report and the dashboard in French.** `--lang fr` on
+  `rapid-mmm report` and `rapid-mmm dashboard`, or `"language": "fr"` in
+  the run file, or `rapid-mmm init --lang fr` once for everything built
+  from that folder. The report's HTML, PDF and PowerPoint are all in the
+  language. The dashboard has a language menu in its header
+  (`?lang=fr`). Numbers, currency and dates follow the language; no figure,
+  grade or chart value changes with it. The French is a machine draft that
+  no native speaker has reviewed: every slide's and page's footer says so,
+  and [the checklist](docs/translations/fr.md) is there for a reviewer.
+  Command-line messages, the MCP tools' answers and the engines' own
+  messages stay in English. Nine more languages are planned
+  ([design](docs/design/report_languages.md)). The English report doesn't
+  change.
 - **The client report as PowerPoint.** `rapid-mmm report` (and
   `rapid-mmm-report`) writes `report.pptx` beside the HTML and PDF:
   `--formats` takes `html,pdf,pptx`, and all three are the default. The

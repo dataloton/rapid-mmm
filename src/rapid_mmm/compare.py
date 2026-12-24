@@ -14,6 +14,7 @@ from itertools import combinations
 from .errors import InternalError, UserValueError
 from .evidence import _fp, health_with_benchmarks, media_adds, mta_crosscheck, mta_short
 from .health_rules import holdout_label
+from .i18n import t
 from .results import ROI_DEFINITION, MMMResults
 
 # Intervals "overlap substantially" when the overlap covers at least this
@@ -175,7 +176,7 @@ def _outlier(names: list[str], pairs: dict[str, str]) -> str | None:
 # from the others, who agree.
 # "inconclusive" covers ranges too wide to compare and, from Amendment B
 # (2026-12-15), ranges that overlap by less than half.
-AGREEMENT_TAGS = {"disagree": "diverge", "agree": "agree", "inconclusive": "inconclusive"}
+AGREEMENT_VERDICTS = ("disagree", "agree", "inconclusive")
 
 
 def named_verdict(verdict: str | None, outlier: str | None, name) -> tuple[str | None, str | None]:
@@ -190,7 +191,7 @@ def named_verdict(verdict: str | None, outlier: str | None, name) -> tuple[str |
         return ("outlier", who) if who else ("disagree", None)
     if verdict == "outlier":
         return "disagree", None
-    if verdict not in AGREEMENT_TAGS:
+    if verdict not in AGREEMENT_VERDICTS:
         raise InternalError(f"no wording for the agreement verdict {verdict!r}")
     return verdict, None
 
@@ -198,26 +199,20 @@ def named_verdict(verdict: str | None, outlier: str | None, name) -> tuple[str |
 def agreement_tag(verdict: str | None, apart: str | None = None) -> str:
     """The short tag for a channel's row: "Meridian apart", "diverge", ..."""
     if verdict is None:
-        return "not compared"
+        return t("agreement.tag.none")
     if verdict == "outlier":
-        return f"{apart} apart"
-    if verdict not in AGREEMENT_TAGS:
+        return t("agreement.tag.outlier", model=apart)
+    if verdict not in AGREEMENT_VERDICTS:
         raise InternalError(f"no wording for the agreement verdict {verdict!r}")
-    return AGREEMENT_TAGS[verdict]
+    return t(f"agreement.tag.{verdict}")
 
 
 def agreement_clause(verdict: str, channels: str, n: int, apart: str | None = None) -> str:
     """A clause naming ``channels`` (already joined, ``n`` of them) under one
     verdict, for a headline or a takeaway."""
-    if verdict == "disagree":
-        return f"the models diverge on {channels}"
-    if verdict == "outlier":
-        return f"{apart} sits apart from the other models on {channels}"
-    if verdict == "agree":
-        return f"the models agree on {channels}"
-    if verdict == "inconclusive":
-        return f"the comparison is inconclusive on {channels}"
-    raise InternalError(f"no wording for the agreement verdict {verdict!r}")
+    if verdict not in (*AGREEMENT_VERDICTS, "outlier"):
+        raise InternalError(f"no wording for the agreement verdict {verdict!r}")
+    return t(f"agreement.{verdict}", names=channels, n=n, model=apart)
 
 
 def _min_overlap(rows, pairs, key) -> float:

@@ -28,6 +28,7 @@ import zipfile
 from datetime import datetime
 from pathlib import Path
 
+from ..i18n import DEFAULT, formats, t
 from .draw import lay_out
 from .layout import H, W, text_width
 from .model import Report
@@ -54,10 +55,18 @@ def render_pptx(report: Report, path: str | Path) -> None:
     prs = Presentation()
     prs.slide_width, prs.slide_height = _emu(W), _emu(H)
     layout = next(lo for lo in prs.slide_layouts if lo.name == "Title Only")
-    for s in report.slides:
-        _slide(prs.slides.add_slide(layout), s, lay_out(s))
     cp = prs.core_properties
-    cp.title = f"{report.meta['client']} · Marketing mix results"
+    with report.language():
+        for s in report.slides:
+            _slide(prs.slides.add_slide(layout), s, lay_out(s))
+        cp.title = t("report.title", client=report.meta["client"])
+    if report.lang != DEFAULT:
+        # Spell-checked in its own language, or PowerPoint underlines every
+        # word. An English deck stays as it was.
+        cp.language = report.lang
+        for slide in prs.slides:
+            for rpr in slide._element.iter(f"{{{_NS_A}}}rPr"):
+                rpr.set("lang", formats(report.lang)["proofing"])
     cp.author = cp.last_modified_by = "Rapid MMM"
     cp.created = cp.modified = FIXED_TIME
     cp.revision = 1

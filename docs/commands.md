@@ -188,10 +188,12 @@ generator only: it fits nothing, and nothing is translated at fit time.
 | `--kpi-type` | whether the outcome is money (`revenue`) or a count such as orders (`non-revenue`). Without it, `init` reads it from the column's name and says how; a name that doesn't tell (`sales`) is read as money. For a count, the printed fit commands add `--outcome kpi`, the name Meridian gives it, so the four models can be compared |
 | `--out` | the folder to write to (default: `rapid-mmm-models` in this folder) |
 | `--force` | replace or remove every file an earlier `init` wrote there |
+| `--lang` | the language of the reports and dashboards built from here: `en` or `fr`. It goes in `workspace.json`, which keeps whatever else it holds |
 
 Without `--date`, `--outcome` and `--channels`, in a terminal, it lists
 the file's columns and asks for each role, offering its guess (Enter
-takes it). Started by another program, it says which flags to give.
+takes it), then for the language (Enter for English). Started by another
+program, it says which flags to give.
 
 What it writes:
 
@@ -432,6 +434,21 @@ or a format it doesn't write before anything is built. `--stem` is a
 plain file name: the folder goes in `--out`, and a stem with a folder in
 it is refused.
 
+`--lang fr` writes the report in French. Without it, the language is the
+run file's `"language"`, then the one in the `workspace.json` beside the
+run file, then English. Names stay as the run file writes them, except
+common channels ("Paid search"), which have a built-in translation. The run
+file can give its own under `"translations"`, by language, then by the text
+it replaces:
+
+```json
+"language": "fr",
+"translations": {"fr": {"Atlantic": "Atlantique"}}
+```
+
+The report's notes list the names shown as written. A translation no native
+speaker has reviewed says so in every slide's footer.
+
 ## dashboard
 
 ```powershell
@@ -441,7 +458,9 @@ rapid-mmm dashboard --models rapid-mmm-models --out site
 The static dashboard, one page that opens from disk with no server:
 `rapid-mmm-dashboard` under the one name, with the same arguments
 (`--models`, `--run` or `--dataset ID LABEL MODELS`, one of the three;
-`--out`, default `site`; `--title`; `--link TEXT HREF`). Without a source
+`--out`, default `site`; `--title`; `--link TEXT HREF`; `--lang`, the
+language the page opens in; `--langs`, the ones its menu offers, default
+all). Without a source
 it builds the bundled sample's page (about half a minute).
 [dashboard.md](dashboard.md) describes the page.
 

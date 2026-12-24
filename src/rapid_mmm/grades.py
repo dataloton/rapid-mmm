@@ -17,6 +17,7 @@ from datetime import datetime
 from typing import Iterable, Mapping, Sequence
 
 from .errors import InternalError
+from .i18n import t
 
 GRADES = ("A", "B", "C", "D")
 NOT_ASSESSED = None
@@ -845,74 +846,67 @@ def identifiability_reason(component: Mapping | None) -> str:
 
 # The client report's wording (approved 2026-12-14). Only the report uses it:
 # grades.json, the MCP results and the dashboard keep the analyst terms above.
-CLIENT_SET_BY_LABEL = "What limits this grade"
-CLIENT_ALSO_LABEL = "Also holding it back"
-# One sentence per reason, keyed by the reason grades.json gives.
-CLIENT_WORDS = {
-    "identifiability": ("This channel's spend didn't change enough on its own, or moved too closely "
-                        "with other channels, for the models to separate its effect."),
-    "agreement": "The models disagree on how large its effect is.",
-    "kb": "Known patterns for this kind of channel suggest part of its credit may belong to other media.",
-    "experiment": "What the tests show so far limits how far the models can be trusted here.",
-    "convergence": "The model's estimate for this channel hasn't fully settled.",
-    "a validated experiment contradicts the model": ("A validated test contradicts the model, so the test "
-                                                     "result takes precedence."),
-    "a shared blind spot": ("All the models rely on the same assumption here, so their agreement doesn't "
-                            "confirm the result."),
-    "no experiment backing": "No test has confirmed it yet.",
-    "agreement not assessed: one healthy engine": ("Only one model passed its health checks, so there was "
-                                                   "nothing to compare it with."),
-    "agreement not assessed: the model failed health": ("This model failed its health checks, so it wasn't "
-                                                        "compared with the others."),
-    "the predictive check failed": "It didn't predict weeks the model hadn't seen well.",
-    "predictive check not assessed: the export has no holdout": (
-        "It hasn't been tested on weeks the model didn't see, because it was fitted on every available week."),
-    "predictive check not assessed: the export has no holdout predictive interval": (
-        "It hasn't been tested on weeks the model didn't see, because its results don't include a "
-        "forecast for those weeks."),
-    "Robyn": ("Robyn reports a spread across candidate models rather than a probability range, so its "
-              "figures stay directional."),
-    "the model failed health": "The model failed its health checks.",
+# One sentence per reason, keyed by the reason grades.json gives: the
+# catalogue's ``reason.<key>`` (locales/en.json, in the report's language).
+CLIENT_KEYS = {
+    "identifiability": "identifiability",
+    "agreement": "agreement",
+    "kb": "kb",
+    "experiment": "experiment",
+    "convergence": "convergence",
+    "a validated experiment contradicts the model": "contradicted",
+    "a shared blind spot": "blind_spot",
+    "no experiment backing": "no_test",
+    "agreement not assessed: one healthy engine": "one_model",
+    "agreement not assessed: the model failed health": "failed_not_compared",
+    "the predictive check failed": "prediction_failed",
+    "predictive check not assessed: the export has no holdout": "no_holdout",
+    "predictive check not assessed: the export has no holdout predictive interval": "no_forecast",
+    "Robyn": "robyn",
+    "the model failed health": "failed",
     # v0.12 sweep, drafted for approval.
-    HEALTH_UNKNOWN: ("This model's health checks couldn't be run, so its results are left out "
-                     "of this report's figures."),
-    "agreement not assessed: " + HEALTH_UNKNOWN: ("This model's health checks couldn't be run, so it "
-                                                  "wasn't compared with the others."),
-    "no component assessed": "None of the evidence checks could be run for this channel.",
+    HEALTH_UNKNOWN: "unknown",
+    "agreement not assessed: " + HEALTH_UNKNOWN: "unknown_not_compared",
+    "no component assessed": "nothing_assessed",
     # v0.12 audit (item 37), drafted for approval: identifiability set by
     # its prior part, not the spend. The report picks these from the
     # component; grades.json keeps the reason "identifiability".
-    IDENT_PRIOR_NOT_ASSESSED: ("We couldn't check how much of this estimate comes from the data rather "
-                               "than from the model's starting assumptions."),
-    IDENT_PRIOR: "The data moved this estimate only a little from the model's starting assumptions.",
+    IDENT_PRIOR_NOT_ASSESSED: "prior_not_assessed",
+    IDENT_PRIOR: "prior",
 }
 # Reasons whose text after the colon varies, worded by their start.
-CLIENT_WORDS_BY_PREFIX = {
-    "convergence not assessed: ": ("The model's fitting checks weren't available, so we can't confirm its "
-                                   "estimate settled."),
+CLIENT_KEYS_BY_PREFIX = {
+    "convergence not assessed: ": "convergence_unknown",
     # The rest of "agreement not assessed: ..." names a model fitted on a
     # preprocessed, derived or different file (grading's left_out reasons).
-    "agreement not assessed: ": ("This model was fitted on a differently prepared version of the data, so "
-                                 "it wasn't compared with the others."),
+    "agreement not assessed: ": "other_data",
     # v0.12: the rest names why the check couldn't run (drafted for approval).
-    PRIOR_CHECK_NOT_ASSESSED + ": ": ("This model was calibrated with a test result, but the version "
-                                      "fitted without it wasn't available, so we couldn't check "
-                                      "whether the test changed the estimate."),
+    PRIOR_CHECK_NOT_ASSESSED + ": ": "calibration_unchecked",
     # v0.12 messy-data fix (approved 2026-12-15).
-    DATA_BLOCKED + ": ": ("The data failed a basic check (such as repeated or missing weeks, or too short "
-                          "a history), so no result can be relied on until the data are fixed and the "
-                          "models refitted."),
+    DATA_BLOCKED + ": ": "data_blocked",
 }
+
+
+def __getattr__(name: str):
+    """The client wording in the active language, read like the constants
+    it was: ``CLIENT_WORDS`` and the two labels before the reasons."""
+    if name == "CLIENT_WORDS":
+        return {reason: t(f"reason.{key}") for reason, key in CLIENT_KEYS.items()}
+    if name == "CLIENT_SET_BY_LABEL":
+        return t("reason.set_by_label")
+    if name == "CLIENT_ALSO_LABEL":
+        return t("reason.also_label")
+    raise AttributeError(name)  # internal: Python's own "no such name"
 
 
 def client_words(reason: str) -> str:
     """The client sentence for a grade reason. A reason with no client
     wording stops the report rather than reach a slide in analyst words."""
-    if reason in CLIENT_WORDS:
-        return CLIENT_WORDS[reason]
-    for prefix, words in CLIENT_WORDS_BY_PREFIX.items():
+    if reason in CLIENT_KEYS:
+        return t(f"reason.{CLIENT_KEYS[reason]}")
+    for prefix, key in CLIENT_KEYS_BY_PREFIX.items():
         if reason.startswith(prefix):
-            return words
+            return t(f"reason.{key}")
     from .errors import InternalError
     raise InternalError(f"the grade reason {reason!r} has no client wording (grades.CLIENT_WORDS)")
 

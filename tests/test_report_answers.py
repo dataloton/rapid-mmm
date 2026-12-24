@@ -23,7 +23,7 @@ for _mod in ("reportlab", "pypdf", "fontTools", "pandas"):
     else:
         pytest.importorskip(_mod)
 
-from rapid_mmm import grades, grading, knowledge  # noqa: E402
+from rapid_mmm import grades, grading, i18n, knowledge  # noqa: E402
 from rapid_mmm.errors import InternalError  # noqa: E402
 from rapid_mmm.report import answers, build_report  # noqa: E402
 from rapid_mmm.report.model import texts  # noqa: E402
@@ -288,11 +288,11 @@ def test_every_reason_has_a_finding_and_a_fix_on_the_slide():
 def test_narrowing_figures_are_one_clause_and_never_negative():
     """E's CRM: one model narrowed by 2%, the other not at all (−45%); D's
     paid social: three models, three figures. One clause each time."""
-    out = answers._merge_narrowing([answers.NARROWED + "2%", answers.NOT_NARROWED])
-    assert out == [answers.NARROWED + "2%, or not at all"]
-    out = answers._merge_narrowing(["x", answers.NARROWED + "33%", answers.NARROWED + "23%",
-                                    answers.NARROWED + "38%"])
-    assert out == ["x", answers.NARROWED + "23–38%"]
+    said = "the data narrowed the starting range by only "
+    out = answers._merge_narrowing([answers.narrowed(2), i18n.t(answers.NOT_NARROWED)])
+    assert out == [said + "2%, or not at all"]
+    out = answers._merge_narrowing(["x", answers.narrowed(33), answers.narrowed(23), answers.narrowed(38)])
+    assert out == ["x", said + "23–38%"]
 
 
 def test_a_prefix_never_swallows_a_reason_shaped_piece():
@@ -313,7 +313,7 @@ def test_a_prefixed_reason_takes_the_pieces_after_it():
     (business D's preprocessing notes): those pieces are its, not reasons."""
     got = answers.parse("agreement", "the models can't be compared: a file was preprocessed; a column added "
                                      "(each region's population); a column dropped")
-    assert len(got) == 1 and got[0].short == "a model wasn't compared"
+    assert len(got) == 1 and i18n.t(f"ans.short.{got[0].short}") == "a model wasn't compared"
 
 
 # ---------- where grades appear ----------

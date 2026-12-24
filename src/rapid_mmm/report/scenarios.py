@@ -23,6 +23,7 @@ import math
 from dataclasses import dataclass, field
 
 from ..errors import InternalError, UserFacingError, require_extra
+from ..i18n import t
 from ..results import quantile
 
 # Fixed before any engine's optimum was computed (DECISIONS, 2026-12-12).
@@ -43,9 +44,16 @@ class ScenarioConfigError(UserFacingError, ValueError):
     """A constraint the run file can't mean: the build stops and says why."""
 
 
+def _named(p: dict) -> dict:
+    """A copy of a preset, a standard one with its name in the report's
+    language; a name the run file chose stays as written."""
+    standard = any(p["key"] == q["key"] and p["name"] == q["name"] for q in PRESETS)
+    return {**p, "name": t(f"scen.{p['key']}")} if standard else dict(p)
+
+
 def presets(spec) -> list[dict]:
     if spec in (None, "default"):
-        return [dict(p) for p in PRESETS]
+        return [_named(p) for p in PRESETS]
     out = []
     for p in spec:
         missing = {"key", "name", "total_change", "lo", "hi"} - set(p)
@@ -55,7 +63,7 @@ def presets(spec) -> list[dict]:
                 why="every preset in the run file needs key, name, total_change, lo and hi.",
                 next_step=(f"add {', '.join(sorted(missing))} to that preset in the run file's scenarios, "
                            'or use "default" for the three standard presets.'))
-        out.append(dict(p))
+        out.append(_named(p))
     return out
 
 

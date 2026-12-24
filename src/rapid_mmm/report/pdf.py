@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..i18n import DEFAULT, t
 from .draw import lay_out
 from .html import start_x
 from .layout import H, W, _register, font_name
@@ -20,15 +21,19 @@ def _col(c):
 def render_pdf(report: Report, path: str | Path) -> None:
     from reportlab.pdfgen import canvas
     _register()
-    cv = canvas.Canvas(str(path), pagesize=(W, H), invariant=1, pageCompression=1)
-    cv.setTitle(f"{report.meta['client']} · Marketing mix results")
-    cv.setAuthor("Rapid MMM")
-    for s in report.slides:
-        for p in lay_out(s):
-            if p["t"] != "chart":        # a native chart's record, for the PowerPoint only
-                _draw(cv, p)
-        cv.showPage()
-    cv.save()
+    with report.language():
+        # The document's language only when it isn't English: an English
+        # report's file stays as it was.
+        cv = canvas.Canvas(str(path), pagesize=(W, H), invariant=1, pageCompression=1,
+                           lang=None if report.lang == DEFAULT else report.lang)
+        cv.setTitle(t("report.title", client=report.meta["client"]))
+        cv.setAuthor("Rapid MMM")
+        for s in report.slides:
+            for p in lay_out(s):
+                if p["t"] != "chart":    # a native chart's record, for the PowerPoint only
+                    _draw(cv, p)
+            cv.showPage()
+        cv.save()
 
 
 def _paint(cv, p):

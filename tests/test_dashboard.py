@@ -244,10 +244,16 @@ def test_footer_credit(site):
 
 
 def test_every_tab_is_in_the_app():
+    """The titles live in the catalogue as page.tab.<id>; the app names each id."""
+    from rapid_mmm import i18n
     app = (Path(dashboard.ASSETS) / "app.js").read_text(encoding="utf-8")
+    messages = i18n.catalogue("en")["messages"]
+    tabs = {k.rpartition(".")[2]: v["text"] for k, v in messages.items() if k.startswith("page.tab.")}
     for title in ("Overview", "Channels", "Response curves", "Scenario planner", "Optimiser",
                   "Model comparison", "Model health", "Creative effectiveness"):
-        assert f'title: "{title}"' in app, title
+        assert title in tabs.values(), title
+    for tab in tabs:
+        assert f'id: "{tab}"' in app, tab
 
 
 @pytest.mark.parametrize("value, currency, text", [

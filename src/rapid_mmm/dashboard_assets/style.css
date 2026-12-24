@@ -133,7 +133,7 @@ select, .seg button { font: inherit; font-size: .9375rem; color: var(--text); ba
   border: 1px solid var(--input); border-radius: 0; height: 40px; padding: 0 12px; }
 select { padding-right: 28px; max-width: 100%; }
 .seg { display: inline-flex; border: 1px solid var(--input); border-radius: 0; overflow: hidden; }
-.seg button { border: 0; border-radius: 0; cursor: pointer; padding: 0 16px; height: 38px; }
+.seg button { border: 0; border-radius: 0; cursor: pointer; padding: 0 16px; height: auto; min-height: 38px; }
 .seg button + button { border-left: 1px solid var(--input); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); font-weight: 500; }
 .btn { font: 500 .9375rem/1 var(--sans); color: #ffffff; background: var(--mark); border: 0; border-radius: 0;

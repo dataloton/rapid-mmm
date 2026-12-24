@@ -43,7 +43,8 @@ SNAP = ROOT / "tests" / "data" / "report"
 # business_c_history is the earlier, ungraded run kept with its failing hb.
 RUNS = {"sample_a": "data/report.json", "business_c": "data/business_c/report_2026-12-14.json",
         "business_c_history": "data/business_c/report.json",
-        "business_d": "data/business_d/report.json", "business_e": "data/business_e/report.json"}
+        "business_d": "data/business_d/report.json", "business_e": "data/business_e/report.json",
+        "business_f": "data/business_f/report_2026-12-19.json"}
 
 
 @pytest.fixture(scope="module")

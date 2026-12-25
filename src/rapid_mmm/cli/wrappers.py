@@ -69,18 +69,11 @@ CHECK_NEXT = {
 }
 
 
-def main_check(argv: list[str] | None = None) -> int:
-    p = parser("check", "Check a fit config's data before modelling: structure, anomalies, what the "
-                        "data can and can't tell apart, and the readiness questionnaire. Exit status "
-                        "1 when the data are not ready.",
-               "rapid-mmm check rapid-mmm-models/configs/hb.json", extra="diagnose")
-    p.add_argument("config", help="a fit config (any engine's), as rapid-mmm init writes them")
-    p.add_argument("--experiments", help="the experiment registry's folder (default: beside the config's output)")
-    p.add_argument("--currency", help="the currency, when the config doesn't set one")
-    p.add_argument("--readiness", help="the readiness questionnaire (default: readiness.json next to the config)")
-    p.add_argument("--out", help="a file to keep every check's detail in (JSON)")
-    a = p.parse_args(argv)
-    config = Path(a.config)
+def run_check(config: str | Path, experiments: str | None = None, currency: str | None = None,
+              readiness: str | None = None) -> dict:
+    """The data check on a fit config, as diagnose_data answers it. Refuses a
+    config, or a data file the config names, that isn't there. Prints nothing."""
+    config = Path(config)
     if not config.is_file():
         raise UserFileNotFoundError(
             what=f"rapid-mmm check couldn't find the config {config}.",
@@ -94,7 +87,21 @@ def main_check(argv: list[str] | None = None) -> int:
                 "file has since been moved, renamed or deleted.",
             next_step="put the file back, or change csv_path in the config to where it is now, or write "
                       "the configs again with: rapid-mmm init NEW_PATH (same roles) --force")
-    res = _diagnose(str(config), experiments=a.experiments, currency=a.currency, readiness=a.readiness)
+    return _diagnose(str(config), experiments=experiments, currency=currency, readiness=readiness)
+
+
+def main_check(argv: list[str] | None = None) -> int:
+    p = parser("check", "Check a fit config's data before modelling: structure, anomalies, what the "
+                        "data can and can't tell apart, and the readiness questionnaire. Exit status "
+                        "1 when the data are not ready.",
+               "rapid-mmm check rapid-mmm-models/configs/hb.json", extra="diagnose")
+    p.add_argument("config", help="a fit config (any engine's), as rapid-mmm init writes them")
+    p.add_argument("--experiments", help="the experiment registry's folder (default: beside the config's output)")
+    p.add_argument("--currency", help="the currency, when the config doesn't set one")
+    p.add_argument("--readiness", help="the readiness questionnaire (default: readiness.json next to the config)")
+    p.add_argument("--out", help="a file to keep every check's detail in (JSON)")
+    a = p.parse_args(argv)
+    res = run_check(a.config, experiments=a.experiments, currency=a.currency, readiness=a.readiness)
     print("\n".join(res["summary"]))
     print()
     made = []

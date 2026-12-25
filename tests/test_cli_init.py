@@ -636,6 +636,104 @@ def test_a_name_that_could_be_either_is_said(tmp_path):
     assert "sales doesn't say whether it is money or a count" in text and "--kpi-type non-revenue" in text
 
 
+def file_bytes(folder: Path) -> dict[str, bytes]:
+    """Every file under ``folder``, with the folder's own path written as OUT."""
+    return {p.relative_to(folder).as_posix(): p.read_bytes().replace(folder.as_posix().encode(), b"OUT")
+            for p in folder.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize("raw", [WEEKLY, b"\xef\xbb\xbf" + WEEKLY], ids=["plain", "marked"])
+def test_create_writes_what_the_command_writes_and_prints_nothing(data, tmp_path, capsys, raw):
+    """A caller that isn't the command (the wizard) gets the same files."""
+    data.write_bytes(raw)
+    call("init", data, *ROLES, "--out", tmp_path / "a", "--lang", "fr")
+    capsys.readouterr()
+    given = {"date": "date", "outcome": "revenue", "geo": "geo", "controls": ["promo"],
+             "channels": ["tv_spend", "search_spend=paid_search", "social_spend"]}
+    got = init.create(data, given, tmp_path / "b", lang="fr")
+    assert capsys.readouterr() == ("", "")
+    assert file_bytes(tmp_path / "b") == file_bytes(tmp_path / "a")
+    assert sorted(got.files) == sorted(p for p in got.out.rglob("*") if p.is_file())
+    assert got.hb_config.is_file() and got.kpi_type == "revenue" and got.population_1
+    assert got.unmarked is raw.startswith(b"\xef\xbb\xbf") and got.data.is_file()
+    assert data.read_bytes() == raw                         # the source is never changed
+
+
+@pytest.mark.parametrize("missing", ["date", "outcome"])
+def test_create_refuses_a_role_every_engine_needs_before_writing(data, tmp_path, missing):
+    given = {"date": "date", "outcome": "revenue", "channels": ["tv_spend"], missing: None}
+    with pytest.raises(errors.UserValueError) as e:
+        init.create(data, given, tmp_path / "models")
+    assert f"no column was named as the {missing}" in e.value.what
+    assert not (tmp_path / "models").exists()
+
+
+def test_create_keeps_an_earlier_runs_files_unless_told(data, tmp_path):
+    given = {"date": "date", "outcome": "revenue", "geo": "geo", "channels": ["tv_spend"]}
+    got = init.create(data, given, tmp_path / "models")
+    before = file_bytes(got.out)
+    with pytest.raises(errors.UserValueError, match="earlier run"):
+        init.create(data, {**given, "channels": ["search_spend"]}, got.out)
+    assert file_bytes(got.out) == before
+    init.create(data, {**given, "channels": ["search_spend"]}, got.out, force=True)
+    assert file_bytes(got.out) != before
+
+
+def test_suggested_roles_are_the_guesses_the_terminal_offers():
+    columns = ["Week", "Region", "Sales", "tv_spend", "search_cost", "price", "Population"]
+    assert init.suggest_roles(columns) == {
+        "date": "Week", "outcome": "Sales", "geo": "Region", "population": "Population",
+        "channels": ["tv_spend", "search_cost"], "controls": []}      # price: left for a person to say
+    assert init.suggest_roles(["a", "b"]) == {
+        "date": None, "outcome": None, "geo": None, "population": None, "channels": [], "controls": []}
+
+
+# The column names of a national retail file made with the R package
+# dammmdatagen; the file itself isn't in the repository.
+RETAIL = ("week,sales,display_spend,facebook_spend,search_branded_spend,tv_spend,radio_spend,ooh_spend,"
+          "competitor_a_spend,competitor_b_spend,competitor_c_spend,price_a,price_b,price_c,dist_a,dist_b,"
+          "dist_c,sunshine,precipitation,temperature,cpi,cci,gdp,event_a,event_b").split(",")
+RETAIL_MEDIA = ["display_spend", "facebook_spend", "search_branded_spend", "tv_spend", "radio_spend", "ooh_spend"]
+RETAIL_COMPETITORS = ["competitor_a_spend", "competitor_b_spend", "competitor_c_spend"]
+
+
+@pytest.fixture()
+def retail(tmp_path) -> Path:
+    rows = [",".join([f"2024-01-{day:02d}", *(str(day + i) for i in range(len(RETAIL) - 1))]) for day in (1, 8, 15)]
+    path = tmp_path / "retail_weekly.csv"
+    path.write_text("\n".join([",".join(RETAIL), *rows]) + "\n", encoding="utf-8")
+    return path
+
+
+def test_a_competitors_spend_is_suggested_as_an_outside_factor_never_as_media():
+    assert init.suggest_roles(RETAIL) == {
+        "date": "week", "outcome": "sales", "geo": None, "population": None,
+        "channels": RETAIL_MEDIA, "controls": RETAIL_COMPETITORS}
+
+
+def test_enter_at_every_question_never_makes_a_competitor_a_channel(retail, tmp_path, monkeypatch):
+    monkeypatch.setattr(init, "interactive", lambda: True)
+    monkeypatch.setattr(init, "ask", lambda q: "")
+    out = tmp_path / "models"
+    code, said = call("init", retail, "--out", out)
+    hb = json.loads((out / "configs" / "hb.json").read_text(encoding="utf-8"))
+    assert list(hb["channel_columns"]) == RETAIL_MEDIA and hb["control_columns"] == RETAIL_COMPETITORS
+    assert code == 0 and "competitor's" not in said
+
+
+def test_a_competitor_set_as_media_is_said_even_where_the_check_cant_run(retail, tmp_path, monkeypatch):
+    given = ("--date", "week", "--outcome", "sales", "--channels", "tv_spend", "competitor_a_spend=other")
+    code, said = call("init", retail, *given, "--out", tmp_path / "flags")
+    assert code == 0 and "The data check wasn't run" in said
+    assert "Named as a competitor's, but set as your own media: competitor_a_spend." in said
+    # Answered in a terminal, it isn't offered again as a control, which would give it two roles.
+    monkeypatch.setattr(init, "interactive", lambda: True)
+    monkeypatch.setattr(init, "ask", lambda q: "tv_spend, competitor_a_spend" if "media spend" in q else "")
+    assert call("init", retail, "--out", tmp_path / "asked")[0] == 0
+    hb = json.loads((tmp_path / "asked" / "configs" / "hb.json").read_text(encoding="utf-8"))
+    assert hb["control_columns"] == ["competitor_b_spend", "competitor_c_spend"]
+
+
 def test_the_kpi_type_given_wins(tmp_path):
     assert init_on(tmp_path, "orders", "--kpi-type", "revenue")[0] == "revenue"
     kpi, text = init_on(tmp_path, "sales", "--kpi-type", "non-revenue")

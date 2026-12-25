@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .. import number_columns
+from .. import competitors, number_columns
 from ..errors import UserValueError
 from ..knowledge import signals
 from . import anomalies, count, panel, questionnaire, readout
@@ -203,6 +203,9 @@ def structure(p: Panel) -> list[dict]:
                       f"Not looked at by any check here: {', '.join(p.no_spend)}. The channel checks read "
                       "spend, and these media or treatments have none. Check them by hand.",
                       columns=p.no_spend))
+    theirs = competitors.set_as_media({c: name for name, cols in p.members.items() for c in cols})
+    if theirs:
+        out.append(_c("structure.competitor_media", "warn", competitors.warning(theirs), columns=theirs))
     month = d.dt.to_period("M")
     looks, bad_monthly = [], []
     for c in [p.outcome] + p.channels + p.controls + [m for m in p.monthly if m in df.columns]:

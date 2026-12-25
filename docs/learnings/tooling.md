@@ -1664,3 +1664,20 @@ Meridian's default with no message. The error came in, and was fixed,
 between two releases. The two regressions fixed last (issues 94 and 95)
 are the same kind: they belong in the notes as faults of this release's
 own work, not as faults of a published version.
+
+## A command split for a second caller
+
+*2026-12-24 · v0.12.3.* The setup wizard ([design](../design/setup_wizard.md))
+needs what `init`, `check` and `doctor` do, without their printing. So
+`init.create`, `init.suggest_roles`, `wrappers.run_check` and
+`doctor.gather(say=…)` return or report it, and each command prints that.
+
+- `init.main` never reached the writing without a date and an outcome: it
+  asks, or refuses. `check_roles` relied on that, so a second caller could
+  have written configs whose date is `null`. `create` refuses it.
+- The data check runs after the configs are written and can stop with an
+  error. `init` then still lists what it made. Inside `create`, the error
+  would have lost that list, so the check stays a call of its own.
+
+To see that a command didn't change, run old and new code on the same
+inputs, refusals included, and compare the output and every file written.

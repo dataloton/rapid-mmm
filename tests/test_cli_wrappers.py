@@ -125,6 +125,24 @@ def test_check_is_not_ready_with_status_1_and_says_what_to_fix(capsys, monkeypat
         assert code == 0 and start in out, (verdict, out)
 
 
+def test_run_check_gives_the_checks_own_answer_and_prints_nothing(capsys, monkeypatch, tmp_path):
+    """What a caller that isn't the command (the wizard) uses."""
+    answer = {"verdict": "ready", "summary": ["s"]}
+    asked = []
+    monkeypatch.setattr(wrappers, "_diagnose", lambda config, **k: asked.append((config, k)) or answer)
+    config = tmp_path / "c.json"
+    config.write_text("{}", encoding="utf-8")
+    choices = {"experiments": "e", "currency": "EUR", "readiness": "r.json"}
+    assert wrappers.run_check(config, **choices) is answer
+    assert asked == [(str(config), choices)]                 # every choice reaches the check
+    with pytest.raises(errors.UserFileNotFoundError, match="couldn't find the config"):
+        wrappers.run_check(tmp_path / "none.json")
+    config.write_text(json.dumps({"csv_path": str(tmp_path / "gone.csv")}), encoding="utf-8")
+    with pytest.raises(errors.UserFileNotFoundError, match="no longer there"):
+        wrappers.run_check(config)
+    assert capsys.readouterr() == ("", "")
+
+
 def test_check_says_plainly_when_the_configs_data_file_is_gone(capsys, monkeypatch, tmp_path):
     """init writes the CSV's full path into every config; the file can move."""
     monkeypatch.setattr(cli, "require_extra", lambda *a, **k: None)

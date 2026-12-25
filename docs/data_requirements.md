@@ -61,9 +61,12 @@ declare it under `diagnosis.monthly`.
 
 Name the columns as you like. The config's `channel_columns` maps each one
 to a channel; several columns mapped to one channel are summed into it.
+A competitor's spend isn't your media: put it in `control_columns`.
 
 **What `diagnose_data` checks:**
 
+- Whether a column named as a competitor's (`competitor`, `comp_`, `rival`)
+  is set as media (`structure.competitor_media`). It warns, never blocks.
 - Whether each channel's spend varies enough, and is on air often enough,
   to be measured (`identifiability.*`):
   - a dark run of 26 weeks or more;

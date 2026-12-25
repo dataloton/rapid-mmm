@@ -515,3 +515,90 @@ def test_an_environments_answer_survives_a_library_that_prints_at_exit(monkeypat
     monkeypatch.setattr(engine_setup.subprocess, "run",
                         lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=said, stderr=""))
     assert engine_setup.check(tmp_path / "python", "pymc")["state"] == state
+
+
+# ---------------------------------------------------------------- memory, disk, and who hears the progress
+
+def test_progress_goes_to_the_caller_when_it_gives_a_say(capsys, monkeypatch):
+    fake_extras(monkeypatch, installed=["pymc"])
+    said = []
+    doctor.gather(say=said.append)
+    assert said == ["Checking PyMC-Marketing…"]
+    assert capsys.readouterr() == ("", "")
+    doctor.gather()
+    assert capsys.readouterr().out == "Checking PyMC-Marketing…\n"      # the command still prints it
+
+
+def test_an_engines_own_environment_tells_the_caller_too(capsys, monkeypatch, tmp_path):
+    from rapid_mmm.cli import engine_setup
+    fake_extras(monkeypatch, installed=[])
+    python = engine_setup.env_python(tmp_path / ".venv-pymc")
+    python.parent.mkdir(parents=True)
+    python.write_text("", encoding="utf-8")
+    (tmp_path / ".venv-pymc" / engine_setup.MARKER).write_text('{"engine": "pymc"}', encoding="utf-8")
+    monkeypatch.setattr(engine_setup, "check", lambda *a: {"state": "ready"})
+    monkeypatch.chdir(tmp_path)
+    said = []
+    doctor.gather(say=said.append)
+    assert said == ["Checking PyMC-Marketing in .venv-pymc…"]
+    assert capsys.readouterr() == ("", "")
+
+
+def computer(memory, disk) -> str:
+    return "\n".join(doctor.computer_lines({"memory_gb": memory, "disk_gb": disk, "folder": "work", "avx2": None}))
+
+
+@pytest.mark.parametrize("memory, said", [
+    (None, "note memory: couldn't be read"),
+    (4, "note memory: 4 GB, under the 8 GB minimum"),
+    (7.1, "note memory: 7.1 GB, under the 8 GB minimum"),
+    (7.6, "ok   memory: 7.6 GB (under the recommended 16 GB"),       # sold as 8 GB
+    (15.4, "ok   memory: 15.4 GB"), (32, "ok   memory: 32 GB")])
+def test_memory_is_read_against_what_fitting_needs(memory, said):
+    text = computer(memory, 100)
+    assert said in text
+    assert ("one engine at a time" in text) is (memory == 7.6)
+
+
+@pytest.mark.parametrize("disk, said", [
+    (None, "note free disk space: couldn't be read"),
+    (4.99, "note free disk space: 4.9 GB"),                          # never rounded up to the limit
+    (5, "ok   free disk space: 5 GB"), (10, "ok   free disk space: 10 GB")])
+def test_free_disk_space_is_read_against_what_the_engines_need(disk, said):
+    text = computer(16, disk)
+    assert said in text
+    assert ("10 GB for all four engines" in text) is (disk in (4.99, 5))
+
+
+def test_too_little_memory_or_disk_is_a_note_never_a_fault(monkeypatch):
+    small = {"memory_gb": 2, "disk_gb": 1, "folder": "work", "avx2": False}
+    monkeypatch.setattr(doctor, "_computer", lambda: small)
+    facts = doctor.gather()
+    text, fixes = doctor.render(facts)
+    assert "memory: 2 GB" in text and doctor.core_works(facts)
+    big = {**facts, "computer": {**small, "memory_gb": 64, "disk_gb": 500}}
+    assert fixes == doctor.render(big)[1]                    # the size of the computer adds nothing to fix
+
+
+def test_the_real_computer_answers():
+    got = doctor._computer()
+    assert got["memory_gb"] > 0.5 and got["disk_gb"] > 0 and got["folder"] == str(Path.cwd())
+    assert got["avx2"] in (True, False, None)
+
+
+def test_a_system_that_doesnt_say_is_unknown_not_zero(monkeypatch):
+    def refuse(*a):
+        raise OSError("no")
+    monkeypatch.setattr(errors, "this_platform", lambda: "win32")
+    monkeypatch.setattr(doctor, "_windows_memory", refuse)
+    monkeypatch.setattr(doctor.shutil, "disk_usage", refuse)
+    got = doctor._computer()
+    assert got["memory_gb"] is None and got["disk_gb"] is None
+
+
+def test_the_limits_are_the_ones_the_requirements_page_gives():
+    page = (ROOT / "docs" / "requirements.md").read_text(encoding="utf-8")
+    m, d = doctor.MEMORY_GB, doctor.DISK_GB
+    assert f"| Minimum | {m['minimum']} GB" in page and f"| Recommended | {m['recommended']} GB |" in page
+    want = f"{d['hb and PyMC-Marketing']} GB for hb and PyMC-Marketing, {d['all four engines']} GB for all four"
+    assert want in " ".join(page.split())

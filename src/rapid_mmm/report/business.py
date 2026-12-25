@@ -173,7 +173,25 @@ class Facts:
         return fix_routes([r.get("action"), *(r.get("also_needed") or [])], c)
 
     def needs_test(self, c) -> bool:
-        return ROUTE_TEST in self.routes(c)
+        return ROUTE_TEST in self.routes(c) and c not in self.second_model()
+
+    def second_model(self) -> list[str]:
+        """Channels whose grade rests on one engine: a second kind of model
+        raises it, and no test does (docs/DECISIONS.md, 2026-12-24)."""
+        return [c for c in self.channels if grades.needs_second_engine(self.inp.headline(c))]
+
+    def only_second_model(self) -> bool:
+        """Whether that holds for every channel, not only for some."""
+        return len(self.second_model()) == len(self.channels)
+
+    def second_model_first(self) -> bool:
+        """Whether a second kind of model comes before any test: it is a
+        next step, and no channel has a test that raises its grade."""
+        return bool(self.second_model()) and not next_test.order(self)
+
+    def second_model_step(self, key: str):
+        """The step, naming its channels when it isn't for all of them."""
+        return t(key, some=not self.only_second_model(), names=self.lows(self.second_model()))
 
     def need_variation(self):
         """Channels whose route up is spend variation, with no test needed
@@ -529,7 +547,8 @@ def executive(f: Facts) -> Slide:
     if f.ab():
         tail = t("exec.act", names=f.lows(f.ab()), n=len(f.ab()))
     else:
-        tail = t("exec.evidence_first" if f.no_test() else "exec.test_first" if f.graded else "exec.ungraded")
+        tail = t("exec.second_first" if f.second_model_first() else "exec.evidence_first" if f.no_test() else
+                 "exec.test_first" if f.graded else "exec.ungraded")
     headline = seq(t("exec.earned", amount=about), tail)
     inc = [m.incremental for m in f.models]
     verdict = f.profit_verdict()
@@ -567,6 +586,8 @@ def executive(f: Facts) -> Slide:
     steps = []
     nx = f.next()
     nt = nx.channel
+    if f.second_model():
+        steps.append(f.second_model_step("step.second_model"))
     if nt:
         steps.append(t("step.test_design", name=f.low(nt), design=nx.design.words) if nx.design else
                      t("step.size_test", article=rules.a_or_an(f.low(nt)), name=f.low(nt)))
@@ -645,6 +666,8 @@ def questions(f: Facts) -> Slide:
     margin, unclear = f.margin_holds(), f.margin_unclear()
     nt, nv = f.next_test(), f.need_variation()
     route = []
+    if f.second_model():
+        route.append(f.second_model_step("q.route_second"))
     if nt:
         route.append(t("q.route_test", article=rules.a_or_an(f.low(nt)), name=f.low(nt)))
     if nv:
@@ -700,7 +723,7 @@ def questions(f: Facts) -> Slide:
         if qs[-1]["path"]:
             qs[-1]["path_label"] = t("q.next_help", name=f.lab(nx.top).upper())
     else:
-        k = "q.next_no" if f.graded else "q.next_ungraded"
+        k = ("q.next_second" if f.only_second_model() else "q.next_no") if f.graded else "q.next_ungraded"
         ask("q.next", "not_yet", t(k), t(f"{k}_path"))
     yes = sum(q["a"].key == "answer.yes" for q in qs)
     head = (t("q.all_answered", n=len(qs)) if yes == len(qs) else
@@ -1173,7 +1196,8 @@ def diverge(f: Facts) -> Slide:
         (((m.get("channels") or {}).get(c) or {}).get("shared_blind_spot"))
         for m in ((f.inp.grades or {}).get("models") or {}).values())]
     side = [[t("diverge.why"), t("diverge.why_text")],
-            [t("diverge.proof"), t("diverge.proof_text", flagged=bool(blind), names=f.lows(blind))]]
+            [t("diverge.proof"), t("diverge.proof_text", flagged=bool(blind), names=f.lows(blind),
+                                   second=f.only_second_model())]]
     ticks = [v for v in (0.5, 1, 2, 5, 10, 30)]
     # A model fitted on a derived or preprocessed file says so on the slide
     # that compares engines, not only in the run file (v0.12).
@@ -1336,6 +1360,9 @@ def roadmap(f: Facts) -> Slide:
     s1, s2, s3 = [], [], []
     if not f.graded:
         s1.append(t("road.grade"))
+    second_model = f.second_model_first()
+    if f.second_model():
+        s1.append(f.second_model_step("road.second_model"))
     if nt:
         # A channel whose test on record can't count gets a new one.
         again = ROUTE_RETEST in f.routes(nt)
@@ -1375,10 +1402,10 @@ def roadmap(f: Facts) -> Slide:
         # test read").
         k = "grade" if g_nt in ("C", "D") else "confirm" if g_nt in ("A", "B") else "channel"
         first = [t(f"road.aim_{k}", name=f.low(nt), grade=g_nt) if nt else
-                 "" if d_ else t("road.aim_margin"),
+                 t("road.aim_compared") if second_model else "" if d_ else t("road.aim_margin"),
                  t("road.aim_unlock", n=d_) if d_ else ""]
     then = (t("road.aim_design", target=target) if not nt and second else
-            t("road.aim_new_data" if f.no_test() else "road.aim_decisions"))
+            t("road.aim_agreed" if second_model else "road.aim_new_data" if f.no_test() else "road.aim_decisions"))
     aims = [seq(*first, sep=formats()["clause_break"]), then, t("road.aim_most")]
     return Slide("roadmap", "business", t("road.kicker"), t("road.headline"), "roadmap.fixed_steps",
                  data={"steps": [{"n": str(i), "when": t(f"road.when_{i}"), "items": items,

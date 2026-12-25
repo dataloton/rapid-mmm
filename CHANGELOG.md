@@ -139,6 +139,18 @@ have the details. All data in the repo is synthetic.
   experiments slide and the key findings leave it out, and the count of
   tests used says how many can't count. A lift is shown in the test's own
   currency, and a count with none.
+- **With one engine, the advice is a second engine, not a test.** When only
+  one engine stands behind a grade (one model, or several fits of one), a
+  test can't raise it, but the step read "Fit a second engine on the same
+  data, or run a test" and the report recommended a test. The step is now
+  "Fit a second engine on the same data", and the report's summary, next
+  test, roadmap and channel pages say the same. When its spend also holds
+  the grade, the second engine comes first, and varying spend more, or a
+  test, comes after it. No grade changes.
+- **The evidence line shows the range that decided.** When only a test's
+  own recorded range, wider than its error suggests, stops it contradicting
+  the model, the line gives that range and says so. A channel graded A this
+  way used to show only the smaller error.
 - **The report's experiments register** no longer says a test "raises no
   grade" when it contradicts or confirms another model, and says why a test
   that can't count isn't used, for every model or only for some.

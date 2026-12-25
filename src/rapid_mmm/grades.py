@@ -589,7 +589,12 @@ FIX_TEST = "Run a geo test on {channel}."
 FIX_VARIATION = "Vary its spend more (by region or over time), or run a test."
 FIX_PROXY = "Add a demand proxy, or run a test."
 FIX_DATA = "Fix the data and refit the models."
-FIX_SECOND_MODEL = "Fit a second engine on the same data, or run a test."
+# No "or run a test" here: with one engine agreement stays unchecked whatever
+# a test finds (docs/DECISIONS.md, 2026-12-24). 0.12.1's files still say it.
+SECOND_ENGINE = "Fit a second engine on the same data"
+FIX_SECOND_MODEL = SECOND_ENGINE + "."
+# Both steps when its spend holds the grade too: which comes first, and what each is for.
+SECOND_THEN_SPEND = SECOND_ENGINE + " first. Varying spend more, or a test, then helps with the spend problem."
 FIX_SETTLE = "A geo test settles which is closer."
 ENTRY_FIX = {FLIGHTED: "Run flights in off-peak weeks, or run a test.",
              "collinear-channels-swap-a-brand-effect": FIX_PROXY, "control-is-a-mediator": FIX_PROXY,
@@ -758,7 +763,9 @@ def exclusion_ceiling(h: dict) -> dict:
     a["answer"] = ANSWER_WORDS["agreement"][a["letter"]]
     a["reason"] = f"{a['reason']}; {EXCLUSION_WORDS}"
     a["found"] = _sentence([a["found"].rstrip("."), EXCLUSION_WORDS])
-    a["fix"] = " ".join(dict.fromkeys(f for f in (a["fix"], EXCLUSION_FIX) if f != FIX_NONE))
+    # With one engine left, a test doesn't stand in for the one left out.
+    back = "Bring it back once the reason no longer holds." if a["fix"].startswith(SECOND_ENGINE) else EXCLUSION_FIX
+    a["fix"] = " ".join(dict.fromkeys(f for f in (a["fix"], back) if f != FIX_NONE))
     h["exclusion_ceiling"] = EXCLUSION_CEILING   # set_by describes the grade before it
     return h
 
@@ -767,13 +774,14 @@ def weakest_fixes(questions: Mapping[str, Mapping]) -> list[str]:
     """Every weakest answer's fix, in question order, each once: what it
     takes to raise the grade, and the one source of next_step and
     raise_grade. Empty when every answer is A. Fixing blocked data comes
-    first: no test or refit lifts a grade the data check blocks."""
+    first: no test or refit lifts a grade the data check blocks. A second
+    engine comes next: no other step lifts a grade that rests on one."""
     low = worst(a["letter"] for a in questions.values())
     if low == "A":
         return []
     fixes = list(dict.fromkeys(a["fix"] for a in questions.values()
                                if a["letter"] == low and a["fix"] and a["fix"] != FIX_NONE))
-    return sorted(fixes, key=lambda f: FIX_DATA not in f)
+    return sorted(fixes, key=lambda f: (FIX_DATA not in f, not f.startswith(SECOND_ENGINE)))
 
 
 def next_step(questions: Mapping[str, Mapping]) -> str:
@@ -849,10 +857,32 @@ def _steps(raise_grade: Mapping | None) -> list[str]:
 def test_raises(raise_grade: Mapping | None, channel: str) -> bool:
     """Whether a test is one of the steps that raise the channel's grade: a
     test, or a fix a test can stand in for ("…, or run a test"). Not while
-    the data blocks it: no test lifts that grade."""
+    the data blocks it, or it needs a second engine: no test lifts that
+    grade."""
     steps = _steps(raise_grade)
-    return FIX_DATA not in steps and any(
-        ROUTE_TEST in fix_routes([s], channel) or s.rstrip(".").endswith("or run a test") for s in steps)
+    if FIX_DATA in steps or any(s.startswith(SECOND_ENGINE) for s in steps):
+        return False
+    return any(ROUTE_TEST in fix_routes([s], channel) or s.rstrip(".").endswith("or run a test") for s in steps)
+
+
+def needs_second_engine(headline: Mapping) -> bool:
+    """Whether the channel's grade rests on one engine (one model, or several
+    fits of one). Read from the agreement answer as well as the steps: a
+    channel at D lists only its D answers' steps, and still has one engine.
+    The caps are read too: a file from before the four questions (0.12.0)
+    says it only there."""
+    agreement = (headline.get("questions") or {}).get("agreement") or {}
+    if any(s.startswith(SECOND_ENGINE)
+           for s in _steps({"action": agreement.get("fix")}) + _steps(headline.get("raise_grade"))):
+        return True
+    alone = {"agreement not assessed: " + why for why in (ONE_ENGINE, SAME_ENGINE)}
+    return any(reason in alone for key in ("set_by", "also_limited_by")
+               for reasons in (headline.get(key) or {}).values() for reason in reasons)
+
+
+def current_step(text: str) -> str:
+    """0.12.1's files still offer a test beside the second engine."""
+    return text.replace(SECOND_ENGINE + ", or run a test.", FIX_SECOND_MODEL)
 
 
 def only_a_test_raises(raise_grade: Mapping | None, channel: str) -> bool:
@@ -930,7 +960,11 @@ def action_text(r: Mapping) -> str:
     if not r.get("action"):
         return FIX_NONE
     also = r.get("also_needed") or []
-    return r["action"] + (f" Also needed: {' '.join(also)}" if also else "")
+    steps = [current_step(s) for s in _steps(r)]
+    if FIX_SECOND_MODEL in steps and FIX_VARIATION in steps and FIX_DATA not in steps:
+        rest = [s for s in steps if s not in (FIX_SECOND_MODEL, FIX_VARIATION)]
+        return SECOND_THEN_SPEND + (f" Also needed: {' '.join(rest)}" if rest else "")
+    return current_step(r["action"] + (f" Also needed: {' '.join(also)}" if also else ""))
 
 
 # One term per surface (grade tool, report, dashboard): the cap that decides

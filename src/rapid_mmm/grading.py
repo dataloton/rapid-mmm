@@ -391,6 +391,7 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
             rows[-1]["calibration_se"] = se
         if "interval_recorded" in test:         # the recorded range decided
             rows[-1]["difference_90_recorded"] = test["interval_recorded"]
+            rows[-1]["range_90"] = list(grades.measured_range(est, se, recorded))
         if rec["id"] in refused:        # only when refused, so older grades files stay as written
             rows[-1]["calibration_refused"] = True
         if validated and lv == "B":     # says nothing either way: it doesn't lower what another test confirms
@@ -398,8 +399,8 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
             sure = lo > 0 or hi < 0
             rows[-1]["no_direction" if sure and not grades.predicts_direction(pred) else "too_imprecise"] = True
             plain = grades.measured_range(est, se)
-            # Only the recorded range includes zero, or it alone stopped a D.
-            if not sure and (plain[0] > 0 or plain[1] < 0 or "interval_recorded" in test):
+            # Only the recorded range includes zero.
+            if not sure and (plain[0] > 0 or plain[1] < 0):
                 rows[-1]["range_90"] = [lo, hi]
             continue
         level = grades.worst([level, lv]) if lv else level
@@ -820,6 +821,10 @@ def question_evidence(ch: str, comps: Mapping[str, Mapping], hf: Mapping, ppc: M
             ev["test"].append(f"test {r['id']}: measured {_n(r['estimate'], ',.0f')} (se {_n(se, ',.0f')}"
                               + (f", 90% range {_n(wide[0], ',.0f')} to {_n(wide[1], ',.0f')}" if wide else "") + "), "
                               f"the model predicted {_n(lo, ',.0f')} to {_n(hi, ',.0f')}")
+            # A flagged test can't contradict, whatever its range.
+            if wide and r.get("validated") and "difference_90_recorded" in r:
+                ev["test"].append("only the test's own range, wider than its error suggests, stops it "
+                                  "contradicting the model")
         else:
             ev["test"].append(f"test {r['id']}: {r.get('reason')}")
     if not recs:

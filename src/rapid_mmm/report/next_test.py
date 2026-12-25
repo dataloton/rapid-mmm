@@ -142,9 +142,11 @@ def effect(f, c) -> int:
 
 
 def order(f) -> list[str]:
-    """Channels a test would raise, the one that matters most first."""
+    """Channels a test would raise, the one that matters most first. None
+    whose grade rests on one engine: a second engine comes first."""
     able = [c for c in f.channels if f.grade[c] in ("B", "C", "D")
-            and grades.test_raises(f.inp.headline(c).get("raise_grade"), c)]
+            and grades.test_raises(f.inp.headline(c).get("raise_grade"), c)
+            and not grades.needs_second_engine(f.inp.headline(c))]
     return sorted(able, key=lambda c: (effect(f, c), -f.share[c]))
 
 

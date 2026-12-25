@@ -474,6 +474,43 @@ def test_the_evidence_shows_the_range_that_overturned_a_contradiction(component)
     assert "90% range" in evidence_for(comp)
 
 
+WIDER = "only the test's own range, wider than its error suggests, stops it contradicting the model"
+
+
+def test_a_confirmed_test_shows_the_range_that_saved_it(component):
+    """The A it gives rests on the recorded range: with the error alone the
+    same test contradicts the model, so the line gives the range and says so."""
+    lift = {"ci": [-900.0, -100.0], "ci_level": 0.9}
+    seen = [-752.0, -750.0, -748.0]
+    alone, contradicted = component(rec("t", -500.0, 100.0), predicted=seen)
+    assert alone["level"] == "D" and contradicted
+    assert WIDER not in evidence_for(alone)                  # nothing stopped it
+    comp, contradicted = component(rec("t", -500.0, 100.0, lift=lift), predicted=seen)
+    assert comp["level"] == "A" and not contradicted
+    line = evidence_for(comp).replace("−", "-")
+    assert "(se 100, 90% range -900 to -100), the model predicted -752 to -748" in line
+    assert line.endswith(WIDER)
+
+
+def test_the_line_says_nothing_of_the_range_when_it_didnt_decide(component):
+    comp, _ = component(rec("t", -500.0, 100.0, lift={"ci": [-900.0, -100.0], "ci_level": 0.9}),
+                        predicted=[-502.0, -500.0, -498.0])
+    assert comp["level"] == "A"                              # agrees on its error alone
+    assert "range" not in evidence_for(comp)
+    # A flagged test can't contradict whatever its range, so the range isn't what stops it.
+    comp, _ = component(rec("t", -500.0, 100.0, lift={"ci": [-900.0, -100.0], "ci_level": 0.9}),
+                        predicted=[-752.0, -750.0, -748.0], status="warn")
+    assert comp["level"] == "B" and WIDER not in evidence_for(comp)
+    assert "90% range −900 to −100" in evidence_for(comp)       # but it is why the readout "agrees"
+    # Too imprecise to confirm, and only its range stops a D: both are said.
+    comp, _ = component(rec("t", 0.0, 100.0, lift={"ci": [-201.5, 201.5], "ci_level": 0.9}),
+                        predicted=[178.0, 180.0, 182.0])
+    assert comp["level"] == "B" and WIDER in evidence_for(comp)
+    from rapid_mmm import i18n, known_text
+    with i18n.use("fr"):
+        assert known_text.known(WIDER, {}) not in (None, WIDER)
+
+
 def test_a_count_is_never_shown_in_money():
     from rapid_mmm.report import business
     assert "CAD" not in business.shown_lift({"outcome": "orders", "lift": {"estimate": -500.0}}, "CAD")["text"]

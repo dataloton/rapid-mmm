@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1819 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -128,6 +128,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are re
 | draft | `step.test_design` | `` Test {name} in matched regions: {design}. ``<br>design: a 20-week pause | `` Tester {name} en régions appariées : {design}. `` |
 | draft | `step.size_test` | `` Size {article} {name} test before funding it. ``<br>size: choose its regions and its length; article is English a or an | `` Dimensionner un test {name} avant de le financer. `` |
 | draft | `step.no_test` | `` Don't fund {article} {name} test yet: no design tried can read it. ``<br>article is English a or an | `` Pas encore de test {name} : aucune conception essayée ne peut le lire. `` |
+| draft | `exec.second_first` | `` Don't move budget between channels yet; fit a second kind of model first. `` | `` Ne déplacez pas encore de budget entre les canaux ; ajustez d'abord un deuxième type de modèle. `` |
+| draft | `step.second_model` | `` Fit a second kind of model on the same data{some, select, true { for {names}} other {}}. ``<br>names: only the channels one kind of model stands behind | `` Ajuster un deuxième type de modèle sur les mêmes données{some, select, true { ({names})} other {}}. `` |
 | draft | `step.vary` | `` Vary {names} budgets in planned bursts. `` | `` Faire varier les budgets par vagues planifiées : {names}. `` |
 | draft | `step.rerun_test` | `` Re-run the models once the test reads out. `` | `` Relancer les modèles une fois le test analysé. `` |
 | draft | `step.rerun_bursts` | `` Re-run the models once the bursts have run. `` | `` Relancer les modèles une fois les vagues terminées. `` |
@@ -170,6 +172,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are re
 | draft | `q.more_ungraded_path` | `` Grading the models shows which channels can carry a budget move. `` | `` Évaluer les modèles montre quels canaux peuvent justifier un mouvement de budget. `` |
 | draft | `q.more_no` | `` {names, cap} {n, plural, one {looks} other {look}} strongest, but no channel is graded A or B. `` | `` {names, cap} {n, plural, one {semble le canal le plus fort} other {semblent les canaux les plus forts}}, mais aucun canal n'est de niveau A ou B. `` |
 | draft | `q.route_test` | `` {article} {name} test ``<br>one of the next steps listed below; article is English a or an | `` un test {name} `` |
+| draft | `q.route_second` | `` a second kind of model on the same data{some, select, true { for {names}} other {}} ``<br>one of the next steps listed below | `` un deuxième type de modèle sur les mêmes données{some, select, true { ({names})} other {}} `` |
 | draft | `q.route_vary` | `` planned spend variation on {names} `` | `` une variation planifiée des dépenses ({names}) `` |
 | draft | `q.route` | `` Next steps to a B: {steps}. ``<br>B: the grade | `` Pour atteindre le niveau B : {steps}. `` |
 | draft | `q.less` | `` Which channels should get less? `` | `` Quels canaux devraient recevoir moins ? `` |
@@ -227,6 +230,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are re
 | draft | `q.next_ungraded` | `` The channels aren't graded yet, so no test is ranked. `` | `` Les canaux n'ont pas encore de niveau de preuve : aucun test n'est donc classé. `` |
 | draft | `q.next_ungraded_path` | `` Grading the models ranks the tests. `` | `` Évaluer les modèles permet de classer les tests. `` |
 | draft | `q.next_no` | `` No channel's grade is held down by something a test can fix. `` | `` Aucun canal n'est freiné par un point qu'un test peut régler. `` |
+| draft | `q.next_second` | `` No test can raise a grade until a second kind of model is fitted. `` | `` Aucun test ne peut améliorer un niveau de preuve tant qu'un deuxième type de modèle n'est pas ajusté. `` |
+| draft | `q.next_second_path` | `` Fit a second kind of model on the same data first, so the two can be compared. `` | `` Ajuster d'abord un deuxième type de modèle sur les mêmes données, pour pouvoir comparer les deux. `` |
 | draft | `q.next_no_path` | `` Each channel's own next step comes first. `` | `` La prochaine étape propre à chaque canal passe en premier. `` |
 | draft | `q.all_answered` | `` All {n, spell} questions are answered now. `` | `` Les {n, spell} questions ont toutes une réponse. `` |
 | draft | `q.count` | `` {yes, spell, cap} of {n, spell} questions {yes, plural, =1 {is} other {are}} answered now; the other {rest, spell} {rest, plural, =1 {has} other {have}} a path to yes. `` | `` Questions déjà résolues : {yes, plural, =0 {aucune} one {une} other {{yes, spell}}} sur {n, spell} ; {rest, plural, =1 {l'autre a} other {les {rest, spell} autres ont}} un chemin vers le oui. `` |
@@ -354,7 +359,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are re
 | draft | `diverge.why` | `` Why several models `` | `` Pourquoi plusieurs modèles `` |
 | draft | `diverge.why_text` | `` Each engine makes different assumptions. Where they land close together, the answer doesn't depend on one model's quirks. `` | `` Chaque moteur part d'hypothèses différentes. Quand leurs résultats sont proches, la réponse ne dépend pas des particularités d'un seul modèle. `` |
 | draft | `diverge.proof` | `` Agreement isn't proof `` | `` Un accord n'est pas une preuve `` |
-| draft | `diverge.proof_text` | `` All of them can share a blind spot{flagged, select, true {: the grades flag {names} for one} other {}}. A grade rises only with evidence the models don't share, such as a test. `` | `` Tous peuvent partager un angle mort{flagged, select, true { : les niveaux de preuve en signalent un pour {names}} other {}}. Un niveau ne monte qu'avec des éléments que les modèles ne partagent pas, comme un test. `` |
+| draft | `diverge.proof_text` | `` All of them can share a blind spot{flagged, select, true {: the grades flag {names} for one} other {}}. A grade rises only with evidence the models don't share, such as {second, select, true {a second kind of model} other {a test}}. ``<br>second: every model here is the same kind | `` Tous peuvent partager un angle mort{flagged, select, true { : les niveaux de preuve en signalent un pour {names}} other {}}. Un niveau ne monte qu'avec des éléments que les modèles ne partagent pas, comme {second, select, true {un deuxième type de modèle} other {un test}}. `` |
 | draft | `diverge.data_changed` | `` Data note: {model}'s input was prepared from the same data with these changes: {changes}. `` | `` Note sur les données : l'entrée de {model} a été préparée à partir des mêmes données, avec ces modifications : {changes}. `` |
 | draft | `diverge.data_unchecked` | `` Its record of those changes doesn't check out. `` | `` La trace de ces modifications n'a pas pu être validée. `` |
 | draft | `diverge.data_rebuilt` | `` Data note: {model}'s input was rebuilt from the same data and checked. `` | `` Note sur les données : l'entrée de {model} a été reconstruite à partir des mêmes données et vérifiée. `` |
@@ -414,6 +419,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are re
 | draft | `road.grade` | `` Grade the models `` | `` Évaluer les modèles `` |
 | draft | `road.test` | `` {new, select, true {New } other {}}{name} test in matched regions `` | `` {new, select, true {Nouveau test} other {Test}} {name} dans des régions appariées `` |
 | draft | `road.bursts` | `` Planned spend bursts in {names} `` | `` Vagues de dépenses planifiées : {names} `` |
+| draft | `road.second_model` | `` A second kind of model on the same data{some, select, true { for {names}} other {}} `` | `` Un deuxième type de modèle sur les mêmes données{some, select, true { ({names})} other {}} `` |
 | draft | `road.margin` | `` Confirm the product margin `` | `` Confirmer la marge produit `` |
 | draft | `road.refit` | `` Re-fit {models} with the {test, select, true {test} other {new data}} ``<br>models: the model, both models, all three models | `` Réajuster {models} avec {test, select, true {le test} other {les nouvelles données}} `` |
 | draft | `road.off_peak` | `` {names, cap} in off-peak weeks `` | `` {names, cap} hors des semaines de pointe `` |
@@ -427,6 +433,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are re
 | draft | `road.quarterly` | `` Quarterly re-fit `` | `` Réajustement trimestriel `` |
 | draft | `road.aim` | `` Aim: {aim} `` | `` Objectif : {aim} `` |
 | draft | `road.aim_graded` | `` every channel graded `` | `` un niveau de preuve pour chaque canal `` |
+| draft | `road.aim_compared` | `` two kinds of model compared `` | `` deux types de modèle comparés `` |
+| draft | `road.aim_agreed` | `` budget decisions where the models agree `` | `` décisions budgétaires là où les modèles s'accordent `` |
 | draft | `road.aim_read` | `` first test read `` | `` premier test analysé `` |
 | draft | `road.aim_grade` | `` {name} {grade} → B ``<br>the grade the test should raise, and the grade it should reach | `` {name} {grade} → B `` |
 | draft | `road.aim_confirm` | `` confirm {name}'s return `` | `` confirmer le rendement de {name} `` |
@@ -1777,6 +1785,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are re
 | draft | `tool.ev.no_prior_draws` | `` no prior ROI draws in this export `` | `` aucun tirage a priori du ROI dans cet export `` |
 | draft | `tool.ev.levels` | `` too few spend levels to trace the curve, so the curve grade is one step lower `` | `` trop peu de niveaux de dépenses pour tracer la courbe : son niveau est donc abaissé d'un cran `` |
 | draft | `tool.ev.test` | `` test {id}: measured {value} (se {se}), the model predicted {lo} to {hi} `` | `` test {id} : {value} mesuré (erreur type {se}), le modèle prédisait {lo} à {hi} `` |
+| draft | `tool.ev.range_decided` | `` only the test's own range, wider than its error suggests, stops it contradicting the model `` | `` seul l'intervalle propre au test, plus large que ne le suggère son erreur, l'empêche de contredire le modèle `` |
 | draft | `tool.ev.test_range` | `` test {id}: measured {value} (se {se}, 90% range {lo} to {hi}), the model predicted {lo2} to {hi2} `` | `` test {id} : {value} mesuré (erreur type {se}, intervalle à 90 % de {lo} à {hi}), le modèle prédisait {lo2} à {hi2} `` |
 | draft | `tool.ev.test_cant_count` | `` test {id} can't count: {why} `` | `` le test {id} ne peut pas compter : {why} `` |
 | draft | `tool.ev.no_test` | `` no experiment on the channel `` | `` aucun test sur ce canal `` |
@@ -1792,7 +1801,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1809 texts are re
 | draft | `tool.fix.vary` | `` Vary its spend more (by region or over time), or run a test. `` | `` Faire varier davantage ses dépenses (par région ou dans le temps), ou lancer un test. `` |
 | draft | `tool.fix.proxy` | `` Add a demand proxy, or run a test. `` | `` Ajouter un indicateur de la demande, ou lancer un test. `` |
 | draft | `tool.fix.data` | `` Fix the data and refit the models. `` | `` Corriger les données et réajuster les modèles. `` |
-| draft | `tool.fix.second` | `` Fit a second engine on the same data, or run a test. `` | `` Ajuster un deuxième moteur sur les mêmes données, ou lancer un test. `` |
+| draft | `tool.fix.second` | `` Fit a second engine on the same data. `` | `` Ajuster un deuxième moteur sur les mêmes données. `` |
+| draft | `tool.fix.second_spend` | `` Fit a second engine on the same data first. Varying spend more, or a test, then helps with the spend problem. `` | `` Ajuster d'abord un deuxième moteur sur les mêmes données. Faire varier davantage les dépenses, ou lancer un test, aide ensuite à régler le problème de dépenses. `` |
 | draft | `tool.fix.settle` | `` A geo test settles which is closer. `` | `` Un test géographique détermine lequel est le plus proche. `` |
 | draft | `tool.fix.also` | `` Also needed: {then} ``<br>after a first step; the second step is a full sentence | `` À faire aussi : {then} `` |
 | draft | `tool.answer.no_test` | `` None ``<br>answers: Has a test confirmed it? Followed by a colon and the reason, as in None: no test recorded | `` Aucun `` |

@@ -36,7 +36,7 @@ def __getattr__(name: str):
 # Actions (catalogue: ``ans.act.<name>``), written to follow "Next step:"
 # (lower case, no full stop). These also say ", or run a test", once, after
 # whatever they are joined to.
-OR_TEST = {"vary", "proxy", "second_model", "bring_back", "off_peak"}
+OR_TEST = {"vary", "proxy", "bring_back", "off_peak"}
 
 # The answers' words, by the English word grades.json holds. "None" reads
 # as a stray value on a slide: the report says "No test yet"; grades.json
@@ -396,14 +396,15 @@ def parse(q: str, reason: str) -> list[Piece]:
     return [p for p, _m in parse_matched(q, reason)]
 
 
-def _action(names: Sequence[str], low: str) -> str:
+def _action(names: Sequence[str], low: str, *, one_engine: bool = False) -> str:
     """One action from several: "A, or run a test" and "B, or run a test"
-    become "A, and B, or run a test"; repeats are said once."""
+    become "A, and B, or run a test"; repeats are said once. With
+    ``one_engine`` a test isn't offered: it can't raise the grade."""
     names = list(dict.fromkeys(names))
     if not names:
         return ""
     said = seq(*(t(f"ans.act.{a}", name=low) for a in names), sep=formats()["list"]["clauses"])
-    return t("ans.or_test", action=said) if any(a in OR_TEST for a in names) else said
+    return t("ans.or_test", action=said) if not one_engine and any(a in OR_TEST for a in names) else said
 
 
 def buying_line(grade: str, limit: float, limits_from: str = "default", *, test_confirmed: bool = False,
@@ -460,7 +461,8 @@ def answer_block(h: Mapping, models: Mapping[str, Mapping], *, channel: str, lab
         # say it once, and the narrowing figures as one span.
         clauses = _merge_narrowing(list(dict.fromkeys(clauses)))
         at_grade = a["letter"] == grade and a["letter"] != "A"
-        action = _action(["set_aside"] if aside else [p.action for p, _ in pieces if p.action], low)
+        action = _action(["set_aside"] if aside else [p.action for p, _ in pieces if p.action], low,
+                         one_engine=grades.needs_second_engine(h))
         purposes = [] if aside else [t(f"ans.why.{p.purpose}") for p, _ in pieces if p.action and p.purpose]
         if at_grade and not action:
             raise InternalError(f"{channel}: the {q} answer holds the grade but has no client fix (report.answers)")

@@ -39,25 +39,25 @@ after showing you the change. Then ask, for example, "Do our models agree
 on TV?" or "How far can I trust these models?". Rapid MMM needs Python
 3.12 or later; Python 3.13 is the newest on which every engine installs.
 
-## New in 0.12.1
+## New in 0.12.2
 
-- **Grades answer four questions:** did the model pass its checks, can the
-  data separate the channel, do the models agree, and has a test confirmed
-  it. Each answer has its reason, its evidence and its fix.
-- **A/A checks before a geo test:** a few weeks with nothing changed, to
-  catch tracking or data-feed problems before spend moves.
-- **Buying limits follow the grade:** how far to move each channel's
-  spend per quarter, from up to 30% at A to none at D, and the optimiser
-  keeps to them.
-- **`rapid-mmm doctor` explains two install failures** and what to run
-  for each.
+- **Google Meridian joins the sample,** beside hb and PyMC-Marketing.
+- **The client report as PowerPoint,** with text you can edit.
+- **The report and dashboard in French:** a machine draft that no native
+  speaker has reviewed yet.
+- **`rapid-mmm schedule`** refits the models when the data has changed and
+  rebuilds the report and dashboard.
+- **Two engines before models count as agreeing,** and a test confirms a
+  channel only when it is precise enough.
+- **Breaking: `[standard]` no longer includes Meridian.** Run
+  `rapid-mmm setup meridian` to get it back in its own environment.
 
 ## More
 
-- [Full README](https://github.com/dataloton/rapid-mmm/blob/v0.12.1.post1/README.md):
+- [Full README](https://github.com/dataloton/rapid-mmm/blob/v0.12.2/README.md):
   install options, tools, sample data and an example conversation
-- [Documentation](https://github.com/dataloton/rapid-mmm/tree/v0.12.1.post1/docs)
-  and the [changelog](https://github.com/dataloton/rapid-mmm/blob/v0.12.1.post1/CHANGELOG.md)
+- [Documentation](https://github.com/dataloton/rapid-mmm/tree/v0.12.2/docs)
+  and the [changelog](https://github.com/dataloton/rapid-mmm/blob/v0.12.2/CHANGELOG.md)
 - [Live dashboard](https://dataloton.github.io/rapid-mmm/) on synthetic data
 
 Listed in the MCP Registry as:

@@ -590,8 +590,17 @@ so it must be hashable, and a dict isn't. `meridian_export` now passes a
 dict that has a hash (`_HashableKwargs`). TensorFlow Probability copies it
 with `dict(…)`, so nothing after that sees a difference. My earlier test's
 stand-in only recorded the argument, so it passed; the stand-in now hashes
-it, as JAX does. This laptop can't run JAX, so a real fit with the option
-is still to be run (`pytest -m meridian` on a machine with AVX2).
+it, as JAX does.
+
+**Checked on a real fit, 2026-12-25:** business F on Meridian 2.2.2 with
+`target_accept` 0.95, 2,000 adaptation draws, 2 seasonal pairs and seed 1
+sampled without the error, and a plain dict still raised it there. It ran
+on this laptop with Rapid MMM's AVX2 check skipped and jaxlib 0.11.2
+([how](#meridian-ran-without-avx2-the-jaxlib-version-and-the-c-runtime)).
+It had 0 divergences and a smallest ESS of 457, but R-hat was 1.013 (on
+`mu_t`), above the 1.01 that passes, so its health is still REVIEW. The
+ROIs were within 0.2% of the committed fit's. So 0.95 removes divergences
+here; it doesn't cure a REVIEW fit. Not tried with Meridian 2.3.
 
 ## A baseline that fits the season doesn't forecast it
 

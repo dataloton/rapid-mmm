@@ -126,9 +126,11 @@ them if a fit has divergences. Try 0.95 and 1,000; each makes the fit slower. `f
 takes them as `--target-accept` and `--tune`. `train_only_scaling.json` records the settings used
 under `sampling`.
 
-Up to 0.12.1.post1, `TARGET_ACCEPT` stopped the fit on Meridian's JAX backend ("Non-hashable static
-arguments are not supported"). That is fixed on `main` for 0.12.2, checked with a stand-in for the
-sampler; no real fit has used the option yet.
+When I first added `TARGET_ACCEPT`, it stopped the fit on Meridian's JAX backend ("Non-hashable
+static arguments are not supported"). That is fixed in 0.12.2 and checked on a real fit
+(2026-12-25, Meridian 2.2.2, `TARGET_ACCEPT` 0.95, `TUNE` 2,000, `SEASONAL_CONTROLS` 2): no error
+and 0 divergences, but R-hat was 1.013, so the fit is still at REVIEW. 0.95 isn't a cure for a
+REVIEW fit.
 
 ## First Colab run (2026-12-22)
 

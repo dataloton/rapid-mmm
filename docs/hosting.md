@@ -11,8 +11,8 @@ The image in [`deploy/demo/`](../deploy/demo/) installs rapid-mmm with the
 finished files:
 
 - `/` the dashboard ([dashboard.md](dashboard.md)), from business F's
-  report run (`report_2026-12-19.json`, the two models the default sample
-  loads in the pinned 0.12.1.post1, with their grades), with links to the
+  report run (`report_2026-12-23.json`, the three models the default sample
+  loads in the pinned 0.12.2, with their grades), with links to the
   report;
 - `/report/report.html` and `/report/report.pdf`, the client report, and
   `/report/report.json`, the slide model the report writes beside them.
@@ -24,15 +24,17 @@ line: "Demo: business F is a synthetic sample, not a real client's data."
 The build also writes a gzip copy of each HTML and JSON file. When the
 browser accepts gzip, the server sends that copy (`Content-Encoding: gzip`,
 the page's own `Content-Type`, `Vary: Accept-Encoding`); otherwise the
-file as it is. Measured on the 2026-12-23 build:
+file as it is. Measured on 2026-12-25 on the pages with three models, built
+with the image's commands from the 0.12.2 wheel on my laptop (Python 3.13,
+Windows), not in the image itself:
 
 | File | As it is | Gzipped |
 |---|---|---|
-| dashboard (`index.html`) | 3,880,296 bytes | 1,105,868 bytes (28%) |
-| report (`report.html`) | 666,901 bytes | 103,875 bytes (16%) |
-| slide model (`report.json`) | 296,566 bytes | 42,443 bytes (14%) |
+| dashboard (`index.html`) | 4,319,623 bytes | 1,212,596 bytes (28%) |
+| report (`report.html`) | 686,195 bytes | 108,885 bytes (16%) |
+| slide model (`report.json`) | 311,399 bytes | 45,693 bytes (15%) |
 
-The PDF (286,022 bytes) is already compressed and goes out as it is.
+The PDF (292,000 bytes) is already compressed and goes out as it is.
 
 The running container is Python's standard library and those files
 (`deploy/demo/serve.py`). It answers GET and HEAD only; any other method
@@ -63,7 +65,8 @@ docker run --rm -p 8080:8080 -e PORT=8080 rapid-mmm-demo
 ```
 
 Then open `http://localhost:8080/`. `--build-arg VERSION=…` picks another
-published release (default `0.12.1.post1`). The first build took about
+published release (default `0.12.2`; an earlier one also needs its own run
+file, below). The first build took about
 12 minutes on my laptop, most of it installing packages and writing the
 report; the runtime image holds none of those packages.
 
@@ -155,8 +158,8 @@ the project is a cheap safety net.
 To publish a new release, change `VERSION` in `deploy/demo/Dockerfile` and
 run the same `gcloud run deploy` command again. If that release ships
 another report run for business F, change the run's file name there in the
-same commit: 0.12.2 ships `report_2026-12-23.json`, not
-`report_2026-12-19.json`.
+same commit: 0.12.2 ships `report_2026-12-23.json`, where 0.12.1.post1
+shipped `report_2026-12-19.json`.
 
 To remove everything:
 

@@ -141,7 +141,7 @@ What is already in the repository (added 2026-12-21):
   `info.description`, the raw Markdown, not the rendered page, so a
   comment that PyPI's page hides still counts.
 - [`server.json`](../../server.json) at the repository root, at the
-  package's version (0.12.0 until the release bump). It validates
+  package's version. It validates
   against the 2025-12-11 schema, and its
   description is 88 characters. It isn't shipped in the sdist or wheel,
   and doesn't need to be: `mcp-publisher` reads it from the folder it
@@ -171,7 +171,7 @@ What is already in the repository (added 2026-12-21):
 `rapid_mmm.__version__` and `CITATION.cff`. `tests/test_version.py`
 fails until they match.
 
-Steps, after 0.12.1 is on PyPI and `server.json` on `main` says 0.12.1:
+Steps, after 0.12.2 is on PyPI and `server.json` on `main` says 0.12.2:
 1. Install `mcp-publisher` in PowerShell (from the quickstart), then
    move `mcp-publisher.exe` to a folder on PATH:
 
@@ -182,7 +182,7 @@ Steps, after 0.12.1 is on PyPI and `server.json` on `main` says 0.12.1:
 2. Check the published description has the line (it should print 1):
 
    ```powershell
-   (Invoke-RestMethod https://pypi.org/pypi/rapid-mmm/0.12.1.post1/json).info.description -split "`n" | Select-String -SimpleMatch "mcp-name: io.github.dataloton/rapid-mmm" | Measure-Object | Select-Object -ExpandProperty Count
+   (Invoke-RestMethod https://pypi.org/pypi/rapid-mmm/0.12.2/json).info.description -split "`n" | Select-String -SimpleMatch "mcp-name: io.github.dataloton/rapid-mmm" | Measure-Object | Select-Object -ExpandProperty Count
    ```
 
 3. From the repository root (where `server.json` is), check, log in,

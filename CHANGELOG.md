@@ -185,7 +185,9 @@ the report recommends one only when it can answer. The
     correct it.
   - **Now:** a config that asks for calibration stops and says why; any
     other is fitted without it, with a note for each test left out. Fits
-    and exports without calibration work as before.
+    and exports without calibration work as before. Calibrating these
+    models on tests measured in revenue is planned for a later release
+    ([issue 104](https://github.com/dataloton/rapid-mmm/issues/104)).
 - **With one engine, the advice is a second engine, not a test.** When only
   one engine stands behind a grade (one model, or several fits of one), a
   test can't raise it, but the step read "Fit a second engine on the same
@@ -346,8 +348,9 @@ the report recommends one only when it can answer. The
   asks first (`--yes`, `--print-only`). Every run leaves a log and a short
   summary, and one that fails leaves the models, grades, report and
   dashboard as they were
-  ([commands.md](docs/commands.md#schedule)). I haven't run it from a live
-  scheduler yet.
+  ([commands.md](docs/commands.md#schedule)). Checked with a real Windows
+  Task Scheduler run: it refitted once, then skipped the refit when the
+  data hadn't changed. Not yet run under cron on macOS or Linux.
 - **`rapid-mmm setup <engine>`** installs Meridian, PyMC-Marketing, Robyn's
   Python side or hb in its own environment (`.venv-<engine>` in the current
   folder, or `--env PATH`) and checks that it imports. It shows the
@@ -395,8 +398,8 @@ the report recommends one only when it can answer. The
   ([issue 102](https://github.com/dataloton/rapid-mmm/issues/102)).
 - **Robyn's final model is picked using its test weeks**
   ([issue 88](https://github.com/dataloton/rapid-mmm/issues/88)).
-- **`rapid-mmm schedule` and `rapid-mmm connect antigravity`** haven't been
-  run from a live scheduler or in the app.
+- **Not yet run for real:** `rapid-mmm schedule` under cron on macOS or
+  Linux, and `rapid-mmm connect antigravity` in the app.
 - The rest are in the
   [issue list](https://github.com/dataloton/rapid-mmm/issues?q=is%3Aissue%20state%3Aopen%20label%3Abug).
 

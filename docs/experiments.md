@@ -707,6 +707,10 @@ explains. Beside the channel, weeks and geos, calibration compares:
 | Currency | `currency` | `currency`, or `diagnosis.currency` | not used |
 | Data | `source` (`real` or `simulated`) | `data_source` (`real` or `simulated`) | not used |
 
+One exception: a Meridian model with a `revenue_per_kpi` column takes no
+registered test yet, whatever it measured
+([engines](engines.md)). Fit it with `"experiments": false`.
+
 Outcomes are compared by name. Two names for money (`revenue` and
 `net_revenue`) are the same outcome, and the note asks you to check that
 they count the same sales; money and a count, or two counts (`orders` and

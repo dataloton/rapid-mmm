@@ -472,6 +472,7 @@ NOT_A_REFUSAL = re.compile(r"has no analysed (?:lift|interaction) yet|is used, b
                            r"its lift row sits at|calibration as conservative|may look more precise")
 # Words in the note -> the catalogue's ``dash.refused.<name>``.
 REFUSALS = (
+    ("revenue_per_kpi", "revenue_per_kpi"),
     ("two analysis methods disagree", "methods_disagree"),
     ("only one analysis method ran", "one_method"),
     ("placebo readout", "placebo"),

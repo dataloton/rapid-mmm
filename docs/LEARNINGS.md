@@ -139,6 +139,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-20 · v0.12.1 · A walk back that stops at the start of the data has to say when it found fewer weeks than it asks for: the national calibration level averaged 5 on-air weeks as if they were 13. [→](learnings/experiments.md#a-walk-back-that-runs-out-of-weeks-says-so)
 - 2026-12-21 · v0.12.1 · A seasonal channel moved in time stays seasonal (TV ≥ 0.29 with the season on D at every shift): build a do-nothing channel by shuffling 4-week blocks per region, and set its correlation bound from the sample (E's 4 regions: 0.16), before any fit. [→](learnings/experiments.md#a-seasonal-channel-moved-in-time-stays-seasonal)
 - 2026-12-21 · v0.12.1 · A new step that puts weeks before another must move the other: the A/A period and the planned test both started the week after the data, so the test's window would have held the A/A weeks (found in review); test both dates in one assertion. [→](learnings/experiments.md#the-aa-weeks-come-before-the-tests-own-weeks)
+- 2026-12-24 · v0.12.2 · Compare a test with the unit of the prior, not the column the model is fitted on: with `revenue_per_kpi`, Meridian counts orders and gives its ROI in revenue, and an orders test went in as revenue (0.025 for 2.0) from 0.9.0 to 0.12.1.post1. No registered test calibrates such a model for now; run each tagged release to date a fault, never read it off when the check appeared. [→](learnings/experiments.md#a-model-can-count-one-thing-and-return-another)
 
 ## Holdout & leakage
 

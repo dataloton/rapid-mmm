@@ -139,6 +139,24 @@ have the details. All data in the repo is synthetic.
   experiments slide and the key findings leave it out, and the count of
   tests used says how many can't count. A lift is shown in the test's own
   currency, and a count with none.
+- **Meridian models with a `revenue_per_kpi` column are no longer
+  calibrated on registered tests.** Such a model counts one thing (orders)
+  and gives its ROI in revenue. A test measured in orders was read as
+  revenue, so its ROI prior was too low by the revenue of one order: at 80
+  per order, 0.025 instead of 2.0. Both routes did this: the test's lift
+  over its spend, and the converted prior (new in 0.10.0).
+  - **Affected:** every release from 0.9.0 to 0.12.1.post1, only for
+    Meridian fits with this column that were calibrated on a registered
+    test measured in orders (or another count). Up to 0.11.3 a test
+    measured in revenue was read correctly; from 0.12.0 it was refused.
+  - **What to do:** if you calibrated such a model, refit it without
+    calibration (`"experiments": false`, and no `calibration_method`).
+    Don't rely on the test's label: before 0.12 the tools recorded
+    "revenue" whatever the data held. Exporting the old fit again doesn't
+    correct it.
+  - **Now:** a config that asks for calibration stops and says why; any
+    other is fitted without it, with a note for each test left out. Fits
+    and exports without calibration work as before.
 - **With one engine, the advice is a second engine, not a test.** When only
   one engine stands behind a grade (one model, or several fits of one), a
   test can't raise it, but the step read "Fit a second engine on the same

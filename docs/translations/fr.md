@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1819 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1820 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -1199,6 +1199,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1819 texts are re
 | draft | `dash.refused.two_channels` | `` It tested two channels together, which this model can't use. `` | `` Il a testé deux canaux ensemble, ce que ce modèle ne peut pas utiliser. `` |
 | draft | `dash.refused.other_currency` | `` It is measured in another currency than the model. `` | `` Il est mesuré dans une autre devise que le modèle. `` |
 | draft | `dash.refused.other_outcome` | `` It measured something other than what the model explains. `` | `` Il a mesuré autre chose que ce que le modèle explique. `` |
+| draft | `dash.refused.revenue_per_kpi` | `` This model's settings name a column for the revenue of one unit, so no test calibrates it yet. `` | `` Les réglages de ce modèle indiquent une colonne pour le chiffre d'affaires d'une unité : aucun test ne le calibre encore. `` |
 | draft | `dash.refused.other_data` | `` It comes from another kind of data than the model. `` | `` Il vient d'un autre type de données que le modèle. `` |
 | draft | `dash.refused.go_dark` | `` It switched the channel off, which this model can only use through another calibration method. `` | `` Il a coupé le canal, ce que ce modèle ne peut utiliser qu'avec une autre méthode de calibration. `` |
 | draft | `dash.refused.national_spend` | `` The channel's national spend before the test isn't known. `` | `` Les dépenses nationales du canal avant le test ne sont pas connues. `` |

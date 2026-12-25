@@ -1227,6 +1227,7 @@
   "dash.refused.two_channels": {"text": "It tested two channels together, which this model can't use."},
   "dash.refused.other_currency": {"text": "It is measured in another currency than the model."},
   "dash.refused.other_outcome": {"text": "It measured something other than what the model explains."},
+  "dash.refused.revenue_per_kpi": {"text": "This model's settings name a column for the revenue of one unit, so no test calibrates it yet."},
   "dash.refused.other_data": {"text": "It comes from another kind of data than the model."},
   "dash.refused.go_dark": {"text": "It switched the channel off, which this model can only use through another calibration method."},
   "dash.refused.national_spend": {"text": "The channel's national spend before the test isn't known."},

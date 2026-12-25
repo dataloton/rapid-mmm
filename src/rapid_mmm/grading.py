@@ -306,8 +306,8 @@ def model_explains(fit_cfg: Mapping, diagnosis_cfg: Mapping) -> dict:
     config's currency when the fit config names none. One difference: a
     Meridian model with a revenue per KPI explains revenue, whatever its KPI
     counts, because that is what its export and its predictions are in.
-    Calibration still compares the test with the KPI (docs/DECISIONS.md,
-    2026-12-24)."""
+    Calibration refuses every test for such a model (docs/DECISIONS.md,
+    2026-12-24); the grades still compare them."""
     from .calibrate import model_measures
     cfg = {k: v for k, v in fit_cfg.items() if k != "data_source"}      # not compared here
     out = model_measures("meridian" if "coord_to_columns" in cfg else "", cfg)
@@ -392,7 +392,9 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
         if "interval_recorded" in test:         # the recorded range decided
             rows[-1]["difference_90_recorded"] = test["interval_recorded"]
             rows[-1]["range_90"] = list(grades.measured_range(est, se, recorded))
-        if rec["id"] in refused:        # only when refused, so older grades files stay as written
+        # Only when refused, so older grades files stay as written. A model with a
+        # revenue_per_kpi column refuses every test, noted in its export or not.
+        if rec["id"] in refused or (model.get("revenue_per_kpi") and rec["id"] not in used):
             rows[-1]["calibration_refused"] = True
         if validated and lv == "B":     # says nothing either way: it doesn't lower what another test confirms
             lo, hi = grades.measured_range(est, se, recorded)

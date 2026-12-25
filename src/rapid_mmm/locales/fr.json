@@ -1226,6 +1226,7 @@
   "dash.refused.two_channels": {"text": "Il a testé deux canaux ensemble, ce que ce modèle ne peut pas utiliser.", "status": "machine draft, needs native review", "source": "990e445f"},
   "dash.refused.other_currency": {"text": "Il est mesuré dans une autre devise que le modèle.", "status": "machine draft, needs native review", "source": "f1705e3f"},
   "dash.refused.other_outcome": {"text": "Il a mesuré autre chose que ce que le modèle explique.", "status": "machine draft, needs native review", "source": "278a233f"},
+  "dash.refused.revenue_per_kpi": {"text": "Les réglages de ce modèle indiquent une colonne pour le chiffre d'affaires d'une unité : aucun test ne le calibre encore.", "status": "machine draft, needs native review", "source": "4812aa24"},
   "dash.refused.other_data": {"text": "Il vient d'un autre type de données que le modèle.", "status": "machine draft, needs native review", "source": "3dd85d5e"},
   "dash.refused.go_dark": {"text": "Il a coupé le canal, ce que ce modèle ne peut utiliser qu'avec une autre méthode de calibration.", "status": "machine draft, needs native review", "source": "4da6bc2b"},
   "dash.refused.national_spend": {"text": "Les dépenses nationales du canal avant le test ne sont pas connues.", "status": "machine draft, needs native review", "source": "a5a5dc3f"},

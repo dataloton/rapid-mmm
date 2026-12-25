@@ -104,7 +104,7 @@ def test_one_unit_of_the_currency():
     with i18n.use("en", "CAD"):
         assert i18n.one() == "$1"
     with i18n.use("en", "EUR"):
-        assert i18n.one() == "$1"                  # English as it was; its fix is a separate change
+        assert i18n.one() == "€1"                  # "$1" before 0.12.2
     with i18n.use("fr", "EUR"):
         assert i18n.one() == "1\u00a0€"
     with i18n.use("fr", "SEK"):

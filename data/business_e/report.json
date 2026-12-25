@@ -43,7 +43,7 @@
   "context_columns": {
     "competitor_spend": "competitor_spend",
     "price": "price",
-    "availability": "osa",
+    "availability": {"column": "osa", "unit": "share"},
     "awareness": "brand_awareness"
   },
   "channel_labels": {

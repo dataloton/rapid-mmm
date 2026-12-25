@@ -20,7 +20,7 @@ from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, 
                       identifiability_reason, one_engine_note)
 from ..i18n import capped, emphasis, formats, join, lower_name, plain, sentence, seq, t
 from . import fmt, next_test, rules
-from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs
+from .data import ENGINE_COLOUR, ENGINE_LABEL, Inputs, context_columns
 from .model import Slide
 
 CORR_FLAG = 0.8      # weekly spend correlation above which channels "move together"
@@ -465,8 +465,12 @@ AGENDA = [("01", "answer"), ("02", "questions"), ("03", "top10"), ("04", "contex
 
 
 def agenda(f: Facts) -> Slide:
+    ctx = context_columns(f.inp.run)
+    measures = "both" if {"availability", "distribution"} <= set(ctx) else \
+        "distribution" if "distribution" in ctx else "availability"
     return Slide("agenda", "business", t("agenda.kicker"), t("agenda.headline"), "agenda.fixed",
-                 data={"items": [[n, t(f"agenda.{k}"), t(f"agenda.{k}_sub")] for n, k in AGENDA]})
+                 data={"items": [[n, t(f"agenda.{k}"), t(f"agenda.{k}_sub", **(
+                     {"measures": measures} if k == "context" else {}))] for n, k in AGENDA]})
 
 
 def _finding_strongest(f: Facts):
@@ -912,7 +916,8 @@ def context(f: Facts) -> Slide | None:
     w, cfg, yr, years = _years(f)
     if len(years) < 2:
         return None
-    ctx = inp.run.get("context_columns") or {}
+    measured = context_columns(inp.run)
+    ctx = {k: column for k, (column, _) in measured.items()}
     spend_cols = list(cfg["channel_columns"])
     by_year = w.groupby(yr)
     rev = by_year[cfg["target_column"]].sum()
@@ -954,16 +959,22 @@ def context(f: Facts) -> Slide | None:
                 "x": [_yshort(y) for y in years],
                 "xpos": [float(((yrs == y).nonzero()[0].mean()) / max(len(s) - 1, 1)) for y in years]}
 
+    def percentage(key):
+        """How the run file says the column is written: 0.78, or 78 (v0.12.2)."""
+        return (lambda v: fmt.points(v, 0)) if measured.get(key, ("", ""))[1] == "percent" else fmt.pct
+
     # Awareness is in percentage points already; its ends are read at two
     # decimals before they are rounded to whole points.
-    for key, f_ in (("price", fmt.index), ("availability", fmt.pct),
+    for key, f_ in (("price", fmt.index), ("availability", percentage("availability")),
+                    ("distribution", percentage("distribution")),
                     ("awareness", lambda v: fmt.points(fmt.half_up(v, 2), 0))):
         if ctx.get(key):
             panels.append(line(t(f"context.{key}"), ctx[key], f_))
     growth = float(rev[years[-1]] / rev[years[0]] - 1)
     ctrls = set(cfg.get("control_columns") or [])
-    accounted = [t(f"driver.{k}") for k in ("price", "availability", "competitor_spend")
+    accounted = [t(f"driver.{k}") for k in ("price", "availability", "distribution", "competitor_spend")
                  if ctx.get(k) and ctx[k] in ctrls]
+    averaged = [t(f"driver.{k}") for k in ("price", "availability", "distribution", "awareness") if ctx.get(k)]
     # No spend of the business's own: no ratio to competitors' (v0.12).
     compared = bool(comp_ratio) and math.isfinite(comp_ratio)
     head = t("context.headline", change=fmt.pct(abs(growth)), **{"from": _yname(years[0]), "to": _yname(years[-1])},
@@ -971,7 +982,9 @@ def context(f: Facts) -> Slide | None:
              competitors=compared, times=fmt.times(comp_ratio) if compared else "",
              accounted=bool(accounted), drivers=join(accounted + [t("driver.seasonality")]))
     return Slide("context", "business", t("context.kicker"), head, "context.growth_and_controls",
-                 data={"panels": panels}, footnotes=[t("context.footnote")] + _ynote(years))
+                 data={"panels": panels}, footnotes=[t("context.footnote_named", measures=join(averaged), n=len(averaged))
+                                                      if ctx.get("distribution") else t("context.footnote")]
+                 + _ynote(years))
 
 
 def why_changed(f: Facts) -> Slide:

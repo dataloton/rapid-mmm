@@ -350,17 +350,23 @@ def plain(text: Text) -> Text:
     return Text(text.replace("*", ""), text.key, text.params)
 
 
-# Currencies written with a symbol; any other shows its code. The English
-# report says "$1" whatever the run's currency: a known fault, with its fix
-# in a pull request of its own (DECISIONS.md, Open).
+# Currencies written with a symbol; any other shows its code, and a run that
+# names none is read as dollars.
 SYMBOLS = {"USD": "$", "CAD": "$", "AUD": "$", "NZD": "$", "MXN": "$", "EUR": "€", "GBP": "£", "JPY": "¥",
            "CNY": "¥", "KRW": "₩", "INR": "₹", "BRL": "R$"}
+# Those whose hundredth part English calls a cent; an amount under one unit
+# of any other is written with its symbol (£0.43, not "43 cents").
+IN_CENTS = ("USD", "CAD", "AUD", "NZD", "EUR")
+
+
+def in_cents() -> bool:
+    return (currency() or "USD") in IN_CENTS
 
 
 def amount(number: str) -> Text:
-    """A figure with the run's currency symbol: $2.40, "2,40 $" in French."""
+    """A figure with the run's currency symbol: $2.40 or €2.40, "2,40 $" in French."""
     code = currency()
-    sign = "$" if active() == DEFAULT else SYMBOLS.get(code or "USD", code)
+    sign = SYMBOLS.get(code or "USD", code)
     pattern = formats()["amount" if len(sign) < 3 else "amount_code"]
     return Text(pattern.replace("{c}", sign).replace("{n}", number), "@amount", {"n": number, "c": code})
 

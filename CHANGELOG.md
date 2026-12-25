@@ -100,6 +100,20 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **The report no longer reads a percentage as a share.** Business D's
+  slide 6 showed distribution as "On-shelf availability, from 7806% to
+  8193%"; it now reads "Distribution, from 78% to 82%". A run file says
+  which of the two a measure is: `"distribution": {"column":
+  "distribution_acv", "unit": "percent"}`, or `"unit": "share"` for a column
+  from 0 to 1. `distribution` is a new measure beside `availability`, in
+  English and French. **A share above 1 stops the report, and so does a
+  percent that never goes above 1** (it looks like a share), with what to
+  write instead. A plain column name still works and is read as a share.
+- **An English report uses the run's currency symbol** ("€1", "about
+  €2.40"), as the French one does. It wrote "$1" for every currency.
+  Reports in US, Canadian, Australian or other dollars don't change, and an
+  amount under one unit reads "about £0.43" in a currency English doesn't
+  count in cents.
 - **A noisy test no longer confirms a channel (grade A).** A test counted
   as "Confirmed" when it didn't contradict the model, and a test too noisy
   to contradict anything always passed. The measured lift's own 90% range

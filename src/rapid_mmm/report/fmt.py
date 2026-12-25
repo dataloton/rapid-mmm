@@ -140,8 +140,8 @@ def ratio_interval(lo: float, hi: float, nd: int = 2) -> Text:
 
 
 def one() -> Text:
-    """One unit of the run's currency: "1 $" or "1 €" in French; always "$1"
-    in English (``i18n.SYMBOLS``)."""
+    """One unit of the run's currency: "$1" or "€1", "1 $" or "1 €" in
+    French (``i18n.SYMBOLS``)."""
     return i18n.one()
 
 
@@ -231,11 +231,14 @@ def dollars_or_cents(v: float) -> Text:
     rounded to one decimal and shown in cents, so the figure matches the
     two-decimal range beside it (2.52–2.67 read "about $3" before; v0.12.2);
     a value that rounds to 100 cents is "$1.00". A language whose readers
-    don't count in cents writes the amount instead (0,43 $)."""
+    don't count in cents writes the amount instead (0,43 $), and so does a
+    currency that has none (£0.43)."""
     if not math.isfinite(v):
         return na()
     if half_up(v * 100) >= 100:
         return t("fmt.about", amount=i18n.amount(index(half_up(v, 1), 2)))
+    if not i18n.in_cents():
+        return t("fmt.about", amount=i18n.amount(index(v, 2)))
     return t("fmt.about_cents", cents=index(v * 100, 0), amount=i18n.amount(index(v, 2)))
 
 

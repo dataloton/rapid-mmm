@@ -200,7 +200,9 @@ def test_numbers_dates_and_lists_read_as_each_language_writes_them():
         "1,23\u00a0M", "54,3\u00a0k", "−1,50\u00a0k", "2,40\u00a0Md", "2,40", "16\u202f%", "−4,1\u202f%",
         "15\u202f%–19\u202f%", "22 déc. 2025", "août 2025", "1\u00a0$", "environ 2,40\u00a0$", "environ 0,43\u00a0$",
         "trois", "a, b et c"]
-    assert numbers("fr", "EUR")[10] == "1\u00a0€" and numbers("en", "EUR") == numbers("en")
+    assert numbers("fr", "EUR")[10] == "1\u00a0€"
+    # The currency changes its symbol and nothing else (0.12.2; English said "$1" for every currency).
+    assert numbers("en", "EUR") == [x.replace("$", "€") for x in numbers("en")]
 
 
 def test_french_punctuation_never_starts_a_line():

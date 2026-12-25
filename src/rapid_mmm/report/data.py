@@ -210,6 +210,66 @@ def run_translations(run: dict) -> dict[str, dict[str, str]]:
     return {i18n.resolve(lang): words for lang, words in given.items()}
 
 
+PERCENT_MEASURES = ("availability", "distribution")     # drawn as percentages on the context slide
+UNITS = ("share", "percent")                            # 0.78, or 78
+
+
+def context_columns(run: dict) -> dict[str, tuple[str, str | None]]:
+    """The run file's ``context_columns``: per measure, its column in the
+    weekly data and, for a percentage, its unit (v0.12.2). Availability and
+    distribution are written {"column": "osa", "unit": "share"}; a plain
+    column name is read as a share, as it was before units."""
+    out = {}
+    for key, given in (run.get("context_columns") or {}).items():
+        if not given:
+            continue
+        if key not in PERCENT_MEASURES:
+            out[key] = (given, None)
+            continue
+        entry = {"column": given, "unit": "share"} if isinstance(given, str) else given
+        if (not isinstance(entry, dict) or set(entry) != {"column", "unit"}
+                or not isinstance(entry["column"], str) or entry["unit"] not in UNITS):
+            raise UserValueError(
+                what=f"the run file's context_columns has {given!r} for {key}.",
+                why=f"{key} is shown as a percentage, so the report needs its column and whether the column "
+                    'holds a "share" (0.78) or a "percent" (78).',
+                next_step=f'write it as "{key}": {{"column": "its column\'s name", "unit": "share"}}, '
+                          'or with "unit": "percent".')
+        out[key] = (entry["column"], entry["unit"])
+    return out
+
+
+def check_shares(name: str, run: dict, weekly) -> None:
+    """Stop when a measure's values don't fit its unit (v0.12.2). A share
+    above 1: business D's distribution, recorded in percent, was shown as
+    "7806% to 8193%". A percent that never passes 1: a share, which would
+    be shown as "1%"."""
+    from .. import number_columns
+
+    for key, (column, unit) in context_columns(run).items():
+        if unit is None or column not in weekly.columns:
+            continue
+        shown = Path(name).name
+        number_columns.check_frame(shown, weekly, [column])
+        top = float(weekly[column].max())
+        if unit == "percent" and top <= 1 + 1e-9:
+            raise UserValueError(
+                what=f"the run file's {key} column ({column} in {shown}) is marked as a percent, "
+                     f"but it never goes above {top:g}, so it looks like a share.",
+                why="a percent runs from 0 to 100, so the report would show 0.78 as 1%.",
+                next_step=f'if the column is a share, write "{key}": {{"column": "{column}", '
+                          '"unit": "share"} under context_columns in the run file; if it is in percent, '
+                          "correct its values.")
+        if unit == "share" and top > 1 + 1e-9:
+            raise UserValueError(
+                what=f"the run file's {key} column ({column} in {shown}) is read as a share, "
+                     f"but it goes up to {top:g}.",
+                why="a share runs from 0 to 1, so the report would show 78 as 7800%.",
+                next_step=f'if the column is in percent, write "{key}": {{"column": "{column}", '
+                          '"unit": "percent"} under context_columns in the run file; if it is a share, '
+                          "correct the values above 1.")
+
+
 @dataclass
 class Inputs:
     root: Path
@@ -373,6 +433,8 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
     check_same_data(run, root, models)
     if weekly is not None and config:
         check_weekly_data(run["weekly_data"], weekly, config, run.get("date_column", "date"))
+    if weekly is not None:
+        check_shares(run["weekly_data"], run, weekly)
     validation = None
     if run.get("driver_validation") and (root / run["driver_validation"]).exists():
         validation = rj(root / run["driver_validation"])

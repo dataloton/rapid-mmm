@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-24",
+  "record": "data/business_d/heavyup_sizing.json",
+  "reason": "0.12.2's matched-regions rule changed design.py after the note of the same date: assign_groups skips a random split it has already scored, so a report that tries many designs on few regions is faster. The draws, their order and the split chosen are the same, and the rerun below gives every figure unchanged. placebo.py is as in the earlier note. The record is historical and was not regenerated.",
+  "inputs_sha256": {
+    "src/rapid_mmm/design.py": "a721bd128425fcfffae557f82c5e203e07c892bee0575ec7fb693de8260be6ee",
+    "src/rapid_mmm/placebo.py": "de70f95c12c86f344c00e329317577d8e1e0b3f7a7c5b1c00303448f82066760"
+  },
+  "proof": {
+    "method": "scripts/business_d_heavyup_sizing.py run() with the new code and the record's n_sims (4000), compared field by field with the record (every field except inputs_sha256); rerun on 2026-12-24 on top of commit 103809b",
+    "rows": 17,
+    "values_compared": 803,
+    "identical": true,
+    "max_relative_difference": 0.0
+  }
+}

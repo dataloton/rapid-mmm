@@ -181,9 +181,9 @@ def _moves(f: Facts, cur: dict, plan: dict, extrap: dict, preset: dict, widened:
         if not in_band(ch, preset) and c in widened:
             flag = t("scen.flag_widened")
         elif f.grade[c] == "D":
-            flag = t("scen.flag_d")
+            flag = t("scen.flag_d_no_test" if f.no_test() else "scen.flag_d")
         elif f.grade[c] == rules.NOT_GRADED:          # v0.12: ungraded moves carried no flag
-            flag = t("scen.flag_ungraded")
+            flag = t("scen.flag_ungraded_no_test" if f.no_test() else "scen.flag_ungraded")
         elif c in extrap:
             flag = t("scen.flag_beyond")
         rows.append((abs(ch), c, ch, flag))
@@ -332,7 +332,7 @@ def scenarios_overview(f: Facts) -> Slide:
     # v0.12 (wording approved 2026-12-14): Robyn's caveat rides in the first
     # note's brackets, so its own footnote doesn't push the region table
     # below the reference's 15 px.
-    notes = [t("scen.note", yearly=yearly, n=f.n, robyn=bool(_robyn_note(f)), graded=f.graded)]
+    notes = [t("scen.note", yearly=yearly, n=f.n, robyn=bool(_robyn_note(f)), graded=f.graded, no_test=f.no_test())]
     if data.get("table"):
         notes.append(t("scen.note_table", model=_ename(hb)))
     if n_more:
@@ -1198,7 +1198,8 @@ def deep_dives(f: Facts) -> list[Slide]:
                                          [t("dive.data"), data_txt], [t("region.implication"), impl]]},
                          footnotes=foot))
         if block:
-            note = t("dive.test_note", name=f.low(c), no_design=f.no_design(c)) if c in f.next().short else ""
+            note = (seq(t("dive.test_note", name=f.low(c), no_design=f.no_design(c)), f.chance_note(c))
+                    if c in f.next().short else "")
             out.append(answers_slide(block, t("dive.kicker_grade", i=i, n=n), note))
     return out
 

@@ -3,19 +3,32 @@
 A test must raise a channel's grade; channels whose budget decision it would
 change come first, then the larger share of spend; and only a design that
 reaches the design tool's own targets (``design.TARGET_ASSURANCE`` and
-``design.MAX_FPR``) is recommended. When the channel that matters most has
+``design.MAX_FPR``) on regions its balance check passes (``design.SMD_POOR``;
+added 2026-12-24) is recommended. When the channel that matters most has
 no such design, the report says so and what would help.
 """
 
 from __future__ import annotations
 
+import itertools
+import random
 from dataclasses import dataclass, field
 
 from .. import grades
-from ..design import MAX_FPR, TARGET_ASSURANCE, design_experiment
+from ..design import (
+    DEFAULT_PRE_WEEKS,
+    FPR_RESOLUTION_WINDOWS,
+    MAX_FPR,
+    SMD_POOR,
+    TARGET_ASSURANCE,
+    assign_groups,
+    balance,
+    design_experiment,
+    geo_features,
+)
 from ..errors import UserFacingError
 from ..geo_data import GeoPanel
-from ..i18n import t
+from ..i18n import capped, join, seq, t
 from . import fmt
 from .data import column_names
 
@@ -26,6 +39,9 @@ KINDS = ("go_dark", "scale_up")      # a pause is tried before a heavy-up
 YEAR = 52
 MORE_REGIONS = 2                    # "twice as many regions"
 HELPS = 0.05                         # more regions "help" from 5 points of assurance
+LONGER_PRE = (52, 104)               # weeks of history tried when 26 don't match the regions
+ALL_SPLITS = 12                      # every even split is tried up to this many regions
+SOME_SPLITS = 2000                   # and this many drawn at random above it
 
 
 @dataclass(frozen=True)
@@ -39,10 +55,27 @@ class Design:
     regions: int
     on_air: int | None = None        # its weeks on air, for a channel that runs in flights
     tests_in_match: bool = False     # a past test ran in the weeks that match the regions
+    level_gap: float = 0.0           # test against control regions before the test, in
+    trend_gap: float = 0.0           # standard deviations (the design tool's balance check)
+    matched: bool = True             # both gaps within the tool's limit
+    no_range: bool = False           # no model behind it gives a range for the effect
+
+    @property
+    def reads(self) -> bool:
+        """Both rates reach the tool's targets, whatever the regions."""
+        return self.assurance >= TARGET_ASSURANCE and self.false_alarm <= MAX_FPR
 
     @property
     def meets(self) -> bool:
-        return self.assurance >= TARGET_ASSURANCE and self.false_alarm <= MAX_FPR
+        return self.reads and self.matched
+
+    @property
+    def gap_words(self) -> tuple[str, str]:
+        """The level and trend gaps: two decimals, three when a gap over the
+        limit would round onto it."""
+        def shown(x):
+            return fmt.index(x, 3 if x > SMD_POOR and fmt.half_up(x * 100) <= SMD_POOR * 100 else 2)
+        return shown(self.level_gap), shown(self.trend_gap)
 
     @property
     def words(self) -> str:
@@ -83,6 +116,8 @@ class Choice:
     alarmed: set[str] = field(default_factory=set)     # of those, with a design over the target but for false alarms
     checked: bool = True
     why_unchecked: str = ""
+    few: tuple = ()                  # (gaps, limit, what to try) when too few regions is the limit
+    fewer: bool = False              # the help is about a test on fewer regions than ``short``'s
 
 
 def article(n: int) -> str:
@@ -154,38 +189,191 @@ def calendar(data: GeoPanel, channel: str, weeks: int) -> list[bool] | None:
     return [w in on for w in range(best, best + weeks)]
 
 
-def run(models, data: GeoPanel, tests, channel: str, kind: str, weeks: int, geo_multiple: int = 1) -> Design | None:
+def run(models, data: GeoPanel, tests, channel: str, kind: str, weeks: int, geo_multiple: int = 1,
+        geos: list[str] | None = None) -> Design | None:
     """One design's figures from the design tool, or None when the history
-    can't check it."""
+    can't check it. ``geos``: the regions the test runs in, when some are
+    left out; both rates are then simulated on these alone."""
     plan = calendar(data, channel, weeks)
     if plan is not None and not any(plan):
         return None                  # off air all year: there is nothing to pause
     d = design_experiment(models, data, design=kind, channel=channel, weeks=weeks, suggest=False,
                           spend_change_pct=HEAVY_UP if kind == "scale_up" else None, other_tests=tests,
-                          planned_on_air=plan, rates_only=True, geo_multiple=geo_multiple)
+                          planned_on_air=plan, rates_only=True, geo_multiple=geo_multiple, geos=geos)
     rel = d["reliability"] or {}
     oc = rel.get("operating_characteristics") or {}
     if oc.get("assurance") is None:
         return None
+    row = d["balance"]["groups"]["treatment"]
+    level, trend = abs(row["level_smd"]), abs(row["trend_smd"])
+    # The tool drops the pooled range when every model's effect is one number.
+    no_range = (d["expected_effect"]["pooled"] or {}).get("ci90") is None
     return Design(kind, weeks, oc["assurance"], oc["false_positive_rate"], rel["effective_windows"],
-                  len(d["geos"]["treatment"]), len(data.geos), None if plan is None else sum(plan),
-                  bool(d["other_tests"]["in_matching_weeks"]))
+                  len(d["geos"]["treatment"]), len(geos or data.geos), None if plan is None else sum(plan),
+                  bool(d["other_tests"]["in_matching_weeks"]), level, trend,
+                  level <= SMD_POOR and trend <= SMD_POOR, no_range)
+
+
+def _gap(features: dict, treated, control) -> float:
+    """The larger of two groups' level and trend gaps (the design tool's)."""
+    row = balance(features, {"treatment": list(treated), "control": list(control)}, "control")["groups"]["treatment"]
+    return max(abs(row["level_smd"]), abs(row["trend_smd"]))
+
+
+def _matches(features: dict, treated, control, weeks: int) -> bool:
+    """Whether two groups pass the design tool's level and trend limits on
+    ``weeks`` of history, which ``features`` were read from."""
+    return _gap(features, treated, control) <= SMD_POOR
+
+
+def _splits(regions: list[str]):
+    """Even splits of the regions, as (one half, the other, the region left
+    out or ""): every one for a few regions, else many drawn at random
+    (seeded). With an odd number, each region is the one left out in turn."""
+    half = len(regions) // 2
+    if len(regions) > ALL_SPLITS:
+        rng = random.Random(0)
+        for _ in range(SOME_SPLITS):
+            p = rng.sample(regions, len(regions))
+            yield tuple(sorted(p[:half])), tuple(sorted(p[half:2 * half])), "".join(p[2 * half:])
+        return
+    for left in regions if len(regions) % 2 else [""]:
+        first, *rest = [g for g in regions if g != left]
+        for p in itertools.combinations(rest, half - 1):   # a split's mirror image has the same gaps
+            yield (first, *p), tuple(g for g in rest if g not in p), left
+
+
+@dataclass(frozen=True)
+class Match:
+    """What would bring the regions within the balance limit: "longer" (more
+    weeks to match on), "leave" (leave one region out), "split" (another
+    even split), or nothing found: "few" when every even split was tried, so
+    the number of regions is the limit, else "none"."""
+    what: str
+    weeks: int                       # of history it matches on, or the most tried
+    treated: tuple[str, ...] = ()    # one half of the split found
+    left_out: tuple[str, ...] = ()   # the regions to leave out
+
+
+def _own_split(data: GeoPanel, regions: list[str], weeks: int) -> tuple[float, list[str]] | None:
+    """The gap the design tool's own split of these regions has and the
+    regions it leaves over (the odd one, when their number is odd), or None
+    when the split doesn't pass."""
+    split = assign_groups(data, regions, "go_dark", data.n_weeks, weeks)
+    halves = split["groups"]["treatment"], split["groups"]["control"]
+    if not _matches(split["features"], *halves, weeks):
+        return None
+    return _gap(split["features"], *halves), split["excluded"]
+
+
+def _leave(data: GeoPanel, regions: list[str]) -> tuple[str, ...]:
+    """The regions to leave out so that the tool's own split of the others
+    passes: of those that work, the ones that leave the best-matched groups.
+    () when leaving one out (and the odd one that then has no partner)
+    never works."""
+    found = []
+    for out in regions:
+        if (got := _own_split(data, [g for g in regions if g != out], DEFAULT_PRE_WEEKS)) is None:
+            continue
+        left = tuple(sorted([out, *got[1]]))
+        # Without the odd region too: that is the split the test would run on.
+        if own := _own_split(data, [g for g in regions if g not in left], DEFAULT_PRE_WEEKS):
+            found.append((own[0], left))
+    return min(found)[1] if found else ()
+
+
+def matching_help(data: GeoPanel) -> Match:
+    """What would match this data's regions, checked on the data. First what
+    the design tool can do by itself (more weeks of history, one region left
+    out), then a split chosen by hand. It reads the regions' outcome before
+    the test and nothing else: never the spend, a model or what a test on
+    the regions would find, or the choice would favour a result."""
+    regions = sorted(data.geos)
+    longer = [w for w in LONGER_PRE if w <= data.n_weeks]
+    for weeks in longer:
+        if _own_split(data, regions, weeks) is not None:
+            return Match("longer", weeks)
+    if len(regions) > MIN_REGIONS and (left := _leave(data, regions)):
+        return Match("leave", DEFAULT_PRE_WEEKS, left_out=left)
+    for weeks in (DEFAULT_PRE_WEEKS, *longer):
+        features = geo_features(data, regions, data.n_weeks, weeks)
+        for treated, control, left in _splits(regions):
+            if _matches(features, treated, control, weeks):
+                return Match("split", weeks, treated, (left,) if left else ())
+    return Match("few" if len(regions) <= ALL_SPLITS else "none",
+                 min(max([DEFAULT_PRE_WEEKS, *longer]), data.n_weeks))
 
 
 def _closest(tried: list[Design]) -> Design | None:
     """The best assurance among designs within the false-alarm limit, else
-    among all."""
+    among all. The regions are the same in every design, so their match
+    never decides between two."""
     within = [d for d in tried if d.false_alarm <= MAX_FPR]
     return max(within or tried, key=lambda d: d.assurance, default=None)
+
+
+def _without(models, data: GeoPanel, tests, channel: str, m: Match, label) -> list[str]:
+    """What a test that leaves regions out can tell, and what it can't
+    cover. Its chance and false alarms are worked out on the remaining
+    regions; a split chosen by hand has none until it is sized, since the
+    design tool picks its own."""
+    out, d = [], None
+    if m.what == "leave":
+        rest = [g for g in data.geos if g not in m.left_out]
+        tried = [d for kind in KINDS for w in WEEKS if (d := run(models, data, tests, channel, kind, w, geos=rest))]
+        d = next((d for d in tried if d.meets), None) or _closest(tried)
+        out.append(t("test.without.unchecked", n=len(rest)) if d is None else
+                   seq(t("test.without.chance", n=len(rest), design=d.words, article=d.chance_article,
+                         chance=d.chance, alarms=d.alarms, windows=t("test.windows", n=d.windows),
+                         short="no" if d.meets else "regions" if d.reads else
+                         "alarms" if d.assurance >= TARGET_ASSURANCE else "target",
+                         target=fmt.pct(TARGET_ASSURANCE), limit=fmt.pct(MAX_FPR)),
+                       t("test.few") if d.meets and d.windows < FPR_RESOLUTION_WINDOWS else "",
+                       t("test.past_test") if d.meets and d.tests_in_match else ""))
+    else:
+        out.append(t("test.without.unsized"))
+    total = sum(sum(v) for v in data.outcome.values())
+    share = sum(sum(data.outcome[g]) for g in m.left_out) / total
+    out.append(t("test.without.cover", meets=bool(d and d.meets), names=join([label(g) for g in m.left_out]),
+                 n=len(m.left_out), share=fmt.pct(share, 1 if share < 0.01 else 0)))
+    return out
+
+
+def _match_help(best: Design, m: Match, data: GeoPanel, label) -> tuple[list[str], tuple]:
+    """How far apart the regions are and what would match them (``m``);
+    ``label`` gives a region's name for the reader. The second part is for
+    the experiments card when the number of regions is the limit: the gaps,
+    the limit and what to try first; else empty."""
+    level, trend = best.gap_words
+    gap = t("test.match.gap", level=level, trend=trend, limit=fmt.index(SMD_POOR, 2))
+    if m.what == "few":
+        # With an even number, one left out leaves an odd one, and only the
+        # tool's own split of the rest was tried: not claimed.
+        few = t("test.match.few", n=len(data.geos), weeks=m.weeks, dropped=len(data.geos) % 2 == 1)
+        smaller = t("test.match.smaller")
+        return [gap, capped(few), capped(smaller)], (gap, few, smaller)
+    more = m.weeks > DEFAULT_PRE_WEEKS
+    if m.what == "longer":
+        said = t("test.match.longer", weeks=m.weeks, now=DEFAULT_PRE_WEEKS)
+    elif m.what == "leave":
+        said = t("test.match.leave", names=join([label(g) for g in m.left_out]))
+    elif m.what == "split":
+        said = t("test.match.split", names=join([label(g) for g in m.treated]), dropped=bool(m.left_out),
+                 left=join([label(g) for g in m.left_out]), longer=more, weeks=m.weeks)
+    else:
+        said = t("test.match.none", longer=more)
+    return [gap, said], ()
 
 
 def _help(best: Design, tried: list[Design], bigger: list[Design]) -> list[str]:
     """What the design tool's figures say would help, in client words."""
     out = []
     within = [d for d in bigger if d.false_alarm <= MAX_FPR]
-    more = next((d for d in bigger if d.meets), max(within, key=lambda d: d.assurance, default=None))
-    if more and (more.meets or more.assurance >= best.assurance + HELPS):
-        out.append(t("test.help.regions", design=more.words, chance=more.chance, met=more.meets))
+    more = next((d for d in bigger if d.reads), max(within, key=lambda d: d.assurance, default=None))
+    if more and (more.reads or more.assurance >= best.assurance + HELPS):
+        # More regions shrink the noise in this figure; they don't match by themselves.
+        out.append(t("test.help.regions", design=more.words, chance=more.chance, met=more.reads,
+                     unmatched=more.reads and not more.matched))
     longer = max((d for d in tried if d.kind == best.kind and d.weeks > best.weeks
                   and d.assurance > best.assurance), key=lambda d: d.assurance, default=None)
     if longer:
@@ -195,7 +383,7 @@ def _help(best: Design, tried: list[Design], bigger: list[Design]) -> list[str]:
     if out and doubled and best.kind == "go_dark":
         out.append(t("test.help.double", chance=doubled.chance, over=doubled.false_alarm > MAX_FPR,
                      alarms=doubled.alarms, limit=fmt.pct(MAX_FPR)))
-    if not out:
+    if not out and best.matched:     # beside a way to match the regions it would read as a contradiction
         out.append(t("test.help.none"))
     return out
 
@@ -210,7 +398,7 @@ def choose(f) -> Choice:
         return Choice(top=channels[0], channel=channels[0], checked=False, why_unchecked=why)
     models = {k: m.results for k, m in f.inp.models.items()}
     tests = f.inp.experiments
-    short, alarmed, closest, helps = {}, set(), None, []
+    short, alarmed, closest, helps, few, fewer = {}, set(), None, [], (), False
     for c in channels:
         tried = []
         for kind in KINDS:
@@ -221,10 +409,17 @@ def choose(f) -> Choice:
                 if d:
                     tried.append(d)
         short[c] = _closest(tried)
-        if any(d.assurance >= TARGET_ASSURANCE for d in tried):
+        if any(d.assurance >= TARGET_ASSURANCE and d.false_alarm > MAX_FPR for d in tried):
             alarmed.add(c)
         if c == channels[0] and short[c]:
             closest = short[c]
-            bigger = [d for w in WEEKS if (d := run(models, data, tests, c, closest.kind, w, MORE_REGIONS))]
-            helps = _help(closest, tried, bigger)
-    return Choice(top=channels[0], closest=closest, help=helps, short=short, alarmed=alarmed)
+            m = None if closest.matched else matching_help(data)
+            if m:
+                helps, few = _match_help(closest, m, data, f.inp.region_label)
+            if m and m.left_out:     # another set of regions: no figure from all of them carries over
+                helps += _without(models, data, tests, c, m, f.inp.region_label)
+                fewer = True
+            elif not closest.reads:  # its chance needs help too
+                bigger = [d for w in WEEKS if (d := run(models, data, tests, c, closest.kind, w, MORE_REGIONS))]
+                helps += _help(closest, tried, bigger)
+    return Choice(top=channels[0], closest=closest, help=helps, short=short, alarmed=alarmed, few=few, fewer=fewer)

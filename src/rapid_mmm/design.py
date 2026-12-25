@@ -197,8 +197,13 @@ def assign_groups(panel: GeoPanel, geos: Sequence[str], design: str, end: int,
         return {k: sorted(v) for k, v in groups.items()}
 
     best, best_score, tries = None, math.inf, 0
+    scored = set()      # few regions give few splits: a draw seen before can't score better
     for tries in range(1, MAX_RERANDOMISATIONS + 1):
         groups = draw()
+        key = tuple(tuple(groups[n]) for n in names)
+        if key in scored:
+            continue
+        scored.add(key)
         b = balance(feats, groups, ref)
         score = max([max(abs(r["level_smd"]), abs(r["trend_smd"])) for r in b["groups"].values()]
                     + [max(0.0, MIN_SERIES_CORR - r["series_correlation"]) * 10

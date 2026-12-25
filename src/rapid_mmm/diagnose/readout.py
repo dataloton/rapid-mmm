@@ -36,15 +36,21 @@ def readout_weeks(tests: Sequence[dict], start: int, weeks: int, *, extra: int =
     return pre, post
 
 
-def check(w: pd.DataFrame, *, region: str, start: int, pre: list[int], post: list[int],
-          drivers: Sequence[str], outcome: str = "revenue") -> dict:
+def check(w: pd.DataFrame, *, region: str | Sequence[str], start: int, pre: list[int], post: list[int],
+          drivers: Sequence[str], outcome: str = "revenue", control: Sequence[str] | None = None) -> dict:
     """``w``: geo-week rows with columns t (week index), geo, ``outcome`` and
-    ``drivers``."""
+    ``drivers``. ``region``: the treated region, or several (from 0.12.2:
+    their plain mean. For the log outcome that is how a difference in
+    differences weights them; a driver is averaged in its own units, so a
+    large region's spend counts for more).
+    ``control``: the regions to compare with (default: every other one)."""
     w = w.assign(log_outcome=np.log(w[outcome]))
+    treated = [region] if isinstance(region, str) else list(region)
 
     def series(col):
         x = w.pivot(index="t", columns="geo", values=col)
-        return x[region] - x.drop(columns=region).mean(axis=1)
+        others = x[list(control)] if control else x.drop(columns=treated)
+        return x[treated].mean(axis=1) - others.mean(axis=1)
 
     # v0.12: a driver level with the controls every week before the test has no
     # weekly spread to measure a change against. Its z stays None, and when it

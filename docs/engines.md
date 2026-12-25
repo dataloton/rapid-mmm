@@ -764,7 +764,7 @@ beside the export) passed its checks and matches the model, says so
 total-KPI prior inputs use every week.
 
 All three are verified against real fits: `pytest -m pymc`, `pytest -m robyn`
-and `pytest -m meridian` (Meridian 2.2.2) check each exporter's file. The
+and `pytest -m meridian` (Meridian 2.2.2 and 2.3.0) check each exporter's file. The
 Meridian version comes from `Analyzer.expected_vs_actual_data` (the `Test`
 set); its holdout error is within 10% of the figure Meridian's
 `predictive_accuracy` reports, which it computes separately.

@@ -1426,9 +1426,11 @@ without the unreleased 0.12.1 work. Main carries the same pins.
   PyMC-Marketing) and `hb` (PyMC and ArviZ), so `standard` too, through
   `hb`. `arviz-stats` is pinned as well as `arviz`: the break is in
   `arviz_stats`. `causalpy` (PyMC < 6, so ArviZ 0.x) and `meridian`
-  (ArviZ < 0.20) don't reach 1.4. Meridian is also capped below 2.3: the
+  (ArviZ < 0.20) don't reach 1.4. ~~Meridian is also capped below 2.3: the
   exporter is tested on 2.2.2, and 2.3.0 changes the model review results
-  `meridian_export.py` reads.
+  `meridian_export.py` reads.~~ *Superseded 2026-12-24 by*
+  [Meridian 2.3](#meridian-23-one-saved-fit-exported-by-both-versions):
+  the cap is now below 2.4.
 - I checked in fresh Python 3.13 uv environments built from the wheel.
   `[diagnose,pymc]` resolved arviz 1.3.0 and arviz-stats 1.3.3, and a
   small PyMC-Marketing fit and export ran. `[diagnose,hb]` resolved the

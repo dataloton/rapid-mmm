@@ -285,11 +285,59 @@ def set_aside_reason(records, ch: str) -> str | None:
     return "; ".join(out)
 
 
+TOO_IMPRECISE = "validated readout, too imprecise to confirm the model"
+NO_DIRECTION = "validated readout, but the model predicts no clear effect for this test"
+FLAGGED = "readout flagged for review"
+NOT_INDEPENDENT = "; the model was calibrated on it, so the match is not independent"
+CANT_COUNT = "a test that can't count: "
+# What stops a test from counting for or against a model (docs/DECISIONS.md,
+# 2026-12-24): these and nothing else. That calibration refused a test is
+# never one: some refusals happen because the test disagrees with the model,
+# and that test must still be able to give D.
+TEST_FAULTS = {"outcome": "it measured another outcome than the model explains",
+               "currency": "it is in another currency than the model",
+               "methods_disagree": "its two analysis methods disagree",
+               "failed_checks": "its analysis failed its own checks"}
+
+
+def model_explains(fit_cfg: Mapping, diagnosis_cfg: Mapping) -> dict:
+    """The outcome and currency a model explains, from its own fit config as
+    calibration reads them (``calibrate.model_measures``); the diagnosis
+    config's currency when the fit config names none. One difference: a
+    Meridian model with a revenue per KPI explains revenue, whatever its KPI
+    counts, because that is what its export and its predictions are in.
+    Calibration still compares the test with the KPI (docs/DECISIONS.md,
+    2026-12-24)."""
+    from .calibrate import model_measures
+    cfg = {k: v for k, v in fit_cfg.items() if k != "data_source"}      # not compared here
+    out = model_measures("meridian" if "coord_to_columns" in cfg else "", cfg)
+    if (cfg.get("coord_to_columns") or {}).get("revenue_per_kpi"):
+        out.update(outcome="revenue", outcome_kind="money")
+    return {**out, "currency": out["currency"] or diagnosis_cfg.get("currency")}
+
+
+def test_faults(rec: Mapping, model: Mapping) -> list[str]:
+    """The TEST_FAULTS a registered test has, for a model that explains
+    ``model`` (``model_explains``). What can't be compared isn't a fault."""
+    found = {"outcome": registry.outcome_mismatch(rec, model),
+             "currency": registry.currency_mismatch(rec, model),
+             "methods_disagree": (rec.get("analysis") or {}).get("verdict") == "disagree",
+             "failed_checks": registry.placebo_problems(rec) or registry.synthetic_control_problems(rec)[0]}
+    return [code for code in TEST_FAULTS if found[code]]
+
+
+test_faults.__test__ = False          # not a test, whatever pytest makes of the name
+
+
 def experiment_component(results, model_info: Mapping, ch: str, records, checks: Mapping,
-                         weekly_csv: str | Path | None, geo_col: str, date_col: str) -> tuple[dict, bool]:
+                         weekly_csv: str | Path | None, geo_col: str, date_col: str,
+                         *, model: Mapping | None = None) -> tuple[dict, bool]:
     """Experiment backing for one channel (decisions 11 and 14). Returns the
-    component and whether a validated readout contradicts the model."""
+    component and whether a validated readout contradicts the model.
+    ``model``: what it explains (``model_explains``), to find tests that
+    measured something else."""
     from . import converted_prior
+    from .analysis import planned_weeks
 
     recs = [r for r in records if r.get("channel") == ch and r.get("design_type") != "factorial"
             and not r.get("exclude_from_calibration")]
@@ -309,34 +357,76 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
     refused = refused_in_calibration(model_info)
     rows, level, contradicted = [], None, False
     for rec in recs:
-        chk = checks.get(rec["id"], {})
+        chk, lift = checks.get(rec["id"], {}), rec["lift"]
         validated = chk.get("status") == "pass"
+        faults = test_faults(rec, model or {})
+        if faults:
+            rows.append({"id": rec["id"], "level": None, "validated": validated,
+                         "readout_check": chk.get("status"), "estimate": lift["estimate"], "se": lift["se"],
+                         "used_in_calibration": rec["id"] in used, "cant_count": faults,
+                         "reason": "; ".join(CANT_COUNT + TEST_FAULTS[code] for code in faults)})
+            continue
         try:
             hist = converted_prior.region_history(weekly_csv, ch, rec["geos"]["treatment"],
                                                   period=results.period, geo_col=geo_col, date_col=date_col)
-            pred = converted_prior.predict_experiment(results, rec, hist)
+            # The weeks the lift covers, a cool-down recorded on its own included.
+            pred = converted_prior.predict_experiment(results, {**rec, "measured_weeks": planned_weeks(rec)}, hist)
         except (ValueError, KeyError, OSError) as e:
             rows.append({"id": rec["id"], "level": None, "reason": f"no prediction: {e}"})
             continue
-        lift = rec["lift"]
-        test = grades.contradiction(float(lift["estimate"]), float(lift["se"]), pred)
-        lv = grades.experiment_level(validated=validated, contradicts=test["contradicts"])
+        # One error for A and for D: the total one calibration uses, and the
+        # record's own range where that is wider.
+        est, se = float(lift["estimate"]), registry.calibration_se(lift)
+        recorded = (lift.get("ci") or (), float(lift.get("ci_level") or grades.CONTRADICTION_LEVEL))
+        test = grades.contradiction(est, se, pred, recorded=recorded)
+        clear = grades.lift_is_clear(est, se, pred, recorded=recorded)
+        lv = grades.experiment_level(validated=validated, contradicts=test["contradicts"], clear=clear)
         contradicted |= validated and test["contradicts"]
         rows.append({"id": rec["id"], "level": lv, "validated": validated,
                      "readout_check": chk.get("status"), "estimate": lift["estimate"], "se": lift["se"],
                      "predicted_q05_q95": [grades._quantile(pred, 0.05), grades._quantile(pred, 0.95)],
                      "difference_90": test["interval"], "contradicts": test["contradicts"],
                      "used_in_calibration": rec["id"] in used})
+        if lift.get("structural_sd"):           # the error both reads used, with the spread between places
+            rows[-1]["calibration_se"] = se
+        if "interval_recorded" in test:         # the recorded range decided
+            rows[-1]["difference_90_recorded"] = test["interval_recorded"]
         if rec["id"] in refused:        # only when refused, so older grades files stay as written
             rows[-1]["calibration_refused"] = True
+        if validated and lv == "B":     # says nothing either way: it doesn't lower what another test confirms
+            lo, hi = grades.measured_range(est, se, recorded)
+            sure = lo > 0 or hi < 0
+            rows[-1]["no_direction" if sure and not grades.predicts_direction(pred) else "too_imprecise"] = True
+            plain = grades.measured_range(est, se)
+            # Only the recorded range includes zero, or it alone stopped a D.
+            if not sure and (plain[0] > 0 or plain[1] < 0 or "interval_recorded" in test):
+                rows[-1]["range_90"] = [lo, hi]
+            continue
         level = grades.worst([level, lv]) if lv else level
+
+    def some(key: str) -> bool:
+        return any(r.get(key) for r in rows)
+
+    # A test that can't count is what there is to fix, unless another test
+    # confirms the model or contradicts it.
+    if some("cant_count") and level not in ("A", "D"):
+        why = dict.fromkeys(w for r in rows if r.get("cant_count") for w in r["reason"].split("; "))
+        return _comp("C", "; ".join(why), records=rows), contradicted
+    # The reason and the calibration note come from the tests that set the level.
+    deciding = [r for r in rows if r["level"] == level and not (r.get("too_imprecise") or r.get("no_direction"))] \
+        if level else []
+    if level in (None, "B") and not any(r["level"] == "A" or r["readout_check"] in ("warn", "fail")
+                                        for r in rows if r["level"]):
+        if some("too_imprecise"):
+            return _comp("B", TOO_IMPRECISE, records=rows), contradicted
+        if some("no_direction"):
+            return _comp("B", NO_DIRECTION, records=rows), contradicted
     if level is None:
         reasons = "; ".join(r.get("reason") or "a flagged readout outside the prediction can't contradict"
                             for r in rows)
         return _comp(None, reasons, records=rows), contradicted
-    reason = ("validated readout" if any(r.get("validated") for r in rows) else "readout flagged for review") \
-        + ("; the model was calibrated on it, so the match is not independent"
-           if any(r.get("used_in_calibration") for r in rows) else "")
+    reason = ("validated readout" if any(r.get("validated") for r in deciding) else FLAGGED) \
+        + (NOT_INDEPENDENT if any(r.get("used_in_calibration") for r in deciding) else "")
     return _comp(level, reason, records=rows), contradicted
 
 
@@ -641,20 +731,35 @@ def component_words(comps: Mapping[str, Mapping], hf: Mapping, *, stuck: bool, d
         out["agreement"] = (None, agree["reason"], "Bring it back once the reason no longer holds.")
     exp = comps["experiment"]
     rows = (exp.get("value") or {}).get("records") or []
-    calibrated = any(r.get("used_in_calibration") for r in rows)
+    # Calibrated on the test that confirms: another one doesn't make its match less independent.
+    calibrated = any(r.get("used_in_calibration") for r in rows if r.get("level", "A") == "A")
     if exp["level"] == "A":
         out["experiment"] = ("A", "a validated test agrees with the model"
                              + ("; it was calibrated on that test, so the match isn't independent" if calibrated
                                 else ""), grades.FIX_NONE)
+    elif exp["level"] == "B" and exp["reason"] == TOO_IMPRECISE:
+        out["experiment"] = ("B", "a test too imprecise to confirm the model", grades.FIX_RERUN_PRECISE)
+    elif exp["level"] == "B" and exp["reason"] == NO_DIRECTION:
+        # Never "calibrate on it" for a test calibration has used or refused.
+        about = [r for r in rows if r.get("no_direction")]
+        if any(r.get("used_in_calibration") for r in about):
+            out["experiment"] = ("B", "calibrated on this test, the model still predicts no clear effect for it",
+                                 grades.QUESTION_FIX["checks"])
+        elif any(r.get("calibration_refused") for r in about):
+            out["experiment"] = ("B", "calibration couldn't use this test, and the model predicts no clear effect "
+                                 "for it", grades.QUESTION_FIX["checks"])
+        else:
+            out["experiment"] = ("B", "the model predicts no clear effect for this test", grades.FIX_CALIBRATE)
     elif exp["level"] == "B":
         out["experiment"] = ("B", "a flagged readout agrees with the model",
                              grades.FIX_RERUN_CLEAN)
     elif exp["level"] == "D":
         out["experiment"] = ("D", "a validated test contradicts the model",
                              "Recalibrate on the test, or refit, before using this figure.")
+    elif exp["level"] == "C":           # its reason names the fault
+        out["experiment"] = ("C", exp["reason"], grades.QUESTION_FIX["test"])
     elif rows:
-        out["experiment"] = (None, "a test that can't count: " + exp["reason"],
-                             "Check the test's design, then rerun it.")
+        out["experiment"] = (None, CANT_COUNT + exp["reason"], grades.QUESTION_FIX["test"])
     elif planned:
         out["experiment"] = (None, "a test is planned, with no result yet", "Analyse the test when it ends.")
     return out
@@ -706,9 +811,14 @@ def question_evidence(ch: str, comps: Mapping[str, Mapping], hf: Mapping, ppc: M
     ev["agreement"].append(f"{reason}: {' against '.join(ranges)}" if ranges else reason)
     recs = (comps["experiment"].get("value") or {}).get("records") or []
     for r in recs:
-        if "estimate" in r:
+        if r.get("cant_count"):
+            ev["test"] += [f"test {r['id']} can't count: {TEST_FAULTS[code]}" for code in r["cant_count"]]
+        elif "estimate" in r:
             lo, hi = r["predicted_q05_q95"]
-            ev["test"].append(f"test {r['id']}: measured {_n(r['estimate'], ',.0f')} (se {_n(r['se'], ',.0f')}), "
+            se = r.get("calibration_se", r["se"])       # the error it was read with
+            wide = r.get("range_90")        # shown when it, not the error, decided
+            ev["test"].append(f"test {r['id']}: measured {_n(r['estimate'], ',.0f')} (se {_n(se, ',.0f')}"
+                              + (f", 90% range {_n(wide[0], ',.0f')} to {_n(wide[1], ',.0f')}" if wide else "") + "), "
                               f"the model predicted {_n(lo, ',.0f')} to {_n(hi, ',.0f')}")
         else:
             ev["test"].append(f"test {r['id']}: {r.get('reason')}")
@@ -921,11 +1031,18 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                               grades.ONE_ENGINE if m in healthy else
                               grades.HEALTH_UNKNOWN if health[m]["unknown"] and not health[m]["failed"]
                               else "the model failed health")
-            exp, contradicted = experiment_component(r, mi, ch, records, checks, weekly, geo_col, date_col)
+            exp, contradicted = experiment_component(r, mi, ch, records, checks, weekly, geo_col, date_col,
+                                                     model=model_explains(fit_cfg, dcfg))
             fired = [*f["entries"], *med.get(ch, []), *own.get(ch, [])]
+            # Neither a test that can't count nor the flag on its readout
+            # lowers a channel another test confirms.
+            passed_over = {x["id"] for x in (exp.get("value") or {}).get("records") or []
+                           if x.get("cant_count")} if exp["level"] == "A" else set()
             if ch in {rec.get("channel") for rec in records}:
                 for rid, c in checks.items():
                     rec = next((x for x in records if x["id"] == rid), {})
+                    if rid in passed_over:
+                        continue
                     if rec.get("channel") == ch and "experiment-readout-confounded" in (c.get("entries") or []):
                         fired.append(("experiment-readout-confounded", f"readout {rid} flagged"))
             # Why the prior-overridden check can't run, or None: one value for

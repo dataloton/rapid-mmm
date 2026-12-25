@@ -682,6 +682,9 @@ def experiments(p: Panel) -> list[dict]:
     recs += [r for r in p.readiness.records if r["id"] not in have]
     if not recs:
         return [_c("experiments", "not applicable", "No experiments are registered.")]
+    from .. import registry
+    from ..analysis import planned_weeks
+    data = {"outcome": p.outcome, "currency": p.currency}
     dates = [str(d) for d in p.dates]
     pos = {d: i for i, d in enumerate(dates)}
     tests = []
@@ -698,20 +701,36 @@ def experiments(p: Panel) -> list[dict]:
     for r in recs:
         cid = f"experiments.{r['id']}"
         treat = (r.get("geos") or {}).get("treatment") or []
-        if len(treat) != 1 or treat[0] not in set(p.df[p.geo]):
-            out.append(_c(cid, "not applicable", "A readout check needs one treated region found in the data.",
+        geos = set(p.df[p.geo])
+        if not treat or not set(treat) <= geos:
+            out.append(_c(cid, "not applicable", "A readout check needs the test's treated regions, and the data "
+                          "don't have them all.", treatment=treat))
+            continue
+        # Several treated regions (0.12.2) are read against the record's own
+        # controls, the groups the readout compared; one, against every other
+        # region, as before.
+        listed = list((r.get("geos") or {}).get("control") or []) if len(treat) > 1 else []
+        control = [g for g in listed if g in geos and g not in treat]
+        where, whose = (treat[0], "region's") if len(treat) == 1 else (f"{len(treat)} regions", "regions'")
+        if geos == set(treat):
+            out.append(_c(cid, "warn", f"The readout of the test in {where} couldn't be checked: the data "
+                          f"have no other region to compare {'it' if len(treat) == 1 else 'them'} with.",
                           treatment=treat))
             continue
-        if p.df[p.geo].nunique() < 2:
-            out.append(_c(cid, "warn", f"The readout of the test in {treat[0]} couldn't be checked: the data "
-                          "have no other region to compare it with.", treatment=treat))
+        # Never against other regions in their place: that isn't what the
+        # readout compared, and it could pass.
+        if len(treat) > 1 and (not listed or len(control) < len(listed)):
+            lost = ", ".join(str(g) for g in listed if g not in control)
+            out.append(_c(cid, "warn", f"The readout of the test in {where} couldn't be checked: "
+                          + (f"the data don't have all its control regions (missing: {lost})." if listed else
+                             "its record names no control regions."), treatment=treat, control=listed))
             continue
         if r.get("start_date") not in pos:
             out.append(_c(cid, "warn", f"The test starts {r.get('start_date')}, outside the data's weeks.",
                           start=r.get("start_date")))
             continue
         start, weeks = pos[r["start_date"]], int(r["weeks"])
-        measured = int(r.get("measured_weeks") or weeks)
+        measured = planned_weeks(r)
         if start + measured > len(dates):
             out.append(_c(cid, "warn", "The test's measured weeks run past the data's last week."))
             continue
@@ -727,14 +746,24 @@ def experiments(p: Panel) -> list[dict]:
         own = r.get("channel")
         drivers = [c for c in p.channels if c != own] + p.controls + \
                   [m for m in p.mediators if m in p.df.columns and m not in p.controls]
-        rc = readout.check(w, region=treat[0], start=start, pre=pre, post=post, drivers=drivers,
-                           outcome=p.outcome)
+        rc = readout.check(w, region=treat, start=start, pre=pre, post=post, drivers=drivers,
+                           outcome=p.outcome, control=control or None)
         first = (r.get("history") or [{"record": r}])[0]["record"]
-        lift = ((r.get("lift") or {}).get("pct") or {}).get("estimate")
+        measure = r.get("lift") or {}
+        lift = (measure.get("pct") or {}).get("estimate")
+        if lift is None and measure.get("estimate") is not None and not (
+                registry.outcome_mismatch(r, data) or registry.currency_mismatch(r, data)):
+            # analyze_experiment records the total lift only (0.12.2): over
+            # what the treated regions would have made without the test, in
+            # the test's own weeks (the analysis scales by the weeks before
+            # it, so the two differ where sales moved in between).
+            seen = float(w.loc[w[p.geo].isin(treat) & w["t"].between(start, start + measured - 1), p.outcome].sum())
+            base = seen - float(measure["estimate"])
+            lift = round(100 * float(measure["estimate"]) / base, 2) if base > 0 else None
         if lift is None:
             out.append(_c(cid, "not applicable", "The record has no percentage lift to compare with."))
             continue
-        chk = {"window": {"readout": measured, "record": int(first.get("measured_weeks", first["weeks"]))},
+        chk = {"window": {"readout": measured, "record": planned_weeks(first)},
                "lift_pct": lift, **rc}
         sig = signals.readout_confounded(chk)
         found = sig["values"].get("found") or []
@@ -744,10 +773,11 @@ def experiments(p: Panel) -> list[dict]:
         unread = rc.get("not_checked") or []
         words = {"window_mismatch": (f"its measured window was revised from {chk['window']['record']} to "
                                      f"{measured} weeks: check the readout uses the current one"),
-                 "pre_trend": (f"the test region's gap to the controls moved {rc['pre_gap_drift_pct']:+.2f}% "
+                 "pre_trend": (f"the test {whose} gap to the controls moved {rc['pre_gap_drift_pct']:+.2f}% "
                                f"before the test began, against a lift of {lift:+.2f}%"),
-                 "driver_moved": "other drivers moved in the test region: " + ", ".join(moved)}
-        name = f"The {_label(own or 'channel')} test in {treat[0]}"
+                 "driver_moved": (f"other drivers moved in the test region{'' if len(treat) == 1 else 's'}: "
+                                  + ", ".join(moved))}
+        name = f"The {_label(own or 'channel')} test in {where}"
         text = (f"{name} may measure more than the test: " + "; ".join(words[f] for f in found)
                 + ". Check the readout before calibrating with it." if found
                 else f"{name}: no sign that the readout measures more than the test"

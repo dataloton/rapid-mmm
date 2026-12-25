@@ -269,8 +269,9 @@ its own instead.
 ### Meridian
 
 The extra is `rapid-mmm[meridian]`. It accepts Meridian 2.0 up to, but not
-including, 2.3. **2.2.2 is the version tested.** 2.3.0 changes results the
-exporter reads.
+including, 2.4. **2.2.2 and 2.3.0 are the versions tested:** the two
+exported one saved fit with the same numbers
+([details](learnings/tooling.md#meridian-23-one-saved-fit-exported-by-both-versions)).
 
 ```powershell
 rapid-mmm setup meridian

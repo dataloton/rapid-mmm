@@ -947,3 +947,56 @@ that replaced it loosens the C first.
 The words matter as much as the cap. With hb alone, 23 slides showed a
 grade and 8 of them said there was one model. The label now goes in the
 footer that every slide draws, so no slide can be missed.
+
+## A test that can't contradict can't confirm
+
+*2026-12-24, v0.12.2.* The experiment rule asked one question: does the
+90% interval of measured minus predicted exclude zero? If not, a validated
+test gave A. A noisy test never excludes anything, so it always gave A. On
+business F, the 8-week TV pause the design tool proposes (standard error
+735,303, expected loss 1,087,962) would have given A whether it measured
+the expected loss or no lift.
+
+- The measured lift's own interval must now exclude zero, on the side the
+  model predicts (`grades.lift_is_clear`). Otherwise the test gives B, as no
+  test does, and is skipped when another test on the channel can be read.
+- Two more gaps kept good tests out. The readout check read one treated
+  region only, and needed `lift.pct`, which `analyze_experiment` doesn't
+  record. A test from the repository's own design and analysis tools
+  therefore read "not applicable" and could never give A or D.
+- Nothing showed either gap, because no committed channel had a validated
+  test. `tests/test_test_precision.py` now takes a record like
+  `analyze_experiment`'s from the registry to the grade.
+
+## One error for every answer about a test
+
+*2026-12-24, v0.12.2.* The code review of the rule above found that a test
+could still give A when its own record said its range includes zero, and D
+on a range too narrow for its few regions.
+
+- **One error.** Confirming and contradicting used the method's standard
+  error; calibration used `registry.calibration_se`, which adds the spread
+  between places and weeks. Both now use the second. On each side of the
+  estimate the range is the wider of that one and the record's own
+  (`grades.measured_range`): PyFixest's comes from a t distribution, and
+  with 6 regions it is 2.015 standard errors a side, not 1.645.
+- **A fault is a list, not a refusal.** Meridian's converted prior refuses
+  a test whose sign differs from the model's. Had "calibration refused it"
+  stopped a test from counting, the strongest contradictions would have
+  vanished. The four faults are named in `grading.TEST_FAULTS`, and a test
+  holds the refused-because-it-disagrees case at D.
+- **A test that says nothing isn't in anyone's way.** One that can't count,
+  or is too imprecise, never lowers a channel another test confirms; nor
+  does the flag on its readout (the knowledge entry caps at C by itself, so
+  it is skipped too).
+- **Quoted figures come from a committed script.** The first version quoted
+  an error of 949,530 and flag rates from runs outside the repository. The
+  error couldn't be reproduced. `scripts/test_precision_checks.py` writes
+  the ones quoted now, and a test compares the documents with it.
+- **Measure on the records the package writes.** The first flag rates used
+  records with no pre-period (15% of 20-week, 6-region windows flagged).
+  `analyze_experiment` always writes one, of 26 weeks, and with it the
+  same windows are flagged 31% of the time.
+- **Follow a new state to every reader.** The grades stopped counting a
+  faulted test, but the report's experiments slide fell back to it as "the
+  latest test" and said it showed sales fell, in the wrong currency.

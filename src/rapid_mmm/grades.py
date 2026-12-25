@@ -14,6 +14,7 @@ import math
 import random
 import re
 from datetime import datetime
+from statistics import NormalDist
 from typing import Iterable, Mapping, Sequence
 
 from . import i18n
@@ -225,28 +226,98 @@ def relative_width(roi: float, roi_ci: Sequence[float] | None) -> float | None:
 
 # --- Component 4: experiment backing ------------------------------------
 
+# A test's own range as its record gives it: ([low, high], its level).
+RecordedRange = tuple[Sequence[float | None], float]
+
+
+def recorded_level(level: float | None) -> float:
+    """The level of a record's own range as a share. One written as 90 is
+    90%; a missing or impossible one is the format's default."""
+    level = level or CONTRADICTION_LEVEL
+    level = level / 100 if 1 < level < 100 else level
+    return level if 0 < level < 1 else CONTRADICTION_LEVEL
+
+
+def _side_errors(estimate: float, se: float, recorded: RecordedRange | None) -> tuple[float, float]:
+    """The error below and above the estimate, as standard errors of a
+    normal: ``se``, or the recorded range's own half-width where that is
+    wider (a t range from few regions, a placebo or posterior one)."""
+    ends, level = recorded or ((), 0.0)
+    if len(ends) != 2 or any(v is None or not math.isfinite(v) for v in ends):
+        return se, se
+    # Never ignored for its level: the wider range would go unread.
+    z = NormalDist().inv_cdf((1 + recorded_level(level)) / 2)
+    return max(se, (estimate - ends[0]) / z), max(se, (ends[1] - estimate) / z)
+
+
+def measured_range(estimate: float, se: float, recorded: RecordedRange | None = None, *,
+                   level: float = CONTRADICTION_LEVEL) -> tuple[float, float]:
+    """The measured lift's range at ``level``: on each side, the wider of
+    estimate ± z·se and the recorded range (0.12.2). ``se`` is the total
+    error calibration uses (``registry.calibration_se``)."""
+    below, above = _side_errors(estimate, se, recorded)
+    z = NormalDist().inv_cdf((1 + level) / 2)
+    return estimate - z * below, estimate + z * above
+
+
 def contradiction(estimate: float, se: float, predicted: Sequence[float], *,
+                  recorded: RecordedRange | None = None,
                   draws: int = CONTRADICTION_DRAWS, seed: int = CONTRADICTION_SEED,
                   level: float = CONTRADICTION_LEVEL) -> dict:
     """Measured-lift draws Normal(estimate, se) minus the model's
     predicted-lift draws for the same test, paired in turn. A contradiction
-    only when the difference's 90% interval excludes 0 (decision 14)."""
+    only when the difference's 90% interval excludes 0 (decision 14), and
+    still does with the test's own recorded range where that is wider
+    (0.12.2): then ``interval_recorded`` gives the interval that decided."""
     if not predicted:
         raise InternalError("needs the model's predicted draws")
-    rng = random.Random(seed)
-    diff = [rng.gauss(estimate, se) - predicted[i % len(predicted)] for i in range(draws)]
+    below, above = _side_errors(estimate, se, recorded)
     a = (1 - level) / 2
-    lo, hi = _quantile(diff, a), _quantile(diff, 1 - a)
-    return {"interval": [lo, hi], "contradicts": lo > 0 or hi < 0,
-            "draws": draws, "seed": seed}
+
+    def interval(down: float, up: float) -> list[float]:
+        rng = random.Random(seed)
+        diff = [estimate + (up if (g := rng.gauss(0, 1)) > 0 else down) * g - predicted[i % len(predicted)]
+                for i in range(draws)]
+        return [_quantile(diff, a), _quantile(diff, 1 - a)]
+
+    lo, hi = interval(se, se)
+    out = {"interval": [lo, hi], "contradicts": lo > 0 or hi < 0, "draws": draws, "seed": seed}
+    if out["contradicts"] and (below, above) != (se, se):
+        lo, hi = interval(below, above)
+        if lo <= 0 <= hi:
+            out.update(contradicts=False, interval_recorded=[lo, hi])
+    return out
 
 
-def experiment_level(*, validated: bool, contradicts: bool) -> str | None:
-    """A: validated and consistent. D: validated and contradicted (also a
-    cap). B: flagged for review and consistent. Not assessed: flagged and
-    outside (a flagged readout can't contradict the model)."""
+def predicts_direction(predicted: Sequence[float], *, level: float = CONTRADICTION_LEVEL) -> int:
+    """1 or -1: the side of 0 the model's own range for the test is on; 0
+    when that range includes 0, so the model predicts no direction."""
+    if not predicted:
+        raise InternalError("needs the model's predicted draws")
+    a = (1 - level) / 2
+    return 1 if _quantile(predicted, a) > 0 else -1 if _quantile(predicted, 1 - a) < 0 else 0
+
+
+def lift_is_clear(estimate: float, se: float, predicted: Sequence[float], *,
+                  recorded: RecordedRange | None = None,
+                  level: float = CONTRADICTION_LEVEL) -> bool:
+    """Whether a test can confirm a model (0.12.2): the measured lift's
+    range (``measured_range``) excludes 0, on the side the model predicts,
+    and the model predicts one. A test too noisy to contradict anything
+    agrees with every model."""
+    lo, hi = measured_range(estimate, se, recorded, level=level)
+    side = predicts_direction(predicted, level=level)
+    return lo > 0 if side > 0 else hi < 0 if side < 0 else False
+
+
+def experiment_level(*, validated: bool, contradicts: bool, clear: bool) -> str | None:
+    """A: validated, consistent and clear (``lift_is_clear``). D: validated
+    and contradicted (also a cap). B: validated and consistent but not
+    clear, or flagged for review and consistent. Not
+    assessed: flagged and outside (a flagged readout can't contradict the
+    model)."""
     if validated:
-        return "D" if contradicts else "A"
+        return "D" if contradicts else "A" if clear else "B"
     return None if contradicts else "B"
 
 
@@ -725,8 +796,11 @@ def raise_grade(questions: Mapping[str, Mapping]) -> dict:
 # are grades.json files written before 0.12.1 (round 2's raise_grade).
 ROUTE_TEST, ROUTE_VARIATION, ROUTE_FLIGHTS = "test", "variation", "flights"
 FIX_RERUN_CLEAN = "Rerun the test with a clean design to confirm it."
+FIX_RERUN_PRECISE = "Rerun the test for longer, in more regions or with a bigger spend change."
+# The test is precise and the model isn't: a model step, so it has no route.
+FIX_CALIBRATE = "Calibrate the model on this test."
 FIX_ROUTES = {FIX_TEST: ROUTE_TEST, FIX_SETTLE: ROUTE_TEST, SET_ASIDE_FIX: ROUTE_TEST, FIX_PRIOR: ROUTE_TEST,
-              QUESTION_FIX["test"]: ROUTE_TEST, FIX_RERUN_CLEAN: ROUTE_TEST,
+              QUESTION_FIX["test"]: ROUTE_TEST, FIX_RERUN_CLEAN: ROUTE_TEST, FIX_RERUN_PRECISE: ROUTE_TEST,
               FIX_VARIATION: ROUTE_VARIATION, ENTRY_FIX[FLIGHTED]: ROUTE_FLIGHTS,
               "run a test": ROUTE_TEST, "more spend variation, or run a test": ROUTE_VARIATION,
               "run flights in off-peak weeks, or run a test": ROUTE_FLIGHTS}
@@ -735,7 +809,7 @@ FIX_ROUTES = {FIX_TEST: ROUTE_TEST, FIX_SETTLE: ROUTE_TEST, SET_ASIDE_FIX: ROUTE
 # step isn't a test at all. A test holds every fix grading can write to one
 # of the two lists.
 FIXES_WITHOUT_ROUTE = frozenset({
-    FIX_NONE, FIX_PROXY, FIX_DATA, FIX_SECOND_MODEL, EXCLUSION_FIX, QUESTION_FIX["checks"],
+    FIX_NONE, FIX_PROXY, FIX_DATA, FIX_SECOND_MODEL, EXCLUSION_FIX, QUESTION_FIX["checks"], FIX_CALIBRATE,
     "Recalibrate on the test, or refit, before using this figure.",
     "Grade it beside the fit made before calibration.", "Fit a Bayesian engine for ranges.",
     "Fix or refit the model before using it.", "Rerun the model's health checks.",

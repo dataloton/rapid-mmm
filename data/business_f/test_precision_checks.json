@@ -1,0 +1,127 @@
+{
+ "what": "docs/DECISIONS.md, 2026-12-24: written by scripts/test_precision_checks.py",
+ "seed": 20261224,
+ "design": {
+  "channel": "tv",
+  "weeks": 8,
+  "treated": [
+   "ab_calgary",
+   "bc_vancouver",
+   "mb_winnipeg",
+   "ns_halifax",
+   "qc_montreal",
+   "sk_regina"
+  ],
+  "expected_lift": -1087961.94,
+  "se": 735302.66,
+  "structural_sd": 257037.01,
+  "total_error": 778933.9,
+  "measured_as_expected": {
+   "contradicts": false,
+   "clear": false
+  },
+  "measured_nothing": {
+   "contradicts": false,
+   "clear": false
+  }
+ },
+ "lift_pct_recorded": -5.73,
+ "flag_rates": [
+  {
+   "weeks": 8,
+   "treated_regions": 1,
+   "pre_period_weeks": null,
+   "windows": 150,
+   "statuses": {
+    "warn": 70,
+    "pass": 80
+   },
+   "flagged_share": 0.4667,
+   "simulation_se": 0.0407
+  },
+  {
+   "weeks": 8,
+   "treated_regions": 1,
+   "pre_period_weeks": 26,
+   "windows": 150,
+   "statuses": {
+    "pass": 61,
+    "warn": 89
+   },
+   "flagged_share": 0.5933,
+   "simulation_se": 0.0401
+  },
+  {
+   "weeks": 8,
+   "treated_regions": 6,
+   "pre_period_weeks": null,
+   "windows": 150,
+   "statuses": {
+    "pass": 88,
+    "warn": 62
+   },
+   "flagged_share": 0.4133,
+   "simulation_se": 0.0402
+  },
+  {
+   "weeks": 8,
+   "treated_regions": 6,
+   "pre_period_weeks": 26,
+   "windows": 150,
+   "statuses": {
+    "pass": 88,
+    "warn": 62
+   },
+   "flagged_share": 0.4133,
+   "simulation_se": 0.0402
+  },
+  {
+   "weeks": 20,
+   "treated_regions": 1,
+   "pre_period_weeks": null,
+   "windows": 150,
+   "statuses": {
+    "warn": 34,
+    "pass": 116
+   },
+   "flagged_share": 0.2267,
+   "simulation_se": 0.0342
+  },
+  {
+   "weeks": 20,
+   "treated_regions": 1,
+   "pre_period_weeks": 26,
+   "windows": 150,
+   "statuses": {
+    "pass": 53,
+    "warn": 97
+   },
+   "flagged_share": 0.6467,
+   "simulation_se": 0.039
+  },
+  {
+   "weeks": 20,
+   "treated_regions": 6,
+   "pre_period_weeks": null,
+   "windows": 150,
+   "statuses": {
+    "pass": 128,
+    "warn": 22
+   },
+   "flagged_share": 0.1467,
+   "simulation_se": 0.0289
+  },
+  {
+   "weeks": 20,
+   "treated_regions": 6,
+   "pre_period_weeks": 26,
+   "windows": 150,
+   "statuses": {
+    "warn": 46,
+    "pass": 104
+   },
+   "flagged_share": 0.3067,
+   "simulation_se": 0.0376
+  }
+ ]
+}

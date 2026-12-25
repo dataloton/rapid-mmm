@@ -154,7 +154,7 @@ instead.
 | `spend_delta_x` | The weekly change the test made (negative for a go-dark), for every treated geo; 0 where spend didn't change. A geo left out is refused: it would make the return too high. |
 | `lift_estimate`, `lift_se` | The measured effect over the measured weeks, in outcome units, and its standard error. |
 | `lift_ci_low`, `lift_ci_high`, `lift_ci_level` | Its interval (level 0.9 if blank). |
-| `lift_pct` | The effect as a percentage of the treated geos' outcome; the readout check needs it. |
+| `lift_pct` | The effect as a percentage of the treated geos' outcome. If blank, the readout check works it out from the total effect, over what the treated geos would have made in the test's own weeks. The analysis methods scale by the weeks before the test, so where sales moved between the two, the percentage differs from theirs. |
 | `source` | Where the result came from. |
 | `notes` | Anything a reader needs. |
 

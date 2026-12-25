@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1780 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -234,6 +234,9 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `top.tests` | `` Of {n, spell} tests run, {used, spell} {used, plural, =1 {is} other {are}} used as evidence; {aside, spell} {aside, plural, =1 {was} other {were}} set aside. `` | `` Sur {n, spell} {n, plural, one {test réalisé} other {tests réalisés}}, {used, spell} {used, plural, one {sert} other {servent}} de preuve et {aside, spell} {aside, plural, one {a été écarté} other {ont été écartés}}. `` |
 | draft | `top.tests_sub` | `` The {name} test is the one the grades use; the experiments register in the appendix says why the others were set aside. `` | `` Le test {name} est celui que les niveaux utilisent ; le registre des tests, en annexe, explique pourquoi les autres ont été écartés. `` |
 | draft | `top.tests_sub_none` | `` the experiments register in the appendix says why the others were set aside. `` | `` le registre des tests, en annexe, explique pourquoi les autres ont été écartés. `` |
+| draft | `top.tests_cant` | `` Of {n, spell} {n, plural, one {test} other {tests}} run, {used, plural, =0 {none is} =1 {one is} other {{used, spell} are}} used as evidence, {aside, plural, =0 {none was} =1 {one was} other {{aside, spell} were}} set aside and {cant, spell} can't count. `` | `` Sur {n, spell} {n, plural, one {test réalisé} other {tests réalisés}}, {used, plural, =0 {aucun ne sert} =1 {un sert} other {{used, spell} servent}} de preuve, {aside, plural, =0 {aucun n'a été écarté} =1 {un a été écarté} other {{aside, spell} ont été écartés}} et {cant, spell} {cant, plural, one {ne peut} other {ne peuvent}} pas compter. `` |
+| draft | `top.tests_cant_sub` | `` The {name} test is the one the grades use; the experiments register in the appendix says why the others aren't used. `` | `` Le test {name} est celui que les niveaux utilisent ; le registre des tests, en annexe, explique pourquoi les autres ne servent pas. `` |
+| draft | `top.tests_cant_sub_none` | `` the experiments register in the appendix says why they aren't used. `` | `` le registre des tests, en annexe, explique pourquoi ils ne servent pas. `` |
 | draft | `top.tests_ungraded` | `` Of {n, spell} tests run, {aside, spell} {aside, plural, =1 {was} other {were}} set aside; none is used as evidence yet, because the channels aren't graded. `` | `` Sur {n, spell} {n, plural, one {test réalisé} other {tests réalisés}}, {aside, spell} {aside, plural, one {a été écarté} other {ont été écartés}} ; aucun ne sert encore de preuve, car les canaux n'ont pas encore de niveau. `` |
 | draft | `top.tests_ungraded_sub` | `` The experiments register in the appendix lists every test. `` | `` Le registre des tests, en annexe, les répertorie tous. `` |
 | draft | `top.headline` | `` {n, spell, cap} things the models say, each with how far to trust it. `` | `` {n, spell, cap} constats des modèles, chacun avec son degré de confiance. `` |
@@ -479,6 +482,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `ans.short.no_test` | `` no test on record `` | `` aucun test enregistré `` |
 | draft | `ans.short.test_agrees` | `` a test agrees with the models `` | `` un test concorde avec les modèles `` |
 | draft | `ans.short.flagged_agrees` | `` a flagged test agrees `` | `` un test signalé concorde `` |
+| draft | `ans.short.imprecise` | `` a test was too imprecise `` | `` un test était trop imprécis `` |
+| draft | `ans.short.no_direction` | `` the models predict no clear effect `` | `` les modèles ne prévoient aucun effet net `` |
 | draft | `ans.short.contradicts` | `` a test contradicts the models `` | `` un test contredit les modèles `` |
 | draft | `ans.short.planned` | `` a test is planned `` | `` un test est prévu `` |
 | draft | `ans.short.effect_unchecked` | `` the test's effect wasn't checked `` | `` l'effet du test n'a pas été vérifié `` |
@@ -538,6 +543,9 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `ans.found.test_agrees` | `` a test agrees with the models `` | `` un test concorde avec les modèles `` |
 | draft | `ans.found.calibrated` | `` the models were adjusted to that test, so the match isn't independent `` | `` les modèles ont été ajustés sur ce test : la concordance n'est donc pas indépendante `` |
 | draft | `ans.found.flagged_agrees` | `` a test agrees with the models, but its result was flagged `` | `` un test concorde avec les modèles, mais son résultat a été signalé `` |
+| draft | `ans.found.imprecise` | `` a test was run, but its result is too imprecise to confirm the models `` | `` un test a été réalisé, mais son résultat est trop imprécis pour confirmer les modèles `` |
+| draft | `ans.found.no_direction` | `` a test gave a clear result, but the models predict no clear effect for it `` | `` un test a donné un résultat net, mais les modèles ne prévoient aucun effet net pour ce test `` |
+| draft | `ans.found.still_no_direction` | `` a test gave a clear result, but the models, even after being adjusted to it, predict no clear effect for it `` | `` un test a donné un résultat net, mais les modèles, même ajustés sur ce test, ne prévoient aucun effet net pour ce test `` |
 | draft | `ans.found.contradicts` | `` a validated test contradicts the models, so the test result takes precedence `` | `` un test validé contredit les modèles : c'est donc le résultat du test qui prime `` |
 | draft | `ans.found.planned` | `` a test is planned and has no result yet `` | `` un test est prévu et n'a pas encore de résultat `` |
 | draft | `ans.found.effect_unchecked` | `` the models were adjusted to a test, but the version fitted without it wasn't available, so we couldn't check whether the test changed the estimate `` | `` les modèles ont été ajustés sur un test, mais la version ajustée sans lui n'était pas disponible : nous n'avons donc pas pu vérifier si le test a modifié l'estimation `` |
@@ -590,6 +598,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `ans.act.fix_before_comparing` | `` fix or refit the model before comparing it `` | `` corriger ou réajuster le modèle avant de le comparer `` |
 | draft | `ans.act.bring_back` | `` bring the model back once its reason no longer holds `` | `` réintégrer le modèle quand la raison de son exclusion aura disparu `` |
 | draft | `ans.act.clean_rerun` | `` rerun the test with a clean design `` | `` relancer le test avec une conception saine `` |
+| draft | `ans.act.precise_rerun` | `` rerun the test for longer, in more regions or with a bigger spend change `` | `` relancer le test plus longtemps, dans plus de régions ou avec un changement de dépenses plus fort `` |
+| draft | `ans.act.use_test` | `` adjust the models to the test `` | `` ajuster les modèles sur le test `` |
 | draft | `ans.act.adjust_or_refit` | `` adjust the models to the test, or refit them, before using this figure `` | `` ajuster les modèles sur le test, ou les réajuster, avant d'utiliser ce chiffre `` |
 | draft | `ans.act.read_test` | `` read the test when it ends `` | `` analyser le test quand il sera terminé `` |
 | draft | `ans.act.compare_before_test` | `` compare with the models fitted before the test was used `` | `` comparer avec les modèles ajustés avant l'utilisation du test `` |
@@ -606,6 +616,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `ans.why.settle` | `` settle which model is closer ``<br>a purpose, after: It would | `` déterminer quel modèle est le plus proche `` |
 | draft | `ans.why.confirm` | `` confirm the return `` | `` confirmer le rendement `` |
 | draft | `ans.why.confirm_it` | `` confirm it `` | `` le confirmer `` |
+| draft | `ans.why.settle_effect` | `` settle which way the effect goes ``<br>a purpose, after: It would | `` déterminer le sens de l'effet `` |
 | draft | `ans.next_step` | `` Next step: `` | `` Prochaine étape : `` |
 | draft | `ans.start_with` | `` Start with: `` | `` Commencer par : `` |
 | draft | `ans.also_needed` | `` Also needed: `` | `` Également nécessaire : `` |
@@ -1021,6 +1032,11 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `a15.no_grades` | `` Not graded: this report has no evidence grades yet, so the test isn't used as evidence. `` | `` Sans niveau : ce rapport n'a pas encore de niveaux de preuve, le test ne sert donc pas de preuve. `` |
 | draft | `a15.used` | `` Used as evidence in the grades. `` | `` Sert de preuve dans les niveaux. `` |
 | draft | `a15.flagged` | `` Its readout is flagged for review, so it holds the channel's grade down. `` | `` Son résultat est signalé pour vérification : il limite donc le niveau du canal. `` |
+| draft | `a15.imprecise` | `` Its result is too imprecise to confirm a model, so it raises no grade. `` | `` Son résultat est trop imprécis pour confirmer un modèle : il ne relève donc aucun niveau. `` |
+| draft | `a15.no_direction` | `` The models predict no clear effect for this test, so it can't confirm them and raises no grade. `` | `` Les modèles ne prévoient aucun effet net pour ce test : il ne peut donc pas les confirmer et ne relève aucun niveau. `` |
+| draft | `a15.adjusted` | `` At least one model was adjusted to it. ``<br>it: a test | `` Au moins un modèle a été ajusté sur ce test. `` |
+| draft | `a15.cant_count` | `` Not used as evidence: this test can't count, because {why, select, outcome {it measured something other than what the models explain} currency {it is in another currency than the models} methods_disagree {the two methods that read it disagree} other {its own checks failed}}. `` | `` Ne sert pas de preuve : ce test ne peut pas compter, car {why, select, outcome {il a mesuré autre chose que ce que les modèles expliquent} currency {il est dans une autre devise que les modèles} methods_disagree {les deux méthodes qui le lisent se contredisent} other {ses propres vérifications ont échoué}}. `` |
+| draft | `a15.cant_count_some` | `` For at least one other model it can't count, because {why, select, outcome {it measured something other than what that model explains} currency {it is in another currency than that model} methods_disagree {the two methods that read it disagree} other {its own checks failed}}. ``<br>it: a test | `` Pour au moins un autre modèle, il ne peut pas compter, car {why, select, outcome {il a mesuré autre chose que ce que ce modèle explique} currency {il est dans une autre devise que ce modèle} methods_disagree {les deux méthodes qui le lisent se contredisent} other {ses propres vérifications ont échoué}}. `` |
 | draft | `a15.not_analysed` | `` Not used as evidence: the test hasn't been analysed yet. `` | `` Ne sert pas de preuve : le test n'a pas encore été analysé. `` |
 | draft | `a15.factorial` | `` Not used as evidence: the grades read tests of one channel at a time, and this test measures two together. `` | `` Ne sert pas de preuve : les niveaux lisent les tests d'un seul canal à la fois, et ce test en mesure deux ensemble. `` |
 | draft | `a15.not_compared` | `` Not used as evidence: the grades couldn't compare this test with the models. `` | `` Ne sert pas de preuve : ce test n'a pas pu être comparé aux modèles. `` |
@@ -1655,6 +1671,10 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `tool.found.test_agrees` | `` a validated test agrees with the model `` | `` un test validé concorde avec le modèle `` |
 | draft | `tool.found.test_not_free` | `` it was calibrated on that test, so the match isn't independent `` | `` il a été calibré sur ce test : la concordance n'est donc pas indépendante `` |
 | draft | `tool.found.flagged` | `` a flagged readout agrees with the model `` | `` un résultat de test signalé concorde avec le modèle `` |
+| draft | `tool.found.imprecise` | `` a test too imprecise to confirm the model `` | `` un test trop imprécis pour confirmer le modèle `` |
+| draft | `tool.found.no_direction` | `` the model predicts no clear effect for this test `` | `` le modèle ne prévoit aucun effet net pour ce test `` |
+| draft | `tool.found.still_no_direction` | `` calibrated on this test, the model still predicts no clear effect for it `` | `` calibré sur ce test, le modèle ne prévoit toujours aucun effet net pour ce test `` |
+| draft | `tool.found.refused_no_direction` | `` calibration couldn't use this test, and the model predicts no clear effect for it `` | `` la calibration n'a pas pu utiliser ce test, et le modèle ne prévoit aucun effet net pour ce test `` |
 | draft | `tool.found.contradicts` | `` a validated test contradicts the model `` | `` un test validé contredit le modèle `` |
 | draft | `tool.found.cant_count` | `` a test that can't count: {why} `` | `` un test qui ne peut pas compter : {why} `` |
 | draft | `tool.found.planned` | `` a test is planned, with no result yet `` | `` un test est prévu, sans résultat pour l'instant `` |
@@ -1701,6 +1721,10 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `tool.why.no_holdout` | `` the export has no holdout ``<br>a reason, after a colon | `` l'export n'a pas de période de test `` |
 | draft | `tool.why.no_interval` | `` the export has no holdout predictive interval ``<br>a reason, after a colon | `` l'export n'a pas d'intervalle prédictif hors échantillon `` |
 | draft | `tool.why.no_status` | `` no sampler status ``<br>a reason, after a colon | `` pas de statut d'échantillonneur `` |
+| draft | `tool.why.other_outcome` | `` it measured another outcome than the model explains ``<br>it: a test; a reason, after a colon | `` il a mesuré un autre résultat que celui expliqué par le modèle `` |
+| draft | `tool.why.other_currency` | `` it is in another currency than the model ``<br>it: a test; a reason, after a colon | `` il est dans une autre devise que le modèle `` |
+| draft | `tool.why.methods_disagree` | `` its two analysis methods disagree ``<br>its: a test's; a reason, after a colon | `` ses deux méthodes d'analyse se contredisent `` |
+| draft | `tool.why.failed_checks` | `` its analysis failed its own checks ``<br>its: a test's; a reason, after a colon | `` son analyse a échoué à ses propres vérifications `` |
 | draft | `tool.ev.no_sampler` | `` Robyn reports no sampler diagnostics `` | `` Robyn ne donne pas de diagnostics d'échantillonneur `` |
 | draft | `tool.ev.rhat` | `` R-hat {value} `` | `` R-hat {value} `` |
 | draft | `tool.ev.no_divergent` | `` no divergent draws `` | `` aucun tirage divergent `` |
@@ -1724,6 +1748,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `tool.ev.no_prior_draws` | `` no prior ROI draws in this export `` | `` aucun tirage a priori du ROI dans cet export `` |
 | draft | `tool.ev.levels` | `` too few spend levels to trace the curve, so the curve grade is one step lower `` | `` trop peu de niveaux de dépenses pour tracer la courbe : son niveau est donc abaissé d'un cran `` |
 | draft | `tool.ev.test` | `` test {id}: measured {value} (se {se}), the model predicted {lo} to {hi} `` | `` test {id} : {value} mesuré (erreur type {se}), le modèle prédisait {lo} à {hi} `` |
+| draft | `tool.ev.test_range` | `` test {id}: measured {value} (se {se}, 90% range {lo} to {hi}), the model predicted {lo2} to {hi2} `` | `` test {id} : {value} mesuré (erreur type {se}, intervalle à 90 % de {lo} à {hi}), le modèle prédisait {lo2} à {hi2} `` |
+| draft | `tool.ev.test_cant_count` | `` test {id} can't count: {why} `` | `` le test {id} ne peut pas compter : {why} `` |
 | draft | `tool.ev.no_test` | `` no experiment on the channel `` | `` aucun test sur ce canal `` |
 | draft | `tool.ev.no_test_excluded` | `` no experiment on the channel (excluded from calibration: {ids}) `` | `` aucun test sur ce canal (exclus de la calibration : {ids}) `` |
 | draft | `tool.ev.planned` | `` no experiment result on the channel: {ids} planned, no result yet `` | `` aucun résultat de test sur ce canal : {ids} prévu, sans résultat pour l'instant `` |
@@ -1758,6 +1784,8 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1752 texts are re
 | draft | `tool.fix.model` | `` Fix or refit the model before using it. `` | `` Corriger ou réajuster le modèle avant de l'utiliser. `` |
 | draft | `tool.fix.bring_back` | `` Bring the engine back once its reason no longer holds, or run a test. `` | `` Réintégrer le moteur quand la raison de son exclusion aura disparu, ou lancer un test. `` |
 | draft | `tool.fix.clean` | `` Rerun the test with a clean design to confirm it. `` | `` Relancer le test avec une conception saine pour le confirmer. `` |
+| draft | `tool.fix.precise` | `` Rerun the test for longer, in more regions or with a bigger spend change. `` | `` Relancer le test plus longtemps, dans plus de régions ou avec un changement de dépenses plus fort. `` |
+| draft | `tool.fix.calibrate` | `` Calibrate the model on this test. `` | `` Calibrer le modèle sur ce test. `` |
 | draft | `tool.fix.longer` | `` Refit with longer sampling. `` | `` Réajuster avec un échantillonnage plus long. `` |
 | draft | `tool.fix.tuning` | `` Refit with more tuning before using this model. `` | `` Réajuster avec plus de réglage (tuning) avant d'utiliser ce modèle. `` |
 | draft | `tool.fix.swap` | `` Refit with more tuning, or a tighter prior on the channels that swap. `` | `` Réajuster avec plus de réglage (tuning), ou un a priori plus serré sur les canaux qui s'échangent leurs effets. `` |

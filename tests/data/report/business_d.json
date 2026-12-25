@@ -81,7 +81,7 @@
      [
       "04",
       "Context",
-      "Market, price, availability and spend"
+      "Market, price, distribution and spend"
      ],
      [
       "05",
@@ -296,7 +296,7 @@
    "kind": "context",
    "section": "business",
    "kicker": "MARKET & BUSINESS CONTEXT",
-   "headline": "Revenue grew 9% from the 52 weeks to 25 Dec 2023 to the 52 weeks to 22 Dec 2025; the models account for price, availability and seasonality before crediting media.",
+   "headline": "Revenue grew 9% from the 52 weeks to 25 Dec 2023 to the 52 weeks to 22 Dec 2025; the models account for price, distribution and seasonality before crediting media.",
    "headline_rule": "context.growth_and_controls",
    "data": {
     "panels": [
@@ -558,10 +558,10 @@
      {
       "type": "line",
       "chart": "line",
-      "title": "On-shelf availability",
+      "title": "Distribution",
       "subtitle": [
        [
-        "from 7806% to 8193%",
+        "from 78% to 82%",
         null
        ]
       ],
@@ -728,15 +728,15 @@
       "yticks": [
        [
         76.45161523176432,
-        "7645%"
+        "76%"
        ],
        [
         80.03812850801174,
-        "8004%"
+        "80%"
        ],
        [
         83.62464178425915,
-        "8362%"
+        "84%"
        ]
       ],
       "x": [
@@ -758,7 +758,7 @@
     "page": "6"
    },
    "footnotes": [
-    "Price, availability and awareness are revenue-weighted averages across regions.",
+    "Price and distribution are revenue-weighted averages across regions.",
     "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 25 Dec 2023, 52 weeks to 23 Dec 2024 and 52 weeks to 22 Dec 2025."
    ],
    "banner": null,

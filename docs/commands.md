@@ -473,6 +473,22 @@ it replaces:
 The report's notes list the names shown as written. A translation no native
 speaker has reviewed says so in every slide's footer.
 
+The context slide draws the weekly data's columns the run file names under
+`"context_columns"`: `price`, `availability`, `distribution`, `awareness`
+and `competitor_spend`. For `availability` and `distribution`, say whether
+the column holds a share (0.78) or a percent (78):
+
+```json
+"context_columns": {
+  "price": "price",
+  "distribution": {"column": "distribution_acv", "unit": "percent"}
+}
+```
+
+A plain column name is read as a share. A share above 1 stops the report,
+and so does a percent whose values are all 1 or less, with what to write
+instead.
+
 ## dashboard
 
 ```powershell

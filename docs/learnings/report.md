@@ -854,3 +854,22 @@ show that the two groups weren't alike to begin with.
 - **Speed.** With no design to stop at, E's report tried 105. Few regions
   give few distinct splits, so `assign_groups` now skips a split it has
   already scored: the same choice, about a third of the time.
+
+## A column doesn't say its unit
+
+*2026-12-24, v0.12.2.* Business D's slide 6 gave on-shelf availability as
+"from 7806% to 8193%". The report formatted the column as a share from 0 to
+1, as business E records it (0.79 to 0.95). D's `distribution_acv` is in
+percent (72.4 to 93.7), and it isn't availability but distribution.
+
+- **State the unit where the column is named.** The run file says "share" or
+  "percent"; a share above 1 stops the report with what to write instead,
+  and so does a percent that never passes 1 (0.78 would read 1%).
+  Guessing from the values would turn one bad value in a share column into a
+  wrong unit for all of it.
+- **A snapshot holds whatever was recorded.** D's snapshot test passed with
+  7806% in it. Read the figures on a new snapshot before recording it; a
+  percentage over 100 on a measure that can't pass 100 is worth a search.
+- **A known fault kept "as it was" stays a fault.** English wrote "\$1" for
+  every currency, and two tests held it. They now expect the run's symbol.
+  The word "dollar" is still in 18 English sentences.

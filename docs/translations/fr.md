@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1820 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1824 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -89,7 +89,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1820 texts are re
 | draft | `agenda.top10` | `` Top 10 findings `` | `` Les 10 constats clés `` |
 | draft | `agenda.top10_sub` | `` The story in ten lines `` | `` L'essentiel en dix lignes `` |
 | draft | `agenda.context` | `` Context `` | `` Contexte `` |
-| draft | `agenda.context_sub` | `` Market, price, availability and spend `` | `` Marché, prix, disponibilité et dépenses `` |
+| draft | `agenda.context_sub` | `` Market, price, {measures, select, distribution {distribution} both {availability, distribution} other {availability}} and spend `` | `` Marché, prix, {measures, select, distribution {distribution} both {disponibilité, distribution} other {disponibilité}} et dépenses `` |
 | draft | `agenda.channels` | `` Channels `` | `` Canaux `` |
 | draft | `agenda.channels_sub` | `` Returns, investment map, model cross-check, saturation `` | `` Rendements, carte d'investissement, comparaison des modèles, saturation `` |
 | draft | `agenda.experiments` | `` Experiments & roadmap `` | `` Tests et feuille de route `` |
@@ -272,14 +272,18 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1820 texts are re
 | draft | `context.competitors` | `` Competitor media spend `` | `` Dépenses média des concurrents `` |
 | draft | `context.price` | `` Average price index `` | `` Indice de prix moyen `` |
 | draft | `context.availability` | `` On-shelf availability `` | `` Disponibilité en rayon `` |
+| draft | `context.distribution` | `` Distribution ``<br>the share of stores, weighted by sales, that stock the product | `` Distribution `` |
 | draft | `context.awareness` | `` Brand awareness `` | `` Notoriété de la marque `` |
 | draft | `context.from_to` | `` from {a} to {b} ``<br>a chart's subtitle, such as: from 72% to 75% | `` de {a} à {b} `` |
 | draft | `context.then` | `` then ``<br>between two yearly changes in a chart's subtitle: +4% then −2% | `` puis `` |
 | draft | `driver.price` | `` price `` | `` le prix `` |
 | draft | `driver.availability` | `` availability `` | `` la disponibilité `` |
+| draft | `driver.distribution` | `` distribution ``<br>how widely stores stock the product | `` la distribution `` |
+| draft | `driver.awareness` | `` awareness `` | `` la notoriété `` |
 | draft | `driver.competitor_spend` | `` competitor spend `` | `` les dépenses des concurrents `` |
 | draft | `driver.seasonality` | `` seasonality `` | `` la saisonnalité `` |
 | draft | `context.headline` | `` Revenue {move, select, flat {was flat} up {grew {change}} other {fell {change}}} from {from} to {to}{competitors, select, true { while competitors spent {times} your media budget} other {}}{accounted, select, true {; the models account for {drivers} before crediting media} other {}}. ``<br>from and to: years; drivers: a list such as price, availability and seasonality | `` Le chiffre d'affaires {move, select, flat {est resté stable} up {a progressé de {change}} other {a reculé de {change}}} entre {from} et {to}{competitors, select, true { alors que les concurrents dépensaient {times} votre budget média} other {}}{accounted, select, true { ; les modèles isolent {drivers} avant de créditer les médias} other {}}. `` |
+| draft | `context.footnote_named` | `` {measures, cap} {n, plural, one {is a revenue-weighted average} other {are revenue-weighted averages}} across regions. ``<br>measures: a list such as price and distribution | `` {measures, cap} {n, plural, one {est une moyenne} other {sont des moyennes}} entre régions, {n, plural, one {pondérée} other {pondérées}} par le chiffre d'affaires. `` |
 | draft | `context.footnote` | `` Price, availability and awareness are revenue-weighted averages across regions. `` | `` Prix, disponibilité et notoriété sont des moyennes entre régions, pondérées par le chiffre d'affaires. `` |
 | draft | `why_changed.banner` | `` ILLUSTRATIVE LAYOUT · values are examples, not this business · real values need the driver-contribution export `` | `` MISE EN PAGE ILLUSTRATIVE · les valeurs sont des exemples, pas cette entreprise · les vraies valeurs demandent l'export des contributions par facteur `` |
 | draft | `why_changed.kicker` | `` WHY REVENUE CHANGED `` | `` POURQUOI LE CHIFFRE D'AFFAIRES A CHANGÉ `` |

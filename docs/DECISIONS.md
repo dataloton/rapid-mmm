@@ -1553,6 +1553,14 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Effect:** none on this repository's fits: none uses the column.
 - **Where:** `calibrate.revenue_per_kpi`, `calibrate.refuse_registered_rows`, `calibrate.pull`, `registry.measured_for`, `meridian_export.build_model`; tests `tests/test_revenue_per_kpi_calibration.py`.
 
+### A run file states a percentage's unit; English writes the run's currency (2026-12-24)
+- **Decision, the unit:** `availability` and `distribution` in a run file's `context_columns` are written `{"column": ..., "unit": "share"}` or `"unit": "percent"`. A share above 1 stops the report, and so does a percent whose values are all 1 or less, which looks like a share. A plain column name is still read as a share, so run files written before 0.12.2 keep building, and the ones that were wrong are refused.
+- **Decision, the measure:** distribution (how widely stores stock the product) has its own name, not "On-shelf availability". Business D's run file uses it. The slide's headline and footnote and the agenda name the measure shown; without a `distribution` column they read as before.
+- **Decision, the currency:** `i18n.amount` takes the symbol from the run in English too. A run that names no currency is still read as dollars. "43 cents" is kept for dollars and euros; another currency gets the amount (£0.43).
+- **Rejected:** guessing the unit from the values (a share column with one bad value would turn into percentages without a word); refusing a plain column name (it would stop run files that are right); reading a percentage above 100 as an error (not needed for this fault).
+- **Limit:** a true percent that never passes 1% (a product hardly any store stocks) is refused too, with no way round it.
+- **Where:** `report.data.context_columns`, `report.data.check_shares`, `report.business.context`, `i18n.amount`, `report.fmt.dollars_or_cents`; tests `tests/test_report_measures.py`.
+
 ### Planned for 0.12.3 (2026-12-24)
 1. **Accept revenue tests for Meridian models with a `revenue_per_kpi` column.** Compare the test with revenue, as the grades do (`grading.model_explains`), on both routes; keep refusing orders tests. Check it with a real Meridian fit before release.
 2. **When a second engine is there but failed its health checks, say "refit it", not "fit a second engine".** Today it reads as if there were none.
@@ -1569,13 +1577,12 @@ On top of [RELEASING.md](RELEASING.md):
 
 - **Robyn's search ranges, one rule for every business (2026-12-23):** on business F the selected model has four of 12 values near an end of their range (two or three would be expected by chance), and online video's true carryover, 0.35, is above its limit of 0.3. To decide: how ranges are chosen, as a rule fixed before any fit and applied to every business, never per dataset after seeing results.
 - **Selecting Robyn's model without its test weeks (2026-12-23), a pull request of its own:** Robyn 3.12.1's `error_score` uses the test weeks ([why](learnings/holdout-leakage.md#robyns-error_score-uses-the-test-weeks)). Proposed: score the Pareto models on training and validation error only, so the test weeks are scored but never used to pick. It changes which model is exported, so existing Robyn exports would need refitting or a note. `test_the_final_model_is_picked_on_the_test_weeks` (`tests/test_robyn_export.py`) holds today's behaviour and fails when this lands. The holdout stays "not clean" after it (Prophet, the penalty range), so `test_no_holdout_leakage` stays an expected failure.
-- **Two faults in the English report's figures (found 2026-12-23), for a pull request of their own after the French one:**
-  - A report in euros says "$1" and "about $2.40". French already writes the run's own symbol ("1 €"); the fix is to drop the English exception in `i18n.amount`.
-  - A figure that rounds up to the next unit is written in full: 999,500 reads "999500", where "1.00M" was meant. It is the same in French; the fix is in `report.fmt._compact`.
-- **Three older faults on the report's slides (found 2026-12-23), not fixed:**
+- **Two faults in the report's money, not fixed:**
+  - For 0.12.3 (issue 98): English sentences still say "dollar" whatever the currency: "the next dollar", "each media dollar" (18 texts in `locales/en.json`; found 2026-12-24). The symbol beside them is right since 0.12.2. French has no such word.
+  - Issue 87: a figure that rounds up to the next unit is written in full: 999,500 reads "999500", where "1.00M" was meant. It is the same in French; the fix is in `report.fmt._compact`.
+- **Two older faults on the report's slides (found 2026-12-23), not fixed:**
   - Region cards (A1) overlap from about 12 regions up (businesses F and D).
   - Business F's slide 10 has a "So what" heading with nothing under it.
-  - Business D's slide 6 gives availability as "7806% to 8193%".
 - **For 0.12.3, the design tool's own warning when no model has draws (found 2026-12-24):** `design_experiment` says the assurance "is too high". That is wrong when the chance is low: without a range it reads too high for a likely result and too low for an unlikely one. The report already words it right. The fix is one text in `design.py`, but `heavyup_sizing.json` hashes that file, so business D's sizing record is rerun and gets a dated note with it.
 - **When the other nine languages ship, 0.12.2 or 0.13 (2026-12-23):** not decided. That work, and any font download, waits for it.
 

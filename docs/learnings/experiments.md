@@ -1256,3 +1256,22 @@ the dates against the A/A weeks.
 
 Rule: when a new step puts weeks before another, test both dates in one
 assertion.
+
+## A model can count one thing and return another
+
+A Meridian config with a `revenue_per_kpi` column counts orders and gives
+its ROI in revenue. The outcome check (0.12) compared a test with the count,
+so it accepted the orders test, whose orders per unit of spend then became
+an ROI prior in revenue: 0.025 for a true 2.0 at 80 per order. It refused
+the revenue test. Before 0.12 nothing was compared, and the orders test went
+in the same way, back to 0.9.0.
+
+- **Compare units where the number is used.** What matters for a prior is
+  the unit of the prior (ROI in revenue), not the column the model is
+  fitted on.
+- **Run each release to date a fault.** The check looked the same from
+  0.12.0, which suggested the fault began there. Running every tagged
+  release on the same two tests showed it was three minor versions older.
+- **Guard where the prior is built as well as where tests are matched.** A
+  test can also be written straight into a config, and scripts call
+  `build_model` on their own.

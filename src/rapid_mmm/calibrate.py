@@ -248,7 +248,8 @@ def model_measures(engine: str, config: Mapping) -> dict:
     test measured (``registry.measured_for``): the outcome column, the kind
     Meridian's ``kpi_type`` gives it, the currency (``currency``, or the
     diagnosis block's) and ``data_source`` ("real" or "simulated"). None
-    where the config doesn't say."""
+    where the config doesn't say. A Meridian model with a revenue per KPI
+    column also has ``revenue_per_kpi``: no test calibrates it."""
     kinds = {"revenue": "money", "non-revenue": "count", "non_revenue": "count"}
     source = config.get("data_source")
     if source not in (None, "real", "simulated"):
@@ -262,7 +263,50 @@ def model_measures(engine: str, config: Mapping) -> dict:
     return {"outcome": outcome,
             "outcome_kind": kinds.get(str(config.get("kpi_type") or "").lower()),
             "currency": config.get("currency") or (config.get("diagnosis") or {}).get("currency"),
-            "source": source}
+            "source": source,
+            **({"revenue_per_kpi": col} if engine == "meridian" and (col := revenue_per_kpi(config)) else {})}
+
+
+def revenue_per_kpi(config: Mapping) -> str | None:
+    """A Meridian config's column for the revenue of one KPI (one order).
+    Meridian then counts orders and gives its ROI in revenue. Tests were
+    compared with the count and read as revenue, so an orders test gave an
+    ROI too low by the value of an order (docs/DECISIONS.md, 2026-12-24)."""
+    return (config.get("coord_to_columns") or {}).get("revenue_per_kpi") or None
+
+
+def _why_not_calibrated(config: Mapping) -> tuple[str, str]:
+    """(why, the step that lets a revenue model be calibrated, or "").
+    Meridian ignores the column unless ``kpi_type`` says the KPI isn't
+    revenue (2.2.2's InputData; revenue is the default here too)."""
+    if model_measures("meridian", config)["outcome_kind"] != "count":
+        return ("Meridian ignores that column unless kpi_type says the KPI isn't revenue, so the config doesn't "
+                "say clearly what the model's ROI is in.",
+                "if the KPI is revenue, remove revenue_per_kpi from coord_to_columns. Otherwise, ")
+    kpi = (config.get("coord_to_columns") or {}).get("kpi") or "its KPI"
+    return (f"the model counts {kpi} and gives its ROI in revenue, and Rapid MMM doesn't convert a test "
+            "between the two yet, so the ROI prior could be too low by the revenue of one KPI."), ""
+
+
+def refuse_registered_rows(config: Mapping) -> None:
+    """Stop a Meridian config with a revenue per KPI column whose own
+    ``calibration`` or ``roi_priors`` hold a registered test. Called at the
+    pull and where the prior is built, which scripts call on their own. A
+    row with no ``experiment`` is its author's own figure, in revenue."""
+    col = revenue_per_kpi(config)
+    held = {key: [str(t["experiment"]) for t in config.get(key) or []
+                  if isinstance(t, Mapping) and t.get("experiment")]
+            for key in ("calibration", "roi_priors")} if col else {}
+    held = {key: ids for key, ids in held.items() if ids}
+    if not held:
+        return
+    ids = ", ".join(dict.fromkeys(i for v in held.values() for i in v))
+    why, first = _why_not_calibrated(config)
+    raise UserValueError(
+        what=(f"the config's {' and '.join(held)} hold registered test(s) ({ids}) for a model with a "
+              f"revenue_per_kpi column ({col})."),
+        why=why,
+        next_step=f"{first}fit without calibration for now: remove them from {' and '.join(held)}.")
 
 
 def refusal_note(test_id: str, e: Exception) -> str:
@@ -310,10 +354,28 @@ def pull(engine: str, config: dict, *, config_dir: Path, out_dir: Path, channels
     A config that asks for calibration (``calibration_requested``) and
     finds no usable test stops with an error naming where it looked: a
     calibrated fit must never run uncalibrated in silence. ``"allow_uncalibrated":
-    true`` lets it run, with a note in the record (2026-12-11)."""
+    true`` lets it run, with a note in the record (2026-12-11).
+
+    A Meridian config with a revenue per KPI column is never calibrated on
+    a registered test (``revenue_per_kpi``): one that asks for it stops."""
+    col = revenue_per_kpi(config) if engine == "meridian" else None
+    if col:
+        refuse_registered_rows(config)
+        if calibration_requested(config) and config.get("allow_uncalibrated") is not True:
+            why, first = _why_not_calibrated(config)
+            raise UserValueError(
+                what=("the config asks for calibration, and a Meridian model with a revenue_per_kpi "
+                      f"column ({col}) can't be calibrated on a registered test."),
+                why=why,
+                next_step=(f'{first}fit without calibration for now: set "experiments": false and remove '
+                           "calibration_method, if the config has one."))
     folder = registry_folder(config, config_dir, out_dir, env)
     out, record = _pull(engine, config, folder=folder, config_dir=config_dir, channels=channels,
                         period=period, geos=geos, national=national)
+    if col and record["notes"] and folder is not None:
+        record["notes"].append("The model is fitted without registered tests: none calibrates a "
+                               f"Meridian model with a revenue_per_kpi column ({col}) yet. "
+                               'Set "experiments": false to leave these notes out.')
     if record["used"] or not calibration_requested(config):
         return out, record
     where = _where_looked(config, folder, out_dir)
@@ -344,7 +406,8 @@ def _pull(engine: str, config: dict, *, folder: Path | None, config_dir: Path,
         # A config that asks for calibration is stopped by pull's shared
         # rule (every engine, the same opt-in), not here.
         return config, record
-    if engine == "meridian" and method == "experiment_prediction":
+    # With a revenue per KPI column no test is matched, so there is nothing to convert.
+    if engine == "meridian" and method == "experiment_prediction" and not model.get("revenue_per_kpi"):
         return _pull_converted(config, records, config_dir=config_dir, channels=channels,
                                period=period, geos=geos, record=record)
     in_model = engine in ("hb", "pymc") and method == EXPERIMENT_LIKELIHOOD

@@ -724,6 +724,12 @@ def measured_for(r: dict, model: Mapping) -> tuple[str | None, list[str]]:
     from . import outcomes
     unsure = []
     mine, theirs = r.get("outcome"), model.get("outcome")
+    if model.get("revenue_per_kpi"):        # whatever the test measured (docs/DECISIONS.md, 2026-12-24)
+        if model.get("outcome_kind") != "count":        # Meridian's default is revenue
+            return ("can't calibrate this model: its config has a revenue_per_kpi column, which Meridian ignores "
+                    "for a revenue KPI. Remove the column from the config"), []
+        return (f"can't calibrate this model yet: it counts {theirs or 'its KPI'} and gives its ROI in revenue "
+                "(revenue_per_kpi), and a test isn't converted between the two"), []
     same = outcomes.compare(mine, theirs, model.get("outcome_kind"))
     if (why := outcome_mismatch(r, model)):
         if str(mine).strip().lower() == "revenue":

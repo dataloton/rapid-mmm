@@ -377,6 +377,11 @@ The export records each test, which is how `get_channel_roi` can say a channel
 was calibrated with an experiment. Models exported with `rapid-mmm-export`
 also record calibration when their ROI priors were built this way.
 
+**With a `revenue_per_kpi` column** (the model counts orders, say, and gives
+its ROI in revenue), tests from the experiment registry aren't used yet: fit
+without calibration, with `"experiments": false`. In a row you write
+yourself, `roi` must be in revenue.
+
 **Export a model you already fitted**, for example in a notebook:
 
 ```powershell

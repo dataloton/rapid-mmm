@@ -472,6 +472,7 @@ NOT_A_REFUSAL = re.compile(r"has no analysed (?:lift|interaction) yet|is used, b
                            r"its lift row sits at|calibration as conservative|may look more precise")
 # Words in the note -> the catalogue's ``dash.refused.<name>``.
 REFUSALS = (
+    ("revenue_per_kpi", "revenue_per_kpi"),
     ("two analysis methods disagree", "methods_disagree"),
     ("only one analysis method ran", "one_method"),
     ("placebo readout", "placebo"),
@@ -636,7 +637,7 @@ def four_answers_payload(h: dict, grades: dict, labels: dict, engine: dict, chan
     wording relabelled, with "Nothing needed." where the report has it
     (an answer above the grade's letter); the buying line and the steps
     from the report's block for the same channel."""
-    from .grades import QUESTIONS
+    from .grades import QUESTIONS, current_step
     from .report.answers import NOTHING
     qs, grade = h.get("questions"), h.get("roi_grade")
     if not qs or not grade:
@@ -657,7 +658,7 @@ def four_answers_payload(h: dict, grades: dict, labels: dict, engine: dict, chan
         a = qs[q]
         rows.append({"q": q, "question": word(a["question"]), "answer": word(a["answer"]), "letter": a["letter"],
                      "reason": rl(a["reason"]), "found": rl(a["found"]), "evidence": rl(a["evidence"]),
-                     "fix": NOTHING if r["fix"] == NOTHING else rl(a["fix"])})
+                     "fix": NOTHING if r["fix"] == NOTHING else rl(current_step(a["fix"] or ""))})
     return {"questions": rows, "grade_words": word(h.get("grade_words")),
             "steps": [list(s) for s in block["steps"]], "buying_text": block["buying"]}
 

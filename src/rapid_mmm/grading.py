@@ -306,8 +306,8 @@ def model_explains(fit_cfg: Mapping, diagnosis_cfg: Mapping) -> dict:
     config's currency when the fit config names none. One difference: a
     Meridian model with a revenue per KPI explains revenue, whatever its KPI
     counts, because that is what its export and its predictions are in.
-    Calibration still compares the test with the KPI (docs/DECISIONS.md,
-    2026-12-24)."""
+    Calibration refuses every test for such a model (docs/DECISIONS.md,
+    2026-12-24); the grades still compare them."""
     from .calibrate import model_measures
     cfg = {k: v for k, v in fit_cfg.items() if k != "data_source"}      # not compared here
     out = model_measures("meridian" if "coord_to_columns" in cfg else "", cfg)
@@ -391,15 +391,18 @@ def experiment_component(results, model_info: Mapping, ch: str, records, checks:
             rows[-1]["calibration_se"] = se
         if "interval_recorded" in test:         # the recorded range decided
             rows[-1]["difference_90_recorded"] = test["interval_recorded"]
-        if rec["id"] in refused:        # only when refused, so older grades files stay as written
+            rows[-1]["range_90"] = list(grades.measured_range(est, se, recorded))
+        # Only when refused, so older grades files stay as written. A model with a
+        # revenue_per_kpi column refuses every test, noted in its export or not.
+        if rec["id"] in refused or (model.get("revenue_per_kpi") and rec["id"] not in used):
             rows[-1]["calibration_refused"] = True
         if validated and lv == "B":     # says nothing either way: it doesn't lower what another test confirms
             lo, hi = grades.measured_range(est, se, recorded)
             sure = lo > 0 or hi < 0
             rows[-1]["no_direction" if sure and not grades.predicts_direction(pred) else "too_imprecise"] = True
             plain = grades.measured_range(est, se)
-            # Only the recorded range includes zero, or it alone stopped a D.
-            if not sure and (plain[0] > 0 or plain[1] < 0 or "interval_recorded" in test):
+            # Only the recorded range includes zero.
+            if not sure and (plain[0] > 0 or plain[1] < 0):
                 rows[-1]["range_90"] = [lo, hi]
             continue
         level = grades.worst([level, lv]) if lv else level
@@ -820,6 +823,10 @@ def question_evidence(ch: str, comps: Mapping[str, Mapping], hf: Mapping, ppc: M
             ev["test"].append(f"test {r['id']}: measured {_n(r['estimate'], ',.0f')} (se {_n(se, ',.0f')}"
                               + (f", 90% range {_n(wide[0], ',.0f')} to {_n(wide[1], ',.0f')}" if wide else "") + "), "
                               f"the model predicted {_n(lo, ',.0f')} to {_n(hi, ',.0f')}")
+            # A flagged test can't contradict, whatever its range.
+            if wide and r.get("validated") and "difference_90_recorded" in r:
+                ev["test"].append("only the test's own range, wider than its error suggests, stops it "
+                                  "contradicting the model")
         else:
             ev["test"].append(f"test {r['id']}: {r.get('reason')}")
     if not recs:

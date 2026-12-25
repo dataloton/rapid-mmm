@@ -34,7 +34,7 @@ from collections.abc import Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
-from .calibrate import pull_for_fit, stamp
+from .calibrate import pull_for_fit, refuse_registered_rows, stamp
 from .data_changes import PROFILE, read_data, write_profile
 from .errors import UserValueError, require_extra, user_message
 from .health_rules import apply_standard, posterior_sampler_numbers
@@ -1038,6 +1038,7 @@ def seasonal_controls(config: dict):
 
 def build_model(config: dict):
     """The Meridian model a fit config describes, before any sampling."""
+    refuse_registered_rows(config)
     require_extra("meridian", "rapid-mmm-fit")
     from meridian.data import load
     from meridian.model import model, spec

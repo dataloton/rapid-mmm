@@ -1000,3 +1000,23 @@ on a range too narrow for its few regions.
 - **Follow a new state to every reader.** The grades stopped counting a
   faulted test, but the report's experiments slide fell back to it as "the
   latest test" and said it showed sales fell, in the wrong currency.
+
+## Advice must be able to lift the cap
+
+One engine holds a grade at C whatever a test finds, but its step still
+ended "or run a test", from when a test was thought to lift every cap. On
+business F with hb alone the report then recommended a test for a grade it
+couldn't raise.
+
+- **Fixing the sentence wasn't enough.** With no test to name, the summary
+  still said "test first" and the roadmap "A second channel test": fallback
+  words written for reports where a test is always the way up. My first
+  test read four slides and missed that "Which channels deserve more
+  budget?" had lost its path. It now reads every slide, with the sentences
+  that may mention a test listed by name.
+- **A D hides the step.** A channel lists only its weakest answers' steps,
+  so at D the second engine isn't among them. `grades.needs_second_engine`
+  reads the agreement answer too.
+- **Show the number that decided.** A test kept from contradicting the
+  model only by its recorded range was shown with its smaller error, on
+  which the reader would conclude the opposite of the grade.

@@ -14,6 +14,21 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
+### Added
+
+- **`rapid-mmm doctor` shows this computer's memory and free disk space,**
+  against the minimum and recommended amounts for fitting. Too little is a
+  note, never a fault.
+
+### Fixed
+
+- **`rapid-mmm init` no longer offers a competitor's spend as your own
+  media.** Any column ending in `_spend` was offered as a channel, so
+  pressing Enter could have a model credit your sales to a competitor's ads.
+  A column named for a competitor (`competitor`, `comp_`, `rival`) is now
+  offered as a control, and `init` and the data check warn when one is set
+  as media.
+
 ## [0.12.2] - 2026-12-25
 
 All four engines now have a fit of business F (Robyn's for review only),

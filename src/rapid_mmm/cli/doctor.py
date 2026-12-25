@@ -6,6 +6,7 @@
 
 It reports, each with the exact command for any gap:
 - the version, the Python, and how rapid-mmm was installed;
+- the computer's memory and free disk space, against what fitting needs;
 - whether the `rapid-mmm` command is on PATH, with its full path either way;
 - each engine and extra: ready, not installed (with the install command for
   this installation), or one this Python or CPU can't run (with the reason
@@ -26,8 +27,9 @@ an unsupported Python, models that don't load, or a user folder that can't
 be written to.
 
 `gather()` collects the facts, `render()` turns them into text, so both
-can be tested. gather prints one line, "Checking PyMC-Marketing…", before
-the import it times out after IMPORT_TIMEOUT seconds; nothing else.
+can be tested. gather says one line, "Checking PyMC-Marketing…", before
+the import it times out after IMPORT_TIMEOUT seconds; nothing else. It
+prints it, unless the caller passes its own `say`.
 
 Standard library only.
 """
@@ -74,9 +76,65 @@ ARVIZ_14 = "cannot import name 'compute_ecdf'"
 # app's rapid-mmm server runs from this install while the app is open.
 FILES_HELD = ('if it stops with "Access is denied" or "being used by another process", the AI app\'s '
               "rapid-mmm server is holding the files: quit the app, wait 5 seconds, then run")
+# docs/requirements.md, "Memory" and "Disk" (a test holds them equal): what
+# fitting needs. Reading results needs less, so a gap here is a note.
+MEMORY_GB = {"minimum": 8, "recommended": 16}
+DISK_GB = {"hb and PyMC-Marketing": 5, "all four engines": 10}
+# A system can report a little less than is installed (a Linux kernel keeps
+# some back), so a computer sold as 8 GB may say 7.6. My margin: 10%.
+MEMORY_MARGIN = 0.9
 
 
 # ---------------------------------------------------------------- the facts
+
+def _say(line: str) -> None:
+    """Where doctor's progress lines go unless a caller gives its own."""
+    print(line, flush=True)
+
+
+def _windows_memory() -> int | None:
+    """The memory installed, or the memory Windows can use where it doesn't know."""
+    import ctypes
+    kernel = ctypes.WinDLL("kernel32")
+    installed = ctypes.c_ulonglong()                    # in kilobytes
+    if kernel.GetPhysicallyInstalledSystemMemory(ctypes.byref(installed)) and installed.value:
+        return installed.value * 1024
+
+    class Status(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_ulong), ("load", ctypes.c_ulong),
+                    *((name, ctypes.c_ulonglong) for name in (
+                        "total", "free", "total_page", "free_page", "total_virtual", "free_virtual",
+                        "free_extended"))]
+
+    status = Status(size=ctypes.sizeof(Status))
+    return status.total if kernel.GlobalMemoryStatusEx(ctypes.byref(status)) else None
+
+
+def _memory_bytes() -> int | None:
+    """This computer's memory, or None when the system doesn't say."""
+    try:
+        if errors.this_platform() == "win32":
+            return _windows_memory()
+        if errors.this_platform() == "darwin":
+            return int(errors._sysctl("hw.memsize") or 0) or None
+        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES")
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def _computer() -> dict:
+    """Memory, the free disk space where setup and init would write (this
+    folder), and whether the processor has AVX2; None for one not known."""
+    folder = Path.cwd()
+    memory = _memory_bytes()
+    try:
+        disk = shutil.disk_usage(folder).free
+    except OSError:
+        disk = None
+    return {"memory_gb": None if memory is None else memory / 1024**3,
+            "disk_gb": None if disk is None else disk / 1024**3,
+            "folder": str(folder), "avx2": errors.cpu_avx2()}
+
 
 def _python() -> dict:
     version = tuple(sys.version_info[:3])
@@ -175,16 +233,16 @@ def _found(module: str) -> bool:
         return False
 
 
-def _extras() -> list[dict]:
+def _extras(say=_say) -> list[dict]:
     """Each extra as ready, missing or unavailable, with what to do."""
     cant = errors.engines_this_python_cant_run()
     installed = set(errors.installed_extras())
-    return [_extra(extra, cant, installed, IMPORTS.get(extra), IMPORT_TIMEOUT)
+    return [_extra(extra, cant, installed, IMPORTS.get(extra), IMPORT_TIMEOUT, say)
             for extra in errors.EXTRA_PURPOSE]
 
 
 def _extra(extra: str, cant: dict[str, str], installed: set[str], modules: str | None,
-           timeout: int) -> dict:
+           timeout: int, say=_say) -> dict:
     """One extra as ready, missing, unavailable, broken or unchecked, with
     what to do. An installed one is imported (`modules`) when any are named."""
     purpose = errors.EXTRA_PURPOSE[extra]
@@ -202,8 +260,8 @@ def _extra(extra: str, cant: dict[str, str], installed: set[str], modules: str |
         row.update(state="ready" if packages and all(map(_found, packages)) else "missing",
                    guessed=True)
     if row["state"] == "ready" and modules:
-        # The one line doctor prints while it gathers: the import takes seconds.
-        print(f"Checking {ENGINE_NAMES.get(extra, purpose)}…", flush=True)
+        # The one line doctor says while it gathers: the import takes seconds.
+        say(f"Checking {ENGINE_NAMES.get(extra, purpose)}…")
         try:
             failed = _import_error(modules, timeout)
         except subprocess.TimeoutExpired:
@@ -380,7 +438,7 @@ def _folders(models_ok: bool) -> list[dict]:
     return rows
 
 
-def _own_environments(extras: list[dict]) -> dict[str, dict]:
+def _own_environments(extras: list[dict], say=_say) -> dict[str, dict]:
     """The engines `rapid-mmm setup` put in an environment of their own in
     this folder (.venv-<engine>, with setup's marker file), each checked by
     that environment's own Python. Engines ready here are left out."""
@@ -392,19 +450,20 @@ def _own_environments(extras: list[dict]) -> dict[str, dict]:
         if (not e["engine"] or e["state"] == "ready" or not python.is_file()
                 or (engine_setup.marker(env) or {}).get("engine") != e["extra"]):
             continue
-        print(f"Checking {ENGINE_NAMES[e['extra']]} in {env.name}…", flush=True)
+        say(f"Checking {ENGINE_NAMES[e['extra']]} in {env.name}…")
         out[e["extra"]] = {**engine_setup.check(python, e["extra"]), "env": env.name}
     return out
 
 
-def gather() -> dict:
-    """Everything doctor reports, as plain data."""
+def gather(say=_say) -> dict:
+    """Everything doctor reports, as plain data. `say` is given each progress
+    line ("Checking PyMC-Marketing…"); the command prints them."""
     install = _install()
     models = _models()
-    extras = _extras()
+    extras = _extras(say)
     robyn = next(e for e in extras if e["extra"] == "robyn")
-    return {"version": __version__, "python": _python(), "install": install,
-            "command": _command(install["mode"]), "extras": extras, "own": _own_environments(extras),
+    return {"version": __version__, "python": _python(), "computer": _computer(), "install": install,
+            "command": _command(install["mode"]), "extras": extras, "own": _own_environments(extras, say),
             "r": _r_for_robyn() if robyn["state"] != "unavailable" else None,
             "models": models, "configs": _configs(models), "apps": _apps(),
             "folders": _folders("problem" not in models)}
@@ -495,6 +554,38 @@ def summary_lines(facts: dict) -> list[str]:
     return out
 
 
+def _gb(value: float) -> str:
+    """7.63 -> "7.6 GB", 16.0 -> "16 GB"; rounded down, so a figure never
+    reads as reaching a limit it is under."""
+    return f"{int(value * 10) / 10:g} GB"
+
+
+def computer_lines(computer: dict) -> list[str]:
+    """Memory and free disk space against what fitting needs. Notes, never
+    faults: reading results works with less."""
+    low, good = MEMORY_GB["minimum"], MEMORY_GB["recommended"]
+    memory = computer["memory_gb"]
+    if memory is None:
+        out = [_line("note", "memory: couldn't be read")]
+    elif memory < low * MEMORY_MARGIN:
+        out = [_line("note", f"memory: {_gb(memory)}, under the {low} GB minimum for fitting models")]
+    elif memory < good * MEMORY_MARGIN:
+        out = [_line("ok", f"memory: {_gb(memory)} (under the recommended {good} GB: fit one engine at a "
+                           "time, with other apps closed)")]
+    else:
+        out = [_line("ok", f"memory: {_gb(memory)}")]
+    two, four = DISK_GB["hb and PyMC-Marketing"], DISK_GB["all four engines"]
+    disk = computer["disk_gb"]
+    if disk is None:
+        out.append(_line("note", f"free disk space: couldn't be read for {computer['folder']}"))
+    else:
+        needs = (f" ({two} GB is recommended to add hb and PyMC-Marketing, {four} GB for all four engines)"
+                 if disk < four else "")
+        out.append(_line("ok" if disk >= two else "note",
+                         f"free disk space: {_gb(disk)}, on the disk that holds {computer['folder']}{needs}"))
+    return out
+
+
 def render(facts: dict) -> tuple[str, list[str]]:
     """The findings as text, and the list of things to fix (each with its command)."""
     fixes: list[str] = []
@@ -510,6 +601,8 @@ def render(facts: dict) -> tuple[str, list[str]]:
                                 f"Python {need} or later"))
         fixes.append(f"Python {py['version']} is too old: install rapid-mmm on Python {need} or later, "
                      f'for example: uv tool install --python {need} "rapid-mmm[report,diagnose]"')
+
+    out += ["", "Computer", *computer_lines(facts["computer"])]
 
     ins, cmd = facts["install"], facts["command"]
     out += ["", "Installation"]

@@ -92,6 +92,9 @@ Read-only. It reports, each with the exact command for any gap:
 
 - the version, the Python it runs on, and how it was installed (uv tool,
   pipx, uv pip or pip), since the install command differs for each;
+- the computer's memory and the free space on the current folder's disk,
+  against [what fitting needs](requirements.md#memory). Too little is a
+  note, not a fault: reading results needs less;
 - where the `rapid-mmm` command is, and whether typing `rapid-mmm` finds
   it (PATH);
 - each engine and extra as **ready**, **not installed** (with the install
@@ -213,6 +216,12 @@ Without `--date`, `--outcome` and `--channels`, in a terminal, it lists
 the file's columns and asks for each role, offering its guess (Enter
 takes it), then for the language (Enter for English). Started by another
 program, it says which flags to give.
+
+A column whose name says it is a competitor's (`competitor_a_spend`,
+`comp_tv_spend`, `rival_spend`) is offered as a control, never as your own
+media. If one is set as media anyway, `init` and the data check both warn.
+`comp_sales` and `comp_store_growth` are read as comparable sales, not a
+competitor's.
 
 What it writes:
 

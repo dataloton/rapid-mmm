@@ -330,3 +330,22 @@ one matches. With one national region that is a few million tries.
   hand and passed; it now changes the file inside each engine's fit.
 
 Tests: `tests/test_data_changes.py`.
+
+## A competitor's spend isn't my media
+
+*2026-12-25 · v0.12.3.* `init` guesses channels from the end of a column's
+name (`_spend`, `_cost`, `_spent`). On a national retail file made with the
+R package dammmdatagen it offered `competitor_a_spend`, `_b_` and `_c_`
+beside TV and radio. Business C, D and F's data have no such column, so no
+test had shown it.
+
+- `rapid_mmm.competitors` reads the name, for `init`'s suggestions, for
+  `init`'s warning and for the data check (`structure.competitor_media`).
+- It splits the name into words, so `arrival_spend` isn't a rival and
+  `compliance_cost` isn't a `comp_`. `comp_sales`, `comp_store_growth` and
+  the like are a retailer's own comparable sales: offered as a control,
+  they would explain sales with sales.
+- The data check refuses a file with no region column, so its warning would
+  never have reached this file. `init` prints it as well.
+
+Tests: `tests/test_competitor_columns.py`, `tests/test_cli_init.py`.

@@ -51,10 +51,11 @@ import io
 import json
 import os
 import sys
+from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
-from .. import derived_data, errors, number_columns, outcomes
+from .. import competitors, derived_data, errors, number_columns, outcomes
 from ..errors import UserFileNotFoundError, UserValueError
 from ..i18n import LANGUAGES, resolve
 from ..textfiles import write_text
@@ -121,7 +122,7 @@ def _guess(role: str, columns: list[str]) -> str | None:
 
 
 def _guess_channels(columns: list[str]) -> list[str]:
-    return [c for c in columns if c.lower().endswith(SPEND_ENDINGS)]
+    return [c for c in columns if c.lower().endswith(SPEND_ENDINGS) and not competitors.is_competitor(c)]
 
 
 def channel_name(column: str) -> str:
@@ -144,6 +145,16 @@ def parse_channels(items: list[str]) -> dict[str, str]:
     return out
 
 
+def suggest_roles(columns: list[str]) -> dict:
+    """A guess at each role from the columns' names, in the shape `create`
+    takes: a column or None for each single role, a list for the channels.
+    A competitor's columns are the only controls guessed: other outside
+    factors are left for a person to name."""
+    return {**{role: _guess(role, columns) for role in GUESSES},
+            "channels": _guess_channels(columns),
+            "controls": [c for c in columns if competitors.is_competitor(c)]}
+
+
 def _split(answer: str) -> list[str]:
     return [x.strip() for x in answer.replace(";", ",").split(",") if x.strip()]
 
@@ -152,10 +163,10 @@ def ask_roles(columns: list[str], given: dict) -> dict:
     """Ask for each role not given as a flag. Enter takes the guess; an
     answer that isn't a column is asked again."""
     print(f"Columns in the file: {', '.join(columns)}")
-    roles = dict(given)
+    roles, guesses = dict(given), suggest_roles(columns)
 
     def one(role: str, question: str, optional: bool) -> str | None:
-        guess = _guess(role, columns)
+        guess = guesses[role]
         hint = f" [{guess}]" if guess else (" [none]" if optional else "")
         while True:
             answer = ask(f"{question}{hint}: ")
@@ -190,9 +201,11 @@ def ask_roles(columns: list[str], given: dict) -> dict:
                                                 "(\"none\" to use 1 for every region)", True)
     if not roles.get("channels"):
         roles["channels"] = several("Which columns are media spend, separated by commas? "
-                                    "(column=name renames a channel)", _guess_channels(columns))
+                                    "(column=name renames a channel)", guesses["channels"])
     if roles.get("controls") is None:
-        roles["controls"] = several("Which columns are controls (promotions, price, holidays)?", [])
+        media = parse_channels(roles["channels"])        # one already named as media has its role
+        roles["controls"] = several("Which columns are controls (promotions, price, holidays, competitors)?",
+                                    [c for c in guesses["controls"] if c not in media])
     return roles
 
 
@@ -451,6 +464,87 @@ def fit_lines(out: Path, kpi_type: str = "revenue") -> list[str]:
     return lines
 
 
+@dataclass(frozen=True)
+class Created:
+    """What `create` wrote, and what a caller needs to say about it."""
+    out: Path                       # the models folder, in full
+    columns: list[str]              # the CSV's columns
+    roles: dict                     # as check_roles returns them
+    kpi_type: str                   # Meridian's: "revenue" or "non-revenue"
+    kpi_note: str                   # the line that says how the outcome is read, and why
+    files: list[Path]               # every file written, in order
+    data: Path                      # the file the configs name
+    unmarked: bool                  # whether that is a copy without the byte-order mark
+    population_1: bool              # whether Meridian reads a copy with population = 1
+    competitor_note: str | None     # the warning when a competitor's column is set as media
+
+    @property
+    def hb_config(self) -> Path:
+        """The config the data check reads."""
+        return self.out / "configs" / "hb.json"
+
+
+def create(csv_path: Path, given: dict, out: str | Path, kpi_type: str | None = None,
+           lang: str | None = None, force: bool = False) -> Created:
+    """Check the roles and the file, then write the four configs, models.json
+    and any derived data. Everything is checked before anything is written.
+
+    `given` holds the roles as `suggest_roles` shapes them; a channel may be
+    "column=name". It prints and asks nothing, so `main` and any other caller
+    make the same files. The data check is a separate call (`checked`), so a
+    caller can still say what was written if the check fails.
+    """
+    lang = resolve(lang) if lang else None
+    csv_path = csv_path.resolve() if csv_path.is_file() else csv_path
+    columns = read_header(csv_path)
+    unnamed = [role for role in ("date", "outcome") if not given.get(role)]
+    if unnamed:
+        raise UserValueError(
+            what=f"no column was named as the {' or the '.join(unnamed)}.",
+            why="every engine needs each week's date and the outcome to explain.",
+            next_step=f"name one. Columns in {csv_path.name}: {', '.join(columns)}.")
+    roles = check_roles(csv_path, columns, given)
+    # Before anything is written: numbers stored as text ("1,234.50") are
+    # refused with the column and the first bad value, never converted.
+    number_columns.check_file(csv_path, [roles["outcome"], *roles["channels"],
+                                         *([roles["population"]] if roles["population"] else [])])
+
+    out = Path(out).resolve()
+    kpi_type, kpi_note = outcome_type(roles["outcome"], kpi_type)
+    files, derived = plan(csv_path, columns, roles, out, kpi_type, date.today().isoformat())
+    models_path = out / "models.json"
+    files[models_path] = models_json(models_path)
+    kept = {models_path}                             # added to, never replaced
+    if lang:
+        workspace = out / "workspace.json"
+        files[workspace] = workspace_json(workspace, lang)
+        kept.add(workspace)
+    earlier = managed(out)
+    if csv_path.resolve() in {p.resolve() for p in [*files, *earlier]}:
+        raise UserValueError(
+            what=f"the data file {csv_path.resolve()} is one of the files rapid-mmm init writes or removes in {out}.",
+            why=("it is where init keeps its own copy of the data, or it is a copy an earlier run made, "
+                 "so this run would overwrite or remove the file it reads."),
+            next_step=("give init your original data file, not the copy in the models folder; or keep "
+                       "this file and write somewhere else with --out."))
+    there = list(dict.fromkeys([*earlier, *(f for f in files if f.exists() and f not in kept)]))
+    if there and not force:
+        raise UserValueError(
+            what=("rapid-mmm init found files from an earlier run that it would replace or remove: "
+                  f"{', '.join(f.name for f in there)} in {out}."),
+            why=("it never overwrites a config, which may hold settings added by hand, and it leaves "
+                 "no data file from an earlier run beside the new ones."),
+            next_step="choose another folder with --out, or add --force to replace them (models.json keeps its entries either way).")
+    clear(out, earlier)
+    for path, text in files.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_text(path, text)
+    theirs = competitors.set_as_media(roles["channels"])
+    return Created(out=out, columns=columns, roles=roles, kpi_type=kpi_type, kpi_note=kpi_note,
+                   files=list(files), competitor_note=competitors.warning(theirs) if theirs else None,
+                   **derived)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = parser("init", "From one CSV and its column roles, write the four engine configs and "
                        "models.json, all reading the same data. Fits nothing.",
@@ -495,51 +589,17 @@ def main(argv: list[str] | None = None) -> int:
                            f"{_q(csv_path)} --date DATE --outcome OUTCOME --channels SPEND1 SPEND2 "
                            f"[--geo REGION] [--controls C1 C2]. Columns in the file: {', '.join(columns)}."))
         given = asked
-    roles = check_roles(csv_path, columns, given)
-    # Before anything is written: numbers stored as text ("1,234.50") are
-    # refused with the column and the first bad value, never converted.
-    number_columns.check_file(csv_path, [roles["outcome"], *roles["channels"],
-                                         *([roles["population"]] if roles["population"] else [])])
+    got = create(csv_path, given, a.out, kpi_type=a.kpi_type, lang=lang, force=a.force)
 
-    out = Path(a.out).resolve()
-    today = date.today().isoformat()
-    kpi_type, kpi_note = outcome_type(roles["outcome"], a.kpi_type)
-    files, derived = plan(csv_path, columns, roles, out, kpi_type, today)
-    models_path = out / "models.json"
-    files[models_path] = models_json(models_path)
-    kept = {models_path}                             # added to, never replaced
-    if lang:
-        workspace = out / "workspace.json"
-        files[workspace] = workspace_json(workspace, lang)
-        kept.add(workspace)
-    earlier = managed(out)
-    if csv_path.resolve() in {p.resolve() for p in [*files, *earlier]}:
-        raise UserValueError(
-            what=f"the data file {csv_path.resolve()} is one of the files rapid-mmm init writes or removes in {out}.",
-            why=("it is where init keeps its own copy of the data, or it is a copy an earlier run made, "
-                 "so this run would overwrite or remove the file it reads."),
-            next_step=("give init your original data file, not the copy in the models folder; or keep "
-                       "this file and write somewhere else with --out."))
-    there =list(dict.fromkeys([*earlier, *(f for f in files if f.exists() and f not in kept)]))
-    if there and not a.force:
-        raise UserValueError(
-            what=("rapid-mmm init found files from an earlier run that it would replace or remove: "
-                  f"{', '.join(f.name for f in there)} in {out}."),
-            why=("it never overwrites a config, which may hold settings added by hand, and it leaves "
-                 "no data file from an earlier run beside the new ones."),
-            next_step="choose another folder with --out, or add --force to replace them (models.json keeps its entries either way).")
-    clear(out, earlier)
-    for path, text in files.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        write_text(path, text)
-
+    roles, out, data = got.roles, got.out, got.data
     n = len(roles["channels"])
-    print(f"Read {csv_path.name}: {len(columns)} columns; {n} channel{'s' if n != 1 else ''} "
+    print(f"Read {csv_path.name}: {len(got.columns)} columns; {n} channel{'s' if n != 1 else ''} "
           f"({', '.join(roles['channels'].values())}), "
           + (f"by region ({roles['geo']})" if roles["geo"] else "national") + ".")
-    print(kpi_note)
-    data = derived["data"]
-    if derived["unmarked"]:
+    print(got.kpi_note)
+    if got.competitor_note:                # said here too: the data check can't read national data
+        print(got.competitor_note)
+    if got.unmarked:
         print(f"{csv_path.name} starts with a byte-order mark (Excel's \"CSV UTF-8\" writes one), "
               "which Robyn's reader would take as part of the first column's name. So all four "
               f"configs read a copy without it, {data}: every value is the same, your file is "
@@ -547,7 +607,7 @@ def main(argv: list[str] | None = None) -> int:
               f"If {csv_path.name} changes, run rapid-mmm init again with --force.")
     print(f"Every config names the data by its full path, {data}. If the file moves, run "
           "rapid-mmm init again.")
-    if derived["population_1"]:
+    if got.population_1:
         print("Meridian needs a population per region and none was named, so population was set "
               "to 1 for every region, in a copy of the data that only Meridian reads. The note "
               "beside it records the step, so a comparison can check that all four engines fitted "
@@ -556,19 +616,19 @@ def main(argv: list[str] | None = None) -> int:
     print()
     print("To fit, once the data check passes (each engine needs its extra; "
           f"{ENGINES_DOC} has the environments and the export steps):")
-    print("\n".join(fit_lines(out, kpi_type)))
+    print("\n".join(fit_lines(out, got.kpi_type)))
     print()
     labels = {**{out / "configs" / f"{e}.json": f"{e} config" for e in ENGINES},
-              models_path: "Model list", out / "workspace.json": "Language setting"}
+              out / "models.json": "Model list", out / "workspace.json": "Language setting"}
     kinds = {"data": "Data without the mark", "meridian": "Meridian's data"}
     made = [(labels.get(path) or (f"Note for {kinds[path.parent.name][0].lower()}{kinds[path.parent.name][1:]}"
                                   if path.name.startswith("data_derivation_") else kinds[path.parent.name]),
-             path) for path in files]
+             path) for path in got.files]
     from . import SUBCOMMANDS
     check = "rapid-mmm check" if "check" in SUBCOMMANDS else "rapid-mmm-diagnose"
-    again = f"{check} {_q(out / 'configs' / 'hb.json')}"
+    again = f"{check} {_q(got.hb_config)}"
     try:
-        lines, blocked = checked(out / "configs" / "hb.json", csv_path, national=not roles["geo"])
+        lines, blocked = checked(got.hb_config, csv_path, national=not roles["geo"])
     except Exception:                      # a bug in the check: say what was made, then let it be reported
         print(end_block(made, f"the data check stopped with an error, reported below; the configs are "
                               f"written. Check the data once it is fixed: {again}"))

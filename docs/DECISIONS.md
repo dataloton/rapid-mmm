@@ -1568,6 +1568,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 One focus and two bugs, as [How releases work](#how-releases-work) says:
 
 - **Focus: the setup wizard's first slice.** It comes with the command split (`init`, `check` and `doctor` as functions that return data, which the commands and the wizard both call) and the report's "prepared by" line.
+- **The data check on national files, the next pull request, before the wizard's data screen** (added 2026-12-25, from trying `init` on a national retail file). The check refuses a file with no region column, and `init` still names it as the next step. The check must work on national files, and `init`'s "Next" line must never suggest a command that will refuse the file. In the same pull request, `init` names every column it left out, with a one-line hint for each ("price_a: looks like a price, usually a control"): on that file it dropped 14 of 25 columns without a word.
 - **Bugs:** the "So what" heading with nothing under it on slide 10 ([issue 84](https://github.com/dataloton/rapid-mmm/issues/84)), and the region cards that overlap from about 12 regions up ([issue 85](https://github.com/dataloton/rapid-mmm/issues/85)).
 
 Moved out of 0.12.3 on 2026-12-25, to a later release:

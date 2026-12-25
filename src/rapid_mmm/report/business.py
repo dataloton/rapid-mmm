@@ -15,7 +15,7 @@ from statistics import median
 
 from .. import grades, i18n, outcomes
 from ..compare import agreement_clause, agreement_tag, named_verdict
-from ..design import FPR_RESOLUTION_WINDOWS, MAX_FPR, TARGET_ASSURANCE
+from ..design import DEFAULT_PRE_WEEKS, FPR_RESOLUTION_WINDOWS, MAX_FPR, TARGET_ASSURANCE
 from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, client_words, fix_routes,
                       identifiability_reason, one_engine_note)
 from ..i18n import capped, emphasis, formats, join, lower_name, plain, sentence, seq, t
@@ -250,12 +250,28 @@ class Facts:
         d = self.next().short.get(c)
         if d is None:
             return t("test.short.unchecked")
+        nx = self.next()
+        # "all" regions only when none was left out before.
+        whole = "no" if not nx.fewer else "kept" if any(nx.no_revenue) else "all"
         if d.assurance >= TARGET_ASSURANCE and d.false_alarm > MAX_FPR:
             return t("test.short.alarms", limit=fmt.pct(MAX_FPR), design=d.words, alarms=d.alarms,
-                     unmatched=not d.matched, whole=self.next().fewer, regions=d.regions)
+                     unmatched=not d.matched, whole=whole, regions=d.regions)
         return t("test.short.target", target=fmt.pct(TARGET_ASSURANCE), design=d.words, chance=d.chance,
-                 whole=self.next().fewer, regions=d.regions,
-                 alarmed=c in self.next().alarmed, limit=fmt.pct(MAX_FPR), unmatched=not d.matched)
+                 whole=whole, regions=d.regions,
+                 alarmed=c in nx.alarmed, limit=fmt.pct(MAX_FPR), unmatched=not d.matched)
+
+    def no_revenue_note(self) -> str:
+        """The regions no test uses, for want of revenue to match them on,
+        and why; "" when there are none. A region that earns revenue again
+        comes with the share of it that the test won't cover."""
+        nx = self.next()
+        recent, earlier = nx.no_revenue
+
+        def said(k, gs, **more):
+            return t(f"test.no_revenue.{k}", names=join([self.inp.region_label(g) for g in gs]), n=len(gs),
+                     weeks=DEFAULT_PRE_WEEKS, **more) if gs else ""
+        share = fmt.pct(nx.earlier_share, 1 if nx.earlier_share < 0.01 else 0)
+        return seq(said("recent", recent), said("earlier", earlier, share=share))
 
     def chance_note(self, *channels) -> str:
         """The warning beside a chance of a clear answer that no model's
@@ -707,8 +723,8 @@ def questions(f: Facts) -> Slide:
     nx = f.next()
     if nt and not nx.checked:
         ask("q.next", "partly",
-            t("q.next_unchecked", name=f.lab(nt), share=fmt.pct(f.share[nt]), grade=f.grade[nt],
-              raises=f.raises(nt), why=nx.why_unchecked), t("q.next_unchecked_path"))
+            seq(t("q.next_unchecked", name=f.lab(nt), share=fmt.pct(f.share[nt]), grade=f.grade[nt],
+                  raises=f.raises(nt), why=nx.why_unchecked), f.no_revenue_note()), t("q.next_unchecked_path"))
     elif nt:
         d, waits = nx.design, nx.top != nt
         ask("q.next", "yes",
@@ -716,13 +732,13 @@ def questions(f: Facts) -> Slide:
                   article=d.chance_article, chance=d.chance, grade=f.grade[nt], raises=f.raises(nt)),
                 t("q.next_confirms") if next_test.effect(f, nt) == next_test.CONFIRMS else "",
                 t("q.next_matters", name=f.lab(nx.top), no_design=f.no_design(nx.top)) if waits else "",
-                f.chance_note()),
+                f.no_revenue_note(), f.chance_note()),
             seq(*nx.help) if waits and nx.help else None)
         if qs[-1]["path"]:
             qs[-1]["path_label"] = t("q.next_help", name=f.lab(nx.top).upper())
     elif nx.top:
         ask("q.next", "not_yet", seq(t("q.next_none", name=f.lab(nx.top), no_design=f.no_design(nx.top),
-                                       others=len(nx.short) > 1), f.chance_note()),
+                                       others=len(nx.short) > 1), f.no_revenue_note(), f.chance_note()),
             seq(*nx.help) if nx.help else None)
         if qs[-1]["path"]:
             qs[-1]["path_label"] = t("q.next_help", name=f.lab(nx.top).upper())
@@ -1315,10 +1331,11 @@ def experiments(f: Facts) -> Slide | None:
             heading = (t("exp.heading_pause", design=d_.words, name=f.low(nt)) if d_.kind == "go_dark" else
                        t("exp.heading_double", name=f.low(nt), weeks=d_.weeks))
             how = seq(t("exp.how_design", treated=d_.treated, regions=d_.regions, article=d_.chance_article,
-                        chance=d_.chance, alarms=d_.alarms, windows=_windows(d_)), _few(d_), f.chance_note())
+                        chance=d_.chance, alarms=d_.alarms, windows=_windows(d_)), _few(d_),
+                      f.no_revenue_note(), f.chance_note())
         else:
             heading = t("exp.heading_test", name=f.low(nt))
-            how = t("exp.how_unchecked", why=nx.why_unchecked)
+            how = seq(t("exp.how_unchecked", why=nx.why_unchecked), f.no_revenue_note())
         last = ([t("exp.not_yet"), t("q.next_matters", name=f.low(nx.top), no_design=f.no_design(nx.top))]
                 if nx.top != nt else [t("exp.first"), t("ans.stop", text=f.raises(nt))])
         card2 = {"title": t("exp.next_title", name=f.lab(nt).upper()),
@@ -1332,7 +1349,8 @@ def experiments(f: Facts) -> Slide | None:
     elif f.graded and f.next().top:
         nx = f.next()
         low = f.low(nx.top)
-        bullets = [[t("exp.none_why"), seq(t("ans.stop", text=f.no_design(nx.top)), f.chance_note(nx.top))]]
+        bullets = [[t("exp.none_why"), seq(t("ans.stop", text=f.no_design(nx.top)), f.no_revenue_note(),
+                                          f.chance_note(nx.top))]]
         if nx.few:
             gap, limit, smaller = nx.few
             bullets += [[t("exp.none_limit"), seq(limit, gap)], [t("exp.none_try"), smaller]]

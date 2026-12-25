@@ -129,7 +129,7 @@ def test_the_report_repeats_the_design_tools_warnings(facts):
 
 def _fake(rates):
     """A stand-in for ``next_test.run``: (kind, weeks) -> (assurance, false alarms)."""
-    def run(models, data, tests, c, kind, weeks, geo_multiple=1):
+    def run(models, data, tests, c, kind, weeks, geo_multiple=1, geos=None):
         r = rates.get((kind, weeks))
         return next_test.Design(kind, weeks, *r, 6, 6, 12) if r else None
     return run

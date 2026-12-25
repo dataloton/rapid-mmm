@@ -860,7 +860,8 @@ def scenarios_by_channel(f: Facts) -> Slide:
                  never=bool(never_up) and set(never_up) == set(down),
                  ungraded=len(ungraded), ungraded_names=f.lows(ungraded) if ungraded else "",
                  weak="none" if not weak else "one" if len(weak) == 1 else "all" if len(weak) == len(up) else "some",
-                 weak_name=f.low(weak[0]) if weak else "", n=len(weak), total=len(up), graded=rules.graded("D"))
+                 weak_name=f.low(weak[0]) if weak else "", n=len(weak), total=len(up), graded=rules.graded("D"),
+                 no_test=f.no_test())
     below = []
     if cons:
         for r in sc.results:

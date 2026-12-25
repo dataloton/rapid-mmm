@@ -8,7 +8,7 @@ Back to the [index](../LEARNINGS.md).
 coverage-study datasets) and every pass criterion was fixed before any
 fit ran, and none is changed after seeing results without saying so
 first. When a fix is needed, say whether it is a code fix, a data change
-or a test change. This is the rule in `CLAUDE.md`.
+or a test change.
 
 ## A single 90% interval misses one time in ten
 

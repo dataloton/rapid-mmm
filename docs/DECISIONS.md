@@ -1435,7 +1435,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Why:** XML, because `schtasks /TR` takes at most 261 characters and can't ask for a missed start to be made up. All or nothing, because a report built half on new models and half on old ones looks finished and is wrong. Data only, because a refresh nobody watches shouldn't start hours of fitting over an edit in progress.
 - **Rejected:** a program of rapid-mmm's own that stays running; launchd on macOS, one more format to test for the same result; running while logged off on Windows, which needs the account's password kept; carrying on without a model that failed, since its old export would sit beside new ones; a message when a refresh fails, which needs an account to send from.
 - **Depends on:** `cli/refresh.csv_path` repeats how each engine reads a relative `csv_path` today (hb from the config's folder, the others from the working folder). It changes with "One reading of `csv_path` for all four engines" below.
-- **Not yet true:** no live scheduler has started a refresh. The Windows XML passed Task Scheduler's own validate-only check, which registers nothing; cron was only stubbed. No refresh has run a real fit; the real report, dashboard and grading ran on business F's committed exports.
+- **Not yet true:** ~~no live scheduler has started a refresh, and no refresh has run a real fit.~~ *Done on Windows 2026-12-24:* Task Scheduler started two refreshes on a copy of business F's data. The first fitted hb (short settings, health REVIEW) and built the report and dashboard; the second found the data unchanged and fitted nothing. Still open: cron, on macOS or Linux, was only stubbed.
 - **Where:** `cli/schedule.py`, `cli/schedulers.py`, `cli/refresh.py`, [commands.md](commands.md#schedule); tests `tests/test_cli_schedule.py`, `tests/test_cli_refresh.py`.
 
 ### Business F's Robyn config keeps three departures from Robyn's advice (2026-12-23)
@@ -1516,7 +1516,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **"Evidence first" on the scenario slides (2026-12-24):** when a graded run recommends no test, the flags and the note on slide 13 and the region scenario pages say "evidence first" instead of "test first". A run with no grades keeps its wording, since no test was judged for it. The headline of the budget table by channel follows the same rule, for channels graded D and channels with no grade (2026-12-25, issue 95).
 - **Regions with no revenue to match on (2026-12-25, issue 94):** a region with no revenue in the last 26 weeks, or in the 26 weeks before any past window that checks the test, is left out of every design, and the slides that give the test say which regions and why. The design tool divides a region's revenue by its average over exactly those weeks, so such a region stopped the report. The windows are the tool's own (`placebo.candidate_starts`), so a region that opened before the first of them is kept. The figures and the balance come from the other regions only. A region of the second kind may earn revenue now, so the slide gives its share of the last 26 weeks. With fewer than four regions left, no test can run, so the report recommends none.
   - *Rejected:* "26 weeks in a row without revenue, anywhere", my first version: the review showed that it left out regions the tool can use, and missed histories under 86 weeks, whose first windows have fewer than 26 weeks before them. Also matching such a region on a shorter history, which would compare it with the others on other weeks, and leaving out only the past windows it breaks, since each design would then rest on fewer windows for every region.
-  - *Known gaps:* a region with revenue in only one or a few of those weeks passes, and its tiny average inflates the false alarms (38% on business F with a region closed for 25 weeks, 6.9% without it). The design then misses the false-alarm limit, so it isn't recommended, but the slide doesn't name the region as the cause. Setting a minimum is a new threshold and a separate decision. A closed region that stopped spending makes the other regions' share of the models' effect a little high (up to 3 points of chance on business F with one region closed), because the models' period includes the weeks it was open.
+  - *Known gaps:* a region with revenue in only one or a few of those weeks passes, and its tiny average inflates the false alarms (38% on business F with a region closed for 25 weeks, 6.9% without it). The design then misses the false-alarm limit, so it isn't recommended, but the slide doesn't name the region as the cause. Setting a minimum number of weeks with revenue is a new threshold and a separate decision ([issue 102](https://github.com/dataloton/rapid-mmm/issues/102)). A closed region that stopped spending makes the other regions' share of the models' effect a little high (up to 3 points of chance on business F with one region closed), because the models' period includes the weeks it was open.
 - **Known gaps:** two regions far from the rest can still read as too few regions. The card needs a past test on record, since the experiments slide does; without one, the questions slide carries the text. The gaps are compared as the design tool rounds them (three decimals), so 0.2503 passes.
 - **How it is worded (2026-12-24):** "no test we can recommend yet", never "none is worth funding". The test is hard to read on this data, which doesn't mean it has no value. The experiments slide gets a "No test recommended yet" card with the reason and what would help, the summary headline ends "build the evidence first" instead of "test first", and two answers on the questions slide no longer lean on a test the report doesn't recommend. The roadmap's aims follow the same rule.
 - **Where:** `report/next_test.py` (`Design.meets`, `matching_help`, `no_revenue`), `Facts.no_design`, `Facts.no_test`, `Facts.no_revenue_note` and the slides that show a chance in `report/business.py`; tests `tests/test_next_test.py`, `tests/test_report_closed_regions.py`.
@@ -1541,7 +1541,7 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Decision, when its spend is a problem too:** the second engine comes first, and the grade tool and dashboard say what each step is for: "Fit a second engine on the same data first. Varying spend more, or a test, then helps with the spend problem." (`grades.weakest_fixes`, `grades.action_text`). A test can help with the spend problem, but it lifts no grade that rests on one engine.
 - **No other sentence leans on a test either:** when one engine stands behind every channel the report recommends no test, so it uses the wording for that case ([above](#the-reports-next-test-matched-regions-and-a-chance-no-model-gives-a-range-for-2026-12-24): "once the evidence is stronger", "evidence first"). In the headline and the roadmap's aims, "a second kind of model first" comes before that wording, because it says what to do. `tests/test_one_engine_advice.py` scans every slide for an offer of a test.
 - **Some channels only:** when one engine stands behind only some channels, the step names them and the rest keep their own next step.
-- **Open:** a second engine that failed its health checks, or that I left out of a channel, reads as if there were none: the step says to fit a second engine where refitting that one may be enough. The failed one is planned for 0.12.3.
+- **Open:** a second engine that failed its health checks, or that I left out of a channel, reads as if there were none: the step says to fit a second engine where refitting that one may be enough. The failed one is planned for a later release ([list](#planned-for-0123-2026-12-24-changed-2026-12-25)).
 - **Decision, the evidence line:** when only the test's own recorded range, wider than its error suggests, stops a validated test contradicting the model, the line gives that range and says so, at A as well as B. Before, an A showed only the smaller error, on which the same test would have read as a contradiction.
 - **Effect:** none on grades: only the steps, the report's words and the evidence line change.
 - **Where:** `grades.FIX_SECOND_MODEL`, `grades.test_raises`, `grades.needs_second_engine`, `report/answers._action`, `report/next_test.order`, `report/business.Facts.second_model`, `grading.experiment_component`, `grading.question_evidence`; tests `tests/test_one_engine_advice.py`, `tests/test_test_precision.py`.
@@ -1564,29 +1564,71 @@ the slide order follow [design/report_reference.html](design/report_reference.ht
 - **Limit:** a true percent that never passes 1% (a product hardly any store stocks) is refused too, with no way round it.
 - **Where:** `report.data.context_columns`, `report.data.check_shares`, `report.business.context`, `i18n.amount`, `report.fmt.dollars_or_cents`; tests `tests/test_report_measures.py`.
 
-### Planned for 0.12.3 (2026-12-24)
-1. **Accept revenue tests for Meridian models with a `revenue_per_kpi` column.** Compare the test with revenue, as the grades do (`grading.model_explains`), on both routes; keep refusing orders tests. Check it with a real Meridian fit before release.
-2. **When a second engine is there but failed its health checks, say "refit it", not "fit a second engine".** Today it reads as if there were none.
+### Planned for 0.12.3 (2026-12-24, changed 2026-12-25)
+One focus and two bugs, as [How releases work](#how-releases-work) says:
 
-To settle with the first: a re-export of a fit already calibrated on an orders test carries that calibration forward with no warning, and `grading.model_explains` reads revenue even when `kpi_type` is revenue and Meridian ignores the column.
+- **Focus: the setup wizard's first slice.** It comes with the command split (`init`, `check` and `doctor` as functions that return data, which the commands and the wizard both call) and the report's "prepared by" line.
+- **Bugs:** the "So what" heading with nothing under it on slide 10 ([issue 84](https://github.com/dataloton/rapid-mmm/issues/84)), and the region cards that overlap from about 12 regions up ([issue 85](https://github.com/dataloton/rapid-mmm/issues/85)).
+
+Moved out of 0.12.3 on 2026-12-25, to a later release:
+
+- **Accept revenue tests for Meridian models with a `revenue_per_kpi` column** ([issue 104](https://github.com/dataloton/rapid-mmm/issues/104)). Compare the test with revenue, as the grades do (`grading.model_explains`), on both routes; keep refusing orders tests. Check it with a real Meridian fit before release.
+- **When a second engine is there but failed its health checks, say "refit it", not "fit a second engine".** Today it reads as if there were none.
+
+To settle with the revenue tests: a re-export of a fit already calibrated on an orders test carries that calibration forward with no warning, and `grading.model_explains` reads revenue even when `kpi_type` is revenue and Meridian ignores the column.
 
 ## The 0.12.2 release PR's checklist
 
 On top of [RELEASING.md](RELEASING.md):
 
-- [ ] **The hosted demo's pin and run file move together.** `deploy/demo/Dockerfile` installs 0.12.1.post1 and builds from that version's `report_2026-12-19.json`, which 0.12.2 doesn't package. In one commit, set `VERSION` to 0.12.2 and the run file to `report_2026-12-23.json`; update [hosting.md](hosting.md)'s description of the run (three models). One without the other breaks the demo's build.
+- [x] **The hosted demo's pin and run file move together.** `deploy/demo/Dockerfile` installed 0.12.1.post1 and built from that version's `report_2026-12-19.json`, which 0.12.2 doesn't package. *Done 2026-12-25, in the release's own commit:* `VERSION` is 0.12.2 and the run file `report_2026-12-23.json`, and [hosting.md](hosting.md) describes the run (three models). One without the other breaks the demo's build. The image builds only once 0.12.2 is on PyPI.
+- [x] **Business F's geo test moves from 0.12.2 to 0.13** (2026-12-25). It was in [the 0.12.2 list](fitting_plans/v0.12.1_plan.md#next-0122) so that one channel could reach grade A. It isn't built, and no channel on business F is graded A in 0.12.2.
+
+## Planned (2026-12-25)
+
+What I intend to build and in which release. None of it is built, and a slot can move. The papers say where an approach comes from; each was checked against its publisher's or arXiv's own record on 2026-12-25.
+
+### 0.13.1, with the Colab handoff
+
+- **Conversion paths from the user's own GA4 export.** Build the paths from the GA4 tables in the user's BigQuery project, then run the Shapley and Markov code Rapid MMM already has (`rapid_mmm.mta`). The user sets how sessions map to channels, the lookback window and which event counts as a conversion, and sees what the query will cost before it runs. The result is a cross-check beside the models. It never enters a grade.
+
+### Geo testing: 0.13.1, or a release of its own
+
+- **Grouping regions when single regions don't balance.** Today a design splits single regions into two even groups. When no such split is balanced, regions could first be combined into larger units that match each other better, and the test run on those. From Chen, Doudchenko, Jiang, Stein and Ying (2023), "Supergeo Design: Generalized Matching for Geographic Experiments", [arXiv:2301.12044](https://arxiv.org/abs/2301.12044). It is meant for cases like business E's "no test we can recommend yet". To check first: whether it helps with only four regions, which leave few ways to combine them.
+
+### 0.15, evidence
+
+- **How far a test's readout depends on parallel trends.** A readout assumes the test and control regions would have moved together without the test. Report how the result changes as that assumption is relaxed by set amounts, instead of assuming it holds exactly: Rambachan and Roth (2023), "A More Credible Approach to Parallel Trends", Review of Economic Studies 90(5), 2555–2591, [doi:10.1093/restud/rdad018](https://doi.org/10.1093/restud/rdad018). Beside it, a caution that passing a balance check on the weeks before a test proves little, because such checks have low power: Roth (2022), "Pretest with Caution: Event-Study Estimates after Testing for Parallel Trends", American Economic Review: Insights 4(3), 305–322, [doi:10.1257/aeri.20210236](https://doi.org/10.1257/aeri.20210236).
+- **A stronger forecast without media to beat.** Beside the ARIMA benchmark, add tougher ones, including a forecasting model trained in advance on many other series, which needs no fitting on the user's data: Ansari et al. (2025), "Chronos-2: From Univariate to Universal Forecasting", [arXiv:2510.15821](https://arxiv.org/abs/2510.15821).
+
+### 0.17, brand to demand
+
+- **Share of Search as a weekly brand-health input:** a brand's share of the searches for all brands in its category. From Les Binet's "Share of Search as a predictive metric", a talk at the IPA's EffWorks Global in October 2020 ([IPA](https://ipa.co.uk/knowledge/effectiveness-research-analysis/share-of-search/)). It is a talk, not a paper, and it shows that the measure moves with and ahead of market share, not that one causes the other.
+- **Long-term effects,** following Hanssens's work on how long marketing's effects last: Dekimpe and Hanssens (1995), "The Persistence of Marketing Effects on Sales", Marketing Science 14(1), 1–21, [doi:10.1287/mksc.14.1.1](https://doi.org/10.1287/mksc.14.1.1), and Hanssens, ed. (2018), "Long-Term Impact of Marketing: A Compendium", World Scientific, [doi:10.1142/10704](https://doi.org/10.1142/10704).
+
+### Any release
+
+- **Platform lift studies as a test type in the experiment registry** (small). They count for less than a geo test: the platform that sells the ads usually runs and reads them, and they see only the sales that platform can match to a person. How much less is a rule to fix before any is graded. On how such studies find a fair comparison group: Johnson, Lewis and Nubbemeyer (2017), "Ghost Ads: Improving the Economics of Measuring Online Ad Effectiveness", Journal of Marketing Research 54(6), 867–884, [doi:10.1509/jmr.15.0297](https://doi.org/10.1509/jmr.15.0297) ([SSRN 2620078](https://doi.org/10.2139/ssrn.2620078)).
+
+### After 1.0
+
+- **Channel returns that change over time,** for clients with long histories.
+
+### Pilot tooling (no release set)
+
+- **A synthetic copy of a client's data,** with similar patterns and no real records, for sharing a demo or reproducing a bug without sharing client data. To settle first: how to show that the copy gives none of the real figures away.
 
 ## Open (no decision yet)
 
 - **Robyn's search ranges, one rule for every business (2026-12-23):** on business F the selected model has four of 12 values near an end of their range (two or three would be expected by chance), and online video's true carryover, 0.35, is above its limit of 0.3. To decide: how ranges are chosen, as a rule fixed before any fit and applied to every business, never per dataset after seeing results.
 - **Selecting Robyn's model without its test weeks (2026-12-23), a pull request of its own:** Robyn 3.12.1's `error_score` uses the test weeks ([why](learnings/holdout-leakage.md#robyns-error_score-uses-the-test-weeks)). Proposed: score the Pareto models on training and validation error only, so the test weeks are scored but never used to pick. It changes which model is exported, so existing Robyn exports would need refitting or a note. `test_the_final_model_is_picked_on_the_test_weeks` (`tests/test_robyn_export.py`) holds today's behaviour and fails when this lands. The holdout stays "not clean" after it (Prophet, the penalty range), so `test_no_holdout_leakage` stays an expected failure.
 - **Two faults in the report's money, not fixed:**
-  - For 0.12.3 (issue 98): English sentences still say "dollar" whatever the currency: "the next dollar", "each media dollar" (18 texts in `locales/en.json`; found 2026-12-24). The symbol beside them is right since 0.12.2. French has no such word.
+  - Issue 98, for a later release: English sentences still say "dollar" whatever the currency: "the next dollar", "each media dollar" (18 texts in `locales/en.json`; found 2026-12-24). The symbol beside them is right since 0.12.2. French has no such word.
   - Issue 87: a figure that rounds up to the next unit is written in full: 999,500 reads "999500", where "1.00M" was meant. It is the same in French; the fix is in `report.fmt._compact`.
 - **Two older faults on the report's slides (found 2026-12-23), not fixed:**
   - Region cards (A1) overlap from about 12 regions up (businesses F and D).
   - Business F's slide 10 has a "So what" heading with nothing under it.
-- **For 0.12.3, the design tool's own warning when no model has draws (found 2026-12-24):** `design_experiment` says the assurance "is too high". That is wrong when the chance is low: without a range it reads too high for a likely result and too low for an unlikely one. The report already words it right. The fix is one text in `design.py`, but `heavyup_sizing.json` hashes that file, so business D's sizing record is rerun and gets a dated note with it.
+- **For a later release (issue 96), the design tool's own warning when no model has draws (found 2026-12-24):** `design_experiment` says the assurance "is too high". That is wrong when the chance is low: without a range it reads too high for a likely result and too low for an unlikely one. The report already words it right. The fix is one text in `design.py`, but `heavyup_sizing.json` hashes that file, so business D's sizing record is rerun and gets a dated note with it.
 - **When the other nine languages ship, 0.12.2 or 0.13 (2026-12-23):** not decided. That work, and any font download, waits for it.
 
 - **One reading of `csv_path` for all four engines (2026-12-23):** from the config's folder, as hb does, with the working folder as a fallback so committed configs still fit; then `init` can write relative paths. Starts after `v0.12.2-reexport-inputs` is merged (same exporters). See "Business C's bundled configs name their data from their own folder".

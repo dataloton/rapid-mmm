@@ -1,8 +1,7 @@
 # Releasing
 
-The checklist for a release, in order. I work through it with Claude
-Code, which reports each step's result; **I tag and publish the release
-myself**. Claude Code never tags, merges to `main` or publishes.
+The checklist for a release, in order. **I merge, tag and publish the
+release myself**, by hand; no script or tool does it for me.
 
 Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
 
@@ -48,18 +47,17 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   Note which strict xfails each run shows. The CHANGELOG's known issues
   say what each one is waiting for.
 - [ ] Nothing changed seeds, pass criteria or synthetic data to make a test
-  pass without saying so (CLAUDE.md).
+  pass without saying so.
 - [ ] **Any change to statistical code** (estimators, intervals, nulls,
-  calibration, grades, exporters) has been reviewed by the
-  `code-reviewer` agent (`.claude/agents/code-reviewer.md`) before its
-  commit lines are sent. Its findings are fixed or answered.
+  calibration, grades, exporters) has had a separate code review before it
+  was committed. Its findings are fixed or answered.
 
 ## 2. CHANGELOG and version
 
 - [ ] The release's CHANGELOG section is complete: Added, Changed,
   Fixed, Known issues, and what moved to a later version. Its date
   replaces "Unreleased".
-- [ ] **Bump the version** in one commit, with the Edit tool: `version`
+- [ ] **Bump the version** in one commit, by hand: `version`
   in `pyproject.toml`, `__version__` in `src/rapid_mmm/__init__.py`,
   `version` and `date-released` in `CITATION.cff`, both versions in
   `server.json` (`version` and `packages[0].version`, the MCP Registry
@@ -86,7 +84,7 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
   Select-String -Path CHANGELOG.md -Pattern '^## \[' | Select-Object -First 2
   ```
 - [ ] `docs/LEARNINGS.md` has a line for every fix, root cause and
-  decision in the release (the Stop hook checks only that it changed).
+  decision in the release.
 - [ ] Move decisions from REVIEW.md into `docs/DECISIONS.md`: one entry
   per decision (date, decision, reason, alternatives rejected, where it's
   implemented), with no client names or local paths. REVIEW.md stays
@@ -149,14 +147,10 @@ Back to the [README](../README.md) or the [CHANGELOG](../CHANGELOG.md).
     file for absolute local paths, client names and files over 50 MB;
   - `commit-msg` rejects attribution lines.
 
-  A PreToolUse guard also stops Claude Code writing tracked files with
-  shell redirection or scripted replacements. The guards live outside
-  the repo and repeat the scans above automatically; they are not a
-  reason to skip them. If one blocks, fix the cause. Never commit
-  with `--no-verify`, and never edit a guard or its allowlist to get a
-  release through. The Stop hook (`.claude/hooks/learnings_check.py`)
-  wants `docs/LEARNINGS.md` changed whenever `src/`, `tests/` or
-  `scripts/` did.
+  The guards live outside the repo and repeat the scans above
+  automatically; they are not a reason to skip them. If one blocks, fix
+  the cause. Never commit with `--no-verify`, and never edit a guard or
+  its allowlist to get a release through.
 
 - [ ] **Community files present** and current: `CONTRIBUTING.md`,
   `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CITATION.cff` (its `version` and
@@ -317,9 +311,9 @@ model, `lscpu.txt`, `versions.txt`, `meridian_checks.txt`,
 
 ## 7. Hand over, merge, tag and publish
 
-Claude Code gives the commands; I run every one that commits,
-pushes, merges, tags or publishes. `$gh` is set as in section 5, and
-`<n>` is the release pull request's number.
+I run every command that commits, pushes, merges, tags or publishes.
+`$gh` is set as in section 5, and `<n>` is the release pull request's
+number.
 
 1. [ ] **Commit and push.** Commit with my identity (noreply
    email, no attribution lines) and push the release branch.

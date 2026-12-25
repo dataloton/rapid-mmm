@@ -14,20 +14,15 @@ have the details. All data in the repo is synthetic.
 
 ## [Unreleased]
 
-### Added
+## [0.12.2] - 2026-12-25
 
-- **[Requirements](docs/requirements.md): what Rapid MMM needs,** engine by
-  engine and system by system: processor, memory, disk, fit times, Python,
-  R, and what works offline. Measured where it could be, and marked
-  "untested" where it wasn't. The README has the short version.
-- **`rapid-mmm doctor` ends with the engines in short:** "Ready: …", "Not
-  installed: …" with the reason and the fix for each, and a warning when
-  fewer than two are ready. An engine that `rapid-mmm setup` put in its own
-  environment in the current folder counts.
-- **"One model: agreement not checked"** at the foot of every report and
-  PowerPoint slide, at the top of the dashboard and beside its grades, and
-  in `grades_summary.md`, when the grades rest on one engine. In English
-  and French (the French is a draft that needs a native speaker).
+All four engines now have a fit of business F (Robyn's for review only),
+and the client report comes in French (a machine draft, unreviewed) and as
+PowerPoint. `rapid-mmm schedule` refreshes a project by itself. Models
+count as agreeing only when two engines do, and the new standard install
+brings two. A test confirms a channel only when it is precise enough, and
+the report recommends one only when it can answer. The
+[release notes](docs/release/v0.12.2.md) are the short version.
 
 ### Breaking
 
@@ -99,6 +94,24 @@ have the details. All data in the repo is synthetic.
   listed twice graded B on every channel of business F, and now grades C.
   One engine alone still grades C at best, as before. No committed sample
   changes grade.
+- **The default sample, business F, has a third model: Google Meridian,**
+  fitted on the same weekly data. It is "Usable with caution" (12 of 4,000
+  draws diverged). It puts search's return above the other two models'
+  ranges, so search is now graded C in every model, with a geo test as its
+  next step and a 5% buying limit (it was B and 15%). TV, online video and
+  social stay B; their first step is now a longer Meridian fit. The data is
+  simulated: Meridian's ranges for search and TV sit above the true
+  returns ([business F](docs/datasets/business_f.md#meridian-2026-12-23)).
+- **Clearer descriptions for four tools:** `list_channels`, `get_channel_contribution`, `get_experiment` and `recommend_next_measurement` say what they return, when to use them rather than a neighbouring tool, and their main fields; `list_channels`' output schema describes its list of names instead of a bare "result" (the answers are unchanged). [The response pages](docs/tool_responses.md) now also show a test with a result, and correct four meanings: a contribution's outcome leaves synergy out, a test's spend is weekly, and the ranking's disagreement and uncertainty are a gap between models and a standard deviation.
+- **Meridian 2.3 is supported:** the `meridian` extra now allows
+  `google-meridian` below 2.4 (it was capped below 2.3). One saved fit of
+  business F, exported with 2.2.2 and with 2.3.0, gives the same figures
+  and the same health checks. A new install gets 2.3; the committed
+  Meridian fits stay as they are.
+- **The hosted demo's image** installs 0.12.2 and builds business F's
+  three-model report.
+- **Tests don't depend on the order they run in:** the server's cached models are emptied around every test, `scripts/` is on the path for all of them, and a test that starts the server has time limits and shows the server's own error text when it fails. No product code changed.
+- **Plans and notes:** [DECISIONS.md](docs/DECISIONS.md#planned-2026-12-25) lists what is planned and in which release; business F's geo test moves to 0.13. [The 0.12.1 plan](docs/fitting_plans/v0.12.1_plan.md)'s next lists gain, for 0.12.2, a prior predictive check for hb and PyMC-Marketing (a note only), keyed fingerprints per week, `graded_at` in grades.json and yearly seasonality terms for Meridian; and for 0.13, rolling holdouts labelled by how much spend changed, recovery on the user's own data, "what changed since the last fit" and reports in French. [The 0.12.1 release notes](docs/release/v0.12.1.md) are now the ones published with 0.12.1.post1.
 
 ### Fixed
 
@@ -172,7 +185,9 @@ have the details. All data in the repo is synthetic.
     correct it.
   - **Now:** a config that asks for calibration stops and says why; any
     other is fitted without it, with a note for each test left out. Fits
-    and exports without calibration work as before.
+    and exports without calibration work as before. Calibrating these
+    models on tests measured in revenue is planned for a later release
+    ([issue 104](https://github.com/dataloton/rapid-mmm/issues/104)).
 - **With one engine, the advice is a second engine, not a test.** When only
   one engine stands behind a grade (one model, or several fits of one), a
   test can't raise it, but the step read "Fit a second engine on the same
@@ -188,13 +203,19 @@ have the details. All data in the repo is synthetic.
 - **The report's experiments register** no longer says a test "raises no
   grade" when it contradicts or confirms another model, and says why a test
   that can't count isn't used, for every model or only for some.
-
-- **`target_accept` in a Meridian fit config is passed in a form
-  Meridian's JAX backend can take.** The fit stopped with "Non-hashable
-  static arguments are not supported": Meridian 2.2.2 compiles its sampler
-  with that setting as a static argument, and a plain dictionary can't be
-  one. Checked with a stand-in for the sampler; no real fit has used it
-  yet.
+- **`target_accept` in a Meridian fit config works** (`--target-accept` in
+  the business F example). Earlier versions ignored it without saying so.
+  My first version of it stopped the fit on Meridian's JAX backend with
+  "Non-hashable static arguments are not supported"; that is fixed too.
+  Checked on a real business F fit (Meridian 2.2.2, at 0.95): no error and
+  0 divergences, but R-hat was 1.013. So 0.95 is not a cure for a REVIEW
+  fit.
+- **Two regressions from this release's own work,** never in a published
+  version. A region with no revenue in the weeks a test is sized on, such
+  as one that closed or opened recently, stopped the report; it is now left
+  out of the test and named. And the budget headline said "test before
+  moving" in a report that recommends no test; it now says "evidence
+  first".
 - **The slide on whether the engines agree on the budget says what they
   agree on:** "The engines agree on which way to move four channels'
   budget", not "agree on four channels", which read as agreement on their
@@ -271,6 +292,18 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **[Requirements](docs/requirements.md): what Rapid MMM needs,** engine by
+  engine and system by system: processor, memory, disk, fit times, Python,
+  R, and what works offline. Measured where it could be, and marked
+  "untested" where it wasn't. The README has the short version.
+- **`rapid-mmm doctor` ends with the engines in short:** "Ready: …", "Not
+  installed: …" with the reason and the fix for each, and a warning when
+  fewer than two are ready. An engine that `rapid-mmm setup` put in its own
+  environment in the current folder counts.
+- **"One model: agreement not checked"** at the foot of every report and
+  PowerPoint slide, at the top of the dashboard and beside its grades, and
+  in `grades_summary.md`, when the grades rest on one engine. In English
+  and French (the French is a draft that needs a native speaker).
 - **`rapid-mmm connect antigravity`** adds the server to the config that
   Antigravity's app, IDE and `agy` command share (`--project`:
   `.agents/mcp_config.json` in this folder), and `rapid-mmm doctor` says
@@ -315,8 +348,9 @@ have the details. All data in the repo is synthetic.
   asks first (`--yes`, `--print-only`). Every run leaves a log and a short
   summary, and one that fails leaves the models, grades, report and
   dashboard as they were
-  ([commands.md](docs/commands.md#schedule)). I haven't run it from a live
-  scheduler yet.
+  ([commands.md](docs/commands.md#schedule)). Checked with a real Windows
+  Task Scheduler run: it refitted once, then skipped the refit when the
+  data hadn't changed. Not yet run under cron on macOS or Linux.
 - **`rapid-mmm setup <engine>`** installs Meridian, PyMC-Marketing, Robyn's
   Python side or hb in its own environment (`.venv-<engine>` in the current
   folder, or `--env PATH`) and checks that it imports. It shows the
@@ -345,24 +379,29 @@ have the details. All data in the repo is synthetic.
   answer have `graded_at` (UTC), and the summary shows it. No grade
   depends on it, and older files get no date.
 
-### Changed
+### Known issues
 
-- **The default sample, business F, has a third model: Google Meridian,**
-  fitted on the same weekly data. It is "Usable with caution" (12 of 4,000
-  draws diverged). It puts search's return above the other two models'
-  ranges, so search is now graded C in every model, with a geo test as its
-  next step and a 5% buying limit (it was B and 15%). TV, online video and
-  social stay B; their first step is now a longer Meridian fit. The data is
-  simulated: Meridian's ranges for search and TV sit above the true
-  returns ([business F](docs/datasets/business_f.md#meridian-2026-12-23)).
-- **Clearer descriptions for four tools:** `list_channels`, `get_channel_contribution`, `get_experiment` and `recommend_next_measurement` say what they return, when to use them rather than a neighbouring tool, and their main fields; `list_channels`' output schema describes its list of names instead of a bare "result" (the answers are unchanged). [The response pages](docs/tool_responses.md) now also show a test with a result, and correct four meanings: a contribution's outcome leaves synergy out, a test's spend is weekly, and the ranking's disagreement and uncertainty are a gap between models and a standard deviation.
-- **Meridian 2.3 is supported:** the `meridian` extra now allows
-  `google-meridian` below 2.4 (it was capped below 2.3). One saved fit of
-  business F, exported with 2.2.2 and with 2.3.0, gives the same figures
-  and the same health checks. A new install gets 2.3; the committed
-  Meridian fits stay as they are.
-- **Tests don't depend on the order they run in:** the server's cached models are emptied around every test, `scripts/` is on the path for all of them, and a test that starts the server has time limits and shows the server's own error text when it fails. No product code changed.
-- **Plans and notes:** [the 0.12.1 plan](docs/fitting_plans/v0.12.1_plan.md)'s next lists gain, for 0.12.2, a prior predictive check for hb and PyMC-Marketing (a note only), keyed fingerprints per week, `graded_at` in grades.json and yearly seasonality terms for Meridian; and for 0.13, rolling holdouts labelled by how much spend changed, recovery on the user's own data, "what changed since the last fit" and reports in French. [The 0.12.1 release notes](docs/release/v0.12.1.md) are now the ones published with 0.12.1.post1.
+- **The French report and dashboard are machine drafts.** No native speaker
+  has reviewed them, and every page's footer says so.
+- **English reports still say "dollar" in words** ("the next dollar")
+  whatever the currency
+  ([issue 98](https://github.com/dataloton/rapid-mmm/issues/98)), and an
+  amount that rounds up to the next unit is written in full: 999,500 reads
+  "999500", not "1.00M"
+  ([issue 87](https://github.com/dataloton/rapid-mmm/issues/87)).
+- **On the report's slides,** region cards overlap from about 12 regions up
+  ([issue 85](https://github.com/dataloton/rapid-mmm/issues/85)), and
+  business F's slide 10 has a "So what" heading with nothing under it
+  ([issue 84](https://github.com/dataloton/rapid-mmm/issues/84)).
+- **A region with only a few weeks of revenue** inflates a test's false
+  alarms, and the slide doesn't name it
+  ([issue 102](https://github.com/dataloton/rapid-mmm/issues/102)).
+- **Robyn's final model is picked using its test weeks**
+  ([issue 88](https://github.com/dataloton/rapid-mmm/issues/88)).
+- **Not yet run for real:** `rapid-mmm schedule` under cron on macOS or
+  Linux, and `rapid-mmm connect antigravity` in the app.
+- The rest are in the
+  [issue list](https://github.com/dataloton/rapid-mmm/issues?q=is%3Aissue%20state%3Aopen%20label%3Abug).
 
 ## [0.12.1.post1] - 2026-12-22
 
@@ -2350,7 +2389,7 @@ v0.9; the rest of the loop is in "Moved to v0.10" below.
 
 ### Added
 
-- **Release checklist** (`docs/RELEASING.md`, linked from CLAUDE.md): the
+- **Release checklist** (`docs/RELEASING.md`): the
   full suite and the marker suites, CHANGELOG and version, a scan for
   client data and files over 50 MB, docs figures checked against the
   generated outputs. The user tags the release.

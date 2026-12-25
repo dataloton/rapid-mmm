@@ -12,10 +12,10 @@
 
 # Build stage: install rapid-mmm with the report extra and write the pages.
 FROM python:3.12-slim-bookworm AS build
-ARG VERSION=0.12.1.post1
+ARG VERSION=0.12.2
 RUN pip install --no-cache-dir "rapid-mmm[report]==${VERSION}"
 RUN set -e; \
-    RUN_FILE="$(python -c 'import pathlib, rapid_mmm; print(pathlib.Path(rapid_mmm.__file__).parent / "sample_data" / "business_f" / "report_2026-12-19.json")')"; \
+    RUN_FILE="$(python -c 'import pathlib, rapid_mmm; print(pathlib.Path(rapid_mmm.__file__).parent / "sample_data" / "business_f" / "report_2026-12-23.json")')"; \
     rapid-mmm report "$RUN_FILE" --out /site/report --formats html,pdf; \
     rapid-mmm dashboard --run "$RUN_FILE" --out /site \
       --title "Rapid MMM demo: business F (synthetic data)" \

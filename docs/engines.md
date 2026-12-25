@@ -306,9 +306,11 @@ the shape. Column mappings are passed straight to Meridian's
 `CsvDataLoader`, `model_spec` to `ModelSpec` and `sampling` to the prior and
 posterior samplers. If a fit has divergences, raise `sampling`'s
 `target_accept` (Meridian's own default is 0.85; try 0.95) and `n_adapt`
-(500; try 1,000). The fit gets slower. Up to 0.12.1.post1 `target_accept`
-stopped the fit on Meridian's JAX backend; the fix is checked with a stand-in
-for the sampler, not yet by a real fit.
+(500; try 1,000). The fit gets slower. `target_accept` is read from 0.12.2;
+earlier versions ignored it without saying so. A real business F fit on
+Meridian 2.2.2 with 0.95 had no divergences, but its R-hat was 1.013, so it
+stayed at REVIEW: the setting helps with divergences and isn't a cure for a
+REVIEW fit.
 
 Meridian has no seasonal term of its own: its knots carry the season, and after
 the last knot the baseline is flat. `"seasonal_controls": 2` adds 2 yearly sine

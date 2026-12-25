@@ -23,10 +23,8 @@ private email (GH007), and commits made with a non-GitHub email (such as
 `noreply@example.com`) don't count on the contribution graph: commits use
 the account's noreply address
 `365360299+dataloton@users.noreply.github.com`. Claude appeared in
-GitHub's Contributors through `Co-Authored-By` trailers; they are off via
-`"attribution": {"commit": "", "pr": ""}` in my
-`~/.claude/settings.json`, and commits carry no "Generated with Claude
-Code" lines either. After rewriting history, GitHub's contributor list is
+GitHub's Contributors through `Co-Authored-By` trailers; commits no longer
+carry those or any other attribution lines. After rewriting history, GitHub's contributor list is
 cached and can take hours to update; a new push usually triggers the
 recount.
 
@@ -188,15 +186,6 @@ local page, and post it `{"type": "render:cmd", "identity": <hash>,
 "width": 839}}}`. It renders once per load, so reload it for each
 diagram.
 
-## Claude Code hooks need a new session
-
-*2026-12-06, v0.8.* Claude Code watches only the settings folders that
-existed when a session started, so a hook added in a new
-`.claude/settings.json` works from the next session on. Hook input and
-output fields were read from the installed version (2.1.335): a Stop
-hook gets `stop_hook_active` and `last_assistant_message`, and blocks
-with `{"decision": "block", "reason": ...}`.
-
 ## CausalPy needs its own environment
 
 *2026-12-08, v0.9.* CausalPy 0.9.0, the latest, requires `pymc<6`,
@@ -282,8 +271,8 @@ not a speed comparison: NumPyro's chains may have run sequentially.
 
 ## Edit code with the Edit tool, not scripted replacements
 
-*2026-12-08, v0.9.* I made code edits through Claude Code, which ran a
-Python script (through Bash) that replaced strings in source files. An escape in the
+*2026-12-08, v0.9.* I made code edits with a Python script (through Bash)
+that replaced strings in source files. An escape in the
 replacement text, such as `\\n` meant to arrive as the two characters `\n`,
 reached the file as a real newline, leaving an unterminated string literal.
 It happened three times in one session: in `export_common.py` twice and in
@@ -306,7 +295,7 @@ joined pattern; prefer one edit per occurrence for line-final text.
 
 *2026-12-09, v0.9.* There was no release checklist anywhere (README,
 CHANGELOG, docs, .github), so release steps were reconstructed each time.
-`docs/RELEASING.md` (linked from CLAUDE.md) lists them:
+`docs/RELEASING.md` lists them:
 - the full suite, plus the opt-in marker suites in their own environments
   (Meridian off this laptop);
 - the CHANGELOG, and the version in both `pyproject.toml` and
@@ -1653,3 +1642,25 @@ conflicts`, and the message for a clashing extra gives a separate
 environment: `rapid-mmm setup meridian`, or the commands for CausalPy,
 which setup doesn't make. When a default changes, run every message that
 builds an install command from it.
+
+## Untracking a file deletes it in every other checkout
+
+*2026-12-25 · v0.12.2.* `git rm --cached` takes a file out of the index
+and leaves it on disk, but only in the checkout where it runs. The commit
+records a deletion, so a checkout that still tracks the file removes its
+copy when it merges, pulls or switches to that commit. An entry in
+`.gitignore` or `.git/info/exclude` doesn't stop that: both apply only to
+files git doesn't track. Copy the files somewhere first, or get them back
+afterwards with `git show <commit before>:<path>`. A new worktree doesn't
+get them at all.
+
+## Read the published code before saying what it did
+
+*2026-12-25 · v0.12.2.* `docs/engines.md` and the business F notebook's
+README said `target_accept` stopped a Meridian fit "up to 0.12.1.post1".
+`git show v0.12.1.post1:src/rapid_mmm/meridian_export.py` shows that
+version never read the setting, so a config that had it was fitted at
+Meridian's default with no message. The error came in, and was fixed,
+between two releases. The two regressions fixed last (issues 94 and 95)
+are the same kind: they belong in the notes as faults of this release's
+own work, not as faults of a published version.

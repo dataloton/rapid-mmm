@@ -1,6 +1,6 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Questions and ideas
+  - name: Ask a question
     url: https://github.com/dataloton/rapid-mmm/discussions
     about: Ask how to use Rapid MMM, or talk through an idea before opening an issue.
   - name: Report a security problem

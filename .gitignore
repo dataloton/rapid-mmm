@@ -113,8 +113,6 @@ data/*/prior_sensitivity/models.json
 # grade_models' default output folder, at any depth (the committed grades are written by
 # scripts/grade_businesses.py, not into this folder)
 grades_output/
-# a local preview-server config, made when a page is viewed from this checkout
-.claude/launch.json
 # an export's copies of the files it couldn't replace (a file open in Excel,
 # say): kept beside each as <name>.before until the next export puts them back
 *.before

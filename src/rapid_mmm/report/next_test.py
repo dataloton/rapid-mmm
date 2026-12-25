@@ -5,16 +5,17 @@ change come first, then the larger share of spend; and only a design that
 reaches the design tool's own targets (``design.TARGET_ASSURANCE`` and
 ``design.MAX_FPR``) on regions its balance check passes (``design.SMD_POOR``;
 added 2026-12-24) is recommended. When the channel that matters most has
-no such design, the report says so and what would help.
+no such design, the report says so and what would help. A region with no
+revenue to match it on (``no_revenue``) is left out of every design.
 """
 
 from __future__ import annotations
 
 import itertools
 import random
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
-from .. import grades
+from .. import grades, placebo
 from ..design import (
     DEFAULT_PRE_WEEKS,
     FPR_RESOLUTION_WINDOWS,
@@ -118,6 +119,8 @@ class Choice:
     why_unchecked: str = ""
     few: tuple = ()                  # (gaps, limit, what to try) when too few regions is the limit
     fewer: bool = False              # the help is about a test on fewer regions than ``short``'s
+    no_revenue: tuple = ((), ())     # regions no design uses (``no_revenue``): recent, earlier
+    earlier_share: float = 0.0       # the second kind's share of the last 26 weeks' revenue
 
 
 def article(n: int) -> str:
@@ -175,6 +178,22 @@ def panel(inp, channels) -> tuple[GeoPanel | None, str]:
     p.spend = {ch: {g: [sum(p.spend[k][g][w] for k, v in cols.items() if v == ch) for w in range(p.n_weeks)]
                     for g in p.geos} for ch in channels}
     return p, ""
+
+
+def no_revenue(data: GeoPanel) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """The regions the design tool can't use: (those with no revenue in the
+    last 26 weeks, those with none before a past window that checks the
+    test). It divides each region's revenue by its own average over the 26
+    weeks before the test, and before each past window: fewer weeks for a
+    window near the start of a short history."""
+    n = data.n_weeks
+
+    def none_before(g, week):
+        return sum(data.outcome[g][max(0, week - DEFAULT_PRE_WEEKS):week]) <= 0
+    recent = tuple(g for g in sorted(data.geos) if none_before(g, n))
+    past = placebo.candidate_starts(n, min(WEEKS))       # the longer tests' windows start among these
+    return recent, tuple(g for g in sorted(data.geos)
+                         if g not in recent and any(none_before(g, w) for w in past))
 
 
 def calendar(data: GeoPanel, channel: str, weeks: int) -> list[bool] | None:
@@ -314,14 +333,14 @@ def _closest(tried: list[Design]) -> Design | None:
     return max(within or tried, key=lambda d: d.assurance, default=None)
 
 
-def _without(models, data: GeoPanel, tests, channel: str, m: Match, label) -> list[str]:
-    """What a test that leaves regions out can tell, and what it can't
-    cover. Its chance and false alarms are worked out on the remaining
+def _without(models, data: GeoPanel, tests, channel: str, m: Match, label, regions: list[str]) -> list[str]:
+    """What a test that leaves some of ``regions`` out can tell, and what it
+    can't cover. Its chance and false alarms are worked out on the remaining
     regions; a split chosen by hand has none until it is sized, since the
     design tool picks its own."""
     out, d = [], None
     if m.what == "leave":
-        rest = [g for g in data.geos if g not in m.left_out]
+        rest = [g for g in regions if g not in m.left_out]
         tried = [d for kind in KINDS for w in WEEKS if (d := run(models, data, tests, channel, kind, w, geos=rest))]
         d = next((d for d in tried if d.meets), None) or _closest(tried)
         out.append(t("test.without.unchecked", n=len(rest)) if d is None else
@@ -398,6 +417,18 @@ def choose(f) -> Choice:
     data, why = panel(f.inp, f.channels)
     if data is None:
         return Choice(top=channels[0], channel=channels[0], checked=False, why_unchecked=why)
+    gone = no_revenue(data)
+    now = {g: sum(data.outcome[g][-DEFAULT_PRE_WEEKS:]) for g in data.geos} if gone[1] else {}
+    share = sum(now[g] for g in gone[1]) / sum(now.values()) if gone[1] else 0.0
+    regions = [g for g in data.geos if g not in gone[0] + gone[1]]
+    if len(regions) < MIN_REGIONS:       # no test can run, so none is named
+        return Choice(top=channels[0], short={channels[0]: None}, no_revenue=gone, earlier_share=share,
+                      help=[t("ans.stop", text=capped(t("test.why.few_regions", n=MIN_REGIONS)))])
+    # What the regions left out still spend counts in the total the models'
+    # effect is shared from, so ``data`` keeps them; only the matching doesn't.
+    # (A closed region that stopped spending adds nothing to it, so the
+    # treated regions' share, and the chance, come out a little high.)
+    geos, kept = (regions, replace(data, geos=regions)) if any(gone) else (None, data)
     models = {k: m.results for k, m in f.inp.models.items()}
     tests = f.inp.experiments
     short, alarmed, closest, helps, few, fewer = {}, set(), None, [], (), False
@@ -405,9 +436,10 @@ def choose(f) -> Choice:
         tried = []
         for kind in KINDS:
             for w in WEEKS:
-                d = run(models, data, tests, c, kind, w)
+                d = run(models, data, tests, c, kind, w, geos=geos)
                 if d and d.meets:
-                    return Choice(channels[0], c, d, closest, helps, short, alarmed)
+                    return Choice(channels[0], c, d, closest, helps, short, alarmed, no_revenue=gone,
+                                  earlier_share=share)
                 if d:
                     tried.append(d)
         short[c] = _closest(tried)
@@ -415,13 +447,15 @@ def choose(f) -> Choice:
             alarmed.add(c)
         if c == channels[0] and short[c]:
             closest = short[c]
-            m = None if closest.matched else matching_help(data)
+            m = None if closest.matched else matching_help(kept)
             if m:
-                helps, few = _match_help(closest, m, data, f.inp.region_label)
+                helps, few = _match_help(closest, m, kept, f.inp.region_label)
             if m and m.left_out:     # another set of regions: no figure from all of them carries over
-                helps += _without(models, data, tests, c, m, f.inp.region_label)
+                helps += _without(models, data, tests, c, m, f.inp.region_label, regions)
                 fewer = True
             elif not closest.reads:  # its chance needs help too
-                bigger = [d for w in WEEKS if (d := run(models, data, tests, c, closest.kind, w, MORE_REGIONS))]
+                bigger = [d for w in WEEKS
+                          if (d := run(models, data, tests, c, closest.kind, w, MORE_REGIONS, geos=geos))]
                 helps += _help(closest, tried, bigger)
-    return Choice(top=channels[0], closest=closest, help=helps, short=short, alarmed=alarmed, few=few, fewer=fewer)
+    return Choice(top=channels[0], closest=closest, help=helps, short=short, alarmed=alarmed, few=few, fewer=fewer,
+                  no_revenue=gone, earlier_share=share)

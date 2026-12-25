@@ -82,7 +82,9 @@ have the details. All data in the repo is synthetic.
   The scenario slides then flag weak moves "evidence first", not "test
   first". Business E, with four regions, is the sample this changes. Where
   no model gives a range for a test's effect, the report says its chance
-  figure can't be trusted, and why.
+  figure can't be trusted, and why. A region that can't be matched because it
+  has no revenue in the weeks that count, such as one that closed or opened
+  recently, is left out of the test, and the slide says which and why.
 - **"A test is the only way to raise its grade" is written only when it is
   true.** When a refit comes first, the slide says so.
 - **`optimize_budget` and `compare_models` say "One model: agreement not

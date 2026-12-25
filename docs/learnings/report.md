@@ -873,3 +873,28 @@ percent (72.4 to 93.7), and it isn't availability but distribution.
 - **A known fault kept "as it was" stays a fault.** English wrote "\$1" for
   every currency, and two tests held it. They now expect the run's symbol.
   The word "dollar" is still in 18 English sentences.
+
+## A tool's refusal mustn't stop the report
+
+Once the report sized its own tests, one closed region stopped it: the
+design tool refuses a region with no revenue in the 26 weeks before the
+test, and tells the reader to use its `geos` argument, which the report
+command doesn't have (issue 94).
+
+- **Leave out what the tool would refuse, and say so.** The report drops
+  the region from every design, works out the figures on the others and
+  names the region and the reason on the slide.
+- **Look for the same zero elsewhere.** The tool checks a test on past
+  windows, each with its own 26 weeks before it. A region that opened
+  recently has windows with no revenue before them, and that was a bare
+  division by zero.
+- **Ask the tool which weeks it reads.** My first rule was 26 weeks in a
+  row without revenue, anywhere. The review showed it wrong both ways: on a
+  history under 86 weeks the first windows have fewer than 26 weeks before
+  them, so the report still stopped, and a region that opened before the
+  first window was left out for nothing. The rule now takes the tool's own
+  windows, and a test compares it with the tool on 19 cases.
+- **Keep what the region still spends in the national total.** The models'
+  effect is national, and the treated regions get their share of it.
+- **No sample business has such a region**, so the tests zero one in
+  business F's data and build the whole report, in both languages.

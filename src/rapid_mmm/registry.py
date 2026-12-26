@@ -52,6 +52,7 @@ import shutil
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from . import regions
 from .errors import InternalError, UserFacingError, UserKeyError, UserValueError
 from .textfiles import write_text
 
@@ -794,7 +795,8 @@ def matching(records: list[dict], channels: list[str], period: tuple[str, str] |
             continue
         all_geos = {g for grp in r["geos"].values() for g in grp}
         if geos is not None and not all_geos <= set(geos):
-            notes.append(f"{tag} uses geos the model doesn't have; not used.")
+            names = regions.unknown_words(sorted(all_geos - set(geos)), geos)
+            notes.append(f"{tag} uses geos the model doesn't have: {names}; not used.")
             continue
         if r.get("exclude_from_calibration"):
             notes.append(f"{tag} is excluded from calibration: {r['exclude_from_calibration']}")

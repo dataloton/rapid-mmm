@@ -32,8 +32,36 @@ have the details. All data in the repo is synthetic.
   R², since the plain one often passes the limit by chance on one series.
   With too few weeks for the number of channels, the check says it couldn't
   tell. Results for two or more regions are unchanged.
+- **A row with an empty region is refused, with its row number.** It used to
+  be left out, or to stop a command with an internal error.
+- **A region code keeps its spelling:** `01` stays `01`, where the data
+  check and the PyMC-Marketing and Meridian fits read it as `1`.
+- **A config that names a region the file doesn't have stops the fit,** in
+  every engine, with a hint when only the spelling differs (`"1" (the file
+  spells it "01")`). It covers `exclude_geo_weeks`, `event_geo_weeks`, and
+  the regions in `calibration`, `roas_calibration`, `synergy_calibration`
+  and `experiment_calibration`. Some of these used to be ignored, such as a
+  lift test's `geo` in a PyMC-Marketing fit on national data. (Robyn still
+  accepts that one, with its note.) A run file's `region_labels` stop the
+  report and the dashboard the same way.
+- **A PyMC-Marketing or Meridian fit stops before sampling** if its regions
+  aren't the file's, and its export lists them. So does a re-export given
+  `--config`; without it, a note says the regions weren't checked.
+- **An experiment readout names a test or control region that isn't in the
+  data,** and stops. A missing control used to be left out quietly.
 
 ### Fixed
+
+- **A region coded `NA` is a region**
+  ([issue 109](https://github.com/dataloton/rapid-mmm/issues/109)). `NA`,
+  `N/A`, `null` and `None` were read as empty cells. In a PyMC-Marketing fit
+  that region's rows could replace another region's, or be left out, so
+  totals and returns were wrong with nothing saying so. **If you fitted
+  PyMC-Marketing or Meridian on data with such a region, refit it with
+  0.12.3.** An older export whose record of regional spend names that region
+  now loads as failed, and the tools, the dashboard, the grades and the
+  client report say why. One without that record can't be recognised, so
+  refit it too. hb and Robyn were not affected.
 
 - **`rapid-mmm init` named a next step that refused the file:** the data
   check, on national data or without its extra installed.

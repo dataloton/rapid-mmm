@@ -13,6 +13,7 @@ import math
 from statistics import median
 
 from .. import grades as grading_words
+from .. import regions
 from ..grades import also_limited_by
 from ..i18n import capped, formats, has, join, sentence, seq, t
 from ..known_text import known
@@ -1610,6 +1611,8 @@ def health(f: Facts) -> Slide:
                  data={"columns": cols, "rows": rows},
                  footnotes=[seq(t("a17.footnote", **{"pass": fmt.index(PASS_R_HAT, 2)},
                                   review=fmt.index(REVIEW_R_HAT, 2)), t("a17.robyn") if robyn_shown else "")]
+                 + ([t("a17.regions")] if any(regions.failed(lo["health"]) for lo in inp.left_out_health.values())
+                    else [])
                  + f.robyn_note() + f.point_only_note())
 
 

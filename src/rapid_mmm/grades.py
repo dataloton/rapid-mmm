@@ -825,7 +825,7 @@ FIXES_WITHOUT_ROUTE = frozenset({
     "Check the model's convergence before relying on it.", "Review the model's baseline and controls, then refit.",
     "Refit with the last weeks held out (a backtest).", "Refit with longer sampling.",
     "Refit with more tuning, or a tighter prior on the channels that swap.",
-    "Refit with more tuning before using this model.",
+    "Refit with more tuning before using this model.", "Refit the model with version 0.12.3 or later.",
     "Re-export the model with its prior draws, so the narrowing can be measured.",
     "Bring it back once the reason no longer holds.", "Analyse the test when it ends.",
 })

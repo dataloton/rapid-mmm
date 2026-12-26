@@ -41,6 +41,7 @@ from functools import lru_cache, partial
 from pathlib import Path
 from typing import Mapping
 
+from . import regions
 from .errors import InternalError, UserFileNotFoundError, UserKeyError, UserValueError
 from .health_rules import STANDARD as CONVERGENCE_STANDARD
 from .health_rules import sampler_checks
@@ -447,6 +448,9 @@ class MMMResults:
     data_preprocessing: object | None = field(default=None, compare=False)
     # Geo-level sub-models, keyed by geo (see for_geo).
     geos: dict = field(default_factory=dict, compare=False)
+    # The regions in the data the model was fitted on, from the record of
+    # regional spend; also there when the model has national results only.
+    data_regions: tuple = field(default=(), compare=False)
     # Creative effectiveness rows (creative_summary.csv) and attribute effects.
     creatives: tuple = ()
     creative_attributes: tuple = ()
@@ -497,7 +501,7 @@ class MMMResults:
             spend_range=info.get("spend_range") or {},
             period_weeks=info.get("period_weeks"),
             carryover=info.get("carryover") or {},
-            health=info.get("health") or {},
+            health=regions.with_check(info),
             calibration_recorded="calibration" in info,
             calibration_kind=(info.get("calibration") or {}).get("kind", "roi_prior"),
             calibration_experiments=info.get("calibration_experiments") or {},
@@ -524,7 +528,7 @@ class MMMResults:
                               info.get("baseline_outcome"),
                               (info.get("calibration") or {}).get("channels", {}))
         return replace(
-            national, geos=geos,
+            national, geos=geos, data_regions=tuple(geo_ranges),
             holdout_predictions=tuple(
                 {"date": r["date"], "actual": float(r["actual"]),
                  "predicted": float(r["predicted"]),

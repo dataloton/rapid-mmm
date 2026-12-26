@@ -26,15 +26,22 @@ class Built(Exception):
 
 @pytest.fixture
 def loader(monkeypatch):
-    """Meridian's CSV loader, standing in: it reads the file when made, as Meridian's does."""
+    """Meridian's table loader, standing in, and the file its table was read from."""
     seen = {}
+    read = mx.regions.read_frame
 
-    def csv_loader(csv_path, coord_to_columns, kpi_type, **mappings):
+    def read_frame(csv_path, column, **kwargs):
         with open(csv_path, encoding="utf-8", newline="") as fh:
             rows = list(csv.DictReader(fh))
-        seen.update(path=Path(csv_path), rows=rows, coords=coord_to_columns)
+        seen.update(path=Path(csv_path), rows=rows, df=read(csv_path, column, **kwargs))
+        return seen["df"]
+
+    def frame_loader(df, coord_to_columns, kpi_type, **mappings):
+        assert df is seen["df"] and len(df) == len(seen["rows"]) and list(df) == list(seen["rows"][0])
+        seen.update(coords=coord_to_columns)
         return types.SimpleNamespace(load=lambda: (_ for _ in ()).throw(Built()))
-    load = types.SimpleNamespace(CsvDataLoader=csv_loader, CoordToColumns=lambda **k: k)
+    monkeypatch.setattr(mx.regions, "read_frame", read_frame)
+    load = types.SimpleNamespace(DataFrameDataLoader=frame_loader, CoordToColumns=lambda **k: k)
     for name, module in {"meridian": {}, "meridian.data": {"load": load},
                          "meridian.model": {"model": None, "spec": None}}.items():
         monkeypatch.setitem(sys.modules, name, types.SimpleNamespace(**module))

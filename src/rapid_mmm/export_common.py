@@ -13,6 +13,7 @@ import os
 import time
 from pathlib import Path
 
+from . import regions
 from .errors import InternalError, UserValueError
 from .number_columns import is_number
 from .textfiles import open_text, write_text
@@ -245,8 +246,7 @@ def spend_range_fields(config: dict, base_dir: str | Path | None = None) -> dict
         csv_path = Path(base_dir) / csv_path
     holdout = parse_holdout(config.get("holdout"))
     exclude = holdout["dates"] if holdout and "dates" in holdout else []
-    geo_col = config.get("geo_column") or (config.get("coord_to_columns") or {}).get("geo")
-    rng = spend_range(csv_path, date_col, columns, geo_col, exclude)
+    rng = spend_range(csv_path, date_col, columns, regions.column(config), exclude)
     fields = {"spend_range": rng["national"]}
     if rng.get("geo"):
         fields["spend_range_geo"] = rng["geo"]

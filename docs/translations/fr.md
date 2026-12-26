@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1834 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -462,6 +462,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are re
 | draft | `none.subtitle` | `` No model passes the health standard, so this report shows no returns. `` | `` Aucun modèle n'atteint la norme de fiabilité : ce rapport ne montre donc aucun rendement. `` |
 | draft | `none.fails` | `` Fails the shared health standard: its numbers are left out of this report. `` | `` N'atteint pas la norme de fiabilité commune : ses chiffres sont exclus de ce rapport. `` |
 | draft | `none.refit` | `` Refit with more sampling, or a simpler model, then check its health again. `` | `` Réajuster avec plus d'échantillonnage, ou un modèle plus simple, puis revérifier sa fiabilité. `` |
+| draft | `none.refit_regions` | `` A region in its data is missing from the model: refit it with version 0.12.3 or later, then check its health again. `` | `` Il manque au modèle une région présente dans ses données : le réajuster avec la version 0.12.3 ou une version ultérieure, puis revérifier sa fiabilité. `` |
 | draft | `none.notice` | `` No model passes the health standard ({n, spell} checked), so this report shows no returns yet. `` | `` Aucun modèle n'atteint la norme de fiabilité (nombre vérifié : {n, spell}) : ce rapport ne montre donc encore aucun rendement. `` |
 | draft | `none.footnote` | `` A model that fails health is never shown as a number. `` | `` Un modèle qui échoue aux contrôles de fiabilité n'est jamais présenté sous forme de chiffre. `` |
 | draft | `draw.prepared_for` | `` prepared for ``<br>before the client's name on the cover | `` préparé pour `` |
@@ -501,6 +502,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are re
 | draft | `ans.short.not_settled` | `` an estimate hasn't fully settled `` | `` une estimation n'est pas entièrement stabilisée `` |
 | draft | `ans.short.two_answers` | `` the fit gave two different answers `` | `` l'ajustement a donné deux réponses différentes `` |
 | draft | `ans.short.fit_failed` | `` the fit didn't settle `` | `` l'ajustement ne s'est pas stabilisé `` |
+| draft | `ans.short.region_missing` | `` a region is missing from the model `` | `` il manque une région au modèle `` |
 | draft | `ans.short.poor_forecast` | `` it forecast unseen weeks poorly `` | `` les semaines non vues ont été mal prédites `` |
 | draft | `ans.short.no_range` | `` one model gives no range `` | `` un modèle ne donne pas d'intervalle `` |
 | draft | `ans.short.health_failed` | `` a model failed its checks `` | `` un modèle n'a pas passé ses contrôles `` |
@@ -552,6 +554,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are re
 | draft | `ans.found.not_settled` | `` a model's estimate hasn't fully settled `` | `` l'estimation d'un modèle n'est pas entièrement stabilisée `` |
 | draft | `ans.found.two_answers` | `` the model's fit split between two different answers `` | `` l'ajustement du modèle s'est partagé entre deux réponses différentes `` |
 | draft | `ans.found.fit_failed` | `` the model's estimate didn't settle `` | `` l'estimation du modèle ne s'est pas stabilisée `` |
+| draft | `ans.found.region_missing` | `` the model is missing a region that is in the data `` | `` il manque au modèle une région présente dans les données `` |
 | draft | `ans.found.poor_forecast` | `` it didn't forecast weeks the model hadn't seen well `` | `` les semaines que le modèle n'avait pas vues ont été mal prédites `` |
 | draft | `ans.found.robyn` | `` Robyn reports a spread across candidate models rather than a 90% range, so its figures can only show direction `` | `` Robyn indique un écart entre modèles candidats et non un intervalle à 90 % : ses chiffres ne peuvent donc montrer qu'une direction `` |
 | draft | `ans.found.health_failed` | `` the model failed its health checks `` | `` le modèle n'a pas passé ses contrôles de fiabilité `` |
@@ -778,6 +781,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are re
 | draft | `check.convergence_undefined_r_hat` | `` Convergence (undefined R-hat) `` | `` Convergence (R-hat indéfini) `` |
 | draft | `check.divergences` | `` Divergences `` | `` Divergences `` |
 | draft | `check.effective_sample_size` | `` Effective sample size `` | `` Taille effective d'échantillon `` |
+| draft | `check.regions` | `` Regions `` | `` Régions `` |
 | draft | `check.goodness_of_fit` | `` Goodness of fit `` | `` Qualité d'ajustement `` |
 | draft | `check.baseline` | `` Baseline `` | `` Niveau de base `` |
 | draft | `check.calibration` | `` Calibration `` | `` Calibration `` |
@@ -1139,6 +1143,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are re
 | draft | `a17.fail` | `` {n, spell} {n, plural, one {fails} other {fail}} `` | `` {n, spell} {n, plural, one {échoue} other {échouent}} `` |
 | draft | `a17.unknown` | `` {n, spell} {n, plural, one {has} other {have}} no health checks to judge `` | `` {n, spell} {n, plural, one {n'a} other {n'ont}} aucun contrôle de fiabilité à évaluer `` |
 | draft | `a17.footnote` | `` Standard: R-hat ≤ {pass} passes, ≤ {review} needs review, above fails, and undefined R-hat fails the convergence check; divergences in under 1% of the model's samples. A model that fails is never shown as a number, because a number on a page gets quoted. `` | `` Norme : R-hat ≤ {pass} accepté, ≤ {review} à revoir, au-dessus échec ; un R-hat indéfini échoue au contrôle de convergence ; divergences dans moins de 1 % des échantillons du modèle. Un modèle qui échoue n'est jamais présenté sous forme de chiffre, car un chiffre publié finit par être cité. `` |
+| draft | `a17.regions` | `` Regions: the model is missing a region that is in its data. Before version 0.12.3, a region coded NA was read as a blank cell. Its totals and returns are wrong until it is refitted with 0.12.3 or later. `` | `` Régions : il manque au modèle une région présente dans ses données. Avant la version 0.12.3, une région codée NA était lue comme une cellule vide. Ses totaux et ses rendements restent faux tant qu'il n'est pas réajusté avec la version 0.12.3 ou une version ultérieure. `` |
 | draft | `a17.robyn` | `` Robyn doesn't sample, so R-hat doesn't apply to it. `` | `` Robyn ne procède pas par échantillonnage : le R-hat ne s'applique donc pas. `` |
 | draft | `a18.kicker` | `` A18 · DATA `` | `` A18 · DONNÉES `` |
 | draft | `a18.window` | `` {name} test window `` | `` période du test {name} `` |
@@ -1571,6 +1576,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are re
 | draft | `tool.rhat_review` | `` Max R-hat is {value}{named, select, true { ({parameter})} other {}}: above {ok}, so the chains aren't fully converged; run longer chains before trusting the intervals. `` | `` Le R-hat maximal est de {value}{named, select, true { ({parameter})} other {}} : au-dessus de {ok}, les chaînes n'ont donc pas entièrement convergé ; allongez-les avant de vous fier aux intervalles. `` |
 | draft | `tool.rhat_fail` | `` Max R-hat is {value}{named, select, true { ({parameter})} other {}}: above {ok}, so the chains did not converge; the results are unreliable. `` | `` Le R-hat maximal est de {value}{named, select, true { ({parameter})} other {}} : au-dessus de {ok}, les chaînes n'ont donc pas convergé ; les résultats ne sont pas fiables. `` |
 | draft | `tool.rhat_undefined` | `` R-hat is undefined for {n} varying parameter element(s) (e.g. {parameter}): one chain, or a chain that didn't move, can't be judged. `` | `` Le R-hat est indéfini pour {n} élément(s) de paramètres variables (par ex. {parameter}) : une chaîne unique, ou une chaîne qui n'a pas bougé, ne peut pas être évaluée. `` |
+| draft | `tool.regions_wrong` | `` The model is missing a region that is in its data ({regions}). Before version 0.12.3, a region coded NA, N/A, null or None was read as a blank cell, so its rows were left out or replaced another region's. The totals and returns are wrong: refit the model with 0.12.3 or later. `` | `` Il manque au modèle une région présente dans ses données ({regions}). Avant la version 0.12.3, une région codée NA, N/A, null ou None était lue comme une cellule vide : ses lignes étaient omises ou remplaçaient celles d'une autre région. Les totaux et les rendements sont faux : réajustez le modèle avec la version 0.12.3 ou une version ultérieure. `` |
 | draft | `tool.divergences_none` | `` No divergent transitions. `` | `` Aucune transition divergente. `` |
 | draft | `tool.divergences_review` | `` {n} divergent transitions ({share} of draws): the sampler struggled in part of the posterior, so treat intervals with care. `` | `` {n} transitions divergentes ({share} des tirages) : l'échantillonneur a eu du mal dans une partie de la loi a posteriori ; lisez les intervalles avec prudence. `` |
 | draft | `tool.divergences_fail` | `` {n} divergent transitions ({share} of draws): above {limit}, so the posterior is not reliably explored. `` | `` {n} transitions divergentes ({share} des tirages) : au-dessus de {limit}, la loi a posteriori n'est donc pas explorée de façon fiable. `` |
@@ -1697,6 +1703,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are re
 | draft | `tool.found.settled` | `` the sampler settled `` | `` l'échantillonneur s'est stabilisé `` |
 | draft | `tool.found.review` | `` the sampler needs review `` | `` l'échantillonneur est à revoir `` |
 | draft | `tool.found.split` | `` the chains split (a stuck chain or competing modes) `` | `` les chaînes se séparent (une chaîne bloquée ou des modes concurrents) `` |
+| draft | `tool.found.region_missing` | `` the model is missing a region that is in its data `` | `` il manque au modèle une région présente dans ses données `` |
 | draft | `tool.found.failed` | `` the sampler failed `` | `` l'échantillonneur a échoué `` |
 | draft | `tool.found.rarely` | `` on air in under 10% of weeks `` | `` diffusion dans moins de 10 % des semaines `` |
 | draft | `tool.found.moves_with` | `` its spend moves with {names} `` | `` ses dépenses évoluent avec {names} `` |
@@ -1833,6 +1840,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1826 texts are re
 | draft | `tool.fix.precise` | `` Rerun the test for longer, in more regions or with a bigger spend change. `` | `` Relancer le test plus longtemps, dans plus de régions ou avec un changement de dépenses plus fort. `` |
 | draft | `tool.fix.calibrate` | `` Calibrate the model on this test. `` | `` Calibrer le modèle sur ce test. `` |
 | draft | `tool.fix.longer` | `` Refit with longer sampling. `` | `` Réajuster avec un échantillonnage plus long. `` |
+| draft | `tool.fix.regions` | `` Refit the model with version 0.12.3 or later. `` | `` Réajuster le modèle avec la version 0.12.3 ou une version ultérieure. `` |
 | draft | `tool.fix.tuning` | `` Refit with more tuning before using this model. `` | `` Réajuster avec plus de réglage (tuning) avant d'utiliser ce modèle. `` |
 | draft | `tool.fix.swap` | `` Refit with more tuning, or a tighter prior on the channels that swap. `` | `` Réajuster avec plus de réglage (tuning), ou un a priori plus serré sur les canaux qui s'échangent leurs effets. `` |
 | draft | `tool.fix.reexport` | `` Re-export the model with its prior draws, so the narrowing can be measured. `` | `` Réexporter le modèle avec ses tirages a priori, pour mesurer le resserrement. `` |

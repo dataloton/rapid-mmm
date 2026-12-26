@@ -34,6 +34,7 @@ from collections.abc import Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
+from . import regions
 from .calibrate import pull_for_fit, refuse_registered_rows, stamp
 from .data_changes import PROFILE, read_data, write_profile
 from .errors import UserValueError, require_extra, user_message
@@ -470,6 +471,8 @@ def extract(
             "calibration": calibration,
             "carryover": meridian_carryover(mmm, channels, keep),
     }
+    if "geo" in data.kpi.coords:            # the model's own, for regions.with_check
+        model_info["regions"] = [str(g) for g in data.kpi.coords["geo"].values]
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
     if include_prior:
         # 1,000 prior and posterior ROI draws for contraction (Phase 3 round 2, R4).
@@ -1050,12 +1053,18 @@ def build_model(config: dict):
                     "frequency_to_channel", "rf_spend_to_channel",
                     "organic_reach_to_channel", "organic_frequency_to_channel")
     with seasonal_controls(config) as (csv_path, coords):
-        data = load.CsvDataLoader(
-            csv_path=csv_path,
+        # Meridian's CsvDataLoader is pd.read_csv handed to this loader (2.2.2
+        # and 2.3.0); reading the file here keeps a region coded NA (issue 109).
+        geo_column = regions.column(config)
+        in_file = regions.in_file(config["csv_path"], geo_column)
+        regions.check_config(config, config["csv_path"], in_file, own=["national_geo"] if len(in_file) < 2 else [])
+        data = load.DataFrameDataLoader(
+            df=regions.read_frame(csv_path, geo_column, name=config["csv_path"]),
             coord_to_columns=load.CoordToColumns(**coords),
             kpi_type=config.get("kpi_type", "revenue"),
             **{k: config[k] for k in mapping_keys if k in config},
         ).load()
+    regions.check_fitted(data.geo.values, config["csv_path"], geo_column)      # before any sampling
     spec_kwargs = dict(config.get("model_spec", {}))
     ad_prior = spec_kwargs.pop("adstock_prior", None)
     if config.get("exclude_geo_weeks"):
@@ -1064,8 +1073,10 @@ def build_model(config: dict):
                 what="exclude_geo_weeks and holdout are both set in the fit config.",
                 why="both set Meridian's holdout, and it takes only one.",
                 next_step="use one: remove holdout, or remove exclude_geo_weeks.")
-        spec_kwargs["holdout"] = _mask_spec(mask_groups(config["exclude_geo_weeks"],
-                                                        [str(g) for g in data.geo.values]))
+        weeks, held = config["exclude_geo_weeks"], [str(g) for g in data.geo.values]
+        if len(held) == 1:      # Meridian renames one region national_geo; the config may use the file's name
+            weeks = [[held[0], w[1]] if isinstance(w, (list, tuple)) and len(w) == 2 else w for w in weeks]
+        spec_kwargs["holdout"] = _mask_spec(mask_groups(weeks, held))
     elif holdout:
         spec_kwargs["holdout"] = _holdout_spec(holdout)
     prior_kwargs = {}
@@ -1403,6 +1414,10 @@ def main_export(argv: list[str] | None = None) -> None:
     same_data = bool(new_fp and old_fp.get("sha256") and old_fp["sha256"] == new_fp["sha256"])
     profile = same_fit_file(args.out, args.model, PROFILE)     # before write_export clears it
     mmm = load_model(args.model)
+    if config:          # a model saved before 0.12.3 may hold other regions than its data
+        regions.check_fitted(mmm.input_data.geo.values, config["csv_path"], regions.column(config))
+    else:
+        say(regions.unchecked_note(mmm.input_data.geo.values))
     with restored_on_failure(args.out):
         _export(mmm, args)
         say(carry_forward(args.out, previous, args.model, same_data=same_data, profile=profile)[1])

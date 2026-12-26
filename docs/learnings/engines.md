@@ -846,6 +846,68 @@ never start with a mark. The lesson: after a
 rule about how a user's file is read, grep every `open(` and
 `read_text(`, not only the readers on the path that failed.
 
+## A region coded NA was read as an empty cell
+
+*2026-12-26, v0.12.3* ([issue 109](https://github.com/dataloton/rapid-mmm/issues/109)).
+pandas reads `NA`, `N/A`, `null` and `None` as empty. I expected a
+PyMC-Marketing fit to drop such a region. It can do worse: the library
+shapes the data with `to_xarray`, which gives a blank region the last
+region's place, so its rows replace that region's or are dropped,
+depending on the order of the rows.
+
+**Checked with a small real fit** (business C's data, five regions, the
+first renamed `NA`; the file's revenue is 4,514,321):
+
+| | Regions | Revenue in the model |
+|---|---|---|
+| Before the fix | 4 | 4,297,568 |
+| After the fix | 5 | 4,514,321 |
+
+Before the fix, region `g05` held `NA`'s revenue (672,524 instead of
+216,753). After it, the model is identical to one fitted with the region
+called `g01`: the same data in every cell and the same log-probability at
+four points. The fits were short and fail their health checks, so they
+prove the regions, not the returns.
+
+- **A converter isn't enough.** pandas 3 blanks `NA` even in what a
+  converter returns. `regions.read_frame` reads the region column a second
+  time, alone, as text with nothing read as empty.
+- **An export's own numbers can't show it.** They add up, for the wrong
+  regions. So the model's regions are compared with the file's before any
+  sampling, and the export lists them.
+- **An old export is failed, not repaired:** the rows went into the fit
+  wrong. It is recognised by its regional spend record, which Rapid MMM
+  read with `csv` and which names the region the model lacks. A code read
+  as a number (`1` for `01`) is the same region.
+- **Say the right cure everywhere.** The failure first reached the grades
+  as "refit with more tuning". A new reason for a failed model needs its
+  own words in every place that explains one.
+- **Robyn was safe:** its regions are added up with `csv` in Python, and
+  the file R reads has no region column.
+- **A config's regions are checked in one place** (`regions.check_config`),
+  for every engine and every field that names one, used by that engine or
+  not. Before, `exclude_geo_weeks` stopped in all three engines that read
+  it, but a lift test's `geo` gave a library message with no region in it,
+  and was ignored on national data. Keeping `01` as text makes such a
+  mismatch likelier, so the message gives the file's spelling. The other
+  way round, a config may write region 10 as a number: compare as text.
+  An engine's own name for data with one series must still be accepted
+  (`national` in hb, `national_geo` in Meridian, which renames a file's
+  only region): my first version refused both, and a review found it.
+  `rapid-mmm check` doesn't run this check yet
+  ([issue 116](https://github.com/dataloton/rapid-mmm/issues/116)).
+- **Not checked by a real fit:** Meridian, whose loader is covered by
+  stand-ins and by reading its code.
+
+**A merge without conflicts can still break.** My reader took
+`cfg["geo_column"]`; the pull request merged before it had just made that
+key optional, so a national file would have stopped with a `KeyError`. Git
+saw two separate edits and reported nothing. After a rebase, read each file
+both sides changed and rerun the other pull request's own tests: 15 of its
+tests in `tests/test_national_data.py` fail with this fault put back.
+
+Tests: `tests/test_na_region.py`.
+
 ## A re-export keeps nothing from another fit
 
 v0.12 (sweep HIGH 8, 9). Re-exporting a saved model writes over an

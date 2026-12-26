@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -358,13 +359,15 @@ def test_meridian_reexport_from_a_saved_model_keeps_fit_only_fields(tmp_path, mo
                 "calibration": {"channels": {"tv": {"roi": 1.3}}, "kind": "roi_prior"}}
     (out / "model_info.json").write_text(json.dumps(previous), encoding="utf-8")
 
+    loaded = SimpleNamespace(input_data=SimpleNamespace(geo=SimpleNamespace(values=["a"])))
+
     def fake_export(mmm, args, calibration_tests=None):
-        assert mmm == "loaded" and calibration_tests is None
+        assert mmm is loaded and calibration_tests is None
         (out / "model_info.json").write_text(json.dumps(
             {"model_name": "new", "calibration": {"channels": {}},
              "health": {"divergences": 3, "draws": 2000}}), encoding="utf-8")
 
-    monkeypatch.setattr(mx, "load_model", lambda p: "loaded")
+    monkeypatch.setattr(mx, "load_model", lambda p: loaded)
     monkeypatch.setattr(mx, "_export", fake_export)
     monkeypatch.setattr(mx, "record_run", lambda *a, **k: None)
     cfg = {"csv_path": str(csv_path), "coord_to_columns": {"time": "date", "geo": "geo"},

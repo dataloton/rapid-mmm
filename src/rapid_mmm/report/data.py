@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import i18n
+from .. import i18n, regions
 from ..errors import UserFacingError, UserValueError, require_extra
 from ..health_rules import apply_standard
 from ..i18n import DEFAULT, PSEUDO, resolve, t
@@ -421,20 +421,23 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
     if run.get("experiments"):
         for p in sorted((root / run["experiments"]).glob("*.json")):
             exps.append(rj(p))
+    config = opt("config", rj)
+    geo_column = regions.column(config) if config else None
     weekly = None
     if run.get("weekly_data"):
         import io
 
         require_extra("report", "The client report")
-        import pandas as pd  # the report extra; the server never imports this module
-        weekly = pd.read_csv(io.StringIO(rt(root / run["weekly_data"])),
-                             parse_dates=[run.get("date_column", "date")])
-    config = opt("config", rj)
+        weekly = regions.read_frame(io.StringIO(rt(root / run["weekly_data"])), geo_column,
+                                    name=run["weekly_data"], parse_dates=[run.get("date_column", "date")])
     check_same_data(run, root, models)
     if weekly is not None and config:
         check_weekly_data(run["weekly_data"], weekly, config, run.get("date_column", "date"))
     if weekly is not None:
         check_shares(run["weekly_data"], run, weekly)
+    in_weekly = set(weekly[geo_column]) if weekly is not None and geo_column in weekly.columns else set()
+    regions.check_labels(run.get("region_labels"),
+                         in_weekly | regions.of_models(m.results for m in models.values()))
     validation = None
     if run.get("driver_validation") and (root / run["driver_validation"]).exists():
         validation = rj(root / run["driver_validation"])
@@ -443,8 +446,8 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         import io
 
         require_extra("report", "The client report")
-        import pandas as pd
-        media =pd.read_csv(io.StringIO(rt(root / run["media_detail"])))
+        media = regions.read_frame(io.StringIO(rt(root / run["media_detail"])), geo_column,
+                                   allow_empty=True)      # a national buy has no region
     run = dict(run)
     run["translations"] = run_translations(run)
     if period and i18n.active() != i18n.DEFAULT:   # the default label written out by hand is still the default

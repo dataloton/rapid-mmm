@@ -216,10 +216,12 @@ def _component_reasons() -> set[tuple[str, str]]:
     base = {"convergence": {"level": None}, "identifiability": {"level": "A"},
             "agreement": {"level": None, "reason": "one healthy engine"},
             "experiment": {"level": None, "reason": "no experiment on the channel"}}
+    cases.append(({"convergence": {"level": "D"}}, dict(hf={"checks": {"Regions": "FAIL"}})))
     for comps, kw in cases:
+        hf = kw.pop("hf", {})
         args = dict(stuck=False, data_lv="A", prior={"level": "A", "contraction": 0.6}, f=f_ok, planned=False)
         args.update(kw)
-        words = grading.component_words({**base, **comps}, {}, **args)
+        words = grading.component_words({**base, **comps}, hf, **args)
         for comp, (level, text, _fix) in words.items():
             q = grades.COMPONENT_QUESTION[comp]
             out |= {(q, p) for p in text.split("; ")}
@@ -258,6 +260,7 @@ def test_the_reason_list_covers_every_knowledge_entry_and_cap():
     """The enumeration above can fail: it must hold every cap's words and every entry's title."""
     got = {p for _q, p in every_reason()}
     assert "the holdout check wasn't run: a reason" in got
+    assert "the model is missing a region that is in its data" in got
     assert "flighted channels run in high-sales weeks" in got
     # The D identifiability branch (E's CRM, D's display) is enumerated.
     assert "the data didn't narrow the starting range" in got

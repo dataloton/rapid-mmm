@@ -18,7 +18,7 @@ import pytest
 np = pytest.importorskip("numpy")
 pytest.importorskip("pandas")
 
-from rapid_mmm import priors
+from rapid_mmm import priors, regions
 
 ROOT = Path(__file__).resolve().parents[1]
 F = ROOT / "data" / "business_f"
@@ -287,6 +287,11 @@ def test_the_fit_gate_ignores_a_failing_trial():
                         "prior_predictive_trial": priors.sales_check(*_panel())})
 
 
+def _f_regions(mmm, dim=None) -> list[str]:
+    """Business F's regions, which a saved model of it holds."""
+    return regions.in_file(F / "weekly.csv", "geo")
+
+
 def _small_export(export: Path) -> None:
     from rapid_mmm.export_common import write_export
     info = json.loads((F / "hb_fit" / "model_info.json").read_text(encoding="utf-8"))
@@ -333,6 +338,7 @@ def test_a_reexport_without_config_keeps_only_the_same_fits_check(tmp_path, monk
     if record:
         (tmp_path / "m.nc.fit_identity.json").write_text(json.dumps(record), encoding="utf-8")
     monkeypatch.setattr(px, "load_model", lambda path: None)
+    monkeypatch.setattr(px, "fitted_regions", _f_regions)
     monkeypatch.setattr(px, "_export", lambda mmm, args, fit_seed=None: _small_export(Path(args.out)))
     px.main_export(["--model", str(tmp_path / "m.nc"), "--out", str(export)])
     path, said = export / "prior_check.json", capsys.readouterr().out
@@ -366,6 +372,7 @@ def test_a_reexport_that_fails_part_way_leaves_the_fits_own_check(tmp_path, monk
         if fails_in == "_export":
             broken()
     monkeypatch.setattr(px, "load_model", lambda path: None)
+    monkeypatch.setattr(px, "fitted_regions", _f_regions)
     monkeypatch.setattr(px, "_export", exports)
     monkeypatch.setattr(px, "prior_check_report", lambda config: {})
     monkeypatch.setattr(px, "_save_prior_check", broken)
@@ -416,6 +423,7 @@ def test_every_command_records_the_trial_last(tmp_path, monkeypatch, engine, com
         for name in ("load_model", "write_prior_check", "prior_check_report", "stamp", "stamp_fingerprint",
                      "stamp_spend_range", "save_model", "record_fit_identity"):
             monkeypatch.setattr(mod, name, note(name))
+        monkeypatch.setattr(mod, "fitted_regions", _f_regions)
         monkeypatch.setattr(mod, "register_export", note("register_export", ""))
     config = ["--config", str(F / "configs" / f"{engine}.json")] if (engine, command) != ("hb", "export") else []
     model = ["--model", str(tmp_path / "m")] if command == "export" else []

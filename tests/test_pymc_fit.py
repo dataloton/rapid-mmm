@@ -46,6 +46,7 @@ def test_export_loads_and_has_draws(fitted):
     assert r.n_draws == 40
     assert r.engine.startswith("PyMC-Marketing")
     assert r.period == "2025-01-06/2025-12-29"  # all weeks, not just training
+    assert export["model_info"]["regions"] == ["east", "west"]      # the model's own (issue 109)
 
 
 def test_health_is_exported_with_holdout(fitted):

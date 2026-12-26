@@ -8,6 +8,7 @@ import sys
 import traceback
 from pathlib import Path
 
+from .. import regions
 from ..errors import UserValueError
 from ..textfiles import write_text
 
@@ -41,12 +42,19 @@ def panel(spec: dict):
     """
     import pandas as pd
 
-    df = pd.read_csv(spec["csv"])
     dc, gc, yc = spec["date_column"], spec["geo_column"], spec["outcome_column"]
+    df = regions.read_frame(spec["csv"], gc)
     df = df.rename(columns={dc: "date", gc: "geo", yc: "level"})[["date", "geo", "level"]]
     df["date"] = pd.to_datetime(df["date"])
+    df["geo"] = df["geo"].str.strip()          # as GeoPanel and the placebo readout name them
     geos = [g for grp in spec["groups"].values() for g in grp]
     df = df[df["geo"].isin(geos)]
+    absent = sorted(set(geos) - set(df["geo"]))
+    if absent:              # a control region used to be left out here without a word
+        raise UserValueError(
+            what=f"the geo data has no rows for {', '.join(absent)}.",
+            why="every region of the test, treated or control, is part of the estimate.",
+            next_step="check the test's region names against the geo data's region column.")
     start, end = pd.Timestamp(spec["start_date"]), pd.Timestamp(spec["end_date"])
     dates = sorted(df["date"].unique())
     pre_dates = [d for d in dates if d < start][-int(spec.get("pre_weeks", 26)):]

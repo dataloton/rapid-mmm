@@ -234,6 +234,8 @@ EXACT: dict[tuple[str, str], Piece] = {
     ("checks", "the sampler needs review"): Piece("not_settled", "not_settled", "refit_longer"),
     ("checks", "the chains split (a stuck chain or competing modes)"): Piece("two_answers", "two_answers", "setup"),
     ("checks", "the sampler failed"): Piece("fit_failed", "fit_failed", "refit"),
+    ("checks", "the model is missing a region that is in its data"): Piece(
+        "region_missing", "region_missing", "refit"),
     ("checks", "the holdout check failed"): Piece("poor_forecast", "poor_forecast", "review_baseline"),
     ("checks", "Robyn has no posterior"): Piece("no_range", "robyn", "add_ranged_model"),
     ("checks", "the model failed its health checks"): Piece("health_failed", "health_failed", "fix_model"),

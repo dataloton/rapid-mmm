@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 
 from ..errors import InternalError, UserFacingError, require_extra
 from ..i18n import t
+from ..regions import unknown_words
 from ..results import quantile
 
 # Fixed before any engine's optimum was computed (DECISIONS, 2026-12-12).
@@ -379,7 +380,7 @@ def parse_constraints(spec: dict | None, channels: list[str], media_detail=None,
         for r, b in regions.items():
             if r not in known_r:
                 raise ScenarioConfigError(
-                    what=f"region_totals: unknown region {r!r}.",
+                    what=f"region_totals: unknown region {unknown_words([r], known_r)}.",
                     why="each region total names a region in the weekly data.",
                     next_step=f"use one of the data's regions. Regions: {', '.join(known_r)}")
             out.regions[r] = _range(b, f"region_totals {r}")

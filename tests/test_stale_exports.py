@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -491,7 +492,8 @@ def _engine_command(engine, tmp_path, monkeypatch, config):
         monkeypatch.setattr(mod, "prior_roi", lambda *a: {})
         monkeypatch.setattr(mod, "write_prior_check", lambda *a: None)
     else:
-        monkeypatch.setattr(mod, "load_model", lambda path: None)
+        national = SimpleNamespace(dims=(), input_data=SimpleNamespace(geo=SimpleNamespace(values=["national_geo"])))
+        monkeypatch.setattr(mod, "load_model", lambda path: national)
     if config and engine != "hb":
         (tmp_path / "config.json").write_text(json.dumps(config), encoding="utf-8")
         argv += ["--config", str(tmp_path / "config.json")]

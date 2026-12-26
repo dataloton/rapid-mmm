@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .. import competitors, number_columns
+from .. import competitors, number_columns, regions
 from ..errors import UserValueError
 from ..knowledge import signals
 from . import anomalies, count, panel, questionnaire, readout
@@ -151,7 +151,7 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     # hb resolves csv_path against the config's folder; PyMC-Marketing and
     # Meridian against the working folder.
     csv = cfg_path.parent / cfg["csv_path"]
-    df = pd.read_csv(csv if csv.exists() else Path(cfg["csv_path"]))
+    df = regions.read_frame(csv if csv.exists() else Path(cfg["csv_path"]), cfg.get("geo_column"))
     cols = cfg.get("channel_columns") or {}
     cols = cols if isinstance(cols, dict) else {c: c for c in cols}
     groups: dict[str, list[str]] = {}

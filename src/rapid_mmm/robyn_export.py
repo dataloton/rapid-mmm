@@ -41,6 +41,7 @@ from collections import defaultdict
 from datetime import date
 from pathlib import Path, PureWindowsPath
 
+from . import regions
 from .calibrate import pull_for_fit, stamp
 from .data_changes import PROFILE, read_data, write_profile
 from .errors import UserFacingError, UserFileNotFoundError, UserRuntimeError, UserValueError
@@ -371,6 +372,11 @@ def read_national(config: dict) -> tuple[list[dict], list[str]]:
                 why="the fit config names it as the date, target, channel, control or geo column.",
                 next_step=(f"rename the column in the data to {col!r}, or change the fit config to "
                            f"the column's name in the file (columns there: {', '.join(raw[0])})."))
+    if geo:
+        regions.check(path, geo, (r[geo] for r in raw))
+    # On national data a lift test may name its region: GEO_LIFT_NOTE says how it is used.
+    regions.check_config(config if geo else {**config, "calibration": None}, path,
+                         {r[geo] for r in raw} if geo else [])
     sums: dict[str, dict[str, float]] = defaultdict(lambda: defaultdict(float))
     counts: dict[str, int] = defaultdict(int)
     for r in raw:

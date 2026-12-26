@@ -29,6 +29,7 @@ from collections import defaultdict
 from collections.abc import Mapping
 from pathlib import Path
 
+from . import regions
 from .calibrate import pull_for_fit, stamp
 from .data_changes import PROFILE, read_data, write_profile
 from .errors import InternalError, UserValueError, require_extra, user_message
@@ -347,6 +348,16 @@ def _custom_dims(mmm) -> tuple[str, ...]:
     return tuple(mmm.dims or ())
 
 
+def fitted_regions(mmm, dim: str | None = None) -> list[str]:
+    """The regions in a saved or fitted model's own data (``dim``: the region
+    dimension, by default the model's only one); none for a national model."""
+    dims = _custom_dims(mmm)
+    dim = dim or (dims[0] if len(dims) == 1 else None)
+    if dim not in dims:
+        return []
+    return [str(g) for g in mmm.idata["fit_data"].to_dataset()[dim].values]
+
+
 def _fit_frame(mmm):
     """The data the model was fitted on, as a DataFrame (date, dims, columns)."""
     return mmm.idata["fit_data"].to_dataset().to_dataframe().reset_index()
@@ -621,6 +632,8 @@ def extract(
     }
     model_info["carryover"] = pymc_carryover(mmm.idata.posterior,
                                              *adstock_settings(mmm.idata.attrs), channels, keep)
+    if len(dims) == 1:                      # the model's own, for regions.with_check
+        model_info["regions"] = fitted_regions(mmm)
     model_info["notes"]["exported_draw_indices"] = [int(k) for k in keep]
     if include_prior:
         # 1,000 prior and posterior ROI draws for contraction (Phase 3 round 2, R4).
@@ -804,10 +817,8 @@ def extract_health(mmm, fit_seed: int | None = None) -> dict:
 
 def _read_frame(config: dict):
     require_extra("pymc", "rapid-mmm-fit-pymc")
-    import pandas as pd
-
     date = config.get("date_column", "date")
-    df = pd.read_csv(config["csv_path"], parse_dates=[date])
+    df = regions.read_frame(config["csv_path"], config.get("geo_column"), parse_dates=[date])
     mapping = config.get("channel_columns")
     if not isinstance(mapping, dict) or not mapping:
         raise UserValueError(
@@ -1325,7 +1336,7 @@ def _roas_frame(tests: list[dict], config: dict):
     for t in tests:
         row = {"channel": t["channel"], "roas": float(t["roas"]), "sigma": float(t["sigma"])}
         if geo:
-            row[geo] = t["geo"]
+            row[geo] = str(t["geo"])        # the data's regions are text, a config may write 10
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -1369,6 +1380,8 @@ def fit(config: dict):
     they survive mmm.save().
     """
     df, channels = _read_frame(config)
+    regions.check_config(config, config["csv_path"],
+                         df[config["geo_column"]].unique() if config.get("geo_column") in df.columns else [])
     # Anomaly indicators (plan point 1) become controls, built in memory.
     df, names = add_geo_week_indicators(df, config)
     if names:
@@ -1427,6 +1440,8 @@ def fit(config: dict):
         m = _build(config, channels, frame)
         X, y = frame.drop(columns=[target]), frame[target]
         m.build_model(X, y)
+        if geo:                             # before any sampling
+            regions.check_fitted(m.model.coords[geo], config["csv_path"], geo)
         if lift is not None:
             m.add_lift_test_measurements(lift)
         if exp_tests:
@@ -1567,6 +1582,10 @@ def main_export(argv: list[str] | None = None) -> None:
         fit_seed = (cfg.get("sampling") or {}).get("seed", 0)
         report = prior_check_report(cfg)       # reads the data file: before anything is written
     mmm = load_model(args.model)
+    if cfg is not None and cfg.get("geo_column"):   # one saved before 0.12.3 may hold other regions
+        regions.check_fitted(fitted_regions(mmm, cfg["geo_column"]), cfg["csv_path"], cfg["geo_column"])
+    elif cfg is None:
+        say(regions.unchecked_note(fitted_regions(mmm)))
     with restored_on_failure(args.out):
         _export(mmm, args, fit_seed)
         if cfg is not None:

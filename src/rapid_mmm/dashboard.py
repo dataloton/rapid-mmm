@@ -25,7 +25,7 @@ from pathlib import Path
 from dataclasses import dataclass, field
 from functools import partial
 
-from . import i18n
+from . import i18n, regions
 from .compare import agreement_clause, basis_text, compare_models, data_files, named_verdict
 from .errors import InternalError, UserValueError, user_message
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
@@ -1219,7 +1219,9 @@ def load_run(path: str | Path) -> Run:
         engines[key] = spec.get("engine", "")
     exps = ([read_json(p) for p in sorted((root / run["experiments"]).glob("*.json"))]
             if run.get("experiments") else [])
-    return Run(ModelSet.load(folders), model_names(engines),
+    models = ModelSet.load(folders)
+    regions.check_labels(run.get("region_labels"), regions.of_models(models.models.values()))
+    return Run(models, model_names(engines),
                engines=engines, translations=run_translations(run),
                grades=read_json(root / run["grades"]) if run.get("grades") else None,
                folder=root, grades_file=run.get("grades"),

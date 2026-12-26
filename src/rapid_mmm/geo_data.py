@@ -23,7 +23,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import number_columns
+from . import number_columns, regions
 from .errors import UserFileNotFoundError, UserValueError
 
 
@@ -57,6 +57,7 @@ class GeoPanel:
                 why="workspace.json's geo_data names these columns, so the file must have them.",
                 next_step=(f"fix the column names in workspace.json's geo_data to match the file "
                            f"(it has: {', '.join(sorted(cols))}), or add the columns to the file."))
+        regions.check(path, geo_column, (r[geo_column] for r in rows))
         cells: dict[tuple[str, str], dict] = {}
         for r in rows:
             key = (r[geo_column].strip(), r[date_column].strip())

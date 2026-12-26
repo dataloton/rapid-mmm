@@ -98,8 +98,9 @@ def run_tiny_fit(tmp):
 
 
 def test_export_loads_and_has_draws(fitted):
-    _, _, out = fitted
+    _, export, out = fitted
     r = MMMResults.load(out)
+    assert export["model_info"]["regions"] == ["east", "west"]      # the model's own (issue 109)
     assert r.list_channels() == sorted(CHANNELS)
     assert r.n_draws == 40
 

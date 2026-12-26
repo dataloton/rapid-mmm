@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 from statistics import median
 
-from .. import grades, i18n, outcomes
+from .. import grades, i18n, outcomes, regions
 from ..compare import agreement_clause, agreement_tag, named_verdict
 from ..design import DEFAULT_PRE_WEEKS, FPR_RESOLUTION_WINDOWS, MAX_FPR, TARGET_ASSURANCE
 from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, client_words, fix_routes,
@@ -1460,8 +1460,9 @@ def no_results(inp: Inputs) -> list[Slide]:
                          "title": [emphasis(t("none.line_1")), emphasis(t("none.line_2"))],
                          "subtitle": t("none.subtitle"),
                          "meta": t("cover.period", period=inp.run.get("period_label", ""))}, dark=True)
-    rows = [{"q": k, "a": t("answer.not_yet"), "text": t("none.fails"), "path": t("none.refit")}
-            for k in inp.left_out]
+    rows = [{"q": k, "a": t("answer.not_yet"), "text": t("none.fails"),
+             "path": t("none.refit_regions" if regions.failed((inp.left_out_health.get(k) or {}).get("health"))
+                       else "none.refit")} for k in inp.left_out]
     notice = Slide("questions", "business", t("exec.kicker"), t("none.notice", n=n), "exec.no_model_passes",
                    data={"questions": rows}, footnotes=[t("none.footnote")])
     return [cover_, notice]

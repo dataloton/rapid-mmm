@@ -37,6 +37,7 @@ import warnings as _warnings
 from collections import defaultdict
 from pathlib import Path
 
+from . import regions
 from .errors import (InternalError, MissingExtra, UserRuntimeError, UserValueError,
                      missing_extra)
 from .export_common import _parse_date, data_fingerprint, fit_stats, parse_holdout
@@ -79,6 +80,8 @@ def read_series(config: dict) -> dict:
                      "and the benchmark reads each of them."),
                 next_step=(f"rename the column in the data to {col!r}, or change the fit config to "
                            f"the column's name in the file (columns there: {', '.join(raw[0])})."))
+    if geo:
+        regions.check(path, geo, (r[geo] for r in raw))
     sums: dict = defaultdict(lambda: defaultdict(float))
     counts: dict = defaultdict(int)
     for r in raw:

@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..errors import UserValueError
+from ..regions import unknown_words
 from ..textfiles import write_text
 
 SCHEMA_VERSION = 1
@@ -132,7 +133,7 @@ def _dated(r: Readiness, qid: str, items, weeks: set[str], geos: set[str], sourc
         if g != "all" and set(g) - geos:
             absent = sorted(set(g) - geos)
             r.problems.append(f"{qid}[{i}] ({e['what']}): {'geo' if len(absent) == 1 else 'geos'} "
-                              f"{', '.join(absent)} not in the data")
+                              f"{unknown_words(absent, geos)} not in the data")
         first, last = e.get("first_week"), e.get("last_week") or e.get("first_week")
         if first is None:
             r.undated.append({"what": e["what"], "source": source})

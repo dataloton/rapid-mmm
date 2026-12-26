@@ -49,6 +49,7 @@ import os
 from collections import defaultdict
 from pathlib import Path, PureWindowsPath
 
+from . import regions
 from .calibrate import pull_for_fit, stamp
 from .data_changes import PROFILE, read_data, write_profile
 from .errors import (
@@ -287,6 +288,8 @@ def parse_hb_config(config: dict, base_dir: str | Path | None = None) -> dict:
         "calibration": tests, "calibration_notes": cal_notes, "sampling": sampling,
         "synergy_calibration": synergy_tests, "experiment_calibration": experiments,
         "experiment_holdout_overlap": _flag(config, "experiment_holdout_overlap"),
+        # hb doesn't use it; kept so regions.check_config sees the regions it names.
+        "roas_calibration": config.get("roas_calibration"),
     }
 
 
@@ -452,6 +455,8 @@ def read_panel(spec: dict) -> dict:
                 why="the fit config names it as a date, target, geo, control or spend column.",
                 next_step=(f"fix the column name in the config to match the file's header "
                            f"({', '.join(raw[0])}), or add the column to the file."))
+    if geo_col:
+        regions.check(path, geo_col, (r[geo_col] for r in raw))
     cells: dict = {}
     for i, r in enumerate(raw, start=2):
         d = _parse_date(r[date_col], f"{path} line {i}")
@@ -476,6 +481,7 @@ def read_panel(spec: dict) -> dict:
                     why="spend can't be negative.",
                     next_step=f"fix {c!r} on line {i} to that week's spend, 0 or more.")
     geos = sorted({g for g, _ in cells})
+    regions.check_config(spec, path, geos if geo_col else [], own=[] if geo_col else geos)
     dates = sorted({d for _, d in cells})
     missing = [(g, d) for g in geos for d in dates if (g, d) not in cells]
     if missing:

@@ -23,7 +23,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Mapping
 
-from . import grades, knowledge, prior_sensitivity, registry
+from . import grades, knowledge, prior_sensitivity, regions, registry
 from .errors import UserFileNotFoundError, UserValueError
 from .health_rules import holdout_label, sampler_checks
 from .textfiles import write_text
@@ -41,7 +41,8 @@ def raw_health(results) -> dict:
     """Health on the repo's one convergence standard (an export's own
     ``status`` is not used: Meridian's says PASS above R-hat 1.01)."""
     h = results.health or {}
-    checks = sampler_checks(h)
+    # A model fitted on the wrong regions fails however well it sampled.
+    checks = sampler_checks(h) + [c for c in h.get("checks") or [] if c.get("name") == regions.CHECK]
     status = max((c["status"] for c in checks), key=_ORDER.get) if checks else None
     verdict = results.model_health().get("verdict")
     return {"status": status, "verdict": verdict,
@@ -681,8 +682,10 @@ def component_words(comps: Mapping[str, Mapping], hf: Mapping, *, stuck: bool, d
         out["convergence"] = (conv, *{
             "A": ("the sampler settled", grades.FIX_NONE),
             "B": ("the sampler needs review", "Refit with longer sampling."),
-            "D": (("the chains split (a stuck chain or competing modes)",
-                   "Refit with more tuning, or a tighter prior on the channels that swap.") if stuck
+            "D": (("the model is missing a region that is in its data",
+                   "Refit the model with version 0.12.3 or later.") if regions.CHECK in (hf.get("checks") or ())
+                  else ("the chains split (a stuck chain or competing modes)",
+                        "Refit with more tuning, or a tighter prior on the channels that swap.") if stuck
                   else ("the sampler failed", "Refit with more tuning before using this model."))}[conv])
     ident = comps["identifiability"]["level"]
     words, fixes = [], []

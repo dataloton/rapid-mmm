@@ -303,9 +303,10 @@ pip install -e ".[meridian]"
 **Fit from a CSV and export in one step.** Describe your data in a JSON config;
 [`examples/fit_config.example.json`](../examples/fit_config.example.json) shows
 the shape. Column mappings are passed straight to Meridian's
-`CsvDataLoader`, `model_spec` to `ModelSpec` and `sampling` to the prior and
-posterior samplers. If a fit has divergences, raise `sampling`'s
-`target_accept` (Meridian's own default is 0.85; try 0.95) and `n_adapt`
+`DataFrameDataLoader` (what its `CsvDataLoader` hands the file to; Rapid MMM
+reads the file itself so that a region coded `NA` is kept), `model_spec` to
+`ModelSpec` and `sampling` to the prior and posterior samplers. If a fit has
+divergences, raise `sampling`'s `target_accept` (Meridian's own default is 0.85; try 0.95) and `n_adapt`
 (500; try 1,000). The fit gets slower. `target_accept` is read from 0.12.2;
 earlier versions ignored it without saying so. A real business F fit on
 Meridian 2.2.2 with 0.95 had no divergences, but its R-hat was 1.013, so it

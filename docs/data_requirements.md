@@ -16,7 +16,7 @@ Every weekly file has the same two key columns:
 | Column | Meaning |
 |---|---|
 | `date` | The week's first day, `YYYY-MM-DD`, the same weekday every week (the templates use Mondays). |
-| `geo` | The region, the same spelling in every file. For national data, leave the column and the config's `geo_column` out, or use one geo (for example `national`): both are checked the same way. |
+| `geo` | The region, the same spelling in every file. For national data, leave the column and the config's `geo_column` out, or use one geo (for example `national`): both are checked the same way. Any code is kept as written (`NA`, `01`); an empty one is refused, with its row. A config that names a region the file doesn't have is refused too. |
 
 **What `diagnose_data` checks** (`structure.*`):
 

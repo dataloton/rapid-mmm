@@ -40,7 +40,7 @@ import csv
 import math
 from collections.abc import Mapping, Sequence
 
-from . import placebo
+from . import placebo, regions
 from .errors import UserValueError
 
 METHOD = "placebo_did"
@@ -55,8 +55,10 @@ def load(spec: Mapping) -> tuple[list[str], dict[str, list[float]]]:
     dc, gc, yc = spec["date_column"], spec["geo_column"], spec["outcome_column"]
     cells: dict[str, dict[str, float]] = {}
     with open(spec["csv"], newline="", encoding="utf-8-sig") as f:
-        for r in csv.DictReader(f):
-            cells.setdefault(r[gc].strip(), {})[r[dc].strip()] = float(r[yc])
+        rows = list(csv.DictReader(f))
+    regions.check(spec["csv"], gc, (r[gc] for r in rows))
+    for r in rows:
+        cells.setdefault(r[gc].strip(), {})[r[dc].strip()] = float(r[yc])
     dates = sorted({d for v in cells.values() for d in v})
     missing = [(g, d) for g, v in cells.items() for d in dates if d not in v]
     if missing:
